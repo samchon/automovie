@@ -21,7 +21,10 @@ function laid(
   // The layout reads no more of a publication and its scene than this.
   const model = {
     publication: { key: "deck", model: { id: "deck", surfaces: {}, material: "wood" } },
-    scene: { id: "deck", name: null, materials: [], affordances: [], parts: [{ id: "deck", name: null, material: null,
+    scene: { id: "deck", name: null, materials: [], affordances: [
+      { id: "heel", extent: null, width: 1.6, depth: 0.5, frame: REST },
+      { id: "toe", extent: null, width: 1.4, depth: 0.5, frame: { ...REST, translation: { x: 0, y: 0, z: 4 } } },
+    ], parts: [{ id: "deck", name: null, material: null,
       attachedBone: null, transform: { ...REST, translation: { x: 0, y: -0.1, z: 2 } },
       geometry: { type: "primitive", shape: { type: "box", width: 2, height: 0.2, depth: 4 } } }] },
     fixed: [], solids: {},
@@ -68,6 +71,22 @@ describe("environmentWay", () => {
     assert.deepEqual(state.links[0]!.sections.map(({ kind, spaceId }) => [kind, spaceId]),
       [["grade", "yard/bridge/top"], ["level", "yard/bridge/top"]]);
     assert.equal(state.fixtures.next.size, 0);
+  });
+
+  it("takes its points from the sites of the model, and its width from the narrowest of them", () => {
+    const at = (id: string, ...rest: (string | number)[]) => ["entries", "bridge", "content", "ways", id, ...rest];
+    const { width: _, ...named } = OVER;
+    const { state, faults } = laid([
+      { ...named, points: ["heel", "toe"] },
+      // A joint has a place and no area.
+      { ...named, id: "bare", points: ["hinge", { x: 0, y: 0, z: 4 }] },
+      { ...named, id: "lost", points: ["heel", "nose", { x: 0, y: 0, z: 4 }] },
+    ]);
+    assert.deepEqual(faults.map(({ segments }) => segments), [at("bare", "width"), at("lost", "points", 1)]);
+    assert.deepEqual(state.links.map(({ connectorId, length }) => [connectorId, length]),
+      ["over", "over", "lost", "lost"].map((id) => ["yard/bridge/" + id, 4]));
+    for (const [i, width] of [1.4, 1.4, 1.6, 1.6].entries())
+      assert.ok(Math.abs(state.portals[i]!.width - width) <= 1e-12, String(state.portals[i]!.width));
   });
 
   it("tells what of a way it cannot follow, and leaves out only the way that goes nowhere", () => {

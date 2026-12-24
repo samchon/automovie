@@ -13,27 +13,41 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentFrame } from "./environmentFrame";
 import { routeLink } from "./routeLink";
+import { wayWidth } from "./wayWidth";
 
 /**
  * Join two places by a way of a placed model. The joints that open it make the model a
  * fixture, by which the motion says when one can pass.
  *
+ * @param anchors The frames in the model's space that a point may name.
  * @param spaceId The space of the model itself.
  */
 export function environmentWay(
   builder: IEnvironmentBuilder, entry: string, way: IAutoMovieEnvironmentWay, frame: IAutoMovieRigidTransform,
-  model: IEnvironmentInput.IModel, spaceId: string,
+  model: IEnvironmentInput.IModel, anchors: ReadonlyMap<string, IAutoMovieRigidTransform>, spaceId: string,
 ): void {
   const { qualify, report, state } = builder;
   const at = ["entries", entry, "content", "ways", way.id];
-  const { width, direction } = way;
+  const { direction } = way;
+  const points = way.points.flatMap((point, i): { place: IAutoMovieVector3; site: string | null }[] => {
+    if (typeof point !== "string") return [{ place: point, site: null }];
+    const own = anchors.get(point);
+    if (own) return [{ place: own.position, site: point }];
+    report(new EnvironmentFault([...at, "points", i], "Missing site " + point + ", which is left out",
+      { kind: "alternatives", values: [...anchors.keys()] }));
+    return [];
+  });
+  const width: number | null = way.width ?? wayWidth(points, model);
+  if (width === null)
+    throw new EnvironmentFault([...at, "width"], "Expected a width, or a point at a site with an area");
   if (width <= 0) throw new EnvironmentFault([...at, "width"], "Expected positive width");
   if (way.height !== undefined && way.height <= 0)
     report(new EnvironmentFault([...at, "height"], "Expected positive height"));
   const height: number | null = way.height !== undefined && way.height > 0
     ? way.height
     : null;
-  const line: readonly IAutoMovieVector3[] = way.points.map(preparePoint(frame));
+  const toWorld = preparePoint(frame);
+  const line: readonly IAutoMovieVector3[] = points.map(({ place }) => toWorld(place));
   const key: string = qualify([entry, way.id]);
   const sections = line.slice(1).flatMap((end, i): IAutoMovieEnvironmentRouteGraph.ISection[] => {
     const start: IAutoMovieVector3 = line[i]!;

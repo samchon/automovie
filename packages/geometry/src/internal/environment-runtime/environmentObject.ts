@@ -37,7 +37,7 @@ export function environmentObject(
     for (const way of body.ways) attempt([...at, "ways", way.id], () => {
       if (names.size === names.add(way.id).size)
         throw new EnvironmentFault([], "Duplicate way " + way.id);
-      environmentWay(builder, id, way, frame, model, spaceId);
+      environmentWay(builder, id, way, frame, model, anchors, spaceId);
     });
   };
 }

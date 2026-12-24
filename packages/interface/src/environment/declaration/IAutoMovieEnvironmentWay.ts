@@ -16,17 +16,23 @@ export interface IAutoMovieEnvironmentWay {
   to: readonly [entry: string, ...anchors: string[]];
 
   /**
-   * Its middle line on the ground of the way, from `from` to `to`, in metres in the
-   * model's space.
+   * Its middle line on the ground of the way, from `from` to `to`: places in metres in
+   * the model's space, or names of the object's own anchors, such as a site of the
+   * model at rest.
    */
-  points: readonly [IAutoMovieVector3, IAutoMovieVector3, ...IAutoMovieVector3[]];
+  points: readonly [
+    IAutoMovieVector3 | string,
+    IAutoMovieVector3 | string,
+    ...(IAutoMovieVector3 | string)[],
+  ];
 
   /**
-   * Clear width along the line, metres.
+   * Clear width along the line, metres. Absent, it is the least size across the line
+   * of the sites that `points` names, of which one needs an area.
    *
    * @exclusiveMinimum 0
    */
-  width: number;
+  width?: number;
 
   /**
    * Clear height over the line, metres; open to the sky when absent.
