@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCur
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsLooseHanding } from "./AutoMoviePhysicsLooseHanding";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -88,6 +89,43 @@ describe("Cords that are cut", (): void => {
     assert.equal(second.loose[0][0].from, undefined, "its points are those of the block before");
     assert.deepEqual(last(second), last(whole));
     assert.deepEqual(second.end, whole.end);
+  });
+
+  test("a cut cord keeps its mesh in a request with other holds", (): void => {
+    const whole = simulate({ changes: [line], interval: { start: 0, end: 1.25 } });
+    const { end } = simulate({ changes: [line] });
+    // The hold begins after both requests, so it changes what a memory belongs to and nothing else.
+    const other: Partial<IProps> = {
+      changes: [line], interval: { start: 1, end: 1.25 }, led: [{ body: 5, link: 0, material: null, solid: null, move: move([0, 0, 0]) }],
+      holds: [{
+        statement: 3, during: { start: 50, end: 100 }, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+        b: { type: "link", body: 5, link: 0, at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+    };
+    const second = simulate({ ...other, start: end.map((state) => AutoMoviePhysicsLooseHanding.hand({ state, continues: true })) });
+    assert.deepEqual([second.loose[0][0].points, second.events.length], [13, 0]);
+    const wanted = last(whole);
+    for (const [point, place] of last(second).entries()) for (const [axis, value] of place.entries()) near(value, wanted[point][axis], 0.003, `point ${point}`);
+  });
+
+  test("a cut that was not reached ends with the clock and the statements that it belongs to", (): void => {
+    const { end } = simulate({ changes: [line], interval: { start: 0, end: 0.25 } });
+    const start = end.map((state) => AutoMoviePhysicsLooseHanding.hand({ state, continues: false }));
+    const kept = simulate({ start });
+    assert.deepEqual([last(kept).length, kept.events.length], [12, 0]);
+    near(last(kept)[10][1], -1, 0.002, "lower end");
+    // A statement that has the same number by chance is another cut.
+    const { events } = simulate({ start, changes: [line] });
+    assert.deepEqual(events.map(({ kind, statement }) => [kind, statement]), [["parted", 5]]);
+  });
+
+  test("a cord that was never cut hands on no memory", (): void => {
+    const { end: [state] } = simulate({ interval: { start: 0, end: 0.1 } });
+    const { memory, ...rest } = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
+    const { memory: _memory, ...before } = state;
+    assert.equal(memory.length, 0);
+    assert.deepEqual(rest, before);
   });
 
   test("a hold keeps the part on which it is", (): void => {

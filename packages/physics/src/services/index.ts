@@ -8,6 +8,7 @@ export * from "./AutoMoviePhysicsImpact";
 export * from "./AutoMoviePhysicsInfluenceMeasuring";
 export * from "./AutoMoviePhysicsInfluencePreparing";
 export * from "./AutoMoviePhysicsLooseGrouping";
+export * from "./AutoMoviePhysicsLooseHanding";
 export * from "./AutoMoviePhysicsLooseSimulation";
 export * from "./AutoMoviePhysicsMassAssuming";
 export * from "./AutoMoviePhysicsWaySearch";

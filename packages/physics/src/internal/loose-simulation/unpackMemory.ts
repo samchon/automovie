@@ -42,7 +42,7 @@ interface IBegun {
 /**
  * Read the state from which a request goes on.
  *
- * A state without a memory tells places and speeds alone. One with a memory goes on as if
+ * A state without a memory, or with the mesh of a cord alone, tells places and speeds alone. One with a memory goes on as if
  * there had been one request, and belongs to the same solids, holds and parts. When it does not,
  * only its places and speeds count. A part without a state that fits begins at its rest shape.
  */
@@ -110,7 +110,11 @@ export function unpackMemory(one: ILooseCase, states: readonly AutoMoviePhysicsL
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints) turns.set(freedoms.map(({ rest }) => rest), first);
 
-  const memories: readonly Float64Array[] = given.map((own) => own?.memory ?? new Float64Array(0));
+  const memories: readonly Float64Array[] = given.map((own, number) => {
+    const memory: Float64Array = own?.memory ?? new Float64Array(0);
+    // A mesh alone has served when the request was prepared, and tells nothing of the last steps.
+    return number < cords.length && unpackMesh(memory)?.memory.length === 0 ? new Float64Array(0) : memory;
+  });
   if (memories.some(({ length }) => length > 0)) {
     const known: number = memories.filter(({ length }) => length > 0).length;
     const state: ILooseState | null = known < memories.length ? null : readMemory(one, createState(one, { places, speeds, rigids, turns }, second, one.rest), memories);
