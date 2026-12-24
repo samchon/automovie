@@ -8,9 +8,7 @@ import { askingRows } from "./askingRows";
 import { curveReader } from "./curveReader";
 import { neverMoments } from "./neverMoments";
 import { orderMoments } from "./orderMoments";
-
-/** Rounds after which keys that the curves move themselves stay where they are. */
-const ROUNDS = 50;
+import { settleSeconds } from "./settleSeconds";
 
 /** Sweeps after which bounds count as pressing each other. */
 const SWEEPS = 8;
@@ -20,12 +18,13 @@ const SWEEPS = 8;
  *
  * Every moment comes as soon as each duration before it has lasted as long as it wants, and a
  * curve is read at the second that its duration begins in the same sweep. So passes that
- * follow each other need one sweep, however many they are. Keys at moments that the curves
- * themselves move are read where the last round put them.
+ * follow each other need one sweep, however many they are. Only keys at moments that the
+ * curves themselves move are searched, one laying for each try.
  *
- * No network is solved here. Where bounds press the times, the answer is a place to begin.
+ * No network is solved here. Where bounds press the times, or where the keys find no rest,
+ * the answer is a place to begin.
  *
- * @param rest Seconds by which a key may still move.
+ * @param rest Seconds by which a key may miss.
  * @returns The second of each moment, not a number for one that does not come.
  */
 export function relaxCurves(
@@ -46,18 +45,14 @@ export function relaxCurves(
   }
   const start: Float64Array = Float64Array.from(moments, (_, moment: number): number =>
     never[moment] ? Number.NaN : plan.seconds[moment] ?? plan.now ?? 0);
-  const keys: ReadonlySet<number> = new Set(curves.flatMap(({ curve }: ICurveWish): number[] => curve.keys.map(({ moment }): number => moment)));
+  const keys: readonly number[] = [...new Set(curves.flatMap(({ curve }: ICurveWish): number[] => curve.keys.map(({ moment }): number => moment)))]
+    .filter((moment: number): boolean => !never[moment] && plan.seconds[moment] === null);
+  return settleSeconds(start, keys, rest, (seconds: Float64Array) => {
+    const laid: Float64Array = lay(curveReader(plan, seconds));
+    return { seconds: laid, answer: laid };
+  }).answer;
 
-  let seconds: Float64Array = start;
-  for (let round: number = 0; round < ROUNDS; ++round) {
-    const next: Float64Array = lay(curveReader(plan, seconds));
-    const isStill: boolean = [...keys].every((moment: number): boolean => never[moment] || Math.abs(next[moment] - seconds[moment]) <= rest);
-    seconds = next;
-    if (isStill) break;
-  }
-  return seconds;
-
-  /** One round: the first sweep lays the durations one behind the other, the others wait for what the bounds ask. */
+  /** One laying: the first sweep lays the durations one behind the other, the others wait for what the bounds ask. */
   function lay(read: ReturnType<typeof curveReader>): Float64Array {
     const laid: Float64Array = start.slice();
     sweep(laid, read, false);

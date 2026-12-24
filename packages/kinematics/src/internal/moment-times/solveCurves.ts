@@ -4,16 +4,24 @@ import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKin
 import type { ICurveWish } from "./ICurveWish";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentSolution } from "./IMomentSolution";
+import type { SettledSeconds } from "./SettledSeconds";
 import { curveFinding } from "./curveFinding";
 import { readCurveWishes } from "./readCurveWishes";
 import { relaxCurves } from "./relaxCurves";
+import { settleSeconds } from "./settleSeconds";
 import { solvePlan } from "./solvePlan";
 
-/** Part of the tolerance by which a second may still move. */
+/** Part of the tolerance by which a second may miss what its curves want. */
 const REST_SHARE = 1 / 8;
 
-/** Rounds after which wishes that follow a curve count as unsettled. */
-const ROUNDS = 50;
+/** The same for the laying, so fine that the network can confirm it at once. */
+const LAID_SHARE = 1 / 1024;
+
+/** One solve of the network with the wishes that were read for it. */
+interface ICurveRound {
+  readonly wishes: ReadonlyMap<number, number>;
+  readonly solved: IAutoMovieStagingResult<IMomentSolution>;
+}
 
 /**
  * The seconds of one plan whose wishes may follow curves.
@@ -21,8 +29,8 @@ const ROUNDS = 50;
  * Such a wish is the value of its curve at the second at which its duration begins, and that
  * second depends on the wishes before it. First all durations are laid as if nothing pressed
  * them, each curve read where its duration then begins. When the network of the plan gives the
- * same seconds, they are right after one solve. Otherwise the curves are read again at the
- * seconds of the solve, until no second moves by more than a part of the tolerance.
+ * same seconds, they are right after one solve. Otherwise the seconds at which the curves are
+ * read are searched, one solve for each try, until the curves want what the network gives.
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
@@ -48,19 +56,16 @@ export function solveCurves(
     return solved.success ? { ...solved, value: { ...solved.value, wishes } } : solved;
   };
 
-  const rest: number = tolerance * REST_SHARE;
-  // The wishes depend on these moments alone. What else was laid is no second of a solve yet.
-  const read: ReadonlySet<number> = new Set(curves.flatMap(({ from, curve }: ICurveWish): number[] => [from, ...curve.keys.map(({ moment }): number => moment)]));
-  let before: Float64Array = relaxCurves(still, plan, curves, rest);
-  let seconds: Float64Array = before;
-  for (let round: number = 0; round < ROUNDS; ++round) {
+  const laid: Float64Array = relaxCurves(still, plan, curves, tolerance * LAID_SHARE);
+  // The wishes depend on these moments alone. One that is known or does not come is no unknown.
+  const read: readonly number[] = [...new Set(curves.flatMap(({ from, curve }: ICurveWish): number[] => [from, ...curve.keys.map(({ moment }): number => moment)]))]
+    .filter((moment: number): boolean => plan.seconds[moment] === null && laid[moment] >= 0);
+  const found: SettledSeconds<ICurveRound> = settleSeconds(laid, read, tolerance * REST_SHARE, (seconds: Float64Array) => {
     const wishes: ReadonlyMap<number, number> = readCurveWishes(curves, plan, seconds);
     const solved: IAutoMovieStagingResult<IMomentSolution> = solve(still, wishes);
-    if (!solved.success) return solved;
-    [before, seconds] = [seconds, solved.value.seconds];
-    if (seconds.every((second: number, moment: number): boolean =>
-      !(Math.abs(second - before[moment]) > rest) || (round === 0 && !read.has(moment))))
-      return isMoved ? solve(props, wishes) : solved;
-  }
-  return { success: false, value: null, errors: [curveFinding(moments, curves, before, seconds)] };
+    return { seconds: solved.success ? solved.value.seconds : null, answer: { wishes, solved } };
+  });
+  if (found.type === "open") return { success: false, value: null, errors: [curveFinding(moments, curves, found)] };
+  const { wishes, solved }: ICurveRound = found.answer;
+  return solved.success && isMoved ? solve(props, wishes) : solved;
 }

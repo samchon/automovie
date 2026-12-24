@@ -2,6 +2,7 @@ import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovi
 
 import { timesFinding } from "../path-timing/timesFinding";
 import type { ICurveWish } from "./ICurveWish";
+import type { SettledSeconds } from "./SettledSeconds";
 import { sayAddress } from "./sayAddress";
 import { sayMoment } from "./sayMoment";
 import { saySeconds } from "./saySeconds";
@@ -9,30 +10,22 @@ import { saySeconds } from "./saySeconds";
 /**
  * One finding for a duration whose wish follows a curve and did not come to rest.
  *
- * It names the duration whose begin, or a key of whose curve, moved farthest between the last
- * two rounds, with both seconds.
- *
- * @param before Seconds of the round before the last.
- * @param after Seconds of the last round.
+ * It names the first duration that begins at the moment that missed most or whose curve has a
+ * key there, and by how much that moment still misses.
  */
 export function curveFinding(
   moments: readonly IAutoMovieResolvedMoment[],
   curves: readonly ICurveWish[],
-  before: Float64Array,
-  after: Float64Array,
+  { moment, second, miss }: Pick<Extract<SettledSeconds<unknown>, { type: "open" }>, "moment" | "second" | "miss">,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  const moved = (moment: number): number => Math.abs(after[moment] - before[moment]) || 0;
-  let [worst, moment]: [ICurveWish, number] = [curves[0], curves[0].from];
-  for (const wish of curves)
-    for (const one of [wish.from, ...wish.curve.keys.map(({ moment: key }): number => key)])
-      if (moved(one) > moved(moment)) [worst, moment] = [wish, one];
-  const { statement, from, to }: ICurveWish = worst;
+  const { statement, from, to }: ICurveWish = curves.find((wish: ICurveWish): boolean =>
+    wish.from === moment || wish.curve.keys.some((key): boolean => key.moment === moment)) ?? curves[0];
   const who: string = statement === null ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}` : sayAddress(statement);
   return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: "undecided",
-    value: after[moment],
+    value: miss,
     expected: "Wanted seconds that come to rest on the curve that states them",
-    reason: `The curve of ${who} wants other seconds each time, because ${sayMoment(moments, moment)} moves with them: it was at ${saySeconds(before[moment])} and then at ${saySeconds(after[moment])} when the search ended.`,
+    reason: `The curve of ${who} wants other seconds each time, because ${sayMoment(moments, moment)} moves with them: read with it at ${saySeconds(second)}, the curve puts it at ${saySeconds(second + miss)}, and no second was found that stays.`,
     fix: "Let the curve change more slowly, or give its keys at moments that its own passes do not move.",
   });
 }

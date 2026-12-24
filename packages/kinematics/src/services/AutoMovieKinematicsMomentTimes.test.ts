@@ -187,11 +187,32 @@ describe("Seconds of all moments", (): void => {
       near(acceptStaged(solve([...free(3), moment(5)], passes(3, falling))).seconds, [0, 0, 1, 1.9, 2.71]);
     });
 
-    test("a curve that throws its own key to and fro is named with the last two seconds", (): void => {
-      const [error] = refuseStaged(solve(free(2), [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers: curve([0, 0.1], [3, 100]) }]));
+    test("a curve that throws its own key to and fro is still answered", (): void => {
+      // The pass ends at T = 1 + v(1) with v(1) = 0.1 + 99.9 (3 s^2 - 2 s^3) and s = 1 / T.
+      const { seconds } = acceptStaged(solve(free(2), [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers: curve([0, 0.1], [3, 100]) }]));
+      const s: number = 1 / seconds[3]!;
+      assert.ok(Math.abs(seconds[3]! - 1.1 - 99.9 * s * s * (3 - 2 * s)) < 1e-3, `${seconds[3]}`);
+    });
+
+    test("a pass whose error would grow by half in each round is answered", (): void => {
+      // The middle key stands half-way to the end. At 2 s it stands at 1 s, where the pass begins and reads 1 s.
+      const prefers: IAutoMovieResolvedDuration.ICurve = {
+        type: "curve", keys: [{ moment: 0, value: 0.5, rate: null }, { moment: 4, value: 1, rate: 3 }, { moment: 3, value: 1.5, rate: null }],
+      };
+      const half: IAutoMovieResolvedMoment = { ...moment(), between: { from: 0, to: 3, share: 0.5 } };
+      const { seconds, missed } = acceptStaged(solve([...free(2), half], [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers }]));
+      [0, 0, 1, 2, 1].forEach((second, index) => assert.ok(Math.abs(seconds[index]! - second) < 1e-3, `${index}`));
+      assert.equal(missed.length, 0);
+    });
+
+    test("a curve whose value jumps over every answer is named with its miss", (): void => {
+      // Moment 5 lies 3 s before the end of the pass. Before 0.5 s it leaves 2 s to the pass, after it 1 s.
+      const rows = [bound(0, 2, 2, 2), { ...bound(2, 3, 0.01, Infinity), prefers: curve([4, 2], [5, 1]) }, bound(5, 3, 3, 3)];
+      const [error] = refuseStaged(solve([...free(2), moment(0.5), moment()], rows));
       assert.equal(error.kind, "undecided");
-      assert.ok(error.reason.includes("\"2-3\"") && error.reason.includes("moment 3 moves"));
-      assert.match(error.reason, /it was at [\d.]+ s and then at [\d.]+ s/);
+      assert.ok(error.reason.includes("\"2-3\"") && error.reason.includes("moment 5 moves"));
+      assert.match(error.reason, /read with it at [\d.]+ s, the curve puts it at [\d.]+ s/);
+      assert.ok(Math.abs(Number(error.value)) > 0.1);
     });
 
     test("passes that are pressed give way in proportion to the curve", (): void => {
