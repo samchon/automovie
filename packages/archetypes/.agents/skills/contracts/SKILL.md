@@ -5,8 +5,6 @@ description: Defines what a model or environment must permit across authored var
 
 # Archetype contracts
 
-What a model or environment must keep, and how it is tested and judged.
-
 | Task | Read |
 | --- | --- |
 | Specify a family or a shared component | [Models](models.md) |

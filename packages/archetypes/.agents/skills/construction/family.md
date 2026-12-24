@@ -2,7 +2,7 @@
 
 Define a family by what its members let the cast do. Every size and variant must keep each contact site usable, on the coarse staging model and on the detailed form.
 
-State first what every variant must fit, bear or let turn. Then declare [dimensions](dimensions.md), parts, connections, joints with their limits and couplings, contact sites, the total mass with each part's share, and the friction, loss and give of each material with a source. Leave unknown what no source states.
+State first what every variant must fit, bear or let turn. Then declare [dimensions](dimensions.md), parts, connections, joints with their limits and couplings, contact sites, the total mass with each part's share, and the friction, restitution, damping and stiffness of each material with a source. Leave unknown what no source states.
 
 State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 

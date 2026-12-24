@@ -5,8 +5,6 @@ description: Declares garments and checks their cut, fit and dressing through th
 
 # Garments
 
-Garments from the declared cut to the fit on a wearer.
-
 | Task | Read |
 | --- | --- |
 | Decide what a garment declares | [Write a garment](garment.md) |

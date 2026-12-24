@@ -9,6 +9,6 @@ Trace each number to a parameter, an authored proportion or a relation that hold
 
 Recover dimensions independently from finished surfaces across contrasting proportions, and follow a changed dimension through its joints, sites and silhouette on both coarse and detailed forms.
 
-Measure signed separation after placement, name both surfaces and record the witness points. Report a pair whose bounds straddle the minimum as undecided. Skipped pairs remain unverified.
+Measure signed separation after placement, name both surfaces and record the witness points. Check each join for gaps and for inset deeper than its connection declares. Report a pair whose bounds straddle the minimum as undecided. Skipped pairs remain unverified.
 
 Exercise each advertised use through the full travel of its joints with the intended counterpart, varying the carrier and the item independently. Check the swept solids of crossing parts, including material beyond the contact sites.
