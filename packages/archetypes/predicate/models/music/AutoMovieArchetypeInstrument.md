@@ -42,21 +42,21 @@ The unit test measures the 16-inch plate on its felt and the felt on the mast, a
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A shaft, a thinner neck and a bead make one rigid stick with a grip round the shaft's axis and a striking face. Length and diameter are the 5A's unless the author states another stick's; bead, grip and mass are parameters. The neck is one cylinder where a real stick's shoulder tapers.
+A shaft, a shoulder that tapers and a bead make one rigid stick with a grip round the shaft's axis and a striking face. Length and diameter are the 5A's unless the author states another stick's; bead, grip, mass and colour are parameters.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shaft ends at an authored fraction of the length and the neck runs on into the bead, which a relation keeps off the shaft. The grip's distance from the butt is the author's.
+The shaft ends at an authored fraction of the length. The shoulder's length is what the shaft and the bead's radius leave of the whole, and a relation keeps the bead off the shaft. The grip's distance from the butt is the author's.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test finds 16 inches from butt to bead, 50 g, the bead's tangent point on its +Z side and the grip on the shaft's axis. A case builds a stick of an author's length and thickness and measures both and the width the hand closes on.
+The unit test finds 16 inches from butt to bead, 50 g, the bead's tangent point on its +Z side and the grip on the shaft's axis. A case builds a stick of an author's length and thickness and measures both and the width the hand closes on. The case that measures the tapered shoulder on the shaft's end has not run. Repair: read it in the next CI run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow
 

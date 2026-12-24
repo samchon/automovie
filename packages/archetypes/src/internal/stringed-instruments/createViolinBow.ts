@@ -1,13 +1,17 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
 import { touching } from "../contact-surfaces/touching";
+import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
+
+type Affordance = AutoMovieArchetypeViolinBow.Affordance;
 
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
  *
  * The caller authors the stick's radius and the grip, and may state the lengths,
- * the head's height and the mass of another bow than the catalogue's. The hair
+ * the head's height, the mass and the colours of another bow than the
+ * catalogue's. The hair
  * contacts mark the underside of the ribbon at the frog and tip, with outward
  * normals facing the string.
  *
@@ -20,18 +24,18 @@ import { touching } from "../contact-surfaces/touching";
  *   the overall and the hair's length, the head's height and the mass.
  */
 export function createViolinBow(
-  params: AutoMovieArchetypeInstrument.ICreateViolinBowParams,
-): IAutoMovieModelDeclaration<"grip" | "hairFrog" | "hairTip", never> {
+  params: AutoMovieArchetypeViolinBow.IParams,
+): IAutoMovieModelDeclaration<Affordance, never> {
   const overall: number = params.length ?? 0.745;
   const hair: number = params.hair ?? 0.649;
   const head: number = params.head ?? 0.023;
   const frog: number = overall - hair;
   const { radius, grip } = params;
-  const wood: string = "#744426";
+  const paint = { ...VIOLIN_BOW_COLORS, ...params.colors };
   const touch = (
     id: "hairFrog" | "hairTip",
     x: "min" | "max",
-  ): IAutoMovieModelSite<"grip" | "hairFrog" | "hairTip"> => ({
+  ): IAutoMovieModelSite<Affordance> => ({
     id,
     kind: "surface",
     symmetry: "round",
@@ -56,22 +60,22 @@ export function createViolinBow(
           from: { part: null, offset: { y: head - radius } },
           to: { part: null, offset: { x: overall, y: head - radius } },
         },
-        color: wood,
+        color: paint.stick,
       },
       {
         id: "frog",
         shape: { type: "box", width: params.frogWidth, height: head, depth: params.frogDepth },
-        color: "#29221e",
+        color: paint.frog,
       },
       {
         id: "head",
         shape: { type: "box", width: params.tipWidth, height: head, depth: params.tipWidth },
-        color: wood,
+        color: paint.stick,
       },
       {
         id: "ribbon",
         shape: { type: "box", width: hair, height: params.ribbonThickness, depth: params.ribbonWidth },
-        color: "#efe2c6",
+        color: paint.hair,
       },
     ],
     connections: [

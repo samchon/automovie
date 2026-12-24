@@ -17,7 +17,10 @@ import { VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/VIOLIN_BOW_IN
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeCymbal } from "./AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumstick } from "./AutoMovieArchetypeDrumstick";
 import { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
@@ -138,6 +141,22 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
     const violinFaults = requireDrawnFaults(violin);
     assert.ok(violinFaults.some(({ segments }) => segments.includes("guitarNeckReach")));
   });
+});
+
+test("gives a cymbal, a drumstick and a bow by their own producers too", (): void => {
+  const location = { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 143, column: 1 };
+  assert.deepEqual(
+    AutoMovieArchetypeCymbal.create({ location, ...CYMBAL_INPUTS }),
+    AutoMovieArchetypeInstrument.createCymbal({ location, ...CYMBAL_INPUTS }),
+  );
+  assert.deepEqual(
+    AutoMovieArchetypeDrumstick.create({ location, ...DRUMSTICK_INPUTS }),
+    AutoMovieArchetypeInstrument.createDrumstick({ location, ...DRUMSTICK_INPUTS }),
+  );
+  assert.deepEqual(
+    AutoMovieArchetypeViolinBow.create({ location, ...VIOLIN_BOW_INPUTS }),
+    AutoMovieArchetypeInstrument.createViolinBow({ location, ...VIOLIN_BOW_INPUTS }),
+  );
 });
 
 describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {

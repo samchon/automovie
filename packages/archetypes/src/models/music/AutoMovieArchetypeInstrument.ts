@@ -1,6 +1,5 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -11,10 +10,13 @@ import { createCymbal as createCymbalImplementation } from "../../internal/percu
 import { createDrumstick as createDrumstickImplementation } from "../../internal/percussion-geometry/createDrumstick";
 import { createViolinBow as createViolinBowImplementation } from "../../internal/stringed-instruments/createViolinBow";
 import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeCymbal } from "./AutoMovieArchetypeCymbal";
+import type { AutoMovieArchetypeDrumstick } from "./AutoMovieArchetypeDrumstick";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -42,7 +44,7 @@ export namespace AutoMovieArchetypeInstrument {
    * Zildjian's cymbal anatomy
    * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
    * The author supplies the plate height and thickness, bell, stand dimensions
-   * and mass.
+   * and mass. The same model as `AutoMovieArchetypeCymbal.create`.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns The mounted cymbal with the upward-facing `edge` on the rim at
@@ -51,7 +53,7 @@ export namespace AutoMovieArchetypeInstrument {
    */
   export function createCymbal(
     params: ICreateCymbalParams,
-  ): IAutoMovieModelDeclaration<"edge" | "bell" | "tilt", never> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeCymbal.Affordance, never> {
     return createCymbalImplementation(params);
   }
 
@@ -61,14 +63,15 @@ export namespace AutoMovieArchetypeInstrument {
    * author states none
    * (https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish).
    * The author supplies the shoulder, bead, grip and mass. `face` is the bead's
-   * tangent point on +Z, and `grip` lies on the shaft's axis.
+   * tangent point on +Z, and `grip` lies on the shaft's axis. The same model as
+   * `AutoMovieArchetypeDrumstick.create`.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns A rigid wooden stick with `grip` and `face` contacts.
    */
   export function createDrumstick(
     params: ICreateDrumstickParams,
-  ): IAutoMovieModelDeclaration<"grip" | "face", never> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeDrumstick.Affordance, never> {
     return createDrumstickImplementation(params);
   }
 
@@ -79,14 +82,15 @@ export namespace AutoMovieArchetypeInstrument {
    * catalogue 10.31
    * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
    * The author supplies the stick, frog, grip and ribbon dimensions. The stick is rigid. The hair contacts mark the underside of the
-   * ribbon at the frog and tip, with outward normals facing the string.
+   * ribbon at the frog and tip, with outward normals facing the string. The same
+   * model as `AutoMovieArchetypeViolinBow.create`.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns A bow with grip, hairFrog and hairTip affordances.
    */
   export function createViolinBow(
     params: ICreateViolinBowParams,
-  ): IAutoMovieModelDeclaration<"grip" | "hairFrog" | "hairTip", never> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeViolinBow.Affordance, never> {
     return createViolinBowImplementation(params);
   }
 
@@ -288,71 +292,12 @@ export namespace AutoMovieArchetypeInstrument {
     bugle: AutoMovieArchetypeBugle.create,
   };
 
-  /** Construction sizes in metres, mass in kilograms and ratios without units. */
-  export interface ICreateCymbalParams {
-    location: IAutoMovieCompilerLocation;
-    id?: string;
-    height: number;
-    thickness: number;
-    joint: number;
-    leg: number;
-    bellRadius: number;
-    bellRise: number;
-    mastRadius: number;
-    reach: number;
-    mass: number;
+  /** What `AutoMovieArchetypeCymbal.create` takes. */
+  export type ICreateCymbalParams = AutoMovieArchetypeCymbal.IParams;
 
-    /** The plate's diameter; a 16-inch crash's when absent. */
-    diameter?: number;
+  /** What `AutoMovieArchetypeDrumstick.create` takes. */
+  export type ICreateDrumstickParams = AutoMovieArchetypeDrumstick.IParams;
 
-    /** Thickness of the felt between mast and plate; an authored 8 mm when absent. */
-    felt?: number;
-
-    /** How far the plate rocks either way, degrees; an authored 12 when absent. */
-    tilt?: number;
-  }
-
-  /** Construction sizes in metres, mass in kilograms and ratios without units. */
-  export interface ICreateDrumstickParams {
-    location: IAutoMovieCompilerLocation;
-    id?: string;
-
-    /** Overall length; the 5A's 16 inches when absent. */
-    length?: number;
-
-    /** The shaft's diameter; the 5A's 0.565 inches when absent. */
-    diameter?: number;
-
-    /** The bead's radius. */
-    bead: number;
-    grip: number;
-    shaftFraction: number;
-    neckRatio: number;
-    mass: number;
-  }
-
-  /** Construction sizes in metres, mass in kilograms and ratios without units. */
-  export interface ICreateViolinBowParams {
-    location: IAutoMovieCompilerLocation;
-    id?: string;
-    radius: number;
-    grip: number;
-    frogWidth: number;
-    frogDepth: number;
-    tipWidth: number;
-    ribbonThickness: number;
-    ribbonWidth: number;
-
-    /** Overall length; the catalogue bow's 745 mm when absent. */
-    length?: number;
-
-    /** Length of the hair between frog and head; 649 mm when absent. */
-    hair?: number;
-
-    /** Height of the head and the frog; 23 mm when absent. */
-    head?: number;
-
-    /** Kilograms; 0.061 when absent. */
-    mass?: number;
-  }
+  /** What `AutoMovieArchetypeViolinBow.create` takes. */
+  export type ICreateViolinBowParams = AutoMovieArchetypeViolinBow.IParams;
 }

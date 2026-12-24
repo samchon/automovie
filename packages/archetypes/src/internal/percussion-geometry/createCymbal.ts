@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
 import { touching } from "../contact-surfaces/touching";
+import { CYMBAL_COLORS } from "./CYMBAL_COLORS";
 
 /** Diameter of a cymbal whose author states none: the crash of lesson 11. */
 const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
@@ -18,20 +19,19 @@ const TILT: number = 12;
  * on the mast's top.
  *
  * The caller authors the plate's height and thickness, the bell, the stand and
- * the mass, and may state the diameter, the felt and the rock.
+ * the mass, and may state the diameter, the felt, the rock and the colours.
  *
  * @reference Zildjian, Drum Method, lesson 11,
  *   https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf:
  *   the crash's 16 in and the raised bell at its middle.
  */
 export function createCymbal(
-  params: AutoMovieArchetypeInstrument.ICreateCymbalParams,
-): IAutoMovieModelDeclaration<"edge" | "bell" | "tilt", never> {
+  params: AutoMovieArchetypeCymbal.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCymbal.Affordance, never> {
   const { height, thickness, joint, leg } = params;
   const felt: number = params.felt ?? FELT;
   const tilt: number = params.tilt ?? TILT;
-  const bronze: string = "#c89439";
-  const steel: string = "#8c969c";
+  const paint = { ...CYMBAL_COLORS, ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -47,7 +47,7 @@ export function createCymbal(
           from: { part: null, offset: { y: height - thickness } },
           to: { part: null, offset: { y: height } },
         },
-        color: bronze,
+        color: paint.plate,
       },
       {
         id: "bell",
@@ -57,17 +57,17 @@ export function createCymbal(
           from: { part: "plate", align: { y: "max" } },
           to: { part: "plate", align: { y: "max" }, offset: { y: params.bellRise } },
         },
-        color: bronze,
+        color: paint.plate,
       },
       {
         id: "felt",
         shape: {
           type: "strut",
-          radius: 2 * params.mastRadius,
+          radius: params.feltRadius ?? 2 * params.mastRadius,
           from: { part: "plate", align: { y: "min" }, offset: { y: -felt } },
           to: { part: "plate", align: { y: "min" } },
         },
-        color: "#d9d4c4",
+        color: paint.felt,
       },
       {
         id: "mast",
@@ -77,7 +77,7 @@ export function createCymbal(
           from: { part: null, offset: { y: joint } },
           to: { part: "felt", align: { y: "min" } },
         },
-        color: steel,
+        color: paint.stand,
       },
       {
         id: "leg",
@@ -88,7 +88,7 @@ export function createCymbal(
           to: { part: null, offset: { y: leg }, reach: { z: params.reach } },
           round: true,
         },
-        color: steel,
+        color: paint.stand,
       },
     ],
     repeats: [
