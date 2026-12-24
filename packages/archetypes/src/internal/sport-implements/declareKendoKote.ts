@@ -12,9 +12,8 @@ import { kendoPad } from "./kendoPad";
  * which bends at the wrist toward the palm. The fingers point along `+Y` and the
  * back of the hand faces `-Z`, so a right hand's thumb lies on `+X`.
  *
- * @todo Waits for the engine to bend a padded tube between two rigid parts. Then
- *   the folds between cuff and mitten close the gap that opens at the back of the
- *   wrist as the hand bends.
+ * A drawn sleeve within the padding runs from the cuff to the mitten and closes the
+ * gap that opens at the back of the wrist as the hand bends.
  */
 export function declareKendoKote(
   params: AutoMovieArchetypeKendoArmour.IParams,
@@ -115,6 +114,32 @@ export function declareKendoKote(
             { y: pad, outer: thumb },
           ],
           segments: 16,
+        },
+      },
+      {
+        id: "fold",
+        color: padded.color,
+        shape: {
+          type: "skin",
+          tubes: [
+            {
+              type: "sections",
+              sections: [
+                {
+                  at: { part: null, offset: { y: difference(cuffLength, pad) } },
+                  across: difference(cuff, scaled(0.5, pad)),
+                  along: difference(cuff, scaled(0.5, pad)),
+                  influences: [{ part: "cuff", weight: 1 }],
+                },
+                {
+                  at: { part: null, offset: { y: sum(cuffLength, pad) } },
+                  across: difference(outer.x, scaled(0.5, pad)),
+                  along: difference(outer.y, scaled(0.5, pad)),
+                  influences: [{ part: "palm", weight: 1 }],
+                },
+              ],
+            },
+          ],
         },
       },
     ],
