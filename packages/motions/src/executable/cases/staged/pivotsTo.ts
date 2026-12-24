@@ -19,21 +19,10 @@ import { standsUntil } from "./standsUntil";
  * @param props.degrees To the left of where the person faces at the begin.
  */
 export function pivotsTo({ person = "a", from, degrees, arrives }: pivotsTo.ITurn): readonly IAutoMovieStagingGroup[] {
-  const pads = ["leftToePads", "rightToePads"] as const;
-  const turned: IAutoMovieInstantReference = at(`${person} turns/end`);
-  const lies = (part: string) => ({ a: onPart("ground", "top"), b: onPart(person, part), hold: keptFrom(turned) });
-  // A heel that has risen comes down where it then is.
-  const comesDown = (part: string) => ({ ...lies(part), hold: { ...keptFrom(turned), y: { type: "held", value: 0 }, turnX: { type: "open" }, turnZ: { type: "open" } } as const });
-  const stands = { location: here(), from: turned, lasts: null, pose: UNSTATED } as const;
   return [
     standsUntil(person, from),
-    AutoMovieMotionPassage.turn({
-      id: `${person} turns`, location: here(), from, arrives, balanced: [person],
-      faces: { frame: onPart(person), in: held(onPart(person), STAGE_START), facing: degrees, spread: { distance: 0.06, angle: 5 } },
-      pivots: pads.map((part) => ({ a: facing(held(onPart(person, part), STAGE_START)), b: onPart(person, part), hold: {} })),
-    }),
-    AutoMovieMotionContact.bear({ ...stands, id: `${person} stands`, balanced: [person], ends: [lies("leftToePads"), lies("rightToePads")] }),
-    AutoMovieMotionContact.bear({ ...stands, id: `${person} settles`, arrives: 0.2, balanced: [], ends: [comesDown("leftHeel"), comesDown("rightHeel")] }),
+    AutoMovieMotionPassage.turn({ ...pivotsTo.turned(person, degrees), id: `${person} turns`, location: here(), from, arrives, balanced: [person] }),
+    ...pivotsTo.stays(person, at(`${person} turns/end`)),
   ];
 }
 export namespace pivotsTo {
@@ -46,5 +35,25 @@ export namespace pivotsTo {
 
     /** Seconds that the turn takes. */
     readonly arrives: number;
+  }
+
+  /** The turn itself, for an act that takes it as a part: where the person faces then, and on what. */
+  export function turned(person: string, degrees: number): Pick<AutoMovieMotionPassage.ITurn, "faces" | "pivots"> {
+    return {
+      faces: { frame: onPart(person), in: held(onPart(person), STAGE_START), facing: degrees, spread: { distance: 0.06, angle: 5 } },
+      pivots: ["leftToePads", "rightToePads"].map((part) => ({ a: facing(held(onPart(person, part), STAGE_START)), b: onPart(person, part), hold: {} })),
+    };
+  }
+
+  /** The stand after such a turn, which is over at a moment: the acts `<person> stands` and `<person> settles`. */
+  export function stays(person: string, over: IAutoMovieInstantReference): readonly IAutoMovieStagingGroup[] {
+    const lies = (part: string) => ({ a: onPart("ground", "top"), b: onPart(person, part), hold: keptFrom(over) });
+    // A heel that has risen comes down where it then is.
+    const comesDown = (part: string) => ({ ...lies(part), hold: { ...keptFrom(over), y: { type: "held", value: 0 }, turnX: { type: "open" }, turnZ: { type: "open" } } as const });
+    const stands = { location: here(), from: over, lasts: null, pose: UNSTATED } as const;
+    return [
+      AutoMovieMotionContact.bear({ ...stands, id: `${person} stands`, balanced: [person], ends: [lies("leftToePads"), lies("rightToePads")] }),
+      AutoMovieMotionContact.bear({ ...stands, id: `${person} settles`, arrives: 0.2, balanced: [], ends: [comesDown("leftHeel"), comesDown("rightHeel")] }),
+    ];
   }
 }
