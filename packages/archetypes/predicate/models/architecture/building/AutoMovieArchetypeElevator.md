@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A lift car stands at one landing with its door leaves on sliders and a call button on the wall beside them. A panel, when asked for, repeats one key in its own length of plate up the inner side of the front return, once for each floor, and each key is a joint of its own. The car does not travel: a building's lift declares the car, the landing doors and their motion apart.
+A lift car stands at one landing with its door leaves on sliders behind the landing's wall, and a call station on that wall whose button is a part that goes in by its stroke. A panel, when asked for, repeats one button in its own length of plate up the inner side of the front return, once for each floor, and each is a joint of its own. The car does not travel: a building's lift declares the car, the landing doors and their motion apart.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The car height chosen limits the doorways offered to those the maker lists for it. The panels' sizes are differences of the car, the door and the wall, and each leaf slides half the clear width. The author states how many floors the panel serves, its lowest button, their pitch, size and stroke.
+Plan, door, call station, buttons and clearances are dimensions of the draw. The accessible car's minima are the reference an author may replace, the door's width and the call button's height are drawn from the standard's ranges, and the two heights are a pair the maker lists or one the author states. The panels' sizes are differences of the car, the door and the wall, and each leaf slides half the clear width. Relations keep the leaves clear of the returns and the landing, and the compiler measures them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The elevator cases measure the inside plan, the returns and the clear entrance, shut the leaves at the middle and find the call button outside the entrance. With a panel of five floors, the fifth button faces into the car four pitches above the first. `conveyanceModels.test.ts` opens each leaf by half the width.
+The elevator cases measure the inside plan, the returns and the clear entrance, shut the leaves at the middle and find the call button outside the entrance and out of the wall. Pressed, the button meets the wall behind it, and the open leaf stays behind that wall. A small lift takes its author's sizes, and a door as high as its car is refused. With a panel of five floors, the fifth button faces into the car four pitches above the first. `conveyanceModels.test.ts` opens each leaf by half the width.
 
 - satisfied: true

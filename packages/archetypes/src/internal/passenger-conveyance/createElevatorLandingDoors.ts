@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { ELEVATOR_DOOR_FRAME } from "./ELEVATOR_DOOR_FRAME";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
 const STEEL = { color: "#c3c8cd" };
@@ -18,6 +20,7 @@ export function createElevatorLandingDoors(
   params: AutoMovieArchetypeElevator.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
 ): IAutoMovieModelDeclaration<"entrance" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
+  const frame = quantity<AutoMovieArchetypeElevator.Dimension>("frame");
   const leaves = declareElevatorLeaves(params.leaf, {
     side: "max",
     z: -params.wall / 2,
@@ -32,8 +35,8 @@ export function createElevatorLandingDoors(
       {
         id: "head",
         size: [
-          { operator: "+", left: { dimension: "door" }, right: 2 * ELEVATOR_DOOR_FRAME },
-          ELEVATOR_DOOR_FRAME,
+          sum({ dimension: "door" }, scaled(2, frame)),
+          frame,
           params.wall,
         ],
         on: { part: null, offset: { y: { dimension: "doorHeight" } } },
@@ -48,7 +51,7 @@ export function createElevatorLandingDoors(
       ).map(
         ([side, sign, inner]): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension> => ({
           id: `jamb-${side}`,
-          size: [ELEVATOR_DOOR_FRAME, { dimension: "doorHeight" }, params.wall],
+          size: [frame, { dimension: "doorHeight" }, params.wall],
           on: { part: null, offset: { x: { operator: "*", left: sign * 0.5, right: { dimension: "door" } } } },
           by: { x: inner, y: "min" },
           ...STEEL,

@@ -8,31 +8,32 @@ import type {
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
+import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
 
 /** A passenger lift car, with its construction and companion types. */
 export namespace AutoMovieArchetypeElevator {
   /**
-   * A passenger lift's car at a landing: the accessible car with a centred,
-   * centre-opening door.
+   * A passenger lift's car at a landing with a centred, centre-opening door: the
+   * least accessible car until its author states another plan.
    *
    * The car's floor is at the landing's level, `y = 0`, and the inside face of
    * its closed door lies in the plane `z = 0`, the car behind it toward `-Z`
    * and the landing toward `+Z`; a person enters walking `-Z`. The front
    * returns flank the door at the depth the regulation gives between the door's
    * face and the front return. Each door leaf slides out toward its own side by
-   * half the clear width, opening the entrance.
+   * half the clear width, opening the entrance, behind the wall of the landing.
    *
-   * A landing call station, KONE's faceplate, stands on the `+X` front return's
-   * landing face at the drawn call height; `call` is its button. Its place
-   * across the return is authored. A `panel` adds the riders' own buttons, one
-   * for each floor in a column on the inner face of the same return.
+   * A landing call station stands on that wall's landing face midway beside the
+   * door on `+X`, at the drawn call height; `call` is its button. A `panel` adds
+   * the riders' own buttons, one for each floor in a column on the inner face of
+   * the front return on the same side.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.
    * @param seed The seed that draws each height not given and every dimension
-   *   left free inside its band.
+   *   with a published range.
    * @returns The car declaration for compiler.model.
    */
   export function create(
@@ -117,6 +118,16 @@ export namespace AutoMovieArchetypeElevator {
    * - `height`: inside the car, its model's; `doorHeight`: the door's clear
    *   height, its model's.
    * - `callHeight`: the landing call button's centre above the floor.
+   * - `frame`: width of the frame beside and above a landing door of a building's
+   *   lift.
+   * - `leafGap`: from a leaf to the landing's wall it slides behind.
+   * - `stationWidth`, `stationHeight`, `stationDepth`: the landing call station's
+   *   faceplate.
+   * - `callButton`, `callTravel`: side of the square call button and how far it
+   *   goes in.
+   * - `buttonGap`: the space round every button in its hole.
+   * - `panelPlate`, `panelMargin`: thickness of the riders' panel, and its plate on
+   *   either side of the buttons.
    * - `mass`: the car, kilograms.
    */
   export type Dimension =
@@ -127,6 +138,16 @@ export namespace AutoMovieArchetypeElevator {
     | "height"
     | "doorHeight"
     | "callHeight"
+    | "frame"
+    | "leafGap"
+    | "stationWidth"
+    | "stationHeight"
+    | "stationDepth"
+    | "callButton"
+    | "callTravel"
+    | "buttonGap"
+    | "panelPlate"
+    | "panelMargin"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -156,8 +177,9 @@ export namespace AutoMovieArchetypeElevator {
   > = ELEVATOR_DOORS;
 
   /**
-   * The parameters: the heights, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the heights, and any other dimension at the author's own
+   * value. One left out keeps the published figure or is drawn from its published
+   * range.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "height" | "doorHeight">, number>
@@ -179,6 +201,18 @@ export namespace AutoMovieArchetypeElevator {
      */
     doorway?: Height;
 
+    /**
+     * The clear heights of a lift that is none of the maker's, metres, in place of
+     * `car` and `doorway`: inside the car, and of the door below it.
+     */
+    heights?: {
+      /** @exclusiveMinimum 0 */
+      car: number;
+
+      /** @exclusiveMinimum 0 */
+      door: number;
+    };
+
     /** The riders' floor buttons; none when absent. */
     panel?: IPanel;
 
@@ -186,8 +220,12 @@ export namespace AutoMovieArchetypeElevator {
     id?: string;
   }
 
-  /** The band of each free dimension. */
+  /** The published range of each dimension that has one, drawn when it is not stated. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "height" | "doorHeight" | "mass">, IAutoMovieModelBand>
+    Record<"door" | "callHeight", IAutoMovieModelBand>
   > = ELEVATOR_BANDS;
+
+  /** The figure of each other dimension until its author states another. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    ELEVATOR_REFERENCE;
 }
