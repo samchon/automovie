@@ -6,7 +6,7 @@ import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, belted, object, person, rested, staged }: typeof SceneBuild = SceneBuild;
 
 /** Field gun at battery on the origin facing +Z, fixed during the crew drill. */
 const GUN: IPlaygroundComposition.IObject = {
@@ -57,16 +57,16 @@ const CANNON_CREW_ABOUT: SceneBuild.IAbout = {
  * Cannon crew drill: gunners sponge, load, ram, prime, point and fire a
  * 6-pdr M1841 field gun in cued sequence beside its limber and spare round shot.
  */
-export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
+export const SCENE_CANNON_CREW: IScene = staged(
   CANNON_CREW_ABOUT,
-  (compiler) => {
+  "cannon-crew",
+  { n1: "m1", n2: "m2", n5: "m1", n3: "m1", gunner: "f1", n4: "m2" },
+  ({ n1, n2, n5, n3, gunner, n4 }, compiler) => {
     const { muzzle, vent, screw, lanyard, rammerShaftY } = measureCannonMarks(compiler);
-    return scene(
-      CANNON_CREW_ABOUT,
-      "cannon-crew",
-      [
+    return {
+      performers: [
         // No. 1: sponges the bore.
-        person("n1", "m1", 0.45, muzzle.z + rammerShaftY + 0.12, -90, [
+        person("n1", n1.body, 0.45, muzzle.z + rammerShaftY + 0.12, -90, [
           act("pickUp", { prop: "sponge-staff", handle: "shaft", hand: "right", lift: 0, reach: 0.35 }),
           act(
             "sponge",
@@ -75,7 +75,7 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
         // No. 2: loads the cartridge into the muzzle once sponging clears.
-        person("n2", "m2", -0.45, muzzle.z - 0.16, 90, [
+        person("n2", n2.body, -0.45, muzzle.z - 0.16, 90, [
           act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0, reach: 0.35 }),
           act(
             "load",
@@ -93,7 +93,7 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
         // Rammer assistant: rams the seated charge home once loading finishes.
-        person("n5", "m1", -0.45, muzzle.z + rammerShaftY + 0.12, 90, [
+        person("n5", n5.body, -0.45, muzzle.z + rammerShaftY + 0.12, 90, [
           act("pickUp", { prop: "rammer-staff", handle: "shaft", hand: "left", lift: 0, reach: 0.35 }),
           act(
             "ram",
@@ -102,7 +102,7 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
         // No. 3: pricks the cartridge through the breech vent once ramming finishes.
-        person("n3", "m1", 0.45, vent.z + 0.16, -90, [
+        person("n3", n3.body, 0.45, vent.z + 0.16, -90, [
           act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0, reach: 0.35 }),
           act(
             "prime",
@@ -111,7 +111,7 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
         // Gunner: lays elevation on the elevating screw after priming.
-        person("gunner", "f1", screw.x + 0.35, screw.z - 0.35, -45, [
+        person("gunner", gunner.body, screw.x + 0.35, screw.z - 0.35, -45, [
           act(
             "point",
             { kind: "elevate", gun: "gun", hand: "right", turn: 90, reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 },
@@ -119,7 +119,7 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
         // No. 4: pulls the friction-primer lanyard once the piece is laid.
-        person("n4", "m2", lanyard.x + 0.35, lanyard.z - 0.35, -45, [
+        person("n4", n4.body, lanyard.x + 0.35, lanyard.z - 0.35, -45, [
           act(
             "pullLanyard",
             { gun: "gun", hand: "right", reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 },
@@ -127,18 +127,23 @@ export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
           ),
         ]),
       ],
-      [
+      objects: [
         GUN,
-        object("sponge-staff", "createStageSpongeRammer", undefined, 0.26, muzzle.z + rammerShaftY + 0.30, 0, 1.04 - rammerShaftY),
-        {
-          ...object("rammer-staff", "createStageSpongeRammer", undefined, -0.26, muzzle.z + rammerShaftY + 0.30, 0, 1.04 + rammerShaftY),
+        /** @todo The two staffs stand on end on the ground and nobody holds them. Waits for a composition that starts with a thing in a hand; then their men hold them from the start. */
+        rested(object("sponge-staff", "createStageSpongeRammer", undefined, 0.26, muzzle.z + rammerShaftY + 0.30), compiler),
+        rested({
+          ...object("rammer-staff", "createStageSpongeRammer", undefined, -0.26, muzzle.z + rammerShaftY + 0.30),
           rotation: { x: 1, y: 0, z: 0, w: 0 },
-        },
-        object("charge", "createStageCartridgeProp", undefined, -0.10, muzzle.z - 0.38, 0, 0.96, { diameter: 0.0165 }),
-        object("wire", "createStagePrimingWire", undefined, 0.18, vent.z + 0.34, 0, 0.95, { mass: 0.026 }),
+        }, compiler),
+        // The loader has the cartridge at the belt, and the vent server the
+        // wire, which hangs by its ring with the point down.
+        belted({ subject: "charge", producer: "createStageCartridgeProp", params: { diameter: 0.0165 }, by: "grip" }, "n2", n2.measure, "right", compiler),
+        belted({
+          subject: "wire", producer: "createStagePrimingWire", params: { mass: 0.026 }, by: "grip", turn: { x: 1, y: 0, z: 0, w: 0 },
+        }, "n3", n3.measure, "right", compiler),
         object("shot", "createStageRoundProp", undefined, -1.3, muzzle.z - 0.8, 0, 0, { model: "sixPounder" }),
         { ...object("limber", "createLimber", undefined, 0, -5.2, 0), fixed: true },
       ],
-    );
+    };
   },
 );

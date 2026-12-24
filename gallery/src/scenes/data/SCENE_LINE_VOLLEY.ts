@@ -1,12 +1,15 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import { AutoMovieMotionHumanRifle } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, belted, object, person, staged, to }: typeof SceneBuild = SceneBuild;
 
 interface ISoldierSpec {
   readonly subject: string;
@@ -68,10 +71,10 @@ function rifleRecoil(goal: IAutoMovieMotionFrameTarget): IAutoMovieMotionFrameTa
 
 /**
  * Line volley: an elite wing and a militia wing march forward in step to the
- * drum, take up their percussion rifles, halt, make ready, present and fire on
- * the officer's commands, with five seeded misfires.
+ * drum with their percussion rifles at the hip, halt, take them up, make ready,
+ * present and fire on the officer's commands, with five seeded misfires.
  */
-export const SCENE_LINE_VOLLEY: IScene = scene(
+export const SCENE_LINE_VOLLEY: IScene = staged(
   {
     id: "line-volley",
     title: "Line volley, elite against militia",
@@ -92,8 +95,13 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
     view: "three-quarter",
   },
   "line-volley",
-  [
-    person("officer", "m1", -4.4, 0.8, 0, [
+  {
+    officer: "m1",
+    drummer: "m2",
+    ...Object.fromEntries(SOLDIERS.map(({ subject, body }) => [subject, body])),
+  } as Readonly<Record<string, string>>,
+  (cast, compiler) => ({ performers: [
+    person("officer", cast.officer!.body, -4.4, 0.8, 0, [
       act("stand", { hold: 3.1 }),
       act("gesture", { ...SCENE_GESTURES.point, target: enemy(0), hold: 1.0 }, {
         sync: { of: "officer", event: "makeReadyCaution" },
@@ -102,15 +110,15 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
         sync: { of: "officer", event: "fire" },
       }),
     ]),
-    person("drummer", "m2", 4.4, 0.8, 0, [
+    person("drummer", cast.drummer!.body, 4.4, 0.8, 0, [
       act("stand", { hold: 8.0 }),
     ]),
-    ...SOLDIERS.map(({ subject, body, x, proficiency }): SceneBuild.Performer => {
+    ...SOLDIERS.map(({ subject, x, proficiency }): SceneBuild.Performer => {
       const rifle: string = `rifle-${subject}`;
       const goal: IAutoMovieMotionFrameTarget = rifleGoal(x);
       return person(
         subject,
-        body,
+        cast[subject]!.body,
         x,
         -1.6,
         0,
@@ -156,13 +164,30 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
       );
     }),
   ],
-  [
-    object("drum", "createSideDrum", undefined, 4.4, 1.25, 0, 0.8),
-    ...SOLDIERS.map(({ subject, x }) =>
-      object(`rifle-${subject}`, "createStagePercussionRifle", undefined, x - 0.18, 0.02, 0, 0.98),
-    ),
+  objects: [
+    drum(compiler),
+    // Each hangs by its wrist where the right hand takes it, the muzzle ahead.
+    ...SOLDIERS.map(({ subject }) => belted(
+      { subject: `rifle-${subject}`, producer: "createStagePercussionRifle", by: "grip" },
+      subject, cast[subject]!.measure, "right", compiler,
+    )),
   ],
-  [],
-  [],
-  { drum: VOLLEY.drum, officer: VOLLEY.commands },
+  cues: { drum: VOLLEY.drum, officer: VOLLEY.commands },
+  }),
 );
+
+/** The drum hung upright before the drummer: the near edge of its head at the belt line, just off the pelvis. */
+function drum(compiler: AutoMovieCompiler): IPlaygroundComposition.IObject {
+  const hung: IPlaygroundComposition.IObject = object("drum", "createSideDrum", undefined, 0, 0);
+  const { declaration } = SceneArchetype.model(hung, undefined, compiler);
+  const { min, max } = ArchetypeRegistry.drawable(compiler.model.product(declaration, { type: "restExtent" }));
+  return {
+    ...hung,
+    worn: {
+      subject: "drummer",
+      bone: "hips",
+      offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      hip: { side: "right", height: 0.05, ahead: 90, room: 0.02, mouth: { x: 0, y: max.y, z: min.z } },
+    },
+  };
+}
