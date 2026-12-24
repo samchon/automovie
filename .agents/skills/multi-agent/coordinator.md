@@ -16,7 +16,7 @@ Decide under [slots](slots.md#filling-a-slot) when to start an owner and when to
 
 - When the roster has a design owner, the agent that decides the API and design of the other workers' outcomes, brief it also as the [auditor](auditor.md) of their commits and of the [team checks](auditor.md#team-checks). Have a separate auditor started only on the user's order.
 - Name agents by subject without prefixes.
-- Besides owners, add agents only for investigations, one-off tasks, [transfers](#transfers), [independent advice](advice.md) or [adversarial review](critique.md).
+- Besides owners, add agents only for investigations, one-off tasks or [transfers](#transfers).
 
 Send the supervisor each new agent's complete brief in one message, ready to pass on as written.
 
