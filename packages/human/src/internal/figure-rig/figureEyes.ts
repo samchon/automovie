@@ -1,8 +1,9 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieRigMass, IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieRigRange, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanFigure } from "./IHumanFigure";
+import { NO_MASS } from "./NO_MASS";
 import { eyeCentres } from "./eyeCentres";
 import { figurePart } from "./figurePart";
 
@@ -41,7 +42,3 @@ export function figureEyes({ solids, joints, segments }: Pick<IHumanFigure, "sol
     })),
   };
 }
-
-const NO_MASS: IAutoMovieRigMass = {
-  mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 },
-};

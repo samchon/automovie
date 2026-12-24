@@ -1,6 +1,7 @@
 import type { IAutoMovieJointAxes, IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
+import type { IHumanJawJoint } from "../model/IHumanJawJoint";
 import type { humanSegmentGeometry } from "../model/humanSegmentGeometry";
 import type { IFigurePalms } from "./IFigurePalms";
 
@@ -17,6 +18,9 @@ export interface IHumanFigure {
 
   /** The palms as every reader of the body has them, or `null` to find them on the solids. */
   readonly palms: IFigurePalms["regions"];
+
+  /** The hinge of the jaw as the skin has it, or `null` where it cannot be placed. */
+  readonly jaw: IHumanJawJoint | null;
 
   /** The same parts with their masses, or `null` where nobody weighed the person. */
   readonly segments: IAutoMovieModelProducts.IHumanSegments["segments"] | null;

@@ -8,6 +8,7 @@ import { figureChannels } from "./figureChannels";
 import { figureCouplings } from "./figureCouplings";
 import { figureEnds } from "./figureEnds";
 import { figureEyes } from "./figureEyes";
+import { figureJaw } from "./figureJaw";
 import { figureJoints } from "./figureJoints";
 import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
@@ -18,7 +19,7 @@ import { handSites } from "./handSites";
 
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
- * of their joints, the eyes, the weights of the drawn face and the surfaces that touch.
+ * of their joints, the eyes, the jaw, the weights of the drawn face and the surfaces that touch.
  *
  * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated,
  * and the shoulder girdle has no part of its own.
@@ -26,8 +27,9 @@ import { handSites } from "./handSites";
 export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProducts["rig"] {
   const { ENDS, SKIN } = AutoMovieHumanRigIds;
   const eyes = figureEyes(figure);
-  const links: readonly IAutoMovieRigLink[] = [...figureLinks(figure), ...eyes.links];
-  const joints: readonly IAutoMovieRigJoint[] = [...figureJoints(figure), ...eyes.joints];
+  const jaw = figureJaw(figure);
+  const links: readonly IAutoMovieRigLink[] = [...figureLinks(figure), ...eyes.links, ...jaw.links];
+  const joints: readonly IAutoMovieRigJoint[] = [...figureJoints(figure), ...eyes.joints, ...jaw.joints];
   const sites: readonly IAutoMovieRigSite[] = [
     ...FIGURE_SIDES.flatMap((side) => [...handSites(figure, side), ...footSites(figure.solids, side)]),
     ...eyeSite(figure),
@@ -36,7 +38,7 @@ export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProd
   const channels: readonly IAutoMovieRigChannel[] = figureChannels(eyes.joints.length > 0);
   return {
     type: "rig", id, links, joints, sites, ends, channels,
-    couplings: figureCouplings(links),
+    couplings: [...figureCouplings(links), ...jaw.couplings],
     shares: figureShares(),
     carriers: [{ link: "hips", ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes] }],
     symmetries: [figureMirror([links, joints, sites, ends].flatMap((parts) => parts.map((part) => part.id)), channels.map((channel) => channel.id))],

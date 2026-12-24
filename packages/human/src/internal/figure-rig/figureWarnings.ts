@@ -57,7 +57,10 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
       "leftLowerLeg, rightLowerLeg", "the turn of a shin that comes with the bend of its knee",
       "The rig bends a knee about one fixed axis. A real shin also turns about its length by some 15 degrees over the first 90 degrees of the bend.",
     ),
-    warning(
+    joints?.some(({ id }) => id === "jaw") ? warning(
+      "jawLeft, jawRight, jawForward", "a jaw that also slides to a side and ahead",
+      "The jaw of the rig opens and does no more. Its slides move the drawn face alone, so nothing that touches the mouth or the chin knows of them.",
+    ) : warning(
       "jawOpen, jawLeft, jawRight, jawForward", "the hinge of the jaw and its range on this person",
       "The jaw moves as weights of the drawn face alone. The rig has no part for it, so nothing that touches the mouth or the chin knows that they have moved.",
     ),

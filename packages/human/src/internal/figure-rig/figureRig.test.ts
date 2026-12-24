@@ -234,6 +234,22 @@ describe("The rig of a person", (): void => {
     assert.equal(images.get("jawOpen"), undefined);
   });
 
+  test("the jaw opens by the weight of the drawn mouth, about a hinge near the ears", (): void => {
+    const jaw: IAutoMovieRigJoint = rig.joints!.find(({ id }) => id === "jaw")!;
+    assert.ok(jaw.parent === "head" && jaw.motion.type === "axes" && jaw.motion.axes.length === 1);
+    const { range } = jaw.motion.axes[0]!;
+    assert.ok(range !== null && range.least === 0 && range.most > 0);
+    // Whatever lies ahead of the hinge goes down as the mouth opens, and back below it.
+    const { position, rotation } = framesOf(rig, { jaw: { flexion: range.most } }).get("jaw")!;
+    assert.deepEqual(position, rest.get("jaw")!.position);
+    const chin: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.08 };
+    const opened: IAutoMovieVector3 = Q.rotateVector(rotation, chin);
+    assert.ok(opened.y < chin.y && opened.z < chin.z);
+    const tie = rig.couplings!.find((coupling) => coupling.type === "table");
+    assert.deepEqual([tie?.leader, tie?.follower], [{ of: "jawOpen" }, { of: "jaw", axis: "flexion" }]);
+    assert.deepEqual(tie?.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
+  });
+
   test("a keypoint picture draws every point that it has and no other", (): void => {
     for (const { points, layers } of rig.landmarks!) {
       const drawn: ReadonlySet<string> = new Set(layers.flat().flatMap((shape) => shape.type === "disc" ? [shape.at] : [shape.from, shape.to]));
@@ -283,7 +299,7 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(hip, ["warning", "leftUpperLeg, rightUpperLeg"]);
     assert.deepEqual(reach, ["warning", "leftUpperLeg.flexion, rightUpperLeg.flexion"]);
     assert.deepEqual(shin, ["warning", "leftLowerLeg, rightLowerLeg"]);
-    assert.deepEqual(jaw, ["warning", "jawOpen, jawLeft, jawRight, jawForward"]);
+    assert.deepEqual(jaw, ["warning", "jawLeft, jawRight, jawForward"]);
     assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
     assert.deepEqual(legs, ["warning", ["left", "right"].flatMap((side) =>
       ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ")]);
@@ -292,5 +308,7 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, girdle, elbow, hip, reach, shin, jaw, shares]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
+    const stiff: Rig = { ...rig, joints: rig.joints!.filter(({ id }) => id !== "jaw") };
+    assert.ok(figureWarnings(stiff).some(({ value }) => value === "jawOpen, jawLeft, jawRight, jawForward"));
   });
 });

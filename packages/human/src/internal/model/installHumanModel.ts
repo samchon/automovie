@@ -41,6 +41,8 @@ import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
+import type { IHumanJawJoint } from "./IHumanJawJoint";
+import { humanJawJoint } from "./humanJawJoint";
 import { humanMaterialSite } from "./humanMaterialSite";
 import { chestSite } from "./chestSite";
 import { headSite } from "./headSite";
@@ -201,12 +203,18 @@ export function installHumanModel(
       return humanSegments(geometry.value, measured.value);
     },
   });
+  const jaw = registry.register<
+    Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.jaw", keying: "content",
+    execute: (_context, key) => humanJawJoint(key.input, "human.rig"),
+  });
   const figure: IQuery<IFigure, "rig"> = registry.register<
     IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.rig", keying: "content",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature } = key.input;
+      const { rig, bones, weights, sex, stature, jaw: hinge } = key.input;
       const person = humanoid(context, { type: "content", input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
@@ -219,7 +227,7 @@ export function installHumanModel(
       const palms = figurePalms(person.value.skeleton, geometry.value);
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, palms: palms.regions, segments: masses?.value?.segments ?? null,
+          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses?.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
           person: masses?.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
@@ -832,12 +840,25 @@ export function installHumanModel(
               const weighed = observations?.length || !measured && prior?.type !== "bmi" &&
                 (massKg !== undefined || prior?.type === "mass");
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              // The jaw turns about the hinge of the skin that this person would have.
+              const face = member.child("parameters") ? prepareHumanSurface(context, member, {
+                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord, detail: "coordinates",
+              }, calibration, skeleton) : null;
+              const hinge = face?.success && face.value.bind ? jaw(context, { type: "content", input: {
+                parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
+              } }) : null;
+              // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
+              const told = [face, hinge].flatMap((result) => result === null ? [] :
+                [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
+                  .map((error) => ({ ...error, severity: "warning" as const })));
               const made = figure(context, { type: "content", input: {
+                jaw: hinge?.success ? hinge.value : null,
                 rig: rig.value, bones: bones.value,
                 weights: weighed ? { observations: observations?.length ? observations : undefined, massKg, prior } : null,
                 sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
               } });
-              return made.success ? { ...made, value: { ...made.value, id: member.id } } : made;
+              return made.success
+                ? { ...made, value: { ...made.value, id: member.id }, warnings: [...told, ...(made.warnings ?? [])] } : made;
             },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
@@ -971,6 +992,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly weights: Pick<ISegments, "observations" | "massKg" | "prior"> | null;
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;
+  /** The hinge of the jaw, or `null` where it cannot be placed. */
+  readonly jaw: IHumanJawJoint | null;
 }
 
 interface IDriven extends Omit<ISegments, "prior">, Pick<IFigure, "sex" | "stature"> {}
