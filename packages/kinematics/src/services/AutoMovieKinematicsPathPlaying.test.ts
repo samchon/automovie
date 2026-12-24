@@ -108,6 +108,29 @@ describe("Ways of any size over time", (): void => {
     }
   });
 
+  test("an attitude turns by half a turn in one piece, and one that passes through 0 turns the shorter way", (): void => {
+    const still = [0, 0, 0, 0];
+    const place = through("place", [[0, 0, 0], [0, 0, 1]], [[0, 0, 1], [0, 0, 1]], 1);
+    const about = through("attitude", [[0, 0, 0, 1], [0, 1, 0, 0]], [still, still], 1);
+    const half = play(place, even, 1e-3, about);
+    assert.ok(half.attitude);
+    for (const second of [0, 1, 2, 3, 4]) {
+      const [wanted, met] = [evaluateStagedCurve(about, second / 4), evaluateStagedCurve(half.attitude, 2 + second)];
+      const cosine = wanted.reduce((sum, value, c) => sum + value * (met[c] ?? Number.NaN), 0) / Math.hypot(...wanted) / Math.hypot(...met);
+      assert.ok(Math.abs(cosine) > 1 - 1e-4);
+    }
+    // The second key is the first attitude with the other sign, and the third one is turned a little.
+    const turned = [0, Math.sin(0.1), 0, Math.cos(0.1)];
+    const crossing = through("attitude", [[0, 0, 0, 1], [0, 0, 0, -1], turned.map((one) => -one)], [still, still, still], 1);
+    const answer = AutoMovieKinematicsPathPlaying.play(ask(place, even, 1e-3, crossing));
+    assert.deepEqual(answer.success ? [] : answer.errors.map(({ kind }) => kind), ["conflict"]);
+    for (const [second, wanted] of [[0, [0, 0, 0, 1]], [1, [0, 0, 0, 1]], [2, [0, 0, 0, 1]], [4, turned]] as const) {
+      const met = evaluateStagedCurve(answer.value?.attitude ?? null, 2 + second);
+      const length = Math.hypot(...met);
+      wanted.forEach((value, c) => assert.ok(Math.abs((met[c] ?? Number.NaN) / length - value) < 1e-6));
+    }
+  });
+
   test("a way with an even progress and a straight one are met by their own pieces", (): void => {
     const random = draw(8);
     const bent = through("place", list(4, () => [random(), random(), random()]), list(4, () => [random(), random(), random()]), 1);

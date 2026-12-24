@@ -16,6 +16,7 @@ import type { IFrameAxes } from "./IFrameAxes";
 import type { ILean } from "./ILean";
 import type { IWayTurn } from "./IWayTurn";
 import { MOST_PIECES } from "./MOST_PIECES";
+import { clearTurns } from "./clearTurns";
 import { composeWay } from "./composeWay";
 import { coverSeconds } from "./coverSeconds";
 import { easeLean } from "./easeLean";
@@ -64,7 +65,7 @@ export function playWay(
       fix: "State an attitude along the way, or leave the heading and the bank out.",
     }, ["course", "attitude"]);
   const place: IAutoMovieStagedCurve = unrollPieces(props.place);
-  const attitude: IAutoMovieStagedCurve | null = props.attitude && unrollPieces(props.attitude);
+  const attitude: IAutoMovieStagedCurve | null = props.attitude && keepAway(unrollPieces(props.attitude));
   const progress: IAutoMovieStagedCurve = keepOnWay(unrollPieces(props.progress));
 
   const played = playFinest((allowed) => composeWay(place, progress, begin, allowed), tolerance.distance)!;
@@ -94,7 +95,21 @@ export function playWay(
     return held.curve;
   }
 
-  function turn(along: IAutoMovieStagedCurve): ITurned | null {
+  /** The attitude without a place where its four numbers are all 0. */
+  function keepAway(asked: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
+    const { curve, passed } = clearTurns(asked);
+    if (passed !== null)
+      tell({
+        kind: "conflict",
+        value: passed,
+        expected: "An attitude whose four numbers are never all 0",
+        reason: `The attitude along the way passes through 0 behind the parameter ${passed}, where it is no attitude. It turns the shorter way there, from the attitude before to the one behind.`,
+        fix: "State one more key between two attitudes that lie far apart.",
+      }, ["course", "attitude"]);
+    return curve;
+  }
+
+  function turn(along: IAutoMovieStagedCurve): ITurned {
     const axes: IFrameAxes | null = heading || bank ? findFrameAxes(place, along, sineOf(2 * Math.min(45, tolerance.angle))) : null;
     if ((heading || bank) && axes === null)
       tell({
@@ -114,17 +129,7 @@ export function playWay(
     const written = playFinest(
       (allowed) => (turns.length === 0 ? composeWay(along, progress, begin, allowed) : turnWay(along, turns, progress, begin, allowed)),
       sineOf(balanced && leaning ? tolerance.angle / 2 : tolerance.angle),
-    );
-    if (written === null) {
-      tell({
-        kind: "uncalculated",
-        value: null,
-        expected: "An attitude whose four numbers are never all 0",
-        reason: "The attitude along the way passes through 0, where it is no attitude. The way is played without it.",
-        fix: "State one more key between two attitudes that lie far apart.",
-      }, ["course", "attitude"]);
-      return null;
-    }
+    )!;
     const angle: number = angleOf(written.answer.error) + (leaning?.error ?? 0);
     if (written.coarse) tellCount("angle", angle);
     return { curve: written.answer.curve, angle, roll: leaning && fastest(leaning.curve) };
