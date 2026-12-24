@@ -1,4 +1,5 @@
 import {
+  AutoMovieRenderSceneOrder,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
   AutoMovieRenderSceneShadow,
@@ -39,6 +40,7 @@ export function mountViewer(
     antialias: options?.antialias ?? true,
     preserveDrawingBuffer: options?.preserveDrawingBuffer ?? false,
   });
+  AutoMovieRenderSceneOrder.sortByDepth(renderer);
   try {
     const viewed: AutoMovieViewerDisplay.IViewportCamera =
       readViewportCamera(given);

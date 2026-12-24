@@ -39,6 +39,7 @@ import { drawCall } from "./drawCall";
 import { drawCallToEndpoint } from "./drawCallToEndpoint";
 import { measureDrawDepth } from "./measureDrawDepth";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
+import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { sendDrawFlow } from "./sendDrawFlow";
 import { speakDrawPlacement } from "./speakDrawPlacement";
@@ -161,6 +162,7 @@ export function installDraw<Props = unknown>(
         preserveDrawingBuffer: false,
       });
       renderer.setPixelRatio(1);
+      sortTransparentByDepth(renderer);
       const beauty: IDrawBeauty = createDrawBeauty(renderer);
       // Every reader places through the placement's counting subject, so a
       // later pass at a standing second and shot can keep that placement.

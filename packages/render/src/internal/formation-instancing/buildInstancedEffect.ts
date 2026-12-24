@@ -85,7 +85,9 @@ export function buildInstancedEffect(
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
   mesh.frustumCulled = false;
-  mesh.renderOrder = 10;
+  // The place of the particles in the order of transparent things.
+  const reach: THREE.Box3 = new THREE.Box3();
+  mesh.boundingSphere = new THREE.Sphere();
   mesh.userData.automovieEffect = {
     zone: effect.zone,
     kind: effect.kind,
@@ -153,9 +155,13 @@ export function buildInstancedEffect(
       const r02: number = xz + wy;
       const r12: number = yz - wx;
       const r22: number = 1 - (xx + yy);
+      reach.makeEmpty();
+      let largest: number = 0;
       for (let index: number = 0; index < particleCount; ++index) {
         const particle: IAutoMovieEffectParticle = particles[index]!;
         const s: number = particle.size;
+        largest = Math.max(largest, s);
+        reach.expandByPoint(particlePosition.copy(particle.position));
         if (particle.normal !== undefined) {
           scale.set(s, s, s);
           matrix.compose(
@@ -196,6 +202,8 @@ export function buildInstancedEffect(
         }
         opacityArray[index] = particle.opacity;
       }
+      // A square of side `s` reaches half of its diagonal from its centre.
+      reach.expandByScalar(largest * Math.SQRT1_2).getBoundingSphere(mesh.boundingSphere!);
       mesh.count = particleCount;
       mesh.visible = sample.active && particleCount > 0;
       mesh.instanceMatrix.needsUpdate = true;

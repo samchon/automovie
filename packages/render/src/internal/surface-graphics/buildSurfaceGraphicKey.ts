@@ -27,9 +27,8 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * its own mesh in order. Render order rises with draw order from
  * GRAPHIC_ORDER, the face at it and layer `i` at one more than `i` past
  * it, and no layer writes depth, so the layers stack by order rather than by
- * depth offsets. That order lies below every other blended mesh, a flame's `-1`
- * and the default `0` included, so a flame or a glass in front of a graphic
- * draws over it instead of being painted over.
+ * depth offsets. That order lies below every other blended mesh, so a flame or a
+ * glass in front of a graphic draws over it instead of being painted over.
  *
  * After the layers, every mesh that writes colour is drawn once more as a seal
  * that writes its depth and no colour, at one order past the last layer, with

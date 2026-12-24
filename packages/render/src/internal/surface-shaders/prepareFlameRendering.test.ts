@@ -8,6 +8,7 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { AutoMovieRenderFlame } from "../../index";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
+import { readDepthOffset } from "../render-order/readDepthOffset";
 import { prepareFlameRendering } from "./prepareFlameRendering";
 
 const candle: IAutoMovieFilmView.IFlame = {
@@ -35,16 +36,42 @@ function flame(prop: IAutoMovieRenderModelObject): THREE.Mesh<THREE.BufferGeomet
 }
 
 describe("prepareFlameRendering", (): void => {
-  test("mounts each cue on its prop at the emitter, unshadowed and drawn under the prop's parts", (): void => {
+  test("mounts each cue on its prop at the emitter, unshadowed and in no fixed order", (): void => {
     const prop: IAutoMovieRenderModelObject = mounted();
     prepareFlameRendering(props([candle], prop));
     const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> = flame(prop);
     assert.deepEqual(
       [mesh.name, mesh.position.toArray(), mesh.castShadow, mesh.receiveShadow, mesh.renderOrder],
-      ["flame:lamp/glow", [0, 0.2, 0], false, false, -1],
+      ["flame:lamp/glow", [0, 0.2, 0], false, false, 0],
     );
     // An unbound cue glows at its own emission.
     assert.deepEqual(mesh.material.color.toArray(), [1000, 500, 250]);
+  });
+
+  test("draws the flame before the glass that holds it, seen from every side", (): void => {
+    const prop: IAutoMovieRenderModelObject = mounted();
+    const glass: THREE.Mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1, 1.5, 3),
+      new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.15 }),
+    );
+    const beside: THREE.Mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.1, 0.1),
+      glass.material,
+    );
+    beside.position.x = 4;
+    prop.object.add(glass, beside);
+    prepareFlameRendering(props([candle], prop));
+    const mesh: THREE.Object3D | undefined = prop.object.getObjectByName("flame:lamp/glow");
+    assert.ok(mesh instanceof THREE.Mesh);
+    const centre = (object: THREE.Mesh): THREE.Vector3 =>
+      object.geometry.boundingSphere!.center.clone().applyMatrix4(object.matrixWorld);
+    for (const direction of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+      const view: THREE.Vector3 = new THREE.Vector3(...direction);
+      const far = (object: THREE.Mesh): number => view.dot(centre(object)) + readDepthOffset(object);
+      assert.ok(far(mesh) > far(glass));
+    }
+    // The part beside the flame does not hold it, so it adds nothing.
+    assert.ok(readDepthOffset(mesh) < 1);
   });
 
   test("uses resolved visibility, mesh and emission without replacing buffers", (): void => {

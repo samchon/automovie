@@ -3,6 +3,7 @@ export * from "./AutoMovieRenderDetailNormalTarget";
 export * from "./AutoMovieRenderResourceRetirementScope";
 export * from "./AutoMovieRenderSceneEnvironment";
 export * from "./AutoMovieRenderSceneLayout";
+export * from "./AutoMovieRenderSceneOrder";
 export * from "./AutoMovieRenderSceneResource";
 export * from "./AutoMovieRenderThreeKind";
 export type * from "./IAutoMovieRenderDetachedGpuBytes";

@@ -2,6 +2,7 @@ import type { IAutoMovieInspectionGrid } from "@automovie/interface";
 import * as THREE from "three";
 
 import { markSceneHelper } from "../render-modes/markSceneHelper";
+import { FLOOR_ORDER } from "./FLOOR_ORDER";
 import { GRID_FRAGMENT } from "./GRID_FRAGMENT";
 import { GRID_VERTEX } from "./GRID_VERTEX";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
@@ -85,8 +86,9 @@ export function createInspectionGrid(
   );
   mesh.name = "grid";
   mesh.position.copy(centre);
-  // Over an underlay, which lies in the same floor.
-  mesh.renderOrder = options.xray ? Number.MAX_SAFE_INTEGER : 1;
+  // Over an underlay, which lies in the same floor, and before all transparent
+  // things that stand on the floor.
+  mesh.renderOrder = options.xray ? Number.MAX_SAFE_INTEGER : FLOOR_ORDER.grid;
   mesh.frustumCulled = false;
   mesh.raycast = (): void => {};
   markSceneHelper(mesh);

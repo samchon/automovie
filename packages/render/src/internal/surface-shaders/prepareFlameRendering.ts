@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { orderInsideContainers } from "../render-order/orderInsideContainers";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { createFlameMaterial } from "./createFlameMaterial";
 import { flameMeshGeometry } from "./flameMeshGeometry";
@@ -71,10 +72,11 @@ export function prepareFlameRendering(
       meshes.push(mesh);
       mounted.push({ node: cue.node, id: cue.id });
       mesh.name = name;
-      mesh.renderOrder = -1;
       object.object.add(mesh);
     }
     apply(props.view);
+    // A flame is seen through the glass around it.
+    for (const mesh of meshes) orderInsideContainers(mesh, mesh.parent!);
     return { apply, dispose };
   } catch (error) {
     dispose();

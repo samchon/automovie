@@ -1,3 +1,4 @@
+import { AutoMovieRenderSceneOrder } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
@@ -26,6 +27,7 @@ export function createInspectorCanvasHost(
         canvas: drawn,
         antialias: false,
       });
+      AutoMovieRenderSceneOrder.sortByDepth(renderer);
       return { renderer, compositor: renderer, page };
     },
     requestFrame: (callback: (nowMs: number) => void): number =>
