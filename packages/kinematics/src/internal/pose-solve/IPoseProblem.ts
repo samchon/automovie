@@ -20,6 +20,9 @@ export interface IPoseProblem {
   /** Numbers of the statements that wish something, ascending. */
   readonly statements: readonly number[];
 
+  /** Numbers of the stated couplings, ascending. */
+  readonly ties: readonly number[];
+
   /** Numbers of the additions that move a frame, ascending. */
   readonly additions: readonly number[];
 
@@ -125,7 +128,7 @@ export namespace IPoseProblem {
      */
     readonly phase: number;
 
-    /** The stated rank, or 0. */
+    /** The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. */
     readonly rank: number;
   }
 

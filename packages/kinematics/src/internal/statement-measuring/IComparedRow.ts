@@ -25,6 +25,12 @@ export interface IComparedRow {
   /** Its change with each unknown, and last its change per second while none moves. */
   readonly change: Float64Array;
 
+  /**
+   * The change along a step of the unknowns, each in its unit, for a value whose law has a corner
+   * where it is read. Absent, it is `change` for every step.
+   */
+  readonly along?: (step: Float64Array) => Float64Array;
+
   /** Whether that last number is known. */
   readonly drifts: boolean;
 }

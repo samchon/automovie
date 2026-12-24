@@ -11,7 +11,7 @@ import { statementMoments } from "./statementMoments";
 
 /** Read every body that a statement reads, at one second and at the moments from which it keeps something, or say what is missing. */
 export function poseStatement(
-  { staging, schedule, reads, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule, reads, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces">,
   number: number,
   second: number,
   side: AutoMovieCompilerSide,

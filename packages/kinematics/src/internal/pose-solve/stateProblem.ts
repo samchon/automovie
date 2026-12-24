@@ -46,7 +46,12 @@ export function stateProblem(
   const additions: readonly number[] = ascending(
     moved.map(({ statement }) => statement),
   );
-  const ground = prepareGround(props, [...statements, ...additions]);
+  const ties: readonly number[] = ascending(
+    [...part.statements].filter(
+      (number: number): boolean => staging.statements[number]!.statement.type === "coupling",
+    ),
+  );
+  const ground = prepareGround(props, [...statements, ...ties, ...additions]);
   findings.push(...ground.findings);
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
@@ -115,6 +120,7 @@ export function stateProblem(
   ]);
   const ranks: readonly IPoseProblem.IRank[] = [
     { phase: 0, rank: 0 },
+    ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
     ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
     ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
@@ -124,6 +130,7 @@ export function stateProblem(
     props,
     ground: { ...ground, asks },
     statements,
+    ties,
     additions,
     freedoms,
     bodies,

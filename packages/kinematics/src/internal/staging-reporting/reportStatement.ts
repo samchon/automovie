@@ -6,6 +6,7 @@ import type {
 import { judgePredicate } from "../condition-judging/judgePredicate";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { IReportBasis } from "./IReportBasis";
+import { answerCoupling } from "./answerCoupling";
 import { answerGoal } from "./answerGoal";
 import { answerInstant } from "./answerInstant";
 import { answerKeys } from "./answerKeys";
@@ -32,6 +33,8 @@ export function reportStatement(
       return answerInstant(basis, number);
     case "relation":
       return answerRelation(basis, number);
+    case "coupling":
+      return answerCoupling(basis, number);
     case "goal":
       return answerGoal(basis, number);
     case "path":
@@ -54,7 +57,6 @@ export function reportStatement(
     }
     case "addition":
     case "base":
-    case "coupling":
     case "cut":
     case "influence":
     case "lock":

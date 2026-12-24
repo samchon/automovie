@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingRank,
@@ -14,7 +15,9 @@ import type {
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import { answerTie } from "../internal/stated-ties/answerTie";
 import { measureStatement } from "../internal/statement-measuring/measureStatement";
+import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Tell how far a pose is from what a statement asks. */
@@ -55,6 +58,13 @@ export namespace AutoMovieKinematicsStatementMeasuring {
      * the second at which it begins it needs none. Absent, nobody gives one.
      */
     readonly rolled?: readonly IRolled[];
+
+    /**
+     * What stated ties remember at this second. A tie that binds for a while, from the place
+     * that it finds or one way asks for nothing without its entry, and that is told as missing.
+     * Absent, nobody gives one.
+     */
+    readonly tied?: readonly ITied[];
 
     /**
      * The solids whose distance counts, or `null` when none does. A clearance then has no
@@ -165,6 +175,33 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly slip: readonly [x: number, z: number];
   }
 
+  /** What a stated tie remembers of the movement before a second. */
+  export interface ITied {
+    /** Number of the coupling. */
+    readonly statement: number;
+
+    /** Whether it binds, from which value on and where it was caught. */
+    readonly state: AutoMovieGeometryRigRoomOperations.ITieState;
+
+    /** Values of its members near this second, in the order of its fields, with whole turns counted. */
+    readonly values: Float64Array;
+  }
+
+  /** The movement in which a stated tie is followed. */
+  export interface ITieProps extends Pick<
+    AutoMovieKinematicsBaseChecking.IProps,
+    "staging" | "schedule" | "reads" | "pieces" | "tracks"
+  > {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The second. */
+    readonly second: number;
+
+    /** The side from which that second is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
   /** Solids of the bodies and the distances that they keep. */
   export interface ISolids {
     /** Every solid of every body that a pair names. */
@@ -271,5 +308,20 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     props: IProps,
   ): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureStatement(props);
+  }
+
+  /**
+   * Follow a stated tie through a movement, for a pose of one second.
+   *
+   * The movement is read once for each picture from the begin of the tie to that second.
+   * What the tie remembers there comes from the time before, so the pose of the second
+   * itself is never bound by what it is.
+   *
+   * It is `null` for a statement that is no tie and for a tie that remembers nothing.
+   */
+  export function follow(
+    props: ITieProps,
+  ): IAutoMovieStagingResult<ITied | null> {
+    return answerTie(props);
   }
 }

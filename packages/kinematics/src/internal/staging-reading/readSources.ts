@@ -56,6 +56,23 @@ export function readSources(
         goes([frames[statement.lead]!]);
       break;
     }
+    case "coupling": {
+      // A direction is read between the frames of its relation, and the coordinates by themselves.
+      const source: IReadSource = openSource(sources.compared);
+      for (const atom of atoms) {
+        if (atom.path[0] !== "tie") continue;
+        addNamed(source, atom);
+        if (atom.type !== "statement") continue;
+        sources.statements.add(atom.statement);
+        const { statement: named, frames: ends } = staging.statements[atom.statement]!;
+        if (named.type !== "relation") continue;
+        const between: IReadSource = openSource(sources.compared);
+        for (const frame of ends.slice(0, 2))
+          addFrameEnds(staging, sources, between, frame);
+      }
+      sources.lets = "all";
+      break;
+    }
     case "goal":
       sources.lets = "all";
       if (statement.aim.type === "measure")

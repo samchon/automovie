@@ -9,6 +9,7 @@ import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { RIG_SHARE } from "./RIG_SHARE";
 import { bendRow } from "./bendRow";
 import { departPose } from "./departPose";
 import { easeWeights } from "./easeWeights";
@@ -35,7 +36,7 @@ export function readState(
   pose: IAutoMovieResolvedPose,
   spared?: ReadonlyMap<number, readonly number[]>,
 ): IPoseState {
-  const { props, ground, statements, additions, freedoms, bodies, ranks, bends } = problem;
+  const { props, ground, statements, ties, additions, freedoms, bodies, ranks, bends } = problem;
   const { staging, part, near, solids } = props;
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
@@ -45,6 +46,14 @@ export function readState(
   )]!;
 
   rankOf(0, 0).push(...rigRows(problem, scene, pose, findings));
+  for (const number of ties)
+    for (const ask of ground.asks.get(number)!)
+      for (const row of measureAsk(staging, scene, ask, number, findings)) {
+        const { asked: { least, most }, tolerance } = row;
+        // One that does not bind now asks for nothing.
+        if (least > -Infinity || most < Infinity)
+          rankOf(0, 1).push(poseRow(freedoms, { ...row, tolerance: RIG_SHARE * tolerance }, { statement: number }));
+      }
 
   for (const [number, target] of [
     ...statements.map((number: number) => [number, rankOf(1, staging.statements[number]!.rank!)] as const),

@@ -66,7 +66,7 @@ export function reportStaging(
     { staging, schedule, motion, tracks },
     laid,
   );
-  const basis: IReportBasis = { context, masses, held };
+  const basis: IReportBasis = { context, reads, masses, held };
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")
     ? reportCorrections(basis, reads)
     : null;

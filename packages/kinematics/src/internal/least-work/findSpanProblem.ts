@@ -11,6 +11,7 @@ import type {
 
 import type { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKinematicsWorkSharing";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
+import { resolveTie } from "../stated-ties/resolveTie";
 import type { ISpanProblem } from "./ISpanProblem";
 import { asksForForces } from "./asksForForces";
 import { couplingCoordinates } from "./couplingCoordinates";
@@ -21,6 +22,7 @@ import { statementInterval } from "./statementInterval";
 /** Statements that ask something of a pose. What the others do is in the curves already. */
 const ASKING: ReadonlySet<string> = new Set([
   "relation",
+  "coupling",
   "goal",
   "path",
   "keys",
@@ -45,7 +47,8 @@ const BEYOND: ReadonlySet<string> = new Set(["support", "clearance"]);
  * than its curves, its statements and its rigs.
  *
  * It is more where a force counts, where a part moves by its own mechanics, where another
- * statement is read by name, and where a balance or the distance to anything near is missed.
+ * statement is read by name, where a tie remembers what it found before, and where a balance or
+ * the distance to anything near is missed.
  * A base counts with what it lets a correction do, since its keys are in the curves.
  *
  * @param roots Number of the root of each body.
@@ -100,6 +103,7 @@ export function findSpanProblem(
     }
     if (
       asksForForces(one) ||
+      (one.statement.type === "coupling" && resolveTie(staging, { ...one, statement: one.statement }).changes) ||
       read.loose.length + read.carried.length + read.statements.length > 0
     )
       return null;

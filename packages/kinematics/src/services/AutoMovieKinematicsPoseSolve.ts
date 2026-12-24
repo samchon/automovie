@@ -69,6 +69,12 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly rolled?: readonly AutoMovieKinematicsStatementMeasuring.IRolled[];
 
     /**
+     * What the stated ties of the part remember at this second. One that remembers something
+     * and has no entry is not kept, and that is told as missing. Absent, nobody gives one.
+     */
+    readonly tied?: readonly AutoMovieKinematicsStatementMeasuring.ITied[];
+
+    /**
      * Places at which additions want frames, at this second. They count after every wish
      * and before the smallness of the departure.
      */
@@ -259,7 +265,9 @@ export namespace AutoMovieKinematicsPoseSolve {
   /**
    * Find the pose nearest to `near` that serves the statements by their ranks.
    *
-   * Ranges, couplings and closed loops of the rigs hold in every answer. A
+   * Ranges, couplings and closed loops of the rigs hold in every answer. A stated coupling
+   * counts right behind them and before every wish. It has no answer of its own, and a wish
+   * that it holds back names it. A
    * relation counts at both of its ends: when two bodies of the part hold each
    * other, both give way by their costs, unless the statement says who leads.
    * What a relation leaves open stays where it costs least, and a chain with a

@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { askTie } from "../stated-ties/askTie";
 import type { AskedDirection } from "./AskedDirection";
 import type { StatementAsk } from "./StatementAsk";
 import { askHold } from "./askHold";
@@ -21,7 +22,7 @@ import { tellMeasured } from "./tellMeasured";
  * gives none either, because no pose can fulfil it. What cannot be read is left out, and why is told.
  */
 export function askStatement(
-  props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled">,
+  props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled" | "tied">,
   number: number,
   findings: StagedFinding[],
 ): readonly StatementAsk[] {
@@ -156,9 +157,10 @@ export function askStatement(
       return statement.law.type === "pass"
         ? []
         : [{ type: "solids", asked: null, tolerance: tolerance.distance }];
+    case "coupling":
+      return askTie(props, number, statement, findings);
     case "base":
     case "condition":
-    case "coupling":
     case "cut":
     case "influence":
     case "instant":

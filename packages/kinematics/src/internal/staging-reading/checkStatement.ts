@@ -17,6 +17,7 @@ import { addFinding } from "./addFinding";
 import { assumeError } from "./assumeError";
 import { checkBounds } from "./checkBounds";
 import { checkHold } from "./checkHold";
+import { checkNumber } from "./checkNumber";
 import { checkRange } from "./checkRange";
 import { checkRising } from "./checkRising";
 import { checkSolids } from "./checkSolids";
@@ -105,6 +106,31 @@ export function checkStatement(
         ["begin", "approach"],
         statement.begin?.approach as IAutoMovieStagingApproach | undefined,
       );
+      break;
+    }
+    case "coupling": {
+      const { tie } = statement;
+      tie.while?.forEach(({ range }, index: number): void => {
+        checkRange(report, [...segments, "tie", "while", index, "range"], range);
+      });
+      checkNumber(report, [...segments, "tie", "oneWay", "pitch"], tie.oneWay?.pitch, { above: 0 });
+      if (tie.type === "table") {
+        checkRising(report, [...segments, "tie", "rows"], "leader", tie.rows.map((
+          { leader },
+        ): number => leader), 2);
+        break;
+      }
+      checkRange(report, [...segments, "tie", "range"], tie.range);
+      if (tie.terms.length === 0)
+        missing(["tie", "terms"], "A term at least", "The sum has no term.");
+      tie.terms.forEach(({ factor, table }, index: number): void => {
+        if (factor === 0)
+          conflict(["tie", "terms", index, "factor"], "A factor that is not 0", "The term says nothing.", "Remove the term.");
+        if (table !== undefined)
+          checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
+            { at },
+          ): number => at), 2);
+      });
       break;
     }
     case "goal": {

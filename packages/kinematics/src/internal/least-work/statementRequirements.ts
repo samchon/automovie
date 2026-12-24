@@ -10,6 +10,9 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
+import { followTie } from "../stated-ties/followTie";
+import { tieBegin } from "../stated-ties/tieBegin";
+import { tieFaults } from "../stated-ties/tieFaults";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IRequirement } from "./IRequirement";
@@ -181,6 +184,18 @@ export function statementRequirements(
           exact((asked) => lockFaults(props, number, held.start, statement.coordinates.length, asked), held, [at(held.start)]);
       }
       break;
+    case "coupling": {
+      const tied: ReturnType<typeof followTie> = followTie(props, number);
+      // What it remembers can change with every second since it began.
+      add(
+        (asked) => tieFaults(props, number, tied, asked),
+        whole,
+        tied === null
+          ? kept
+          : [...kept, { start: tieBegin(staging, schedule.seconds, number), end: whole.end }],
+      );
+      break;
+    }
     // None of these asks for a place, a value or a rate of the movement. A condition is judged and an instant is timed.
     case "base":
     case "condition":
