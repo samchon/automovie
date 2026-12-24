@@ -24,7 +24,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * of the attitude for each link, in the world. The same point always gives the
      * same numbers.
      */
-    readonly place: (at: Float64Array, out: Float64Array) => void;
+    readonly place: Place;
 
     /**
      * Bound the motion of all links against their parents between two points of the
@@ -33,7 +33,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * about which it turns. Infinity where no bound is known. With several parameters
      * the slides and turns of a link are sums of what each parameter does alone.
      */
-    readonly vary: (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+    readonly vary: Vary;
 
     /**
      * Bound how all links move against their parents between two seconds, four numbers
@@ -43,14 +43,14 @@ export namespace AutoMoviePhysicsClearanceProof {
      * passage cheaper. Only with one parameter that is time. Absent, `vary` alone
      * counts.
      */
-    readonly bend?: (from: number, to: number, out: Float64Array) => void;
+    readonly bend?: Bend;
 
     /**
      * Whether no admitted pose lies in a part of the domain, given by its least and its
      * greatest corner, such as one in which a sum of joints leaves its range. It is
      * dropped then. Absent, every point of the domain is admitted.
      */
-    readonly empty?: (from: Float64Array, to: Float64Array) => boolean;
+    readonly empty?: Empty;
 
     /**
      * Distances that are 0 in every admitted pose, such as the two ends of a loop. A part
@@ -64,7 +64,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * looked for by this alone. The poses that it places are not counted here. Absent, only
      * the middles of the parts are read.
      */
-    readonly close?: (at: Float64Array) => Float64Array;
+    readonly close?: Close;
 
     /**
      * Metres by which a proof may leave a pair short of its gap.
@@ -87,6 +87,24 @@ export namespace AutoMoviePhysicsClearanceProof {
      */
     readonly most: number;
   }
+
+  /** Write the places of all links at one point of the domain. */
+  export type Place = (at: Float64Array, out: Float64Array) => void;
+
+  /** Write a bound of the motion of all links between two points of the domain. */
+  export type Vary = (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+
+  /** Write a bound of the rates of all links between two seconds. */
+  export type Bend = (from: number, to: number, out: Float64Array) => void;
+
+  /** Tell whether a part of the domain holds no admitted pose. */
+  export type Empty = (from: Float64Array, to: Float64Array) => boolean;
+
+  /** Give a near point of the domain at which the closed distances are 0. */
+  export type Close = (at: Float64Array) => Float64Array;
+
+  /** Read a distance in metres from the places of all links. */
+  export type Read = (places: Float64Array) => number;
 
   /** The least and the greatest value of a parameter. */
   export interface IRange {
@@ -136,7 +154,7 @@ export namespace AutoMoviePhysicsClearanceProof {
      * Metres between them, from the places of all links as `place` writes them. It
      * changes by no more than the points of both balls move.
      */
-    readonly read: (places: Float64Array) => number;
+    readonly read: Read;
   }
 
   /** A ball in the frame of a link. */
