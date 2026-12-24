@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { ILocked } from "./ILocked";
+import type { IMovedFrame } from "./IMovedFrame";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
@@ -18,6 +19,7 @@ import { basesAt } from "./basesAt";
 import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
+import { movedAt } from "./movedAt";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
 import { rolledAt } from "./rolledAt";
@@ -54,6 +56,8 @@ export function solveSecond(
     readonly guess?: IAutoMovieResolvedPose;
     readonly masses?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
     readonly rates?: IRateBound;
+    /** Frames that are led to where additions want them. Without them no addition on a frame is asked for. */
+    readonly moved?: readonly IMovedFrame[];
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { passes, reads, schedule } = timed;
@@ -65,12 +69,14 @@ export function solveSecond(
   const read = (at: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
     readPose({ passes, staging: timed.staging, pieces, bodies: timed.staging.bodies.keys(), second: at, side });
 
+  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
+  const moved: ReturnType<typeof movedAt> = movedAt(props.moved ?? [], second, side);
   const { staging, active } = openOwnMoment({
     staging: timed.staging,
     reads,
     seconds,
     second,
-    active: activeAt(timed.staging, seconds, second),
+    active: Int32Array.from(new Set([...activeAt(timed.staging, seconds, second), ...moved.map(({ statement }) => statement)])).sort(),
   });
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   for (const moment of keptMoments(timed, active)) {
@@ -82,7 +88,6 @@ export function solveSecond(
     kept.push({ moment, pose: pose.value });
   }
 
-  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
@@ -117,6 +122,7 @@ export function solveSecond(
     ways: waysAt(timed.ways, second, side),
     rolled: rolledAt({ staging, schedule }, pieces, second, side),
     masses: props.masses ?? [],
+    moved,
     ...(props.rates === undefined ? {} : { rates: props.rates }),
     stated: props.stated,
     bases: basesAt(staging, seconds, second),

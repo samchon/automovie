@@ -17,7 +17,24 @@ import { holdLocks } from "./holdLocks";
 import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
 import { solveSpan } from "./solveSpan";
+import { spansOfRaised } from "./spansOfRaised";
 import { tellAt } from "./tellAt";
+
+/** From where the work on the spans of a step sets off. */
+interface IFrom {
+  /** How often a span may still grow after it was chosen first. */
+  readonly growths: number;
+
+  /** Larger spans that earlier rounds of the step have found. */
+  readonly known: readonly IAutoMovieResolvedSpan[];
+
+  /**
+   * The look at the settled movement, where the frames in `moved` are led to where additions want them.
+   * Then the differences go to `raised`, and only what is worse than there asks for a solve. Absent,
+   * they are the corrections of the step, and no addition on a frame is asked for.
+   */
+  readonly settled?: AutoMovieKinematicsBaseChecking.ILast;
+}
 
 /**
  * Correct what one step may move until no further solve would mend anything.
@@ -34,31 +51,34 @@ import { tellAt } from "./tellAt";
  *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
- * @param growths How often a span may still grow after it was chosen first.
- * @param known Larger spans that earlier rounds of the step have found.
  */
 export function correctSpans(
   timed: ITimed,
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known }: { readonly growths: number; readonly known: readonly IAutoMovieResolvedSpan[] },
+  { growths, known, settled }: IFrom,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
+  const layer: "corrections" | "raised" = settled === undefined ? "corrections" : "raised";
+  const moved: IMovement["moved"] = settled === undefined ? [] : start.moved;
   const larger: IAutoMovieResolvedSpan[] = [];
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
-  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = settled ?? null;
   for (let grown: number = 0; ; ) {
-    const looked: ReturnType<typeof checkMovement> = checkMovement(timed, movement, last);
+    const looked: ReturnType<typeof checkMovement> = checkMovement(timed, movement, last, moved);
     if (!looked.success) return looked;
-    last = looked.value;
-    const { checked }: AutoMovieKinematicsBaseChecking.ILast = last;
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked, holdLocks(timed, movement.pieces, new Map()));
+    const look: AutoMovieKinematicsBaseChecking.ILast = looked.value;
+    last = look;
+    const { checked } = look;
+    const found: AutoMovieKinematicsBaseChecking.IChecked =
+      settled === undefined ? checked : { ...checked, spans: spansOfRaised(checked, settled.checked.answers, moved, works) };
+    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, found, holdLocks(timed, movement.pieces, new Map()), moved);
     const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) => findings.forEach(timed.passes.tell));
-      return { success: true, value: { movement, works, checked, grown, larger, rounds: plan.ended } };
+      return { success: true, value: { movement, works, look, grown, larger, rounds: plan.ended } };
     };
     if (plan.works === null) return end();
     if (plan.grown) {
@@ -77,16 +97,16 @@ export function correctSpans(
       if (works.includes(work)) continue;
       const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
         ...start,
-        corrections: [...start.corrections, ...correctionsOf(next.filter((one) => one !== work))],
+        [layer]: [...start[layer], ...correctionsOf(next.filter((one) => one !== work))],
       });
       if (!below.success) return stop(below, work);
-      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(timed, below.value, work, targets);
+      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(timed, below.value, work, targets, layer);
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }
     const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...start,
-      corrections: [...start.corrections, ...correctionsOf(next)],
+      [layer]: [...start[layer], ...correctionsOf(next)],
     });
     if (!played.success) return stop(played, next[0]!);
     works = next;

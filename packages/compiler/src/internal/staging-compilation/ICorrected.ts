@@ -12,8 +12,8 @@ export interface ICorrected {
   /** The spans that were corrected, with their solved seconds. */
   readonly works: readonly ISpanWork[];
 
-  /** What the last check of this movement has found. */
-  readonly checked: AutoMovieKinematicsBaseChecking.IChecked;
+  /** The last check of this movement, with what it was asked of. */
+  readonly look: AutoMovieKinematicsBaseChecking.ILast;
 
   /** How often its spans have grown after they were chosen first. */
   readonly grown: number;

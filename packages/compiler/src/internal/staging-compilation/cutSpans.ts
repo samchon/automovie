@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovi
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ILocked } from "./ILocked";
+import type { IMovedFrame } from "./IMovedFrame";
 import type { ITimed } from "./ITimed";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
@@ -22,12 +23,15 @@ interface IOpen extends IAutoMovieMotionInterval {
  * coordinate then stands is that of a pose and no further second moves it.
  *
  * @param locked What is locked in the movement that was checked.
+ * @param moved Frames that are led to where additions want them. The seconds at which these bend are
+ *   solved first.
  */
 export function cutSpans(
   { staging, schedule, steps, rolling }: ITimed,
   step: number,
   { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
   locked: readonly ILocked[] = [],
+  moved: readonly IMovedFrame[] = [],
 ): readonly IAutoMovieResolvedSpan[] {
   const timesOf = (from: number, to: number): readonly IOpen[] =>
     steps.slice(from, to).flatMap(({ stretches }) =>
@@ -83,6 +87,9 @@ export function cutSpans(
         .filter((one) => unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)))
         .map((one) => one.interval.start)
         .filter((second) => start < second && second < cut),
+      ...moved
+        .filter(({ targets }) => targets.some(({ statement }) => span.statements.includes(statement)))
+        .flatMap((one) => one.seconds.filter((second) => isAfter(second) && second <= cut)),
     ]);
     return [
       {

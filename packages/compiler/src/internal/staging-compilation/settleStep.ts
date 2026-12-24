@@ -20,6 +20,7 @@ import { findTipped } from "./findTipped";
 import { holdFindings } from "./holdFindings";
 import { limitsBelowAdded } from "./limitsBelowAdded";
 import { moveMasses } from "./moveMasses";
+import { raiseFrames } from "./raiseFrames";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { uniteSpans } from "./uniteSpans";
@@ -69,6 +70,9 @@ interface ISettled extends ICorrected {
  * so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
  * only that of the movement which is played is kept.
  *
+ * What additions ask of frames is laid over that movement at the end, because it gives way to
+ * everything that the rounds have settled.
+ *
  * @param start The movement through the targets of the step.
  * @param stretch Asks for the time that the step still lacks.
  */
@@ -87,13 +91,16 @@ export function settleStep(
   if (settled.value.type === "again") return { success: true, value: settled.value };
   const { round, ended } = settled.value;
   round.release();
+  const raised: ReturnType<typeof raiseFrames> = raiseFrames(declared, round.corrected, step);
   return {
     success: true,
     value: {
       ...round.corrected,
+      movement: raised.movement,
+      look: raised.look,
       type: "settled",
-      held: round.held,
-      rounds: [...round.corrected.rounds, ...round.rounds, ...ended.flatMap((one) => stopped(declared, one, round))],
+      held: [...round.held, ...raised.held],
+      rounds: [...round.corrected.rounds, ...round.rounds, ...ended.flatMap((one) => stopped(declared, one, round)), ...raised.rounds],
     },
   };
 
@@ -107,7 +114,7 @@ export function settleStep(
       known: lists.spans,
     });
     if (!corrected.success) return corrected;
-    const { movement, checked, larger, grown } = corrected.value;
+    const { movement, look: { checked }, larger, grown } = corrected.value;
     const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(timed.staging, movement, checked.violations);
     const stretched: IRetiming = stretch(below.violations);
     if (stretched.next !== null) return { success: true, value: stretched.next };

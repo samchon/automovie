@@ -43,6 +43,8 @@ interface IMomentRequest {
   /** Where each round side is after its way until then. */
   readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
+  /** Where additions want frames, for each addition that is among the statements of a part. */
+  readonly moved?: AutoMovieKinematicsPoseSolve.IProps["moved"];
   /** Bounds of the rates, where some are asked. */
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
@@ -86,7 +88,7 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
       rolled: props.rolled.filter(({ statement }) => part.statements.includes(statement)),
       tracks: props.tracks,
-      moved: [],
+      moved: (props.moved ?? []).filter(({ statement }) => part.statements.includes(statement)),
       solids: null,
       bases: null,
       masses: props.masses.filter((mass) => mass.bodies.some((body) => bodies.includes(body))),

@@ -12,9 +12,9 @@ import type { ITimed } from "./ITimed";
 import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
+import { findingsOf } from "./findingsOf";
 import { firstWay } from "./firstWay";
 import { groundTracks } from "./groundTracks";
-import { findingsOf } from "./findingsOf";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
 import { liftOverEdges } from "./liftOverEdges";
@@ -58,7 +58,7 @@ export function playSteps(
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
-  let checked: AutoMovieKinematicsBaseChecking.IChecked | null = null;
+  let look: AutoMovieKinematicsBaseChecking.ILast | null = null;
   const knots: ISolvedKnot[] = [];
   const held: IAutoMovieStagingHeld[] = [];
   const rounds: IAutoMovieStagingReportRound[] = [];
@@ -104,7 +104,7 @@ export function playSteps(
     );
     if (!corrected.success) return corrected;
     if (corrected.value.type === "again") return { success: true, value: corrected.value };
-    ({ movement, checked } = corrected.value);
+    ({ movement, look } = corrected.value);
     const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap((work) => work.knots);
     // A pose that was solved again says itself what stood against a statement.
     const played: readonly ISolvedKnot[] = [
@@ -122,10 +122,11 @@ export function playSteps(
       ),
     );
   }
-  if (checked === null) {
-    const only: ReturnType<typeof checkMovement> = checkMovement(timed, movement, null);
+  // The last step looks only at the frames that its own additions move.
+  if (look === null || movement.moved.some(({ wanted }) => wanted.some((one) => !look!.wanted.includes(one)))) {
+    const only: ReturnType<typeof checkMovement> = checkMovement(timed, movement, look, movement.moved);
     if (!only.success) return only;
-    checked = only.value.checked;
+    look = only.value;
   }
   // At seconds that stand nobody has looked for a contact.
   if (solve !== null) tellFree(timed, met).forEach(timed.passes.tell);
@@ -133,5 +134,5 @@ export function playSteps(
   movement.slips.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
-  return { success: true, value: { type: "played", movement, tracks: timed.tracks, checked, held, rounds, assumed } };
+  return { success: true, value: { type: "played", movement, tracks: timed.tracks, checked: look.checked, held, rounds, assumed } };
 }

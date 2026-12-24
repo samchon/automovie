@@ -31,10 +31,11 @@ export function playMovement(
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
   const added: IAddedLayer = layAdded(timed, movement.stated, movement.added);
+  const solved: readonly IAutoMovieResolvedPieces[] = [...movement.corrections, ...movement.raised];
   const joints: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,
     overlayAdded(movement.stated, added),
-    movement.corrections.filter((one) => one.place === null),
+    solved.filter((one) => one.place === null),
     tolerance,
   );
   if (!joints.success) return joints;
@@ -45,7 +46,7 @@ export function playMovement(
   const roots: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,
     carried.value,
-    movement.corrections.filter((one) => one.place !== null),
+    solved.filter((one) => one.place !== null),
     tolerance,
   );
   if (!roots.success) return roots;

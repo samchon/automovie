@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
+import type { IMovedFrame } from "./IMovedFrame";
 import type { IPasses } from "./IPasses";
 
 /** The movement of all bodies as far as it is worked out. */
@@ -40,6 +41,15 @@ export interface IMovement {
    * of one step share a coordinate at one time. An entry has either a root or coordinates.
    */
   readonly corrections: readonly IAutoMovieResolvedPieces[];
+
+  /**
+   * What was solved so that frames are where additions want them, as differences from everything
+   * above. The mass was moved without it.
+   */
+  readonly raised: readonly IAutoMovieResolvedPieces[];
+
+  /** The frames that additions move, with where they want them, as far as the steps have come. */
+  readonly moved: readonly IMovedFrame[];
 
   /** The movements of the common masses. */
   readonly masses: readonly IAutoMovieResolvedMass[];

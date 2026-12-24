@@ -17,7 +17,7 @@ import { overlayAdded } from "./overlayAdded";
 import { stagingFinding } from "./stagingFinding";
 
 /** The movement before anything is led to a target or solved. */
-type ILaidBase = Pick<IMovement, "stated" | "added" | "taken" | "pieces" | "slips">;
+type ILaidBase = Pick<IMovement, "stated" | "added" | "raised" | "moved" | "taken" | "pieces" | "slips">;
 
 /**
  * Lay what is stated: bases, ways, and the places of what rests or is held.
@@ -94,7 +94,7 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   if (!rolled.success) return rolled;
   return {
     success: true,
-    value: { stated: ran, added, taken: [], pieces: rolled.value.pieces, slips: rolled.value.findings },
+    value: { stated: ran, added, raised: [], moved: [], taken: [], pieces: rolled.value.pieces, slips: rolled.value.findings },
   };
 }
 

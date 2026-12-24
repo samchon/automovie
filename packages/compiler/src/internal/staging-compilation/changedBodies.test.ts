@@ -77,7 +77,7 @@ describe("The movement that is finished at a second", (): void => {
   const all: readonly IAutoMovieResolvedPieces[] = [pieces(0, 0, 1), pieces(0, 1, 3), pieces(0, 3, 4), pieces(1, 0, 4)];
   const mass = { phase: 0, mass: 1, rate: 0, centre: new Float64Array(18), turning: null, loads: [] };
   const movement: IMovement = {
-    stated: all, corrections: all, pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
+    stated: all, corrections: all, raised: all, moved: [], pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
     masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
     added: { statements: [], seconds: new Float64Array(0), below: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] },
     taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [],
@@ -85,7 +85,7 @@ describe("The movement that is finished at a second", (): void => {
 
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {
     const finished = finishMovement(movement, new Set([0]), 2);
-    for (const layer of [finished.stated, finished.corrections, finished.pieces]) {
+    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
       assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
       assert.deepEqual([layer[0], layer[2]], [all[0], all[3]]);
       assert.deepEqual(layer[1]!.coordinates[0]!.coefficients, Float64Array.of(1, 1, 0, 0));

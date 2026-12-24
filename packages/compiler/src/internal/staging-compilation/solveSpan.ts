@@ -41,19 +41,22 @@ import { statementInterval } from "./statementInterval";
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
+ * @param layer Where its differences are laid. In `raised` the frames that additions move are asked
+ *   for beside everything else.
  */
 export function solveSpan(
   timed: ITimed,
   below: IMovement,
   work: ISpanWork,
   targets: readonly IPosedTarget[],
+  layer: "corrections" | "raised" = "corrections",
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const isSame: boolean =
     work.under !== null &&
-    work.under.length === below.corrections.length &&
-    work.under.every((one, index) => one === below.corrections[index]);
+    work.under.length === below[layer].length &&
+    work.under.every((one, index) => one === below[layer][index]);
   const known: readonly ISolvedKnot[] = isSame ? work.knots : [];
   const solve = (
     seconds: readonly number[],
@@ -103,6 +106,7 @@ export function solveSpan(
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
+        ...(layer === "raised" ? { moved: below.moved } : {}),
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
@@ -113,7 +117,7 @@ export function solveSpan(
   const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(timed, span, below.pieces, all);
 
   const grow = (all: ReturnType<typeof joinSpan>): IAutoMovieStagingResult<IMovement> =>
-    playMovement(timed, { ...below, corrections: [...below.corrections, ...all.corrections] });
+    playMovement(timed, { ...below, [layer]: [...below[layer], ...all.corrections] });
   const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
@@ -128,7 +132,7 @@ export function solveSpan(
   }
   return {
     success: true,
-    value: { ...work, ...joined, knots, under: below.corrections },
+    value: { ...work, ...joined, knots, under: below[layer] },
   };
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */

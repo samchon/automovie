@@ -96,13 +96,15 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     case "relation":
       return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
-    // The report judges a condition, and one that is required is named there when it is missed. The
-    // values of a manner, its seed and its shifts in place and time stand in the numbers that were
-    // read, and its draw is laid with the additions.
+    // The values of a manner, its seed and its shifts in place and time stand in the numbers that
+    // were read, and its draw is laid with the additions.
+    case "manner":
+      return null;
+    // The report judges it, and one that is required is named there when it is missed.
     case "condition":
+      return null;
     case "base":
     case "keys":
-    case "manner":
       return null;
   }
 }

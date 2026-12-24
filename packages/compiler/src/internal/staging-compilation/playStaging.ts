@@ -73,6 +73,8 @@ export function playStaging(
     masses: played.movement.masses,
     laid: bare.value,
     tracks: played.tracks,
+    added: { parts: played.movement.added.parts, frames: played.movement.added.frames },
+    wanted: played.movement.moved.flatMap(({ wanted }) => wanted),
     held: played.held,
     rounds: played.rounds,
     untested: played.checked.untested,
@@ -100,7 +102,7 @@ function writeLaid(
     ({ statement }) => statement.type === "base" || statement.type === "path",
   );
   if (!isStated) return { success: true, value: null };
-  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, corrections: [] });
+  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, corrections: [], raised: [] });
   return bare.success ? writeMovement(timed, bare.value, "/laid") : bare;
 }
 
