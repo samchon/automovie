@@ -29,6 +29,7 @@ import { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
+import { laden } from "./laden";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
@@ -42,8 +43,8 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The earth is a layer in a hole of the ground. A blade that passes takes it out, and it is laid down again where the blade is
- * tipped and where the palms draw it. A lure hangs on the line of a cast and leaves
+ * The earth is a layer in a hole of the ground. A blade that passes takes it out and bears it as a layer of its own, and it is
+ * laid down again where the blade is tipped and where the palms draw it. A lure hangs on the line of a cast and leaves
  * with it. The line that runs off the reel behind it, and the one that runs taut to the water while it is wound, are a third of a
  * millimetre thick, which no hint shows.
  */
@@ -76,6 +77,7 @@ function digs(): IStagedCase {
     { ...digging, name: `swung${index}`, arrives: 0.8, hips: limbs.legs({ x: 0.05, y: -0.05, z: -0.03 }) }, { ...digging, name: `dumped${index}`, arrives: 0.4, hips: limbs.legs({ x: 0.05, y: -0.05, z: -0.03 }) }, { ...digging, name: `shaken${index}`, arrives: 0.3, hips: limbs.legs({ x: 0.03, y: -0.03 }) },
   ];
   const moments: readonly number[] = [1, 2];
+  const scooped = 0.0025;
   const stops: readonly propAct.IStop[] = moments.flatMap((): readonly propAct.IStop[] => [[set, 0.9], [set, 0.5], [sunk, 0.5], [sunk, 0.5], [pried, 0.7], [lifted, 0.9], [swung, 0.8], [tipped, 0.4], [tipped, 0.3]]);
   const twists = moments.flatMap((): readonly playRows.IRow[] => [[4, { "chest.twist": 0 }], [0.8, { "chest.twist": 30 }], [0.7, { "chest.twist": 30 }]]);
   // The right foot leaves the ground before each tread and comes back after it.
@@ -89,9 +91,11 @@ function digs(): IStagedCase {
     balanced: [{ bodies: ["a", "shovel"], from: "begin", to: "set1" }, { bodies: ["a", "shovel"], from: "back1", to: "set2" }, { bodies: ["a", "shovel"], from: "back2", to: null }],
   });
   return goesOn("outdoor-shovel-dig", shown, {
-    seconds: 0, things: () => [lying(AutoMovieArchetypeShovel.create({ location: here(), id: "shovel", width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 }, 1), { at: stand }), diggable({
+    seconds: 0, things: () => [laden(lying(AutoMovieArchetypeShovel.create({ location: here(), id: "shovel", width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 }, 1), { at: stand }), {
+      site: "face", part: "head", loads: moments.map((index) => ({ during: during(at(`set/back${index}`), at(`set/pried${index}`)), radius: 0.1, volume: scooped, of: { body: "earth", layer: "loose" } })),
+    }), diggable({
       at: { x: -0.1, z: 0.57 }, half: { x: 0.25, z: 0.28 }, depth: 0.25, by: ["shovel"],
-      heap: moments.map((index) => ({ during: during(at(`set/swung${index}`), at(`set/dumped${index}`)), at: onPart("shovel", "face"), radius: 0.15, volume: 0.0025 })),
+      heap: moments.map((index) => ({ during: during(at(`set/swung${index}`), at(`set/dumped${index}`)), at: onPart("shovel", "face"), radius: 0.15, volume: scooped, of: { body: "shovel", layer: "load" } })),
     })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.7, null)),
@@ -114,6 +118,7 @@ function plants(): IStagedCase {
   // The inside of the scoop looks up and ahead while its tip points down.
   const scoop = (x: number, y: number, z: number, out: IAutoMovieVector3, tip: IAutoMovieVector3): IAutoMovieFrameReference => outAt({ x, y, z: bed + z }, out, tip);
   const hold = nearly(20);
+  const scooped = 0.0002;
   const drawn = (side: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => {
     const out: number = outOf(side);
     const palm = (x: number, y: number): IAutoMovieFrameReference => outAt({ x: out * x, y, z: bed }, { x: -out * 0.5, y: -0.87, z: 0 }, AXES.ahead);
@@ -124,8 +129,12 @@ function plants(): IStagedCase {
   return knelt("outdoor-plant-seedling", "both", {
     seconds: 9.6,
     things: () => [
-      lying(create({ location: here(), id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), { at: { ...beside, y: 0 } }), lying(create({ location: here(), id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), { at: { ...pot, y: 0 } }), diggable({
-        at: { x: 0, z: bed + 0.02 }, half: { x: 0.14, z: 0.14 }, depth: 0.15, by: ["trowel", "seedling"], heap: [{ during: during(at("digs/arrival3", -0.1), at("digs/arrival3")), at: blade, radius: 0.04, volume: 0.0002 }],
+      // The trowel and the plug push more earth aside than the blade bears, so its load names no layer that it comes from.
+      laden(lying(create({ location: here(), id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), { at: { ...beside, y: 0 } }), {
+        site: "scoopBlade", part: "blade", loads: [{ during: during(at("digs/arrival1"), at("digs/arrival2")), radius: 0.04, volume: scooped }],
+      }),
+      lying(create({ location: here(), id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), { at: { ...pot, y: 0 } }), diggable({
+        at: { x: 0, z: bed + 0.02 }, half: { x: 0.14, z: 0.14 }, depth: 0.15, by: ["trowel", "seedling"], heap: [{ during: during(at("digs/arrival3", -0.1), at("digs/arrival3")), at: blade, radius: 0.04, volume: scooped, of: { body: "trowel", layer: "load" } }],
         fills: SIDES.map((side) => ({ during: during(at(`${side} firms/arrival0`), at(`${side} firms/arrival1`)), at: onPart("a", `${side}Palm`), radius: 0.04, volume: 0.00015 })),
       }),
     ],
