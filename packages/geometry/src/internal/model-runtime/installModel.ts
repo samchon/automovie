@@ -566,9 +566,9 @@ export function installModel(
         }
         const carrier = resolve(wearer, seed, [...mounts, own]);
         if (carrier.value === null) return unanswered(carrier);
-        const { scene, joints, model } = carrier.value;
+        const { joints, model } = carrier.value;
         const root = model.entity?.root;
-        const bones = scene.skeleton?.bones ?? [
+        const bones = [
           ...(root ? [{ id: root.id, parent: null, rest: of(root.frame.position, root.frame.rotation) }] : []),
           ...joints,
         ];
