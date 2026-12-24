@@ -8,6 +8,7 @@ import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { briefsFigures } from "./briefsFigures";
 import { briefsPoints } from "./briefsPoints";
+import { underwearCut } from "./underwearCut";
 
 type Face = "front" | "back";
 type Side = "left" | "right";
@@ -30,6 +31,7 @@ export function declareBriefs(
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
+  const cut: Underwear.IBriefsCut = underwearCut(params, "briefs");
   return {
     type: "garment",
     location,
@@ -38,15 +40,15 @@ export function declareBriefs(
     density: params.support.fabric.density,
     spacing: params.spacing,
     figures: [
-      ...briefsFigures(measures),
+      ...briefsFigures(measures, cut),
       // The cloth left at the side above the leg opening, and the least of it.
       {
         id: "sideCloth",
         value: {
           type: "product", values: [
             { type: "sum", values: [waistToSeat, { type: "product", values: [-1, waistToHips] }] },
-            UMBRA_BLOCK.rise,
-            UMBRA_BLOCK.scale.y,
+            cut.rise,
+            cut.height,
           ],
         },
       },
@@ -60,7 +62,7 @@ export function declareBriefs(
         value: { type: "sum", values: [crossSeam, { type: "product", values: [-1, waistToSeat] }] },
       },
     ],
-    pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
+    pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, cut, side, face))),
     seams: [
       sewRuns("front.centre", "left.front", "right.front", ["centre"]),
       sewRuns("back.centre", "right.back", "left.back", ["centre"]),
@@ -77,6 +79,17 @@ export function declareBriefs(
     ],
     holds: [{ opening: "waist" }],
     limits: [
+      ...garmentLimits("cut.briefs", cut, ["width", "height", "gusset", "frontExposure"], {
+        above: 0,
+        reason: "a piece has a width and a height",
+      }),
+      {
+        path: "cut.briefs.backExposure",
+        value: cut.backExposure,
+        minimum: 0,
+        maximum: 0.5,
+        reason: "the back leg lies between full coverage and the plain curve",
+      },
       ...garmentLimits(
         "measures",
         measures,
@@ -114,6 +127,7 @@ export function declareBriefs(
 /** One half of the front or the back. */
 function piece(
   params: Underwear.IParams,
+  cut: Underwear.IBriefsCut,
   side: Side,
   face: Face,
 ): IAutoMovieGarmentDeclaration.IPiece {
@@ -133,7 +147,7 @@ function piece(
       },
       turn: { y: isFront ? 0 : 180 },
     },
-    points: briefsPoints(face),
+    points: briefsPoints(face, cut),
     // `front.mjs` 33-39, and `base.mjs` 341-345, 365-371 and 437-445.
     runs: [
       { id: "split", from: "centreSplit", allowance },

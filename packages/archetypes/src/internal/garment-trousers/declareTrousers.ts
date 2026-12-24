@@ -129,6 +129,8 @@ export function declareTrousers(
           ],
         }))),
         // `front.mjs` 285-295.
+        // @todo Waits for the engine to solve all of a quarter's lengths together. Then no
+        //   step comes first and no order is stated.
         { unknowns: [`${side}.raise`], lengths, first: true },
         // The front's turns bend its waist again, so its waist is fitted last.
         {

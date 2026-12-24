@@ -22,7 +22,11 @@ type Side = "left" | "right";
 
 const FACES: readonly Face[] = ["front", "back"];
 
-/** Straight pieces each curve is drawn with. */
+/**
+ * Straight pieces each curve is drawn with.
+ *
+ * @todo Waits for the engine to divide a curve by the gap it may leave.
+ */
 const SEGMENTS: number = 8;
 
 const SIDES: readonly Side[] = ["left", "right"];

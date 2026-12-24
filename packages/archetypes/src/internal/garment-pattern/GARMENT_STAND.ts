@@ -1,6 +1,9 @@
 /**
  * How far flat pieces stand from the body before they are sewn, metres, as
  * GarmentCode's `assets/garment_programs` place them.
+ *
+ * @todo Waits for the engine to lay the pieces about the wearer it dresses. Then a piece
+ *   states only the part of the body it goes round.
  */
 export const GARMENT_STAND = {
   /** Torso pieces before and behind the chest (`bodice.py`, `BodiceHalf`). */

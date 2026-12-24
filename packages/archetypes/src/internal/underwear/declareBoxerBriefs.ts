@@ -8,6 +8,7 @@ import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRUCE_BLOCK } from "./BRUCE_BLOCK";
 import { sewMirrored } from "./sewMirrored";
 import { share } from "./share";
+import { underwearCut } from "./underwearCut";
 
 type Piece = IAutoMovieGarmentDeclaration.IPiece;
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
@@ -27,6 +28,7 @@ export function declareBoxerBriefs(
   params: Underwear.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;
+  const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
   return {
     type: "garment",
     location,
@@ -34,8 +36,8 @@ export function declareBoxerBriefs(
     name: "boxerBriefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
-    figures: figures(params),
-    pieces: SIDES.flatMap((side) => pieces(params, side)),
+    figures: figures(measures, cut),
+    pieces: SIDES.flatMap((side) => pieces(params, cut, side)),
     // The source meets two circles for both leg corners (`back.mjs` 33-40,
     // `side.mjs` 35-43) and steps the front's tusk until it fits the inset
     // (`front.mjs` 67-104).
@@ -94,10 +96,18 @@ export function declareBoxerBriefs(
     holds: [
       {
         opening: "waist",
-        level: of({ "measures.waistToUpperLeg": BRUCE_BLOCK.rise, hipLevel: 1 + BRUCE_BLOCK.rise }),
+        level: of({ "measures.waistToUpperLeg": cut.rise, hipLevel: 1 + cut.rise }),
       },
     ],
     limits: [
+      ...garmentLimits("cut.boxerBriefs", cut, ["hips", "leg", "gusset"], {
+        above: 0,
+        reason: "a piece has a width",
+      }),
+      ...garmentLimits("cut.boxerBriefs", cut, ["rise", "flare"], {
+        minimum: 0,
+        reason: "the waistband lies on or above the hips, and the front does not narrow",
+      }),
       ...garmentLimits(
         "measures",
         measures,
@@ -110,7 +120,7 @@ export function declareBoxerBriefs(
         above: 0,
         reason: "the thigh begins below the hips",
       },
-      ...(params.fit === "close" ? [{
+      ...(cut.height !== "thigh" ? [{
         path: "measures.crossSeam",
         value: of({ height: 1 }),
         above: 0,
@@ -143,10 +153,10 @@ function of(plus: Readonly<Record<string, number>>, at: number = 0): Coordinate 
 
 /** The shared figures of `init.mjs` 10-51 and the fitting's ranges. */
 function figures(
-  { measures, fit }: Underwear.IParams,
+  measures: Underwear.IMeasures,
+  cut: Underwear.IBoxerBriefsCut,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { leg, rise, inset, tusk } = BRUCE_BLOCK;
-  const scale = fit === "close" ? BRUCE_BLOCK.close : BRUCE_BLOCK.scale;
+  const { leg, inset, tusk } = BRUCE_BLOCK;
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
     { id: "measures.upperLeg", value: measures.upperLeg },
@@ -157,14 +167,14 @@ function figures(
     },
     {
       id: "height",
-      value: fit === "close"
+      value: cut.height !== "thigh"
         ? {
             type: "product",
             values: [
               // Divide the waist-to-waist tape between the two rises.
               // A vertical thigh level omits the turn under the seat.
               { type: "sum", values: [measures.crossSeam / 2, "hipLevel"] },
-              BRUCE_BLOCK.close.height,
+              cut.height,
             ],
           }
         : {
@@ -176,28 +186,32 @@ function figures(
     },
     {
       id: "gusset",
-      value: { type: "product", values: ["measures.hips", BRUCE_BLOCK.gusset] },
+      value: { type: "product", values: ["measures.hips", cut.gusset] },
     },
     // The girths the pieces share out.
-    { id: "girth", value: { type: "product", values: ["measures.hips", scale.hips] } },
-    { id: "thigh", value: { type: "product", values: ["measures.upperLeg", scale.leg] } },
+    { id: "girth", value: { type: "product", values: ["measures.hips", cut.hips] } },
+    { id: "thigh", value: { type: "product", values: ["measures.upperLeg", cut.leg] } },
     { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
     { id: "legSide", value: { type: "product", values: ["thigh", leg.side] } },
     {
       id: "tipMost",
-      value: { type: "product", values: ["gusset", 1 + scale.hips / 2] },
+      value: { type: "product", values: ["gusset", 1 + cut.hips / 2] },
     },
     { id: "tipShort", value: { type: "product", values: [-1, "gusset", tusk] } },
     { id: "tuskLeast", value: { type: "product", values: [-1, "height"] } },
-    { id: "tuskMost", value: { type: "product", values: ["height", (1 + rise) * inset] } },
+    { id: "tuskMost", value: { type: "product", values: ["height", (1 + cut.rise) * inset] } },
   ];
 }
 
 /** The four pieces of one side, drawn as the right leg wears them. */
-function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
+function pieces(
+  params: Underwear.IParams,
+  cut: Underwear.IBoxerBriefsCut,
+  side: "left" | "right",
+): Piece[] {
   const { segments, allowance } = params;
-  const { rise, lift, curve, hips, leg, inset } = BRUCE_BLOCK;
-  const scale = params.fit === "close" ? BRUCE_BLOCK.close : BRUCE_BLOCK.scale;
+  const { lift, curve, hips, leg, inset } = BRUCE_BLOCK;
+  const { rise } = cut;
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const isLeft: boolean = side === "left";
   // Shares of the figures. Half of a piece that lies across the centre line.
@@ -206,10 +220,10 @@ function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   // `front.mjs` 45-46: the split stands below the top by the inset's rest of the
   // whole height, and the front flares over that rest.
   const split: Coordinate = of({ height: rise - (1 + rise) * (1 - inset) });
-  const flare: number = params.fit === "close" ? 0 : (1 + rise) * (1 - inset) * BRUCE_BLOCK.flare;
+  const flare: number = (1 + rise) * (1 - inset) * cut.flare;
   // `front.mjs` 53-57.
-  const tusk: number = scale.hips * BRUCE_BLOCK.tusk;
-  const halfGusset: Coordinate = of({ gusset: scale.hips / 2 });
+  const tusk: number = cut.hips * BRUCE_BLOCK.tusk;
+  const halfGusset: Coordinate = of({ gusset: cut.hips / 2 });
   const long: Coordinate = of({ height: 1 + rise });
   const top: Coordinate = of({ height: rise });
   const foot: Coordinate = of({ height: -1 });

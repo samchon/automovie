@@ -221,6 +221,35 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     }
   });
 
+  test("cuts each garment by the author's own figures", () => {
+    const location = { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 219, column: 5 };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const own = AutoMovieArchetypeUnderwear.draft(location, {
+        ...PARAMS,
+        cut: { bra: { chest: 0.9, bandHeight: 0.05 }, boxerBriefs: { hips: 0.8, rise: 0.2 } },
+      }, BOTH);
+      const [boxer, bra] = own.layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
+      assert.ok(boxer?.success, JSON.stringify(boxer));
+      assert.ok(bra?.success, JSON.stringify(bra));
+      assert.equal(boxer.value.solution.girth, 0.96 * 0.8);
+      // A figure that the author leaves out stays the block's.
+      assert.equal(boxer.value.solution.thigh, 0.55 * (1 / 1.4));
+      // 100 mm from the hips, 200 mm below the waist, to the thigh, and a fifth of it above them.
+      assert.ok(Math.abs(boxer.value.holds[0]!.level! - (0.02 - 0.2)) < 1e-12);
+      assert.equal(bra.value.solution.chestWidth, 0.9 / 4);
+      assert.equal(bra.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * 0.05);
+      const wide = compiler.model.product(
+        AutoMovieArchetypeUnderwear.draft(location, { ...PARAMS, cut: { bra: { strapWidth: 0.95 } } }, BOTH).layers[1]!.garment,
+        { type: "cut" },
+      );
+      assert.ok(!wide.success);
+      assert.ok(wide.errors.some(({ path }) => path.includes("strapWidth")), JSON.stringify(wide.errors));
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("cuts briefs alone, held at the waist and asked to cover the pelvis only", (): void => {
     const set = AutoMovieArchetypeUnderwear.draft(
       { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 224, column: 17 },
