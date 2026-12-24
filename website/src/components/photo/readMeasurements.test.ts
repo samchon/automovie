@@ -9,10 +9,15 @@ import { column, place } from "./photoMarks";
 import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
-import type { IHead } from "./resolvePhotoParameters";
+import type { IHead, IPreview } from "./resolvePhotoParameters";
 
 function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
   return { id: type === "front" ? 1 : 2, file: new File([], "local.jpg"), type, marks };
+}
+
+/** What is told of a document, whether or not a part of it is usable. */
+function told(result: IPreview | string): string {
+  return typeof result === "string" ? result : result.problem ?? "";
 }
 
 test("every Human hair swatch maps back to the same author color", async () => {
@@ -125,15 +130,17 @@ test("an unscaled view reports relative dimensions until another view supplies a
   assert.ok(Math.abs(scaled.measurement.anatomy.chestDepth! - 200) < 1e-9);
 });
 
-test("an incomplete reference and reversed edges identify the photo preventing a fit", async () => {
+test("an incomplete reference and reversed edges name their photo beside the measurement of the others", async () => {
   for (const marks of [
     { ...side, pixels: 25 },
     { ...side, pixels: 0, length: 50 },
     { ...side, spans: { chestDepth: { y: 320, left: 30, right: 10 } } },
   ]) {
     const result = await readMeasurements([sheet("front", front), sheet("side", marks)], 1600);
-    assert.ok("problem" in result);
-    assert.match(result.problem, /Photo 2/);
+    assert.ok("measurement" in result);
+    assert.match(result.problem ?? "", /Photo 2/);
+    // The front photo measures the waist at 1000 mm by itself.
+    assert.ok(Math.abs(result.measurement.anatomy.waistHeight! - 1000) < 1e-9);
   }
 });
 
@@ -165,7 +172,7 @@ test("compact conversion keeps photo heights and round-trips the edited Human do
   assert.equal(typeof stale, "string", "Different body measurements cannot reuse the same survey evidence.");
   const version = JSON.parse(result.author.identity);
   ++version.schema;
-  assert.equal(typeof await resolvePhotoParameters(JSON.stringify(version)), "string");
+  assert.notEqual(told(await resolvePhotoParameters(JSON.stringify(version))), "");
   const comparison = compareMarks([sheet("front", front), sheet("side", side)],
     edited.measures, measurement.anatomy.stature);
   assert.ok(comparison.success);
@@ -174,5 +181,5 @@ test("compact conversion keeps photo heights and round-trips the edited Human do
   // The edit lowers the waist by 20 px in front. It leaves the side span unchanged.
   assert.ok(height && Math.abs(height.residual + 20) < 1e-9 && Math.abs(height.minimumShift - 10) < 1e-9);
   assert.ok(depth && Math.abs(depth.residual) < 1e-9);
-  assert.equal(typeof await resolvePhotoParameters('{"body":{}}'), "string");
+  assert.notEqual(told(await resolvePhotoParameters('{"body":{}}')), "");
 });

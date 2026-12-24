@@ -112,7 +112,7 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
       </button>
     </section>}
     {pending && <p role="status">Reading marks…</p>}
-    {outcome && "problem" in outcome && <p role="alert">{outcome.problem}</p>}
+    {outcome?.problem && <p role="alert">{outcome.problem}</p>}
     {photos.length > 0 && <PhotoControls key={generation} photos={photos} />}
     <PhotoResult key={generation} heads={heads} photos={photos} measurement={outcome && "measurement" in outcome ? outcome.measurement : undefined} />
   </>;
