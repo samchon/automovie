@@ -94,10 +94,27 @@ describe("prepareFlameRendering", (): void => {
     flames.dispose();
   });
 
-  test("releases earlier mounts if a later placement is missing", (): void => {
+  test("lists a flame without its prop and burns the others", (): void => {
     const prop: IAutoMovieRenderModelObject = mounted();
-    assert.throws(() => prepareFlameRendering(props([candle, { ...candle, node: "lost" }], prop)), /no mounted prop/);
-    assert.equal(prop.object.children.length, 0);
+    const { missing } = prepareFlameRendering(props([{ ...candle, node: "lost" }, candle], prop));
+    assert.deepEqual(missing, ["flame:lost/glow"]);
+    assert.equal(flame(prop).visible, true);
+  });
+
+  test("follows flames that appear, go out or change their mesh within the shot", (): void => {
+    const prop: IAutoMovieRenderModelObject = mounted();
+    const flames: IAutoMovieRenderFlamesObject = prepareFlameRendering(props([candle], prop));
+    const mesh: THREE.Mesh = flame(prop);
+    const { positions, normals, indices } = candle.mesh;
+    const double: IAutoMovieFilmView.IFlame = { ...candle, mesh: { ...candle.mesh,
+      positions: [...positions, ...positions], normals: [...normals!, ...normals!], indices: indices && [...indices] } };
+    flames.apply({ shotId: "test", flames: [{ ...candle, id: "second" }, double] });
+    assert.deepEqual(prop.object.children.map(({ name, visible }) => [name, visible]),
+      [["flame:lamp/glow", true], ["flame:lamp/second", true]]);
+    assert.equal(mesh.geometry.getAttribute("position").count, 2 * positions.length / 3);
+    flames.apply({ shotId: "test", flames: [{ ...candle, id: "second" }] });
+    assert.deepEqual(prop.object.children.map(({ visible }): boolean => visible), [false, true]);
+    flames.dispose();
   });
 
   test("unmounts and retires every flame once on dispose", (): void => {

@@ -23,14 +23,11 @@ describe("mergeInspectionLegends", (): void => {
     assert.deepEqual(mergeInspectionLegends([]), []);
   });
 
-  test("refuses one label in two colours", (): void => {
-    assert.throws(
-      (): unknown =>
-        mergeInspectionLegends([
-          [{ label: "edge", color: 0xff0000, count: 1 }],
-          [{ label: "edge", color: 0x0000ff, count: 1 }],
-        ]),
-      { message: 'Legend label "edge" is given two colours, ff0000 and ff' },
-    );
+  test("explains both colours of one label", (): void => {
+    const legend: IAutoMovieInspectionLegendEntry[] = [
+      { label: "edge", color: 0xff0000, count: 1 },
+      { label: "edge", color: 0x0000ff, count: 1 },
+    ];
+    assert.deepEqual(mergeInspectionLegends([legend.slice(0, 1), legend.slice(1)]), legend);
   });
 });

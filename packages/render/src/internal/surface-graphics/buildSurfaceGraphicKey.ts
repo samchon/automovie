@@ -93,6 +93,10 @@ export function buildSurfaceGraphicKey(
       if (!text.success) errors.push(...text.errors);
       if (text.value === null) continue;
       drawn = text.value;
+    } else if (layer.kind === "image") {
+      const image: ISurfaceGraphicMesh | null = surfaceGraphicImageMesh(layer, props);
+      if (image === null) continue;
+      drawn = image;
     } else drawn =
         layer.kind === "rect"
           ? surfaceGraphicMesh(
@@ -100,24 +104,22 @@ export function buildSurfaceGraphicKey(
               createSurfaceGraphicMaterial(graphic.emission, layer.color),
               owned,
             )
-          : layer.kind === "feed"
-              ? surfaceGraphicMesh(
-                  // A render target's first row is the picture's bottom, so
-                  // the window runs v from 1 at the top to 0 at the bottom.
-                  createSurfaceGraphicQuad(width, depth, layer, {
-                    u0: 0,
-                    v0: 1,
-                    u1: 1,
-                    v1: 0,
-                  }),
-                  createSurfaceGraphicMaterial(
-                    graphic.emission,
-                    { r: 1, g: 1, b: 1, a: null },
-                    props.feed(layer),
-                  ),
-                  owned,
-                )
-              : surfaceGraphicImageMesh(layer, props);
+          : surfaceGraphicMesh(
+              // A render target's first row is the picture's bottom, so
+              // the window runs v from 1 at the top to 0 at the bottom.
+              createSurfaceGraphicQuad(width, depth, layer, {
+                u0: 0,
+                v0: 1,
+                u1: 1,
+                v1: 0,
+              }),
+              createSurfaceGraphicMaterial(
+                graphic.emission,
+                { r: 1, g: 1, b: 1, a: null },
+                props.feed(layer),
+              ),
+              owned,
+            );
     if (layer.kind === "feed") {
       props.feeds?.push(drawn);
       fed.add(drawn);

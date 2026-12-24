@@ -16,7 +16,8 @@ import { createSystemTextTexture } from "./createSystemTextTexture";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
- * Build the text mesh with the explicit font or a system-font coverage map.
+ * Build the text mesh with the explicit font or a system-font coverage map, which
+ * also stands in, with a finding, for a font that the shot does not have.
  */
 export function surfaceGraphicTextMesh(
   layer: IAutoMovieSurfaceGraphicLayerText,
@@ -24,18 +25,15 @@ export function surfaceGraphicTextMesh(
   path: string,
 ): IAutoMovieResult<ISurfaceGraphicMesh, IAutoMovieConstraintError | IAutoMovieGeometryError, ISurfaceGraphicMesh | null> {
   const { width, depth, graphic, owned }: typeof props = props;
-  if (layer.font !== undefined) {
-    const font: IAutoMovieFont | undefined = props.font(layer.font);
-    if (font === undefined)
-      return {
-        success: false,
-        value: null,
-        errors: [fontSourceFinding(`${path}.font`, layer.font,
-          "A decoded font in the shot's font list.",
-          `Surface graphic text has no decoded font "${layer.font}"`,
-          "Name a valid shot font or omit the authored font override.",
-        )],
-      };
+  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const font: IAutoMovieFont | undefined = layer.font === undefined ? undefined : props.font(layer.font);
+  if (layer.font !== undefined && font === undefined)
+    errors.push(fontSourceFinding(`${path}.font`, layer.font,
+      "A decoded font in the shot's font list.",
+      `Surface graphic text has no decoded font "${layer.font}" and is drawn in the font of the system`,
+      "Name a valid shot font or omit the authored font override.",
+    ));
+  if (font !== undefined) {
     const lettering: ReturnType<typeof createSurfaceGraphicText> =
       createSurfaceGraphicText(width, depth, layer, font, path);
     const mesh: ISurfaceGraphicMesh | null = lettering.value === null
@@ -56,11 +54,15 @@ export function surfaceGraphicTextMesh(
     layer,
     path,
   );
-  if (!texture.success) return texture;
+  if (!texture.success) errors.push(...texture.errors);
+  if (texture.value === null) return { success: false, value: null, errors };
   owned.push(texture.value);
-  return { success: true, value: surfaceGraphicMesh(
+  const mesh: ISurfaceGraphicMesh = surfaceGraphicMesh(
     createSurfaceGraphicQuad(width, depth, layer),
     createSurfaceGraphicMaterial(graphic.emission, layer.color, texture.value),
     owned,
-  ) };
+  );
+  return errors.length === 0
+    ? { success: true, value: mesh }
+    : { success: false, value: mesh, errors };
 }

@@ -22,6 +22,8 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
@@ -59,8 +61,12 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  *
  * @param props The shot, scene, model registry and mounted model lookup.
  * @returns A shot-owned graphics handle. Dispose it when the shot retires.
- * A refusal keeps independently mounted tracks. Missing host bindings and
- * unsupported image resources can throw and release the acquired resources.
+ * What is missing or does not fit gives a finding beside the handle, which holds
+ * everything else: a track without its prop or surface is left out, and so is an
+ * image that cannot be read; a longer feed is drawn with fewer pixels, and a
+ * graphic without its moving part stands on the prop. While it plays, a surface
+ * whose key is unknown shows nothing and a feed without its camera keeps its last
+ * picture, each with a fault on its object.
  */
 export async function prepare(
   props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
@@ -114,6 +120,9 @@ export async function prepare(
     const fonts: Map<string, IAutoMovieFont> = decoded.value ?? new Map();
     for (const [trackIndex, track] of tracks.entries()) {
       const path: string = `$input.shot.surfaceGraphics[${trackIndex}]`;
+      function tell(field: string, value: unknown, expected: string, reason: string, fix: string, kind: "type" | "range" = "type"): void {
+        errors.push({ domain: "constraint", kind, severity: "error", path: `${path}.${field}`, value, expected, reason, fix });
+      }
       const label: string =
         AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(
           track.node,
@@ -131,35 +140,25 @@ export async function prepare(
         (entry: IAutoMovieAffordance): boolean => entry.id === track.surface,
       );
       if (model === undefined) {
-        errors.push({
-          domain: "constraint",
-          kind: "type",
-          severity: "error",
-          path: `${path}.node`,
-          value: track.node,
-          expected: "A scene node naming a declared model",
-          reason: `Surface graphic "${label}" has no declared prop model`,
-          fix: "Name a staged model that carries the graphic's reading surface.",
-        });
+        tell("node", track.node, "A scene node naming a declared model",
+          `Surface graphic "${label}" has no declared prop model`,
+          "Name a staged model that carries the graphic's reading surface.");
         continue;
       }
-      if (object === undefined)
-        throw new Error(`Surface graphic "${label}" has no mounted prop model`);
+      if (object === undefined) {
+        tell("node", track.node, "A scene node whose model is mounted.",
+          `Surface graphic "${label}" has no mounted prop model`,
+          "Mount the prop before its graphics.");
+        continue;
+      }
       if (
         surface?.kind !== "surface" ||
         surface.width! <= 0 ||
         surface.depth! <= 0
       ) {
-        errors.push({
-          domain: "constraint",
-          kind: "type",
-          severity: "error",
-          path: `${path}.surface`,
-          value: track.surface,
-          expected: "A model surface with a positive width and depth.",
-          reason: `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
-          fix: "Name a sized surface on the intended prop model.",
-        });
+        tell("surface", track.surface, "A model surface with a positive width and depth.",
+          `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
+          "Name a sized surface on the intended prop model.");
         continue;
       }
 
@@ -169,48 +168,39 @@ export async function prepare(
           model.affordances,
           model.parts,
         );
-      const parent: THREE.Object3D | undefined =
-        surface.rides === undefined
-          ? object.object
-          : carrier === undefined
-            ? undefined
-            : object.parts.get(carrier.id);
-      if (parent === undefined)
-        throw new Error(
-          `Surface graphic "${label}" has no built rigid carrier for articulation "${surface.rides}"`,
-        );
+      const rigid: THREE.Object3D | undefined = carrier && object.parts.get(carrier.id);
+      if (surface.rides !== undefined && rigid === undefined)
+        tell("surface", track.surface, "A surface on a part that is built and moves.",
+          `Surface graphic "${label}" stands on its prop, because the articulation "${surface.rides}" has no built rigid carrier`,
+          "Name a built part in the articulation.");
+      const parent: THREE.Object3D = surface.rides === undefined ? object.object : rigid ?? object.object;
 
-      const edge: number | undefined = props.capabilities?.textureEdge;
-      const oversized: IAutoMovieConstraintError[] = edge === undefined
-        ? []
-        : track.keys.flatMap((key, keyIndex): IAutoMovieConstraintError[] =>
-            key.graphic.layers.flatMap((layer, layerIndex): IAutoMovieConstraintError[] => {
-              if (layer.kind !== "feed") return [];
-              const long: number = Math.max(
-                layer.pixels,
-                AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
-                  layer,
-                  surface.width!,
-                  surface.depth!,
-                ),
-              );
-              return long <= edge
-                ? []
-                : [{
-                    domain: "constraint",
-                    kind: "range",
-                    severity: "error",
-                    path: `${path}.keys[${keyIndex}].graphic.layers[${layerIndex}].pixels`,
-                    value: layer.pixels,
-                    expected: `A raster of at most ${edge} pixels on its longer side.`,
-                    reason: `Surface graphic "${label}" feeds a raster of ${long} pixels, longer than this renderer stores`,
-                    fix: "Lower the feed's `pixels`, or draw with a renderer that stores longer textures.",
-                  }];
-            }));
-      if (oversized.length !== 0) {
-        errors.push(...oversized);
-        continue;
+      /** The raster of a feed, no longer than the renderer stores. */
+      const edge: number = props.capabilities?.textureEdge ?? Infinity;
+      function rasterOf(layer: IAutoMovieSurfaceGraphicLayerFeed): { readonly width: number; readonly height: number; readonly long: number } {
+        const wide: number = AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
+          layer,
+          surface!.width!,
+          surface!.depth!,
+        );
+        const long: number = Math.max(layer.pixels, wide);
+        const share: number = long > edge ? edge / long : 1;
+        return {
+          width: Math.max(1, Math.floor(wide * share)),
+          height: Math.max(1, Math.floor(layer.pixels * share)),
+          long,
+        };
       }
+      for (const [keyIndex, key] of track.keys.entries())
+        for (const [layerIndex, layer] of key.graphic.layers.entries()) {
+          if (layer.kind !== "feed") continue;
+          const { height, long } = rasterOf(layer);
+          if (long > edge)
+            tell(`keys[${keyIndex}].graphic.layers[${layerIndex}].pixels`, layer.pixels,
+              `A raster of at most ${edge} pixels on its longer side.`,
+              `Surface graphic "${label}" feeds a raster of ${long} pixels, longer than this renderer stores, and is drawn with ${height} instead of ${layer.pixels}`,
+              "Lower the feed's `pixels`, or draw with a renderer that stores longer textures.", "range");
+        }
 
       // Decode each distinct image the track's layers name, model-scoped for
       // carried images, path-scoped for project assets.
@@ -222,12 +212,15 @@ export async function prepare(
           if (!textures.has(id) && !images.has(id)) images.set(id, layer);
         }
       for (const [id, layer] of images) {
-        const texture: THREE.Texture = await loadSurfaceGraphicImage(
-          model,
-          layer,
-          label,
-          props,
-        );
+        let texture: THREE.Texture;
+        try {
+          texture = await loadSurfaceGraphicImage(model, layer, label, props);
+        } catch (error) {
+          tell("keys", layer.asset, "An image that can be read.",
+            `Surface graphic "${label}" leaves out the image "${layer.asset}": ${error instanceof Error ? error.message : String(error)}`,
+            "Carry the image in the model, or supply a loader that finds it.");
+          continue;
+        }
         textures.set(id, texture);
         // Surface images are sRGB with their first row at v = 0.
         assignTextureColorSpace(texture, THREE.SRGBColorSpace);
@@ -241,8 +234,11 @@ export async function prepare(
       const { translation, rotation }: typeof surface.frame = surface.frame;
       root.position.set(translation.x, translation.y, translation.z);
       root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
-      if (carrier !== undefined && carrier.transform !== null)
-        bindSurfaceGraphicReadingFrame(root, carrier.transform);
+      if (carrier !== undefined && carrier.transform !== null && (surface.rides === undefined || rigid !== undefined) &&
+          !bindSurfaceGraphicReadingFrame(root, carrier.transform))
+        tell("surface", track.surface, "A surface on a part with an extent along every axis.",
+          `Surface graphic "${label}" rides the part "${carrier.id}", whose scale of 0 leaves no place for it`,
+          "Give the part a scale that is not 0.");
       const lifted: THREE.Group = new THREE.Group();
       lifted.position.y = SURFACE_GRAPHIC_LIFT;
       root.add(lifted);
@@ -259,15 +255,9 @@ export async function prepare(
             feed: (layer: IAutoMovieSurfaceGraphicLayerFeed): THREE.Texture => {
               // As wide as the box's aspect on the face, `pixels` high, by the
               // rule the render inventory counts the target with.
+              const raster: ReturnType<typeof rasterOf> = rasterOf(layer);
               const target: THREE.WebGLRenderTarget =
-                new THREE.WebGLRenderTarget(
-                  AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
-                    layer,
-                    surface.width!,
-                    surface.depth!,
-                  ),
-                  layer.pixels,
-                );
+                new THREE.WebGLRenderTarget(raster.width, raster.height);
               const standIn: THREE.Material =
                 key.graphic.background === null
                   ? new THREE.MeshBasicMaterial({
@@ -296,8 +286,8 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
-            image: (asset: string): THREE.Texture =>
-              textures.get(surfaceGraphicImageKey(model, asset))!,
+            image: (asset: string): THREE.Texture | undefined =>
+              textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
             owned,
           });
@@ -330,20 +320,17 @@ export async function prepare(
   const mounted: IAutoMovieRenderSurfaceGraphicsObject = {
     apply: (view): void => {
       if (view.shotId !== props.shot.id) throw new RangeError("Unexpected surface graphic shot");
-      const selected: number[] = activeTracks.map((track, index: number): number => {
-        const key: number | undefined = view.surfaceGraphics.find((item) =>
+      for (const [index, track] of activeTracks.entries()) {
+        const shown: number | undefined = view.surfaceGraphics.find((item) =>
           item.node === track.node && item.surface === track.surface)?.key;
-        if (key === undefined || !keyGroups[index]![key])
-          throw new RangeError("Unknown key for surface " + track.surface);
-        return key;
-      });
-      selected.forEach(
-        (shown: number, index: number): void => {
-          keyGroups[index]!.forEach((group: THREE.Group, key: number): void => {
-            group.visible = key === shown;
-          });
-        },
-      );
+        const root: THREE.Group = roots[index]!;
+        clearDrawFaults(root, "graphic-key-unknown");
+        if (shown === undefined || !keyGroups[index]![shown]) setDrawFault(root, {
+          code: "graphic-key-unknown",
+          message: `The surface "${track.surface}" of "${track.node}" shows no graphic: it has no key ${shown ?? "for this moment"}.`,
+        });
+        for (const [key, group] of keyGroups[index]!.entries()) group.visible = key === shown;
+      }
     },
     renderFeeds: (
       renderer: IAutoMovieRenderFilmResponseRenderer,
@@ -369,10 +356,14 @@ export async function prepare(
       try {
         for (const feed of shown) {
           const view: THREE.Camera | undefined = camera(feed.camera);
-          if (view === undefined)
-            throw new Error(
-              `Surface feed camera "${feed.camera}" is not built`,
-            );
+          clearDrawFaults(feed.mesh, "feed-camera-missing");
+          if (view === undefined) {
+            setDrawFault(feed.mesh, {
+              code: "feed-camera-missing",
+              message: `The screen keeps its last picture, because the camera "${feed.camera}" that feeds it is not built.`,
+            });
+            continue;
+          }
           const perspective: THREE.PerspectiveCamera | null =
             isPerspectiveCamera(view) ? view : null;
           const aspect: number | undefined = perspective?.aspect;

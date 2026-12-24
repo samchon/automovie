@@ -4,6 +4,7 @@ import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie
 import * as THREE from "three";
 
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
+import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { softPropCordSurface } from "./softPropCordSurface";
 
 function cord(positions: number[]): IAutoMovieSoftBodySurface {
@@ -77,7 +78,7 @@ describe("softPropCordSurface", (): void => {
     );
     for (const ring of [0, 1, 2]) assert.ok(Math.abs(normals![ring * size * 3]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6);
     assert.deepEqual(result.source.radius, [0.2, 0.1, 0]);
-    assert.throws((): unknown => built(cord([0, 0, 0, 1, 0, 0]), [0.1]), /one for each particle/u);
+    assert.match(findSoftPropCordFault(cord([0, 0, 0, 1, 0, 0]), [0.1])!, /one for each particle/u);
   });
 
   test("joins a ring without a jump in its section", (): void => {
@@ -119,20 +120,20 @@ describe("softPropCordSurface", (): void => {
     assert.equal(softPropCordSurface(cord([1, 2, 3, 1, 2, 3]), 0.1, undefined), null);
   });
 
-  test("refuses a non-cord surface, a radius that is not positive in Float32 and a particle past Float32 range", (): void => {
-    const refused: RegExp = /needs an unindexed cord/u;
-    assert.throws((): unknown => softPropCordSurface(cord([0, 0, 0, 1, 0, 0]), 0, undefined), refused);
-    assert.throws((): unknown => softPropCordSurface(cord([0, 0, 0, 1, 0, 0]), 1e-46, undefined), refused);
-    assert.throws((): unknown => softPropCordSurface(cord([0, 0, 0]), 0.1, undefined), refused);
-    assert.throws((): unknown => softPropCordSurface(cord([0, 0, 0, 1, 0, 0, 1]), 0.1, undefined), refused);
-    assert.throws(
-      (): unknown => softPropCordSurface({ ...cord([0, 0, 0, 1, 0, 0]), bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 } } }, 0.1, undefined),
-      refused,
-    );
-    assert.throws(
-      (): unknown => softPropCordSurface({ ...cord([0, 0, 0, 1, 0, 0]), mesh: { ...cord([0, 0, 0, 1, 0, 0]).mesh, indices: [0, 1, 0] } }, 0.1, undefined),
-      refused,
-    );
-    assert.throws((): unknown => softPropCordSurface(cord([0, 0, 0, 1e39, 0, 0]), 0.1, undefined), /unrepresentable cord particle/u);
+  test("draws nothing of a surface that is no cord, and says why", (): void => {
+    const line: IAutoMovieSoftBodySurface = cord([0, 0, 0, 1, 0, 0]);
+    const other: RegExp = /needs an unindexed cord/u;
+    const cases: readonly (readonly [IAutoMovieSoftBodySurface, number, RegExp])[] = [
+      // 1e-46 is zero in Float32, and 1e39 is past its range.
+      [line, 0, other], [line, 1e-46, other], [cord([0, 0, 0]), 0.1, other], [cord([0, 0, 0, 1, 0, 0, 1]), 0.1, other],
+      [{ ...line, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 } } }, 0.1, other],
+      [{ ...line, mesh: { ...line.mesh, indices: [0, 1, 0] } }, 0.1, other],
+      [cord([0, 0, 0, 1e39, 0, 0]), 0.1, /beyond the range/u],
+    ];
+    for (const [surface, radius, why] of cases) {
+      assert.equal(softPropCordSurface(surface, radius, undefined), null);
+      assert.match(findSoftPropCordFault(surface, radius)!, why);
+    }
+    assert.equal(findSoftPropCordFault(line, 0.1), null);
   });
 });

@@ -11,13 +11,15 @@ import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
- * One image layer's quad, fitted into its box by metric aspect.
+ * One image layer's quad, fitted into its box by metric aspect, or null for an
+ * image that could not be read.
  */
 export function surfaceGraphicImageMesh(
   layer: IAutoMovieSurfaceGraphicLayerImage,
   props: IBuildSurfaceGraphicKeyProps,
-): ISurfaceGraphicMesh {
-  const texture: THREE.Texture = props.image(layer.asset);
+): ISurfaceGraphicMesh | null {
+  const texture: THREE.Texture | undefined = props.image(layer.asset);
+  if (texture === undefined) return null;
   const pixels: { width: number; height: number } = {
     width: texture.width,
     height: texture.height,

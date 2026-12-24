@@ -9,13 +9,15 @@ import type { ICordCurve } from "./ICordCurve";
 import type { ICordFrame } from "./ICordFrame";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
+import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { frameCord } from "./frameCord";
 import { measureCordError } from "./measureCordError";
 import { smoothCord } from "./smoothCord";
 import { softPropCordTopology } from "./softPropCordTopology";
 
 /**
- * Draw an unindexed cord in world metres, or return null if it collapses.
+ * Draw an unindexed cord in world metres, or return null if it collapses or
+ * {@link findSoftPropCordFault} says why it cannot be drawn.
  *
  * The tube follows a smooth curve through the particles. Its sections have as
  * many sides, and its curve as many chords, as keep both within half a pixel of
@@ -38,17 +40,7 @@ export function softPropCordSurface(
       ? new Array<number>(positions.length / 3 | 0).fill(radius)
       : radius;
   const widest: number = Math.max(...given);
-  if (
-    Math.fround(widest) <= 0 ||
-    given.some((value: number): boolean => value < 0) ||
-    given.length * 3 !== positions.length ||
-    surface.bounds !== null ||
-    (surface.mesh.indices?.length ?? 0) !== 0 ||
-    positions.length < 6
-  )
-    throw new Error(
-      `Soft prop domain "${surface.domain}" needs an unindexed cord of at least two particles, with one positive radius or one for each particle.`,
-    );
+  if (findSoftPropCordFault(surface, given) !== null) return null;
 
   const points: number[] = [];
   const radii: number[] = [];
@@ -56,16 +48,7 @@ export function softPropCordSurface(
     const x: number = positions[offset]!;
     const y: number = positions[offset + 1]!;
     const z: number = positions[offset + 2]!;
-    // Detects overflow of this code's own Float32 tube buffer, which a
-    // binary64 particle past Float32 range rounds to an infinity.
-    if (
-      Math.abs(Math.fround(x)) === Infinity ||
-      Math.abs(Math.fround(y)) === Infinity ||
-      Math.abs(Math.fround(z)) === Infinity
-    )
-      throw new Error(
-        `Soft prop domain "${surface.domain}" has an unrepresentable cord particle.`,
-      );
+
     const end: number = points.length;
     if (
       end === 0 ||

@@ -35,9 +35,9 @@ export interface IBuildSurfaceGraphicKeyProps {
   outline?: readonly ISurfaceOutlinePoint[];
 
   /**
-   * The decoded texture for an image layer's asset.
+   * The decoded texture for an image layer's asset. Undefined leaves the layer out.
    */
-  image: (asset: string) => THREE.Texture;
+  image: (asset: string) => THREE.Texture | undefined;
 
   /**
    * The decoded font for a text layer's explicit font id.

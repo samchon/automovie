@@ -7,7 +7,7 @@ import { createSystemTextTexture } from "./createSystemTextTexture";
 /*
  * The canvas drawing path needs a browser OffscreenCanvas with a 2D context;
  * Node has none and the unit rules forbid installing a fake global, so only the
- * refusals that precede it are tested here.
+ * findings that precede it are tested here.
  */
 const layer: IAutoMovieSurfaceGraphicLayerText = {
   kind: "text",
@@ -42,7 +42,10 @@ describe("createSystemTextTexture", (): void => {
     assert.match(result.errors[0]!.reason, /positive, bounded/u);
   });
 
-  test("refuses a host without OffscreenCanvas", { skip: typeof OffscreenCanvas !== "undefined" }, (): void => {
-    assert.throws((): unknown => createSystemTextTexture(2, 1, layer, "$input.layer"), /requires a browser with OffscreenCanvas/u);
+  test("names the text that a host without a canvas leaves out", { skip: typeof OffscreenCanvas !== "undefined" }, (): void => {
+    const result: ReturnType<typeof createSystemTextTexture> = createSystemTextTexture(2, 1, layer, "$input.layer");
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.match(result.errors[0]!.reason, /no canvas to draw it on/u);
   });
 });

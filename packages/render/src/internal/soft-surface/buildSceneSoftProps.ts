@@ -6,6 +6,8 @@ import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoM
 import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -14,12 +16,17 @@ import type { IMountedSoftProp } from "./IMountedSoftProp";
 import type { IPreparedSoftProp } from "./IPreparedSoftProp";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
+import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { softPropCordSurface } from "./softPropCordSurface";
 
 /**
  * Own a scene's soft props without retaining film samples. Each update supplies
  * the already evaluated world-space surfaces for one instant. A declared
  * material is built once and kept until the subject declares another.
+ *
+ * Of two frames of one subject the first is drawn, and the scene names the other by
+ * the fault `soft-prop-doubled`. A line that is no cord is not drawn, and its mesh
+ * says why by `cord-undrawn`.
  */
 export function buildSceneSoftProps(
   scene: THREE.Scene,
@@ -34,11 +41,16 @@ export function buildSceneSoftProps(
     ): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
       const incoming: Map<string, IPreparedSoftProp> = new Map();
+      clearDrawFaults(scene, "soft-prop-doubled");
       for (const frame of frames) {
-        if (frame.subject.trim() === "" || incoming.has(frame.subject))
-          throw new Error(
-            `Invalid or repeated soft prop subject "${frame.subject}".`,
-          );
+        if (incoming.has(frame.subject)) {
+          setDrawFault(scene, {
+            code: "soft-prop-doubled",
+            about: frame.subject,
+            message: `Two soft surfaces have the name "${frame.subject}" at one moment. The first one is drawn.`,
+          });
+          continue;
+        }
         const cord: ISoftPropCordSurface | null =
           frame.shape?.type === "line"
             ? softPropCordSurface(
@@ -71,6 +83,13 @@ export function buildSceneSoftProps(
           applyShadowParticipation(projection.object);
           scene.add(projection.object);
         } else entry.projection.update(drawable);
+
+        clearDrawFaults(entry.projection.object, "cord-undrawn");
+        const fault: string | null = frame.shape?.type === "line"
+          ? findSoftPropCordFault(frame.surface, frame.shape.radius)
+          : null;
+        if (fault !== null)
+          setDrawFault(entry.projection.object, { code: "cord-undrawn", message: fault });
 
         dress(entry, frame.material);
 

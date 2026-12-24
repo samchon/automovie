@@ -12,6 +12,9 @@ export interface IAutoMovieRenderFlamesObject {
   /** Present the retained shot at the selected instant or limit. */
   apply(view: Pick<IAutoMovieFilmView, "shotId" | "flames">): void;
 
+  /** Names of the flames shown so far that are not drawn, because nobody mounted their prop. */
+  readonly missing: readonly string[];
+
   /** Detach the meshes and release their geometries and materials; idempotent. */
   dispose(): void;
 }

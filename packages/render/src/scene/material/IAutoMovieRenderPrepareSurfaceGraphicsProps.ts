@@ -35,20 +35,20 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
   /**
    * Loader for an image layer's project asset, an id no model carries. The
    * graphics take ownership of each returned texture. Absent, such an image is
-   * refused while preparing.
+   * left out with a finding.
    */
   loadImage?: AutoMovieRenderTextureLoader;
 
   /**
    * Reader of an `"asset"` font source's bytes by its project asset path.
-   * Absent, such a source is refused while preparing.
+   * Absent, such a source gives a finding and its text the font of the system.
    */
   readFontAsset?: (path: string) => Promise<Uint8Array>;
 
   /**
    * What the renderer that draws the graphics can do. A feed whose raster is
-   * longer than its largest texture edge is refused. Absent, no raster is
-   * checked.
+   * longer than its largest texture edge is drawn with fewer pixels, with a
+   * finding. Absent, no raster is checked.
    */
   capabilities?: Pick<IAutoMovieRenderCapabilities, "textureEdge">;
 }
