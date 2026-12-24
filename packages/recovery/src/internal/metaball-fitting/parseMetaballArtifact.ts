@@ -36,7 +36,8 @@ export function parseMetaballArtifact(
   function fitPolicy(value: unknown): value is Artifact.IPolicy {
     return record(value) && typeof value.toleranceMm === "number" &&
       typeof value.maxElements === "number" && typeof value.maxIterations === "number" &&
-      typeof value.maxSamples === "number" && typeof value.exactCoordinateAliases === "boolean" &&
+      typeof value.maxSamples === "number" &&
+      (value.hardness === undefined || typeof value.hardness === "number") && typeof value.exactCoordinateAliases === "boolean" &&
       (value.sourceOrientationSign === 1 || value.sourceOrientationSign === -1);
   }
   const data: unknown = JSON.parse(json);

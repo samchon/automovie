@@ -48,6 +48,13 @@ export namespace IAutoMovieRecoveryMetaball {
     maxIterations: number;
     /** Maximum area strata used in each fitting pass. */
     maxSamples: number;
+    /**
+     * Density at the centre of every ball, where the surface lies at density one.
+     * Without it, the hardness of each ball is fitted.
+     *
+     * @exclusiveMinimum 1
+     */
+    hardness?: number;
   }
 
   /** A missing field records an unresolved component without discarding its ID. */

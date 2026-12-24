@@ -37,19 +37,17 @@ import { sampleMetaballSurface } from "./sampleMetaballSurface";
  *
  * @reference [Muraki 1991](https://doi.org/10.1145/127719.122743): adding balls of fitted hardness to a blobby model
  * @reference [Schwarz 1978](https://doi.org/10.1214/aos/1176344136): what an unknown costs in units of the likelihood
- * @param hardness Stated hardness of every ball, greater than one, or `null` to
- *   fit it.
  */
 export function fitMetaballComponent(
   id: string,
   surface: IMetaballSurface,
   policy: Artifact.IPolicy,
-  hardness: number | null,
   cancelled: () => boolean,
 ): Artifact.IPart {
   type Balls = readonly IAutoMovieMetaball.IBall[];
   type Fit = IRecoveryLeastSquaresFit<Balls, IMetaballEvaluation, true>;
   const tolerance: number = policy.toleranceMm / 1000;
+  const hardness: number | null = policy.hardness ?? null;
   const { probes, skipped }: IMetaballSampling =
     sampleMetaballSurface(surface, tolerance, policy.maxSamples);
   const objective: IMetaballObjective = {

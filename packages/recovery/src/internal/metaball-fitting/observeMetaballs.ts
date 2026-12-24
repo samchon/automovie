@@ -49,6 +49,8 @@ export function observeMetaballs(
       registration: named.registration,
     };
     const diagnostics: string[] = [...named.diagnostics];
+    if (limits.hardness !== undefined && policy.hardness === undefined)
+      diagnostics.push(`A hardness of ${limits.hardness} shows no surface, so it was fitted. State one above 1.`);
     for (const [index, component] of source.components.entries()) {
       const id: string = named.ids[index]!;
       let part: Artifact.IPart;
@@ -64,9 +66,8 @@ export function observeMetaballs(
             policy.sourceOrientationSign,
             0.001,
           );
-          // @todo Missing in `IPolicy`: `hardness?: number`, which an author states to fix it.
           const fitted: Artifact.IPart =
-            fitMetaballComponent(id, surface, policy, null, () => pollRecoveryCancellation(stop));
+            fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
           part = {
             ...fitted,
             diagnostics: [...surface.diagnostics, ...fitted.diagnostics],

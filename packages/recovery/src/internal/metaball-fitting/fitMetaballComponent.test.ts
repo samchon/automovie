@@ -42,7 +42,7 @@ describe("fitMetaballComponent", (): void => {
     );
     const part: Artifact.IPart = fitMetaballComponent("body", surface, {
       ...policy, toleranceMm: 0.2, maxElements: 3, maxIterations: 1000, maxSamples: 1024,
-    }, null, never);
+    }, never);
     assert.equal(part.termination, "tolerance");
     assert.equal(part.field!.balls.length, 3);
     for (const { id, center, radius, strength } of truth) {
@@ -61,10 +61,10 @@ describe("fitMetaballComponent", (): void => {
   test("scales with the surface", (): void => {
     // A power of two keeps every rounding of the smaller fit.
     const factor: number = 1024;
-    const small: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001), policy, null, never);
+    const small: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001), policy, never);
     const large: Artifact.IPart = fitMetaballComponent("body", prepare(true, 0.001 * factor), {
       ...policy, toleranceMm: policy.toleranceMm * factor,
-    }, null, never);
+    }, never);
     assert.equal(large.termination, small.termination);
     assert.equal(large.field!.balls.length, small.field!.balls.length);
     assert.ok(small.field!.balls.length > 1);
@@ -77,7 +77,7 @@ describe("fitMetaballComponent", (): void => {
   });
 
   test("starts from the largest inscribed ball and keeps it on a cancellation", (): void => {
-    const part: Artifact.IPart = fitMetaballComponent("body", prepare(false, 0.001), policy, null, (): boolean => true);
+    const part: Artifact.IPart = fitMetaballComponent("body", prepare(false, 0.001), policy, (): boolean => true);
     assert.deepEqual([part.termination, part.iterations, part.field!.balls.length], ["cancelled", 0, 1]);
     const { center, radius, strength }: IAutoMovieMetaball.IBall = part.field!.balls[0]!;
     // The refined octahedron contains the ball of 94.28 % of its radius, and
@@ -90,14 +90,14 @@ describe("fitMetaballComponent", (): void => {
 
   test("keeps a stated hardness and names the limit that ended the fit", (): void => {
     const surface: IMetaballSurface = prepare(true, 0.001);
-    const stated: Artifact.IPart = fitMetaballComponent("body", surface, policy, 8, never);
+    const stated: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, hardness: 8 }, never);
     assert.ok(stated.field!.balls.length > 1);
     assert.ok(stated.field!.balls.every(({ strength }): boolean => strength === 8));
     for (const [limits, termination] of [
       [{ maxElements: 1 }, "element-limit"],
       [{ maxIterations: 1 }, "iteration-limit"],
     ] as const) {
-      const part: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, ...limits }, null, never);
+      const part: Artifact.IPart = fitMetaballComponent("body", surface, { ...policy, ...limits }, never);
       assert.equal(part.termination, termination);
       assert.deepEqual(part.diagnostics, [termination]);
       assert.ok(part.coverage < 1 && part.field!.balls.length === 1);

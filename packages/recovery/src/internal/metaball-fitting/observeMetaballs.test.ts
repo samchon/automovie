@@ -78,6 +78,21 @@ describe("observeMetaballs", () => {
     assert.ok(comparison.value[0]!.sourceToMesh!.uncoveredMm2 > 0);
   });
 
+  test("keeps a stated hardness in the record and fits one that shows no surface", () => {
+    const source: Artifact.ISource = createMetaballSource();
+    const stated = Observation.observeMetaballs(source, { ...policy, hardness: 8 });
+    assert.ok(stated.success && stated.type === "complete");
+    assert.equal(stated.value.policy.hardness, 8);
+    assert.deepEqual(stated.value.parts[0]!.field!.balls.map((ball) => ball.strength), [8]);
+    const replay = Reconstruction.reconstructMetaballs(JSON.stringify(stated.value), { spacing: 0.01 });
+    assert.equal(replay.value!.artifact.policy.hardness, 8);
+    const hollow = Observation.observeMetaballs(source, { ...policy, hardness: 1 });
+    assert.ok(hollow.success && hollow.type === "partial");
+    assert.ok(!("hardness" in hollow.value.policy));
+    assert.ok(hollow.value.parts[0]!.field!.balls.every((ball) => ball.strength > 1));
+    assert.ok(hollow.warnings!.some((warning) => JSON.stringify(warning).includes("hardness of 1")));
+  });
+
   test("fits a faulty surface, names each fault and joins exact aliases", () => {
     const source: Artifact.ISource = createMetaballSource();
     const part: Artifact.IComponent = source.components[0]!;
