@@ -56,7 +56,7 @@ const locked = (side: (typeof SIDES)[number]): IArchetypePromise[] => [
     read: {
       type: "gap",
       from: [`lock-lever-${side}`, `lock-grip-${side}`],
-      to: [`hanger-${side}`, `fork-${side}`, "seat"],
+      to: [`hanger-${side}`, `post-${side}-front`, `crown-${side}`, "seat"],
     },
     least: 0.02,
   },
@@ -135,7 +135,7 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
             from: [`footplate-${side}`, `hanger-${side}`],
             to: [
               `wheel-${side}`,
-              `caster-${side}`,
+              `castor-${side}`,
               `lock-lever-${side}`,
               `lock-grip-${side}`,
               `lock-bracket-${side}`,
