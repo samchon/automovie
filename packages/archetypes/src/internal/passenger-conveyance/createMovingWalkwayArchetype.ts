@@ -10,6 +10,7 @@ import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_BUILD } from "./MOVING_WALKWAY_BUILD";
+import { MOVING_WALKWAY_COLORS } from "./MOVING_WALKWAY_COLORS";
 import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
 
 /**
@@ -27,6 +28,7 @@ export function createMovingWalkwayArchetype(
   type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const { plate, landing, railOffset, railDiameter } = params;
   const { pitch, turn } = { ...MOVING_WALKWAY_BUILD, ...params.pallets };
+  const colors = { ...MOVING_WALKWAY_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const handrail = { dimension: "handrail" } as const;
@@ -40,14 +42,14 @@ export function createMovingWalkwayArchetype(
       size: [across, plate, landing],
       on: { part: null },
       by: { y: "max", z: "max" },
-      color: "#8a8f96",
+      color: colors.landings,
     },
     {
       id: "exitLanding",
       size: [across, plate, landing],
       on: { part: null, offset: { z: length } },
       by: { y: "max", z: "min" },
-      color: "#8a8f96",
+      color: colors.landings,
     },
   ]);
   const sides = [
@@ -78,7 +80,7 @@ export function createMovingWalkwayArchetype(
       ...plates.parts,
       {
         id: "pallet",
-        color: "#3a3f46",
+        color: colors.pallets,
         // In the frame of its place on the band, whose +Y lies along the model's +X
         // and whose +X looks into the band.
         shape: { type: "box", width: plate, height: width, depth: pitch },
@@ -90,7 +92,7 @@ export function createMovingWalkwayArchetype(
           // Along the pallet band, from its entry end to its exit end.
           from: { part: null, offset: { x, y: handrail } },
           to: { part: null, offset: { x, y: handrail, z: length } },
-          color: "#111111",
+          color: colors.rails,
         })),
       ),
     ],

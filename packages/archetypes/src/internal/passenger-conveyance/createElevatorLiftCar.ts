@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 import { declareElevatorPanel } from "./declareElevatorPanel";
@@ -24,15 +25,20 @@ export function createElevatorLiftCar(
   "entrance" | "floor" | "sill" | "leftDoor" | "rightDoor" | AutoMovieArchetypeElevator.FloorButton,
   AutoMovieArchetypeElevator.Dimension
 > {
-  const cab = declareElevatorCab(params.wall);
-  const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
+  const colors = { ...ELEVATOR_COLORS, ...params.colors };
+  const cab = declareElevatorCab(params.wall, colors);
+  const leaves = declareElevatorLeaves(
+    params.leaf,
+    { side: "min", z: 0 },
+    colors.doors,
+  );
   const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([
     ...cab.rows,
     ...leaves.rows,
   ]);
   const panel = params.panel === undefined
     ? undefined
-    : declareElevatorPanel(params.panel);
+    : declareElevatorPanel(params.panel, colors);
   return {
     type: "model",
     location: params.location,

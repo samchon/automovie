@@ -17,6 +17,7 @@ import { declareElevatorButton } from "./declareElevatorButton";
  */
 export function declareElevatorPanel(
   panel: AutoMovieArchetypeElevator.IPanel,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -33,6 +34,7 @@ export function declareElevatorPanel(
     depth: quantity("panelPlate"),
     button,
     travel,
+    colors,
   });
   return {
     parts,

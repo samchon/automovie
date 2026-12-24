@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
@@ -20,22 +21,27 @@ export function createElevatorArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeElevator.Affordance, Dimension> {
   const draw = drawElevator(params, seed);
-  const cab = declareElevatorCab(params.wall);
-  const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
+  const colors = { ...ELEVATOR_COLORS, ...params.colors };
+  const cab = declareElevatorCab(params.wall, colors);
+  const leaves = declareElevatorLeaves(
+    params.leaf,
+    { side: "min", z: 0 },
+    colors.doors,
+  );
   const boxes = declareBoxes<Dimension>([
     ...cab.rows,
     ...leaves.rows,
-    ...declareLanding(params),
+    ...declareLanding(params, colors.landing),
   ]);
   // Midway across the wall beside the door.
   const call = declareElevatorCall({
     part: "landing-left",
     align: { y: "min", z: "max" },
     offset: { y: quantity("callHeight") },
-  });
+  }, colors);
   const panel = params.panel === undefined
     ? undefined
-    : declareElevatorPanel(params.panel);
+    : declareElevatorPanel(params.panel, colors);
   return {
     type: "model",
     location: params.location,
@@ -82,20 +88,20 @@ type Dimension = AutoMovieArchetypeElevator.Dimension;
  */
 function declareLanding(
   params: AutoMovieArchetypeElevator.IParams,
+  color: string,
 ): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>[] {
   const { wall, leaf } = params;
   const door = quantity<Dimension>("door");
   const height = quantity<Dimension>("height");
   const doorHeight = quantity<Dimension>("doorHeight");
   const face = sum(leaf, quantity<Dimension>("leafGap"));
-  const finish = { color: "#d9d5cc" };
   return [
     {
       id: "landing-head",
       size: [door, difference(height, doorHeight), wall],
       on: { part: null, offset: { y: doorHeight, z: face } },
       by: { y: "min", z: "min" },
-      ...finish,
+      color,
     },
     ...(
       [
@@ -109,7 +115,7 @@ function declareLanding(
       size: [sum(scaled(0.5, difference(quantity<Dimension>("width"), door)), wall), height, wall],
       on: { part: null, offset: { x: scaled<Dimension>(sign / 2, door), z: face } },
       by: { x: inner, y: "min", z: "min" },
-      ...finish,
+      color,
     })),
   ];
 }

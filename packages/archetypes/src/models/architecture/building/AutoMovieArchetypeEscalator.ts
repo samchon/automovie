@@ -6,13 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
+import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATOR_BUILD";
+import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
 
-/**
- * Creates a deterministic escalator fixture and exposes its construction
- * parameters.
- */
+/** Declares an escalator whose steps run between two floors. */
 export namespace AutoMovieArchetypeEscalator {
   /**
    * An escalator between two floors: a lower landing at `y = 0` before the
@@ -186,8 +185,11 @@ export namespace AutoMovieArchetypeEscalator {
     /** Storey rise in metres. */
     rise: number;
 
-    /** What the band and its skirts are made to, in place of the authored build. */
+    /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units recorded in the model's draw provenance. */
@@ -214,4 +216,21 @@ export namespace AutoMovieArchetypeEscalator {
      */
     skirt: { above: number; thickness: number; gap: number };
   }
+
+  /** The authored build of an escalator whose author states none. */
+  export const BUILD: Readonly<IBuild> = ESCALATOR_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `landings`: the two floor plates.
+   * - `steps`: the steps.
+   * - `skirts`: the panels beside the steps.
+   * - `rails`: the handrails.
+   */
+  export type Colored = "landings" | "steps" | "skirts" | "rails";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    ESCALATOR_COLORS;
 }

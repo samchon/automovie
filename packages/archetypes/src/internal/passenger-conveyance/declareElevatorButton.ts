@@ -16,8 +16,8 @@ import { sum } from "../authored-measures/sum";
  * The button stands out of its hole by its stroke and goes that far in, until it
  * reaches the wall behind it.
  *
- * @param props The ids, the wall's place, the way out of the wall along `Z` and the
- *   sizes, metres.
+ * @param props The ids, the wall's place, the way out of the wall along `Z`, the
+ *   sizes, metres, and the lift's colours.
  */
 export function declareElevatorButton(props: {
   plate: string;
@@ -33,6 +33,7 @@ export function declareElevatorButton(props: {
   depth: Value;
   button: Value;
   travel: Value;
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>;
 }): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -40,7 +41,7 @@ export function declareElevatorButton(props: {
   /** The button's joint, which its caller names. */
   joint: Node<Omit<IAutoMovieModelJointTravel, "id" | "rides">> & { rides: null };
 } {
-  const { at, button, depth, height, key, out, plate, travel, width } = props;
+  const { at, button, colors, depth, height, key, out, plate, travel, width } = props;
   const back = out === 1 ? "min" : "max";
   return {
     parts: [
@@ -54,12 +55,12 @@ export function declareElevatorButton(props: {
           ],
           depth,
         },
-        color: "#b9bec4",
+        color: colors.plates,
       },
       {
         id: key,
         shape: { type: "box", width: button, height: button, depth },
-        color: "#e6e8ea",
+        color: colors.buttons,
       },
     ],
     connections: [

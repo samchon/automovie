@@ -15,6 +15,7 @@ import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
+import { ESCALATOR_COLORS } from "./ESCALATOR_COLORS";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
@@ -29,6 +30,7 @@ export function createEscalatorArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
   const { incline, transition, plate, landing, railOffset, railDiameter } = params;
   const { turn, skirt } = { ...ESCALATOR_BUILD, ...params.build };
+  const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const slope: number = (incline * Math.PI) / 180;
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
@@ -101,7 +103,7 @@ export function createEscalatorArchetype(
       size: [across, plate, landing],
       on: at(0, 0),
       by: { y: "max", z: comb },
-      color: "#8a8f96",
+      color: colors.landings,
     })),
   );
   const sides = [
@@ -184,7 +186,7 @@ export function createEscalatorArchetype(
             { x: plate, y, z: ESCALATOR_PITCH / 2 },
           ]),
         },
-        color: "#3a3f46",
+        color: colors.steps,
       },
       ...sides.flatMap(([name, sign]) =>
         [
@@ -211,7 +213,7 @@ export function createEscalatorArchetype(
                 }),
               ),
             },
-            color: "#a7abb0",
+            color: colors.skirts,
           }),
         ),
       ),
@@ -223,7 +225,7 @@ export function createEscalatorArchetype(
             radius: railDiameter / 2,
             from: from(x, handrail),
             to: to(x, handrail),
-            color: "#111111",
+            color: colors.rails,
           }));
         }),
       ),

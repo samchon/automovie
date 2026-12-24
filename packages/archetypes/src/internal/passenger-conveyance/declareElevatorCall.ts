@@ -13,6 +13,7 @@ import { declareElevatorButton } from "./declareElevatorButton";
  */
 export function declareElevatorCall(
   at: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection["parent"], Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
 ): ReturnType<typeof declareElevatorButton> {
   return declareElevatorButton({
     plate: "call-station",
@@ -24,6 +25,7 @@ export function declareElevatorCall(
     depth: quantity("stationDepth"),
     button: quantity("callButton"),
     travel: quantity("callTravel"),
+    colors,
   });
 }
 

@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { shutUntil } from "../rig-ties/shutUntil";
 import { OVERHEAD_BIN_BUILD } from "./OVERHEAD_BIN_BUILD";
+import { OVERHEAD_BIN_COLORS } from "./OVERHEAD_BIN_COLORS";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
@@ -20,9 +21,6 @@ type Outline = readonly IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   Dimension
 >[];
-
-const SHELL: string = "#e4e2dc";
-const DOOR: string = "#d6d3cc";
 
 const ENDS = [
   { name: "left", sign: -0.5 },
@@ -46,8 +44,9 @@ export function createOverheadBinArchetype(
   AutoMovieArchetypeOverheadBin.Affordance,
   Dimension
 > {
-  const { location, id, build: made, ...fixed } = params;
+  const { location, id, build: made, colors: painted, ...fixed } = params;
   const build = { ...OVERHEAD_BIN_BUILD, ...made };
+  const colors = { ...OVERHEAD_BIN_COLORS, ...painted };
   const corner = quantity<Dimension>("cornerRadius");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -172,7 +171,7 @@ export function createOverheadBinArchetype(
     parts: [
       {
         id: "shell",
-        color: SHELL,
+        color: colors.shell,
         shape: {
           type: "extrusion",
           outer: [
@@ -197,12 +196,12 @@ export function createOverheadBinArchetype(
       },
       ...ENDS.map(({ name }) => ({
         id: `end-${name}`,
-        color: SHELL,
+        color: colors.shell,
         shape: { type: "extrusion" as const, outer: lining, depth: wall },
       })),
       {
         id: "door",
-        color: DOOR,
+        color: colors.door,
         shape: {
           type: "extrusion",
           outer: [
@@ -227,7 +226,7 @@ export function createOverheadBinArchetype(
       },
       ...ENDS.map(({ name }) => ({
         id: `cheek-${name}`,
-        color: DOOR,
+        color: colors.door,
         shape: {
           type: "extrusion" as const,
           outer: [
@@ -246,7 +245,7 @@ export function createOverheadBinArchetype(
       })),
       {
         id: "latch",
-        color: "#7a7f86",
+        color: colors.latch,
         surface: "plastic",
         shape: {
           type: "box",

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { OVERHEAD_BIN_BUILD } from "../../../internal/overhead-bin/OVERHEAD_BIN_BUILD";
+import { OVERHEAD_BIN_COLORS } from "../../../internal/overhead-bin/OVERHEAD_BIN_COLORS";
 import { OVERHEAD_BIN_REFERENCE } from "../../../internal/overhead-bin/OVERHEAD_BIN_REFERENCE";
 import { OVERHEAD_BIN_UNITS } from "../../../internal/overhead-bin/OVERHEAD_BIN_UNITS";
 import { createOverheadBinArchetype } from "../../../internal/overhead-bin/createOverheadBinArchetype";
@@ -93,6 +94,9 @@ export namespace AutoMovieArchetypeOverheadBin {
 
     /** What differs from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How the latch is made. */
@@ -103,6 +107,19 @@ export namespace AutoMovieArchetypeOverheadBin {
 
   /** The authored build of a bin whose author states none. */
   export const BUILD: Readonly<IBuild> = OVERHEAD_BIN_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `shell`: the shell and its two ends.
+   * - `door`: the door and its cheeks.
+   * - `latch`: the push button.
+   */
+  export type Colored = "shell" | "door" | "latch";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    OVERHEAD_BIN_COLORS;
 
   /** No measured range was read; every dimension is stated. */
   export const BANDS: Readonly<

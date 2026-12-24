@@ -7,12 +7,13 @@ import type {
 
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
+import { ELEVATOR_COLORS } from "../../../internal/passenger-conveyance/ELEVATOR_COLORS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
 import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
 
-/** A passenger lift car, with its construction and companion types. */
+/** Declares the car of a passenger lift at a landing. */
 export namespace AutoMovieArchetypeElevator {
   /**
    * A passenger lift's car at a landing with a centred, centre-opening door: the
@@ -218,7 +219,26 @@ export namespace AutoMovieArchetypeElevator {
 
     /** The model's id, unique in a scene; `elevator` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `walls`: the car's walls, roof and front returns.
+   * - `floor`: the car's floor.
+   * - `doors`: the leaves, and the frame of a landing door.
+   * - `landing`: the landing's wall round the doorway.
+   * - `plates`: the faceplates of the call station and the riders' panel.
+   * - `buttons`: the buttons in them.
+   */
+  export type Colored = "walls" | "floor" | "doors" | "landing" | "plates" | "buttons";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    ELEVATOR_COLORS;
 
   /** The published range of each dimension that has one, drawn when it is not stated. */
   export const BANDS: Readonly<

@@ -6,10 +6,11 @@ import type {
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 
-const GREY = { color: "#9aa1a8" };
-
 /** A lift car without its door leaves, and the places its riders use. */
-export function declareElevatorCab(wall: number): {
+export function declareElevatorCab(
+  wall: number,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
+): {
   rows: IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[];
   sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "floor">, AutoMovieArchetypeElevator.Dimension>[];
 } {
@@ -38,28 +39,28 @@ export function declareElevatorCab(wall: number): {
         size: [outer, wall, depth],
         on: { part: null },
         by: { y: "max", z: "max" },
-        color: "#5d6166",
+        color: colors.floor,
       },
       {
         id: "roof",
         size: [outer, wall, depth],
         on: { part: null, offset: { y: height } },
         by: { y: "min", z: "max" },
-        ...GREY,
+        color: colors.walls,
       },
       {
         id: "back",
         size: [outer, height, wall],
         on: { part: null, offset: { z: behind } },
         by: { y: "min", z: "max" },
-        ...GREY,
+        color: colors.walls,
       },
       {
         id: "header",
         size: [door, header, wall],
         on: { part: null, offset: { y: doorHeight, z: returns } },
         by: { y: "min", z: "min" },
-        ...GREY,
+        color: colors.walls,
       },
       ...(
         [
@@ -79,7 +80,7 @@ export function declareElevatorCab(wall: number): {
             },
           },
           by: { x: inner, y: "min", z: "max" },
-          ...GREY,
+          color: colors.walls,
         },
         {
           id: `return-${side}`,
@@ -92,7 +93,7 @@ export function declareElevatorCab(wall: number): {
             },
           },
           by: { x: inner, y: "min", z: "min" },
-          ...GREY,
+          color: colors.walls,
         },
       ]),
     ],

@@ -10,9 +10,8 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
-
-const STEEL = { color: "#c3c8cd" };
 
 /**
  * The doors of one landing of a lift: a frame as deep as the shaft's wall, and two
@@ -26,10 +25,12 @@ export function createElevatorLandingDoors(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
 ): IAutoMovieModelDeclaration<"entrance" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
   const frame = quantity<AutoMovieArchetypeElevator.Dimension>("frame");
-  const leaves = declareElevatorLeaves(params.leaf, {
-    side: "max",
-    z: -params.wall / 2,
-  });
+  const { doors: color } = { ...ELEVATOR_COLORS, ...params.colors };
+  const leaves = declareElevatorLeaves(
+    params.leaf,
+    { side: "max", z: -params.wall / 2 },
+    color,
+  );
   return {
     type: "model",
     location: params.location,
@@ -46,7 +47,7 @@ export function createElevatorLandingDoors(
         ],
         on: { part: null, offset: { y: { dimension: "doorHeight" } } },
         by: { y: "min" },
-        ...STEEL,
+        color,
       },
       ...(
         [
@@ -61,7 +62,7 @@ export function createElevatorLandingDoors(
           size: [frame, { dimension: "doorHeight" }, params.wall],
           on: { part: null, offset: { x: { operator: "*", left: sign * 0.5, right: { dimension: "door" } } } },
           by: { x: inner, y: "min" },
-          ...STEEL,
+          color,
         }),
       ),
       ...leaves.rows,

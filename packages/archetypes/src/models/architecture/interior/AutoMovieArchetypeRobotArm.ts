@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { ROBOT_ARM_COLORS } from "../../../internal/robot-arm/ROBOT_ARM_COLORS";
 import { ROBOT_ARM_REFERENCE } from "../../../internal/robot-arm/ROBOT_ARM_REFERENCE";
 import { ROBOT_ARM_UNITS } from "../../../internal/robot-arm/ROBOT_ARM_UNITS";
 import { createRobotArmArchetype } from "../../../internal/robot-arm/createRobotArmArchetype";
@@ -117,7 +118,23 @@ export namespace AutoMovieArchetypeRobotArm {
 
     /** Scene object ID, defaulting to `robotArm`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `links`: the column, the two arms and the hand above its turn.
+   * - `joints`: the base plate, the housings, the turning palm and the gripper's beam.
+   * - `fingers`: the two fingers.
+   */
+  export type Colored = "links" | "joints" | "fingers";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    ROBOT_ARM_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

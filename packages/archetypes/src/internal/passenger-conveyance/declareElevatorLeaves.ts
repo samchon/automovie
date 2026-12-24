@@ -13,10 +13,12 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
  * @param leaf Panel thickness in metres.
  * @param face Which face of the leaves lies in a plane, and its height along
  *   `+Z`, metres.
+ * @param color The leaves' colour.
  */
 export function declareElevatorLeaves(
   leaf: number,
   face: { side: "min" | "max"; z: number },
+  color: string,
 ): {
   rows: IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[];
   joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<"leftDoor" | "rightDoor">, AutoMovieArchetypeElevator.Dimension>[];
@@ -39,7 +41,7 @@ export function declareElevatorLeaves(
         size: [half, { dimension: "doorHeight" }, leaf],
         on: { part: null, offset: { z: face.z } },
         by: { x: inner, y: "min", z: face.side },
-        color: "#c3c8cd",
+        color,
       }),
     ),
     joints: sides.map(([id, sign]) => ({
