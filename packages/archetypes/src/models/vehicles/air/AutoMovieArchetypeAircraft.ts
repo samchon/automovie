@@ -246,6 +246,94 @@ export namespace AutoMovieArchetypeAircraft {
         turn: number;
       };
     };
+
+    /** Thickness of a moving surface's trailing edge. */
+    edge: number;
+
+    /** The small parts of the cabin. */
+    fittings: IFittings;
+
+    /** The colours of the skin, and of the struts and gear legs. */
+    bodyColor: string;
+    strutColor: string;
+
+    /** The colours of the tyres, the propeller's blades and its spinner. */
+    tyreColor: string;
+    bladeColor: string;
+    spinnerColor: string;
+
+    /** The colours of the glazing, and of door handles and seat bases. */
+    glassColor: string;
+    trimColor: string;
+
+    /** The colours of the seats, and of the panel and the controls. */
+    seatColor: string;
+    controlColor: string;
+  }
+
+  /** The small parts of a cabin, metres unless stated. */
+  export interface IFittings {
+    /** What stays free round a door and the width of its frame round the window. */
+    leaf: { play: number; rail: number };
+
+    /** Thickness of the windshield and of a door's window. */
+    glass: { windshield: number; window: number };
+
+    /**
+     * The handle outside a door and the pull inside it: how far it stands off,
+     * its height and length, its middle below the window and ahead of the
+     * door's rear edge.
+     */
+    handle: {
+      proud: number;
+      height: number;
+      length: number;
+      below: number;
+      ahead: number;
+    };
+
+    /** The thickness of a seat's cushion and of its back, and the base under it. */
+    seat: {
+      cushion: number;
+      back: number;
+      base: { width: number; depth: number };
+    };
+
+    /**
+     * A yoke: the diameters of its column and its bar, its upright grips with
+     * what they reach below and above the bar, what stays free before the panel
+     * when it is pushed home, and what of the column stays behind the panel when
+     * it is drawn out.
+     */
+    yoke: {
+      column: number;
+      bar: number;
+      grip: { diameter: number; below: number; above: number };
+      clear: number;
+      spare: number;
+    };
+
+    /** A pedal's face and its thickness. */
+    pedal: { width: number; height: number; thickness: number };
+
+    /** Thickness of the panel and of the shield over it. */
+    panel: { thickness: number; shield: number };
+
+    /**
+     * The throttle and the flap lever: the diameters of a knob and its stem, how
+     * far it reaches out of the panel, its place from the panel's middle and
+     * below its top, how far the throttle goes in and the degrees the flap lever
+     * turns.
+     */
+    knob: {
+      diameter: number;
+      stem: number;
+      reach: number;
+      across: number;
+      below: number;
+      push: number;
+      turn: number;
+    };
   }
 
   /**

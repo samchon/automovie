@@ -13,8 +13,6 @@ import type { AircraftLength } from "./AircraftLength";
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Half the thickness of a surface's trailing edge, metres. Authored. */
-const TRAILING: number = 0.003;
 
 /** One stretch of a trailing edge, on both halves, that turns by itself. */
 interface INotch {
@@ -49,6 +47,8 @@ export function declareAircraftSurface(props: {
   middle: AircraftLength;
   trail: AircraftLength;
   gap: number;
+  /** Thickness of a moving surface's trailing edge. */
+  edge: number;
   notches: readonly INotch[];
 }): {
   parts: Node<IAutoMovieModelElement>[];
@@ -58,6 +58,7 @@ export function declareAircraftSurface(props: {
 } {
   const { id, color, half, chord, thickness, middle, trail, gap, notches } =
     props;
+  const thin: number = 0.5 * props.edge;
   const nose = scaled<Dimension>(0.5, thickness);
   const hinge = (notch: INotch) => ({
     y: middle,
@@ -109,8 +110,8 @@ export function declareAircraftSurface(props: {
                   from: 90,
                   to: 270,
                 },
-                { x: difference<Dimension>(notch.chord, nose), y: -TRAILING },
-                { x: difference<Dimension>(notch.chord, nose), y: TRAILING },
+                { x: difference<Dimension>(notch.chord, nose), y: -thin },
+                { x: difference<Dimension>(notch.chord, nose), y: thin },
               ],
               depth: difference<Dimension>(notch.to, notch.from),
             },
