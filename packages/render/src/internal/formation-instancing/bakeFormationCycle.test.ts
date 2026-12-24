@@ -8,8 +8,8 @@ import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { foldStagedTube } from "../test/render/foldStagedTube";
 
-/** A body that stays at rest gives the identity for each part and sample, whatever its name. */
-test("bakes a part-matrix for each part and sample of each motion", (): void => {
+/** A body that stays at rest gives the identity for each part, joint and sample, whatever its name. */
+test("bakes a matrix for each part, joint and sample of each motion", (): void => {
   const built: ReturnType<typeof buildSceneModel> = buildSceneModel(createSkinnedTubeModel());
   built.object.updateMatrixWorld(true);
   const parts: ReturnType<typeof collectSceneMeshes> = collectSceneMeshes(built.object);
@@ -25,12 +25,14 @@ test("bakes a part-matrix for each part and sample of each motion", (): void => 
   assert.ok(cycle);
   try {
     assert.deepEqual(
-      [cycle.samples, cycle.names.length, [...cycle.takes.keys()], cycle.fallback.gait],
-      [4, parts.length, ["stand", "wait"], "stand"],
+      [cycle.samples, [...cycle.takes.keys()], cycle.fallback.gait],
+      [4, ["stand", "wait"], "stand"],
     );
+    // The tube has a skin, whose joints follow the parts.
+    assert.ok(cycle.names.length > parts.length, cycle.names.join(" "));
     const { matrices, strideMeters }: typeof cycle.fallback = cycle.fallback;
     assert.equal(strideMeters, 0);
-    assert.equal(matrices.length, parts.length * 3 * 4 * 4);
+    assert.equal(matrices.length, cycle.names.length * 3 * 4 * 4);
     for (const [at, value] of matrices.entries()) {
       const column: number = at % 4;
       const row: number = Math.floor(at / 16) % 3;

@@ -3,13 +3,15 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import { readCycleInfluences } from "../formation-instancing/readCycleInfluences";
 import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
 import type { ICollisionTopology } from "./ICollisionTopology";
 
 /**
  * The vertex stage's law for one member: fract(phase + advance + radius *
  * turn), with the radius read from the instance translation in the unit's XZ
- * plane, then the part's mixed baked matrix and the member's placement.
+ * plane, then the mixed baked matrices of the rows that carry the vertex, by
+ * their shares, and the member's placement.
  */
 export function cyclePose(
   mesh: THREE.InstancedMesh,
@@ -24,11 +26,8 @@ export function cyclePose(
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
     | undefined = mesh.geometry.getAttribute("automoviePhase");
-  const parts:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("automoviePart");
-  if (phases === undefined || parts === undefined) return null;
+  const visit: ReturnType<typeof readCycleInfluences> = readCycleInfluences(mesh.geometry);
+  if (phases === undefined || visit === null) return null;
   const e: number[] = instance.elements;
   const position: number = AutoMovieGeometryPopulationFormation.formationCyclePosition(
     {
@@ -39,16 +38,19 @@ export function cyclePose(
     Math.hypot(e[12]!, e[14]!),
   );
   const matrices: Map<number, THREE.Matrix4> = new Map();
+  const rest: THREE.Vector3 = new THREE.Vector3();
+  const carried: THREE.Vector3 = new THREE.Vector3();
   return (vertex: number, target: THREE.Vector3): THREE.Vector3 => {
-    const part: number = parts.getX(vertex);
-    let matrix: THREE.Matrix4 | undefined = matrices.get(part);
-    if (matrix === undefined) {
-      matrix = sampleFormationCycleMatrix(cycle, part, position, take);
-      matrices.set(part, matrix);
-    }
-    return target
-      .fromBufferAttribute(topology.positions, vertex)
-      .applyMatrix4(matrix)
-      .applyMatrix4(placement);
+    rest.fromBufferAttribute(topology.positions, vertex);
+    target.set(0, 0, 0);
+    visit(vertex, (row, share): void => {
+      let matrix: THREE.Matrix4 | undefined = matrices.get(row);
+      if (matrix === undefined) {
+        matrix = sampleFormationCycleMatrix(cycle, row, position, take);
+        matrices.set(row, matrix);
+      }
+      target.addScaledVector(carried.copy(rest).applyMatrix4(matrix), share);
+    });
+    return target.applyMatrix4(placement);
   };
 }

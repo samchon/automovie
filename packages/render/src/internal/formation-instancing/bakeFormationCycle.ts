@@ -10,11 +10,14 @@ import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/I
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
+import type { ICycleRow } from "./ICycleRow";
 import type { IFormationCycleSource } from "./IFormationCycleSource";
+import { listCycleRows } from "./listCycleRows";
 import { prepareFormationMotion } from "./prepareFormationMotion";
 
 /**
- * Bake periods of compiled motions into rigid part-matrix tables.
+ * Bake periods of compiled motions into tables of the matrices that carry the
+ * vertices: one for each rigid part and one for each joint of a skin.
  *
  * `built` must be at rest with its world matrices current, because the merged
  * geometry was baked from these rest matrices. What is stored per sample is the
@@ -42,9 +45,7 @@ export function bakeFormationCycle({
   const sources: IFormationCycleSource[] = [];
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
-  const rest: THREE.Matrix4[] = parts.map(
-    ({ matrixWorld }): THREE.Matrix4 => matrixWorld.clone().invert(),
-  );
+  const { rows }: { readonly rows: readonly ICycleRow[] } = listCycleRows(parts);
   // Each motion is bound to the model at rest, so all of them before any is written.
   const nodes: THREE.Object3D[] = [];
   built.object.traverse((node): void => void nodes.push(node));
@@ -119,17 +120,14 @@ export function bakeFormationCycle({
             place,
           }): IAutoMovieRenderFormationCycleTake => {
             const matrices: Float32Array<ArrayBuffer> = new Float32Array(
-              parts.length * 3 * samples * 4,
+              rows.length * 3 * samples * 4,
             );
             const posed: THREE.Matrix4 = new THREE.Matrix4();
             for (let sample: number = 0; sample < samples; ++sample) {
               place(sample);
               built.object.updateMatrixWorld(true);
-              for (const [index, part] of parts.entries()) {
-                const { elements }: THREE.Matrix4 = posed.multiplyMatrices(
-                  part.matrixWorld,
-                  rest[index]!,
-                );
+              for (const [index, { read }] of rows.entries()) {
+                const { elements }: THREE.Matrix4 = read(posed);
                 for (let row: number = 0; row < 3; ++row)
                   for (let column: number = 0; column < 4; ++column)
                     matrices[
@@ -141,7 +139,7 @@ export function bakeFormationCycle({
               new THREE.DataTexture(
                 matrices,
                 samples,
-                parts.length * 3,
+                rows.length * 3,
                 THREE.RGBAFormat,
                 THREE.FloatType,
               ),
@@ -162,7 +160,7 @@ export function bakeFormationCycle({
   const fallback: IAutoMovieRenderFormationCycleTake = takes[0]!;
   const value: IAutoMovieRenderFormationCycle = {
     samples,
-    names: parts.map(({ name }): string => name),
+    names: rows.map(({ name }): string => name),
     takes: new Map(
       takes.map((take): readonly [string, IAutoMovieRenderFormationCycleTake] => [
         take.gait,
@@ -174,7 +172,7 @@ export function bakeFormationCycle({
     uniforms: {
       automovieCycleTexture: { value: fallback.texture },
       automovieCycleSamples: { value: samples },
-      automovieCycleRows: { value: parts.length * 3 },
+      automovieCycleRows: { value: rows.length * 3 },
       automovieCycleAdvance: { value: 0 },
       automovieCycleTurn: { value: 0 },
     },

@@ -10,17 +10,21 @@ import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IRigidPartRanges } from "./IRigidPartRanges";
 import type { IRigidPiece } from "./IRigidPiece";
 import { floatTransformedAttributes } from "./floatTransformedAttributes";
+import { listCycleRows } from "./listCycleRows";
 import { listRigidPieces } from "./listRigidPieces";
 import { matchGeometryLayouts } from "./matchGeometryLayouts";
 import { readRigidPartRanges } from "./readRigidPartRanges";
 import { reverseWinding } from "./reverseWinding";
 import { trimDrawRange } from "./trimDrawRange";
+import { writeCycleInfluences } from "./writeCycleInfluences";
 
 /**
- * Clone rigid parts into world-rest geometry in their shared traversal order.
+ * Clone the parts into world-rest geometry in their shared traversal order.
+ * Each vertex names the rows of a baked cycle that carry it, its part or the
+ * joints of its skin.
  *
- * A part that cannot be drawn as it is gives what it can: a skin and morph
- * targets rest, and a part that does not fit the others is left out. Each is
+ * A part that cannot be drawn as it is gives what it can: morph targets
+ * rest, and a part that does not fit the others is left out. Each is
  * named by an error beside the value, which is null only where no part can be
  * drawn. Normalize mixed colour and relief presence on owned clones.
  * Keep the original materials and leave all borrowed resources unchanged.
@@ -30,7 +34,7 @@ import { trimDrawRange } from "./trimDrawRange";
  * without the copy `Float32BufferAttribute` makes, so the merge copies it
  * once.
  *
- * @param parts The rigid meshes, in traversal order.
+ * @param parts The meshes at rest, in traversal order.
  * @param owner The owner named in errors.
  * @param path The source collection path for diagnostics.
  * @param bindings The built model's original part identities, if available.
@@ -73,15 +77,12 @@ export function flattenRigidParts(
   const geometries: THREE.BufferGeometry[] = [];
   let drawn: readonly IRigidPiece[] = pieces;
   let merged: THREE.BufferGeometry | undefined;
+  const { joints }: { readonly joints: readonly (number | null)[] } = listCycleRows(parts);
   try {
     for (const { mesh, part, matrix, range, frozen, colorless } of pieces) {
       const flattened: THREE.BufferGeometry = mesh.geometry.clone();
       geometries.push(flattened);
-      if (frozen) {
-        for (const name of ["skinIndex", "skinWeight", "skinRest"])
-          flattened.deleteAttribute(name);
-        flattened.morphAttributes = {};
-      }
+      if (frozen) flattened.morphAttributes = {};
       if (colorless) flattened.deleteAttribute("color");
       if (range !== undefined) flattened.setDrawRange(range.start, range.count);
       // Trim before rewinding, so mirrored triples start at the range start.
@@ -94,6 +95,7 @@ export function flattenRigidParts(
       // raycast facing match the unflattened mesh. Normals and tangents keep
       // the values three's vertex stage would produce for that mesh.
       if (matrix.determinant() < 0) reverseWinding(flattened);
+      writeCycleInfluences(flattened, part, joints[part]!);
       flattened.setAttribute(
         "automoviePart",
         new THREE.BufferAttribute(

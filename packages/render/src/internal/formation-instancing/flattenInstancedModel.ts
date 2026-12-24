@@ -29,8 +29,8 @@ import { flattenRigidParts } from "./flattenRigidParts";
  *
  * The merge produces one geometry per LOD tier with a group and retained
  * material for each source part, so one chunk can require several renderer
- * submissions. Every vertex also carries a Float32 rigid-part index for the
- * cycle shader, costing four bytes per vertex of shared geometry rather than
+ * submissions. Every vertex also carries its part and up to four rows of the
+ * cycle with their shares, 28 bytes per vertex of shared geometry rather than
  * per member; actual submission counts belong to renderer observation.
  *
  * Passing `bake` also bakes the periods of its motions (bakeFormationCycle).

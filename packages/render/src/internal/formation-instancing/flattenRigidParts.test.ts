@@ -369,11 +369,12 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.ok(Math.abs(pos.getY(1) - 2) < 1e-6);
   assert.ok(Math.abs(pos.getZ(1) - 2) < 1e-6);
 
-  // At rest and named: skinned and morph. Left out: groups that draw nothing.
+  // Drawn with its skin, or without its targets and named. Left out: groups that draw nothing.
   const skinned: THREE.SkinnedMesh = new THREE.SkinnedMesh(
     bareGeo,
     new THREE.MeshBasicMaterial(),
   );
+  skinned.bind(new THREE.Skeleton([new THREE.Bone()]));
   const morphGeo: THREE.BufferGeometry = new THREE.BufferGeometry();
   morphGeo.setAttribute(
     "position",
@@ -397,11 +398,10 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.deepEqual(refused.value.materials, [skinned.material, morphMesh.material]);
   refused.value.geometry.dispose();
   assert.deepEqual(refused.errors.map((error) => error.path), [
-    "$input.parts[0].skin", "$input.parts[1].geometry.morphAttributes", "$input.parts[2].material",
+    "$input.parts[1].geometry.morphAttributes", "$input.parts[2].material",
   ]);
-  assert.match(refused.errors[0]!.reason, /skinned source mesh/u);
-  assert.match(refused.errors[1]!.reason, /morph-target source geometry/u);
-  assert.match(refused.errors[2]!.reason, /multi-material source mesh/u);
+  assert.match(refused.errors[0]!.reason, /morph-target source geometry/u);
+  assert.match(refused.errors[1]!.reason, /multi-material source mesh/u);
   const empty: ReturnType<typeof flattenRigidParts> = flattenRigidParts([], "refuse");
   assert.equal(empty.success, false);
   assert.equal(empty.value, null);

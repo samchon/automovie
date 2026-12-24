@@ -6,6 +6,7 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { DRAWN_SIZE_SHARE } from "../skeletal-pose/DRAWN_SIZE_SHARE";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IFormationCycleSource } from "./IFormationCycleSource";
 
 /**
@@ -71,8 +72,12 @@ export function prepareFormationMotion(
 }
 
 
-/** The corners of the box of a part, where they stand now. */
+/** The corners of the box of a part, or the joints of its skin, where they stand now. */
 function corners(part: THREE.Mesh): readonly THREE.Vector3[] {
+  if (isSkinnedMesh(part))
+    return part.skeleton.bones.map(({ matrixWorld }): THREE.Vector3 =>
+      new THREE.Vector3().setFromMatrixPosition(matrixWorld),
+    );
   if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
   const { min, max }: THREE.Box3 = part.geometry.boundingBox!;
   return [min.x, max.x].flatMap((x) =>

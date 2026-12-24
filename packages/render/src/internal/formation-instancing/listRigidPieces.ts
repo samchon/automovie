@@ -4,14 +4,13 @@ import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTarge
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IRigidPiece } from "./IRigidPiece";
 
 /**
  * List what a part draws, so that each piece has one material and one place.
  *
  * A part with several materials gives a piece for each group, and an instanced one a
- * piece for each placement. A skin and morph targets stay at rest. What cannot be
+ * piece for each placement. Morph targets stay at rest. What cannot be
  * drawn in this way is told, with the field of the part, and the rest is listed.
  */
 export function listRigidPieces(
@@ -41,10 +40,7 @@ export function listRigidPieces(
     );
     return [];
   }
-  const skinned: boolean = isSkinnedMesh(mesh);
-  if (skinned)
-    tell("skin", mesh.name, "has a skinned source mesh, which is drawn at rest and does not bend.",
-      "Choose a model of rigid parts for this instanced tier.");
+
   const morphed: boolean = hasGeometryMorphTargets(geometry) ||
     readSparseMorphLayout(geometry) !== undefined;
   if (morphed)
@@ -95,5 +91,5 @@ export function listRigidPieces(
     tell("material", (material as THREE.Material[]).length, "has a multi-material source mesh whose groups draw nothing, so it is left out.",
       "Give each material a group of the geometry.");
   return places.flatMap((matrix) => draws.map((draw): IRigidPiece =>
-    ({ ...draw, mesh, part, matrix, colorless, frozen: skinned || morphed })));
+    ({ ...draw, mesh, part, matrix, colorless, frozen: morphed })));
 }

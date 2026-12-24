@@ -15,7 +15,7 @@ export interface IRigidPiece {
   /** The corners that are drawn. Absent, those of the draw range of the part. */
   readonly range?: { readonly start: number; readonly count: number };
 
-  /** The vertices rest, because the part has a skin or morph targets. */
+  /** The morph targets of the part are left out. */
   readonly frozen: boolean;
 
   /** The colours of the vertices cannot be read, so they are left out. */

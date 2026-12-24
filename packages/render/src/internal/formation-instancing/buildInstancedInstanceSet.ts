@@ -50,7 +50,7 @@ import { tellPopulationFaults } from "./tellPopulationFaults";
  *
  * A prototype is a portable model the builder flattens or a host-loaded object
  * from `prototypeObjects`, such as a registered static glTF, flattened by the
- * same rigid path. A skinned or morphed source mesh is drawn at rest and named by
+ * same path. A morphed source mesh is drawn without its targets and named by
  * an error. Generated prototype materials are owned and reused as white
  * instance-only variants; loaded prototype materials are borrowed and cloned
  * before whitening.

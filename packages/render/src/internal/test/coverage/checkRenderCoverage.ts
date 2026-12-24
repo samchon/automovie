@@ -494,7 +494,8 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const crowd = new THREE.InstancedMesh(plane, crowdMaterial, 1);
     crowd.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
     plane.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(new Float32Array([0]), 1));
-    plane.setAttribute("automoviePart", new THREE.Float32BufferAttribute([0,0,0,0], 1));
+    plane.setAttribute("automovieRows", new THREE.Uint16BufferAttribute(new Uint16Array(16), 4));
+    plane.setAttribute("automovieShares", new THREE.Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
     bindFormationCycle(crowd, cycle);
     readFormationCycleDeformation(cycle).install(crowdMaterial);
     const shadows = AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(cycle, [crowdMaterial]);

@@ -1,6 +1,8 @@
 /**
  * The cycle's vertex declarations: the baked table's uniforms, each member's
- * phase and part attributes, and the matrix read blending adjacent samples.
+ * phase, each vertex's rows with their shares, and the matrix read blending
+ * adjacent samples. A rigid vertex has one row and a skinned one up to four,
+ * so both bend by one law, that of linear blend skinning.
  *
  * A member's own radius comes out of the instance matrix it already carries,
  * which is stated relative to the unit's origin: the pivot a turning cue turns
@@ -15,11 +17,12 @@ uniform float automovieCycleRows;
 uniform float automovieCycleAdvance;
 uniform float automovieCycleTurn;
 attribute float automoviePhase;
-attribute float automoviePart;
+attribute vec4 automovieRows;
+attribute vec4 automovieShares;
 
-mat4 automovieCycleSampleAt(const in float column, const in float part) {
+mat4 automovieCycleSampleAt(const in float column, const in float joint) {
   float u = (column + 0.5) / automovieCycleSamples;
-  float row = part * 3.0;
+  float row = joint * 3.0;
   vec4 a = texture2D(automovieCycleTexture, vec2(u, (row + 0.5) / automovieCycleRows));
   vec4 b = texture2D(automovieCycleTexture, vec2(u, (row + 1.5) / automovieCycleRows));
   vec4 c = texture2D(automovieCycleTexture, vec2(u, (row + 2.5) / automovieCycleRows));
@@ -48,8 +51,14 @@ mat4 automovieCycleMatrix() {
     ) * automovieCycleSamples;
   float first = floor(scaled);
   float blend = scaled - first;
-  return automovieCycleSampleAt(first, automoviePart) * (1.0 - blend) +
-    automovieCycleSampleAt(mod(first + 1.0, automovieCycleSamples), automoviePart) *
-      blend;
+  float second = mod(first + 1.0, automovieCycleSamples);
+  mat4 carried = mat4(0.0);
+  for (int i = 0; i < 4; ++i)
+    if (automovieShares[i] > 0.0)
+      carried += automovieShares[i] * (
+        automovieCycleSampleAt(first, automovieRows[i]) * (1.0 - blend) +
+        automovieCycleSampleAt(second, automovieRows[i]) * blend
+      );
+  return carried;
 }
 `;
