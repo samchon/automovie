@@ -5,4 +5,9 @@
  */
 export * from "./baked/BakedTake";
 export * from "./scenes/SceneTrack";
+export * from "./scenes/SceneTake";
+export * from "./scenes/layParts";
 export * from "./scenes/structures/IScene";
+export * from "./scenes/structures/IScenePart";
+export * from "./takes/structures/IStagedTake";
+export * from "./takes/structures/ITakeVerdict";

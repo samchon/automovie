@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import type { IStagedComposition } from "../../playground/structures/IStagedComposition";
 import type { ITakeVerdict } from "../structures/ITakeVerdict";
 import { findStatement } from "./findStatement";
 
@@ -19,10 +20,10 @@ import { findStatement } from "./findStatement";
  * A demand that was missed fails the take, and one that nothing decided leaves it unverified.
  * A wish that gave way to something stronger is a note, and so is a miss for which nothing but
  * a manner stands, because a scene may want a clumsy body. A manner never excuses a miss
- * against which something else stands too.
+ * against which something else stands too. A miss that the composition announces is a note as well.
  */
 export function judgeTake(
-  { statements, compilation: { motion, report } }: {
+  { statements, misses = [], compilation: { motion, report } }: Pick<IStagedComposition, "misses"> & {
     readonly statements: readonly IAutoMovieStagingStatement[];
     readonly compilation: IAutoMovieStagingCompilation;
   },
@@ -73,7 +74,7 @@ export function judgeTake(
     const subject: string = nameOf({ type: "statement", statement });
     const written: IAutoMovieStagingStatement | undefined =
       findStatement(statements, statement.path)?.statement;
-    for (const answer of answers) answered(subject, demands(written), answer);
+    for (const answer of answers) answered(subject, demands(written) && !misses.includes(statement.path.join("/")), answer);
     if (unread.length > 0)
       tell("unverified", subject, `Nothing read ${unread.join(", ")}.`);
     for (const { type, ...values } of assumed)

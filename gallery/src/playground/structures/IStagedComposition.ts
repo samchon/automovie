@@ -18,4 +18,10 @@ export interface IStagedComposition {
 
   /** The bodies and acts that are missing because of a finding. */
   readonly omitted: readonly string[];
+
+  /**
+   * Statements that nothing can reach and that say so, by their ids joined with slashes. A miss of
+   * one of them is what the composition shows, such as a hand that stops short of a far place.
+   */
+  readonly misses?: readonly string[];
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAnswer,
+  IAutoMovieStagingCompilation,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingOutcome,
   IAutoMovieStagingReport,
@@ -44,6 +45,12 @@ function reported(
   return { statement: { path: ["it"], passes: [] }, location, answers, unread: [], assumed: [], removed: null, ...more };
 }
 
+/** A motion of nothing and its empty report. */
+const judged: IAutoMovieStagingCompilation = {
+  motion: { type: "staged-motion", staging: "test", digest: "", interval, curves: [], bodies: [], orders: [], relations: [], events: [], instants: [] },
+  report: { type: "staging-report", staging: "test", motion: "", statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [] },
+};
+
 function judge(
   report: Partial<IAutoMovieStagingReport>,
   statements: readonly IAutoMovieStagingStatement[] = [],
@@ -51,10 +58,7 @@ function judge(
 ): ITakeVerdict {
   return judgeTake({
     statements,
-    compilation: {
-      motion: { type: "staged-motion", staging: "test", digest: "", interval, curves: [], bodies: [], orders: [], relations: [], events: [], instants },
-      report: { type: "staging-report", staging: "test", motion: "", statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [], ...report },
-    },
+    compilation: { motion: { ...judged.motion, instants }, report: { ...judged.report, ...report } },
   });
 }
 
@@ -90,6 +94,12 @@ describe("judgeTake", (): void => {
     assert.equal(outcome([clumsy]), "passed");
     assert.equal(outcome([clumsy, limit]), "failed");
     assert.equal(outcome([]), "failed");
+  });
+
+  test("a miss that the composition announces is a note", (): void => {
+    const compilation = { motion: judged.motion, report: { ...judged.report, statements: [reported([missed()])] } };
+    assert.equal(judgeTake({ statements: [statement("path")], compilation, misses: ["it"] }).outcome, "passed");
+    assert.equal(judgeTake({ statements: [statement("path")], compilation, misses: ["another"] }).outcome, "failed");
   });
 
   test("a limit and a pair fail for any body, and an untested pair is never clear", (): void => {

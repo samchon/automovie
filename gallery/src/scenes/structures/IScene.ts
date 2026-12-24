@@ -1,4 +1,5 @@
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import type { IScenePart } from "./IScenePart";
 
 /**
  * One applied scene the site plays: who is in it, what is placed in it, what
@@ -31,6 +32,13 @@ export interface IScene {
    * a planned scene, which the packages cannot compose yet.
    */
   composition: IPlaygroundComposition | null;
+
+  /**
+   * The stagings that it shows, each compiled alone. A scene has either parts or a `composition`.
+   *
+   * @minItems 1
+   */
+  parts?: readonly IScenePart[];
 
   /** The takes, the first one being the scene itself; empty for a planned scene. */
   takes: IScene.ITake[];
@@ -126,7 +134,7 @@ export namespace IScene {
     /** The seed every draw starts from. */
     seed?: string;
 
-    /** The body of each named performer, by subject id. */
+    /** The body of each named performer, by its subject id, or by its player for a part that plays a case. */
     bodies?: Record<string, IPlaygroundComposition.Body>;
 
     /** The skill of each named performer, by subject id. */

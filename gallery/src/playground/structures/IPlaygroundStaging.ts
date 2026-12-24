@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingStatement,
   IAutoMovieStagingValue,
@@ -38,8 +39,15 @@ export interface IPlaygroundStaging {
   readonly seconds?: number;
 }
 export namespace IPlaygroundStaging {
-  /** Coordinates that differ from rest at the begin. */
+  /** The state at the begin. */
   interface IPosed {
+    /**
+     * The frame in which its place is counted, such as the site of a table that bears it. It is
+     * read at the begin, so a thing follows its table to another place or size. The world when absent.
+     */
+    readonly on?: IAutoMovieFrameReference;
+
+    /** Coordinates that differ from rest. */
     readonly values?: readonly IAutoMovieStagingValue[];
   }
 

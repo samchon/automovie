@@ -16,6 +16,10 @@
       "types": "./src/page.ts",
       "default": "./src/page.ts"
     },
+    "./stored": {
+      "types": "./src/stored.ts",
+      "default": "./src/stored.ts"
+    },
     "./checks": {
       "types": "./src/checks.ts",
       "default": "./src/checks.ts"
@@ -28,6 +32,9 @@
       ],
       "page": [
         "./src/page.ts"
+      ],
+      "stored": [
+        "./src/stored.ts"
       ],
       "checks": [
         "./src/checks.ts"

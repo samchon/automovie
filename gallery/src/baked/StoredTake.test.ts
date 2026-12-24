@@ -27,8 +27,9 @@ describe("StoredTake", (): void => {
 /** A second of the bare floor with an act that nobody can stage, so every field of a take is filled. */
 function still(): IStagedTake {
   const result = computeStagedTake("still", {
-    performers: [], objects: [], seconds: 1, acts: [{ id: "flies", name: "AutoMovieMotionReach.fly", bodies: ["ground"], props: {} }],
-  }, []);
+    type: "composition", expects: [],
+    composition: { performers: [], objects: [], seconds: 1, acts: [{ id: "flies", name: "AutoMovieMotionReach.fly", bodies: ["ground"], props: {} }] },
+  });
   assert(result.success);
   assert.deepEqual(result.value.omitted, ["flies"]);
   assert.equal(result.value.verdict.outcome, "failed");

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SCENES } from "../SCENES";
 import type { IScene } from "../structures/IScene";
+import type { IScenePart } from "../structures/IScenePart";
 import { SceneStatus } from "./SceneStatus";
 
 /** The public standing action used by these scene records. */
@@ -69,6 +70,13 @@ describe("SceneStatus.flaws", () => {
       "a planned scene needs a tracked limit",
     ]);
     assert.deepEqual(SceneStatus.flaws({ ...record, composition: null, takes: [], needs: [9001] }), []);
+  });
+
+  test("a scene of parts plays, and names each case that nobody stages", () => {
+    const part = (name: string): IScenePart => ({ id: name, plays: { type: "case", name, person: "f-average" } });
+    const record: IScene = { ...scene(composition()), composition: null, parts: [part("exercise-wall-sit"), part("removed")] };
+    assert.equal(SceneStatus.of(record).kind, "plays");
+    assert.deepEqual(SceneStatus.flaws(record), ['no staged case has the name "removed"']);
   });
 
   test("names each unshipped command of a composed scene", () => {

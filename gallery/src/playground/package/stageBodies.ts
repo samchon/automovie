@@ -75,13 +75,13 @@ export function stageBodies(
   function place(
     declaration: IAutoMovieHumanInput | IAutoMovieModelDeclaration,
     root: IAutoMovieRigidTransform,
-    { subject: id, values, fixed, ...at }: IPlaced,
+    { subject: id, on = { type: "world" }, values, fixed, ...at }: IPlaced,
   ): void {
     declarations.push(declaration);
     bodies.push({
       id, location, rig: { type: "reference", target: declaration.type, id: declaration.id, location },
       start: {
-        in: { type: "world" },
+        in: on,
         place: AutoMovieGeometryRigidTransform.prepareCompose(playgroundEntityPlan.placement(at))(root),
         ...(values === undefined ? {} : { values }),
       },
@@ -124,6 +124,6 @@ export namespace stageBodies {
 }
 
 /** What performers and objects state alike. */
-type IPlaced = Pick<IPlaygroundStaging.IObject, "subject" | "values" | "fixed" | "x" | "y" | "z" | "yaw" | "rotation">;
+type IPlaced = Pick<IPlaygroundStaging.IObject, "subject" | "on" | "values" | "fixed" | "x" | "y" | "z" | "yaw" | "rotation">;
 
 const LEVEL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

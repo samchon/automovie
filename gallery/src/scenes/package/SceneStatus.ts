@@ -1,5 +1,6 @@
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { MotionInventory } from "../../motions/package/MotionInventory";
+import { stagedCases } from "../../playground/package/stagedCases";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 
@@ -24,7 +25,7 @@ export namespace SceneStatus {
   }
 
   export function of(scene: IScene): Status {
-    return scene.composition === null ? { kind: "planned" } : { kind: "plays" };
+    return scene.parts === undefined && scene.composition === null ? { kind: "planned" } : { kind: "plays" };
   }
 
   /**
@@ -42,22 +43,24 @@ export namespace SceneStatus {
   }
 
   /**
-   * What a scene record states against its own status: a composition that
-   * names a piece the packages do not ship or publishes no take, or a planned
-   * scene that publishes a take or names no issue it waits on.
+   * What a scene record states against its own status: a scene that names a piece
+   * the packages do not ship or publishes no take, or a planned scene that
+   * publishes a take or names no issue it waits on.
    *
    * @param scene The scene record.
    * @returns One line per flaw.
    */
   export function flaws(scene: IScene): string[] {
     const found: string[] = [];
-    if (scene.composition === null) {
+    if (of(scene).kind === "planned") {
       if (scene.takes.length !== 0) found.push("a planned scene cannot publish a take");
       if (scene.needs.length === 0) found.push("a planned scene needs a tracked limit");
       return found;
     }
     if (scene.takes.length === 0) found.push("a composed scene must publish at least one take");
-    found.push(...lacks(scene.composition));
+    if (scene.composition !== null) found.push(...lacks(scene.composition));
+    for (const { plays } of scene.parts ?? [])
+      if (plays.type === "case" && !stagedCases().has(plays.name)) found.push(`no staged case has the name "${plays.name}"`);
     return found;
   }
 
