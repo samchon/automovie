@@ -16,9 +16,11 @@ A production has its installed packages and its scaffold, never this repository.
 | A rule valid for every project | A root skill that the scaffold copies |
 | How this repository builds and installs the scaffold | This package's skills, never shipped |
 
+Ship general capability only. Finished content stays in productions.
+
 Send a production agent to the declarations and package guides of its own installation, by role and installed path.
 
-When a valid declaration fails, repair the failure at its owner under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Never ship an instruction that works around the failure or lists the cases that pass.
+When a valid declaration fails, repair the failure in the package that owns it, in general form. Never ship an instruction that works around the failure or lists the cases that pass.
 
 ## Closed installed trees
 

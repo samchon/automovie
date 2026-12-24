@@ -9,4 +9,6 @@
 | Route a command to the launcher or the production's host | [Launcher](.agents/skills/launcher/SKILL.md) |
 | Check installed trees, reinstalls and the installed launcher | [Verification](.agents/skills/verification/SKILL.md) |
 
+Shipped source of this package, `@automovie/host` and `@automovie/evidence` alone may import `node:` modules. Unpublished scripts of every package may too.
+
 Edit the sources in `scaffold/`, never the `generated/` folder built from them. Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md).
