@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { STORAGE_PULL } from "./STORAGE_PULL";
 import { declareBarPull } from "./declareBarPull";
@@ -173,7 +174,7 @@ export function createDrawerUnitArchetype(
             rides: null,
           },
         ],
-        sites: [{ id: "pull", ...pull.handle }],
+        sites: touching([{ id: "pull", ...pull.handle }]),
       },
     ],
     connections: [
@@ -220,7 +221,7 @@ export function createDrawerUnitArchetype(
         child: { part: "front", align: { z: "min" } },
       },
     ],
-    sites: declareStorageFaces(width, height, depth),
+    sites: touching(declareStorageFaces(width, height, depth)),
     relations: [
       pull.relation,
       {

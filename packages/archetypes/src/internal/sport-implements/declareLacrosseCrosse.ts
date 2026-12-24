@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeStick.Dimension;
@@ -141,7 +142,7 @@ export function declareLacrosseCrosse(
               child: { part: "pocket-mesh" },
             },
           ],
-    sites: [
+    sites: touching([
       {
         // Where the lowest point of a ball lies whose surface meets the strings.
         id: "pocket",
@@ -209,7 +210,7 @@ export function declareLacrosseCrosse(
               at: { part: "rim", station: { arc: 0, angle } },
             }),
           )),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

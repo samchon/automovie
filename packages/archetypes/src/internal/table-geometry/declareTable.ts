@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -82,7 +83,7 @@ export function declareTable(
       },
       ...support.connections,
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -131,7 +132,7 @@ export function declareTable(
         },
         length: depth,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

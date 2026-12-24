@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSurfboard.Dimension;
 type Affordance = AutoMovieArchetypeSurfboard.Affordance;
@@ -199,7 +200,7 @@ export function declareSurfboard(
         child: { part: id },
       }),
     ),
-    sites: [
+    sites: touching([
       ...patches,
       {
         id: "rail",
@@ -238,7 +239,7 @@ export function declareSurfboard(
         },
         length: deckLength,
       },
-    ],
+    ]),
     relations,
     physics: {
       mass: quantity<Dimension>("mass"),

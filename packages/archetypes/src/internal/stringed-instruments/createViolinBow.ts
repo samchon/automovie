@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
@@ -92,7 +93,7 @@ export function createViolinBow(
       { type: "apart", things: ["ribbon"], from: ["stick"] },
       { type: "apart", things: ["frog"], from: ["head"] },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "bar",
@@ -110,7 +111,7 @@ export function createViolinBow(
       },
       touch("hairFrog", "min"),
       touch("hairTip", "max"),
-    ],
+    ]),
     physics: { mass: params.mass ?? 0.061, material: "composite", acoustic: "wood" },
   };
 }

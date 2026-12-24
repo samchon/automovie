@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovie
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeLectern.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -74,7 +75,7 @@ export function declareLectern(
         child: { part: "surface", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -88,7 +89,7 @@ export function declareLectern(
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

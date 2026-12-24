@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { touching } from "../contact-surfaces/touching";
 import { CORD_UNITS } from "./CORD_UNITS";
 
 /**
@@ -55,7 +56,7 @@ export function createCord(
         color: rope ? "#c9a96e" : "#f1f1ee",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "firstEnd",
         kind: "handle",
@@ -76,7 +77,7 @@ export function createCord(
         grip: rope ? "power" : "precision",
         aperture: diameter,
       },
-    ],
+    ]),
     physics: {
       massPer: { metre: linearMass, part: "line", along: "x" },
       material: "fabric",

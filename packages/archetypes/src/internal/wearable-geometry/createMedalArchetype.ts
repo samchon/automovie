@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
@@ -104,7 +105,7 @@ export function createMedalArchetype(
         child: { part: "ribbon" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -145,7 +146,7 @@ export function createMedalArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

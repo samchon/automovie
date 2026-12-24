@@ -11,6 +11,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { TRAP_BAR_UNITS } from "./TRAP_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
@@ -141,13 +142,13 @@ export function createTrapBar(
     parts: [...frame, ...sleeves.parts],
     connections: sleeves.connections,
     joints: sleeves.joints,
-    sites: [
+    sites: touching([
       ...hands.flatMap(({ name, side, low, high }) => [
         grip(low, `handle-${name}`, side),
         ...(raised ? [grip(high, `high-${name}`, side)] : []),
       ]),
       ...sleeves.sites,
-    ],
+    ]),
     physics: {
       shares: [
         { parts: [...frame.map(({ id }) => id), "sleeve-left", "sleeve-right"], mass: quantity<Dimension>("mass") },

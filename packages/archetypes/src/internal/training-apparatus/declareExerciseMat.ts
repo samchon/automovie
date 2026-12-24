@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_MAT_LOOKS } from "./EXERCISE_MAT_LOOKS";
 
 /** A foam mat lying flat on the floor, its length along Z, or rolled up along X. */
@@ -51,7 +52,7 @@ export function declareExerciseMat(
             child: { part: "mat", align: { y: "center" } },
           },
     ],
-    sites: rolled !== undefined ? [
+    sites: touching(rolled !== undefined ? [
       {
         id: "roll",
         kind: "handle",
@@ -69,7 +70,7 @@ export function declareExerciseMat(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass, material: "foam" },
   };
 }

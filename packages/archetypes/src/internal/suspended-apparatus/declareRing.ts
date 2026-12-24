@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetype
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A square raised platform with a post at each corner and ropes round it at the
@@ -123,7 +124,7 @@ export function declareRing(
         child: { part: "platform", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       ...corners.map((corner) => ({
         id: corner.id,
         kind: "surface" as const,
@@ -154,7 +155,7 @@ export function declareRing(
         width: size,
         depth: size,
       },
-    ],
+    ]),
     relations: [{ type: "on", things: corners.map(({ id }) => `${id}Post`), of: "platform" }],
     physics: { mass, material: "composite", acoustic: "wood" },
   };

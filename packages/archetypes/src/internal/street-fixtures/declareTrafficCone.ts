@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 
@@ -117,7 +118,7 @@ export function declareTrafficCone(
       },
       ...pieces.map(({ id }) => ({ parent: { part: null }, child: { part: id } })),
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "handle",
@@ -130,7 +131,7 @@ export function declareTrafficCone(
         grip: "power",
         aperture: tip,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

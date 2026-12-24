@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMo
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
@@ -138,7 +139,7 @@ export function createSawhorse(
         from: ["beam"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -153,7 +154,7 @@ export function createSawhorse(
         aperture: width,
         length,
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };

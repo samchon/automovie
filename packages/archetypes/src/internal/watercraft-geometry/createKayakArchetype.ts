@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { KAYAK_PAINT } from "./KAYAK_PAINT";
 import { KAYAK_POLYMER } from "./KAYAK_POLYMER";
@@ -233,7 +234,7 @@ export function createKayakArchetype(
         from: ["side", "deck-left", "deck-right"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -258,7 +259,7 @@ export function createKayakArchetype(
           depth: own("plateWidth"),
         }),
       ),
-    ],
+    ]),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }

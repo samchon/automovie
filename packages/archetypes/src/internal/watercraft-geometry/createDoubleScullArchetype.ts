@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
@@ -149,7 +150,7 @@ export function createDoubleScullArchetype(
     ],
     joints: stations.flatMap((station) => station.joints ?? []),
     relations: stations.flatMap((station) => station.relations ?? []),
-    sites: stations.flatMap((station) => station.sites ?? []),
+    sites: touching(stations.flatMap((station) => station.sites ?? [])),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }

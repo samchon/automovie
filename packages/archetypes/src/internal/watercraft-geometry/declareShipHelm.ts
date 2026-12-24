@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
@@ -142,7 +143,7 @@ function wheelAndRudder(): ShipFittings {
     ],
     connections: [...boxes.connections, ...wheel.connections],
     repeats: wheel.repeats,
-    joints: [
+    joints: touching([
       {
         // Counterclockwise for the helmsman, toward port.
         id: "helmWheel",
@@ -170,7 +171,7 @@ function wheelAndRudder(): ShipFittings {
         carries: ["rudder-blade", "rudder-stock"],
         rides: null,
       },
-    ],
+    ]),
     sites: [stand(0)],
   };
 }

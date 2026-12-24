@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { drawTableware } from "./drawTableware";
 
 type Dimension = AutoMovieArchetypeTableware.Dimension;
@@ -119,7 +120,7 @@ export function createTablewareArchetype(
         child: { part: "plate", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -152,7 +153,7 @@ export function createTablewareArchetype(
         width: footLength,
         depth: footWidth,
       },
-    ],
+    ]),
     physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

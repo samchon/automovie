@@ -12,6 +12,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
@@ -138,7 +139,7 @@ export function createBattleRope(
       from: { part: null, offset: { x: scaled(side, round), y: height } },
       to: { part: `handle-${name}`, align: { y: "min" } },
     })),
-    sites: [
+    sites: touching([
       {
         id: "anchor", kind: "hook",
         at: { part: "bight", axes: "model", facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
@@ -151,7 +152,7 @@ export function createBattleRope(
         },
         grip: "power", aperture: handleDiameter, length: hand,
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

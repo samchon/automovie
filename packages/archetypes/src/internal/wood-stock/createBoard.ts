@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
@@ -93,7 +94,7 @@ export function createBoard(
         child: { part: "board", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "stack-top",
@@ -116,7 +117,7 @@ export function createBoard(
         aperture: thickness,
         length: { dimension: "length" },
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };

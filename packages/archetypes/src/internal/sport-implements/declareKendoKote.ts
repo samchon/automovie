@@ -4,6 +4,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IKendoPiece } from "./IKendoPiece";
+import { touching } from "../contact-surfaces/touching";
 import { kendoPad } from "./kendoPad";
 
 type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
@@ -185,7 +186,7 @@ export function declareKendoKote(
     relations: [
       { type: "apart", things: ["palm", "mitten"], from: ["cuff"] },
     ],
-    sites: [
+    sites: touching([
       // The hand's back rests a padding's thickness inside the mitten's.
       {
         id: "wear",
@@ -216,6 +217,6 @@ export function declareKendoKote(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
-    ],
+    ]),
   };
 }

@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeClimbingRope.Affordance;
 type Dimension = AutoMovieArchetypeClimbingRope.Dimension;
@@ -76,7 +77,7 @@ export function declareClimbingRope(
           carries: id === "sway" ? ["rope"] : [],
           rides,
         })),
-    sites: [
+    sites: touching([
       {
         id: "line",
         kind: "bar",
@@ -89,7 +90,7 @@ export function declareClimbingRope(
         length: lies ? difference(anchor, radius) : length,
         radius,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

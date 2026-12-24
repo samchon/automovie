@@ -14,6 +14,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -350,7 +351,7 @@ export function declareGuitar(
       carries: [`${id}Peg`, `${id}PegHead`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "lap",
         kind: "surface",
@@ -407,7 +408,7 @@ export function declareGuitar(
         width: playing,
         depth: saddle,
       },
-    ],
+    ]),
     repeats: [
       {
         parts: ["fretWire"],
@@ -423,7 +424,7 @@ export function declareGuitar(
         first: 1,
       },
       {
-        sites: [
+        sites: touching([
           {
             id: "fret",
             kind: "bar",
@@ -437,7 +438,7 @@ export function declareGuitar(
             },
             length: { between: [cross(1), cross(-1)] },
           },
-        ],
+        ]),
         at: {
           part: null,
           offset: {

@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * Two wooden rings on straps and cables, each swinging every way from a frame's
@@ -214,7 +215,7 @@ export function declareStillRings(
           rides,
         }),
       )),
-    sites: rings.map(
+    sites: touching(rings.map(
       ({
         name,
       }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
@@ -225,7 +226,7 @@ export function declareStillRings(
         at: { part: `${name}-ring`, offset: { z: hung }, turn: { x: 90 } },
         aperture: diameter,
       }),
-    ),
+    )),
     physics: { mass, material: "steel" },
   };
 }

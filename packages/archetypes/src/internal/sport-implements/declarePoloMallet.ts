@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePoloMallet.Dimension;
 type Affordance = AutoMovieArchetypePoloMallet.Affordance;
@@ -146,7 +147,7 @@ export function declarePoloMallet(
             } satisfies Node<IAutoMovieModelJoint<Affordance>>,
           ],
         }),
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -191,7 +192,7 @@ export function declarePoloMallet(
         },
         width: headLength,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 
 type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
@@ -230,7 +231,7 @@ export function declareStageBladeProp(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: { mass: quantity<Dimension>("mass"), material: "foam" },
   };
 }

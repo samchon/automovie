@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
@@ -280,7 +281,7 @@ export function declareTrumpet(
       carries: [`${id}Piston`, `${id}Stem`, `${id}Button`],
       rides: null,
     })),
-    sites: [
+    sites: touching([
       {
         id: "mouthpiece",
         kind: "socket",
@@ -318,7 +319,7 @@ export function declareTrumpet(
         width: scaled(0.9, valveDiameter),
         depth: sum(scaled(2, valveSpacing), scaled(0.9, valveDiameter)),
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

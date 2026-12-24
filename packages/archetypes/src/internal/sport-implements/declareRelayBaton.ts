@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
 
@@ -45,7 +46,7 @@ export function declareRelayBaton(
         },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -75,7 +76,7 @@ export function declareRelayBaton(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material ?? "aluminium",

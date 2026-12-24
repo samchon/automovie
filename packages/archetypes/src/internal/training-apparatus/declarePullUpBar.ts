@@ -10,6 +10,7 @@ import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArch
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
 
 type Dimension = AutoMovieArchetypePullUpBar.Dimension;
@@ -103,7 +104,7 @@ export function declarePullUpBar(
             },
           })))
       : [],
-    sites: [
+    sites: touching([
       {
         id: "bar",
         kind: "bar",
@@ -116,7 +117,7 @@ export function declarePullUpBar(
         length,
         aperture: diameter,
       },
-    ],
+    ]),
     // Each post carries the full thickness of the bar's end.
     relations: uprights.map(({ name, end }) => ({ type: "inside", things: [{ part: "bar", end }], of: `upright-${name}` } as const)),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },

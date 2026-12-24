@@ -11,6 +11,7 @@ import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieAr
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypePolearm.Affordance;
 type Dimension = AutoMovieArchetypePolearm.Dimension;
@@ -185,7 +186,7 @@ export function declarePolearm(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     physics: {
       mass,
       material: bare ? "wood" : "composite",

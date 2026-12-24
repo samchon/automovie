@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
@@ -276,7 +277,7 @@ export function declareBoat({
     ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
-    sites: [
+    sites: touching([
       {
         id: "floor",
         kind: "surface",
@@ -347,7 +348,7 @@ export function declareBoat({
         }),
       ),
       ...(oars.sites ?? []),
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

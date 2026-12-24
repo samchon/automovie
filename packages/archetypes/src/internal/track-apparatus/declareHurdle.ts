@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeHurdle.Dimension;
 type Affordance = AutoMovieArchetypeHurdle.Affordance;
@@ -166,7 +167,7 @@ export function declareHurdle(
         ],
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "ledge",
@@ -192,7 +193,7 @@ export function declareHurdle(
         aperture: barDepth,
         length: width,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }

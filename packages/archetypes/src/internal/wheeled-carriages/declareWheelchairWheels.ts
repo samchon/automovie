@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
@@ -127,7 +128,7 @@ export function declareWheelchairWheels(
           ]
         : []),
     ]),
-    joints: sides.flatMap(({ side, sign, place, wheel }) => [
+    joints: touching(sides.flatMap(({ side, sign, place, wheel }) => [
       {
         id: `${side}Spin` as const,
         kind: "knob" as const,
@@ -165,7 +166,7 @@ export function declareWheelchairWheels(
             },
           ]
         : []),
-    ]),
+    ])),
     sites: [],
   };
 }

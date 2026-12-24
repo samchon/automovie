@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { touching } from "../contact-surfaces/touching";
 
 /** One upright steel pipe. */
 export function declareBollard(
@@ -42,7 +43,7 @@ export function declareBollard(
         child: { part: "shaft", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "post",
         kind: "bar",
@@ -62,7 +63,7 @@ export function declareBollard(
         width: diameter,
         depth: diameter,
       },
-    ],
+    ]),
     physics: { mass, material: "steel", rests: "steel" },
   };
 }

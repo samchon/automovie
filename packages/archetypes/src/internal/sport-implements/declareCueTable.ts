@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeCueTable.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -261,7 +262,7 @@ export function declareCueTable(
         of: "cabinet",
       },
     ],
-    sites: [
+    sites: touching([
       ...pockets.map(
         ([
           name,
@@ -320,7 +321,7 @@ export function declareCueTable(
         },
         length: across,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

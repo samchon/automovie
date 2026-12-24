@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
@@ -125,7 +126,7 @@ export function createTubeBand(
         to: { part: `handle-${name}`, align: { y: end } },
       })),
     ]),
-    sites: [
+    sites: touching([
       {
         id: "tread",
         kind: "surface",
@@ -145,7 +146,7 @@ export function createTubeBand(
         aperture: handleDiameter,
         length: handleLength,
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }

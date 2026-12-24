@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeJavelin.Dimension;
 
@@ -118,7 +119,7 @@ export function declareJavelin(
         child: { part: "tail" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -138,7 +139,7 @@ export function declareJavelin(
         direction: "along",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       balance: {

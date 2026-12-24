@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A post and the rail from its top to the next post's, repeated round an oval of
@@ -64,9 +65,9 @@ export function declareRaceRail(
         mass,
       },
     ],
-    sites: [
+    sites: touching([
       { id: "start", kind: "surface", at: { part: "post-0", align: { y: "min" } } },
-    ],
+    ]),
     physics: { material: "aluminium" },
   };
 }

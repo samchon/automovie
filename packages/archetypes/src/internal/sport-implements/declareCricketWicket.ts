@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -163,7 +164,7 @@ export function declareCricketWicket(
         child: { part: name + side },
       })),
     ),
-    sites: [
+    sites: touching([
       ...stumps.map(
         ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
@@ -178,7 +179,7 @@ export function declareCricketWicket(
           at: { part: name },
         }),
       ),
-    ],
+    ]),
     ...(bails.length === 0
       ? {}
       : {

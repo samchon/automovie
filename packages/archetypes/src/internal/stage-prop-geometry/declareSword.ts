@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { touching } from "../contact-surfaces/touching";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_GRIP } from "./SWORD_GRIP";
@@ -117,7 +118,7 @@ export function declareSword(
         child: { part: "pommel", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       // Taken from the back. The blade leaves the thumb's side, and the little finger's when the grip is reversed.
       ...([
         { id: "grip", along: 1, taken: true },
@@ -190,7 +191,7 @@ export function declareSword(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
-    ],
+    ]),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

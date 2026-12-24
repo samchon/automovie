@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
 import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
 import { drawWearable } from "./drawWearable";
@@ -90,7 +91,7 @@ export function createCyclingHelmetArchetype(
         color: CYCLING_HELMET_COLOR,
       },
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           { id: "hold", sign: -1 },
@@ -150,7 +151,7 @@ export function createCyclingHelmetArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     // The hands lie on the wall below the cap, and the head goes in under it.
     relations: [
       {

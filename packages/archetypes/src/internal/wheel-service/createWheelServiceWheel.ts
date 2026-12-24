@@ -8,6 +8,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
@@ -134,7 +135,7 @@ export function createWheelServiceWheel(
       parent: { part: null, offset: { y: radius }, ...AXLE },
       child: { part },
     })),
-    sites: [
+    sites: touching([
       {
         id: "mount",
         kind: "socket",
@@ -171,6 +172,6 @@ export function createWheelServiceWheel(
           length: 0.075,
         }),
       ),
-    ],
+    ]),
   });
 }

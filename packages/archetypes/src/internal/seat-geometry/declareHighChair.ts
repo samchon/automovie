@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -146,7 +147,7 @@ export function declareHighChair(
           ]
         : []),
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -166,7 +167,7 @@ export function declareHighChair(
             } as const,
           ]
         : []),
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
@@ -100,7 +101,7 @@ export function declareViolin(
       { type: "above", things: ["scroll", "pegbox"] },
     ],
     joints: body.joints,
-    sites: [
+    sites: touching([
       ...declareStrings<Dimension>(
         4,
         { at: { part: null, offset: { x: neck, y: height(body.nutTop) } }, span: nutSpacing },
@@ -124,7 +125,7 @@ export function declareViolin(
         aperture: neckThickness,
         length: neck,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }

@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
 
 type Dimension = AutoMovieArchetypeSpringboard.Dimension;
@@ -105,7 +106,7 @@ export function declareSpringboard(
         carries: ["board"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -119,7 +120,7 @@ export function declareSpringboard(
         width,
         depth: scaled(2, difference(length, crest)),
       },
-    ],
+    ]),
     // Read at rest and with the springs pressed down.
     relations: [
       { type: "above", things: ["board"] },

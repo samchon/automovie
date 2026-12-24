@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStageCasing.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -103,7 +104,7 @@ export function declareStageCasing(
       { parent: { part: null }, child: { part: "body" } },
       { parent: { part: null }, child: { part: "neck" } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -125,7 +126,7 @@ export function declareStageCasing(
         kind: "socket",
         at: { part: null, offset: { y: length } },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       // The material table has no brass; steel is the nearest metal.

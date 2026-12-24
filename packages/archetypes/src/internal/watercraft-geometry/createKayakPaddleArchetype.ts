@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
@@ -128,7 +129,7 @@ export function createKayakPaddleArchetype(
         rides: null,
       },
     ],
-    sites: sides.flatMap(
+    sites: touching(sides.flatMap(
       ([side, sign]): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelSite<Affordance>,
         Dimension
@@ -168,7 +169,7 @@ export function createKayakPaddleArchetype(
           depth: own("bladeThickness"),
         },
       ],
-    ),
+    )),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }

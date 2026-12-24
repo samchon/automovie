@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
@@ -6,6 +6,7 @@
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { SPACECRAFT_ALUMINIUM_DENSITY } from "./SPACECRAFT_ALUMINIUM_DENSITY";
 import { SPACECRAFT_BANDS } from "./SPACECRAFT_BANDS";
 import { SPACECRAFT_PANEL } from "./SPACECRAFT_PANEL";
@@ -354,7 +355,7 @@ export function createSpacecraftArchetype(
         ],
       },
     ],
-    sites: [
+    sites: touching([
       ...HANDRAILS.map(({ rail }) => ({
         id: rail,
         kind: "bar" as const,
@@ -417,7 +418,7 @@ export function createSpacecraftArchetype(
         width: CONSOLE.width,
         depth: CONSOLE.depth,
       },
-    ],
+    ]),
     physics: { density: SPACECRAFT_ALUMINIUM_DENSITY, material: "aluminium" },
   };
 }

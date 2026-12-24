@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IParallelBarsForm } from "./IParallelBarsForm";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeParallelBars.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -122,7 +123,7 @@ export function declareParallelBars(
             child: { part: `crossbar-${name}`, align: { y: "min" } },
           }))),
     ],
-    sites: sides.map(({ name, bar }) => ({
+    sites: touching(sides.map(({ name, bar }) => ({
       id: bar,
       kind: "bar",
       symmetry: form.oval ? "half" : "round",
@@ -133,7 +134,7 @@ export function declareParallelBars(
       },
       length,
       aperture: diameter,
-    })),
+    }))),
     relations: [
       { type: "apart", things: ["bar-left"], from: ["bar-right"] },
       { type: "apart", things: ["girder-left"], from: ["girder-right"] },

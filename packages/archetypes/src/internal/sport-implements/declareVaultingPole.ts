@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import { touching } from "../contact-surfaces/touching";
 import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
 import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";
 import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
@@ -67,7 +68,7 @@ export function declareVaultingPole(
         halvings: params.bend?.halvings ?? VAULTING_POLE_STAGES,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "tip",
         kind: "surface",
@@ -113,7 +114,7 @@ export function declareVaultingPole(
         aperture: diameter,
         length,
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

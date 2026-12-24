@@ -3,6 +3,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IKendoPiece } from "./IKendoPiece";
+import { touching } from "../contact-surfaces/touching";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
 
@@ -214,7 +215,7 @@ export function declareKendoMen(
       },
       { type: "apart", things: ["throatFlap"], from: ["grille", "middleBar"] },
     ],
-    sites: [
+    sites: touching([
       {
         id: "wear",
         kind: "socket",
@@ -241,6 +242,6 @@ export function declareKendoMen(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
   };
 }

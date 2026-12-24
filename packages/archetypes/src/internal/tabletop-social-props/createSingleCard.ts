@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
@@ -64,7 +65,7 @@ export function createSingleCard(
       ],
     },
     ...declareStackedCards(1),
-    sites: [
+    sites: touching([
       { id: "base", kind: "socket", at: { part: null } },
       { id: "top", kind: "socket", at: { part: null, offset: { y: card } } },
       { id: "pivot", kind: "socket", at: { part: null, offset: pivot } },
@@ -113,7 +114,7 @@ export function createSingleCard(
         aperture: card,
         length: scaled(0.5, cardWidth),
       },
-    ],
+    ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "paper" },
   };

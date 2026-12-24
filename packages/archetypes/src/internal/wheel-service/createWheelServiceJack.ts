@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
@@ -299,7 +300,7 @@ export function createWheelServiceJack(
         follows: { type: "ratio", id: "turn", ratio: scaled(1 / 360, jackRise) },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "handle",
         kind: "handle",
@@ -320,6 +321,6 @@ export function createWheelServiceJack(
         width: saddleWidth,
         depth: saddleWidth,
       },
-    ],
+    ]),
   });
 }

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { drawWindowCovering } from "./drawWindowCovering";
 
@@ -279,7 +280,7 @@ export function createVenetianBlindsArchetype(
         ],
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "tiltWand",
         kind: "handle",
@@ -316,7 +317,7 @@ export function createVenetianBlindsArchetype(
         aperture: bottomHeight,
         length: width,
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

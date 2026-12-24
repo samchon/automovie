@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import { PRAM_BANDS } from "./PRAM_BANDS";
@@ -374,7 +375,7 @@ export function createPramArchetype(
             },
           ]),
     ],
-    sites: [
+    sites: touching([
       ...(brake === undefined
         ? []
         : [
@@ -415,7 +416,7 @@ export function createPramArchetype(
         width: difference(across, scaled(2, wall)),
         depth: difference(bed, scaled(2, wall)),
       },
-    ],
+    ]),
     relations: free
       ? [
           {

@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeDiscus.Dimension;
 
@@ -70,7 +71,7 @@ export function declareDiscus(
         child: { part: "rim" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "grip",
         kind: "handle",
@@ -85,7 +86,7 @@ export function declareDiscus(
         at: { part: null, offset: { y: sum(middle, bar), z: seat } },
         length: quantity<Dimension>("hook"),
       },
-    ],
+    ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

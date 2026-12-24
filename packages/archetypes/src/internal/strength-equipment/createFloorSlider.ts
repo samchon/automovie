@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { FLOOR_SLIDER_UNITS } from "./FLOOR_SLIDER_UNITS";
 
 type Affordance = AutoMovieArchetypeFloorSlider.Affordance;
@@ -61,9 +62,9 @@ export function createFloorSlider(
         },
       },
     ],
-    sites: [
+    sites: touching([
       { id: "tread", kind: "surface", at: { part: null, offset: { y: thickness } }, width: diameter, depth: diameter },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: params.underside },
   };
 }

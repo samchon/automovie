@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
 
 type Affordance = AutoMovieArchetypeWristRoller.Affordance;
@@ -96,7 +97,7 @@ export function createWristRoller(
         },
       },
     ],
-    joints: [
+    joints: touching([
       {
         // The top of the bar comes toward the user as the strap winds up.
         id: "turn", kind: "knob",
@@ -116,14 +117,14 @@ export function createWristRoller(
         carries: ["clip"],
         rides: null,
       },
-    ],
+    ]),
     lines: [
       {
         id: "strap", color: "#26282b", radius: cord,
         from: { part: null, offset: { z: wound } }, to: { part: "clip", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       ...hands.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
         id, kind: "handle", symmetry: "round", rides: "turn",
         at: {
@@ -133,7 +134,7 @@ export function createWristRoller(
         grip: "power", aperture: diameter, length: hand,
       })),
       { id: "load", kind: "hook", rides: "raise", at: { part: null, offset: { y: hook, z: wound } } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

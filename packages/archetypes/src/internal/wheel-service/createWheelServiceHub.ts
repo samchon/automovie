@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
@@ -107,7 +108,7 @@ export function createWheelServiceHub(
         child: { part: "carrier", align: { x: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "mount",
         kind: "socket",
@@ -128,6 +129,6 @@ export function createWheelServiceHub(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-    ],
+    ]),
   });
 }

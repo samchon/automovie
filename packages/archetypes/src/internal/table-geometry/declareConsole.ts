@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovie
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeConsole.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -92,7 +93,7 @@ export function declareConsole(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -106,7 +107,7 @@ export function declareConsole(
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

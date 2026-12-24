@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -206,7 +207,7 @@ export function createWalletArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "spine",
         kind: "handle",
@@ -251,7 +252,7 @@ export function createWalletArchetype(
         kind: "socket" as const,
         at: { part, align: { y: "max" as const }, facing: MOUTH },
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }

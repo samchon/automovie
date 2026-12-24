@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
+import { touching } from "../contact-surfaces/touching";
 
 /** A weighted base running from the origin along Z, with two upright poles. */
 export function declareSled(
@@ -62,7 +63,7 @@ export function declareSled(
         child: { part: "base", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       ...sides.map(
         ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
           id: name,
@@ -90,7 +91,7 @@ export function declareSled(
         width,
         depth: length,
       },
-    ],
+    ]),
     relations: [
       { type: "on", things: ["leftPole", "rightPole"], of: "base" },
       { type: "apart", things: ["leftPole"], from: ["rightPole"] },

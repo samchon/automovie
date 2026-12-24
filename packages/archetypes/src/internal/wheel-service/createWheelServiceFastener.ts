@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
@@ -110,7 +111,7 @@ export function createWheelServiceFastener(
         carries: ["stem", "clamp", "head"],
       },
     ],
-    sites: [
+    sites: touching([
       { id: "mount", kind: "socket", at: { part: null, ...AXLE } },
       {
         id: "drive",
@@ -118,6 +119,6 @@ export function createWheelServiceFastener(
         at: { part: "head", align: { y: "max" }, ...AXLE },
         radius: fastenerRadius,
       },
-    ],
+    ]),
   });
 }

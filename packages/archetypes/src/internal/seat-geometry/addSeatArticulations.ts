@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Affordance = AutoMovieArchetypeSeat.Affordance;
@@ -41,7 +42,7 @@ export function addSeatArticulations(
   if (params.kind === "sofa" || params.kind === "armchair")
     return {
       ...declaration,
-      sites: [...(declaration.sites ?? []), ...declareSoftSites()],
+      sites: touching([...(declaration.sites ?? []), ...declareSoftSites()]),
     };
   return declaration;
 }

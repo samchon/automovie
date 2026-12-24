@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { touching } from "../contact-surfaces/touching";
 import { TURNSTILE_UNITS } from "./TURNSTILE_UNITS";
 import { declarePaddleLeaves } from "./declarePaddleLeaves";
 import { declareTripodBarrier } from "./declareTripodBarrier";
@@ -76,7 +77,7 @@ export function createTurnstileArchetype(
     connections: [...cabinets.connections, ...barrier.connections],
     relations: [...cabinets.relations, ...barrier.relations],
     joints: barrier.joints,
-    sites: [...cabinets.sites, ...barrier.sites],
+    sites: touching([...cabinets.sites, ...barrier.sites]),
     physics: { mass: { dimension: "mass" }, material: "steel", rests: "steel" },
   };
 }

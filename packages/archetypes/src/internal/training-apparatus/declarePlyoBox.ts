@@ -8,6 +8,7 @@ import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchet
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePlyoBox.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -62,7 +63,7 @@ export function declarePlyoBox(
       },
       { parent: { part: null }, child: { part: "bottom", align: { y: "min" } } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "surface",
         kind: "surface",
@@ -70,7 +71,7 @@ export function declarePlyoBox(
         width,
         depth,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood", rests: "wood" },
   };
 }

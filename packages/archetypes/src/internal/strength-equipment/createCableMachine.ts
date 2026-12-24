@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { CABLE_MACHINE_UNITS } from "./CABLE_MACHINE_UNITS";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { STACK_GUIDE } from "./STACK_GUIDE";
@@ -217,7 +218,7 @@ export function createCableMachine(
     ],
     joints: forms.flatMap(({ joints }) => joints),
     lines: forms.flatMap(({ lines }) => lines),
-    sites: forms.flatMap(({ sites }) => sites),
+    sites: touching(forms.flatMap(({ sites }) => sites)),
     physics: {
       mass: q("mass"),
       shares: names.flatMap((name) => [

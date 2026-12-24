@@ -9,6 +9,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { FOAM_ROLLER_UNITS } from "./FOAM_ROLLER_UNITS";
 
 type Affordance = AutoMovieArchetypeFoamRoller.Affordance;
@@ -81,7 +82,7 @@ export function createFoamRoller(
     connections: bored
       ? [{ parent: { part: null, offset: { y: radius }, turn: { z: -90 } }, child: { part: "roller" } }]
       : [],
-    sites: [
+    sites: touching([
       { id: "top", kind: "surface", at: { part: null, offset: { y: diameter } }, width: length, depth: radius },
       ...hands.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
         id,
@@ -96,7 +97,7 @@ export function createFoamRoller(
         aperture: diameter,
         length: scaled(0.5, length),
       })),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "foam" },
   };
 }

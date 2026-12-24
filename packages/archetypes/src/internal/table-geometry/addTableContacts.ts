@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
@@ -39,7 +40,7 @@ export function addTableContacts(
   const aperture = quantity<Dimension>("top");
   return {
     ...declaration,
-    sites: [
+    sites: touching([
       ...(declaration.sites ?? []),
       {
         id: "perchEdge",
@@ -68,6 +69,6 @@ export function addTableContacts(
             aperture,
           })
         : []),
-    ],
+    ]),
   };
 }

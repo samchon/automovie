@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 import { LANDMINE_UNITS } from "./LANDMINE_UNITS";
 
 type Affordance = AutoMovieArchetypeLandmine.Affordance;
@@ -140,7 +141,7 @@ export function createLandmine(
         rides: "lift",
       },
     ],
-    sites: [
+    sites: touching([
       {
         // The tube's closed end, met by the end of a bar that runs out of it.
         id: "sleeve", kind: "socket", rides: "spin",
@@ -150,7 +151,7 @@ export function createLandmine(
         },
         radius: bore, depth,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypePadelCourt.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -374,7 +375,7 @@ export function declarePadelCourt(
         from: [...posts, ...fences].map(({ name }) => name),
       },
     ],
-    sites: [
+    sites: touching([
       { id: "net", kind: "socket", at: { part: null, offset: { y: net } } },
       {
         id: "end",
@@ -382,7 +383,7 @@ export function declarePadelCourt(
         at: { part: null, offset: { z: scaled(-1, end) } },
       },
       { id: "far", kind: "socket", at: { part: null, offset: { z: end } } },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "glass" },
   };
 }

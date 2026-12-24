@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { touching } from "../contact-surfaces/touching";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 
 /** Authored radius of a spring's coil, metres. */
@@ -139,7 +140,7 @@ export function declareTrampoline(
         child: { part: "bed", align: { y: "max" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "bed",
         kind: "surface",
@@ -147,7 +148,7 @@ export function declareTrampoline(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass, material: "steel" },
   };
 }

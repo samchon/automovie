@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { StandingRailAffordance } from "./StandingRailAffordance";
+import { touching } from "../contact-surfaces/touching";
 
 const STEEL = { color: "#bfc8ce" } as const;
 const DARK = { color: "#2d343a" } as const;
@@ -193,7 +194,7 @@ export function declareStandingRail(rail: {
             rides: null,
           },
         ],
-        sites: [
+        sites: touching([
           {
             // The fingers go through the loop and close over its bar.
             id: "strapHandle",
@@ -210,7 +211,7 @@ export function declareStandingRail(rail: {
             aperture: 2 * LOOP_BAR,
             length: 2 * (LOOP_HALF - LOOP_BAR),
           },
-        ],
+        ]),
       },
     ],
     sites: [

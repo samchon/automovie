@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieAr
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * An upright trunk with two upper arms, a middle arm below them and one leg
@@ -157,7 +158,7 @@ export function declareWoodenDummy(
         child: { part: "trunk", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "trunk",
         kind: "surface",
@@ -202,7 +203,7 @@ export function declareWoodenDummy(
         width: { operator: "*", left: 2, right: legRadius },
         depth: { operator: "*", left: 2, right: legRadius },
       },
-    ],
+    ]),
     // Arms with play are read at both ends of it.
     relations: [
       { type: "apart", things: arms.map(({ name }) => name), from: arms.map(({ name }) => name) },

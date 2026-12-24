@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
 type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
@@ -73,7 +74,7 @@ export function declareFootballFlag(
         carries: [part],
       }),
     ),
-    sites: [
+    sites: touching([
       { id: "socket", kind: "socket", at: { part: null } },
       {
         id: "grip",
@@ -92,7 +93,7 @@ export function declareFootballFlag(
         kind: "socket",
         at: { part: strips[lengths - 1]!, align: { y: "min" } },
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

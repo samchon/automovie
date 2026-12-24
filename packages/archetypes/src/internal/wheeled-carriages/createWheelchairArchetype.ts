@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
@@ -147,7 +148,7 @@ export function createWheelchairArchetype(
       ...casters.connections,
       ...fittings.flatMap((fitting) => fitting.connections),
     ],
-    joints: [
+    joints: touching([
       ...fittings.flatMap((fitting) => fitting.joints),
       ...wheels.joints,
       ...casters.joints,
@@ -183,8 +184,8 @@ export function createWheelchairArchetype(
           },
         ],
       ),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -224,7 +225,7 @@ export function createWheelchairArchetype(
         length: seatDepth,
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
-    ],
+    ]),
     relations: WHEELCHAIR_SIDES.flatMap(
       ({ side }): Bind<IAutoMovieModelRelation<Affordance>>[] => [
         {

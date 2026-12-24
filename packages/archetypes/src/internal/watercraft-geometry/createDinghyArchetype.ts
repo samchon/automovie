@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DINGHY_SPARS } from "./DINGHY_SPARS";
@@ -403,7 +404,7 @@ export function createDinghyArchetype(
         ? [{ type: "apart" as const, things: ["jib"], from: ["mast"] }]
         : []),
     ],
-    sites: [
+    sites: touching([
       ...(
         [
           ["helmDeck", scaled(-1, own("helmDeckAstern"))],
@@ -477,7 +478,7 @@ export function createDinghyArchetype(
         aperture: own("gripDiameter"),
         length: scaled(2 / 3, own("extension")),
       },
-    ],
+    ]),
     lines: [
       {
         id: "main-sheet-return",

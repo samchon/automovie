@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeSkateboard.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -193,7 +194,7 @@ export function declareSkateboard(
         rides: `${end}Lean` as const,
       })),
     ],
-    sites: [
+    sites: touching([
       ...wheels.map(({ end, side }) => ({
         id: `wheel-${end}-${side}` as const,
         kind: "ledge" as const,
@@ -266,7 +267,7 @@ export function declareSkateboard(
         width: tip,
         depth: scaled(2, quantity<Dimension>("pop")),
       },
-    ],
+    ]),
     relations: [
       // Each stance lies right over its truck, so both keep to the flat deck.
       { type: "on", things: trucks.map(({ stance }) => ({ site: stance })), of: "deck" },

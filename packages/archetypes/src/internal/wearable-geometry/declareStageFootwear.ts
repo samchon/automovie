@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { STAGE_FOOTWEAR_TINTS } from "./STAGE_FOOTWEAR_TINTS";
 
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
@@ -189,7 +190,7 @@ export function declareStageFootwear(
         child: { part: "heel", align: { y: "min", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -242,7 +243,7 @@ export function declareStageFootwear(
           offset: { y: sole, z: difference(seat, half.z) },
         },
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -12,6 +12,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { LEG_PRESS_UNITS } from "./LEG_PRESS_UNITS";
 import { declareMachineSeat } from "./declareMachineSeat";
 
@@ -220,7 +221,7 @@ export function createLegPress(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       { ...form.seat, footrests: { left: "leftFoot", right: "rightFoot" } },
       ...form.sites,
       ...sides.flatMap(({ side, foot, peg }): Node<IAutoMovieModelSite<Affordance>>[] => [
@@ -241,7 +242,7 @@ export function createLegPress(
           radius: scaled(0.5, q("peg")),
         },
       ]),
-    ],
+    ]),
     physics: {
       mass: loaded ? sum(q("mass"), scaled(2, q("load"))) : q("mass"),
       shares: [{ parts: sled.map(({ id }) => id), mass: q("sledMass") }],

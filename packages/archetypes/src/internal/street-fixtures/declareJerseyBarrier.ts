@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { touching } from "../contact-surfaces/touching";
 import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
 /**
@@ -124,7 +125,7 @@ export function declareJerseyBarrier(
       { parent: { part: null }, child: { part: "lower" } },
       { parent: { part: null }, child: { part: "upper" } },
     ],
-    sites: [
+    sites: touching([
       {
         id: "top",
         kind: "surface",
@@ -138,7 +139,7 @@ export function declareJerseyBarrier(
         at: { part: "upper", align: { y: "max", z: "center" }, offset: { z: edge(1) } },
         length,
       },
-    ],
+    ]),
     physics: {
       massPer: { metre: massPerMetre, part: "curb", along: "x" },
       material: "concrete",

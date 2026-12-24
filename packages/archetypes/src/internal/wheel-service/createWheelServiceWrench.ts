@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { createWheelServiceFastener } from "./createWheelServiceFastener";
 import { createWheelServiceHub } from "./createWheelServiceHub";
@@ -177,7 +178,7 @@ export function createWheelServiceWrench(
         child: { part: "wheel", contact: "mount" },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "drive",
         kind: "socket",
@@ -200,6 +201,6 @@ export function createWheelServiceWrench(
         aperture: scaled(2, barRadius),
         length: quantity("gripLength"),
       },
-    ],
+    ]),
   });
 }

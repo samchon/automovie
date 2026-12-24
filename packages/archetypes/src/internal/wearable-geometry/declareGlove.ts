@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -298,7 +299,7 @@ export function declareGlove(
         travel: quantity<Dimension>("foldAngle"),
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hand",
         kind: "socket",
@@ -325,7 +326,7 @@ export function declareGlove(
         width: pocketWidth,
         depth: pocketLength,
       },
-    ],
+    ]),
     relations: [
       { type: "apart", things: folding, from: palm },
       { type: "on", things: [{ site: "pocket" }], of: "glove" },

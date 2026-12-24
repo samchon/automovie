@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeIceSkate.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -210,7 +211,7 @@ export function declareIceSkate(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "boot",
         kind: "socket",
@@ -227,7 +228,7 @@ export function declareIceSkate(
         kind: "socket" as const,
         at: { part: "runner", offset: { x: half(side) } },
       })),
-    ],
+    ]),
     relations: [
       { type: "apart", things: ["toe-cap"], from: ["ankle-shell"] },
       { type: "apart", things: ["holder-front"], from: ["holder-rear"] },

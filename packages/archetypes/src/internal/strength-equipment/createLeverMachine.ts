@@ -16,6 +16,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
@@ -312,7 +313,7 @@ export function createLeverMachine(
         from: at(scaled(0.5, q("stackWidth")), beamed, rear), to: { part: "axle-left" },
       },
     ],
-    sites: [
+    sites: touching([
       form.seat,
       ...form.sites,
       ...(end.type === "roller"
@@ -335,7 +336,7 @@ export function createLeverMachine(
             },
             radius: scaled(0.5, q("lap")), length: q("seatWidth"),
           } satisfies Node<IAutoMovieModelSite<Affordance>>]),
-    ],
+    ]),
     physics: {
       mass: q("mass"),
       shares: [

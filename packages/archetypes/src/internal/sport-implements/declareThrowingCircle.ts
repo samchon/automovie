@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
 
 type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
@@ -235,7 +236,7 @@ function declareRing(
         from: ["rim", ...(stop ? ["stopBoard", "stopFoot"] : [])],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "circle",
         kind: "surface",
@@ -243,7 +244,7 @@ function declareRing(
         width: diameter,
         depth: diameter,
       },
-    ],
+    ]),
   };
 }
 
@@ -341,7 +342,7 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
       ),
       ...sector.connections!,
     ],
-    sites: [
+    sites: touching([
       {
         id: "arc",
         kind: "surface",
@@ -349,6 +350,6 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
         width,
         depth: radius,
       },
-    ],
+    ]),
   };
 }

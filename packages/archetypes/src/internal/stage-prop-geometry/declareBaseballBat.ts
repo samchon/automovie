@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArche
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeClub.Dimension;
 
@@ -111,7 +112,7 @@ export function declareBaseballBat(
         color: WOOD,
       },
     ],
-    sites: [
+    sites: touching([
       held("grip", "two-hand", half, span),
       {
         id: "strike",
@@ -126,7 +127,7 @@ export function declareBaseballBat(
       },
       held("primaryGrip", "power", scaled(0.75, span), half),
       held("supportGrip", "power", scaled(0.25, span), half),
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

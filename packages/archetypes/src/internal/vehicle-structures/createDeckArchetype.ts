@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { touching } from "../contact-surfaces/touching";
 import { DECK_BANDS } from "./DECK_BANDS";
 import { DECK_PAINT } from "./DECK_PAINT";
 import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
@@ -205,7 +206,7 @@ export function createDeckArchetype(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,
         kind: "bar" as const,
@@ -230,7 +231,7 @@ export function createDeckArchetype(
         width: clear,
         depth: length,
       },
-    ],
+    ]),
     physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
   };
 }

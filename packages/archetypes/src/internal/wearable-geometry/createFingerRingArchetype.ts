@@ -9,6 +9,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
@@ -86,7 +87,7 @@ export function createFingerRingArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       ...PINCHES.map(
         ({
           id,
@@ -115,7 +116,7 @@ export function createFingerRingArchetype(
         at: { part: null, facing: { out: FINGER } },
         depth: wire,
       },
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "steel",

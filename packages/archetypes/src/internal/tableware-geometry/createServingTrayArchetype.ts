@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { touching } from "../contact-surfaces/touching";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -34,7 +35,7 @@ export function createServingTrayArchetype(
     draw: drawTray("tray", params, seed),
     parts: well.parts,
     connections: well.connections,
-    sites: [
+    sites: touching([
       well.inside,
       ...ENDS.map((end) => ({
         id: end.id,
@@ -69,7 +70,7 @@ export function createServingTrayArchetype(
         kind: "socket",
         at: { part: "floor", align: { y: "max" } },
       },
-    ],
+    ]),
     physics: {
       mass,
       material: params.material ?? "composite",

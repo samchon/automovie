@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
 
 type Dimension = AutoMovieArchetypeVacuumCleaner.Dimension;
@@ -452,7 +453,7 @@ export function createVacuumCleanerArchetype(
         rides: "neckHinge",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "powerTriggerPad",
         kind: "surface",
@@ -492,7 +493,7 @@ export function createVacuumCleanerArchetype(
         depth: difference(headDepth, scaled(2, inset)),
         rides: null,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

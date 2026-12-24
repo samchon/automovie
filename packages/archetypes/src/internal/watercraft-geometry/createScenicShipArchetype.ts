@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { ShipFittings } from "./ShipFittings";
+import { touching } from "../contact-surfaces/touching";
 import { declareShipHelm } from "./declareShipHelm";
 import { declareShipHouse } from "./declareShipHouse";
 import { declareShipHull } from "./declareShipHull";
@@ -72,7 +73,7 @@ export function createScenicShipArchetype(
         from: ["hull-bottom", "hull-topsides"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "deck",
         kind: "surface",
@@ -99,7 +100,7 @@ export function createScenicShipArchetype(
         depth: scaled<Dimension>(0.07, own("length")),
       },
       ...fittings.flatMap(({ sites }) => sites ?? []),
-    ],
+    ]),
     physics: { mass: own("mass"), material: kind === "wheelhouse" ? "steel" : "wood" },
   };
 }

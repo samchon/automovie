@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArche
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeHeavyBag.Affordance;
 type Dimension = AutoMovieArchetypeHeavyBag.Dimension;
@@ -85,7 +86,7 @@ export function declareHeavyBag(
       carries: id === "twist" ? ["bag", ...strands.map((strand) => strand.id)] : [],
       rides,
     })),
-    sites: [
+    sites: touching([
       {
         id: "target",
         kind: "surface",
@@ -98,7 +99,7 @@ export function declareHeavyBag(
         depth: height,
       },
       { id: "hook", kind: "hook", at: { part: null }, rides: null },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       ...(chain === undefined

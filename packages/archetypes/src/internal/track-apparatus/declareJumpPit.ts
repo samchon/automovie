@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeJumpPit.Dimension;
 
@@ -62,7 +63,7 @@ export function declareJumpPit(
         child: { part: "sand", align: { y: "max", z: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "board",
         kind: "surface",
@@ -77,7 +78,7 @@ export function declareJumpPit(
         width,
         depth: length,
       },
-    ],
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

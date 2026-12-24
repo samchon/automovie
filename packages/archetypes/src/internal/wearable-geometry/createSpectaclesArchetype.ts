@@ -14,6 +14,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { drawSpectacles } from "./drawSpectacles";
 
 type Dimension = AutoMovieArchetypeSpectacles.Dimension;
@@ -271,7 +272,7 @@ export function createSpectaclesArchetype(
         rides: null,
       }),
     ),
-    sites: [
+    sites: touching([
       {
         id: "hold",
         kind: "handle",
@@ -358,7 +359,7 @@ export function createSpectaclesArchetype(
           ];
         },
       ),
-    ],
+    ]),
     physics: {
       mass: quantity("mass"),
       material: "composite",

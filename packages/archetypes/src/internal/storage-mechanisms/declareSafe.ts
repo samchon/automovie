@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareHollowCase } from "./declareHollowCase";
 
 type Dimension = AutoMovieArchetypeSafe.Dimension;
@@ -224,7 +225,7 @@ export function declareSafe(
         carries: ["dial"],
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "floor",
         kind: "surface",
@@ -239,7 +240,7 @@ export function declareSafe(
         width: inner,
         depth: hollow,
       },
-    ],
+    ]),
     relations: [
       {
         type: "on",

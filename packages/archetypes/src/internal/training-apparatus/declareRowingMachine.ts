@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 /**
  * A rail on two feet with a sliding seat, a flywheel housing at the front, two
@@ -238,7 +239,7 @@ export function declareRowingMachine(
         },
       },
     ],
-    joints: [
+    joints: touching([
       // @todo The handle does not drive the fan and the pull has no resistance. It
       // waits for the engine's one-way clutch and resistance of a joint: then the
       // fan follows the handle on the pull, runs on in the return, and slows the pull.
@@ -279,8 +280,8 @@ export function declareRowingMachine(
           rides: null,
         }),
       ),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -309,7 +310,7 @@ export function declareRowingMachine(
           length: held.length,
         }),
       ),
-    ],
+    ]),
     relations: [
       {
         type: "apart", things: ["handle"],

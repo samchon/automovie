@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeUnevenBars.Dimension>;
 
@@ -159,7 +160,7 @@ export function declareUnevenBars(
           },
         },
       }))),
-    sites: bars.map((bar) => ({
+    sites: touching(bars.map((bar) => ({
       id: bar.id,
       kind: "bar",
       symmetry: "round",
@@ -170,7 +171,7 @@ export function declareUnevenBars(
       },
       length,
       aperture: diameter,
-    })),
+    }))),
     relations: ends.map(({ name }) => ({
       type: "on", things: bars.map(({ id }) => `${id}-post-${name}`), of: `foot-${name}`,
     })),

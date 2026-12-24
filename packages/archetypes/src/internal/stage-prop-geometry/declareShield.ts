@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 
 type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
@@ -316,7 +317,7 @@ export function declareShield(
     draw,
     parts,
     connections,
-    sites,
+    sites: touching(sites),
     relations: [
       {
         type: "on",

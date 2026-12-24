@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import type { IBarRow } from "./IBarRow";
@@ -307,7 +308,7 @@ export function createBicycleArchetype(
         child: { part: `pedal-${side}`, align: { x: inner, y: "max" as const } },
       })),
     ],
-    joints: [
+    joints: touching([
       {
         // The fork, in the frame's head tube.
         id: "steering",
@@ -365,8 +366,8 @@ export function createBicycleArchetype(
         carries: [`pedal-${side}`],
         rides: `${side}Spindle` as const,
       })),
-    ],
-    sites: [
+    ]),
+    sites: touching([
       {
         id: "saddle",
         kind: "seat",
@@ -396,7 +397,7 @@ export function createBicycleArchetype(
         aperture: gripDiameter,
         length: 0.12,
       })),
-    ],
+    ]),
     relations: [
       {
         type: "apart",

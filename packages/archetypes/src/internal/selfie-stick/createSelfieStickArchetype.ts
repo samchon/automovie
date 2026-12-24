@@ -9,6 +9,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -274,7 +275,7 @@ export function createSelfieStickArchetype(
         rides: null,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "shutterButtonPad",
         kind: "surface",
@@ -324,7 +325,7 @@ export function createSelfieStickArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-    ],
+    ]),
     // The clamp tips over beside the tubes, not into them.
     relations: [
       {

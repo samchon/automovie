@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
 
@@ -76,7 +77,7 @@ export function declareLampPost(
         child: { part: "luminaire", align: { y: "min" } },
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "post",
         kind: "bar",
@@ -89,7 +90,7 @@ export function declareLampPost(
         aperture: diameter,
         length: shaft,
       },
-    ],
+    ]),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

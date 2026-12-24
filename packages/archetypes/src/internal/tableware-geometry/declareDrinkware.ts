@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { DRINKWARE_COLORS } from "./DRINKWARE_COLORS";
 import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
@@ -203,7 +204,7 @@ export function declareDrinkware(
       ...fittings.connections,
     ],
     relations: fittings.relations,
-    sites: [
+    sites: touching([
       {
         id: "body",
         kind: "handle",
@@ -230,7 +231,7 @@ export function declareDrinkware(
           offset: { z: end },
         },
       },
-    ],
+    ]),
     ...(fracture === undefined
       ? {}
       : {

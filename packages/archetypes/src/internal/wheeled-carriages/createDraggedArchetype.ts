@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_COLORS } from "./CART_COLORS";
@@ -103,13 +104,13 @@ export function createDraggedArchetype(
     parts: form.parts,
     repeats: form.repeats,
     connections: form.connections,
-    sites: [
+    sites: touching([
       ...(form.sites ?? []),
       {
         id: "coupling", kind: "hook",
         at: { part: null, offset: { y: form.hitch, z: scaled(0.5, LENGTH) } },
       },
-    ],
+    ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

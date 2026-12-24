@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
 import { declareOfficeBase } from "./declareOfficeBase";
 
 type Kind = AutoMovieArchetypeSeat.Kind;
@@ -315,7 +316,7 @@ export function declareSeat(
         }),
       ),
     ],
-    sites: [
+    sites: touching([
       {
         id: "seat",
         kind: "seat",
@@ -350,7 +351,7 @@ export function declareSeat(
             } as const,
           ]
         : []),
-    ],
+    ]),
     ...(params.fractureEnergy === undefined
       ? {}
       : {
