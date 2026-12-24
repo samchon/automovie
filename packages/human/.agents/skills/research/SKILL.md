@@ -5,7 +5,7 @@ description: Grounds anatomical formulas in evidence and records the basis of ea
 
 # Research
 
-Before changing human geometry or adding a formula, establish the anatomical cause, the owning builder, the method and its measurable controls. Use a primary anthropometry or anatomy reference, and check its population, posture and units before transferring a relation. Use licensed public geometry only to observe and check form.
+Before changing geometry or adding a formula, establish the anatomical cause, the owning builder and the method. Check the population, posture and units of a reference before transferring its relation. Use licensed public geometry only to observe and check form.
 
 ## Basis
 
@@ -18,5 +18,5 @@ Record beside every rule and parameter preset its basis and calculation:
 | `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded. A measurement of one body gives that body's parameters, never a relation between bodies |
 | `ESTIMATE` | Coefficient or preset value set by inspection or bounded trials when no primary source gives it. State its formula, role, bounds and limitation. |
 
-- Establish the relation an `ESTIMATE` coefficient belongs to before any [trial of its value](../../../../../.agents/skills/development/implementation.md#design). If no value within its bounds holds over the parameter ranges, replace the relation.
+- Establish the relation an `ESTIMATE` coefficient belongs to before any trial of its value. If no value within its bounds holds over the parameter ranges, replace the relation.
 - Never refuse, remove or leave a law unavailable for lack of a source. Its recorded basis and firsthand visual verification are all the evidence it needs. Replace it only when a measurement shows a better result or when it stores the values of one body.

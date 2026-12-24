@@ -2,8 +2,6 @@
 
 Split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts) that are lofted, joined and cut into one closed skin. Keep modelled skin free of genitals and nipples.
 
-## Connections
-
 Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts) by anatomy:
 
 | Connection | Operation |
@@ -18,25 +16,13 @@ Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lof
 - Let two skins cross at a clear angle. Where they run along each other within a few millimetres, the seam ripples or leaves a groove.
 - Never treat two skins that face each other, such as lips, lids or neighbouring digits, as one skin.
 - Draw a thin feature with cells smaller than its thickness.
-- Check that the carrier encloses the end of the joined part all the way round, that each web and fold follows its landmarks, and that each opening has one closed rim that its lining continues without a step. Measure the clearance of facing surfaces along the whole rim.
 
-## Head
+## Check the assembled form
 
-Place the skull and mandible in separate frames, with the upper teeth and gums on one and the lower on the other.
-
-- **Eyes:** fit each lid to its globe, cornea and eye corners, and measure the gap along the margins and the inner surfaces through gaze, partial blinks and closure. The lids never enter the globe, cross each other or stay ajar in a full blink.
-- **Nose:** keep both passages open when the face moves. Inspect the joins of each ala with the tip and the cheek from below and in profile.
-- **Mouth:** keep the bite when fitting the arches. Measure the vestibule against the sublabial groove as well as the lip margins. Check both mouth corners against the assembled lining, and the tongue against the teeth, gums, palate and lips through speech.
-- **Jaw:** resolve rotation about the condyles apart from translation, with independent left and right limits. Measure the gap between both incisal landmarks, since a lower incisor's travel alone does not give it. Check tooth clearance, lip closure and lining through combined opening, forward and lateral travel.
-
-## Hands and feet
-
-Control thumb opposition apart from finger curl, and palm size and digit roots apart from finger lengths. Shape the heel pad, arch and forefoot separately, and keep the bone landmarks apart from the contact points.
-
-Check that:
-
-- the surface stays smooth through the wrist and the ankle in flexion and twist;
-- every web and root join stays whole and no digit enters another through spread, curl and opposition;
-- each nail plate stays on its bed and clear of the folds around it through flexion;
-- a posed hand fits the actual grip through approach, closure and release, with the thickness of its pads;
-- a foot bears on its loaded sole at heel strike, flat support and toe roll, and keeps toe clearance inside a shoe through insertion and flexion.
+- **Openings:** each has one closed rim that its lining continues without a step.
+- **Eyes:** the lids never enter the globe, cross each other or stay ajar in a full blink. Measure the gap along the margins through gaze and partial blinks.
+- **Nose:** both passages stay open when the face moves. See the joins of each ala from below and in profile.
+- **Mouth:** the upper teeth follow the skull and the lower the mandible, and fitting the arches keeps the bite. The tongue clears teeth, gums, palate and lips through speech.
+- **Jaw:** rotation about the condyles stays apart from translation, with independent left and right limits. Measure the gap between both incisal landmarks, since a lower incisor's travel alone does not give it.
+- **Hands:** thumb opposition stays apart from finger curl, and palm size from finger lengths. Webs stay whole and no digit enters another through spread, curl and opposition. Each nail stays on its bed through flexion. A posed hand fits the actual grip through approach, closure and release.
+- **Feet:** the bone landmarks stay apart from the contact points. The loaded sole bears at heel strike, flat support and toe roll, and the toes clear the inside of a shoe.

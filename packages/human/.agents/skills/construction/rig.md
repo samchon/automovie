@@ -2,21 +2,20 @@
 
 ## Joint frames
 
-Derive centres and axes from landmarks in the parent's anatomical frame. After reflection, check handedness and positive flexion on both sides. Relate the measured posture to the binding posture, because a matching joint name does not make the pivot, axis and material region correspond.
+Derive centres and axes from landmarks in the parent's anatomical frame, and check handedness and positive flexion on both sides. A matching joint name does not make the pivot, axis and material region correspond.
 
 Never add a value or branch to the rig for one motion. When a motion needs something the rig lacks, add it for every person as a value of the general rig types, such as a joint, limit, mass, strength, frame, coupling, loose part or contact site. If no type can hold it, apply the [type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type) to the missing type.
 
 ## Binding
 
-Define each region's binding during construction and keep it through joins and trims. Weights belong to a row's original station and phase, also when only its copy survives.
-
-Drive corrections from the joint angles or relative surface displacement that cause the deformation. Across bends, check folds, stretch, collapsed or reversed faces, self-intersection and local volume, measured between the same cuts. A pose within the joint range can still compress tissue beyond the available space.
-
-Measure gap, slip and penetration on the final posed skin, after the last solver step.
+- Weights belong to a row's original station and phase through joins and trims, also when only its copy survives.
+- Drive corrections from the joint angles or relative surface displacement that cause the deformation.
+- Check folds, stretch, collapsed faces, self-intersection and local volume across bends. A pose within the joint range can still compress tissue beyond the available space.
+- Measure gap, slip and penetration on the final posed skin, after the last solver step.
 
 ## Garment wearer
 
-- **Clearance:** a trial during the solve may come closer to the skin than the required clearance, but it must never cross the skin.
-- **Support:** find the contacts again at the delivered pose and solve for their forces from the current normals. Reactions on the solver's frozen contact planes prove no support at new contacts. The forces must balance every free particle within the residual limit.
-- **Pressure:** without calibrated material response and contact forces, leave pressure unverified.
-- **Coverage:** clip a partially required skin face at the material boundary, and take interior witnesses from the clipped part.
+- A trial during the solve may come closer to the skin than the required clearance, but it must never cross the skin.
+- Find the contacts again at the delivered pose and solve for their forces from the current normals. The solver's frozen contact planes prove no support at new contacts.
+- Without calibrated material response and contact forces, leave pressure unverified.
+- Clip a partially required skin face at the material boundary, and take interior witnesses from the clipped part.
