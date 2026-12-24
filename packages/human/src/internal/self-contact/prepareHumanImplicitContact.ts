@@ -3,22 +3,21 @@ import {
   AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieAngleRange,
-  IAutoMovieBone,
-  IAutoMovieHelperBone,
   IAutoMovieImplicitRegion,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
+  IAutoMovieRigJointMotion,
+  IAutoMovieRigRange,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
+import { listLinkParents } from "../skin-rig/listLinkParents";
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
@@ -28,6 +27,7 @@ import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
+import { carryHumanLinks } from "./carryHumanLinks";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -36,11 +36,11 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * in-between targets driven by their joint's flexion, and the multi-joint
  * contacts left to `IAutoMovieMesh.contact`, resolved per pose.
  *
- * A body vertex belongs to the region of the humanoid bone its largest weight
- * binds, a helper's weight counting for the humanoid bone it hangs from; the
- * mouth's lining belongs to none.
+ * A body vertex belongs to the region of the link its largest weight binds. A
+ * link without a bone of its own counts for the one that carries it
+ * (`carryHumanLinks`), and the mouth's lining belongs to none.
  *
- * Own: the skeleton gives the pairs (`declarePairs`). A hinge folds its two
+ * Own: the rig gives the pairs (`declarePairs`). A hinge folds its two
  * regions together by one angle, so their contact is baked over that angle.
  * Every other contact depends on more than one angle and is resolved per pose.
  * Each baked contact is sampled from rest to the end of each side on which the
@@ -48,6 +48,8 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
+ * @param input.rig The rig that the skin follows. Its joints say how far each
+ *   link bends.
  * @param input.divide Do the fields and the samples in several threads. The
  *   result is the same.
  * @param input.onProgress Reports entry to region selection, field fitting,
@@ -57,17 +59,14 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  */
 export function prepareHumanImplicitContact(input: {
   mesh: IAutoMovieMesh;
-  skeleton: IAutoMovieSkeleton;
-  restBones: readonly IAutoMovieResolvedBone[];
-  jointAxes: Partial<Record<string, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<string, IAutoMovieRestFrame>>;
+  rig: IAutoMovieSkinRig;
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
   divide?: IHumanWorkDivision;
   onProgress?: (part: string) => void;
 }): IHumanImplicitContact {
-  const { mesh, skeleton, restBones } = input;
+  const { mesh, rig } = input;
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null || mesh.normals === null)
     throw new Error("Implicit contact needs a skinned mesh with normals.");
@@ -87,20 +86,15 @@ export function prepareHumanImplicitContact(input: {
     vertices: Float64Array.from(mesh.positions),
     triangles: Uint32Array.from(triangles),
   }).normals;
-  const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
-  const bones: Map<string, IAutoMovieBone> = new Map(
-    skeleton.bones.map(
-      (b: IAutoMovieBone): [string, IAutoMovieBone] => [
-        b.bone,
-        b,
-      ],
-    ),
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(rig.rig);
+  const bends: ReadonlyMap<string, IBend> = new Map(
+    (rig.rig.joints ?? []).map(({ child, motion }) => [child, bendOf(motion)]),
   );
   // Each vertex's region.
   const measured: ReturnType<typeof readHumanSelfContactRegions> =
     readHumanSelfContactRegions({
       skin,
-      helpers,
+      carriers: carryHumanLinks(parents),
       owners: input.owners,
       coordinates: input.coordinates,
       lining: input.lining,
@@ -109,7 +103,8 @@ export function prepareHumanImplicitContact(input: {
   const held: Uint8Array = new Uint8Array(measured.regions.length);
   for (const region of measured.vertexRegions) held[region] = 1;
   const declared = declarePairs(
-    skeleton,
+    parents,
+    bends,
     new Set(measured.regions.filter((_, i: number): boolean => held[i] === 1)),
   );
   const names: string[] = [];
@@ -152,7 +147,7 @@ export function prepareHumanImplicitContact(input: {
   }
   const restByBone: Map<string, IAutoMovieResolvedBone> =
     new Map(
-      restBones.map(
+      prepareHumanSkinPoser(rig).rest.map(
         (
           b: IAutoMovieResolvedBone,
         ): [string, IAutoMovieResolvedBone] => [
@@ -222,11 +217,11 @@ export function prepareHumanImplicitContact(input: {
   for (const { bone, pairs } of declared.baked) {
     const active: [number, number][] = pairs.filter(fitted).map(indexPair);
     if (active.length === 0) continue;
-    const { min, max }: IAutoMovieAngleRange = bones.get(bone)!.constraint!.flexion!;
+    const { least, most }: IBend = bends.get(bone)!;
     jobs.push({
       bone,
       pairs: active,
-      range: [-min > FOLD ? min : 0, max > FOLD ? max : 0],
+      range: [-least > FOLD ? least : 0, most > FOLD ? most : 0],
     });
   }
 
@@ -239,10 +234,7 @@ export function prepareHumanImplicitContact(input: {
     carriers: names,
     vertexRegions: base.vertexRegions,
     clearance: CLEARANCE,
-    skeleton,
-    restBones,
-    jointAxes: input.jointAxes,
-    restFrames: input.restFrames,
+    rig,
     jobs,
   };
 
@@ -303,7 +295,7 @@ export function prepareHumanImplicitContact(input: {
         indices,
         positions,
         normals: null,
-        driver: { factors: [{ type: "joint", bone: job.bone, axis: "flexion", curve: { points } }] },
+        weight: { factors: [{ coordinate: { of: job.bone, axis: "flexion" }, curve: { points } }] },
       });
     });
   });
@@ -355,17 +347,16 @@ export function prepareHumanImplicitContact(input: {
     vertices: ArrayLike<number>,
   ): { segment: number[] | null; joined: [boolean, boolean] } {
     const start = restOf(bone).worldPosition;
-    const parent: string | null =
-      bones.get(bone)?.parent ?? null;
+    const parent: string | null = parents.get(bone) ?? null;
     const parentPos = parent === null ? null : restOf(parent).worldPosition;
-    const children: IAutoMovieResolvedBone[] = skeleton.bones
-      .filter((b: IAutoMovieBone): boolean => {
-        if (b.parent !== bone || !numbers.has(b.bone)) return false;
+    const children: IAutoMovieResolvedBone[] = [...parents]
+      .filter(([child, carrier]): boolean => {
+        if (carrier !== bone || !numbers.has(child)) return false;
         if (parentPos === null) return true;
         // Include only distal continuation children (`(child - start) · (start - parent) > 0`),
         // so embedded sub-bones that fold back toward the parent (such as `jaw` under `head`)
         // do not cull the carrier's distal surface.
-        const cp = restOf(b.bone).worldPosition;
+        const cp = restOf(child).worldPosition;
         return (
           (cp.x - start.x) * (start.x - parentPos.x) +
             (cp.y - start.y) * (start.y - parentPos.y) +
@@ -373,7 +364,7 @@ export function prepareHumanImplicitContact(input: {
           0
         );
       })
-      .map((b: IAutoMovieBone): IAutoMovieResolvedBone => restOf(b.bone));
+      .map(([child]): IAutoMovieResolvedBone => restOf(child));
     if (children.length > 0) {
       if (parent === null && children.length > 1) {
         let diverges: boolean = false;
@@ -446,19 +437,47 @@ export function prepareHumanImplicitContact(input: {
   }
 }
 
+/** How far a joint bends, degrees. */
+interface IBend extends IAutoMovieRigRange {
+  /** Whether it bends about its flexion alone. */
+  readonly hinge: boolean;
+}
+
 /**
- * The contact pairs of a skeleton, baked by one joint's flexion or resolved
- * per pose.
+ * Read how far a joint bends its child against its parent.
  *
- * Own: a bone's neighbour is the nearest bone above it that also carries skin.
+ * A turn along the child folds nothing. A turn without a range goes all the way round.
+ */
+function bendOf(motion: IAutoMovieRigJointMotion): IBend {
+  if (motion.type === "ball") {
+    const swings: readonly IAutoMovieRigRange[] = [motion.x.range ?? ROUND, motion.y.range ?? ROUND];
+    return {
+      least: Math.min(...swings.map(({ least }) => least)),
+      most: Math.max(...swings.map(({ most }) => most)),
+      hinge: false,
+    };
+  }
+  const flexion = motion.axes.find(({ id }) => id === "flexion");
+  const { least, most }: IAutoMovieRigRange = flexion ? flexion.range ?? ROUND : { least: 0, most: 0 };
+  return { least, most, hinge: !motion.axes.some(({ id }) => id === "abduction") };
+}
+
+const ROUND: IAutoMovieRigRange = { least: -180, most: 180 };
+
+/**
+ * The contact pairs of a rig, baked by one joint's flexion or resolved per
+ * pose.
+ *
+ * Own: a link's neighbour is the nearest link above it that also carries skin.
  * Any two that are not neighbours can meet. Two neighbours meet where the joint
  * between them bends past `FOLD`. A joint without abduction bends about one
  * axis, so their contact follows its flexion alone.
  *
- * @param held The bones that carry skin.
+ * @param held The links that carry skin of their own.
  */
 function declarePairs(
-  skeleton: Pick<IAutoMovieSkeleton, "bones">,
+  parents: ReadonlyMap<string, string | null>,
+  bends: ReadonlyMap<string, IBend>,
   held: ReadonlySet<string>,
 ): {
   baked: {
@@ -471,36 +490,24 @@ function declarePairs(
     baked: [],
     resolved: [],
   };
-  const above: Map<string, string | null> =
-    new Map(
-      skeleton.bones.map(
-        (b: IAutoMovieBone): [
-          string,
-          string | null,
-        ] => [b.bone, b.parent],
-      ),
-    );
   const neighbourOf = (
     bone: string,
   ): string | null => {
-    let at: string | null = above.get(bone) ?? null;
-    while (at !== null && !held.has(at)) at = above.get(at) ?? null;
+    let at: string | null = parents.get(bone) ?? null;
+    while (at !== null && !held.has(at)) at = parents.get(at) ?? null;
     return at;
   };
-  const parts: IAutoMovieBone[] = skeleton.bones.filter(
-    (b: IAutoMovieBone): boolean => held.has(b.bone),
-  );
-  parts.forEach(({ bone, constraint }: IAutoMovieBone, i: number): void => {
+  const parts: readonly string[] = [...parents.keys()].filter((link) => held.has(link));
+  parts.forEach((bone: string, i: number): void => {
     const neighbour: string | null = neighbourOf(bone);
-    if (neighbour !== null) {
-      const { min, max }: IAutoMovieAngleRange =
-        constraint?.flexion ?? { min: 0, max: 0 };
-      if (Math.max(-min, max) > FOLD)
-        if ((constraint?.abduction ?? null) === null)
+    const bend: IBend | undefined = bends.get(bone);
+    if (neighbour !== null && bend !== undefined) {
+      if (Math.max(-bend.least, bend.most) > FOLD)
+        if (bend.hinge)
           baked.push({ bone, pairs: [[bone, neighbour]] });
         else resolved.push([bone, neighbour]);
     }
-    for (const { bone: other } of parts.slice(i + 1))
+    for (const other of parts.slice(i + 1))
       if (other !== neighbour && neighbourOf(other) !== bone)
         resolved.push([bone, other]);
   });

@@ -10,12 +10,14 @@ import type {
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
+import { listLinkParents } from "../skin-rig/listLinkParents";
 import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import type { IHumanTissue } from "./IHumanTissue";
 import type { IHumanTissuePlace } from "./IHumanTissuePlace";
+import { carryHumanLinks } from "./carryHumanLinks";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import { placeHumanPress } from "./placeHumanPress";
 import { prepareHumanTissue } from "./prepareHumanTissue";
@@ -125,7 +127,7 @@ export function prepareHumanSelfContact(
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,
-    helpers: prepared.skeleton.helpers,
+    carriers: carryHumanLinks(listLinkParents(prepared.model.rig!.rig)),
     owners: prepared.owners,
     coordinates: prepared.coordinates,
     lining: HUMAN_MOUTH_LINING_OWNERS,
@@ -179,8 +181,7 @@ export function prepareHumanSelfContact(
         placement,
         measurement,
         model: {
-          pose: JSON.stringify([snapshot.pose, Object.entries(snapshot.expressionWeights)
-            .sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0)]),
+          pose: JSON.stringify(snapshot.pose),
           parts: paths.map((
             path: string,
           ): IAutoMovieInspectionDiagnostics.IPart => ({

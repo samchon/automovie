@@ -4,10 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BONE_FORMS } from "./HUMAN_BONE_FORMS";
+import { listLinkParents } from "../skin-rig/listLinkParents";
 import { HUMAN_TISSUE_SHARE } from "./HUMAN_TISSUE_SHARE";
 import type { IHumanBoneForm } from "./IHumanBoneForm";
 import type { IHumanTissue } from "./IHumanTissue";
+import { humanBoneForm } from "./humanBoneForm";
 
 /**
  * Prepare the thickness of the soft tissue under any place of a person's skin.
@@ -29,7 +30,7 @@ import type { IHumanTissue } from "./IHumanTissue";
  * @returns The tissue of a region at one of its vertices, `null` for a region without a bone.
  */
 export function prepareHumanTissue(
-  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "restBones" | "mouthMeshes">,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "model" | "restBones" | "mouthMeshes">,
   rest: ArrayLike<number>,
   regions: readonly string[],
   vertexRegions: ArrayLike<number>,
@@ -37,6 +38,7 @@ export function prepareHumanTissue(
   const joints: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     prepared.restBones.map(({ bone, worldPosition }) => [bone, worldPosition]),
   );
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(prepared.model.rig!.rig);
   const hard: ReadonlySet<string> = new Set(
     prepared.mouthMeshes
       .filter(({ material }): boolean => material === "human.enamel")
@@ -67,8 +69,7 @@ export function prepareHumanTissue(
   };
 
   function segmentOf(region: string): ISegment | null {
-    const form: IHumanBoneForm | undefined =
-      HUMAN_BONE_FORMS[region.replace(/^(?:left|right)/u, "")];
+    const form: IHumanBoneForm | undefined = humanBoneForm(region);
     const from: IAutoMovieVector3 | undefined = joints.get(region);
     const number: number = regions.indexOf(region);
     if (form === undefined || from === undefined || number < 0) return null;
@@ -78,9 +79,9 @@ export function prepareHumanTissue(
     if (skin.length === 0) return null;
     const riding: IAutoMovieVector3[] = form.ends
       ? []
-      : prepared.skeleton.bones.flatMap(({ bone, parent }) => {
-          const at: IAutoMovieVector3 | undefined = joints.get(bone);
-          return parent === region && at !== undefined ? [at] : [];
+      : [...parents].flatMap(([link, parent]) => {
+          const at: IAutoMovieVector3 | undefined = joints.get(link);
+          return parent === region && humanBoneForm(link) && at !== undefined ? [at] : [];
         });
     const line: ILine = { from, to: V.mean(riding.length === 0 ? skin : riding) };
     return { ...line, bone: form.bone, moved: movedOf(form.toward, line, skin) };

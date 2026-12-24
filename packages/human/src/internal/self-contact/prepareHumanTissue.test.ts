@@ -12,16 +12,26 @@ const ERROR: number = 1e-6;
 /** Four places of a round segment of 50 mm: in front, behind, outside, inside. */
 const ROUND: readonly (readonly [number, number])[] = [[0, 0.05], [0, -0.05], [0.05, 0], [-0.05, 0]];
 
-/** One segment from a joint 0.4 m up to the joint below it, on either side of the body. */
-function segment(bone: string, side: number): {
+/**
+ * One segment from a joint 0.4 m up to the joint below it, on either side of the body. A link that
+ * only carries skin hangs on it too and ends no bone.
+ */
+function segment(bone: string, next: string, side: number): {
   tissue: ReturnType<typeof prepareHumanTissue>;
   rest: number[];
 } {
   const joint = (name: string, y: number) => ({ bone: name, worldPosition: { x: side * 0.1, y, z: 0 } });
   const rest: number[] = ROUND.flatMap(([x, z]) => [side * (0.1 + x), 0.2, z]);
   const prepared = {
-    restBones: [joint(bone, 0.4), joint("next", 0)],
-    skeleton: { bones: [{ bone, parent: null }, { bone: "next", parent: bone }] },
+    restBones: [joint(bone, 0.4), joint("twist", 0.3), joint(next, 0)],
+    model: {
+      rig: {
+        rig: {
+          links: [{ id: bone }, { id: "twist" }, { id: next }],
+          joints: [{ parent: bone, child: "twist" }, { parent: bone, child: next }],
+        },
+      },
+    },
     mouthMeshes: [
       { name: "arch", material: "human.enamel" },
       { name: "mouth.teeth.soft", material: "human.gingiva" },
@@ -31,7 +41,7 @@ function segment(bone: string, side: number): {
 }
 
 test("the tissue is the way to the skin without the share that is bone", (): void => {
-  const { tissue } = segment("leftUpperArm", 1);
+  const { tissue } = segment("leftUpperArm", "leftLowerArm", 1);
   for (let v: number = 0; v < 4; ++v) {
     const { thickness, share } = tissue("leftUpperArm", v)!;
     assert.ok(Math.abs(thickness - 0.05 * (1 - 1.5 / 4.2)) < ERROR);
@@ -40,7 +50,7 @@ test("the tissue is the way to the skin without the share that is bone", (): voi
 });
 
 test("a shin is bare in front and inside and carries its calf behind, alike on both sides", (): void => {
-  const [left, right] = [segment("leftLowerLeg", 1), segment("rightLowerLeg", -1)];
+  const [left, right] = [segment("leftLowerLeg", "leftFoot", 1), segment("rightLowerLeg", "rightFoot", -1)];
   const ways: number[] = ROUND.map((_, v) => left.tissue("leftLowerLeg", v)!.thickness);
   ROUND.forEach((_, v) =>
     assert.ok(Math.abs(ways[v]! - right.tissue("rightLowerLeg", v)!.thickness) < ERROR));
@@ -49,7 +59,7 @@ test("a shin is bare in front and inside and carries its calf behind, alike on b
 });
 
 test("a part of enamel gives nothing whatever its name, and a part without a bone has no tissue of this rule", (): void => {
-  const { tissue } = segment("leftUpperArm", 1);
+  const { tissue } = segment("leftUpperArm", "leftLowerArm", 1);
   assert.deepEqual(tissue("arch", 0), { thickness: 0, share: 0 });
   assert.equal(tissue("mouth.teeth.soft", 0), null);
   assert.equal(tissue("eye.globe", 0), null);

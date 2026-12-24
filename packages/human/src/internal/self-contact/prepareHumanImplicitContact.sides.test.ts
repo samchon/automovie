@@ -1,14 +1,13 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
+  IAutoMovieSkinRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
@@ -22,8 +21,7 @@ const GAP: number = 0.03;
 
 interface IBilateralFixture {
   mesh: IAutoMovieMesh;
-  skeleton: IAutoMovieSkeleton;
-  restBones: readonly IAutoMovieResolvedBone[];
+  rig: IAutoMovieSkinRig;
   /** First vertex of the right half. Vertex v of the left lies across from v + halfCount. */
   halfCount: number;
 }
@@ -34,59 +32,16 @@ interface IBilateralFixture {
  * v + halfCount of the right half at reflected rest position.
  */
 function bilateralArm(): IBilateralFixture {
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
   // Flexion about the lateral axis z: reflection conjugates R(a, θ) into
   // R(M·a, −θ) = R(a, θ) exactly when a is ±z, so both sides flex by the same
   // angle about the same axis vector in a mirrored rig.
-  const hinge = {
-    flexion: { x: 0, y: 0, z: 1 },
-    abduction: { x: 1, y: 0, z: 0 },
-    twist: { x: 0, y: 1, z: 0 },
-  };
-  const skeleton: IAutoMovieSkeleton = {
-    id: "arms",
-    bones: [
-      { bone: "chest", parent: null, rest, constraint: null },
-      {
-        bone: "leftUpperArm",
-        parent: "chest",
-        rest: { ...rest, translation: { x: 0, y: 0, z: GAP } },
-        constraint: null,
-      },
-      {
-        bone: "leftLowerArm",
-        parent: "leftUpperArm",
-        rest: { ...rest, translation: { x: 0, y: LENGTH, z: 0 } },
-        axes: hinge,
-        constraint: {
-          flexion: { min: 0, max: LIMIT },
-          abduction: null,
-          twist: null,
-        },
-      },
-      {
-        bone: "rightUpperArm",
-        parent: "chest",
-        rest: { ...rest, translation: { x: 0, y: 0, z: -GAP } },
-        constraint: null,
-      },
-      {
-        bone: "rightLowerArm",
-        parent: "rightUpperArm",
-        rest: { ...rest, translation: { x: 0, y: LENGTH, z: 0 } },
-        axes: hinge,
-        constraint: {
-          flexion: { min: 0, max: LIMIT },
-          abduction: null,
-          twist: null,
-        },
-      },
-    ],
-  };
+  const elbow: IAutoMovieVector3 = { x: 0, y: LENGTH, z: 0 };
+  const rig: IAutoMovieSkinRig = createHumanHingeRig("chest", { x: 0, y: 0, z: 1 }, [
+    { link: "leftUpperArm", parent: "chest", at: { x: 0, y: 0, z: GAP } },
+    { link: "leftLowerArm", parent: "leftUpperArm", at: elbow, most: LIMIT },
+    { link: "rightUpperArm", parent: "chest", at: { x: 0, y: 0, z: -GAP } },
+    { link: "rightLowerArm", parent: "rightUpperArm", at: elbow, most: LIMIT },
+  ]);
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -130,17 +85,9 @@ function bilateralArm(): IBilateralFixture {
       method: "dual-quaternion",
     },
   };
-  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
-  const restBones: IAutoMovieResolvedBone[] = resolve({
-    skeleton: skeleton.id,
-    root: null,
-    joints: [],
-  });
   return {
     mesh,
-    skeleton,
-    restBones,
+    rig,
     halfCount: positions.length / 6,
   };
 }
@@ -158,7 +105,8 @@ function assertSameTargets(
     const ap: number[] | Float32Array = actual[k]!.positions;
     assert.equal(ap.length, ep.length);
     for (let i: number = 0; i < ep.length; ++i) assert.equal(ap[i], ep[i]);
-    assert.deepEqual(actual[k]!.driver, expected[k]!.driver);
+    assert.ok(expected[k]!.weight);
+    assert.deepEqual(actual[k]!.weight, expected[k]!.weight);
   }
 }
 
@@ -183,10 +131,7 @@ function runContact(
   };
   const { targets } = prepareHumanImplicitContact({
     mesh: world.mesh,
-    skeleton: world.skeleton,
-    restBones: world.restBones,
-    jointAxes: {},
-    restFrames: {},
+    rig: world.rig,
     coordinates: new Float64Array(world.mesh.positions.length),
     owners: ["arm"],
     lining: new Set(),
@@ -208,10 +153,7 @@ test("work that nobody divides gives the same bake bitwise", (): void => {
   const world: IBilateralFixture = bilateralArm();
   const { targets } = prepareHumanImplicitContact({
     mesh: world.mesh,
-    skeleton: world.skeleton,
-    restBones: world.restBones,
-    jointAxes: {},
-    restFrames: {},
+    rig: world.rig,
     coordinates: new Float64Array(world.mesh.positions.length),
     owners: ["arm"],
     lining: new Set(),
