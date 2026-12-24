@@ -26,7 +26,9 @@ import { placeBodyInFrame } from "./geometry-sight/placeBodyInFrame";
  * point. `fullyInFrameSubjects`, `partlyInFrameSubjects` and
  * `outsideFrameSubjects` speak of whole bodies, every drawn vertex in its pose,
  * so an actor whose head is cut off is counted as partly in the picture.
- * `minimumBodyMargin` is the least distance of any vertex in front of the
+ * `minimumRootPointMargin` is the least distance of a root point in front of the
+ * camera from the edge of the picture, in halves of the picture, and -1 when none
+ * is in front. `minimumBodyMargin` is the least distance of any vertex in front of the
  * camera from the edge of the picture, in halves of the picture, negative
  * outside. It is left out when no vertex is in front of the camera.
  *
@@ -159,10 +161,15 @@ export function measureGeometryCamera(
       Math.abs(projection.ndcX) <= 1 && Math.abs(projection.ndcY) <= 1,
   );
 
+  // A point behind the camera projects to a mirrored place, which has no margin.
+  const inFront: typeof samples = samples.filter(
+    ({ projection }: (typeof samples)[number]): boolean =>
+      projection.depth >= camera.near,
+  );
   const minimumRootPointMargin: number =
-    samples.length === 0
+    inFront.length === 0
       ? -1
-      : samples.reduce(
+      : inFront.reduce(
           (margin: number, { projection }: (typeof samples)[number]): number =>
             Math.min(
               margin,

@@ -48,7 +48,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
    * 3. The unit's counts, extent, centroid, heading, identity motion, route
    *    clearance and digest are reported; from in front its five anonymous members
    *    are drawn near and its banner is visible, and from behind all five are
-   *    culled and the banner is not.
+   *    culled, the banner is not visible and no member has a size in pixels.
    * 4. A world without routes has no clearance to report, a missing world neither
    *    that nor ground under any of the six members, a shot
    *    without the banner's node counts no visible hero, and a second
@@ -303,7 +303,11 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
           "drawnNear",
           (): boolean =>
             onGround["visible:full"] === 5 &&
-            onGround.culled === 0,
+            onGround.culled === 0 &&
+            // A member 1 m across, 18.5 m ahead of 60 degrees over 100 rows.
+            [onGround.minimumProjectedPixels, onGround.maximumProjectedPixels].every(
+              (pixels): boolean => nclose(pixels as number, (100 * Math.sqrt(3)) / 37, 1e-9),
+            ),
         ],
         ["bannerVisible", (): boolean => onGround.heroVisible === 1],
         [
@@ -311,7 +315,9 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
           (): boolean =>
             fromBehind.culled === 5 &&
             fromBehind["visible:full"] === 0 &&
-            fromBehind.heroVisible === 0,
+            fromBehind.heroVisible === 0 &&
+            "minimumProjectedPixels" in fromBehind === false &&
+            "maximumProjectedPixels" in fromBehind === false,
         ],
       ]), {
         counts: true,
