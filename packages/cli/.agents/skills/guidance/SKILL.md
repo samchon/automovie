@@ -9,12 +9,12 @@ A production has its installed packages and its scaffold, never this repository.
 
 ## Place each rule with its reader
 
-| Rule | Owner | Reaches a production through |
-| --- | --- | --- |
-| How a production uses the installed SDK | Scaffold instructions | The installed `.agents/skills` |
-| How to declare a primitive, template, model or environment | The declaration package's skills | That package's installed `AGENTS.md`, when the package ships its guide |
-| A rule valid for every project | A root skill | A placeholder that copies it |
-| How this repository builds and installs the scaffold | This package's skills | Nothing; it never ships |
+| Rule | Owner |
+| --- | --- |
+| How a production uses the installed SDK | Scaffold instructions |
+| How to declare a primitive, template, model or environment | The declaration package's skills, shipped with that package |
+| A rule valid for every project | A root skill that the scaffold copies |
+| How this repository builds and installs the scaffold | This package's skills, never shipped |
 
 Send a production agent to the declarations and package guides of its own installation, by role and installed path.
 
@@ -30,6 +30,4 @@ A shipped package guide links only into its own package's `.agents/skills`. A li
 
 Cite an SDK name only as a public `Owner.member` path outside internal folders, including in source notes the installer removes. Update every citation in the change that renames the name.
 
-Check each shipped sample against [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership): it declares the intended result through the installed SDK.
-
-In a shipped sample, import only a package root or a subpath its published `exports` lists, never `src`, `lib` or internal paths. Declare each imported package as a production dependency.
+In a shipped sample, declare the intended result through the installed SDK. Import only a package root or a subpath its published `exports` lists, and declare each imported package as a production dependency.

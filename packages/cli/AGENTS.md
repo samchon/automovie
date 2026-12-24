@@ -1,6 +1,6 @@
 # CLI
 
-`automovie` installs the scaffold, prints its version and forwards production commands. The production's `@automovie/host` runs those commands. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`automovie` installs the scaffold, prints its version and forwards production commands. The production's `@automovie/host` runs those commands and declares each of them. Name no production command, option or default in this package.
 
 | Task | Skill |
 | --- | --- |
@@ -9,18 +9,4 @@
 | Route a command to the launcher or the production's host | [Launcher](.agents/skills/launcher/SKILL.md) |
 | Check installed trees, reinstalls and the installed launcher | [Verification](.agents/skills/verification/SKILL.md) |
 
-## Commands
-
-Declare a production command only in the host's [command table](../host/src/internal/command/HOST_COMMANDS.ts). Name no production command, option or default in this package.
-
-## Shipped files
-
-Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `scripts/prepare.ts` builds the published `generated/` from `scaffold/`, the root skills and `pnpm-workspace.yaml`, so edit those sources, never `generated/`.
-
-Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md), with its `$` placeholders and prepare check. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Follow [dependencies](.agents/skills/scaffold/dependencies.md) for what a starter declares and what its catalogs offer.
-
-Follow [production ownership](.agents/skills/scaffold/installation.md#what-a-production-owns) for updates, configuration and starter files.
-
-## Verify
-
-Use `pnpm automovie <command>` at the root to invoke the source launcher. Run affected units under the [local run rules](../../.agents/skills/development/testing/SKILL.md#local-runs), including `AutoMovieCliScaffold.test.ts` for both scaffold layouts. Verify the installed launcher and production in the [CI host job](../../.github/workflows/e2e.yml).
+Edit the sources in `scaffold/`, never the `generated/` folder built from them. Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md).
