@@ -194,6 +194,25 @@ describe("What a statement reads", (): void => {
     assert.ok(world);
   });
 
+  test("an addition on a frame moves that frame and neither the axes nor what scales it, and one on a coordinate moves nothing", (): void => {
+    const start = { type: "instant" as const, id: "start" };
+    const [palm, sole, handle] = [["person", "palm"], ["person", "left-sole"], ["crate", "handle"]].map(([body, frame]): IAutoMovieFrameReference =>
+      ({ type: "body", body: body!, frame: frame! })) as [IAutoMovieFrameReference, IAutoMovieFrameReference, IAutoMovieFrameReference];
+    const added = (change: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "addition" }>>) => reads({
+      ...PERSON_LIFTS_STAGING,
+      statements: [...PERSON_LIFTS_STAGING.statements, {
+        type: "addition", id: "shakes", location: PERSON_LIFTS_STAGING.location, ramp: 0,
+        during: { type: "interval", from: start, to: { ...start, offset: 0.1 } }, on: [{ type: "frame", frame: palm, in: handle, move: { x: 0, y: 1, z: 0 } }],
+        law: { type: "noise", seed: 1, frequency: 2, parts: 1 }, ...change,
+      }],
+    }, "shakes");
+    const follows = { measure: { type: "distance" as const, from: sole, to: handle }, factors: [{ at: 0, factor: 1 }] };
+    assert.deepEqual(added({}).may, goal({}).may);
+    assert.deepEqual(added({ follows }).may, goal({}).may);
+    assert.deepEqual(added({ on: [{ type: "frame", frame: palm, in: sole, move: { x: 0, y: 1, z: 0 } }] }).may, goal({ in: sole }).may);
+    assert.deepEqual(added({ on: [{ type: "coordinate", coordinate: { body: "person", of: "forearm", axis: "bend" }, factor: 1 }], follows }).may, []);
+  });
+
   test("the side that does not lead goes to the other one", (): void => {
     const led = (lead: number | undefined): readonly number[] => reads({
       ...PERSON_LIFTS_STAGING,

@@ -10,7 +10,8 @@ import { orderSolve } from "./orderSolve";
  * Tell which bodies need each other while some statements hold together.
  *
  * Bodies in one part, or in a ring of parts, or under one common mass are solved together.
- * An addition decides nothing in a solve, but the bodies that it moves need those that it reads.
+ * An addition lies over what the others decide, so it couples nothing. The bodies that it moves need
+ * those that it reads.
  *
  * @param open Everything that may move.
  * @param active Numbers of the statements that hold.
@@ -23,7 +24,9 @@ export function readSet(
 ): ISetReadings {
   const found: readonly Set<number>[] = staging.bodies.map((): Set<number> => new Set<number>());
   const movers: Map<number, readonly number[]> = new Map<number, readonly number[]>();
-  const { parts, carried, given, masses }: IAutoMovieResolvedOrder = orderSolve({ staging, reads, active, open, rows: new Int32Array() });
+  const { parts, carried, given, masses }: IAutoMovieResolvedOrder = orderSolve({
+    staging, reads, open, rows: new Int32Array(), active: active.filter((one: number): boolean => staging.statements[one]!.statement.type !== "addition"),
+  });
   const solved: readonly (readonly number[])[] = parts.map(({ unknowns }): readonly number[] => unknowns.map(({ body }): number => body));
   parts.forEach(({ statements, after }, part: number): void => {
     read(solved[part]!, solved[part]!);
@@ -31,12 +34,11 @@ export function readSet(
     for (const statement of statements) move(statement, solved[part]!, bodiesOf(statement));
   });
   for (const { body, statement } of carried) move(statement, [body], bodiesOf(statement));
-  for (const statement of given) {
+  for (const statement of active) {
     const sides: IAdditionSides | null = additionSides(staging, statement);
-    if (sides !== null) {
-      move(statement, sides.changed, sides.read);
-      continue;
-    }
+    if (sides !== null) move(statement, sides.changed, sides.read);
+  }
+  for (const statement of given) {
     const targets: readonly number[] = reads.statements[statement]!.ends.filter(({ target }): boolean => target).map(({ body }): number => body);
     move(statement, bodiesOf(statement).filter((body: number): boolean => targets.includes(body) === false), targets);
   }

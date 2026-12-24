@@ -7,7 +7,8 @@ import { unknownNumbers } from "./unknownNumbers";
  * Leave of some statements that hold together those on which some unknowns depend.
  *
  * A body that a relation carries has no unknown of its own to look for, so here every
- * relation counts as one that is solved.
+ * relation counts as one that is solved. An addition lies over what the others decide, so it stands
+ * in no part. It is left when it moves one of the unknowns.
  *
  * @param active Numbers of the statements that hold.
  * @returns Numbers of the statements that are left, rising.
@@ -19,7 +20,8 @@ export function decidingStatements(
   active: readonly number[],
   unknowns: ReadonlySet<number>,
 ): readonly number[] {
-  const all: Int32Array = Int32Array.from(active);
+  const isAddition = (statement: number): boolean => staging.statements[statement]!.statement.type === "addition";
+  const all: Int32Array = Int32Array.from(active.filter((one: number): boolean => isAddition(one) === false));
   const { parts, given }: IAutoMovieResolvedOrder = orderSolve({ staging, reads, active: all, open: null, rows: all });
   const found: Set<number> = new Set<number>();
   const wanted: Set<number> = new Set<number>(unknowns);
@@ -33,7 +35,7 @@ export function decidingStatements(
     for (const statement of part.statements) found.add(statement);
     for (const one of own) wanted.add(one);
   }
-  for (const statement of given)
+  for (const statement of [...given, ...active.filter(isAddition)])
     if (reads.statements[statement]!.unknowns.some((one): boolean => unknownNumbers(roots, one).some((unknown: number): boolean => wanted.has(unknown)))) found.add(statement);
   return Array.from(found).sort((a: number, b: number): number => a - b);
 }

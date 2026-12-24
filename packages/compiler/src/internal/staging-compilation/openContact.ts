@@ -9,9 +9,10 @@ import { listFree } from "./listFree";
  * Tell between which moments a contact at a free second can lie.
  *
  * Who goes there leaves where the statement says so, or else at the last moment before the
- * contact at which something that moves the same bodies begins or ends. The last arrival is a
- * second and may lie between two moments, so the first stated one behind it is taken. The target
- * is then known a little further than needed and never too short.
+ * contact at which something that moves the same bodies begins or ends. An addition is none of
+ * these, because it lies over the way and leads nobody. The last arrival is a second and may lie
+ * between two moments, so the first stated one behind it is taken. The target is then known a little
+ * further than needed and never too short.
  *
  * @param statement Number of the goal or the relation, whose first moment is the contact.
  */
@@ -27,8 +28,8 @@ export function openContact(
 
   const left: readonly number[] = [
     ...Array.from(movers, (body) => staging.bodies[body]!.from),
-    ...staging.statements.flatMap(({ from, to }, number) =>
-      from !== -1 && reads.statements[number]!.may.some(({ body }) => movers.has(body)) ? [from, to] : [],
+    ...staging.statements.flatMap(({ statement: { type }, from, to }, number) =>
+      from !== -1 && type !== "addition" && reads.statements[number]!.may.some(({ body }) => movers.has(body)) ? [from, to] : [],
     ),
   ].filter((one) => one !== moment && seconds[one]! < met);
   const from: number =

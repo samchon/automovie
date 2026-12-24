@@ -14,7 +14,8 @@ import { walkUp } from "./walkUp";
  * unknown on both ways to the world is left out: two walks switch it in and out again.
  *
  * What goes to a target moves without it. Where both ways lead through one body, neither
- * side can be told from the other, and everything on the way may move.
+ * side can be told from the other, and everything on the way may move. Each comparison is judged
+ * by itself, and one in which nothing goes anywhere lets nothing move.
  *
  * @param roots The numbering, by `numberUnknowns`.
  * @param holders What each body is fixed to, or `null`.
@@ -29,12 +30,17 @@ export function findWays(
   const reads: Set<number> = new Set<number>();
   for (const source of compared) for (const unknown of between(source)) reads.add(unknown);
   if (lets !== "moved" || moved === null) return { reads, may: lets === "none" ? new Set<number>() : reads };
-  const own: readonly ILinkWalk[] = walks(moved);
-  const others: readonly ILinkWalk[] = compared.flatMap(({ ends }): readonly ILinkWalk[] =>
-    ends.filter(({ body, link }): boolean => moved.ends.every((end): boolean => end.body !== body || end.link !== link)).map(walk));
-  const joined: boolean = own.some(({ bodies }): boolean => others.some((other): boolean => Array.from(bodies).some((body: number): boolean => other.bodies.has(body))));
-  if (joined) return { reads, may: reads };
-  return { reads, may: new Set<number>(own.flatMap(({ unknowns }): readonly number[] => Array.from(unknowns)).filter((unknown: number): boolean => reads.has(unknown))) };
+  const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some((end): boolean => end.body === body && end.link === link);
+  const may: Set<number> = new Set<number>();
+  for (const source of compared) {
+    const own: readonly ILinkWalk[] = source.ends.filter(goes).map(walk);
+    if (own.length === 0) continue;
+    const others: readonly ILinkWalk[] = source.ends.filter((end): boolean => goes(end) === false).map(walk);
+    const joined: boolean = own.some(({ bodies }): boolean => others.some((other): boolean => Array.from(bodies).some((body: number): boolean => other.bodies.has(body))));
+    const read: ReadonlySet<number> = new Set<number>(between(source));
+    for (const unknown of read) if (joined || own.some(({ unknowns }): boolean => unknowns.has(unknown))) may.add(unknown);
+  }
+  return { reads, may };
 
   function between(source: IReadSource): Iterable<number> {
     const read: Set<number> = new Set<number>(source.unknowns);
