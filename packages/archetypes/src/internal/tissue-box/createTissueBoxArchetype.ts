@@ -7,8 +7,10 @@ import type {
 import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { TISSUE_BOX_UNITS } from "./TISSUE_BOX_UNITS";
 
@@ -20,18 +22,30 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 const CARTON: string = "#7fa7c9";
 const TISSUE: string = "#f6f4f0";
 
-/** How much of the carton's inside the stack of tissues fills. Authored. */
-const FILL: number = 0.7;
-
-/** Half the pulled tissue's width at the slot, by the slot's length. */
-const GATHER: number = 0.3;
-
-/** How far its tip sways off the slot's middle, by the slot's width. */
-const TIP_SWAY: number = 0.1;
+/** The authored law of each lesser size whose author states none. */
+const LAWS = {
+  stackHeight: scaled(
+    0.7,
+    difference(
+      quantity<Dimension>("height"),
+      scaled(2, quantity<Dimension>("wallThickness")),
+    ),
+  ),
+  stackGap: scaled(1, quantity<Dimension>("wallThickness")),
+  gatherWidth: scaled(0.6, quantity<Dimension>("slotLength")),
+  fanWidth: scaled(0.76, quantity<Dimension>("slotLength")),
+  tipWidth: scaled(0.4, quantity<Dimension>("slotLength")),
+  fanSway: scaled(0.25, quantity<Dimension>("slotWidth")),
+  tipSway: scaled(0.1, quantity<Dimension>("slotWidth")),
+} as const;
 
 /**
  * A dispenser carton with an oval slot, a stack of tissues inside and the top
  * one standing gathered in the slot.
+ *
+ * @todo The drawn tissue is one stiff sheet, and the next does not follow it.
+ * When the engine draws a limp sheet through an opening, `tissueTip` becomes that
+ * sheet, folded into the one below it.
  */
 export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,
@@ -49,21 +63,26 @@ export function createTissueBoxArchetype(
   const halfLength = scaled(0.5, length);
   const halfWidth = scaled(0.5, width);
   const inner = difference<Dimension>(height, scaled(2, wall));
-  const fill = scaled(FILL, inner);
+  const fill = quantity<Dimension>("stackHeight");
   const stackTop = sum<Dimension>(wall, fill);
   const tip = sum<Dimension>(height, tipHeight);
-  /** The thin sheet's section at a height: half its width and its sway. */
-  const sheet = (y: Bind, share: number, sway: number) => {
-    const back = difference<Dimension>(
-      scaled(sway, slotWidth),
-      scaled(0.5, tipThickness),
-    );
+  // The two boards and the gaps between which the stack lies.
+  const room = scaled(
+    2,
+    sum<Dimension>(wall, quantity<Dimension>("stackGap")),
+  );
+  const gathered = quantity<Dimension>("gatherWidth");
+  const fanned = quantity<Dimension>("fanWidth");
+  const tipSway = quantity<Dimension>("tipSway");
+  /** The thin sheet's section at a height: its width and its sway. */
+  const sheet = (y: Bind, across: Bind, sway: Bind) => {
+    const back = difference<Dimension>(sway, scaled(0.5, tipThickness));
     const front = sum<Dimension>(back, tipThickness);
     return [
-      { x: scaled(-share, slotLength), y, z: back },
-      { x: scaled(share, slotLength), y, z: back },
-      { x: scaled(share, slotLength), y, z: front },
-      { x: scaled(-share, slotLength), y, z: front },
+      { x: scaled(-0.5, across), y, z: back },
+      { x: scaled(0.5, across), y, z: back },
+      { x: scaled(0.5, across), y, z: front },
+      { x: scaled(-0.5, across), y, z: front },
     ];
   };
   const panel = (id: string, size: Record<"x" | "y" | "z", Bind>): Part => ({
@@ -104,7 +123,18 @@ export function createTissueBoxArchetype(
     reasons.length = "The carton has a positive length.";
     reasons.width = "The carton has a positive width.";
   }
-  const limits = authoredLimits(TISSUE_BOX_UNITS, reasons);
+  const limits = {
+    ...authoredLimits(TISSUE_BOX_UNITS, reasons),
+    ...statedLimits<Dimension>(fixed, TISSUE_BOX_UNITS, {
+      stackHeight: "The box holds some tissues.",
+      stackGap: "The stack lies loose in the box.",
+      gatherWidth: "The tissue is gathered in the slot.",
+      fanWidth: "The tissue spreads on either side of the slot.",
+      tipWidth: "The fingers take the tissue's tip.",
+      fanSway: "The free tissue hangs over to the front.",
+      tipSway: "The tissue's tip stands off the slot's middle.",
+    }),
+  };
   return {
     type: "model",
     location,
@@ -115,6 +145,7 @@ export function createTissueBoxArchetype(
       units: TISSUE_BOX_UNITS,
       seed,
       fixed,
+      laws: openLaws<Dimension>(fixed, LAWS),
       choices: {
         kind: {
           value: kind,
@@ -142,17 +173,14 @@ export function createTissueBoxArchetype(
           reason: "The slot lies inside the top.",
         },
         {
-          terms: { slotWidth: 0.4, tipThickness: -1 },
-          minimum: 0,
-          reason: "The gathered tissue passes through the slot without its edges.",
-        },
-        {
-          terms: { height: 1, wallThickness: -4 },
+          terms: { height: 1, wallThickness: -2, stackHeight: -1 },
           minimum: 0,
           reason: "The boards leave room for the tissues.",
         },
       ],
     },
+    // The sheet passes the slot standing and fully drawn.
+    relations: [{ type: "apart", things: ["tissueTip"], from: ["top"] }],
     parts: [
       panel("floor", { x: length, y: wall, z: width }),
       panel("front", { x: length, y: inner, z: wall }),
@@ -197,9 +225,9 @@ export function createTissueBoxArchetype(
         id: "tissueStack",
         shape: {
           type: "box",
-          width: difference(length, scaled(4, wall)),
+          width: difference(length, room),
           height: fill,
-          depth: difference(width, scaled(4, wall)),
+          depth: difference(width, room),
         },
         color: TISSUE,
         surface: "paper",
@@ -209,11 +237,15 @@ export function createTissueBoxArchetype(
         shape: {
           type: "loft",
           outer: [
-            sheet(stackTop, 0.45, 0),
-            sheet(difference(height, wall), GATHER, 0),
-            sheet(height, GATHER, 0),
-            sheet(sum(height, scaled(0.5, tipHeight)), 0.38, 0.25),
-            sheet(tip, 0.2, TIP_SWAY),
+            sheet(stackTop, fanned, 0),
+            sheet(difference(height, wall), gathered, 0),
+            sheet(height, gathered, 0),
+            sheet(
+              sum(height, scaled(0.5, tipHeight)),
+              fanned,
+              quantity<Dimension>("fanSway"),
+            ),
+            sheet(tip, quantity<Dimension>("tipWidth"), tipSway),
           ],
         },
         color: TISSUE,
@@ -308,7 +340,7 @@ export function createTissueBoxArchetype(
         symmetry: "half",
         at: {
           part: null,
-          offset: { y: tip, z: scaled(TIP_SWAY, slotWidth) },
+          offset: { y: tip, z: tipSway },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",

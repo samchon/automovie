@@ -15,5 +15,12 @@ export const TISSUE_BOX_UNITS: Readonly<
   slotWidth: "m",
   tipHeight: "m",
   tipThickness: "m",
+  stackHeight: "m",
+  stackGap: "m",
+  gatherWidth: "m",
+  fanWidth: "m",
+  tipWidth: "m",
+  fanSway: "m",
+  tipSway: "m",
   mass: "kg",
 };
