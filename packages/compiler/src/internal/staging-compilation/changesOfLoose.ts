@@ -13,14 +13,16 @@ import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
+import { sweepEdge } from "./sweepEdge";
 import { trackEdge } from "./trackEdge";
 
 /**
  * Write the cuts and the new shapes of loose parts as their simulation takes them.
  *
  * A line is passed at an even speed, so each of its places gets the second that its length up to
- * there gives. An edge is followed through the finished movement of what carries it. A new shape is
- * handed on as it is.
+ * there gives. An edge is followed through the finished movement of what carries it. A cord and a sheet meet it
+ * wherever they are then. A volume and a part of joints are divided before they move, so they get the surface that it
+ * sweeps against the root of their body. A new shape is handed on as it is.
  *
  * Two shapes of one part at one time contradict each other. The later one in the text is left out.
  * What follows it leads from the shape that is there.
@@ -67,22 +69,6 @@ export function changesOfLoose(
       loose,
     };
 
-    // @todo Let the joint have no rows from the second of the cut on. The link behind it is free then, and a
-    // stored motion places each link by its joint, so it needs a place for a link that has come off.
-    if (change.type === "cut" && rig.rig.loose![loose]!.type === "joints") {
-      tell(
-        stagingFinding({
-          kind: "uncalculated",
-          segments: ["loose"],
-          value: change.loose,
-          expected: "A cord, a sheet or a volume",
-          reason: `"${change.loose}" is made of joints. A link that comes off its joint is not calculated, so nothing is cut there.`,
-          fix: "State what comes off as a body of its own, held by a relation that ends with the cut.",
-        }),
-      );
-      continue;
-    }
-
     if (change.type === "shape") {
       const other = changes.find(
         (one) => one.type === "shape" && one.part.body === body && one.part.loose === loose && overlapInTime(one.during, whole),
@@ -107,10 +93,18 @@ export function changesOfLoose(
         distance,
       );
       if (line !== null)
-        changes.push({ type: "cut", statement, part, ...line });
+        changes.push({
+          type: "cut",
+          statement,
+          part,
+          ...line,
+          ...(change.along.into ? { into: change.along.into } : {}),
+        });
       else tellNoLength(tell, change.loose);
     } else {
       const [a, b] = resolved.frames;
+      const { type } = rig.rig.loose![loose]!;
+      const divides: boolean = type === "volume" || type === "joints";
       const during: IAutoMovieMotionInterval | null = lifeOfFrames(
         staging,
         schedule.seconds,
@@ -128,6 +122,36 @@ export function changesOfLoose(
             fix: "Let the body of the edge exist in that time, or state a line.",
           }),
         );
+        continue;
+      }
+      if (divides) {
+        const swept: ReturnType<typeof sweepEdge> = sweepEdge(
+          timed,
+          pieces,
+          body,
+          [a!, b!],
+          {
+            start: Math.max(during.start, schedule.seconds[from]!),
+            end: Math.min(during.end, schedule.seconds[to]!),
+          },
+        );
+        if (!swept.success) swept.errors.forEach(tell);
+        else if (swept.value === null) tellNoLength(tell, change.loose);
+        else {
+          const { off, ...cut } = swept.value;
+          changes.push({ type: "cut", statement, part, ...cut });
+          if (off > distance)
+            tell(
+              stagingFinding({
+                kind: "missed",
+                segments: ["along"],
+                value: off,
+                expected: "An edge that stays parallel to itself while it cuts",
+                reason: `The edge turns or changes its length against "${change.loose}" while it cuts. The cut goes along the edge as it stands in the middle of the time, which one end of it leaves by up to ${off} m.`,
+                fix: "Lead the edge without a turn, or state a cut for each part of the way.",
+              }),
+            );
+        }
         continue;
       }
       const edge: ReturnType<typeof trackEdge> = trackEdge(

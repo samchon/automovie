@@ -29,6 +29,13 @@ const LOOM: IAutoMovieRig = {
     thickness: 0.001, density: 0.3, stretch: 100, shear: 40, bend: 0,
   }],
 };
+/** A frame with one tetrahedron of something soft. */
+const LOAF: IAutoMovieRig = {
+  ...PLAIN,
+  loose: [{
+    type: "volume", id: "bread", material: "surface", fixed: [], rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), tetrahedra: Uint32Array.of(0, 1, 2, 3), density: 300, stiffness: 1000, contraction: 0.3,
+  }],
+};
 /** Two blocks on a hinge that swings loose. */
 const CHAIN: IAutoMovieRig = {
   ...PLAIN,
@@ -119,10 +126,38 @@ describe("Changes of a loose part", (): void => {
     assert.deepEqual([changes, findings.map(({ kind }) => kind)], [[], ["range"]]);
   });
 
-  test("a cut of a jointed part cuts nothing and is told", (): void => {
+  test("a line and an edge through a jointed part or a volume become a surface in the frame of its root", (): void => {
     const places = [0, 0.4].map((z) => ({ x: 0.2, y: 0, z }));
-    const { changes, findings } = change([cut({ type: "line", places }, "tail")], CHAIN);
-    assert.deepEqual([changes, findings.map(({ kind, segments }) => [kind, segments])], [[], [["uncalculated", ["statements", 5, "loose"]]]]);
+    const line = change([cut({ type: "line", places, into: { x: 0, y: -0.5, z: 0 } }, "tail")], CHAIN);
+    const [one] = line.changes;
+    assert.ok(one?.type === "cut");
+    assert.deepEqual([line.findings, one.into, one.part], [[], { x: 0, y: -0.5, z: 0 }, { body: 0, link: null, loose: 0 }]);
+    for (const [rig, loose] of [[CHAIN, "tail"], [LOAF, "bread"]] as const) {
+      const { changes, findings } = change([cut({ type: "edge", from: onBody("knife", "heel"), to: onBody("knife", "tip") }, loose)], rig);
+      assert.deepEqual(findings, []);
+      const [swept] = changes;
+      assert.ok(swept?.type === "cut" && swept.into);
+      // The knife goes from 1 m to -1 m, and its edge lies along Z.
+      const { path, seconds, into } = swept;
+      near(into.z, 0.2, distance, "the length of the edge");
+      [[0, 1, 1], [seconds.length - 1, -1, 3]].forEach(([at, height, second]) => {
+        near(path[3 * at! + 1]!, height!, distance, "the height of its first end");
+        near(path[3 * at! + 2]!, -0.1, distance, "its first end along the edge");
+        near(seconds[at!]!, second!, time, "its second");
+      });
+    }
+  });
+
+  test("an edge that turns while it goes through a volume is told", (): void => {
+    // One end stands, so the line is that of the other one, whichever is named first.
+    for (const turned of [false, true]) {
+      const ends = [{ ...TRIAL_WORLD }, onBody("knife", "tip")] as const;
+      const [from, to] = turned ? [ends[1], ends[0]] : ends;
+      const { changes: [one], findings } = change([cut({ type: "edge", from, to }, "bread")], LOAF);
+      assert.ok(one?.type === "cut");
+      near(one.path[1]!, 1, distance, "the height of the end that moves");
+      assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [["missed", ["statements", 5, "along"]]]);
+    }
   });
 
   test("of two shapes at one time the first one counts, and the next one follows", (): void => {
