@@ -45,7 +45,8 @@ export function seeFrame(
     staging: { ...staging, statements: [...staging.statements, asked] }, statement: staging.statements.length, ...stood, second, side,
     seconds: schedule.seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [],
   });
-  if (!measured.success) return measured.errors[0]!.reason;
+  const [stands] = measured.success ? measured.warnings ?? [] : measured.errors;
+  if (stands !== undefined) return stands.reason;
   const { rows, drift } = measured.value;
   if (drift === null) return "How fast the bodies move is not known.";
 

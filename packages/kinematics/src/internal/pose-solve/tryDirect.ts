@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -44,11 +42,11 @@ interface IDirectTry {
  *
  * A pose in which everything holds already and nothing is eased comes back to the last bit.
  */
-export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): IAutoMovieStagingResult<IDirectTry> {
+export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): IDirectTry {
   const { freedoms, bodies } = problem;
   const count: number = freedoms.length;
   const holds = ({ misses }: IPoseState): boolean => misses.every(({ most }) => most <= MET);
-  if (holds(start) && start.ease.offsets.every((offset: number): boolean => offset === 0)) return { success: true, value: { state: start, rounds: 0 } };
+  if (holds(start) && start.ease.offsets.every((offset: number): boolean => offset === 0)) return { state: start, rounds: 0 };
 
   const series = prepareSeries(freedoms);
   /** Unknowns at a bound, with the side. */
@@ -114,11 +112,10 @@ export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: numbe
       return Math.abs(change) > (kind === "shift" || kind === "slide" ? SHIFT * bodies[body]!.reach : TURN);
     });
     const beyond: boolean = box.lines.some(({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL);
-    if (far || beyond) return { success: true, value: { state: null, rounds: round } };
+    if (far || beyond) return { state: null, rounds: round };
 
-    const next: IAutoMovieStagingResult<IPoseState> = readState(problem, movePose(problem, now.pose, step), spared);
-    if (!next.success) return next;
-    if (join(next.value)) anew = true;
+    const next: IPoseState = readState(problem, movePose(problem, now.pose, step), spared);
+    if (join(next)) anew = true;
     const small: boolean = step.every((change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width);
     if (within && small && !anew) {
       let wrong: boolean = false;
@@ -133,10 +130,10 @@ export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: numbe
         joined.delete(key);
         wrong = true;
       });
-      if (!wrong) return { success: true, value: { state: holds(next.value) ? next.value : null, rounds: round } };
+      if (!wrong) return { state: holds(next) ? next : null, rounds: round };
       series(null);
     }
-    now = next.value;
+    now = next;
   }
-  return { success: true, value: { state: null, rounds: Math.max(last, 0) } };
+  return { state: null, rounds: Math.max(last, 0) };
 }

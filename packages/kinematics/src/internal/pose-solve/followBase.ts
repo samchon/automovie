@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -25,7 +23,7 @@ const RADIAN: number = Math.PI / 180;
  *
  * All parts before the last share half of the rounds, and what they leave belongs to it.
  */
-export function followBase(problem: IPoseProblem, start: IPoseState, limit: number): IAutoMovieStagingResult<ISolvedSteps> {
+export function followBase(problem: IPoseProblem, start: IPoseState, limit: number): ISolvedSteps {
   const { bodies, statements, additions, ranks } = problem;
   const reach: number = bodies.reduce((least: number, body): number => Math.min(least, body.reach), Infinity);
   const lacks: Map<number, number[]> = new Map([...statements, ...additions].map((number: number): [number, number[]] => [number, []]));
@@ -46,32 +44,27 @@ export function followBase(problem: IPoseProblem, start: IPoseState, limit: numb
   let rounds: number = 0;
   for (let part: number = 1; part < parts && rounds < half; ++part) {
     const spared: ReadonlyMap<number, readonly number[]> = new Map(Array.from(lacks, ([number, own]) => [number, own.map((lack: number): number => (1 - part / parts) * lack)] as const));
-    const here: IAutoMovieStagingResult<IPoseState> = readState(problem, state.pose, spared);
-    if (!here.success) return here;
-    const tried = tryDirect(problem, here.value, half - rounds, spared);
-    if (!tried.success) return tried;
-    rounds += tried.value.rounds;
-    if (tried.value.state !== null) {
-      ({ state } = tried.value);
+    const here: IPoseState = readState(problem, state.pose, spared);
+    const tried = tryDirect(problem, here, half - rounds, spared);
+    rounds += tried.rounds;
+    if (tried.state !== null) {
+      ({ state } = tried);
       continue;
     }
     const left: number = half - rounds;
     if (left <= 0) break;
-    const stepped = solveSteps(problem, here.value, left, spared);
-    if (!stepped.success) return stepped;
-    ({ state } = stepped.value);
-    rounds += stepped.value.rounds;
+    const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
+    ({ state } = stepped);
+    rounds += stepped.rounds;
   }
 
-  const last: IAutoMovieStagingResult<IPoseState> = readState(problem, state.pose);
-  if (!last.success) return last;
+  const last: IPoseState = readState(problem, state.pose);
   // The way back to a near target is one matrix as well, but only from where the parts have led.
   if (parts > 1) {
-    const tried = tryDirect(problem, last.value, limit - rounds);
-    if (!tried.success) return tried;
-    rounds += tried.value.rounds;
-    if (tried.value.state !== null) return { success: true, value: { state: tried.value.state, rounds, settled: true, eased: true } };
+    const tried = tryDirect(problem, last, limit - rounds);
+    rounds += tried.rounds;
+    if (tried.state !== null) return { state: tried.state, rounds, settled: true, eased: true };
   }
-  const stepped = solveSteps(problem, last.value, limit - rounds);
-  return stepped.success ? { success: true, value: { ...stepped.value, rounds: rounds + stepped.value.rounds } } : stepped;
+  const stepped: ISolvedSteps = solveSteps(problem, last, limit - rounds);
+  return { ...stepped, rounds: rounds + stepped.rounds };
 }

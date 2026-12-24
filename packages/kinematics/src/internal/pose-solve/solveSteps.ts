@@ -1,5 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
@@ -30,7 +29,8 @@ const TOUCHES: number = 0.9;
  * tolerance or nothing is gained that way any more, the order of the ranks judges, and the
  * search goes on from there. A pose that is a little worse is allowed once, because along a
  * curved contact a step often pays with the next one. Where a step for a weak wish has moved a
- * stronger one, a second one brings that back before the pose is judged.
+ * stronger one, a second one brings that back before the pose is judged. Where the program has
+ * no answer, the best pose so far is given and the problem tells why.
  *
  * It follows the trust region of MuJoCo and of Momentum in the way the box changes. The step
  * that restores is the correction of second order of R. Fletcher, "Second order corrections
@@ -41,8 +41,8 @@ const TOUCHES: number = 0.9;
  * @reference facebookresearch/momentum fbe46119a0150c419b0bc2ec9f1769049b00a0a5 (MIT),
  * `momentum/solver/trust_region_qr.cpp`: the method.
  */
-export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): IAutoMovieStagingResult<ISolvedSteps> {
-  const { freedoms, ranks } = problem;
+export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): ISolvedSteps {
+  const { freedoms, ranks, findings } = problem;
   const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
   const series = prepareSeries(freedoms);
   const largest = (step: Float64Array, of: "width" | "step"): number =>
@@ -64,29 +64,24 @@ export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: numb
     // Wishes that are all within their tolerance have nothing left to gather.
     while (rounds < limit && (gathered === 0 || best.misses.slice(0, wishes).some(({ most }) => most > 1))) {
       ++rounds;
-      const asked = stepRanks(problem, now, radius, null);
-      if (!asked.success) return asked;
-      const { promised } = asked.value;
+      const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
+      if (asked === null) return { state: answer, rounds, settled: false, eased: false };
+      const { promised } = asked;
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
       const within: boolean = now.misses.every(({ most }) => most <= 1);
-      const factor: number = series(within ? asked.value.step : null);
+      const factor: number = series(within ? asked.step : null);
       const { least, most: greatest } = now.box;
-      const step: Float64Array = asked.value.step.map((change: number, unknown: number): number => Math.min(Math.max(factor * change, least[unknown]!), greatest[unknown]!));
+      const step: Float64Array = asked.step.map((change: number, unknown: number): number => Math.min(Math.max(factor * change, least[unknown]!), greatest[unknown]!));
       const [way, far]: [number, number] = [largest(step, "width"), largest(step, "step")];
-      const moved = readState(problem, movePose(problem, now.pose, step), spared);
-      if (!moved.success) return moved;
-      let trial: IPoseState = moved.value;
+      let trial: IPoseState = readState(problem, movePose(problem, now.pose, step), spared);
 
       const open: number = best.misses.findIndex(({ most }) => most > MET);
       const serves: number = open < 0 ? ranks.length : open;
       const improves: boolean = open < 0 ? trial.ease.cost < best.ease.cost : trial.misses[open]!.sum < best.misses[open]!.sum;
       if (serves > 0 && rounds < limit && improves && trial.misses.slice(0, serves).some(({ most }) => most > MET)) {
         ++rounds;
-        const back = stepRanks(problem, trial, radius, serves);
-        if (!back.success) return back;
-        const restored = readState(problem, movePose(problem, trial.pose, back.value.step), spared);
-        if (!restored.success) return restored;
-        trial = restored.value;
+        const back = takeStaged(stepRanks(problem, trial, radius, serves), findings);
+        if (back !== null) trial = readState(problem, movePose(problem, trial.pose, back.step), spared);
       }
       if (comparePoses(trial, answer, 0)) answer = trial;
 
@@ -131,5 +126,5 @@ export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: numb
     // An even series may end a little dearer than its cheapest pose and meets the wishes better.
     if (compareMisses(best.misses, answer.misses, 0) >= 0) answer = best;
   }
-  return { success: true, value: { state: answer, rounds, settled, eased } };
+  return { state: answer, rounds, settled, eased };
 }

@@ -9,6 +9,7 @@ import { compareFrames } from "./compareFrames";
 import { heightOver } from "./heightOver";
 import { moveFrameColumns } from "./moveFrameColumns";
 import { offsetMoved } from "./offsetMoved";
+import { slipOver } from "./slipOver";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -17,7 +18,8 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * Of two surfaces the second one is read after half a turn about its own `+X`, so all six
  * are 0 where both lie on each other. `y` is then their distance, and `x` and `z` are the
- * place of the second frame, from which a slip is counted.
+ * place of the second frame, from which a slip is counted, or the slip itself of a round
+ * surface.
  */
 export function relateHold(
   scene: IMeasuringScene,
@@ -31,10 +33,18 @@ export function relateHold(
   if (surfaces === null) return { success: true, value: compareFrames(first.value, second.value, asked) };
 
   const seen: IComparison = compareFrames(first.value, offsetMoved(second.value, ORIGIN, { x: 1, y: 0, z: 0, w: 0 }), asked);
-  if (surfaces.height === null) return { success: true, value: seen };
-  const { plane, over } = surfaces.height;
-  const height: IComparison = plane === "a" ? heightOver(first.value, second.value, over) : heightOver(second.value, first.value, over);
+  const { height, rolls } = surfaces;
   const value: Float64Array = seen.value.slice();
-  value[1] = height.value[0]!;
-  return { success: true, value: { ...seen, value, change: seen.change.map((row, axis: number) => (axis === 1 ? height.change[0]! : row)) } };
+  const change: Float64Array[] = [...seen.change];
+  const sides = (plane: "a" | "b"): readonly [flat: IMovedFrame, over: IMovedFrame] => (plane === "a" ? [first.value, second.value] : [second.value, first.value]);
+  if (height !== null) {
+    const stands: IComparison = heightOver(...sides(height.plane), height.over);
+    [value[1], change[1]] = [stands.value[0]!, stands.change[0]!];
+  }
+  if (rolls !== null) {
+    const slip: IComparison = slipOver(...sides(rolls.plane), rolls);
+    [value[0], value[2]] = [slip.value[0]!, slip.value[1]!];
+    [change[0], change[2]] = [slip.change[0]!, slip.change[1]!];
+  }
+  return { success: true, value: { ...seen, value, change } };
 }

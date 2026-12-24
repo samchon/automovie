@@ -40,7 +40,7 @@ export function measureAim(
   const angle: IComparison | null = measureAngle(from.value, to.value, reader);
   if (angle === null)
     return refuseMeasured(
-      statement, "missing", "Two axes that show an angle about the third one", "An axis of the angle lies along the one about which it is measured, so there is no angle here.",
+      statement, "undecided", "Two axes that show an angle about the third one", "An axis of the angle lies along the one about which it is measured, so there is no angle here, and none is held.",
       "Measure without the third axis, or name axes that stand square to it.",
     );
   // A signed angle comes back after a whole turn, and the value nearest to its bounds is meant.

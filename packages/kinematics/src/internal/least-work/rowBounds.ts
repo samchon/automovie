@@ -33,13 +33,14 @@ const NONE: IRowBound = { first: Infinity, second: Infinity, fourth: Infinity, a
  * of the frame and those of the place after each other, so the product rule bounds it.
  *
  * The height of a surface over another one is that of its lowest point, which passes from
- * corner to corner, so only its speed is bounded.
+ * corner to corner, so only its speed is bounded. A round surface slips by the speed of that
+ * point along the plane, and the same bound holds for it.
  *
  * @param relations The relations that hold over the interval.
  */
 export function rowBounds(
   props: AutoMovieKinematicsBaseChecking.IProps,
-  { number, wanted }: IStatementLook,
+  { number, wanted, rolled }: IStatementLook,
   relations: readonly AutoMovieKinematicsFrameReading.IRelation[],
   [first, last]: readonly [ISampled, ISampled],
 ): readonly IRowBound[] | string {
@@ -95,7 +96,7 @@ export function rowBounds(
   }
   return first.rows.map(({ part, least, most }: ISampledRow): IRowBound => {
     if (isTurn(part)) return least !== most && !below ? NONE : turn;
-    return part === "y" && height !== null ? height : shift;
+    return height !== null && (part === "y" || rolled !== null) ? height : shift;
   });
 }
 

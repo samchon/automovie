@@ -8,6 +8,7 @@ import type { IStatementLook } from "./IStatementLook";
 import { carriedRelations } from "./carriedRelations";
 import { comparedFrames } from "./comparedFrames";
 import { encloseRows } from "./encloseRows";
+import { followRound } from "./followRound";
 import { movementCuts } from "./movementCuts";
 import { rowBounds } from "./rowBounds";
 import { sampleStatement } from "./sampleStatement";
@@ -28,7 +29,7 @@ export function statementFaults(
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
-  const look: IStatementLook = { number, wanted, bounds: statementBounds(one, schedule.seconds) };
+  const look: IStatementLook = { number, wanted, bounds: statementBounds(one, schedule.seconds), rolled: followRound(props, number) };
   const frames = comparedFrames(one, wanted);
   return searchFaults({
     seconds: movementCuts(props, one, frames, wanted === null ? [] : [wanted.place, wanted.attitude], interval),

@@ -55,7 +55,7 @@ export function rateFaults(props: AutoMovieKinematicsBaseChecking.IProps, number
     shortest: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
-      const measured: ISampled | string = sampleStatement(read, { number, wanted: null, bounds: new Map() }, second, side);
+      const measured: ISampled | string = sampleStatement(read, { number, wanted: null, bounds: new Map(), rolled: null }, second, side);
       if (typeof measured === "string") return measured;
       const [row] = measured.rows;
       if (row === undefined || row.change === null) return "How fast this measure changes is not known.";

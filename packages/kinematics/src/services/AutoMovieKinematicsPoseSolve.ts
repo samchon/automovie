@@ -62,6 +62,12 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly ways: readonly AutoMovieKinematicsStatementMeasuring.IWay[];
 
     /**
+     * Where the round surfaces of the statements are at a known slip, at this second. The slip
+     * of one that has none is not held, and that is told as missing. Absent, nobody gives one.
+     */
+    readonly rolled?: readonly AutoMovieKinematicsStatementMeasuring.IRolled[];
+
+    /**
      * Places at which additions want frames, at this second. They count after every wish
      * and before the smallness of the departure.
      */
@@ -253,14 +259,19 @@ export namespace AutoMovieKinematicsPoseSolve {
    * The answer depends on this moment, on `near` and on what is stated, and not
    * on the order of the statements. A `guess` can lead to another one of several
    * equal answers, so a caller that needs independence of its own order gives
-   * none. It refuses only a value that a rig does not state.
+   * none.
+   *
+   * There is always a pose. What cannot be read or is not calculated yet asks nothing of it,
+   * and an error names each such piece. A pose with errors is to be shown like any other.
+   * A body that `near` leaves out begins at its rest values, and a freedom without a cost
+   * above 0 costs 1. Both are told.
    *
    * It is called at the moments that need a solve and for the freedoms that may
    * move, never for all time and never for a body that no statement of the part
    * reads. The cost of a round grows with the cube of the unknowns of the part,
    * and with the links above the frames that are read.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ISolved> {
+  export function solve(props: IProps): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
   }
 }

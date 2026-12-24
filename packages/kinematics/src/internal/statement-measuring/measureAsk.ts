@@ -1,5 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
@@ -9,23 +11,24 @@ import { measurePlace } from "./measurePlace";
 import { measureSolids } from "./measureSolids";
 import { measureValues } from "./measureValues";
 
-/** Compare one pose with one thing that a statement asks of it. */
+/** Compare one pose with one thing that a statement asks of it. What cannot be read gives no row and is told. */
 export function measureAsk(
   staging: IAutoMovieResolvedStaging,
   scene: IMeasuringScene,
   ask: StatementAsk,
   statement: number,
-): IAutoMovieStagingResult<readonly IComparedRow[]> {
+  findings: StagedFinding[],
+): readonly IComparedRow[] {
   switch (ask.type) {
     case "hold":
-      return measureHold(scene, ask, statement);
+      return measureHold(scene, ask, statement, findings);
     case "place":
-      return measurePlace(scene, ask);
+      return takeStaged(measurePlace(scene, ask), findings) ?? [];
     case "measure":
-      return measureAim(staging, scene, ask, statement);
+      return takeStaged(measureAim(staging, scene, ask, statement), findings) ?? [];
     case "values":
-      return measureValues(staging, scene, ask, statement);
+      return measureValues(staging, scene, ask, statement, findings);
     case "solids":
-      return measureSolids(scene, ask, statement);
+      return measureSolids(scene, ask, statement, findings);
   }
 }

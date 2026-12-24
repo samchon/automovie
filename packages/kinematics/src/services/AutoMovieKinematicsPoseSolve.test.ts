@@ -29,6 +29,7 @@ import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { askPose } from "../internal/test/askPose";
 import { drawChain } from "../internal/test/drawChain";
+import { drawWheel } from "../internal/test/drawWheel";
 import { measureApart } from "../internal/test/measureApart";
 import { placePart } from "../internal/test/placePart";
 import { prepareSolids } from "../internal/test/prepareSolids";
@@ -912,9 +913,66 @@ describe("The pose of one moment", (): void => {
     }
   });
 
-  test("a part without a pose or with a cost of nothing is refused", (): void => {
+  test("a part without a pose begins at rest, and a freedom without a cost costs one", (): void => {
     const stated = reachTo([0.45, 0.8]);
-    assert.equal(refuseStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near: { bodies: [] } })))[0]?.kind, "missing");
-    for (const costs of [[1, 1], [1, 0, 1]]) assert.equal(refuseStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, { costs: Float64Array.from(costs) })))[0]?.kind, "conflict");
+    const placed = AutoMovieKinematicsPoseSolve.solve(askPose(stated, { near: { bodies: [] } }));
+    assert.ok(placed.success);
+    assert.deepEqual(placed.warnings?.map(({ kind }) => kind), ["missing"]);
+    assert.deepEqual(placed.value, ask(reachTo([0.45, 0.8], [0, 0, 0])));
+    for (const costs of [[1, 1], [1, 0, 1]]) {
+      const answer = AutoMovieKinematicsPoseSolve.solve(askPose(stated, { costs: Float64Array.from(costs) }));
+      assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
+      assert.deepEqual(answer.value, ask(stated));
+    }
+  });
+
+  test("a wheel on the ground turns where its axle is led, and leads its axle where it is turned", (): void => {
+    const [radius, way]: readonly [number, number] = [0.25, 0.1];
+    const turn: number = -(way / radius) * DEGREE;
+    const free = { type: "open" } as const;
+    const wheel = (kind: "cylinder" | "sphere", first: boolean, x: number, hub: number): stateBodies.IStated => stateBodies({
+      bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: drawWheel({ kind, radius }), place: place(x, radius, 0), values: [{ of: "hub", value: hub }] }],
+      statements: [relate("rolls", first ? frame("cart", "tread") : frame("ground", "top"), first ? frame("ground", "top") : frame("cart", "tread"), {
+        meet: "surfaces", hold: { turnX: free, turnY: free, turnZ: free },
+      })],
+    });
+    // The site stands at the middle of the wheel, and its +X lies along the axis.
+    const laid: IAutoMovieQuaternion = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
+      const rolledOf = (stated: stateBodies.IStated): Asked => ({ second: 0.5, rolled: [{ statement: stated.numbers.get("rolls")!, at: place(0, radius, 0, laid), slip: [0, 0] }] });
+      const led: stateBodies.IStated = wheel(kind, first, way, 0);
+      const followed = ask(led, { ...rolledOf(led), costs: Float64Array.of(1e8, 1e8, 1e8, 1e8, 1e8, 1e8, 1) });
+      assert.ok(meets(followed), `${kind} ${first}`);
+      // The way is met within a tenth of its tolerance.
+      close(valuesOf(followed, 1)[0]!, turn, (1e-4 / radius) * DEGREE, kind);
+      const turned: stateBodies.IStated = wheel(kind, first, 0, turn);
+      const driven = ask(turned, { ...rolledOf(turned), costs: Float64Array.of(1, 1, 1, 1e8, 1e8, 1e8, 1e8) });
+      const { position } = driven.pose.bodies.find(({ body }) => body === 1)!.root;
+      assert.ok(meets(driven) && distance(position, { x: way, y: radius, z: 0 }) < 2e-4, `${kind} ${first} ${position.x}`);
+
+      // Where it begins to touch it has not slipped, and from there on its speeds already belong to each other.
+      const begun: stateBodies.IStated = wheel(kind, first, 0, 0);
+      const near: IAutoMovieResolvedPose = { bodies: begun.pose.bodies.map((one) => ({
+        ...one, velocity: { linear: one.body === 1 ? scale(X, 0.8) : scale(X, 0), angular: scale(X, 0) }, rates: new Float64Array(one.values.length),
+      })) };
+      const { rates, velocity } = ask(begun, { near, costs: Float64Array.of(1e8, 1e8, 1e8, 1e8, 1e8, 1e8, 1) }).pose.bodies.find(({ body }) => body === 1)!;
+      close(rates![0]!, (-0.8 / radius) * DEGREE, 0.02, kind);
+      close(velocity!.linear.x, 0.8, 1e-4);
+    }
+  });
+
+  test("a wish that cannot be read takes nothing from the others", (): void => {
+    const sound = reachTo([0.45, 0.8]);
+    const both: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: plane(LENGTHS), fixed: true, values: joints(BASE) }],
+      statements: [
+        wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: 0.45, z: 0.8 } }),
+        { type: "goal", id: "kept", location, when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
+      ],
+    });
+    const answer = AutoMovieKinematicsPoseSolve.solve(askPose(both));
+    assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["undecided"]);
+    assert.deepEqual(answer.value.pose, ask(sound).pose);
+    assert.ok(meets(answer.value));
   });
 });

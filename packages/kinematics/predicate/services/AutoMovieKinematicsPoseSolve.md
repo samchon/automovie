@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-The statements, the rigs, the pose to stay near, the costs and the listed freedoms decide the result. Bodies, links, coordinates and chains are read by number. Ids are read for the text of a refusal and for the names in the report alone. The side to which a chain bends, its comfort and all ranges come from its rig. One call serves any number of bodies and chains, and no branch asks what a body is.
+The statements, the rigs, the pose to stay near, the costs and the listed freedoms decide the result. Bodies, links, coordinates and chains are read by number. Ids are read for the text of a finding and for the names in the report alone. The side to which a chain bends, its comfort and all ranges come from its rig. One call serves any number of bodies and chains, and no branch asks what a body is.
 
 - satisfied: true
 
@@ -18,7 +18,7 @@ Constants, all of them tests of when to stop or how far one step is trusted: a r
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsPoseSolve.test.ts` and `internal/pose-solve/solvePose.test.ts` ask it of chains of hinges, a body on two feet, a body on four, a machine on tracks, and rigs with a table, a sum, a latch, a closed loop and dependent ranges. Least departure, `firm` and the rates are compared with a scan of a plane chain, misses with sums of lengths, and each derivative with the difference over a small step.
+`AutoMovieKinematicsPoseSolve.test.ts` and `internal/pose-solve/solvePose.test.ts` ask it of chains of hinges, a body on two feet, a body on four, a machine on tracks, and rigs with a table, a sum, a latch, a closed loop and dependent ranges. Least departure, `firm` and the rates are compared with a scan of a plane chain, misses with sums of lengths, and each derivative with the difference over a small step. A wheel turns where its axle is led and leads it where it is turned, and a wish that cannot be read takes nothing from the others.
 
 Every one of these tests that was written with the body is unrun, and so is the body itself. That one joined solve holds for a full body with all its contacts, that following passes a solid or a turning target, that costs of a divided turn give equal answers, and that an addition on a frame has the right rank stay untried until the tests run. Known from the experiment before it: a contact with several separate valleys was met from 6 of 20 starts, and no test asks for more.
 

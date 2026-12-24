@@ -1,8 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
-import { refuseWay } from "../path-laying/refuseWay";
 import type { IPoseProblem } from "./IPoseProblem";
 import { coordinateRange } from "./coordinateRange";
 import { prepareComfort } from "./prepareComfort";
@@ -19,19 +18,13 @@ const DEGREE: number = 180 / Math.PI;
 /** What the unknowns of a part are, body by body and in the order of the costs. */
 export function listFreedoms(
   { staging, part, near, costs, habits }: AutoMovieKinematicsPoseSolve.IProps,
-): IAutoMovieStagingResult<Pick<IPoseProblem, "bodies" | "freedoms">> {
+): Pick<IPoseProblem, "bodies" | "freedoms"> {
   const open: ReadonlySet<number> = new Set(habits);
   const bodies: IPoseProblem.IBody[] = [];
   const freedoms: IPoseProblem.IFreedom[] = [];
-  for (const [index, { body, root, coordinates }] of part.unknowns.entries()) {
-    const { rig, id } = staging.bodies[body]!;
-    const start: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find((one) => one.body === body);
-    if (start === undefined)
-      return refuseWay("AutoMovieKinematicsPoseSolve.solve", {
-        kind: "missing", value: body, expected: `The pose of ${id} before the solve`,
-        reason: `The part has unknowns of ${id}, and near does not say where it is.`,
-        fix: "Give its base, the result of an earlier part or its rest values.",
-      }, ["part", "unknowns", index]);
+  for (const { body, root, coordinates } of part.unknowns) {
+    const { rig } = staging.bodies[body]!;
+    const start: IAutoMovieResolvedPose.IBody = near.bodies.find((one) => one.body === body)!;
     const reach: number = reachOfRig(rig);
     const first: number = freedoms.length;
     const place: number = bodies.length;
@@ -62,12 +55,5 @@ export function listFreedoms(
     }
     bodies.push({ body, rig, root, first, columns, reach, near: inside });
   }
-  const light: number = costs.findIndex((cost: number): boolean => cost <= 0);
-  if (costs.length !== freedoms.length || light >= 0)
-    return refuseWay("AutoMovieKinematicsPoseSolve.solve", {
-      kind: "conflict", value: light < 0 ? costs.length : costs[light]!, expected: `${freedoms.length} costs above 0`,
-      reason: light < 0 ? `There are ${freedoms.length} unknowns and ${costs.length} costs.` : `The unknown ${light} costs nothing, so no answer is the nearest.`,
-      fix: "Give each unknown of the part its cost, in their order.",
-    }, light < 0 ? ["costs"] : ["costs", light]);
-  return { success: true, value: { bodies, freedoms } };
+  return { bodies, freedoms };
 }

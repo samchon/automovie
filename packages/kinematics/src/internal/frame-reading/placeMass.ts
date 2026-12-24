@@ -13,8 +13,15 @@ export function placeMass(scene: IFrameScene, bodies: Int32Array): IAutoMovieSta
   const masses: { readonly body: number; readonly mass: number }[] = [];
   for (const body of massGroup(scene.relations, bodies)) {
     const swept: AutoMovieKinematicsTreeSweep.IMass | null = scene.links[body]?.mass ?? null;
-    if (swept === null)
-      return refuseFrame("missing", null, `The mass of the body ${scene.bodies[body]!.rig.rig.id}`, `A frame lies on a common mass to which ${scene.bodies[body]!.rig.rig.id} belongs, and its mass is not known.`, "State the mass of each of its links, or name bodies that have one.");
+    if (swept === null) {
+      const { id, links } = scene.bodies[body]!.rig.rig;
+      const bare: readonly string[] = links.flatMap((link): readonly string[] => (link.mass === null ? [link.id] : []));
+      return refuseFrame(
+        "missing", null, `The mass of the body ${id}`,
+        `A frame lies on a common mass to which ${id} belongs, and its mass is not known.${bare.length > 0 ? ` It states none for ${bare.join(", ")}.` : ""}`,
+        "State the mass of each of its links, or name bodies that have one.",
+      );
+    }
     const at: IAutoMovieVector3 = swept.centre;
     centre[0] = centre[0]! + swept.mass * at.x;
     centre[1] = centre[1]! + swept.mass * at.y;

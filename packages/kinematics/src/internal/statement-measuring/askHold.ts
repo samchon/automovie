@@ -3,15 +3,15 @@ import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { AskedDirection } from "./AskedDirection";
 import { askRange } from "./askRange";
-import { refuseMeasured } from "./refuseMeasured";
+import { tellMeasured } from "./tellMeasured";
 
 const NOTHING: AskedDirection = { type: "range", least: 0, most: 0, leastRate: 0, mostRate: 0 };
 
@@ -19,7 +19,8 @@ const NOTHING: AskedDirection = { type: "range", least: 0, most: 0, leastRate: 0
  * What the six directions between two frames ask at one second.
  *
  * An absent direction is held at 0. A direction that is kept from this very second has the
- * value that the pose gives it, so it asks for nothing.
+ * value that the pose gives it, so it asks for nothing. Neither does one that rests at a value
+ * which nobody has chosen.
  */
 export function askHold(
   resolved: IAutoMovieResolvedStatement,
@@ -28,7 +29,8 @@ export function askHold(
   seconds: Float64Array,
   second: number,
   side: AutoMovieCompilerSide,
-): IAutoMovieStagingResult<readonly AskedDirection[]> {
+  findings: StagedFinding[],
+): readonly AskedDirection[] {
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
   const asked: AskedDirection[] = [];
@@ -43,12 +45,17 @@ export function askHold(
       const { least } = walkBounds(walk, seconds, { least: direction.value });
       asked.push({ type: "range", ...askRange({ least, most: least }, second, side) });
     } else if (direction.type === "bounded") asked.push({ type: "range", ...askRange(walkBounds(walk, seconds, direction), second, side) });
-    else
-      return refuseMeasured(
-        statement, "missing", `The value at which ${name} stays`,
-        `${name} rests at one value that is chosen for the whole time, and that value is not given.`,
-        "Choose the place of the contact first, and state its value as held.",
-      );
+    else {
+      asked.push(null);
+      findings.push({
+        ...tellMeasured(
+          statement, "missing", `The value at which ${name} stays`,
+          `${name} rests at one value that is chosen for the whole time, and that value is not given. Each pose leaves it where it costs least.`,
+          "Choose the place of the contact first, and state its value as held.",
+        ),
+        severity: "warning",
+      });
+    }
   }
-  return { success: true, value: asked };
+  return asked;
 }

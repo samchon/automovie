@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMeasured,
   IAutoMovieMotionInterval,
-  IAutoMovieRig,
   IAutoMovieStagingMeasure,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -10,6 +9,7 @@ import { describe, test } from "vitest";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { askBoom } from "../internal/test/askBoom";
+import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
 import { writeBoom } from "../internal/test/writeBoom";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
@@ -48,21 +48,6 @@ describe("A measure of a motion", (): void => {
     assert.ok(rate?.type === "known" && Math.abs(rate.first - 100 / 3) < 1e-9);
   });
 
-  /** An axle that carries a round wheel, whose axis runs along `+Z` of the world and along `+X` of its site. */
-  const wheel = (kind: "cylinder" | "sphere", radius: number): IAutoMovieRig => {
-    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
-    const [origin, half]: readonly [{ readonly x: number; readonly y: number; readonly z: number }, number] = [{ x: 0, y: 0, z: 0 }, Math.SQRT1_2];
-    const common = { id: "tyre", material: "rubber", radius, transform: { position: origin, rotation: { x: half, y: 0, z: 0, w: half } } } as const;
-    return {
-      type: "rig", id: "cart", location: { file: "wheels.ts", line: 1, column: 1 }, materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
-      links: [{ id: "axle", mass: null, solids: [] }, { id: "wheel", mass: null, solids: [kind === "sphere" ? { ...common, kind } : { ...common, kind, halfLength: 0.05 }] }],
-      joints: [{
-        id: "hub", parent: "axle", child: "wheel", frame: { position: origin, rotation: still },
-        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
-      }],
-      sites: [{ id: "tread", on: { type: "link", id: "wheel", frame: { position: origin, rotation: { x: 0, y: -half, z: 0, w: half } } }, surface: { type: "solid", solid: "tyre" }, rolls: { x: 1, y: 0, z: 0 } }],
-    };
-  };
   /**
    * Play the wheel over the ground for 2 seconds.
    *
@@ -76,7 +61,7 @@ describe("A measure of a motion", (): void => {
       end: 2,
       bodies: [
         { id: "ground", rig: GROUND_RIG, fixed: true },
-        { id: "cart", rig: wheel(kind, radius), place: [way, radius, 0], values: { hub: rolled.map((one) => (-one / radius) * (180 / Math.PI)) } },
+        { id: "cart", rig: drawWheel({ kind, radius }), place: [way, radius, 0], values: { hub: rolled.map((one) => (-one / radius) * (180 / Math.PI)) } },
       ],
       statements: [{
         type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",

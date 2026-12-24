@@ -28,6 +28,7 @@ import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
+import { drawWheel } from "../internal/test/drawWheel";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { readStaged } from "../internal/test/readStaged";
 import { type IPlainBase, type IPlainWish, stageBases } from "../internal/test/stageBases";
@@ -639,6 +640,52 @@ describe("What is asked between two frames", (): void => {
     const [meets] = touch(0.02, 0).violations;
     assert.deepEqual(meets!.interval, { start: 35, end: 35 });
     near(meets!.remains.value, speedAt(35) + 0.02, 1e-9);
+  });
+
+  test("a wheel that rolls keeps its place, and one that slides is found with its way", (): void => {
+    const radius: number = 0.3;
+    const free = { type: "open" } as const;
+    /** An axle that goes 1.5 m and back, whose hub turns by a share of that way. */
+    const roll = (share: number): IChecked => {
+      const start = { in: { type: "world" as const }, place: { position: { x: 0, y: radius, z: 0 }, rotation: HERE.rotation } };
+      const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+        type: "staging", id: "rolls", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
+        bodies: [
+          { id: "ground", location, rig: GROUND_RIG, fixed: true, start: { in: { type: "world" }, place: HERE } },
+          { id: "cart", location, rig: drawWheel({ kind: "cylinder", radius }), start },
+        ],
+        statements: [
+          ...[0, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+          {
+            type: "relation", id: "rolls", location, meet: "surfaces", hold: { turnX: free, turnY: free, turnZ: free }, a: frameOf("ground", "top"), b: frameOf("cart", "tread"),
+            during: { type: "interval", from: instant("s0"), to: null },
+          },
+        ],
+      }));
+      const interval: IAutoMovieMotionInterval = { start: 0, end: 60 };
+      const none: readonly number[] = [0, 0, 0, 0];
+      const upright: IAutoMovieStagedCurve = curve("attitude", [none, none, none, [1, 0, 0, 0]]);
+      return acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        staging, schedule: cutStaged(staging, 60), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), masses: [], clearances: [], interval, changed: null, wanted: [],
+        pieces: [
+          { body: 0, interval, holder: -1, place: curve("place", [none, none, none]), attitude: upright, still: new Float64Array(0), coordinates: [] },
+          {
+            body: 1, interval, holder: -1, place: curve("place", [there(1.5), [radius, 0, 0, 0], none]), attitude: upright, still: new Float64Array(1),
+            coordinates: [curve("scalar", [there((-1.5 * share * 180) / Math.PI / radius)])],
+          },
+        ],
+      }));
+    };
+    // Nobody states the mass of the wheel, so its balance stays open and is not asked here.
+    const { violations, untested } = of("rolls", roll(1));
+    assert.deepEqual([violations.length, untested.length], [0, 0]);
+    // It lacks a hundredth of 1.5 m at 30 seconds, and the tolerance where the parabola passes it.
+    const [slides, ...others] = of("rolls", roll(0.99)).violations;
+    assert.ok(slides !== undefined && others.length === 0);
+    const passes: number = 30 * (1 - Math.sqrt(1 - 0.005 / 0.015));
+    near(slides.interval.start, passes, 0.05);
+    near(slides.interval.end, 60 - passes, 0.05);
+    near(Math.abs(slides.remains.value), 0.015, 1e-3);
   });
 
   test("whole turns are counted since nothing held the body", (): void => {

@@ -1,5 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieStagingUnit, IAutoMovieResolvedPose } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IComparison } from "../statement-measuring/IComparison";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
@@ -18,7 +20,7 @@ const KEPT: number = 0.1;
  * The rows that the rigs keep in every pose: coordinates that follow others, sums of
  * coordinates, closed loops and surfaces that lie on each other.
  */
-export function rigRows({ bodies, freedoms, joints, props }: IPoseProblem, scene: IMeasuringScene, pose: IAutoMovieResolvedPose): IAutoMovieStagingResult<readonly IPoseRow[]> {
+export function rigRows({ bodies, freedoms, joints, props }: IPoseProblem, scene: IMeasuringScene, pose: IAutoMovieResolvedPose, findings: StagedFinding[]): readonly IPoseRow[] {
   const { staging } = props;
   const { tolerance } = staging.staging;
   const rows: IPoseRow[] = [];
@@ -69,20 +71,18 @@ export function rigRows({ bodies, freedoms, joints, props }: IPoseProblem, scene
   }
 
   for (const { number, body, part, ask, outline } of joints) {
-    const measured: IAutoMovieStagingResult<readonly IComparedRow[]> = measureHold(scene, ask, number);
-    if (!measured.success) return measured;
     const { id } = staging.bodies[bodies[body]!.body]!;
     const add = (row: IComparedRow, field: string): void => {
       const bound: number = row.value - row.asked.least <= row.asked.most - row.value ? row.asked.least : row.asked.most;
       rows.push(poseRow(freedoms, row, { statement: -1, limit: { type: "limit", body: id, part, field, limit: { value: bound, unit: row.unit } } }));
     };
-    measured.value.forEach((row) => add(row, outline === null ? "hold" : "on"));
+    measureHold(scene, ask, number, findings).forEach((row) => add(row, outline === null ? "hold" : "on"));
     if (outline === null) continue;
 
     // A corner stays on the inner side of the edge of the outline that is nearest to it.
-    const seen: IAutoMovieStagingResult<IComparison> = relateHold(scene, ask, null);
-    if (!seen.success) return seen;
-    const { value, change, drifts } = seen.value;
+    const seen: IComparison | null = takeStaged(relateHold(scene, ask, null), findings);
+    if (seen === null) continue;
+    const { value, change, drifts } = seen;
     const inside = nearestEdge(outline, value[0]!, value[2]!);
     const [first, second] = inside.change;
     add({
@@ -90,5 +90,5 @@ export function rigRows({ bodies, freedoms, joints, props }: IPoseProblem, scene
       change: change[0]!.map((one: number, column: number): number => first * one + second * change[2]![column]!),
     }, "on");
   }
-  return { success: true, value: rows };
+  return rows;
 }

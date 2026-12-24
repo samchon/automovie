@@ -21,7 +21,7 @@ import { weighRows } from "./weighRows";
  */
 export function sampleStatement(
   props: AutoMovieKinematicsBaseChecking.IProps,
-  { number, wanted, bounds }: IStatementLook,
+  { number, wanted, bounds, rolled }: IStatementLook,
   second: number,
   side: AutoMovieCompilerSide,
 ): ISampled | string {
@@ -30,11 +30,15 @@ export function sampleStatement(
   if (typeof stood === "string") return stood;
   const asked = wanted === null ? null : askWanted(props, number, wanted, second, side);
   if (typeof asked === "string") return asked;
+  const round = rolled === null ? null : rolled(second, side);
+  if (typeof round === "string") return round;
   const measured = AutoMovieKinematicsStatementMeasuring.measure({
     staging, statement: number, ...stood, second, side, seconds: schedule.seconds,
-    ways: asked?.ways ?? [], moved: asked?.moved ?? [], solids: null, bases: null, unknowns: [],
+    ways: asked?.ways ?? [], moved: asked?.moved ?? [], rolled: round === null ? [] : [round], solids: null, bases: null, unknowns: [],
   });
-  if (!measured.success) return measured.errors[0]!.reason;
+  // Nothing is proven to hold of a statement of which a part was left out.
+  const [stands] = measured.success ? measured.warnings ?? [] : measured.errors;
+  if (stands !== undefined) return stands.reason;
 
   const { rows, drift } = measured.value;
   const isTurn = (part: string | null): boolean => part !== null && part.startsWith("turn");

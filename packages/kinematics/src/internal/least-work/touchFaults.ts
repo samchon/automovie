@@ -4,6 +4,8 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
+import type { IStatementLook } from "./IStatementLook";
+import { followRound } from "./followRound";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
@@ -31,12 +33,13 @@ export function touchFaults(
   const open = (missing: string): IFaults => ({ faults: [], missing });
   if (tolerance === undefined) return open("The greatest error of the speed with which two frames meet or part is not stated.");
   if (second === seconds[edge === "begin" ? 0 : 1]) return open("Outside of the staging nothing moves that could meet or part.");
+  const look: IStatementLook = { number, wanted: null, bounds: new Map(), rolled: followRound(props, number) };
   return searchFaults({
     seconds: [second],
     shortest: 0,
     side: edge === "begin" ? "left" : "right",
     read: (when, side): ISampled | string => {
-      const seen: ISampled | string = sampleStatement(props, { number, wanted: null, bounds: new Map() }, when, side);
+      const seen: ISampled | string = sampleStatement(props, look, when, side);
       if (typeof seen === "string") return seen;
       const row: ISampledRow | undefined = seen.rows.find(({ part }): boolean => part === "y");
       if (row === undefined) return "The frames may lie apart along the normal, so no speed along it is read.";

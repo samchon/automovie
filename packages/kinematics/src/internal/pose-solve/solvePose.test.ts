@@ -77,12 +77,12 @@ describe("The search of a pose", (): void => {
       })),
     };
     for (const [name, props] of Object.entries(cases)) {
-      const problem: IPoseProblem = acceptStaged(stateProblem(props));
+      const problem: IPoseProblem = stateProblem(props);
       const { unknowns } = props.part;
       const turned: IAutoMovieResolvedPose = { bodies: props.near.bodies.map((one) => ({ ...one, values: inside(props.staging.bodies[one.body]!.rig) })) };
       const roots: readonly number[] = problem.freedoms.map(({ kind, axis }) => (kind === "shift" ? 0.03 * (axis + 1) : kind === "spin" ? 7 - 5 * axis : 0));
       const pose: IAutoMovieResolvedPose = nudgePose(turned, unknowns, roots);
-      const read = (at: IAutoMovieResolvedPose): readonly IPoseRow[] => acceptStaged(readState(problem, at)).rows.flat();
+      const read = (at: IAutoMovieResolvedPose): readonly IPoseRow[] => readState(problem, at).rows.flat();
       /** What a row still asks, which also counts a wanted value that moves by itself. */
       const lackOf = ({ lower, upper }: IPoseRow): number => (lower === -Infinity ? upper : lower);
       const rows: readonly IPoseRow[] = read(pose);
@@ -105,8 +105,8 @@ describe("The search of a pose", (): void => {
     const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig: drawChain("geared", [{ length: 0.5 }, { length: 0.5 }], {
       couplings: [{ type: "table", id: "geared", leader: { of: "joint-1" }, follower: { of: "joint-2" }, rows: [{ leader: -170, follower: -170 }, { leader: 0, follower: 0 }, { leader: 170, follower: 34 }] }],
     }), fixed: true }], statements: [] });
-    const problem: IPoseProblem = acceptStaged(stateProblem(askPose(stated)));
-    const [row] = acceptStaged(readState(problem, stated.pose)).rows.flat();
+    const problem: IPoseProblem = stateProblem(askPose(stated));
+    const [row] = readState(problem, stated.pose).rows.flat();
     // A tenth of the angle's tolerance is one error, and the follower gives one for each degree.
     const degree: number = 180 / Math.PI / 0.01;
     [-degree, degree].forEach((wanted, unknown) => assert.ok(Math.abs(row!.change[unknown]! - wanted) < 1e-6 * degree));
@@ -137,12 +137,12 @@ describe("The search of a pose", (): void => {
       const stands: IAutoMovieResolvedPose = { bodies: bodies.map((one) => pose.bodies.find(({ body }) => body === one.body) ?? one) };
       for (const away of [0.01, 0.05, 0.1, 0.2])
         for (const [lower, forward] of [[0.12 + away, 0], [0.12, away], [0.12 + away / 2, -away]] as const) {
-          const problem: IPoseProblem = acceptStaged(stateProblem(build(stands, lower, forward)));
-          const begun: IPoseState = acceptStaged(readState(problem, beginPose(problem)));
-          const { state } = acceptStaged(tryDirect(problem, begun, 60));
+          const problem: IPoseProblem = stateProblem(build(stands, lower, forward));
+          const begun: IPoseState = readState(problem, beginPose(problem));
+          const { state } = tryDirect(problem, begun, 60);
           assert.ok(state !== null || away > 0.01, `${rig.id} needs the full solver ${away} m away`);
           if (state === null) continue;
-          const full = acceptStaged(solveSteps(problem, begun, 200));
+          const full = solveSteps(problem, begun, 200);
           assert.ok(full.settled && full.eased);
           problem.freedoms.forEach(({ width }, unknown) => assert.ok(Math.abs(state.departure[unknown]! - full.state.departure[unknown]!) <= 1e-3 * width, `${rig.id}, ${away} m, unknown ${unknown}`));
         }
