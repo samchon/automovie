@@ -30,7 +30,8 @@ export function listDrawFaults(root: THREE.Object3D): Pick<IAutoMovieInspectionD
   const frontiers: Map<THREE.Object3D, ReadonlyMap<string, readonly THREE.Object3D[]>> = new Map();
   const findings: Map<string, IAutoMovieInspectionDiagnostics.IFinding> = new Map();
   for (const [holder, objects] of holders) {
-    const paths: readonly string[] = [...objects].map((object): string => inspectionEntityPathOfImplementation(root, object, frontiers)).sort();
+    const paths: readonly string[] = [...objects].map((object): string => inspectionEntityPathOfImplementation(root, object, frontiers))
+      .sort((a, b): number => a < b ? -1 : a > b ? 1 : 0);
     for (const { code, about, message, category = "error" } of readDrawFaults(holder) as readonly IDrawFault[]) {
       const key: string = JSON.stringify([code, about ?? null, ...paths]);
       // Two materials of one object may lack the same thing.

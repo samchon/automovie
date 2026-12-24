@@ -32,23 +32,22 @@ export function decodeTextureCacheAsset(
       (): Promise<THREE.Texture> =>
         image === undefined ? cache.load(asset) : decodeImage(image),
     )
-    .then(
-      (texture: THREE.Texture): THREE.Texture => {
-        const fault: IDrawFault | null = cache.textureEdge === null ? null : fitTextureEdge(texture, asset, cache.textureEdge);
-        if (fault === null) return texture;
-        if (fault.code !== "texture-missing") {
-          setDrawFault(texture, fault);
-          return texture;
-        }
-        texture.dispose();
-        return createMissingTexture(fault);
-      },
-      (error: unknown): THREE.Texture => createMissingTexture({
-        code: "texture-missing",
-        about: asset,
-        message: `The texture "${asset}" is left out, because it could not be read: ${error instanceof Error ? error.message : String(error)}`,
-      }),
-    )
+    // One white texel needs no smaller size, so what is missing passes the next step as it is.
+    .catch((error: unknown): THREE.Texture => createMissingTexture({
+      code: "texture-missing",
+      about: asset,
+      message: `The texture "${asset}" is left out, because it could not be read: ${error instanceof Error ? error.message : String(error)}`,
+    }))
+    .then((texture: THREE.Texture): THREE.Texture => {
+      const fault: IDrawFault | null = cache.textureEdge === null ? null : fitTextureEdge(texture, asset, cache.textureEdge);
+      if (fault === null) return texture;
+      if (fault.code !== "texture-missing") {
+        setDrawFault(texture, fault);
+        return texture;
+      }
+      texture.dispose();
+      return createMissingTexture(fault);
+    })
     .then((texture: THREE.Texture): THREE.Texture => {
       cache.sources.set(asset, texture);
       return texture;

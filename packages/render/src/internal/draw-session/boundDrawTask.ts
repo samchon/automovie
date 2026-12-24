@@ -37,16 +37,15 @@ export function boundDrawTask<T>(
       }
       start();
       leave = progress?.(start);
-      task.then(
-        (value: T): void => {
+      task
+        .then((value: T): void => {
           stop();
           resolve(value);
-        },
-        (error: unknown): void => {
+        })
+        .catch((error: unknown): void => {
           stop();
           reject(error);
-        },
-      );
+        });
     },
   );
 }
