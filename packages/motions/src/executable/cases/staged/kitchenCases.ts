@@ -256,7 +256,7 @@ function flips(): IStagedCase {
     return outAt({ x: HOB.x, y: TOP + up, z: HOB.z + ahead }, { x: 0, y: cosine, z: sine }, { x: 0, y: sine, z: -cosine });
   };
   const toss: readonly [propAct.IStop, propAct.IStop, propAct.IStop] = [[place(0.08, 0.05, 12), 0.35], [place(-0.04, 0.14, -14), 0.18], [place(0, 0.07, 0), 0.35]];
-  const [thing, bottom] = [onPart("pan"), onPart("pan", "cookingSurface")];
+  const [thing, bottom] = [onPart("pan"), onPart("pan", "inside")];
   const lies = { a: onPart("food", "rest"), b: bottom };
   const over = { a: shifted(onPart("food", "top"), undefined, turnedBy("x", 180)), b: bottom };
   const [first, second] = [at("tosses/arrival2"), at("tosses/arrival5")];

@@ -115,7 +115,7 @@ function ties(): readonly IStagedCase[] {
       propAct.shapes("gathers", STAGE_START, "left", GATHERING, 0.8, at("draws/end")),
       propAct.brings("holds the tail", at(STAGE_START.id, 0.3), [palm("left", placed("mid", 0.09), 0.8)], at("draws/begin")),
       propAct.takes({
-        id: "takes", from: at("holds the tail/brought"), thing: "tie", lies: worldAt(lies), arrives: 0.7, holds: at("winds/end"), grip: gripOf({ on: onPart("tie", "stretchGripRight") }),
+        id: "takes", from: at("holds the tail/brought"), thing: "tie", lies: worldAt(lies), arrives: 0.7, holds: at("winds/end"), grip: gripOf({ on: onPart("tie", "rightStretchGrip") }),
       }),
       propAct.passes("winds", at("takes/end"), [first!, ...others]),
       wornOnHead(),

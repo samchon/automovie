@@ -229,7 +229,7 @@ function sawn(): IStagedCase {
       // The thumb lies toward the blade.
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
-      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "hold")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
+      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "grip")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
       danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
@@ -241,7 +241,7 @@ function sawn(): IStagedCase {
 /** Ten quick strokes along the grain, and the dust swept away with the left palm. */
 function sanded(): IStagedCase {
   const [cycle, count] = [0.4, 10] as const;
-  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "hold")] as const;
+  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "grip")] as const;
   const on = (z: number) => facing(shifted(wood, { z }));
   const surface = worldAt({ x: 0, y: workBench.TOP + PLANK.thickness, z: 0.5 });
   const done: number = 1.1 + count * cycle;
