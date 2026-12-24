@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-`install` records `readRig` and `readDrawn` in `src/internal/rig-reading/`, which tell declarations apart by their tag. All numbers come from the declaration, through products of the model query or the collision world and the anchors of an environment. A figure and its skin come with the whole rig that the package of the figure makes, and `readRig.ts` hands it on under the id of the declaration without reading a part of it. The joints decide links, axes and ranges. The parts decide masses, solids and materials. The contacts decide sites, and the effectors decide ends. What the entity states for its rig is laid over them. An id is compared with other ids and has no other meaning: the test "other names of the parts change only the names" replaces the ids of a joint, a part and a site.
+`install` records `readRig` and `readDrawn` in `src/internal/rig-reading/`, which tell declarations apart by their tag. All numbers come from the declaration, through products of the model query or the collision world and the anchors of an environment. A figure and its skin come with the whole rig that the package of the figure makes, and `readRig.ts` hands it on under the id of the declaration without reading a part of it. A dressing comes as its fitted layers. The joints decide links, axes and ranges. The parts decide masses, solids and materials, and those that give way become sheets or pressed materials. The lines with matter decide cords. The contacts decide sites, and the effectors decide ends. What the entity states for its rig is laid over them. An id is compared with other ids and has no other meaning: the test "other names of the parts change only the names" replaces the ids of a joint, a part and a site.
 
-Three rules read a kind of the model instead of its data:
+A contact states its surface, what it holds and the radius on which it rolls. A joint states what it follows. These come first. Where a model does not state them, three rules still read a kind instead:
 
-- `siteSurface.ts` and `modelSites.ts` choose the measures and the normal of a contact by its kind.
+- `siteSurface.ts` and `modelSites.ts` choose the sizes, the normal and the open turn of a contact by its kind.
 - `modelTree.ts` puts a level link between a pedal and the crank that carries it.
 - `modelWheels.ts` reads the wheels and the belts of a running gear.
 
-Repair: let a model state the surface of a contact, the level link and the rolling axis itself, as `entity.rig.sites` and `entity.rig.couplings` already allow for sites and sums. The three rules then go.
+Repair: state the surface, the level joint, the rolling radius and the followers in every declaration that relies on these rules. The three rules then go.
 
 - satisfied: false
 
@@ -26,7 +26,11 @@ Methods, with MuJoCo read at `da8449a12f`:
 - Spring of an elastic beam: the Euler-Bernoulli deflection of a cantilever that thins evenly, `F L³ / (3 E I t/r)`, set equal to that of a stiff beam on a hinge. Its damping is `2 ζ √(k J)` of one oscillator (`modelSprings.ts`).
 - Rolling of a sphere: the force `c · N` at the lever `r` is the moment `c r · N` (`modelMaterials.ts`).
 - Drag of a sphere: the measured coefficient, carried from the stated area to the disc `π r²` (`modelFlow.ts`).
-- Plane of a sheet: the least width of a polytope over its faces (`sheetForm.ts`). Its mesh is a structured grid between two sides of the outline with diagonals that change sides (`sheetMesh.ts`). No rig holds one yet.
+- Plane of a sheet: the least width of a polytope over its faces (`sheetForm.ts`). Its mesh is a structured grid between two sides of the outline with diagonals that change sides (`sheetMesh.ts`). A site on it lies at the barycentric coordinates of the nearest triangle (`carryingPoints.ts`).
+- Cells of a sheet and pieces of a cord: half of the length `(B / w)^(1/3)` at which matter of the bending stiffness `B` and the weight `w` bends under it, the scale of the heavy elastica (`modelSheets.ts`, `modelCords.ts`).
+- Rest of a cord: a regular polygonal arc of its own length between its ends. Its half turn is the root of `sin φ / (n sin(φ / n)) = D / L` (`cordRest.ts`).
+- Warp of a worn garment: the affine map from the flat triangle to the worn one (`garmentSheet.ts`).
+- A cushion: the rows of its indentation test, taken over unchanged (`modelMaterials.ts`).
 
 Constants:
 
@@ -34,8 +38,11 @@ Constants:
 - 24 and 16 corners of a circle, `siteSurface.ts`. They are a choice, and miss the circle by `1 − cos(π / n)` of its radius, 0.9 % and 1.9 % at any size.
 - 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
 - `√½`, `sheetForm.ts`. A thread closer to the normal of a sheet than to its plane does not run in the sheet.
+- 2 and 32 pieces of a cord, `modelCords.ts`. With fewer than two it could not hang. The upper limit is a choice, at which a piece is 3 % of a cord of any length.
+- One half of the bending length, `modelSheets.ts` and `modelCords.ts`. It is a choice that gives a fold two cells.
+- 1e-9 of a length, `cordRest.ts`. It decides whether a cord is tight and whether its ends lie in one place or one above the other. It is an allowance for rounding.
 
-No step repeats, so no limit ends the work. What is missing comes back as a finding.
+One step repeats, the bisection for the half turn of a cord. It halves the interval from 0 to `π` down to the spacing of the numbers, so it ends after at most 60 steps. What is missing comes back as a finding.
 
 - satisfied: true
 
@@ -43,7 +50,7 @@ No step repeats, so no limit ends the work. What is missing comes back as a find
 
 `AutoMovieCompilerRigReading.test.ts` asks a session for a declared lever, a box, a box on a turned hinge, two gears, a part with its own friction, a supplied rig, a figure with its skin and an environment. It compares masses with the law of a box, frames with the declared places and the ratio with the numbers of teeth. The box on the hinge with other ids for its joint, part and site gives the same rig under those ids. An edit of a colour makes no new rig, and an edit of a mass makes one.
 
-The tests beside each file vary the division of a bar, a crane below a turned root, a plate on a crank, a strut, a lock with a table, a rod and a latch, wheels on a belt, a slope, a ground with a hole, a beam that bends, drawn surfaces around their solids and outlines of sheets. Their expected values come from laws.
+The tests beside each file vary the division of a bar, a crane below a turned root, a plate on a crank, a strut, a lock with a table, a rod and a latch, wheels on a belt, a slope, a ground with a hole, a beam that bends, drawn surfaces around their solids, outlines of sheets, a cloth on a rod and by itself, a rope between a mast and a boom, a filled pad and a sewn tube on a post. Their expected values come from laws.
 
 `loopedRig.test.ts` takes a machine of 17 links with four loops through the admission and the tree sweep that this service uses. Its reach, digging depth and cutting height are compared with the published ones, and the lengths of its cylinders with the published strokes.
 
@@ -52,7 +59,8 @@ A name that is not declared, a declaration that is no body, a range beyond the m
 Missing:
 
 - The last run of these tests, on the tree of `c0cb6ea48c`, failed in one: `sheetMesh.test.ts` counted a side of whole cells as longer by the rounding of its turn. `sheetMesh.ts` now takes that rounding off. The repair has not been run.
-- The tests of a figure and of its skin have never been run.
-- A sheet, a cushion and a line with matter become rigid or massless, with a warning. Repair: give the loose sheet a stretch of `null`, the material its measured depths and the line its matter in `@automovie/interface`, then write them from the yields and lines of the model. The mesh for a sheet is written and has no caller.
+- The tests of a figure and its skin, of sheets, cushions, cords and dressings, and of stated surfaces, rolling radii and followers have never been run.
+- A stiff cord rests in the arc in which it hangs, although it is straight without a load, because a cord of a rig has one rest shape. `prepareLoose` in `@automovie/physics` refuses such a cord. Repair: give a loose cord a rest curvature of its own.
+- A garment counts as unstrained in the place in which it was fitted. Plies, pressed folds, sewn overlays and shut closures are named in a warning and not carried. Repair: give a loose sheet a rest shape for each triangle, a thickness for each triangle and pairs of points that are fast to each other.
 
 - satisfied: false

@@ -8,6 +8,7 @@ import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import { admitMade } from "./admitMade";
+import { dressingRig } from "./dressingRig";
 import { environmentRig } from "./environmentRig";
 import { isKeyOf } from "./isKeyOf";
 import { modelRig } from "./modelRig";
@@ -42,14 +43,18 @@ export function readRig(
   function make(): IAutoMovieStagingResult<IMadeRig> {
     if (isKeyOf(key, "rig")) return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
     if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment") &&
-        !isKeyOf(key, "human") && !isKeyOf(key, "skin"))
+        !isKeyOf(key, "human") && !isKeyOf(key, "skin") && !isKeyOf(key, "dressing"))
       return refuse(rigFinding({
         kind: "unsupported",
         segments: [],
         value: key.target,
-        expected: "A model, a supplied model, a figure, its skin, an environment or a rig",
-        reason: `The ${key.target} "${key.id}" gives no rig.`,
-        fix: "Name a declaration that has a rig, or state the rig itself.",
+        expected: "A model, a supplied model, a figure, its skin, a dressing, an environment or a rig",
+        reason: key.target === "garment"
+          ? `The garment "${key.id}" is cut and sewn for a wearer, so it has no shape by itself.`
+          : `The ${key.target} "${key.id}" gives no rig.`,
+        fix: key.target === "garment"
+          ? "Name the dressing that wears it."
+          : "Name a declaration that has a rig, or state the rig itself.",
       }));
     const { request } = context;
     if (request === undefined)
@@ -63,6 +68,12 @@ export function readRig(
       }));
     if (isKeyOf(key, "human") || isKeyOf(key, "skin")) return readFigure(request, key);
     if (isKeyOf(key, "environment")) return readEnvironment(request, key);
+    if (isKeyOf(key, "dressing")) {
+      const layers = request.model.product(key, { type: "layers" });
+      return layers.success
+        ? dressingRig(key.id, layers.value)
+        : { success: false, value: null, errors: layers.errors.map(relativeFinding) };
+    }
     const source = readModelSource(context, request, key);
     return source.success ? modelRig(source.value) : source;
   }

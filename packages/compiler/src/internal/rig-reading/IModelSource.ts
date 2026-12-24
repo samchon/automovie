@@ -18,6 +18,7 @@ export interface IModelSource extends Pick<
   | "masses"
   | "moments"
   | "fixedParts"
+  | "features"
   | "lines"
   | "beams"
   | "substances"

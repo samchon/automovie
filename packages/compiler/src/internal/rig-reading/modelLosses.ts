@@ -2,7 +2,7 @@ import type { IAutoMovieRigLink } from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
-import { rigFinding } from "./rigFinding";
+import { rigLoss } from "./rigLoss";
 import { soleSphere } from "./soleSphere";
 
 /**
@@ -11,12 +11,13 @@ import { soleSphere } from "./soleSphere";
  *
  * Nothing of it is dropped in silence, because a motion that needs it would then be wrong
  * without a sign. A part that the model states as a loose part of its rig is carried
- * there and is not named.
+ * there and is not named. A limp part and a line name their own losses where they are laid
+ * out.
  */
 export function modelLosses(
   source: Pick<
     IModelSource,
-    "affordances" | "beams" | "drag" | "entity" | "gear" | "joints" | "lines" | "outcome" | "statedRig" | "yields"
+    "affordances" | "beams" | "drag" | "entity" | "gear" | "joints" | "outcome" | "solids" | "statedRig" | "yields"
   >,
   links: readonly IAutoMovieRigLink[],
 ): readonly IRigFinding[] {
@@ -32,42 +33,32 @@ export function modelLosses(
   const struck: readonly string[] = Object.entries(source.outcome ?? {})
     .filter(([name, value]) => value !== undefined && !(name === "rolling" && round))
     .map(([name]) => name);
+  const hollow: readonly string[] = Object.entries(source.yields)
+    .filter(([part, give]) => give.type === "squeeze" && (source.solids[part] ?? []).length === 0)
+    .map(([part]) => part);
   const { gear } = source;
   const drive: readonly string[] = gear === null
     ? []
     : (["chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
   return [
-    lose([...oneWay], "A follower that cannot drive its leader is coupled in both directions."),
-    lose(
+    rigLoss([...oneWay], "A follower that cannot drive its leader is coupled in both directions."),
+    rigLoss(
       source.affordances
         .filter((contact) => contact.travel !== undefined && !joints.has(contact.id))
         .map((contact) => contact.id),
       "A contact that travels without a joint stands still.",
     ),
-    lose(
+    rigLoss(
       source.affordances.filter((contact) => contact.symmetry === "half").map((contact) => contact.id),
       "A grip that fits after half a turn as well is held one way.",
     ),
-    lose(rigid(source.lines.map((line) => line.id)), "A line between two points has no matter, so it is no part of the rig."),
-    lose(rigid(Object.keys(source.beams)), "Blades that bend in the wind do so in the drawing only."),
-    lose(rigid(Object.keys(source.yields)), "A part that gives way is rigid."),
-    lose(
+    rigLoss(rigid(Object.keys(source.beams)), "Blades that bend in the wind do so in the drawing only."),
+    rigLoss(rigid(hollow), "A filled part without a solid has no surface to press."),
+    rigLoss(
       source.drag === null || round ? [] : ["drag"],
       "The measured drag belongs to one side of the body, and the model does not say to which.",
     ),
-    lose(struck, "What an impact does to the body is stated by the staging and not by the rig."),
-    lose(drive, "How the wheels are driven, slowed and sprung is no part of the rig."),
+    rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
+    rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig."),
   ].filter((finding) => finding !== null);
-}
-
-function lose(names: readonly string[], reason: string): IRigFinding | null {
-  return names.length === 0 ? null : rigFinding({
-    kind: "unsupported",
-    severity: "warning",
-    segments: [],
-    value: names.join(", "),
-    expected: "A statement that a rig carries",
-    reason,
-    fix: "Nothing, where no motion needs it. State it in the rig of the model where one does.",
-  });
 }

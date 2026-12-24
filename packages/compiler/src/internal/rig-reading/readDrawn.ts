@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieStagingResult } from "@a
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import { isKeyOf } from "./isKeyOf";
+import { looseId } from "./looseId";
 import { modelDrawn } from "./modelDrawn";
 import { readModelSource } from "./readModelSource";
 import { relativeFinding } from "./relativeFinding";
@@ -27,5 +28,8 @@ export function readDrawn(
   if (!source.success) return source;
   const scene = request.model.product(key, { type: "scene" });
   if (!scene.success) return { success: false, value: null, errors: scene.errors.map(relativeFinding) };
-  return { success: true, value: modelDrawn(source.value, rig.value.links, scene.value.parts) };
+  // A part that moves by itself is not drawn with its link.
+  const loose: ReadonlySet<string> = new Set((rig.value.loose ?? []).filter((part) => part.type !== "joints").map((part) => part.id));
+  const drawing = scene.value.parts.filter(({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))));
+  return { success: true, value: modelDrawn(source.value, rig.value.links, drawing) };
 }

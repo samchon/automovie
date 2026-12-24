@@ -36,6 +36,7 @@ export function readModelSource(
   const masses = take(model.product(key, { type: "masses" }));
   const moments = take(model.product(key, { type: "moments" }));
   const fixedParts = take(model.product(key, { type: "fixedParts" }));
+  const features = take(model.product(key, { type: "features" }));
   const lines = take(model.product(key, { type: "lines" }));
   const beams = take(model.product(key, { type: "beams" }));
   const yields = take(model.product(key, { type: "yields" }));
@@ -56,15 +57,15 @@ export function readModelSource(
   if (gear !== null) take(gear);
   if (
     solids === null || affordances === null || contacts === null || masses === null || moments === null ||
-    fixedParts === null || lines === null || beams === null || yields === null || substances === null || frictions === null ||
+    fixedParts === null || features === null || lines === null || beams === null || yields === null || substances === null || frictions === null ||
     errors.size > 0
   )
     return { success: false, value: null, errors: [...errors.values()] };
   return {
     success: true,
     value: {
-      id: key.id, joints, solids, affordances, contacts, masses, moments, fixedParts, lines, beams, yields, substances,
-      frictions,
+      id: key.id, joints, solids, affordances, contacts, masses, moments, fixedParts, features, lines, beams, yields,
+      substances, frictions,
       entity: entity.value, restLinks: restLinks.value, drag: drag.value, outcome: outcome.value,
       restitution: restitution.value, statedRig: statedRig.value, gear: gear === null ? null : gear.value,
     },

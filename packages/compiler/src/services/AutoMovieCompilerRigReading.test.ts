@@ -246,6 +246,24 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(own.pairs?.filter((pair) => pair.with === "steel"), [{ with: "steel", friction: 0.31 }]);
   });
 
+  test("a rope between two parts moves by itself, and the link that draws it is measured without it", (): void => {
+    const rig = rigOf({
+      ...crate,
+      lines: [{
+        id: "rope", radius: 0.004, length: 1.5,
+        from: { part: "block", align: { x: "max" } }, to: { part: null, offset: { x: 1.1, y: 1 } },
+        matter: { stretch: null, bend: 0, twist: 0, damping: 0.1, source: "test" },
+      }],
+    });
+    const [cord] = rig.loose!;
+    assert.ok(cord?.type === "cord" && cord.id === "rope");
+    const last: number = cord.rest.length - 3;
+    near({ x: cord.rest[0]!, y: cord.rest[1]!, z: cord.rest[2]! }, { x: 0.1, y: 1, z: 0 });
+    near({ x: cord.rest[last]!, y: cord.rest[last + 1]!, z: cord.rest[last + 2]! }, { x: 1.1, y: 1, z: 0 });
+    assert.deepEqual(cord.fixed.map(({ link, points }) => [link, [...points]]), [["root", [0, last / 3]]]);
+    assert.ok(nclose(rig.links[0]!.drawn!, 0, 1e-9));
+  });
+
   test("a supplied model gives the links, limits, masses and solids of its own rig", (): void => {
     const rig = rigOf(gate);
     assert.deepEqual(rig.links.map((link) => link.id), ["post", "wing"]);

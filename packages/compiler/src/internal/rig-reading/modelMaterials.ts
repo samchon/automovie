@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelFriction,
   IAutoMovieModelSubstance,
   IAutoMovieRigLink,
+  IAutoMovieRigLoose,
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
 } from "@automovie/interface";
@@ -12,7 +13,7 @@ import { rigFinding } from "./rigFinding";
 import { soleSphere } from "./soleSphere";
 
 /**
- * Make a material for each surface that the solids and the sites of a model name.
+ * Make a material for each surface that the solids, the loose parts and the sites of a model name.
  *
  * The coefficient of a matter on itself is that of the material. One against another
  * matter is a pair, and where both of them measured it the first one states it. A rig has
@@ -21,15 +22,26 @@ import { soleSphere } from "./soleSphere";
  *
  * A ball measured the force that slows its rolling as a share `c` of its weight. The force
  * that bears it then lies `c · r` ahead of its touch.
+ *
+ * A filled part gives way under a load as its test measured it. Its solids name the
+ * material `<part>#surface`.
  */
 export function modelMaterials(
-  source: Pick<IModelSource, "outcome" | "restitution" | "substances">,
+  source: Pick<IModelSource, "outcome" | "restitution" | "substances" | "yields">,
   links: readonly IAutoMovieRigLink[],
+  loose: readonly IAutoMovieRigLoose[],
   sites: readonly IAutoMovieRigSite[],
   report: IRigFinding[],
 ): readonly IAutoMovieRigMaterial[] {
   const ids: Set<string> = new Set(links.flatMap((link) => link.solids.map((solid) => solid.material)));
+  for (const part of loose) if (part.type !== "joints") ids.add(part.material);
   for (const { material } of sites) if (material !== undefined) ids.add(material);
+  const pressed: ReadonlyMap<string, IAutoMovieRigMaterial.IPressed> = new Map(Object.entries(source.yields).flatMap(
+    ([part, give]): readonly (readonly [string, IAutoMovieRigMaterial.IPressed])[] => give.type !== "squeeze" ? [] : [[
+      `${part}#surface`,
+      { area: give.area, rows: give.readings.map(({ load, depth }) => ({ force: load, depth })), greatest: give.greatest },
+    ]],
+  ));
   const radius: number | null = soleSphere(links);
   const share: number | undefined = source.outcome?.rolling;
   const slower: string[] = [];
@@ -54,6 +66,7 @@ export function modelMaterials(
       ...(friction === undefined ? {} : { friction }),
       ...(source.restitution === null ? {} : { restitution: source.restitution }),
       ...(radius === null || share === undefined ? {} : { rolling: share * radius }),
+      ...(pressed.has(id) ? { pressed: pressed.get(id)! } : {}),
       ...(pairs.length === 0 ? {} : { pairs }),
     };
   });
