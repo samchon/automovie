@@ -1,9 +1,11 @@
 import type { IAutoMovieWorldBounds } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
+import type { looseCells } from "./looseCells";
+
 /**
- * The solids of all bodies of a motion, and of all that stands still around them, beside
- * those of a camera, prepared once for every question of their distance.
+ * The solids and loose parts of all bodies of a motion, and all that stands still around
+ * them, beside the balls of a camera, prepared once for every question of their distance.
  *
  * All links stand in one list. Each ball of the camera is
  * larger by the slack, so what touches none of them stays outside the true ball.
@@ -18,6 +20,9 @@ export interface ICameraLinks {
   /** Metres by which a ball is too large, and the shortest step of a sweep. */
   readonly slack: number;
 
+  /** Metres that the camera keeps free around itself, without the slack. */
+  readonly radius: number;
+
   /** Number of the first link of each body. Its further links follow in order. */
   readonly first: readonly number[];
 
@@ -31,6 +36,18 @@ export interface ICameraLinks {
     /** Number of the body that moves it, or the bounds in the world in which a thing that stands still meets the camera's ball. */
     readonly of: number | IAutoMovieWorldBounds;
   }[];
+
+  /** Every loose part that has points. Where these are is read from each sample. */
+  readonly loose: readonly (NonNullable<ReturnType<typeof looseCells>> & {
+    /** What a finding calls it: `body/part`. */
+    readonly id: string;
+
+    /** Number of the body that has it. */
+    readonly of: number;
+
+    /** Number of the part in the rig. */
+    readonly part: number;
+  })[];
 
   /** The prepared solids of the whole list. */
   readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;

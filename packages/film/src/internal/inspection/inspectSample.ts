@@ -20,10 +20,11 @@ import { sweepStagedCamera } from "../staged/sweepStagedCamera";
  * Decide one check at one instant.
  *
  * Distances are measured to the solids that stand for the bodies in contact, since
- * these follow the drawn surface as closely as a camera has to keep off it.
+ * these follow the drawn surface as closely as a camera has to keep off it, and to loose
+ * parts, such as a curtain or hair, where their points are at that instant.
  *
- * A body that stands in the way is named by its link, `body/link`, and a thing of the
- * environment by its own id.
+ * What stands in the way is named by its link or loose part, `body/link`, and a thing of
+ * the environment by its own id.
  */
 export function inspectSample(
   check: IAutoMovieCompilerFilm.ICheck,

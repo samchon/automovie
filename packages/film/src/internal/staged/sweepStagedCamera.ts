@@ -8,20 +8,21 @@ import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { ICameraLinks } from "./ICameraLinks";
 import { placeCameraLinks } from "./placeCameraLinks";
+import { prepareLooseObstacles } from "./prepareLooseObstacles";
 
 /**
  * Move a ball of the camera along a straight line past the bodies of one
  * instant and past all that stands still.
  *
- * The ball goes on by its distance to the nearest solid, since nothing can be met
- * sooner. It goes at least the slack, by which it is too large, so a thin thing is
- * not passed through. What a line of sight only touches at its end is what the looked
+ * The ball goes on by its distance to the nearest solid or loose part, since nothing can
+ * be met sooner. It goes at least the slack, by which it is too large, so a thin thing
+ * is not passed through. What a line of sight only touches at its end is what the looked
  * at point stands on, and does not hide it.
  *
  * @param ball Which ball of the links moves: the camera's own or a line of sight.
  * @param excluded Numbers of the bodies that do not count. Absent, all count.
- * @param allowed Ids of the solids that may stand in the way. Absent, none.
- * @returns The first thing in the way, by the id of its solid.
+ * @param allowed Ids of the solids and loose parts that may stand in the way. Absent, none.
+ * @returns The first thing in the way, by its id.
  */
 export function sweepStagedCamera(
   links: ICameraLinks,
@@ -54,10 +55,17 @@ export function sweepStagedCamera(
       ? !excluded?.has(of) && bodies[of]!.type === "present"
       : (["x", "y", "z"] as const).every((axis): boolean =>
           of.min[axis] <= Math.max(from[axis], to[axis]) && of.max[axis] >= Math.min(from[axis], to[axis]))));
-  if (!near.length) return { type: "clear" };
-  const last: readonly number[] = ball === "sight" ? distances(to, near) : [];
-  const met: ICameraLinks["solids"] = near.filter((_, i): boolean =>
-    !(last[i]! < 0 && last[i]! > -2 * slack));
+  const loose: ReturnType<typeof prepareLooseObstacles> = prepareLooseObstacles(links, { bodies },
+    { from, to, ball: slack + (ball === "camera" ? links.radius : 0) })
+    .filter(({ id, of }): boolean => !allowed?.has(id) && !excluded?.has(of));
+  if (!near.length && !loose.length) return { type: "clear" };
+  // What is touched at the end alone lies less than twice the slack inside the ball.
+  function stands(distance: number): boolean {
+    return distance < 0 && distance > -2 * slack;
+  }
+  const last: readonly number[] = ball === "sight" && near.length ? distances(to, near) : [];
+  const met: ICameraLinks["solids"] = near.filter((_, i): boolean => !stands(last[i]!));
+  const soft: typeof loose = loose.filter(({ distance }): boolean => ball === "camera" || !stands(distance(to)));
   const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const length: number = AutoMovieGeometryVector3.length(way);
   function share(metres: number): number {
@@ -67,11 +75,13 @@ export function sweepStagedCamera(
   for (let metres: number = 0;;) {
     let distance: number = Infinity;
     let obstacle: string = "";
-    for (
-      const [i, one] of
-      distances(AutoMovieGeometryVector3.addScaled(from, way, share(metres)), met).entries()
-    )
+    const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(from, way, share(metres));
+    for (const [i, one] of (met.length ? distances(at, met) : []).entries())
       if (one < distance) [distance, obstacle] = [one, met[i]!.id];
+    for (const { id, distance: read } of soft) {
+      const one: number = read(at);
+      if (one < distance) [distance, obstacle] = [one, id];
+    }
     if (distance < 0)
       return metres === 0
         ? { type: "initial-overlap", obstacle }

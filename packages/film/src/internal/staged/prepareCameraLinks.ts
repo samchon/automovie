@@ -11,11 +11,12 @@ import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import type { ICameraLinks } from "./ICameraLinks";
+import { looseCells } from "./looseCells";
 import { obstacleSolid } from "./obstacleSolid";
 
 /**
- * Prepare the solids of a motion, and of what stands still around it, beside the balls
- * of a camera.
+ * Prepare the solids and the loose parts of a motion, and what stands still around it,
+ * beside the balls of a camera.
  *
  * What is wrong with a solid is told once with the name of its owner. All that can be
  * read of it is met, and every other solid as if it had come alone.
@@ -60,6 +61,11 @@ export function prepareCameraLinks(
   const camera: number = ball("camera", radius + slack);
   const sight: number = ball("sight", slack);
   const first: number[] = [];
+  const loose: ICameraLinks["loose"] = motion.bodies.flatMap(({ id, rig: { rig } }, of) =>
+    (rig.loose ?? []).flatMap((one, part) => {
+      const cells: ReturnType<typeof looseCells> = looseCells(one);
+      return cells ? [{ ...cells, id: `${id}/${one.id}`, of, part }] : [];
+    }));
   for (const [body, { id, rig }] of motion.bodies.entries()) {
     first.push(links.length);
     for (const link of rig.links)
@@ -87,7 +93,7 @@ export function prepareCameraLinks(
       value, expected, `"${owner?.id ?? "camera"}": ${reason}`, fix);
   });
   return conclude<ICameraLinks>(
-    { camera, sight, slack, first, solids, bodies: prepared.value },
+    { camera, sight, slack, radius, first, solids, loose, bodies: prepared.value },
     { errors, warnings: [] },
   );
 }
