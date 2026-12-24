@@ -152,36 +152,20 @@ export function observeRecoveryAtlasChart(
     sides = cut.sides;
     seam = { path: cut.seam, lengthMm: cut.seamLengthMm };
   } else if (generalDisk) {
-    let boundaryCycle: number[] = component.cycles[0]!.nodes.map(
-      (id: string): number => slots.get(id)!,
-    );
-    let cutEdges: number = 0,
-      duplicatedFanVertices: number = 0,
-      sourceAreaDifferenceMm2: number = 0;
-    if (component.cycles.length > 1) {
-      const cut: IAutoMovieRecoveryMultiBoundaryChart.IResult =
-        analyzeRecoveryMultiBoundaryChart({
-          verticesMm: positions,
-          triangles,
-          vertexKeys: keys,
-          cycles: component.cycles.map(
-            (cycle: (typeof component.cycles)[number]): number[] =>
-              cycle.nodes.map((id: string): number => slots.get(id)!),
-          ),
-        });
-      positions = cut.verticesMm;
-      triangles = cut.triangles;
-      keys = cut.vertexKeys;
-      boundaryCycle = cut.boundaryCycle;
-      cutEdges = cut.cutEdges;
-      duplicatedFanVertices = cut.duplicatedFanVertices;
-      sourceAreaDifferenceMm2 = cut.sourceAreaDifferenceMm2;
-    }
-    const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart({
-      verticesMm: positions,
-      triangles,
-      vertexKeys: keys,
-      boundaryCycle,
+    const opened: IAutoMovieRecoveryMultiBoundaryChart.IResult =
+      analyzeRecoveryMultiBoundaryChart({
+        verticesMm: positions,
+        triangles,
+        vertexKeys: keys,
+        cycles: component.cycles.map(
+          (cycle: (typeof component.cycles)[number]): number[] =>
+            cycle.nodes.map((id: string): number => slots.get(id)!),
+        ),
+      });    const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart({
+      verticesMm: opened.verticesMm,
+      triangles: opened.triangles,
+      vertexKeys: opened.vertexKeys,
+      boundaryCycle: opened.boundaryCycle,
       cornerDegrees: input.cornerDegrees,
     });
     sides = disk.sides;
@@ -194,13 +178,13 @@ export function observeRecoveryAtlasChart(
     triangles = refined.triangles;
     keys = refined.vertexKeys;
     diskConstruction = {
-      cutEdges,
-      duplicatedFanVertices,
+      cutEdges: opened.cutEdges,
+      duplicatedFanVertices: opened.duplicatedFanVertices,
       insertedBoundaryVertices: disk.insertedBoundaryVertices.length,
       subdividedFixedSideChords: refined.subdividedChords,
       perimeterMm: disk.cornerRule.perimeterMm,
       anchorTurningDegrees: disk.cornerRule.anchorTurningDegrees,
-      sourceAreaDifferenceMm2,
+      sourceAreaDifferenceMm2: opened.sourceAreaDifferenceMm2,
     };
   } else {
     function side(i: 0 | 1 | 2 | 3): number[] {
@@ -247,7 +231,7 @@ export function observeRecoveryAtlasChart(
     sourceChart: annular
       ? "annulus-cut-at-private-edge-seam"
       : generalDisk
-        ? component.cycles.length > 1
+        ? diskConstruction!.cutEdges > 0
           ? "multi-boundary-cutgraph-four-arc-disk"
           : "physical-arclength-four-arc-disk"
         : "four-natural-side-disk",

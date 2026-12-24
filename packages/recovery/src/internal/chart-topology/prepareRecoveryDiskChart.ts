@@ -17,15 +17,17 @@ import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureCha
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
 
 /**
- * Divides one oriented triangle disk into four equal-arclength sides.
+ * Divides the border of one oriented triangle disk into four sides.
  *
  * The largest boundary turn that reaches `cornerDegrees` anchors the chart;
  * ties break by physical key, then by the whole cyclic key-word context, and
  * indistinguishable contexts fail. Without such a turn the smallest key
  * anchors it. Repeated physical keys require exactly equal coordinates, and
  * private occurrences keep distinct ordinals, paired cut edges and their
- * observations included. Quarter observations subdivide only the unique
- * incident boundary triangles. Sides run bottom, right, top, left, with top
+ * observations included. The other three corners lie a quarter of the
+ * perimeter apart: the largest turn that reaches `cornerDegrees` within an
+ * eighth of the perimeter of that place, or the place itself. Such a quarter
+ * observation subdivides only the unique incident boundary triangle. Sides run bottom, right, top, left, with top
  * and left reversed so UV increases. Piecewise-linear geometry is preserved in
  * real arithmetic; binary64 interpolation and global source embedding are not
  * certified. Keys, triangles and corner diagnostics stay private fitting
@@ -132,7 +134,6 @@ export function prepareRecoveryDiskChart(
     total,
     scaled,
     perimeterMm,
-    quarterMm,
   }: IAutoMovieRecoveryDiskBoundaryPreparation.IResult =
     prepareRecoveryDiskBoundary(input, fail);
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
@@ -144,11 +145,40 @@ export function prepareRecoveryDiskChart(
   const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"] =
       [],
     cuts: Map<number, IRecoveryDiskChartCutsEntryItem[]> = new Map();
-  const corners: number[] = [cycle[0]!];
+  function ratio(numerator: bigint, denominator: bigint): number {
+    const num: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(numerator),
+      den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(denominator);
+    return (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
+  }
+  // Arc lengths are counted in quarters of the exact unit, so a quarter of the
+  // perimeter is `total`.
+  const starts: bigint[] = [0n];
+  for (const unit of units) starts.push(starts.at(-1)! + 4n * unit);
+  const corners: number[] = [cycle[0]!],
+    places: bigint[] = [0n];
   let prefix: bigint = 0n,
     edge: number = 0;
   for (let quarter: number = 1; quarter < 4; quarter++) {
     const target: bigint = BigInt(quarter) * total;
+    let turned: number = -1;
+    for (const feature of features) {
+      const at: number = (feature - anchor + cycle.length) % cycle.length,
+        away: bigint = 2n * (starts[at]! - target);
+      if (away <= -total || away >= total) continue;
+      if (
+        turned < 0 ||
+        turns[feature]! > turns[(turned + anchor) % cycle.length]!
+      )
+        turned = at;
+    }
+    if (turned >= 0) {
+      corners.push(cycle[turned]!);
+      places.push(starts[turned]!);
+      continue;
+    }
+    places.push(target);
     while (4n * (prefix + units[edge]!) < target) {
       prefix += units[edge]!;
       edge++;
@@ -169,12 +199,7 @@ export function prepareRecoveryDiskChart(
     const first: number = forward ? a : b,
       last: number = forward ? b : a,
       numerator: bigint = forward ? offset : denominator - offset;
-    const num: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
-        scaled(numerator),
-      den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
-        scaled(denominator),
-      fraction: number =
-        (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
+    const fraction: number = ratio(numerator, denominator);
     if (fraction <= 0 || fraction >= 1)
       fail("an interior boundary quarter is not representable", "collapsed");
     const key: string = `disk-boundary:${JSON.stringify([input.vertexKeys[first], input.vertexKeys[last]])}:${fraction}`;
@@ -309,6 +334,12 @@ export function prepareRecoveryDiskChart(
     expanded.slice(indices[2], indices[3]! + 1).reverse(),
     [...expanded.slice(indices[3]), expanded[0]!].reverse(),
   ];
+  function lengthMm(side: number): number {
+    return (
+      perimeterMm *
+      ratio((places[side + 1] ?? 4n * total) - places[side]!, 4n * total)
+    );
+  }
   return {
     verticesMm,
     triangles,
@@ -322,7 +353,7 @@ export function prepareRecoveryDiskChart(
       selection: features.length
         ? "maximum-qualified-turn-then-key"
         : "minimum-key-without-qualified-turn",
-      quarterLengthsMm: [quarterMm, quarterMm, quarterMm, quarterMm],
+      quarterLengthsMm: [lengthMm(0), lengthMm(1), lengthMm(2), lengthMm(3)],
       perimeterMm,
     },
   };

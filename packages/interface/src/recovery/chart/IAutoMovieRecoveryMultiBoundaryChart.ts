@@ -1,10 +1,10 @@
 import type { AutoMovieVector3Tuple } from "../..";
 
 /**
- * A coherent genus-zero triangle observation opened into one disk by cutting a
- * boundary-connecting edge forest. analyzeMultiBoundaryChart verifies complete
- * oriented boundary cycles, selects measured shortest paths, and duplicates
- * disconnected vertex fans. Positions stay in the original millimetre frame and
+ * A coherent triangle surface with any number of handles and borders, opened
+ * into one disk along its own edges. analyzeMultiBoundaryChart verifies the
+ * complete oriented boundary cycles, selects short loops and paths that join
+ * them, and duplicates disconnected vertex fans. Positions stay in the original millimetre frame and
  * duplicated fans retain the same physical keys. The result preserves source
  * triangles for fitting and is not publishable reconstruction geometry;
  * unsupported topology or arithmetic throws.
@@ -35,7 +35,7 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
      */
     vertexKeys: readonly string[];
 
-    /** Complete coherent boundary cycles of one orientable genus-zero component. */
+    /** All coherent boundary cycles of one orientable component; none if closed. */
     cycles: readonly (readonly number[])[];
   }
 
@@ -66,7 +66,7 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
     /** Single coherent boundary of the resulting private cut disk. */
     boundaryCycle: number[];
 
-    /** Actual source edges selected by the private connecting cut forest. */
+    /** Source edges along which the surface is cut; zero for a disk. */
     cutEdges: number;
 
     /** Actual extra vertex occurrences introduced to separate cut banks. */

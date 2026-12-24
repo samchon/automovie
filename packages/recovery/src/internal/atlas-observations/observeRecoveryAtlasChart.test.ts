@@ -123,8 +123,17 @@ describe("observeRecoveryAtlasChart", (): void => {
     ]);
   });
 
-  test("measures a one-boundary general disk on its physical arclength", (): void => {
+  test("takes the real corners of a general disk near its quarters", (): void => {
     const fitting = context({ generalDisk: true });
+    assert(observeRecoveryAtlasChart(fitting).success);
+    const chart = fitting.pending[0]?.chart;
+    assert.deepEqual(chart?.sides, [[0, 1, 2], [2, 5], [3, 4, 5], [0, 3]]);
+    assert.equal(chart?.verticesMm.length, 6);
+    assert.equal(chart?.triangles.length, 4);
+  });
+
+  test("measures a general disk without qualified corners on its physical arclength", (): void => {
+    const fitting = context({ generalDisk: true, input: { ...input, cornerDegrees: 100 } });
     assert(observeRecoveryAtlasChart(fitting).success);
     const [pending] = fitting.pending;
     assert.ok(pending !== undefined);
@@ -136,7 +145,7 @@ describe("observeRecoveryAtlasChart", (): void => {
       Object.entries(construction).filter(([key]): boolean => ["cutEdges", "duplicatedFanVertices", "sourceAreaDifferenceMm2", "perimeterMm", "seam"].includes(key)),
       [["cutEdges", 0], ["duplicatedFanVertices", 0], ["perimeterMm", 6], ["sourceAreaDifferenceMm2", 0], ["seam", null]],
     );
-    // All four corners turn 90 degrees, so the least key, p0, anchors the quarters of the 6 mm perimeter:
+    // No corner turns 100 degrees, so the least key, p0, anchors the quarters of the 6 mm perimeter:
     // 1.5 mm along it inserts 6 = (1.5, 0, 0) on p1-p2, and 4.5 mm inserts 7 = (0.5, 1, 0) on p4-p3.
     // Sides run bottom and right forward, top and left reversed to increasing UV.
     assert.deepEqual(pick(construction, ["insertedBoundaryVertices", "subdividedFixedSideChords"]), {

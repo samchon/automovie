@@ -689,11 +689,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Divides an oriented millimetre disk into four equal-arclength sides.
+   * Divides the border of an oriented millimetre disk into four sides.
    *
    * Supply physical vertex keys and the complete boundary. The greatest
    * qualified turn anchors the chart, or the least key if no turn qualifies.
-   * Quarter positions may split faces. Top and left sides reverse for
+   * The other corners lie a quarter of the perimeter apart, at a qualified turn
+   * nearby where there is one; else a quarter position may split a face. Top and left sides reverse for
    * increasing chart parameter. Invalid topology, ambiguous anchors or
    * unrepresentable geometry throw.
    */
@@ -704,13 +705,11 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Prepare a private disk from an orientable genus-zero component with
-   * multiple boundaries by choosing cuts between its observed cycles. Positions
-   * and measured cut lengths are in millimetres. Preserve source keys across
-   * duplicated cut banks. An invalid topology or incomplete safe cut throws
-   * through the supplied diagnostic policy.
-   */
-  export function analyzeMultiBoundaryChart(
+   * Opens one orientable surface into a disk along its own edges, with any
+   * number of handles and borders, or none. Positions and lengths are in
+   * millimetres. Both banks of a cut keep the source keys. Whatever is no
+   * connected orientable surface throws with its code.
+   */  export function analyzeMultiBoundaryChart(
     input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
   ): IAutoMovieRecoveryMultiBoundaryChart.IResult {
     return analyzeRecoveryMultiBoundaryChart(input);

@@ -68,6 +68,7 @@ export function observeRecoveryAtlas(
   const representedFaces: Set<number> = new Set(),
     encounteredFaces: Set<number> = new Set();
   const planeOwners: Map<string, number> = new Map();
+  const flatFaces: Set<number> = new Set();
   const priorityFaces: Set<number> = new Set(input.priorityFaces ?? []);
   for (const face of priorityFaces)
     if (face < 0 || face >= input.triangles.length)
@@ -89,10 +90,14 @@ export function observeRecoveryAtlas(
         ...index.cut(afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
+    // A face that lies in a level plane is seen from both sides of the plane
+    // and belongs to the interval that is visited first.
     const observed: IAutoMovieRecoveryEventRegion.IResult = region({
       beforeMm,
       afterMm,
-      candidates,
+      candidates: candidates.filter(
+        (face: number): boolean => !flatFaces.has(face),
+      ),
       ports: [],
     });
     visitedIntervals++;
@@ -146,8 +151,6 @@ export function observeRecoveryAtlas(
       const supportedTopology: boolean =
         component.topology.manifold &&
         component.topology.orientable === true &&
-        component.cycles.length > 0 &&
-        component.topology.euler === 2 - component.cycles.length &&
         component.cycles.every(
           (cycle: (typeof component.cycles)[number]): boolean =>
             cycle.orientation === "coherent",
@@ -165,29 +168,28 @@ export function observeRecoveryAtlas(
       );
       const annular: boolean =
         supportedTopology &&
+        component.topology.euler === 0 &&
         component.cycles.length === 2 &&
         cycleSides.includes("before") &&
         cycleSides.includes("after");
       let generalDisk: boolean =
-        supportedTopology && !annular && component.cycles.length > 1;
+        supportedTopology &&
+        !annular &&
+        (component.cycles.length !== 1 || component.topology.euler !== 1);
       if (pending.length >= input.maxCharts)
         mark("chart-work-prefix-exhausted", "limit");
       else if (!supportedTopology)
         mark(
-          "component-is-not-a-qualified-orientable-genus-zero-surface-with-boundary",
+          "component-is-not-an-orientable-surface",
           "topology",
         );
       else if (
         component.cells.some(
           (id: number): boolean =>
-            observed.cells[id]!.stratum.kind === "plane" ||
             observed.cells[id]!.sourceGeometryRank !== 2,
         )
       )
-        mark(
-          "plane-stratum-or-degenerate-source-cell-needs-separate-chart-owner",
-          "collapsed",
-        );
+        mark("component-holds-a-face-without-area", "collapsed");
       const {
         creaseFaces,
         featureEdges,
@@ -390,8 +392,10 @@ export function observeRecoveryAtlas(
       });
     }
     for (const cell of observed.cells)
-      if (cell.stratum.kind === "plane")
+      if (cell.stratum.kind === "plane") {
         plane(cell.face, cell.stratum.coordinateMm, `cell:${cell.id}`);
+        if (cell.dimension === 2) flatFaces.add(cell.face);
+      }
     for (const occurrence of observed.occurrences)
       if (occurrence.side !== "physical")
         plane(

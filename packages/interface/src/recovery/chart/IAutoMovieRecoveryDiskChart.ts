@@ -1,13 +1,15 @@
 import type { AutoMovieVector3Tuple } from "../..";
 
 /**
- * Divide one coherent private triangle disk into four physical-arclength sides.
+ * Divide the border of one coherent private triangle disk into four sides.
  * A maximum boundary turn meeting cornerDegrees anchors the chart, with stable
  * physical-key ties followed by the complete coherent cyclic key-word context;
  * indistinguishable contexts fail. Without a feature the smallest key anchors
  * it. Repeated physical keys require exactly equal coordinates; private
  * occurrences retain distinct ordinals, including paired cut edges and their
- * observations. Quarter observations subdivide only the unique incident
+ * observations. The other corners lie a quarter of the perimeter apart, at the
+ * largest qualified turn within an eighth of it, or else at the quarter itself.
+ * Quarter observations subdivide only the unique incident
  * boundary triangles. Coordinates remain millimetres in the input frame, and
  * input arrays are immutable. Sides are bottom/right/top/left, with top and
  * left reversed for increasing UV. Invalid incidence, links, orientation or

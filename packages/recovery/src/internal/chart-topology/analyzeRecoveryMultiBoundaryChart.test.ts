@@ -42,6 +42,45 @@ describe("analyzeRecoveryMultiBoundaryChart", (): void => {
     }
   });
 
+  test("opens closed surfaces with and without a handle", (): void => {
+    const tetrahedron = analyzeRecoveryMultiBoundaryChart({
+      verticesMm: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+      vertexKeys: ["a", "b", "c", "d"],
+      triangles: [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]],
+      cycles: [],
+    });
+    // One path of two edges, whose two banks are the border.
+    assert.equal(tetrahedron.cutEdges, 2);
+    assert.equal(tetrahedron.boundaryCycle.length, 4);
+    assert.equal(tetrahedron.sourceAreaDifferenceMm2, 0);
+
+    const around: number = 6;
+    const positions: [number, number, number][] = [];
+    const faces: [number, number, number][] = [];
+    for (let i: number = 0; i < around; i++)
+      for (let k: number = 0; k < around; k++) {
+        const u: number = (2 * Math.PI * i) / around;
+        const v: number = (2 * Math.PI * k) / around;
+        const radius: number = 5 + 2 * Math.cos(v);
+        positions.push([radius * Math.cos(u), radius * Math.sin(u), 2 * Math.sin(v)]);
+        const a: number = i * around + k;
+        const b: number = ((i + 1) % around) * around + k;
+        const c: number = ((i + 1) % around) * around + ((k + 1) % around);
+        const d: number = i * around + ((k + 1) % around);
+        faces.push([a, b, c], [a, c, d]);
+      }
+    const torus = analyzeRecoveryMultiBoundaryChart({
+      verticesMm: positions,
+      vertexKeys: positions.map((_, i: number): string => `t${String(i).padStart(2, "0")}`),
+      triangles: faces,
+      cycles: [],
+    });
+    // A disk of the same triangles: its border is both banks of the cut and nothing else.
+    assert.equal(torus.triangles.length, faces.length);
+    assert.equal(torus.boundaryCycle.length, 2 * torus.cutEdges);
+    assert.equal(torus.sourceAreaDifferenceMm2, 0);
+  });
+
   test("ranks vertex keys with bounded structural reads across 8 vs 32-vertex annuli (#4834)", (): void => {
     function buildAnnulus(sides: number): {
       readonly keyReads: number;
