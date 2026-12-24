@@ -43,6 +43,18 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the leading fold is as wide as the packet", read: { type: "size", site: "pocketFold", of: "width" }, equals: { read: { type: "extent", along: "x" } } },
     ],
   },
+  "handkerchief-unfolded": {
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
+    state: {
+      quarterFold: 180, quarterFoldOver: 180, halfFold: 180,
+      lengthFold1: 180, lengthFold2: 180, lengthFold3: 180, lengthFold4: 180,
+    },
+    promises: [
+      { name: "the opened cloth is its whole side wide", read: { type: "extent", along: "x" }, equals: { read: { type: "dimension", id: "width" } }, within: 1e-9 },
+      { name: "the opened cloth is its whole side long", read: { type: "extent", along: "z" }, equals: { read: { type: "dimension", id: "length" } }, within: 1e-9 },
+      { name: "the opened cloth is one layer thick", read: { type: "extent", along: "y" }, equals: { read: { type: "dimension", id: "thickness" } }, within: 1e-9 },
+    ],
+  },
   "handkerchief-draped": {
     create: () => AutoMovieArchetypeHandkerchief.create({ ...R, state: "draped" }, 1),
     promises: [

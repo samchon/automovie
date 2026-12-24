@@ -18,8 +18,8 @@ import { beltBuckle } from "./beltBuckle";
  * The belt closed round an oval waist whose axis is vertical, its buckle at the
  * front and its tongue passed through the buckle toward `+X`.
  *
- * A worn belt is a model of its own beside the open one. A staging that fastens
- * a belt changes one for the other.
+ * It fits a waist whose breadth and depth were measured. An open belt closes by itself
+ * round a waist of which only the length is known.
  */
 export function createFastenedBelt(
   params: AutoMovieArchetypeAccessoryWearable.IFastenedBeltParams,

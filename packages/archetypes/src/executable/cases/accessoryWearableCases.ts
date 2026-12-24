@@ -10,7 +10,7 @@ import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeAccessoryWearable.REFERENCE;
 
-const belt = (changes: Partial<typeof REFERENCE.belt> = {}) =>
+const belt = (changes: Partial<typeof REFERENCE.belt> & { waist?: number } = {}) =>
   AutoMovieArchetypeAccessoryWearable.create({
     kind: "belt",
     ...REFERENCE.belt,
@@ -139,7 +139,12 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     create: () => fastened({ breadth: 0.08 }),
     faults: true,
   },
+  "accessoryWearable-belt-that-closes": {
+    create: () => belt({ waist: 0.85 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "length"), facingPromise("tongueTip", "x", 180)],
+  },
   ...faultyCases(belt, {
+    "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
     "accessoryWearable-belt-without-strap": [{ length: 0.15 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
     "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],

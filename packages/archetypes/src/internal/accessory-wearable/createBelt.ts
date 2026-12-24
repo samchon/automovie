@@ -18,6 +18,9 @@ import { beltBuckle } from "./beltBuckle";
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
  * tongue toward `-X`.
+ *
+ * With a stated `waist` the channel `closed` bends the strap round it, its lower side
+ * inward, until the tongue lies outside the strap in the buckle and the keeper.
  */
 export function createBelt(
   params: AutoMovieArchetypeAccessoryWearable.IBeltParams,
@@ -26,7 +29,7 @@ export function createBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
-  const { colors, ...authored } = params;
+  const { colors, waist, ...authored } = params;
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
@@ -39,6 +42,10 @@ export function createBelt(
   const east = sum(difference(frame, buckleWidth), scaled(0.5, thickness));
   const keeper = difference(east, scaled(1.5, buckleWidth));
   const side = sum(half, thickness);
+  const strap = difference(east, west);
+  /** Once round the waist in the middle of the strap. */
+  const round = sum(scaled(Math.PI, thickness), waist ?? 0);
+  const turns: Amount = { operator: "/", left: strap, right: round };
   // The pin is as thick as the strap and lies on it and on the frame.
   const lying = scaled(1.5, thickness);
   const across = (x: Amount, reach: Amount): Node<IAutoMovieModelPoint>[] => [
@@ -76,6 +83,15 @@ export function createBelt(
           minimum: 0,
           reason: "A strap is wider than it is thick.",
         },
+        ...(waist === undefined
+          ? []
+          : [
+              {
+                terms: { length: 1, buckleWidth: -1 },
+                minimum: waist,
+                reason: "The strap goes round the waist and through its buckle.",
+              },
+            ]),
       ],
     },
     parts: [
@@ -145,6 +161,45 @@ export function createBelt(
         child: { part: "keeper" },
       },
     ],
+    ...(waist === undefined || params.sheet !== undefined
+      ? {}
+      : {
+          bends: [
+            {
+              id: "closing",
+              part: "strap",
+              about: { x: 0, y: 0, z: 1 },
+              turn: scaled(360, turns),
+              longest: { operator: "/", left: strap, right: 2 ** HALVINGS },
+              halvings: HALVINGS,
+              held: "last",
+              // Each round lies a thickness outside the one before it.
+              form: [
+                {
+                  at: 0,
+                  bend: difference(1, {
+                    operator: "*",
+                    left: turns,
+                    right: { operator: "/", left: scaled(2 * Math.PI, thickness), right: round },
+                  }),
+                },
+                { at: 1, bend: 1 },
+              ],
+              by: { coordinate: { of: "closed" }, full: 1 },
+              carries: ["keeper"],
+            },
+          ],
+          rig: {
+            channels: [
+              {
+                id: "closed",
+                unit: "share" as const,
+                range: { least: 0, most: 1 },
+                rest: 0,
+              },
+            ],
+          },
+        }),
     // The pin turns about the bar the strap is sewn round, its tip up and back.
     joints: [
       {
@@ -186,8 +241,9 @@ export function createBelt(
         id: "tongueTip",
         symmetry: "none",
         at: {
-          part: null,
-          offset: { x: west, y: scaled(0.5, thickness) },
+          part: "strap",
+          align: { x: "min" },
+          axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: thickness,
@@ -195,8 +251,8 @@ export function createBelt(
       {
         id: "strapLoops",
         at: {
-          part: null,
-          offset: { x: keeper, y: scaled(1.5, thickness) },
+          part: "keeper",
+          axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -215,6 +271,10 @@ export function createBelt(
     },
   };
 }
+
+/** Authored fineness: thirty-two links go round a waist. */
+const HALVINGS: number = 5;
+
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

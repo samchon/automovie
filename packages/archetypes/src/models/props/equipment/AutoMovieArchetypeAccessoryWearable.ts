@@ -101,6 +101,13 @@ export namespace AutoMovieArchetypeAccessoryWearable {
      * the buckle.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /**
+     * Length round the waist that it is to close round, metres. The channel `closed` from 0
+     * to 1 then bends the strap round it and puts the tongue through the buckle. The belt
+     * stays open when absent, and a measured `sheet` is closed by what holds it instead.
+     */
+    waist?: number;
   }
 
   /** The fastened belt's parameters. */

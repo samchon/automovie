@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypeHandkerchief {
    *
    * A `folded` handkerchief is folded in half three times, so that eight layers
    * lie a quarter of the side wide along `X` and half the side deep along `Z`,
-   * the first fold toward `-Z` and the free edges toward `+Z`. It is a stiff
-   * packet that does not unfold: open it by changing to the other state while
-   * the hands hide it. A `draped` one
+   * the first fold toward `-Z` and the free edges toward `+Z`. The channel
+   * `opened` from 0 to 1 unfolds it panel by panel into the flat square, whose
+   * bottom layer stays where it lies. A `draped` one
    * is opened flat at its full side as the one part `panel`; how it hangs from
    * what holds it is the engine's work, which reads that part and the
    * dimensions `width`, `length`, `thickness` and `arealMass`.
@@ -48,12 +48,23 @@ export namespace AutoMovieArchetypeHandkerchief {
    *   a pocket or waving it.
    * - `pocketFold`: a folded cloth's `-Z` fold, the edge that goes into a pocket
    *   first, facing out.
+   * - `quarterFold`, `quarterFoldOver`, `halfFold`, `lengthFold1` to `lengthFold4`:
+   *   the folds of a folded cloth in the order in which `opened` turns them.
+   *
+   * The places of a folded cloth are those of its packet.
    */
   export type Affordance =
     | "centerDab"
     | "grip"
     | "cornerPinch"
-    | "pocketFold";
+    | "pocketFold"
+    | "quarterFold"
+    | "quarterFoldOver"
+    | "halfFold"
+    | "lengthFold1"
+    | "lengthFold2"
+    | "lengthFold3"
+    | "lengthFold4";
 
   /**
    * Measurements of the model:

@@ -2,15 +2,14 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { HANDKERCHIEF_UNITS } from "./HANDKERCHIEF_UNITS";
@@ -25,25 +24,29 @@ const LINEN: string = "#f2eee4";
 const LAYERS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 /**
- * The rounded folds, by their radius and height in thicknesses: the first fold
- * joins neighbouring layers at `-Z`, the second four layers at `+X` and the
- * last all eight at `-X`.
+ * The folds of the packet and what turns on each, its layers counted from below. The
+ * cloth was folded back to front, then in half across, then in half across again, so it
+ * opens the other way round: the `quarter` folds first, then the `half` one and the
+ * `length` ones last. A fold lies at an edge of the packet, between the layers that it
+ * joins, and `turns` lifts its layers over that edge: about `+Z` or `-Z` at a side and
+ * about `+X` or `-X` at the back.
  */
 const FOLDS = [
-  { id: "foldA", edge: "back", radius: 1, height: 1 },
-  { id: "foldB", edge: "back", radius: 1, height: 3 },
-  { id: "foldC", edge: "back", radius: 1, height: 5 },
-  { id: "foldD", edge: "back", radius: 1, height: 7 },
-  { id: "foldE", edge: "left", radius: 2, height: 2 },
-  { id: "foldF", edge: "left", radius: 2, height: 6 },
-  { id: "foldG", edge: "right", radius: 4, height: 4 },
+  { id: "quarterFold", step: 0, edge: "right", at: 4, turns: 1, layers: [6, 7], rides: null },
+  { id: "quarterFoldOver", step: 0, edge: "right", at: 4, turns: 1, layers: [4, 5], rides: "halfFold" },
+  { id: "halfFold", step: 1, edge: "left", at: 2, turns: -1, layers: [2, 3], rides: null },
+  { id: "lengthFold1", step: 2, edge: "back", at: 1, turns: -1, layers: [1], rides: null },
+  { id: "lengthFold2", step: 2, edge: "back", at: 3, turns: 1, layers: [2], rides: "halfFold" },
+  { id: "lengthFold3", step: 2, edge: "back", at: 5, turns: -1, layers: [5], rides: "quarterFoldOver" },
+  { id: "lengthFold4", step: 2, edge: "back", at: 7, turns: 1, layers: [6], rides: "quarterFold" },
 ] as const;
 
 /**
  * A square handkerchief, folded in eighths or opened flat.
  *
- * The two states are two forms: eight stacked layers, or one flat sheet. A
- * staging that opens the handkerchief changes one for the other.
+ * The folded one is eight panels on the folds between them, which the channel `opened`
+ * unfolds one after the other until the whole square lies flat. The opened one is one
+ * sheet, which is limp where its cloth was measured.
  */
 export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
@@ -141,6 +144,7 @@ export function createHandkerchiefArchetype(
     },
     parts: cloth.parts,
     connections: cloth.connections,
+    ...(folded ? declareUnfolding(across, deep) : {}),
     sites: touching(sites),
     physics: {
       ...(folded
@@ -193,94 +197,80 @@ function declarePanel(
   };
 }
 
-/**
- * Eight stacked layers between their rounded folds, which together span a
- * quarter of the width and half of the length.
- */
+/** Eight layers on each other, a quarter of the width wide and half of the length deep. */
 function declareFolds(): ICloth {
   const thickness = quantity<Dimension>("thickness");
-  const across = scaled(0.25, quantity<Dimension>("width"));
-  const deep = scaled(0.5, quantity<Dimension>("length"));
-  // The folds at -X and +X take four and two thicknesses, those at -Z one.
-  const width = difference<Dimension>(across, scaled(6, thickness));
-  const depth = difference<Dimension>(deep, thickness);
-  const x = thickness;
-  const z = scaled(0.5, thickness);
   return {
-    parts: [
-      ...LAYERS.map(
-        (layer): Node<IAutoMovieModelElement> => ({
-          id: `layer-${layer}`,
-          shape: { type: "box", width, height: thickness, depth },
-          color: LINEN,
-          surface: "fabric",
-        }),
-      ),
-      ...FOLDS.map((fold): Node<IAutoMovieModelElement> => {
-        const radius = scaled(fold.radius, thickness);
-        return {
-          id: fold.id,
-          shape: {
-            type: "tube",
-            segments: 8,
-            // Half a round bar on the side of the edge it closes.
-            arc:
-              fold.edge === "right"
-                ? { from: 90, to: 270 }
-                : fold.edge === "left"
-                  ? { from: -90, to: 90 }
-                  : { from: 180, to: 360 },
-            stations: [
-              { y: 0, outer: radius },
-              { y: fold.edge === "back" ? width : depth, outer: radius },
-            ],
-          },
-          color: LINEN,
-          surface: "fabric",
-        };
+    parts: LAYERS.map(
+      (layer): Node<IAutoMovieModelElement> => ({
+        id: `layer-${layer}`,
+        shape: {
+          type: "box",
+          width: scaled(0.25, quantity<Dimension>("width")),
+          height: thickness,
+          depth: scaled(0.5, quantity<Dimension>("length")),
+        },
+        color: LINEN,
+        surface: "fabric",
       }),
-    ],
-    connections: [
-      ...LAYERS.map(
-        (layer): Node<IAutoMovieModelConnection> => ({
-          parent: {
-            part: null,
-            offset: { x, y: scaled(layer, thickness), z },
-          },
-          child: { part: `layer-${layer}`, align: { y: "min" } },
-        }),
-      ),
-      ...FOLDS.map((fold): Node<IAutoMovieModelConnection> => {
-        const y = scaled(fold.height, thickness);
-        return {
-          parent:
-            fold.edge === "back"
-              ? {
-                  part: null,
-                  offset: { x, y, z: sum(scaled(-0.5, deep), thickness) },
-                  turn: { z: 90 },
-                }
-              : {
-                  part: null,
-                  offset: {
-                    x:
-                      fold.edge === "right"
-                        ? sum(
-                            scaled(-0.5, across),
-                            scaled(fold.radius, thickness),
-                          )
-                        : difference(
-                            scaled(0.5, across),
-                            scaled(fold.radius, thickness),
-                          ),
-                    y,
-                    z,
-                  },
-                  turn: { x: 90 },
-                },
-          child: { part: fold.id, align: { y: "center" } },
-        };
+    ),
+    connections: LAYERS.map(
+      (layer): Node<IAutoMovieModelConnection> => ({
+        parent: { part: null, offset: { y: scaled(layer, thickness) } },
+        child: { part: `layer-${layer}`, align: { y: "min" } },
       }),
-    ],
+    ),
   };
 }
+
+/** The folds as hinges, each open by half a turn, and the channel that opens them in turn. */
+function declareUnfolding(
+  across: Size,
+  deep: Size,
+): Pick<IAutoMovieModelDeclaration<Affordance, Dimension>, "joints" | "rig"> {
+  const thickness = quantity<Dimension>("thickness");
+  const steps: number = 1 + Math.max(...FOLDS.map(({ step }) => step));
+  return {
+    joints: FOLDS.map(
+      ({ id, edge, at, turns, layers, rides }): Node<IAutoMovieModelJoint<Affordance>> => ({
+        id,
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: {
+            y: scaled(at, thickness),
+            ...(edge === "back"
+              ? { z: scaled(-0.5, deep) }
+              : { x: scaled(edge === "left" ? 0.5 : -0.5, across) }),
+          },
+          facing:
+            edge === "back"
+              ? { out: { x: turns, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } }
+              : { out: { x: 0, y: 0, z: turns }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: 180,
+        carries: layers.map((layer) => `layer-${layer}`),
+        rides,
+      }),
+    ),
+    rig: {
+      channels: [
+        { id: "opened", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+      ],
+      couplings: FOLDS.map(({ id, step }) => ({
+        type: "table",
+        id: `${id}#opening`,
+        leader: { of: "opened" },
+        follower: { of: id },
+        rows: [
+          ...(step > 0 ? [{ leader: 0, follower: 0 }] : []),
+          { leader: step / steps, follower: 0 },
+          { leader: (step + 1) / steps, follower: 180 },
+          ...(step + 1 < steps ? [{ leader: 1, follower: 180 }] : []),
+        ],
+      })),
+    },
+  };
+}
+
+type Size = IAutoMovieModelDeclaration.IBind<number, Dimension>;
