@@ -232,9 +232,15 @@ export function writeRigContent(
     switch (coupling.type) {
       case "sum": {
         // The same sum may be stated with every sign turned over, so the first factor is made positive.
+        const tableOf = (slot: number): IAutoMovieResolvedRig.IRows | null =>
+          coupling.tables?.[slot] ?? null;
+        const timesOf = (slot: number): number => coupling.times?.[slot] ?? -1;
         const factors: readonly number[] = Array.from(
           coupling.coordinates,
-          (one: number, slot: number): number => image.factors[one]! * coupling.factors[slot]!,
+          (one: number, slot: number): number =>
+            coupling.factors[slot]! *
+            (tableOf(slot) === null ? image.factors[one]! : 1) *
+            (timesOf(slot) < 0 ? 1 : image.factors[timesOf(slot)]!),
         );
         const leading: number = Array.from(coupling.coordinates.keys()).reduce((
           first: number,
@@ -245,8 +251,15 @@ export function writeRigContent(
         part.sorted(
           factors.map(
             (factor: number, slot: number) => (each: IContent): void => {
-              each.text(local(coupling.coordinates[slot]!));
+              const one: number = coupling.coordinates[slot]!;
+              const table: IAutoMovieResolvedRig.IRows | null = tableOf(slot);
+              each.text(local(one));
               each.ratios(over * factor);
+              if (table !== null) {
+                each.text("table", table.repeats);
+                each.ratios(...pairs(table.rows, image.factors[one]!, 1));
+              }
+              if (timesOf(slot) >= 0) each.text("times", local(timesOf(slot)));
             },
           ),
         );
@@ -254,17 +267,11 @@ export function writeRigContent(
         return;
       }
       case "table": {
-        const [leads, follows] = [
-          image.factors[coupling.leader]!,
-          image.factors[coupling.follower]!,
-        ];
-        const rows: readonly (readonly number[])[] = Array.from({ length: coupling.rows.length / 2 }, (
-          _,
-          row: number,
-        ): readonly number[] =>
-          [leads * coupling.rows[2 * row]!, follows * coupling.rows[2 * row + 1]!]);
-        part.text(local(coupling.leader), local(coupling.follower));
-        part.ratios(...rising(rows, leads).flat());
+        const { leader, follower, rows, repeats } = coupling;
+        part.text(local(leader), local(follower), repeats === true);
+        part.ratios(
+          ...pairs(rows, image.factors[leader]!, image.factors[follower]!),
+        );
         return;
       }
       case "rod": {
@@ -390,6 +397,21 @@ function bounds(
   most: number,
 ): readonly [number, number] {
   return factor > 0 ? [least, most] : [-most, -least];
+}
+
+/** The rows of a table of two columns, each column times 1 or -1, with the first one rising. */
+function pairs(
+  rows: Float64Array,
+  first: number,
+  second: number,
+): readonly number[] {
+  return rising(
+    Array.from({ length: rows.length / 2 }, (_, row) => [
+      first * rows[2 * row]!,
+      second * rows[2 * row + 1]!,
+    ]),
+    first,
+  ).flat();
 }
 
 /** Rows of a table whose argument was turned over stand from its last to its first. */

@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedBody,
+  IAutoMovieResolvedRig,
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
@@ -46,11 +47,13 @@ import { weighBody } from "./weighBody";
  * together, and one of them that states no strength gives none. Where several state one, the
  * motion does not say who works, and the answer is the least share for all of them.
  *
+ * @param rig The rig of the body with plain couplings alone, as its ties are at that second.
  * @param coordinates Those that are asked. All of them state a strength.
  */
 export function measureEffort(
   context: IMeasureContext,
   body: number,
+  rig: IAutoMovieResolvedRig,
   coordinates: readonly number[],
   second: number,
   side: AutoMovieCompilerSide,
@@ -62,7 +65,7 @@ export function measureEffort(
     missing,
     halve: false,
   });
-  const resolved: IAutoMovieResolvedBody = staging.bodies[body]!;
+  const resolved: IAutoMovieResolvedBody = { ...staging.bodies[body]!, rig };
   const played: IAutoMovieStagedBody = motion.bodies[body]!;
   const absent: IMeasureOpen | null = missingBody(played, second, side);
   if (absent) return absent;

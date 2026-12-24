@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 /** List the coordinates that a coupling ties together, each once and rising. */
@@ -5,7 +6,8 @@ export function couplingCoordinates(
   { links }: IAutoMovieResolvedRig,
   coupling: IAutoMovieResolvedRig.ICoupling,
 ): number[] {
-  if (coupling.type === "sum") return rising(coupling.coordinates);
+  if (coupling.type === "sum")
+    return rising(AutoMovieGeometryRigRoomOperations.coordinatesOf(coupling));
   if (coupling.type === "table" || coupling.type === "rod")
     return rising([coupling.leader, coupling.follower]);
   if (coupling.type === "swing")

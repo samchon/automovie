@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -11,6 +11,7 @@ import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IJointStretch } from "./IJointStretch";
 import type { IRequirement } from "./IRequirement";
+import { boundFaults } from "./boundFaults";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { couplingCoordinates } from "./couplingCoordinates";
@@ -22,6 +23,7 @@ import { ledFaults } from "./ledFaults";
 import { limitOf } from "./limitOf";
 import { ringFaults } from "./ringFaults";
 import { sumCubics } from "./sumCubics";
+import { sumTolerance } from "./sumTolerance";
 import { tableFaults } from "./tableFaults";
 
 /**
@@ -31,6 +33,11 @@ import { tableFaults } from "./tableFaults";
  * that of the one which comes off worst. Where a coordinate has to follow others it is joined
  * by cubics, so there the tolerance of that coordinate counts in the same way. A ring is closed by cubics too, so the tolerance of places and
  * turns counts for it.
+ *
+ * A sum of the coordinates themselves and a table of one round are read exactly, everything else
+ * at single seconds.
+ *
+ * @param props The rigs have plain couplings alone, as `engageTies` gives them.
  */
 export function couplingRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -74,42 +81,48 @@ export function couplingRequirements(
       }),
     });
     if (coupling.type === "sum") {
-      const { least, most, factors } = coupling;
-      const own: number = Array.from(coupling.coordinates, (
-        one: number,
-        slot: number,
-      ): number => Math.abs(factors[slot]!) * (least === most ? near : past)(one))
-        .reduce((a: number, b: number): number => Math.min(a, b));
+      const { least, most, factors, tables, times } = coupling;
+      const own: number = sumTolerance(coupling, least === most ? near : past);
+      const values: Float64Array = new Float64Array(rig.coordinates.length);
+      const valueOf = (read: readonly number[]): number => {
+        for (const [slot, one] of coordinates.entries())
+          values[one] = read[slot]!;
+        return Room.sumOf(coupling, values).value;
+      };
       const sides: readonly (readonly [limit: number, least: number, most: number])[] =
         least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
       return sides
         .filter(([limit]): boolean => Math.abs(limit) < Infinity)
-        .map(([limit, low, high]): IRequirement =>
-          add("range", limit, (
+        .map(([limit, low, high]): IRequirement => {
+          if (tables !== undefined || times !== undefined)
+            return sampled(
+              add("range", limit, (stretch: IJointStretch): readonly IFault[] =>
+                boundFaults(stretch, { least: low, most: high, tolerance: own, unit }, valueOf), coordinates),
+            );
+          return add("range", limit, (
             { start, seconds, curves }: IJointStretch,
           ): IFault[] =>
             cubicFaults(sumCubics(curves, factors, 0), start, seconds, {
               least: low, most: high, tolerance: own, scale: own > 0 ? own : 1, unit,
-            }), Array.from(coupling.coordinates)),
-        );
+            }), Array.from(coupling.coordinates));
+        });
     }
-    if (coupling.type === "table") {
+    if (coupling.type === "table" && !coupling.repeats) {
       const tolerance: number = near(coupling.follower);
       return [add("rows", 0, (stretch: IJointStretch): IFault[] =>
         tableFaults(stretch, coupling.rows, 2, 1, { least: 0, most: 0, tolerance, scale: tolerance > 0 ? tolerance : 1, unit }),
       [coupling.follower, coupling.leader])];
     }
-    if (coupling.type === "rod" || coupling.type === "swing") {
+    if (coupling.type !== "latch" && coupling.type !== "loop") {
       const { follower } = coupling;
-      const led: ILedCoordinate = { coupling, follower, leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower) };
-      const one: IRequirement = add(coupling.type === "rod" ? "rod" : "rows", 0, (
-        stretch: IJointStretch,
-      ): readonly IFault[] =>
-        ledFaults(rig, led, stretch, near(follower)), [follower, ...led.leaders]);
+      const led: ILedCoordinate = { coupling, follower, leaders: Room.leadersOf(coupling, follower) };
+      const field: string = coupling.type === "rod" ? "rod" : "rows";
       return [{
-        ...one,
-        test: (asked: IAutoMovieMotionInterval): IFaults => ({ ...one.test(asked), sampled: true }),
-        of: limitOf(id, name, coupling.type === "rod" ? "rod" : "rows", 0, rig.coordinates[follower]!.unit),
+        ...sampled(
+          add(field, 0, (stretch: IJointStretch): readonly IFault[] =>
+            ledFaults(rig, led, stretch, near(follower)), [follower, ...led.leaders]),
+        ),
+        of: limitOf(id, name, field, 0, rig.coordinates[follower]!.unit),
       }];
     }
     if (coupling.type === "latch") {
@@ -126,4 +139,15 @@ export function couplingRequirements(
       test: (asked: IAutoMovieMotionInterval): IFaults => ringFaults(props, body, coupling, asked),
     }];
   });
+}
+
+/** The same requirement, told as one that is read at single seconds. */
+function sampled(one: IRequirement): IRequirement {
+  return {
+    ...one,
+    test: (asked: IAutoMovieMotionInterval): IFaults => ({
+      ...one.test(asked),
+      sampled: true,
+    }),
+  };
 }

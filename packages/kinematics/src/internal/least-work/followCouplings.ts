@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -24,10 +24,11 @@ import { tableLine } from "./tableLine";
  * of a rig.
  *
  * A table, a rod and the swing of a ball give their follower, a sum with one value its only
- * open coordinate, and a ring in a plane its two open ones. What was laid so leads others in
+ * open coordinate where that counts by its own value, and a ring in a plane its two open ones. What was laid so leads others in
  * turn. Nothing is chosen: a coupling that leaves more open is met later by the correction, and
  * so is one whose answer differs from a stated start or that has none.
  *
+ * @param staging Its rigs have plain couplings alone, as `engageTies` gives them.
  * @param named Coordinates that a base states.
  */
 export function followCouplings(
@@ -55,7 +56,7 @@ export function followCouplings(
   const follow = (
     coupling: IAutoMovieResolvedRig.ICoupling,
   ): IFollowed | null => {
-    if (coupling.type === "table") {
+    if (coupling.type === "table" && !coupling.repeats) {
       const { leader, follower, rows } = coupling;
       if (known.has(follower) || !known.has(leader)) return null;
       const curve: IAutoMovieStagedCurve | null = joints.coordinates[leader]!;
@@ -64,7 +65,11 @@ export function followCouplings(
       const { base, rise } = tableLine(rows, 2, 1, joints.still[leader]!);
       return [[follower, Float64Array.of(base + rise * joints.still[leader]!)]];
     }
-    if (coupling.type === "sum") {
+    if (
+      coupling.type === "sum" &&
+      coupling.tables === undefined &&
+      coupling.times === undefined
+    ) {
       const { least, most, factors } = coupling;
       const open: number[] = Array.from(coupling.coordinates.keys()).filter(
         (slot: number): boolean => !known.has(coupling.coordinates[slot]!) && factors[slot] !== 0,
@@ -98,16 +103,13 @@ export function followCouplings(
         ],
       ];
     }
-    if (coupling.type === "rod" || coupling.type === "swing") {
-      const { follower } = coupling;
-      const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(
-        coupling,
-        follower,
+    if (coupling.type !== "latch" && coupling.type !== "loop") {
+      const follower: number | undefined = Room.followersOf(coupling).find(
+        (one: number): boolean => !known.has(one),
       );
-      if (
-        known.has(follower) ||
-        !leaders.every((leader: number): boolean => known.has(leader))
-      )
+      if (follower === undefined) return null;
+      const leaders: readonly number[] = Room.leadersOf(coupling, follower);
+      if (!leaders.every((leader: number): boolean => known.has(leader)))
         return null;
       const own: IAutoMovieStagedCurve | Float64Array | null = followLed(
         rig,

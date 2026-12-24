@@ -40,6 +40,11 @@ export function checkRigNumbers(
       report([...segments, ...path], length, `${count} numbers`);
   };
 
+  const paired = (
+    path: readonly (string | number)[],
+    rows: Float64Array,
+  ): void => equal(path, rows.length, 2 * Math.ceil(rows.length / 2));
+
   rig.links.forEach((link, number) => {
     const path: readonly (string | number)[] = ["links", number];
     if (number === 0 ? link.parent !== -1 : !pointsAt(link.parent, number))
@@ -82,15 +87,32 @@ export function checkRigNumbers(
     number,
   ) => {
     const path: readonly (string | number)[] = ["couplings", number];
+    if (coupling.type !== "loop" && coupling.type !== "latch")
+      coupling.while?.forEach(({ coordinate }, index) =>
+        point([...path, "while", index, "coordinate"], coordinate, coordinates),
+      );
     switch (coupling.type) {
-      case "sum":
+      case "sum": {
+        const { factors, holds, tables, times } = coupling;
+        const terms: number = coupling.coordinates.length;
         points([...path, "coordinates"], coupling.coordinates, coordinates);
-        equal([...path, "factors"], coupling.factors.length, coupling.coordinates.length);
+        equal([...path, "factors"], factors.length, terms);
+        if (tables) equal([...path, "tables"], tables.length, terms);
+        tables?.forEach((table, slot) => {
+          if (table) paired([...path, "tables", slot, "rows"], table.rows);
+        });
+        if (times) equal([...path, "times"], times.length, terms);
+        times?.forEach((one, slot) =>
+          point([...path, "times", slot], one, coordinates, true),
+        );
+        if (holds !== undefined)
+          point([...path, "holds"], holds, coordinates);
         return;
+      }
       case "table":
         point([...path, "leader"], coupling.leader, coordinates);
         point([...path, "follower"], coupling.follower, coordinates);
-        equal([...path, "rows"], coupling.rows.length, 2 * Math.ceil(coupling.rows.length / 2));
+        paired([...path, "rows"], coupling.rows);
         return;
       case "rod":
         point([...path, "leader"], coupling.leader, coordinates);
@@ -100,7 +122,7 @@ export function checkRigNumbers(
         // The second value of the swing is the coordinate behind the first one.
         point([...path, "ball"], coupling.ball, coordinates - 1);
         point([...path, "follower"], coupling.follower, coordinates);
-        equal([...path, "rows"], coupling.rows.length, 2 * Math.ceil(coupling.rows.length / 2));
+        paired([...path, "rows"], coupling.rows);
         return;
       case "loop":
         point([...path, "a", "link"], coupling.a.link, links);
