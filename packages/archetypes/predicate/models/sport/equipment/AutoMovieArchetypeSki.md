@@ -12,7 +12,7 @@ What is missing: the ski is stiff, so its camber does not flatten under a skier 
 
 The four listed lengths share the one shape their maker lists, and an author may state any of its measures or a length of the ski's own. The ski weighs a stated mass for each metre, from the one length whose weight is listed, unless its author weighs it.
 
-What is hidden: `halfway` in `declareSki.ts` works out a point of the sidecut and of the camber as three quarters of one measure and a quarter of another, which is the middle of a parabola. A smooth curve through named sections in the engine's loft replaces it. Five rows in `createSkiArchetype.ts` keep the binding on the ski by sums of sizes, which a relation between named parts replaces.
+What is hidden: `halfway` in `declareSki.ts` works out a point of the sidecut and of the camber as three quarters of one measure and a quarter of another, which is the middle of a parabola. A smooth curve through named sections in the engine's loft replaces it. Three rows in `createSkiArchetype.ts` keep the binding on the ski by sums of sizes, until a relation reads one stretch of a bent body.
 
 - satisfied: false
 

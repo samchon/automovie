@@ -61,11 +61,9 @@ export function createIceSkateArchetype(
             minimum: 0.001,
             reason: "Steel is left over the rocker and the hollow.",
           },
-          {
-            terms: { foot: 1, toe: -1, cuffLength: -1 },
-            minimum: 0,
-            reason: "The toe cap ends ahead of the ankle shell.",
-          },
+          // @todo A relation of a tube standing on a tube. The shell rounds the
+          // heel wider than the boot's narrow end, so it does not lie wholly on
+          // one flat face, and its width alone is compared.
           {
             terms: { width: 1, cuffWidth: -1 },
             minimum: 0,
@@ -81,20 +79,13 @@ export function createIceSkateArchetype(
             minimum: 0,
             reason: "The ankle shell is longer than it is wide.",
           },
+          // @todo A relation of a part that straddles a narrower one along its
+          // length. A holder is wider than the steel, so it lies on no face of
+          // the runner.
           {
             terms: { blade: 1, holderSpacing: -1, holderLength: -1 },
             minimum: 0,
             reason: "Both holders stand on the runner.",
-          },
-          {
-            terms: { holderSpacing: 1, holderLength: -1 },
-            minimum: 0,
-            reason: "The two holders stand apart.",
-          },
-          {
-            terms: { width: 1, holderWidth: -1 },
-            minimum: 0,
-            reason: "The holders stand under the boot.",
           },
         ],
       },

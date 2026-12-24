@@ -224,6 +224,11 @@ export function declareIceSkate(
         at: { part: "runner", offset: { x: half(side) } },
       })),
     ],
+    relations: [
+      { type: "apart", things: ["toe-cap"], from: ["ankle-shell"] },
+      { type: "apart", things: ["holder-front"], from: ["holder-rear"] },
+      { type: "on", things: ["holder-front", "holder-rear"], of: "boot" },
+    ],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

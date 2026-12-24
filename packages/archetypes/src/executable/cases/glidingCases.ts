@@ -122,7 +122,7 @@ const runnerSled = (
     ...changes,
   });
 
-/** An author's own board on small trucks and tall wheels. */
+/** An author's own board on tall wheels that just clear the leaned deck. */
 const skateboard = (
   changes: Partial<AutoMovieArchetypeSkateboard.IParams> = {},
 ) =>
@@ -136,7 +136,7 @@ const skateboard = (
     tread: 0.04,
     baseplate: 0.07,
     thickness: 0.013,
-    truck: 0.06,
+    truck: 0.065,
     wheel: 0.058,
     nose: 0.15,
     tail: 0.14,
@@ -285,7 +285,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-ice-skate-toe-cap-under-the-shell": [
       { toe: 0.13 },
-      "The toe cap ends ahead of the ankle shell.",
+      "toe-cap enters",
     ],
     "gliding-ice-skate-shell-wider-than-the-boot": [
       { cuffWidth: 0.1 },
@@ -301,7 +301,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-ice-skate-holders-in-each-other": [
       { holderSpacing: 0.05 },
-      "The two holders stand apart.",
+      "holder-front enters",
+    ],
+    "gliding-ice-skate-holders-wider-than-the-boot": [
+      { holderWidth: 0.1 },
+      "over the edge of a face of",
     ],
   }),
   "gliding-runner-sled-54": {
@@ -385,19 +389,35 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-runner-sled-runners-that-meet": [
       { inset: 0.2 },
-      "The two runners stand apart under the deck.",
+      "leftRunner enters",
+    ],
+    "gliding-runner-sled-runners-that-cross": [
+      { inset: 0.26 },
+      "over the edge of a face of",
+    ],
+    "gliding-runner-sled-runners-beside-the-deck": [
+      { inset: 0.004 },
+      "over the edge of a face of",
     ],
     "gliding-runner-sled-bar-on-the-deck": [
       { barDepth: 0.2 },
-      "The steering bar lies ahead of the deck.",
+      "steeringBar enters",
+    ],
+    "gliding-runner-sled-knees-off-the-runner": [
+      { kneeInset: 0.01 },
+      "over the edge of a face of",
     ],
     "gliding-runner-sled-knees-in-each-other": [
       { kneeInset: 0.36 },
-      "The three knees of a runner stand apart.",
+      "leftKneeRear enters",
+    ],
+    "gliding-runner-sled-end-knees-that-cross": [
+      { kneeInset: 0.45 },
+      "The end knees stand before and behind the middle one.",
     ],
     "gliding-runner-sled-rider-ahead-of-the-deck": [
       { seat: 0.8 },
-      "The rider sits on the deck.",
+      "leftRail ",
     ],
     "gliding-runner-sled-listed-model-of-another-weight": [
       { model: "flexibleFlyer48" },
@@ -535,20 +555,24 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The author's deck has a length.",
     ],
     "gliding-skateboard-trucks-past-the-flat": [
-      { wheelbase: 0.5 },
-      "Both trucks stand under the deck's flat middle.",
+      { wheelbase: 0.45 },
+      "over the edge of a face of",
     ],
     "gliding-skateboard-corners-that-cross": [
       { corner: 0.13 },
       "The rounded corners of an end lie side by side.",
     ],
     "gliding-skateboard-wheel-in-the-deck": [
-      { wheel: 0.13 },
-      "The wheels turn clear of the deck.",
+      { wheel: 0.14 },
+      "wheel-front-left enters",
+    ],
+    "gliding-skateboard-wheel-that-bites-the-leaned-deck": [
+      { truck: 0.06 },
+      "wheel-front-left enters",
     ],
     "gliding-skateboard-foot-off-the-tail": [
       { pop: 0.08 },
-      "The popping foot stands on the tail.",
+      "over the edge of a face of",
     ],
     "gliding-skateboard-listed-deck-of-another-width": [
       { model: "8.5x33.5" },
@@ -762,10 +786,13 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...refusalCases(ownSurfboard, {
     "gliding-surfboard-foot-off-the-level-deck": [
-      { rearFoot: 0.75 },
+      { rearFoot: 0.71 },
       "over the edge of a face of",
     ],
-    "gliding-surfboard-palms-that-meet": [{ palmSpacing: 0.09 }, "leftPalm"],
+    "gliding-surfboard-palms-that-meet": [
+      { palmSpacing: 0.09 },
+      "The palms lie side by side.",
+    ],
     "gliding-surfboard-palms-over-the-rails": [
       { palmSpacing: 0.46 },
       "over the edge of a face of",
@@ -875,7 +902,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-snowboard-bindings-in-one-place": [
       { stance: 0.1 },
-      "The bindings stand beside each other.",
+      "frontBinding enters",
     ],
     "gliding-snowboard-waist-wider-than-its-hips": [
       { waist: 0.28 },
@@ -887,7 +914,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-snowboard-strap-in-the-highback": [
       { strapWidth: 0.22 },
-      "The strap lies ahead of the highback.",
+      "front-strap enters",
     ],
   }),
 };

@@ -267,6 +267,17 @@ export function declareSkateboard(
         depth: scaled(2, quantity<Dimension>("pop")),
       },
     ],
+    relations: [
+      // Each stance lies right over its truck, so both keep to the flat deck.
+      { type: "on", things: trucks.map(({ stance }) => ({ site: stance })), of: "deck" },
+      { type: "on", things: [{ site: "tailStance" }], of: "tail-kick" },
+      // No wheel bites the deck, however far the deck leans over its truck.
+      {
+        type: "apart",
+        things: wheels.map(({ end, side }) => `wheel-${end}-${side}`),
+        from: ["deck", "nose-kick", "tail-kick"],
+      },
+    ],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

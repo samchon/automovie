@@ -46,17 +46,6 @@ export function createSkateboardArchetype(
         },
         constraints: [
           {
-            terms: {
-              length: 1,
-              noseReach: -1,
-              tailReach: -1,
-              wheelbase: -1,
-              baseplate: -1,
-            },
-            minimum: 0,
-            reason: "Both trucks stand under the deck's flat middle.",
-          },
-          {
             terms: { width: 1, corner: -2 },
             minimum: 0,
             reason: "The rounded corners of an end lie side by side.",
@@ -72,19 +61,9 @@ export function createSkateboardArchetype(
             reason: "The tail is as long as its rounded corners.",
           },
           {
-            terms: { tail: 1, pop: -2 },
-            minimum: 0,
-            reason: "The popping foot stands on the tail.",
-          },
-          {
             terms: { width: 1, tread: -2 },
             minimum: 0,
             reason: "A truck has a hanger between its wheels.",
-          },
-          {
-            terms: { truck: 1, wheel: -0.5 },
-            minimum: 0,
-            reason: "The wheels turn clear of the deck.",
           },
         ],
         choices: {

@@ -12,7 +12,7 @@ What is missing: the deck is stiff, so it neither bends into a turn nor springs 
 
 Length, waist and the spacing of the bindings are one listed board's unless the author gives others, and every measure of deck, pad, highback and strap is a dimension of the board.
 
-What is hidden: `halfway` in `declareSnowboard.ts` works out a point of the sidecut as three quarters of the waist and a quarter of the hips, which is the middle of a parabola. A smooth curve through named sections in the engine's loft replaces it. Five rows in `createSnowboardArchetype.ts` keep pads, strap and highback clear of each other by sums of sizes, which a relation between named parts replaces.
+What is hidden: `halfway` in `declareSnowboard.ts` works out a point of the sidecut as three quarters of the waist and a quarter of the hips, which is the middle of a parabola. A smooth curve through named sections in the engine's loft replaces it. One row in `createSnowboardArchetype.ts` keeps both pads between the turned-up ends by a sum of sizes, until a relation reads one flat stretch of a bent body. Named relations keep the pads apart, and each strap clear of its highback, closed and open.
 
 - satisfied: false
 

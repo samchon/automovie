@@ -36,15 +36,13 @@ export function createSnowboardArchetype(
           opening: angleLimit(1, 180, "A strap swings open about its hinge."),
         },
         constraints: [
+          // @todo A relation of a part resting on one flat stretch of a bent
+          // body. The deck counts as its convex hull, whose top bridges both
+          // turned-up ends.
           {
             terms: { length: 1, endLength: -2, stance: -1, padDepth: -1 },
             minimum: 0,
             reason: "Both bindings stand between the turned-up ends.",
-          },
-          {
-            terms: { stance: 1, padDepth: -1 },
-            minimum: 0,
-            reason: "The bindings stand beside each other.",
           },
           {
             terms: { hip: 1, waist: -1 },
@@ -55,11 +53,6 @@ export function createSnowboardArchetype(
             terms: { padDepth: 0.5, strapThickness: -1 },
             minimum: 0.01,
             reason: "A boot fits under the strap.",
-          },
-          {
-            terms: { waist: 0.5, backThickness: -1, strapWidth: -0.5 },
-            minimum: 0,
-            reason: "The strap lies ahead of the highback.",
           },
         ],
       },

@@ -54,6 +54,9 @@ export function createSkiArchetype(
               },
             },
         constraints: [
+          // @todo A relation of a part resting on a stretch of a bent body. The
+          // ski counts as its convex hull, whose top bridges tip and tail, so
+          // the first three rows keep the binding on it.
           {
             terms: { length: 0.5, tipLength: -1, stance: 1, soleLength: -0.5, bindingLength: -1 },
             minimum: 0,

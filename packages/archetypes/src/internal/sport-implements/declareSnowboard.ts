@@ -189,6 +189,15 @@ export function declareSnowboard(
         at: { part: "deck", offset: { x: scaled(0.5, waist) } },
       },
     ],
+    relations: [
+      { type: "apart", things: ["frontBinding"], from: ["rearBinding"] },
+      // Closed or swung open, a strap keeps clear of its highback.
+      ...bindings.map(({ side }) => ({
+        type: "apart" as const,
+        things: [`${side}-strap`],
+        from: [`${side}-highback`],
+      })),
+    ],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -191,6 +191,26 @@ export function declareRunnerSled(
         },
       ]),
     ],
+    relations: [
+      { type: "apart", things: ["leftRunner"], from: ["rightRunner"] },
+      { type: "apart", things: knees.map(({ name }) => name), from: knees.map(({ name }) => name) },
+      ...sides.map(({ name }) => ({
+        type: "on" as const,
+        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((knee) => knee.name),
+        of: `${name}Runner`,
+      })),
+      // The deck lies on every knee and holds both rails.
+      {
+        type: "on",
+        things: [
+          ...knees.map(({ name }) => name),
+          ...sides.map(({ name }) => ({ site: `${name}Rail` as const })),
+        ],
+        of: "deck",
+      },
+      { type: "apart", things: ["steeringBar"], from: ["deck"] },
+      { type: "on", things: sides.map(({ name }) => ({ site: `${name}Foot` as const })), of: "steeringBar" },
+    ],
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

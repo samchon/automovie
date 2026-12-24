@@ -47,34 +47,9 @@ export function createRunnerSledArchetype(
             reason: "The knees stand between the runners and the deck.",
           },
           {
-            terms: { width: 1, inset: -2, runnerWidth: -1 },
+            terms: { length: 0.5, nose: -0.5, kneeInset: -1 },
             minimum: 0,
-            reason: "The two runners stand apart under the deck.",
-          },
-          {
-            terms: { inset: 1, runnerWidth: -0.5 },
-            minimum: 0,
-            reason: "Each runner lies under the deck.",
-          },
-          {
-            terms: { nose: 1, barDepth: -1 },
-            minimum: 0,
-            reason: "The steering bar lies ahead of the deck.",
-          },
-          {
-            terms: { kneeInset: 1, kneeLength: -0.5 },
-            minimum: 0,
-            reason: "The end knees stand on the runners.",
-          },
-          {
-            terms: { length: 0.5, nose: -0.5, kneeInset: -1, kneeLength: -1 },
-            minimum: 0,
-            reason: "The three knees of a runner stand apart.",
-          },
-          {
-            terms: { length: 1, nose: -1, seat: -1 },
-            minimum: 0,
-            reason: "The rider sits on the deck.",
+            reason: "The end knees stand before and behind the middle one.",
           },
         ],
         choices: {
