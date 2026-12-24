@@ -4,8 +4,8 @@
 
 Apply these rules to every change in the package.
 
-- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by stating each law over shapes, masses, joints, materials, contacts and loads that the caller supplies.
-- Name no parameter, branch or table after an action, a body part, a species or a garment piece.
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [stating each law](.agents/skills/contracts/SKILL.md) over shapes, masses, joints, materials, contacts and loads that the caller supplies.
+- [Name](.agents/skills/contracts/SKILL.md) no parameter, branch or table after an action, a body part, a species or a garment piece.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - Import implementation code only through the public root of `@automovie/geometry`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
@@ -13,6 +13,7 @@ Apply these rules to every change in the package.
 
 | Task | Skill |
 | --- | --- |
+| Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Project constraints, certify contact and clearance, calibrate cloth or integrate rigid, cloth, soft-body or fluid dynamics | [Dynamics](.agents/skills/dynamics/SKILL.md) |
 | Verify physical laws, continuous clearance certificates, stability and measured solver cost | [Verification](.agents/skills/verification/SKILL.md) |
 | Certify binary64 signs, enclosures or roots, solve a linear system or draw reproducible values | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |

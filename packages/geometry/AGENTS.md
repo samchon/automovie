@@ -4,7 +4,7 @@
 
 Apply these rules to every change in the package.
 
-- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by writing each operation for every hierarchy or shape its input can describe. Read lengths, axes, limits and masses from that input.
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by [writing each operation](.agents/skills/contracts/SKILL.md) for every hierarchy or shape its input can describe. Read lengths, axes, limits and masses from that input.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
@@ -12,6 +12,7 @@ Apply these rules to every change in the package.
 
 | Task | Skill |
 | --- | --- |
+| Write or change a service, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Resolve a model or environment layout, place its parts or keep its results across edits | [Model and environment queries](.agents/skills/models/SKILL.md) |
 | Build, join, trim or query curves, surfaces, solids, meshes or garment cuts, or solve joint chains | [Geometry](.agents/skills/geometry/SKILL.md) |
 | Certify binary64 signs, enclosures or roots, solve a linear system or draw reproducible values | [Numerics](.agents/skills/numerics/SKILL.md) |

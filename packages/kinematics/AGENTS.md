@@ -12,6 +12,7 @@ Apply these rules to every change in the package.
 
 | Task | Skill |
 | --- | --- |
+| Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Test a pass for generality, add an operation, bind a declaration, agree on time or preserve state through a cut | [Motion compiler](.agents/skills/compiler/SKILL.md) |
 | Solve poses, fit paths, prepare playback or retarget clips | [Motion solving](.agents/skills/solving/SKILL.md) |
 | Check compiled motion, execution plans, sharing and measured cost | [Kinematic verification](.agents/skills/verification/SKILL.md) |

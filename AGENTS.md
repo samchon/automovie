@@ -53,8 +53,8 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs or assets |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
+| [contracts](.agents/skills/contracts/SKILL.md) | Write or change a service of the engine or the compiler, or its evidence statement |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
-| [engine-contracts](.agents/skills/engine-contracts/SKILL.md) | Write or change a service of the engine or the compiler, or its evidence statement |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
