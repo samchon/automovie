@@ -1,0 +1,140 @@
+import type { IAutoMovieRig, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { atMoment } from "../test/trial/atMoment";
+import { createDrive } from "../test/trial/createDrive";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import { withTimed } from "../test/trial/withTimed";
+import type { IFreeContact } from "./IFreeContact";
+import type { ITimed } from "./ITimed";
+import { frameMotion } from "./frameMotion";
+import { layBase } from "./layBase";
+import { limitGoer } from "./limitGoer";
+import { meetTarget } from "./meetTarget";
+import { openContact } from "./openContact";
+
+/** The box goes to the cart, and covers so many metres in a second. */
+const chases = (speed: number, most?: number): readonly IAutoMovieStagingStatement[] => {
+  const goal: IAutoMovieStagingGoal = goalOnPlace("reaches", atMoment("met"), onBody("box"), { x: 0, y: 0, z: 0 });
+  assert.ok(goal.aim.type === "frame");
+  return [
+    {
+      type: "instant", id: "met", location: TRIAL_LOCATION,
+      bounds: [{
+        after: atMoment("begin"), least: 0.01, ...(most === undefined ? {} : { most }),
+        prefers: { type: "reach", frame: onBody("box"), to: onBody("cart"), distance: speed, seconds: 1, power: 1 },
+      }],
+    },
+    { ...goal, aim: { ...goal.aim, in: onBody("cart") } },
+  ];
+};
+
+/** What the box asks for, with the place of the cart at a second. */
+const ask = <Value>(
+  statements: readonly IAutoMovieStagingStatement[],
+  work: (answer: ReturnType<typeof meetTarget>, cartAt: (second: number) => number, contact: IFreeContact, timed: ITimed) => Value,
+): Value =>
+  withTimed(createDrive(statements), (timed) => {
+    const laid = layBase(timed);
+    assert.ok(laid.success);
+    const contact: IFreeContact = openContact(timed, timed.staging.statements.length - 1);
+    const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => timed.staging.bodies[body]!.id === "box"));
+    const cartAt = (second: number): number => {
+      const placed = frameMotion(timed, laid.value.pieces, [timed.staging.statements.at(-1)!.frames[0]!], second, "left");
+      assert.ok(placed.success);
+      return placed.value[0]!.at.position.z;
+    };
+    return work(meetTarget(timed, laid.value, step, contact, []), cartAt, contact, timed);
+  });
+
+describe("A contact at a second that nobody states", (): void => {
+  test("it comes when the way in the wanted time is as long as the way to where the target is then", (): void => {
+    ask(chases(3), (answer, cartAt) => {
+      assert.ok(answer.success && answer.value !== null);
+      const { least } = answer.value.bound;
+      // The box stands 1 m beside the way of the cart.
+      near(3 * least, Math.hypot(1, cartAt(least)), 0.01, "the way of the box");
+      assert.ok(3 * (least - 0.05) < Math.hypot(1, cartAt(least - 0.05)));
+    });
+  });
+
+  test("the bound names the leaving, the contact and who goes", (): void => {
+    ask(chases(3), (answer, _, { open, statement }) => {
+      const { bound, statement: asker } = answer.value!;
+      assert.deepEqual([bound.from, bound.to, bound.most, asker], [open.from, open.moment, Infinity, statement]);
+      assert.equal(bound.limit, null);
+    });
+  });
+
+  test("a bound that a round has found is kept", (): void => {
+    withTimed(createDrive(chases(3)), (timed) => {
+      const laid = layBase(timed);
+      assert.ok(laid.success);
+      const contact = openContact(timed, timed.staging.statements.length - 1);
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => timed.staging.bodies[body]!.id === "box"));
+      const later = { from: contact.open.from, to: contact.open.moment, least: 2.5, most: Infinity, prefers: null, statement: null, limit: null };
+      const answer = meetTarget(timed, laid.value, step, contact, [{ bound: later, statement: -1 }]);
+      assert.ok((answer.value?.bound.least ?? 0) >= 2.5);
+    });
+  });
+
+  test("a target that is never reached is told, and the box goes on to it", (): void => {
+    ask(chases(0.1), (answer) => {
+      assert.ok(!answer.success && answer.value !== null);
+      assert.deepEqual(answer.errors.map(({ kind, segments }) => [kind, segments]), [["missed", ["statements", 5]]]);
+      assert.ok(Number.isFinite(answer.value.bound.least));
+    });
+  });
+
+  test("the last arrival is the first stated moment behind its greatest time", (): void => {
+    const secondOf = (most?: number): number => ask(chases(3, most), (_, __, { open }, { schedule }) => schedule.seconds[open.to]!);
+    assert.deepEqual([secondOf(), secondOf(1.5)], [4, 2]);
+  });
+});
+
+describe("How fast joints move a frame at most", (): void => {
+  /** An arm of hinges a metre apart, with one greatest speed and acceleration. */
+  const limited = (hinges: number, speed: number | null): IAutoMovieRig => {
+    const rig: IAutoMovieRig = createReachRig("arm", Array.from({ length: hinges }, () => "y" as const), 1, 0);
+    return {
+      ...rig,
+      joints: rig.joints!.map((joint) =>
+        joint.motion.type !== "axes"
+          ? joint
+          : { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => (speed === null ? axis : { ...axis, speed, acceleration: 2 * speed })) } },
+      ),
+    };
+  };
+  const bound = (hinges: number, speed: number | null) => {
+    const drive = createDrive([]);
+    return withTimed({ ...drive, bodies: [...drive.bodies, placeBody("arm", limited(hinges, speed), {}, true)] }, (timed) => {
+      const body: number = timed.staging.bodies.length - 1;
+      const { rig } = timed.staging.bodies[body]!;
+      const answer = limitGoer(timed, body, { type: "fixed", body, link: rig.links.length - 1, site: -1, transform: { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, [
+        { body, root: false, coordinates: Int32Array.from(rig.coordinates.keys()) },
+      ]);
+      assert.ok(answer.success);
+      return answer.value;
+    });
+  };
+
+  test("one hinge moves it on its circle, and of two each counts with its greatest distance", (): void => {
+    const one = bound(1, 90);
+    near(one.speed!, Math.PI / 2, 1e-9, "a quarter of a turn at 1 m each second");
+    near(one.acceleration!, Math.PI, 1e-9, "twice of it");
+    const two = bound(2, 90);
+    near(two.speed!, 1.5 * Math.PI, 1e-9, "the same at 2 m and at 1 m");
+    assert.equal(two.acceleration, null);
+    assert.ok(two.limit?.type === "limit" && two.limit.part.startsWith("h0"));
+  });
+
+  test("a hinge without a greatest speed bounds nothing", (): void => {
+    assert.deepEqual(bound(2, null), { speed: null, acceleration: null, limit: null });
+  });
+});
