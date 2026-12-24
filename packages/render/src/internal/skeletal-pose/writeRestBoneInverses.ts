@@ -2,7 +2,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IRestBoneInversesWorkspace } from "./IRestBoneInversesWorkspace";
-import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
+import { isDualQuaternionSkeleton } from "./isDualQuaternionSkeleton";
 
 /**
  * Rewrite each skeleton's inverse binds for new bone rest frames without
@@ -15,8 +15,8 @@ import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
  * closed-form bit-matches the construction's inverse binds, while reading no
  * `matrixWorld`, so the live articulation, helper poses and any scene the
  * instance was added to cannot leak into the result. A
- * {@link HelperStretchSkeleton} then recomputes its stretch conjugation from
- * the rewritten inverses.
+ * {@link DualQuaternionSkeleton} then recomputes its stretch conjugation and its
+ * bones' rotations at bind from the rewritten frames.
  *
  * Passing a per-instance `workspace` reuses the cached rest-world `Matrix4`
  * slots across slider frames with zero steady-state allocations.
@@ -100,6 +100,6 @@ export function writeRestBoneInverses(
         skeleton.boneInverses.push(world.clone().invert());
       else inverse.copy(world).invert();
     }
-    if (isHelperStretchSkeleton(skeleton)) skeleton.refreshBinds();
+    if (isDualQuaternionSkeleton(skeleton)) skeleton.refreshBinds(restWorld);
   }
 }

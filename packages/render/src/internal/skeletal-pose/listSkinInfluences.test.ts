@@ -46,14 +46,14 @@ describe("listSkinInfluences", (): void => {
     assert.deepEqual(used(indices, weights), [4, 8]);
   });
 
-  test("lists the influences beyond four with those of the attributes, the largest first", (): void => {
+  test("lists the influences beyond four after those of the attributes", (): void => {
     const geometry: THREE.BufferGeometry = skin(Uint16Array.of(300, 2, 0, 0, 1, 0, 0, 0), Float32Array.of(0.25, 0.5, 0, 0, 1, 0, 0, 0));
     geometry.setAttribute("skinRest", new THREE.BufferAttribute(Float32Array.of(0, 2, 2, 0), 2));
     geometry.userData.automovieSkinRest = createSkinRest([12, 0.125, 400, 0.125]);
     const list: ISkinInfluences = listSkinInfluences(prepareSkinInfluenceVisit(geometry)!, 2);
     assert.deepEqual([...list.firsts], [0, 4, 5]);
-    assert.deepEqual([...list.joints], [2, 300, 12, 400, 1].map((joint: number): number => joint * SKIN_JOINT_STRIDE));
-    assert.deepEqual([...list.weights], [0.5, 0.25, 0.125, 0.125, 1]);
+    assert.deepEqual([...list.joints], [300, 2, 12, 400, 1].map((joint: number): number => joint * SKIN_JOINT_STRIDE));
+    assert.deepEqual([...list.weights], [0.25, 0.5, 0.125, 0.125, 1]);
     assert.deepEqual([...list.used], [1, 2, 12, 300, 400]);
     assert.equal(list.widest, 4);
   });

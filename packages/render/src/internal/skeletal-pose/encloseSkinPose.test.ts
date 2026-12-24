@@ -7,7 +7,7 @@ import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
-import { HelperStretchSkeleton } from "./HelperStretchSkeleton";
+import { DualQuaternionSkeleton } from "./DualQuaternionSkeleton";
 import type { ISkinPose } from "./ISkinPose";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 
@@ -437,7 +437,7 @@ describe("encloseSkinPose", (): void => {
     );
     geometry.userData.automovieMorphLayout = layout;
 
-    const skeleton: HelperStretchSkeleton = new HelperStretchSkeleton(
+    const skeleton: DualQuaternionSkeleton = new DualQuaternionSkeleton(
       bones,
       [null, stretchNode],
       [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, -1, 0)],

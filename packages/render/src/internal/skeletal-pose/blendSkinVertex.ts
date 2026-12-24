@@ -5,10 +5,10 @@ import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
  * Move one point or direction by the influences from `from` up to `to`, any
  * number of them, and write it into `out` at `at`.
  *
- * Linear blending sums `w K p`. Dual quaternion blending turns each influence
- * into the hemisphere of the first one, sums, divides by the length of the
- * rotation and applies the result. A direction takes the linear part of the
- * matrix, or the rotation alone.
+ * Linear blending sums `w K p`. Dual quaternion blending sums each influence
+ * with the sign the table gives it, divides by the length of the rotation and
+ * applies the result. A direction takes the linear part of the matrix, or the
+ * rotation alone.
  *
  * With a stretch table, a point of a dual quaternion skin first moves to the
  * weighted mean of its influences' stretched images. A joint's stretch sits at
@@ -16,8 +16,8 @@ import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
  *
  * @param table The joint table.
  * @param offsets Each influence's offset in the table.
- * @param weights Each influence's weight, a vertex's largest one first.
- * @reference Ladislav Kavan, Steven Collins, Jiri Zara and Carol O'Sullivan, "Geometric Skinning with Approximate Dual Quaternion Blending", ACM Transactions on Graphics 27(4), 2008, Algorithm 1; https://doi.org/10.1145/1409625.1409627
+ * @param weights Each influence's weight.
+ * @reference Ladislav Kavan, Steven Collins, Jiri Zara and Carol O'Sullivan, "Geometric Skinning with Approximate Dual Quaternion Blending", ACM Transactions on Graphics 27(4), 2008, Algorithm 1; https://doi.org/10.1145/1409625.1409627. The algorithm turns each influence to the side of one of the vertex; here `DualQuaternionSkeleton` gives a joint its sign once for the pose.
  */
 export function blendSkinVertex(
   table: Float64Array,
@@ -116,11 +116,6 @@ export function blendSkinVertex(
     pz = z / total;
   }
 
-  const p: number = offsets[from]! + 16;
-  const qx: number = table[p]!;
-  const qy: number = table[p + 1]!;
-  const qz: number = table[p + 2]!;
-  const qw: number = table[p + 3]!;
   let rx: number = 0;
   let ry: number = 0;
   let rz: number = 0;
@@ -131,16 +126,11 @@ export function blendSkinVertex(
   let dw: number = 0;
   for (let i: number = from; i < to; ++i) {
     const o: number = offsets[i]! + 16;
-    const ax: number = table[o]!;
-    const ay: number = table[o + 1]!;
-    const az: number = table[o + 2]!;
-    const aw: number = table[o + 3]!;
-    const w: number =
-      ax * qx + ay * qy + az * qz + aw * qw < 0 ? -weights[i]! : weights[i]!;
-    rx += w * ax;
-    ry += w * ay;
-    rz += w * az;
-    rw += w * aw;
+    const w: number = weights[i]!;
+    rx += w * table[o]!;
+    ry += w * table[o + 1]!;
+    rz += w * table[o + 2]!;
+    rw += w * table[o + 3]!;
     dx += w * table[o + 4]!;
     dy += w * table[o + 5]!;
     dz += w * table[o + 6]!;

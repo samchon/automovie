@@ -60,16 +60,10 @@ export function prepareSkinEvaluation(
   const weights: Float64Array = Float64Array.from(skin.weights);
   const dual: boolean = skin.method === "dual-quaternion";
   const jointCount: number = skin.joints.length;
-  const pivots: Int32Array = new Int32Array(dual ? count : 0);
   for (let vertex: number = 0; vertex < count; ++vertex) {
     const base: number = stride * vertex;
-    let best: number = base;
     let sum: number = 0;
-    for (let i: number = base; i < base + stride; ++i) {
-      sum += weights[i]!;
-      if (dual && weights[i]! > weights[best]!) best = i;
-    }
-    if (dual) pivots[vertex] = indices[best]!;
+    for (let i: number = base; i < base + stride; ++i) sum += weights[i]!;
     if (sum !== 1)
       for (let i: number = base; i < base + stride; ++i)
         weights[i] = weights[i]! / sum;
@@ -201,11 +195,6 @@ export function prepareSkinEvaluation(
       if (dual && !anyScaled) {
         for (let at: number = 0; at < length; ++at) {
           const vertex: number = subset !== undefined ? subset[at]! : at;
-          const pOff: number = pivots[vertex]! * 8;
-          const px: number = jRotDual[pOff]!;
-          const py: number = jRotDual[pOff + 1]!;
-          const pz: number = jRotDual[pOff + 2]!;
-          const pw: number = jRotDual[pOff + 3]!;
           let rx: number = 0;
           let ry: number = 0;
           let rz: number = 0;
@@ -220,20 +209,14 @@ export function prepareSkinEvaluation(
             const weight: number = weights[k]!;
             if (!weight) continue;
             const jOff: number = indices[k]! * 8;
-            const qx: number = jRotDual[jOff]!;
-            const qy: number = jRotDual[jOff + 1]!;
-            const qz: number = jRotDual[jOff + 2]!;
-            const qw: number = jRotDual[jOff + 3]!;
-            const aligned: number =
-              qx * px + qy * py + qz * pz + qw * pw < 0 ? -weight : weight;
-            rx += aligned * qx;
-            ry += aligned * qy;
-            rz += aligned * qz;
-            rw += aligned * qw;
-            dx += aligned * jRotDual[jOff + 4]!;
-            dy += aligned * jRotDual[jOff + 5]!;
-            dz += aligned * jRotDual[jOff + 6]!;
-            dw += aligned * jRotDual[jOff + 7]!;
+            rx += weight * jRotDual[jOff]!;
+            ry += weight * jRotDual[jOff + 1]!;
+            rz += weight * jRotDual[jOff + 2]!;
+            rw += weight * jRotDual[jOff + 3]!;
+            dx += weight * jRotDual[jOff + 4]!;
+            dy += weight * jRotDual[jOff + 5]!;
+            dz += weight * jRotDual[jOff + 6]!;
+            dw += weight * jRotDual[jOff + 7]!;
           }
           const inv: number = 1 / Math.hypot(rx, ry, rz, rw);
           const nx: number = rx * inv;
@@ -421,11 +404,6 @@ export function prepareSkinEvaluation(
   }
 
   function blendDual(vertex: number, point: boolean): void {
-    const pOff: number = pivots[vertex]! * 8;
-    const px: number = jRotDual[pOff]!;
-    const py: number = jRotDual[pOff + 1]!;
-    const pz: number = jRotDual[pOff + 2]!;
-    const pw: number = jRotDual[pOff + 3]!;
     let rx: number = 0;
     let ry: number = 0;
     let rz: number = 0;
@@ -463,21 +441,15 @@ export function prepareSkinEvaluation(
         }
       }
       const jOff: number = jointIdx * 8;
-      const qx: number = jRotDual[jOff]!;
-      const qy: number = jRotDual[jOff + 1]!;
-      const qz: number = jRotDual[jOff + 2]!;
-      const qw: number = jRotDual[jOff + 3]!;
-      const aligned: number =
-        qx * px + qy * py + qz * pz + qw * pw < 0 ? -weight : weight;
-      rx += aligned * qx;
-      ry += aligned * qy;
-      rz += aligned * qz;
-      rw += aligned * qw;
+      rx += weight * jRotDual[jOff]!;
+      ry += weight * jRotDual[jOff + 1]!;
+      rz += weight * jRotDual[jOff + 2]!;
+      rw += weight * jRotDual[jOff + 3]!;
       if (point) {
-        dx += aligned * jRotDual[jOff + 4]!;
-        dy += aligned * jRotDual[jOff + 5]!;
-        dz += aligned * jRotDual[jOff + 6]!;
-        dw += aligned * jRotDual[jOff + 7]!;
+        dx += weight * jRotDual[jOff + 4]!;
+        dy += weight * jRotDual[jOff + 5]!;
+        dz += weight * jRotDual[jOff + 6]!;
+        dw += weight * jRotDual[jOff + 7]!;
       }
     }
     const inv: number = 1 / Math.hypot(rx, ry, rz, rw);

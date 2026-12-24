@@ -17,7 +17,7 @@ import type {
   IAutoMovieRenderPreparedModel,
 } from "../../scene";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
-import { HelperStretchSkeleton } from "./HelperStretchSkeleton";
+import { DualQuaternionSkeleton } from "./DualQuaternionSkeleton";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 
 const REST: IAutoMovieTransform = {
@@ -173,7 +173,8 @@ test("the texture stretches about the rotated helper pivot and clears its flag a
   const sample: IFixture = fixture("dual-quaternion");
   try {
     const skeleton: Skeleton = sample.drawn.skeleton;
-    assert.ok(skeleton instanceof HelperStretchSkeleton);
+    const texel: number = 8 * skeleton.bones.length + 1;
+    assert.ok(skeleton instanceof DualQuaternionSkeleton);
     skeleton.computeBoneTexture();
     const matrices: Float32Array = skeleton.boneMatrices!;
     assert.equal(skeleton.boneTexture!.image.data, matrices);
@@ -182,6 +183,8 @@ test("the texture stretches about the rotated helper pivot and clears its flag a
       skeleton.update();
       const offset: number = matrices[16 + 3]!;
       assert.equal(matrices[3], 0);
+      assert.equal(matrices[16 + 7], texel);
+      assert.ok(Math.abs(Math.hypot(...matrices.subarray(4 * texel, 4 * texel + 4)) - 1) < 1e-6);
       assert.equal(offset, pose === NEUTRAL ? 0 : skeleton.bones.length);
       if (offset === 0) continue;
       const stretch: Matrix4 = new Matrix4().fromArray(matrices, (1 + offset) * 16);

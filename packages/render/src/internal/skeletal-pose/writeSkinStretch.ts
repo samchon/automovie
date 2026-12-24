@@ -1,11 +1,11 @@
 import * as THREE from "three";
 
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
-import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
+import { isDualQuaternionSkeleton } from "./isDualQuaternionSkeleton";
 
 /**
  * Write slot `j`'s stretch in the mesh's bind frame, `inverse(bindMatrix) *
- * S_j * bindMatrix` with `S_j` the {@link HelperStretchSkeleton}'s stretch,
+ * S_j * bindMatrix` with `S_j` the {@link DualQuaternionSkeleton}'s stretch,
  * as three rows of four into `out` at `offset`; identity for a slot or
  * skeleton without one. Returns whether any number changed.
  */
@@ -18,7 +18,7 @@ export function writeSkinStretch(
   matrix: THREE.Matrix4 = new THREE.Matrix4(),
 ): boolean {
   const skeleton: THREE.Skeleton = mesh.skeleton;
-  if (isHelperStretchSkeleton(skeleton) && skeleton.readStretch(j, matrix))
+  if (isDualQuaternionSkeleton(skeleton) && skeleton.readStretch(j, matrix))
     matrix.premultiply(inverseBind).multiply(mesh.bindMatrix);
   else matrix.identity();
   const e: number[] = matrix.elements;

@@ -2,7 +2,9 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { DualQuaternionSkeleton } from "../skeletal-pose/DualQuaternionSkeleton";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 
 /**
@@ -14,7 +16,7 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
  * the part. A skin's inverse binds are its stored `binds` in the build's frame,
  * `inverse(groupWorld · B_j)`, and the mesh binds at its built placement, so
  * the GPU draws `Σ w·P_j(t)·B_j⁻¹` of the rest vertex whatever pose the model
- * was built at. Meshes with the same joints and binds share one skeleton and
+ * was built at. Meshes with the same joints, binds and blend share one skeleton and
  * bone texture. Each bound mesh is flagged (`readPartSkin`), and the group's
  * world matrices are current on return.
  *
@@ -38,6 +40,7 @@ export function bindPartSkins(
   const skeletons: {
     readonly joints: readonly string[];
     readonly binds: readonly IAutoMovieTransform[];
+    readonly method: PosedSkinnedMesh["method"];
     readonly skeleton: THREE.Skeleton;
   }[] = [];
   for (const { part, mesh, skin } of skins) {
@@ -49,7 +52,10 @@ export function bindPartSkins(
     let skeleton: THREE.Skeleton | undefined;
     for (let s: number = 0; s < skeletons.length; ++s) {
       const entry = skeletons[s]!;
-      if (samePartSkinKey(entry.joints, entry.binds, skin.joints, skin.binds)) {
+      if (
+        entry.method === mesh.method &&
+        samePartSkinKey(entry.joints, entry.binds, skin.joints, skin.binds)
+      ) {
         skeleton = entry.skeleton;
         break;
       }
@@ -92,8 +98,17 @@ export function bindPartSkins(
             .premultiply(group.matrixWorld)
             .invert(),
       );
-      skeleton = own(new THREE.Skeleton(bones, inverses));
-      skeletons.push({ joints: skin.joints, binds: skin.binds, skeleton });
+      skeleton = own(
+        mesh.method === "dual-quaternion"
+          ? new DualQuaternionSkeleton(bones, [], inverses)
+          : new THREE.Skeleton(bones, inverses),
+      );
+      skeletons.push({
+        joints: skin.joints,
+        binds: skin.binds,
+        method: mesh.method,
+        skeleton,
+      });
     }
     mesh.bind(skeleton, mesh.matrixWorld);
     mesh.userData.automoviePartSkin = true;

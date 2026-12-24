@@ -14,8 +14,8 @@ import { DQ_SKINNING_POSITION_GLSL } from "./DQ_SKINNING_POSITION_GLSL";
  * bindMatrixInverse * boneMatrix_j * bindMatrix = T^-1 P_j R_j^-1 T`, which
  * cancels `G` and stays rigid for a rigid or uniformly scaled `T`. Each `K_j`
  * becomes a unit dual quaternion through Shepperd's matrix-to-quaternion
- * method; all influences are aligned to the hemisphere of the largest weight (the
- * lowest slot on a tie), summed by weight, divided by the length of the
+ * method, or takes its rotation, sign and all, from a `DualQuaternionSkeleton`;
+ * the influences are summed by weight, divided by the length of the
  * rotation part and applied to the morphed position. Normals and tangents turn
  * by the blended rotation alone. The result is already in the part's frame, so
  * no `bindMatrixInverse` follows.

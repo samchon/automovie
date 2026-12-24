@@ -11,7 +11,8 @@ const DEFAULT_GPU_RELATIVE_ERROR: number = 1 / 262144;
  * Compute the posed joint-only culling sphere from weighted joints' images of
  * the rest sphere's centre using caller-owned scratch arrays (`workspace`), or
  * return `null` when no useful bound follows (empty joint set or dual-quaternion
- * pairwise alignment `<= minimumAlignment`).
+ * pairwise alignment `<= minimumAlignment`). The rotations keep the signs of
+ * the palette, as the blend does.
  */
 export function computePoseEnvelope(
   input: ISkinEnvelopeInput,
@@ -46,8 +47,10 @@ export function computePoseEnvelope(
       const w: number = t[a + 3]!;
       if (
         count !== 0 &&
-        ((x === px && y === py && z === pz && w === pw) ||
-          (x === -px && y === -py && z === -pz && w === -pw))
+        x === px &&
+        y === py &&
+        z === pz &&
+        w === pw
       )
         continue;
       px = x;
@@ -57,9 +60,8 @@ export function computePoseEnvelope(
       rotations[count++] = a;
       for (let j: number = 0; j < count; ++j) {
         const b: number = rotations[j]!;
-        const dot: number = Math.abs(
-          x * t[b]! + y * t[b + 1]! + z * t[b + 2]! + w * t[b + 3]!,
-        );
+        const dot: number =
+          x * t[b]! + y * t[b + 1]! + z * t[b + 2]! + w * t[b + 3]!;
         if (dot < least) {
           if (dot <= minAlign) return null;
           least = dot;

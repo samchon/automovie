@@ -93,10 +93,11 @@ export interface IAutoMovieMeshSkin {
    * strongly bent joint collapses and a twisted one pinches.
    * `"dual-quaternion"` first averages the stretched positions in the bind
    * frame, with rigid joints contributing the original position. It then
-   * sums weighted unit dual quaternions aligned to the
-   * hemisphere of the largest-weight joint, then normalizes one rigid transform
+   * sums the weighted unit dual quaternions and normalizes one rigid transform
    * per vertex, which keeps volume but bulges slightly on a bent joint's
-   * outside and flips once two influences differ by more than 180 degrees.
+   * outside. Each joint takes the sign nearest that of its parent once for the
+   * pose, so the skin turns the shorter way between the two and flips only when
+   * a joint passes 180 degrees from its parent.
    *
    * CPU evaluation and the display shader must use the same blend.
    * Dual-quaternion skinning requires a uniform part scale.

@@ -34,11 +34,14 @@ mat4 automovieBendPlace() {
     place *= instanceMatrix;
   #endif
   #ifdef USE_SKINNING
-    place *= bindMatrixInverse * (
+    mat4 bones =
       skinWeight.x * getBoneMatrix(skinIndex.x) +
       skinWeight.y * getBoneMatrix(skinIndex.y) +
       skinWeight.z * getBoneMatrix(skinIndex.z) +
-      skinWeight.w * getBoneMatrix(skinIndex.w)) * bindMatrix;
+      skinWeight.w * getBoneMatrix(skinIndex.w);
+    // A dual quaternion skeleton keeps numbers of its own in the last row.
+    bones[0][3] = bones[1][3] = 0.0;
+    place *= bindMatrixInverse * bones * bindMatrix;
   #endif
   return place;
 }

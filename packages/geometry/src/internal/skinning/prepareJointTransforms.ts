@@ -1,7 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -14,9 +11,11 @@ import type { IHelperLocal } from "../helper-joints/IHelperLocal";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { BONE_PARENT } from "../skeleton-bones/BONE_PARENT";
 import type { IBoundJoint } from "./IBoundJoint";
 import type { IJointTransform } from "./IJointTransform";
 import { resolveSkinRollHelperRotation } from "./resolveSkinRollHelperRotation";
+import { takeSkinSide } from "./takeSkinSide";
 import { writeJointStretch } from "./writeJointStretch";
 
 /**
@@ -35,9 +34,15 @@ import { writeJointStretch } from "./writeJointStretch";
  * ("Geometric skinning with approximate dual quaternion blending", section
  * 4.1) separate from the blended rigid part. Its children ride the unscaled
  * frame.
+ *
+ * A quaternion and its negative are the same rotation, but a blend goes the
+ * short or the long way round by their signs. Algorithm 1 of that paper picks
+ * the sign at each vertex by one of its influences, so a joint past a half turn
+ * changes side between two vertices and tears the skin. Here each joint takes
+ * the side of the one it hangs on, once for the pose.
  */
 export function prepareJointTransforms(
-  joints: readonly AutoMovieSkinJoint[],
+  joints: readonly string[],
   rest: readonly IAutoMovieResolvedBone[],
   rollHelpers?: readonly IAutoMovieSkinRollHelper[],
   helpers?: readonly IAutoMovieHelperBone[],
@@ -55,17 +60,15 @@ export function prepareJointTransforms(
     ),
   );
   const chain: IHelperLink[] = prepareHelperChain(helpers ?? [], restBones);
-  const chainByName: Map<AutoMovieSkinHelperBone, number> = new Map(
+  const chainByName: Map<string, number> = new Map(
     chain.map((link: IHelperLink, index: number): [
-      AutoMovieSkinHelperBone,
+      string,
       number,
     ] => [link.helper.bone, index]),
   );
   const bound: IBoundJoint[] = joints.map(
-    (joint: AutoMovieSkinJoint): IBoundJoint => {
-      const link: number | undefined = chainByName.get(
-        joint as AutoMovieSkinHelperBone,
-      );
+    (joint: string): IBoundJoint => {
+      const link: number | undefined = chainByName.get(joint);
       if (link !== undefined)
         return {
           joint,
@@ -77,7 +80,7 @@ export function prepareJointTransforms(
           sourceRestLocal: null,
           rest: {
             position: chain[link]!.restPosition,
-            inverse: inverse(chain[link]!.restRotation),
+            inverse: chain[link]!.restInverse,
           },
         };
       const helper: IAutoMovieSkinRollHelper | undefined = rollByName.get(joint);
@@ -115,7 +118,7 @@ export function prepareJointTransforms(
           },
         };
       }
-      const bone: number = BONE_INDEX[joint as AutoMovieHumanoidBone];
+      const bone: number = BONE_INDEX[joint];
       const r: IAutoMovieResolvedBone | undefined =
         bone === undefined ? undefined : restBones[bone];
       return {
@@ -136,6 +139,21 @@ export function prepareJointTransforms(
       };
     },
   );
+  // The bones the joints hang on, parents first, as the fixed index orders them.
+  const carrying: Set<number> = new Set();
+  for (const at of [
+    ...bound.flatMap((entry: IBoundJoint): number[] => [entry.bone, entry.parentBone]),
+    ...chain.map((link: IHelperLink): number => link.parentBone),
+  ])
+    for (let bone: number = at; bone >= 0; bone = BONE_PARENT[bone]!)
+      if (restBones[bone] !== undefined) carrying.add(bone);
+  const carriers: ICarrier[] = [...carrying]
+    .sort((a: number, b: number): number => a - b)
+    .map((bone: number): ICarrier => ({
+      bone,
+      inverse: inverse(restBones[bone]!.worldRotation),
+    }));
+  const turns: (IAutoMovieQuaternion | undefined)[] = [];
   const output: IJointTransform[] = bound.map(
     (): IJointTransform => ({
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -151,6 +169,18 @@ export function prepareJointTransforms(
     helperLocals?: readonly IHelperLocal[],
   ): readonly IJointTransform[] => {
     const posedBones: IAutoMovieResolvedBones = indexResolvedBones(posed);
+    turns.length = 0;
+    for (const { bone, inverse: back } of carriers) {
+      const at: IAutoMovieResolvedBone | undefined = posedBones[bone];
+      if (at === undefined) continue;
+      let above: number = BONE_PARENT[bone]!;
+      while (above >= 0 && turns[above] === undefined)
+        above = BONE_PARENT[above]!;
+      turns[bone] = takeSkinSide(
+        multiply(at.worldRotation, back),
+        turns[above],
+      );
+    }
     // Each helper's posed frame, parents first, once per call.
     for (let i: number = 0; i < chain.length; ++i) {
       const link: IHelperLink = chain[i]!;
@@ -165,15 +195,20 @@ export function prepareJointTransforms(
       const local: IHelperLocal = helperLocals?.[i] ?? link.helper.rest;
       link.posed.worldPosition = ride(parent, local.translation);
       link.posed.worldRotation = multiply(parent.worldRotation, local.rotation);
+      link.turn = takeSkinSide(
+        multiply(link.posed.worldRotation, link.restInverse),
+        link.parentLink >= 0
+          ? chain[link.parentLink]!.turn
+          : turns[link.parentBone],
+      );
     }
     for (let i: number = 0; i < bound.length; ++i) {
       const entry: IBoundJoint = bound[i]!;
       let worldPosition: IAutoMovieVector3;
-      let worldRotation: IAutoMovieQuaternion;
+      let rotation: IAutoMovieQuaternion;
       if (entry.link >= 0) {
-        const frame: IFrame = chain[entry.link]!.posed;
-        worldPosition = frame.worldPosition;
-        worldRotation = frame.worldRotation;
+        worldPosition = chain[entry.link]!.posed.worldPosition;
+        rotation = chain[entry.link]!.turn;
       } else if (entry.helper !== null) {
         const parentPosed: IAutoMovieResolvedBone | undefined =
           posedBones[entry.parentBone];
@@ -194,7 +229,13 @@ export function prepareJointTransforms(
           entry.helper,
         );
         worldPosition = ride(parentPosed, entry.helper.rest.translation);
-        worldRotation = multiply(parentPosed.worldRotation, helperLocal);
+        rotation = takeSkinSide(
+          multiply(
+            multiply(parentPosed.worldRotation, helperLocal),
+            entry.rest.inverse,
+          ),
+          turns[entry.parentBone],
+        );
       } else {
         const p: IAutoMovieResolvedBone | undefined =
           entry.bone >= 0 ? posedBones[entry.bone] : undefined;
@@ -203,16 +244,11 @@ export function prepareJointTransforms(
             `skin joint "${entry.joint}" is missing from the ${entry.rest === null ? "rest" : "posed"} bones`,
           );
         worldPosition = p.worldPosition;
-        worldRotation = p.worldRotation;
+        rotation = turns[entry.bone]!;
       }
-      const restFrame = entry.rest!;
-      const rotation: IAutoMovieQuaternion = multiply(
-        worldRotation,
-        restFrame.inverse,
-      );
       const turned: IAutoMovieVector3 = rotateVector(
         rotation,
-        restFrame.position,
+        entry.rest!.position,
       );
       const tx: number = worldPosition.x - turned.x;
       const ty: number = worldPosition.y - turned.y;
@@ -256,6 +292,12 @@ interface IFrame {
   worldRotation: IAutoMovieQuaternion;
 }
 
+/** A bone some joint hangs on, with the inverse of its rotation at rest. */
+interface ICarrier {
+  bone: number;
+  inverse: IAutoMovieQuaternion;
+}
+
 interface IHelperLink {
   helper: IAutoMovieHelperBone;
   /** The parent's humanoid bone index, or -1 when it is a helper. */
@@ -264,7 +306,10 @@ interface IHelperLink {
   parentLink: number;
   restPosition: IAutoMovieVector3;
   restRotation: IAutoMovieQuaternion;
+  restInverse: IAutoMovieQuaternion;
   posed: IFrame;
+  /** The rotation from rest to pose, on the side of the parent's. */
+  turn: IAutoMovieQuaternion;
 }
 
 function prepareHelperChain(
@@ -277,7 +322,7 @@ function prepareHelperChain(
       (link: IHelperLink): boolean => link.helper.bone === helper.parent,
     );
     const parentBone: number =
-      parentLink >= 0 ? -1 : BONE_INDEX[helper.parent as AutoMovieHumanoidBone];
+      parentLink >= 0 ? -1 : BONE_INDEX[helper.parent];
     const parent: IFrame | undefined =
       parentLink >= 0
         ? {
@@ -305,7 +350,9 @@ function prepareHelperChain(
       parentLink,
       restPosition,
       restRotation,
+      restInverse: inverse(restRotation),
       posed: { worldPosition: restPosition, worldRotation: restRotation },
+      turn: { x: 0, y: 0, z: 0, w: 1 },
     });
   }
   return chain;

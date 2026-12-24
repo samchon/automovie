@@ -8,8 +8,11 @@
  * input vertex p as origin. Each joint (R,t) then translates by R p + t - p.
  * Near a half turn this avoids subtracting large rotated positions from
  * large translations after the single-precision blend. The rotation and
- * translation follow Algorithm 1, also implemented by libigl in
- * https://github.com/libigl/libigl/blob/v2.5.0/include/igl/dqs.cpp.
+ * translation follow Algorithm 1 but for the sign of each influence. The
+ * algorithm turns it to the side of one influence of the vertex, so a joint
+ * past a half turn changes side between two vertices and tears the skin. The
+ * `DualQuaternionSkeleton` gives each joint its sign once for the pose. A plain
+ * skeleton gives none, and its joints keep to the side of the bind.
  */
 export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 #ifdef USE_SKINNING
@@ -34,6 +37,11 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		return vec4( ( m[ 2 ][ 0 ] + m[ 0 ][ 2 ] ) / s, ( m[ 2 ][ 1 ] + m[ 1 ][ 2 ] ) / s, 0.25 * s, ( m[ 0 ][ 1 ] - m[ 1 ][ 0 ] ) / s );
 	}
 
+	vec4 automovieRigidTurn( const in mat4 rigid ) {
+		mat3 m = mat3( rigid );
+		return automovieRotationQuaternion( m * ( ( determinant( m ) < 0.0 ? - 1.0 : 1.0 ) / length( m[ 0 ] ) ) );
+	}
+
 	vec4 automovieQuaternionProduct( const in vec4 a, const in vec4 b ) {
 		return vec4( a.w * b.xyz + b.w * a.xyz + cross( a.xyz, b.xyz ), a.w * b.w - dot( a.xyz, b.xyz ) );
 	}
@@ -41,6 +49,7 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 	mat4 automovieRigidBone( const in mat4 bone ) {
 		mat4 rigid = bone;
 		rigid[ 0 ][ 3 ] = 0.0;
+		rigid[ 1 ][ 3 ] = 0.0;
 		return rigid;
 	}
 
@@ -49,39 +58,37 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		return getBoneMatrix( slot + bone[ 0 ][ 3 ] );
 	}
 
-	void automovieJointDualQuaternion( const in mat4 bone, out vec4 rotation, out vec4 dual ) {
+	void automovieJointDualQuaternion( const in mat4 bone, const in vec4 left, const in vec4 right, out vec4 rotation, out vec4 dual ) {
 		mat4 joint = bindMatrixInverse * automovieRigidBone( bone ) * bindMatrix;
-		rotation = automovieRotationQuaternion( mat3( joint ) );
+		int texel = int( bone[ 1 ][ 3 ] );
+		if ( texel == 0 ) rotation = automovieRotationQuaternion( mat3( joint ) );
+		else {
+			int size = textureSize( boneTexture, 0 ).x;
+			vec4 turn = texelFetch( boneTexture, ivec2( texel % size, texel / size ), 0 );
+			rotation = automovieQuaternionProduct( automovieQuaternionProduct( left, turn ), right );
+		}
 		vec3 displacement = ( joint * vec4( position, 1.0 ) ).xyz - position;
 		dual = 0.5 * automovieQuaternionProduct( vec4( displacement, 0.0 ), rotation );
 	}
 
-	void automovieAccumulate( const in vec4 rotation, const in vec4 dual, const in float weight, const in vec4 pivot, inout vec4 sumRotation, inout vec4 sumDual ) {
-		float share = dot( rotation, pivot ) < 0.0 ? - weight : weight;
-		sumRotation += share * rotation;
-		sumDual += share * dual;
-	}
-
 	void automovieBlendDualQuaternion( const in mat4 bones[ 4 ], out vec4 blendRotation, out vec4 blendDual ) {
-		vec4 rotations[ 4 ];
-		vec4 duals[ 4 ];
-		int largest = 0;
-		for ( int k = 0; k < 4; ++ k ) {
-			automovieJointDualQuaternion( bones[ k ], rotations[ k ], duals[ k ] );
-			if ( skinWeight[ k ] > skinWeight[ largest ] ) largest = k;
-		}
-		vec4 pivot = rotations[ largest ];
+		vec4 left = automovieRigidTurn( bindMatrixInverse );
+		vec4 right = automovieRigidTurn( bindMatrix );
+		vec4 rotation;
+		vec4 dual;
 		blendRotation = vec4( 0.0 );
 		blendDual = vec4( 0.0 );
-		for ( int k = 0; k < 4; ++ k )
-			automovieAccumulate( rotations[ k ], duals[ k ], skinWeight[ k ], pivot, blendRotation, blendDual );
+		for ( int k = 0; k < 4; ++ k ) {
+			automovieJointDualQuaternion( bones[ k ], left, right, rotation, dual );
+			blendRotation += skinWeight[ k ] * rotation;
+			blendDual += skinWeight[ k ] * dual;
+		}
 		#ifdef AUTOMOVIE_SKIN_REST
 			for ( int k = 0; k < automovieSkinRestCount(); ++ k ) {
 				vec2 influence = automovieSkinRest( k );
-				vec4 rotation;
-				vec4 dual;
-				automovieJointDualQuaternion( getBoneMatrix( influence.x ), rotation, dual );
-				automovieAccumulate( rotation, dual, influence.y, pivot, blendRotation, blendDual );
+				automovieJointDualQuaternion( getBoneMatrix( influence.x ), left, right, rotation, dual );
+				blendRotation += influence.y * rotation;
+				blendDual += influence.y * dual;
 			}
 		#endif
 		float norm = length( blendRotation );

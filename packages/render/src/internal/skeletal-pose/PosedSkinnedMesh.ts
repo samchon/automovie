@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { normalizeGeometrySkinWeights } from "../scene-assembly/normalizeGeometrySkinWeights";
 import { readSkinRest } from "../scene-assembly/readSkinRest";
 import { isVector4 } from "../three-kinds/isVector4";
+import type { DualQuaternionSkeleton } from "./DualQuaternionSkeleton";
 import { FOLLOWED_MORPH_WEIGHTS } from "./FOLLOWED_MORPH_WEIGHTS";
 import type { INullableSkinnedBounds } from "./INullableSkinnedBounds";
 import type { ISkinPose } from "./ISkinPose";
@@ -17,7 +18,7 @@ import { blendSkinVertex } from "./blendSkinVertex";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
-import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
+import { isDualQuaternionSkeleton } from "./isDualQuaternionSkeleton";
 import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPartSkin } from "./readPartSkin";
 import { resetSkinPose } from "./resetSkinPose";
@@ -54,8 +55,8 @@ import { writeSkinStretch } from "./writeSkinStretch";
  * commutes with a rigid change of frame on either side (Kavan et al. 2008), so
  * with the rest sphere `(c, r)` of the vertices, every posed vertex lies within
  * `r + max_k |K_k c - K_a c| / m` of the anchor joint's image `K_a c`, where
- * `m`, the least `|q_k . q_l|` over the weighted joints, bounds the blended
- * rotation's norm from below because the aligned weights sum to one; a linear
+ * `m`, the least `q_k . q_l` over the weighted joints, bounds the blended
+ * rotation's norm from below because the weights sum to one; a linear
  * blend is a convex combination of rigid images and needs no `m`. Relative and
  * sparse GPU morph targets expand `r` conservatively by `sum_t |w_t| * R_t`
  * from cached per-target maxima `R_t = max_v ||delta_{t,v}||` in `O(T_active)`
@@ -267,8 +268,15 @@ export class PosedSkinnedMesh<
         (_: unknown, k: number): number => k * SKIN_JOINT_STRIDE,
       );
     }
-    const stretched: boolean = isHelperStretchSkeleton(this.skeleton);
-    if (stretched) query.inverseBind.copy(this.bindMatrix).invert();
+    const skeleton: DualQuaternionSkeleton | null = isDualQuaternionSkeleton(
+      this.skeleton,
+    )
+      ? this.skeleton
+      : null;
+    if (skeleton !== null) {
+      query.inverseBind.copy(this.bindMatrix).invert();
+      skeleton.prepareJoints(this.bindMatrix, this.bindMatrixInverse);
+    }
     for (let k: number = 0; k < width; ++k) {
       const joint: number = joints[first + k]! / SKIN_JOINT_STRIDE;
       writeSkinJoint(
@@ -279,15 +287,17 @@ export class PosedSkinnedMesh<
         this.cpu.jointMatrix,
         this.cpu.jointRotation,
       );
-      if (stretched)
-        writeSkinStretch(
-          this,
-          query.inverseBind,
-          joint,
-          query.stretch,
-          k * SKIN_STRETCH_STRIDE,
-          this.cpu.jointMatrix,
-        );
+      if (skeleton === null) continue;
+      if (this.method === "dual-quaternion")
+        skeleton.turnJoint(joint, query.joints, k * SKIN_JOINT_STRIDE + 16);
+      writeSkinStretch(
+        this,
+        query.inverseBind,
+        joint,
+        query.stretch,
+        k * SKIN_STRETCH_STRIDE,
+        this.cpu.jointMatrix,
+      );
     }
     blendSkinVertex(
       query.joints,
@@ -302,7 +312,7 @@ export class PosedSkinnedMesh<
       !isVector4(target) || target.w !== 0,
       query.result,
       0,
-      stretched ? query.stretch : null,
+      skeleton === null ? null : query.stretch,
     );
     target.x = query.result[0]!;
     target.y = query.result[1]!;

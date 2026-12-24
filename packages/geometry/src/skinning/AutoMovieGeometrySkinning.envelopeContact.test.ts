@@ -122,13 +122,12 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
         });
         expect(inside(linear, [0, 1, 2].map((axis: number): number => share[0]! * placed[0]![axis]! + share[1]! * placed[1]![axis]!)), `matrices, pose ${pose}, vertex ${k}`).toBe(true);
         if (dual === null) return;
-        // Kavan and others: the weighted sum of the unit dual quaternions, turned to one side, over its length.
+        // Kavan and others: the weighted sum of the unit dual quaternions over its length.
         const [one, two] = joints as [{ q: Four; t: number[] }, { q: Four; t: number[] }];
-        const side: number = one.q.reduce((sum: number, value: number, i: number): number => sum + value * two.q[i]!, 0) < 0 ? -1 : 1;
         const real: Four = [0, 0, 0, 0];
         const shift: Four = [0, 0, 0, 0];
         [one, two].forEach(({ q, t }, joint: number): void => {
-          const weight: number = share[joint]! * (joint === 1 ? side : 1);
+          const weight: number = share[joint]!;
           const moved: Four = product([t[0]!, t[1]!, t[2]!, 0], q);
           for (const i of [0, 1, 2, 3]) {
             real[i]! += weight * q[i]!;

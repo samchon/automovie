@@ -53,12 +53,7 @@ describe("computeSkinPoseEnvelope", (): void => {
         return Reflect.get(target, key);
       },
     });
-    // Opposite representatives encode the same rotation and translation.
-    for (let j: number = 1; j < used.length; j += 2)
-      for (let k: number = 16; k < 24; ++k) {
-        const at: number = j * SKIN_JOINT_STRIDE + k;
-        table[at] = -table[at]!;
-      }
+
     assert.ok(computeSkinPoseEnvelope(pose, used, position, 0));
     assert.ok(reads <= 8 * used.length);
     // The two middle images tie. Each is 32 m from its farther endpoint.
@@ -85,7 +80,7 @@ describe("computeSkinPoseEnvelope", (): void => {
       refreshSkinPosePalette(pose, used);
       let alignment: number = 1;
       for (const q of rotations)
-        for (const r of rotations) alignment = Math.min(alignment, Math.abs(q.dot(r)));
+        for (const r of rotations) alignment = Math.min(alignment, q.dot(r));
       assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), alignment > 0.25);
       if (alignment > 0.25) {
         const radius: number = 1 + 2 / alignment;
