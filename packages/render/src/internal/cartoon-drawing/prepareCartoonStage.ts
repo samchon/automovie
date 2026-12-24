@@ -19,7 +19,7 @@ export function prepareCartoonStage(
   }
   // A half float holds a depth of two metres only to a millimetre.
   const bodies: THREE.WebGLRenderTarget = createTarget(width, height, {
-    format: THREE.RGFormat,
+    format: THREE.RGBAFormat,
     type: THREE.FloatType,
   });
   const marks: ICartoonStage["marks"] = [

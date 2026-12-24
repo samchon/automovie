@@ -26,15 +26,24 @@ export const CARTOON_LINE_RULES = {
    */
   crease: 70,
 
+  /** Most strength of a step within one body, in thresholds: 1 to 2. */
+  sure: 1.5,
+
   /** Half of the length over which a line must hold: widths of the line, above 0. */
-  hold: 8,
+  hold: 14,
 
   /**
    * Mean strength over that length from which a line appears and at which it is as
    * wide as the style says: 0 to 1. One half is a step at its threshold all along.
    * Between the two it tapers, as the stroke of a pen that is lifted.
    */
-  held: [0.25, 0.45],
+  held: [0.35, 0.55],
+
+  /** Share of the strength of one side that the end of a line keeps, 0.5 to 1. */
+  end: 0.65,
+
+  /** Distance from an outline within which a line along it is left out: widths of the line, from 1. */
+  beside: 2.5,
 
   /** Longest gap in a line that is closed, to each side: widths of the line, from 0. */
   bridge: 2.5,
@@ -56,6 +65,18 @@ export const CARTOON_LINE_RULES = {
    * that is inked.
    */
   hole: 0.65,
+
+  /**
+   * How much wider than the rim's disc the disc is in which a hole is looked for,
+   * from 1. A hole under about five lines across is inked.
+   */
+  wide: 3,
+
+  /**
+   * Share of that disc that is background, 0 to 0.5, under which a hole in a body
+   * that is no mass is inked. The outline leaves little of such a hole.
+   */
+  pore: 0.1,
 
   /** Narrowest line drawn at full strength, pixels. A finer one fades instead. */
   finest: 1.5,

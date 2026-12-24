@@ -18,6 +18,10 @@ ivec2 AT;
 vec2 body( const in ivec2 offset ) {
   return texelFetch( tBodies, clamp( AT + offset, ivec2( 0 ), textureSize( tBodies, 0 ) - 1 ), 0 ).rg;
 }
+/** Depth, body and the facet's slope to the right and up. */
+vec4 facet( const in ivec2 offset ) {
+  return texelFetch( tBodies, clamp( AT + offset, ivec2( 0 ), textureSize( tBodies, 0 ) - 1 ), 0 );
+}
 vec4 mark( const in ivec2 offset ) {
   return texelFetch( tMarks, clamp( AT + offset, ivec2( 0 ), textureSize( tMarks, 0 ) - 1 ), 0 );
 }
@@ -45,32 +49,38 @@ const float MARK = 2.0;
  * The four programs that draw a cartoon's lines from the picture of depths and
  * bodies, one after another.
  *
- * `edges` finds the pixels from which a line starts and how strongly: red is the
- * strength, one half at the threshold, green and blue the doubled angle of the
- * line's direction, alpha one where nothing can weaken it. A pixel carries an
- * edge toward one of its eight neighbours in these cases:
+ * `edges` finds the pixels from which a line starts and how strongly: red is
+ * the strength, one half at the threshold, green and blue the doubled angle of
+ * the line's direction, alpha one where nothing can weaken it. A pixel carries
+ * an edge toward one of its eight neighbours in these cases:
  *
  * - its body lies before the empty background;
- * - its body lies before another by a share of the style's step. Two bodies that
- *   meet flush, such as a sleeve and the skin under it, have none. The line belongs to the
- *   nearer one, and a flat body has none, so an eyeball is drawn by its lids alone;
- * - its body's depth steps. The step is what the depth changes by beyond the
- *   mean slope beside it, so a slanted plane has none and a gentle bend hardly any,
- *   but a nose over a cheek has one;
- * - its body turns by more than the style's angle, such as at the edge of a box. A
- *   body with averaged normals has none, because its fine relief is no form;
- * - it shows through a gap no wider than a line in one body, such as closed lips.
+ * - its body lies before another by a share of the style's step. Two bodies
+ *   that meet flush, such as a sleeve and the skin under it, have none. The
+ *   line belongs to the nearer one, and a flat body has none, so an eyeball is
+ *   drawn by its lids alone;
+ * - its body's depth steps. The step is what the depth changes by beyond what
+ *   the surfaces on both sides fall by. Each pixel carries the slope of its own
+ *   facet, so a surface that curves away to its outline has none, however steep
+ *   it gets, but a nose over a cheek and a hem have one;
+ * - its body turns by more than the style's angle, such as at the edge of a
+ *   box. A body with averaged normals has none, because its fine relief is no
+ *   form;
+ * - it shows through a gap no wider than a line in one body, such as closed
+ *   lips.
  *
- * `hold` keeps the strongest start across the line, because a step far away falls
- * over several pixels. It averages the strength along the line, so that a line whose step is now
- * over and now under the threshold neither breaks nor flickers, a line that fades
- * out tapers, and a scribble shorter than the averaging vanishes. It then closes short gaps.
+ * `hold` keeps the strongest start across the line, because a step far away
+ * falls over several pixels. It averages the strength along the line, so that a
+ * line whose step is now over and now under the threshold neither breaks nor
+ * flickers, a line that fades out tapers, and a line too short for the
+ * averaging vanishes, such as a small fold. It then closes short gaps.
  *
- * `spread` and `stroke` sum the kept pixels under a bell, first along rows and then
- * across them, and read the distance to the line from the sum. The line is as wide
- * everywhere, and its pixels do not show as steps. A mass has no such edge, because its rim is ragged. Its line lies
- * where the share of the mass around the pixel passes one half, and a hole deep
- * inside it is inked, so that what lies far behind does not glint through it.
+ * `spread` and `stroke` sum the kept pixels under a bell, first along rows and
+ * then across them, and read the distance to the line from the sum. The line is
+ * as wide everywhere, and its pixels do not show as steps. A mass has no such
+ * edge, because its rim is ragged. Its line lies where the share of the mass
+ * around the pixel passes one half. A hole too small to be drawn is inked, so
+ * that what lies far behind does not glint through it.
  *
  * The width in pixels is the style's share of the picture, or its stroke on the
  * subject where that is narrower.
@@ -83,6 +93,7 @@ export const CARTOON_LINE_SHADERS: Readonly<
   Record<"edges" | "hold" | "spread" | "stroke", string>
 > = {
   edges: /* glsl */ `${COMMON}
+const float SURE = ${writeGlslFloat(RULES.sure)};
 /** Whether the pixel lies in a gap of one nearer body, at most a line wide along the way. */
 bool gap( const in ivec2 way, const in vec2 c, const in float width, const in float lap ) {
   int most = int( max( 1.0, floor( width ) ) );
@@ -99,9 +110,52 @@ bool gap( const in ivec2 way, const in vec2 c, const in float width, const in fl
   return false;
 }
 
+/**
+ * How strongly the depth steps from the pixel to its neighbour. The narrow side of a
+ * thin layer may lie on a pixel or two of the step, so the surfaces are read up to three
+ * pixels apart. What the steeper of the two falls by on the way is form and no
+ * step. Only the pair with the largest fall starts the line, so a step has one row of starts.
+ */
+float jump( const in vec4 c, const in vec4 n, const in ivec2 o, const in float limit, const in float lap ) {
+  float most = n.r - c.r;
+  if ( most <= 0.0 ) return 0.0;
+  vec4 row[ 6 ] = vec4[ 6 ]( facet( - 2 * o ), facet( - o ), c, n, facet( 2 * o ), facet( 3 * o ) );
+  // A gap of one pixel in the body is a line of its own.
+  if ( n.g != c.g && row[ 4 ].g == c.g ) return 0.0;
+  float strength = 0.0;
+  for ( int p = 2; p >= 0; p -- ) {
+    vec4 near = row[ p ];
+    if ( near.g != c.g || ( p < 2 && row[ p + 1 ].r - near.r >= most ) ) break;
+    for ( int q = 3; q <= p + 3; q ++ ) {
+      vec4 far = row[ q ], last = row[ q - 1 ];
+      if ( far.g == 0.0 || ( far.g != last.g && last.g != c.g ) || ( q > 3 && far.r - last.r > most ) ) break;
+      vec2 way = vec2( ( q - p ) * o );
+      float depth = far.r - near.r - max( 0.0, max( dot( near.ba, way ), dot( far.ba, way ) ) );
+      strength = max( strength, far.g == c.g ? min( depth / limit, SURE ) : depth / lap );
+    }
+  }
+  return strength;
+}
+
+float turn( const in vec4 one, const in vec4 other, const in float pixel ) {
+  return acos( clamp( dot( normalize( vec3( one.ba, pixel ) ), normalize( vec3( other.ba, pixel ) ) ), - 1.0, 1.0 ) );
+}
+
+/**
+ * How sharp the edge between two faces is that both go on beside it. The side of a
+ * thin layer is no face. The same face keeps the line all along its edge. The angle does not
+ * change along an edge, so the strength grows fast around the threshold.
+ */
+float crease( const in vec4 c, const in vec4 n, const in ivec2 o, const in float pixel ) {
+  vec4 a = facet( - o ), b = facet( 2 * o );
+  if ( a.g != c.g || b.g != c.g || dot( c.ba - n.ba, vec2( 1.0, 0.618 ) ) < 0.0 ) return 0.0;
+  float share = ( turn( c, n, pixel ) - max( turn( a, c, pixel ), turn( n, b, pixel ) ) ) / uCrease;
+  return max( 0.0, 4.0 * share - 3.0 );
+}
+
 void main() {
   AT = ivec2( gl_FragCoord.xy );
-  vec2 c = body( ivec2( 0 ) );
+  vec4 c = facet( ivec2( 0 ) );
   float pixel = pixelAt( c.r );
   float limit = uStep * uWidth * pixel;
   float lap = ${writeGlslFloat(RULES.lap)} * limit;
@@ -113,31 +167,18 @@ void main() {
     ivec2 o = k < 4
       ? ( k == 0 ? ivec2( 1, 0 ) : k == 1 ? ivec2( 0, 1 ) : k == 2 ? ivec2( 1, 1 ) : ivec2( 1, - 1 ) )
       : ( k == 4 ? ivec2( - 1, 0 ) : k == 5 ? ivec2( 0, - 1 ) : k == 6 ? ivec2( - 1, - 1 ) : ivec2( - 1, 1 ) );
-    vec2 n = body( o ), a = body( - o ), b = body( 2 * o );
+    vec4 n = facet( o );
     float reach = length( vec2( o ) );
     float strength = 0.0;
     if ( c.g > 0.0 && ! flat_ && n.g == 0.0 ) {
       strength = 2.0;
       if ( o.x == 0 || o.y == 0 ) hard = 1.0;
-    } else if ( c.g > 0.0 && ! flat_ && n.g != c.g && c.r < n.r ) {
-      // A gap of one pixel in the body is a line of its own.
-      if ( b.g != c.g )
-        strength = ( n.r - c.r - ( b.g == n.g ? abs( b.r - n.r ) : 0.0 ) ) / lap;
-    } else if ( c.g > 0.0 && ! flat_ && n.g == c.g ) {
-      float before = a.g == c.g ? c.r - a.r : 0.0;
-      float after = b.g == c.g ? b.r - n.r : before;
-      if ( a.g != c.g ) before = after;
-      if ( n.r > c.r ) strength = ( n.r - c.r - max( 0.0, 0.5 * ( before + after ) ) ) / limit;
-      // A step whose own side is seen falls over two pixels.
-      if ( b.g == c.g && b.r > c.r && b.r - n.r < 0.75 * ( b.r - c.r ) ) {
-        vec2 d = body( 3 * o );
-        float beyond = d.g == c.g ? d.r - b.r : before;
-        strength = max( strength, ( b.r - c.r - max( 0.0, before + beyond ) ) / limit );
-      }
-      if ( plain && k < 4 && a.g == c.g && b.g == c.g )
-        strength = max( strength, abs( atan( after, reach * pixel ) - atan( before, reach * pixel ) ) / uCrease );
+    } else if ( c.g > 0.0 && ! flat_ ) {
+      strength = jump( c, n, o, limit, lap );
+      if ( plain && n.g == c.g )
+        strength = max( strength, crease( c, n, o, pixel ) );
     }
-    if ( k < 4 && c.g >= 0.0 && gap( o, c, widthAt( c.g == 0.0 ? depthNear() : c.r ) / reach, lap ) ) strength = 2.0;
+    if ( k < 4 && c.g >= 0.0 && gap( o, c.rg, widthAt( c.g == 0.0 ? depthNear() : c.r ) / reach, lap ) ) strength = 2.0;
     if ( strength > 0.0 ) {
       strength = min( strength, 2.0 );
       vec2 u = vec2( o ) / reach;
@@ -167,36 +208,48 @@ vec2 around() {
   return dot( sum, sum ) > 1e-4 ? tangent( sum ) : vec2( 0.0 );
 }
 
-/** Mean strength from here on, following the line; a step beside it still counts. */
+/**
+ * Mean strength over a length from here on, from pixel to pixel along the row of starts.
+ * An outline is no part of a line that runs into it, or it would lend its strength to every short tick.
+ * A row on a slant runs in stairs, so only a walk that takes each stair
+ * reads the same mean at every angle.
+ */
 float follow( const in vec2 start, const in float width ) {
+  const vec2 AROUND[ 8 ] = vec2[ 8 ]( vec2( 1, 0 ), vec2( 0, 1 ), vec2( - 1, 0 ), vec2( 0, - 1 ), vec2( 1, 1 ), vec2( 1, - 1 ), vec2( - 1, - 1 ), vec2( - 1, 1 ) );
+  float most = min( ${writeGlslFloat(RULES.hold)} * width, 64.0 );
   vec2 way = start, place = vec2( 0.0 );
-  float sum = 0.0;
-  float pace = max( 1.0, ${writeGlslFloat(RULES.hold)} * width / 12.0 );
-  for ( int k = 0; k < 12; k ++ ) {
-    place += pace * way;
-    vec4 found = vec4( 0.0 );
-    vec2 spot = place;
-    vec2 side = vec2( - way.y, way.x );
-    for ( int s = - 1; s <= 1; s ++ ) {
-      vec2 at = round( place + float( s ) * side );
-      vec4 one = mark( ivec2( at ) );
-      if ( one.r > found.r ) {
-        found = one;
-        spot = at;
-      }
-    }
-    if ( found.r > 0.0 ) {
-      vec2 next = tangent( 2.0 * found.gb - 1.0 );
+  float sum = 0.0, gone = 0.0;
+  for ( int k = 0; k < 64 && gone < most; k ++ ) {
+    vec2 at = round( place ), go = vec2( 0.0 );
+    float best = 0.0, strength = 0.0;
+    for ( int o = 0; o < 8; o ++ ) {
+      float ahead = dot( normalize( AROUND[ o ] ), way );
+      if ( ahead <= max( 0.5, best ) ) continue;
+      vec4 one = mark( ivec2( at + AROUND[ o ] ) );
+      if ( one.a > 0.0 || one.r < ${writeGlslFloat(RULES.held[0] / 2)} ) continue;
+      best = ahead;
+      go = AROUND[ o ];
       // A start that runs across the way belongs to a scribble.
-      float with_ = dot( next, way );
-      sum += found.r * with_ * with_;
-      if ( dot( next, way ) < 0.0 ) next = - next;
-      way = normalize( 2.0 * way + next );
-      // The walk returns to the line, half of the way so that it stays even.
-      place = mix( place, spot, 0.5 );
+      float with_ = dot( tangent( 2.0 * one.gb - 1.0 ), way );
+      strength = one.r * min( 1.0, 2.0 * with_ * with_ );
+    }
+    if ( best > 0.0 ) {
+      float pace = length( go );
+      sum += pace * strength;
+      gone += pace;
+      place = at + go;
+      way = normalize( 8.0 * way + go / pace );
+    } else {
+      gone += 1.0;
+      place += way;
     }
   }
-  return sum / 12.0;
+  return sum / gone;
+}
+
+/** The mean of both sides. A long line holds to its end, where only one side has any. */
+float held( const in float one, const in float other ) {
+  return max( 0.5 * ( one + other ), ${writeGlslFloat(RULES.end)} * max( one, other ) );
 }
 
 float reaches( const in vec2 way, const in float width ) {
@@ -205,15 +258,20 @@ float reaches( const in vec2 way, const in float width ) {
   return 0.0;
 }
 
-/** Whether a stronger start lies across the line, so that one line has one row of starts. */
+/**
+ * Whether a stronger start lies across the line, so that one line has one row of starts.
+ * The outline of a body takes in what runs along it, or the two would fill the
+ * strip between them.
+ */
 bool weaker( const in vec4 own, const in vec2 way, const in float width ) {
   if ( own.r == 0.0 ) return false;
   vec2 across = vec2( - way.y, way.x );
-  for ( float k = - ceil( width ); k <= ceil( width ); k ++ ) {
+  float most = ceil( ( own.a == 0.0 ? ${writeGlslFloat(RULES.beside)} : 1.0 ) * width );
+  for ( float k = - most; k <= most; k ++ ) {
     ivec2 at = ivec2( round( k * across ) );
     if ( at == ivec2( 0 ) ) continue;
     vec4 one = mark( at );
-    if ( one.a < own.a ) continue;
+    if ( one.a < own.a || ( one.a == own.a && abs( k ) > ceil( width ) ) ) continue;
     if ( one.a > own.a || one.r > own.r || ( one.r == own.r && k < 0.0 ) ) return true;
   }
   return false;
@@ -228,12 +286,12 @@ void main() {
   bool less = weaker( own, way, width );
   if ( less ) keep = 0.0;
   else if ( keep == 0.0 && way != vec2( 0.0 ) ) {
-    if ( own.r > 0.0 )
-      keep = smoothstep( ${writeGlslFloat(RULES.held[0])}, ${writeGlslFloat(RULES.held[1])}, 0.5 * ( follow( way, width ) + follow( - way, width ) ) );
-    // Two ends of one line face each other across the pixel.
-    else if ( mark( ivec2( round( vec2( - way.y, way.x ) ) ) ).r == 0.0
-      && mark( ivec2( round( vec2( way.y, - way.x ) ) ) ).r == 0.0 )
-      keep = reaches( way, width ) * reaches( - way, width );
+    // Two ends of one line face each other across a pixel without a start.
+    float open_ = own.r > 0.0 ? 1.0
+      : mark( ivec2( round( vec2( - way.y, way.x ) ) ) ).r > 0.0 || mark( ivec2( round( vec2( way.y, - way.x ) ) ) ).r > 0.0 ? 0.0
+      : reaches( way, width ) * reaches( - way, width );
+    if ( open_ > 0.0 )
+      keep = open_ * smoothstep( ${writeGlslFloat(RULES.held[0])}, ${writeGlslFloat(RULES.held[1])}, held( follow( way, width ), follow( - way, width ) ) );
   }
   float slant = max( abs( way.x ), abs( way.y ) );
   fragColor = vec4( keep / ( MARK * ( slant == 0.0 ? 1.0 : slant ) ) );
@@ -254,10 +312,27 @@ void main() {
 `,
 
   stroke: /* glsl */ `${COMMON}
+/** Within a disc: the share of masses, that of the background, the depth of the masses times their share and the nearest depth. */
+vec4 around( const in float ring ) {
+  vec4 found = vec4( 0.0, 0.0, 0.0, 1e9 );
+  for ( int k = 0; k < 24; k ++ ) {
+    float a = float( k ) * 2.399963;
+    vec2 q = body( ivec2( round( ring * sqrt( ( float( k ) + 0.5 ) / 24.0 ) * vec2( cos( a ), sin( a ) ) ) ) );
+    if ( q.g < 0.0 ) found.xz += vec2( 1.0, q.r ) / 24.0;
+    if ( q.g == 0.0 ) found.y += 1.0 / 24.0;
+    else found.w = min( found.w, q.r );
+  }
+  return found;
+}
+float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - 0.05)}, ${writeGlslFloat(RULES.hole + 0.05)}, mass ); }
+
 void main() {
   AT = ivec2( gl_FragCoord.xy );
   vec2 centre = body( ivec2( 0 ) );
-  float width = widthNear();
+  float depth = depthNear();
+  // The middle of a hole takes its width from the bodies around it.
+  if ( centre.g == 0.0 && depth == 1e9 ) depth = around( ${writeGlslFloat(RULES.rim * RULES.wide)} * uWidth ).w;
+  float width = widthAt( depth );
   float sigma = sigmaOf( width );
   int reach = int( ceil( 2.5 * sigma ) );
   float sum = 0.0;
@@ -267,27 +342,26 @@ void main() {
   float distance_ = sigma * sqrt( max( 0.0, - 2.0 * log( max( 1e-6, MARK * sum ) ) ) );
   float line = 1.0 - smoothstep( 0.5 * width - 0.5, 0.5 * width + 0.5, distance_ );
 
-  float mass = 0.0;
-  float empty = 0.0;
-  float before = 0.0; // depth of the mass around
   float ring = max( ${writeGlslFloat(RULES.rim)} * width, 5.0 ); // under five pixels the disc has too few to count
-  for ( int k = 0; k < 24; k ++ ) {
-    float a = float( k ) * 2.399963;
-    vec2 q = body( ivec2( round( ring * sqrt( ( float( k ) + 0.5 ) / 24.0 ) * vec2( cos( a ), sin( a ) ) ) ) );
-    if ( q.g < 0.0 ) {
-      mass += 1.0 / 24.0;
-      before += q.r / 24.0;
-    } else if ( q.g == 0.0 ) empty += 1.0 / 24.0;
-  }
+  vec4 found = around( ring );
   // Across a straight rim the share changes by 2 / pi over one radius.
   float half_ = 0.3183 * width / ring;
-  if ( empty > ${writeGlslFloat(RULES.open)} )
-    line = max( line, 1.0 - smoothstep( half_, half_ + 0.06, abs( mass - 0.5 ) ) );
-  // What shows through a hole deeper than the disc is wide is out of the light.
-  if ( centre.g == 0.0 || ( centre.g > 0.0 && centre.r * mass - before > 2.0 * ring * pixelAt( centre.r ) * mass ) )
-    line = max( line, smoothstep( ${writeGlslFloat(RULES.hole - 0.05)}, ${writeGlslFloat(RULES.hole + 0.05)}, mass ) );
+  if ( found.y > ${writeGlslFloat(RULES.open)} )
+    line = max( line, 1.0 - smoothstep( half_, half_ + 0.06, abs( found.x - 0.5 ) ) );
+  // A gap narrower than a line cannot be drawn, so it closes.
+  if ( centre.g >= 0.0 ) line = max( line, hole( found.x ) );
+  if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > 0.2 ) {
+    ring *= ${writeGlslFloat(RULES.wide)};
+    found = around( ring );
+    // What shows through a wider hole, but deeper than the hole is wide, is out of the light.
+    if ( centre.g == 0.0 || centre.r * found.x - found.z > 2.0 * ring * pixelAt( centre.r ) * found.x )
+      line = max( line, hole( found.x ) );
+    // The outline of a small hole in any body leaves less of it than a line is wide.
+    if ( centre.g == 0.0 )
+      line = max( line, 1.0 - smoothstep( ${writeGlslFloat(RULES.pore - 0.04)}, ${writeGlslFloat(RULES.pore + 0.04)}, found.y ) );
+  }
 
-  line *= min( 1.0, strokeAt( depthNear() ) / ${writeGlslFloat(RULES.finest)} );
+  line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(RULES.finest)} );
   fragColor = vec4( mix( vec3( 1.0 ), uColor, line ), 1.0 );
 }
 `,

@@ -13,7 +13,8 @@ import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
 
 /**
- * The material that writes a mesh's view depth and body number.
+ * The material that writes a mesh's view depth, its body number and the slope of
+ * the depth on its facet, a pixel right and a pixel up.
  *
  * It places every vertex where beauty does and cuts what beauty cuts, a mass by
  * its tufts. The number is read from `numbers` as each mesh is drawn, so meshes
@@ -96,7 +97,7 @@ function create(
       #include <clipping_planes_pars_fragment>
       void main() {
         #include <clipping_planes_fragment>
-        gl_FragColor = vec4( vViewZ, uBody, 0.0, 1.0 );
+        gl_FragColor = vec4( vViewZ, uBody, dFdx( vViewZ ), dFdy( vViewZ ) );
       }`,
   });
   applyGuideCoverage(source, material);
