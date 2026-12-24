@@ -3,7 +3,7 @@
 A template expresses one action as [primitive declarations](primitives.md) on a clock. Describe success in terms an observer can check, and declare an intended miss as a valid outcome.
 
 1. Return the action as one named group of statements, whose moments another action reads by their path.
-2. Name the phases in order, each after the instant it starts at. State where a windup begins and where a hold opens, because the compiler cannot guess either.
+2. Name the phases in order, each after the instant it starts at. State where a windup and a hold begin, because the compiler cannot guess either.
 3. Give a length as a movement to time, or in seconds where the action's data or the author fixes it.
 4. State what supports the body and when the support passes.
 5. State the decisive event and the permitted cuts, with the contacts and held props that continue.
