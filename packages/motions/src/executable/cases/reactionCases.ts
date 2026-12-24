@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieHumanInput,
@@ -141,8 +142,10 @@ function floor(
     if (!result.success) checks.push({ name, passed: false, detail: JSON.stringify(result.errors) });
     else {
       const height = result.value.min;
+      // The skin gives this much where the body presses on the floor.
+      const give = Tolerance.FILM_SELF;
       checks.push({
-        name, passed: height >= -0.01 && (filmSecond === undefined || height <= 0.01),
+        name, passed: height >= -give && (filmSecond === undefined || height <= give),
         detail: `lowest height ${height} m`,
       });
     }

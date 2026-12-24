@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieHumanInput,
@@ -83,8 +84,8 @@ export function* standCases(
       });
       if (feet.success)
         for (const site of soles)
-          check(`${site} within 5 mm of the floor`, floor,
-            { type: "site", performer, path: [site] }, "rise", -0.005, 0.005, feet.value);
+          check(`${site} on the floor`, floor,
+            { type: "site", performer, path: [site] }, "rise", -Tolerance.FILM_SITE, Tolerance.FILM_SITE, feet.value);
       else verdicts.push({
         name: `${body.id} heel and toe heights`, passed: false, detail: JSON.stringify(feet.errors),
       });

@@ -2,6 +2,7 @@ import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import type { IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -24,7 +25,7 @@ const ORIGIN: IAutoMovieRigidTransform = {
 /** The 6-pdr's round shot, kilograms (1861 Ordnance Manual, a 6 lb ball). */
 const SHOT_MASS: number = 6 * 0.45359237;
 
-const RIGID: number = 0.002;
+const RIGID: number = AutoMovieGeometryFilmToleranceOperations.FILM_RIGID;
 const gun: IMovementModel = movementModel(
   AutoMovieArchetypeCannon.create({
     location: here(),

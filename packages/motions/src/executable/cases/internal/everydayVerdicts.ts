@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
@@ -47,8 +48,8 @@ export namespace everydayVerdicts {
     const { motion, reader } = playback;
     const plants = motion.audit.plantPeaks(reader, { subject, rate });
     const checks: IMotionCaptureCase.IVerdict[] = [];
-    function record(name: string, peak: Motion.IPlantPeak): void {
-      const verdict = within(name, peak.value, 0.005, "mm");
+    function record(name: string, peak: Motion.IPlantPeak, limit: number): void {
+      const verdict = within(name, peak.value, limit, "mm");
       checks.push({
         ...verdict,
         detail: `${verdict.detail}, worst in ${peak.action} ${peak.part} at ${peak.filmSecond.toFixed(2)} s`,
@@ -60,12 +61,12 @@ export namespace everydayVerdicts {
       const slip = `${subject} foot slip`;
       if (plants.value.slip === null)
         checks.push({ name: slip, passed: false, detail: "No foot plant was observed." });
-      else record(slip, plants.value.slip);
+      else record(slip, plants.value.slip, Tolerance.FILM_SLIP);
       if (ground === "ground") {
         const name = `${subject} planted foot off the floor`;
         if (plants.value.grounded === null)
           checks.push({ name, passed: false, detail: "No ground plant was observed." });
-        else record(name, plants.value.grounded);
+        else record(name, plants.value.grounded, Tolerance.FILM_SITE);
       }
     }
     checks.push(overshoot(playback, subject));

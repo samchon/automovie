@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieMotionTarget } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -113,4 +114,4 @@ const LEAN = { lean: 14, shift: 0.06, rise: 0.2, hold: 0.15, recover: 0.4 } as c
 const DODGE = { length: 0.3, leadSeconds: 0.25, followSeconds: 0.3 } as const;
 
 /** Metres a displayed place may lie from where it was asked. */
-const SITE: number = 0.005;
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;

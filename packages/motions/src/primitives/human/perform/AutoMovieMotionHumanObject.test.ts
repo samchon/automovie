@@ -6,6 +6,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRotationOperations,
 } from "@automovie/geometry";
@@ -30,10 +31,9 @@ import { AutoMovieMotionHumanObject } from "./AutoMovieMotionHumanObject";
 
 const location = here();
 
-// Preserve the film gates for rigid contacts, sites and position refinement in metres.
-const RIGID: number = 0.002;
-const SITE: number = 0.005;
-const REFINEMENT: number = 0.001;
+const {
+  FILM_RIGID: RIGID, FILM_SITE: SITE, FILM_REFINEMENT: REFINEMENT,
+} = AutoMovieGeometryFilmToleranceOperations;
 
 function grid(value: number): number {
   return Math.round(value / REFINEMENT) * REFINEMENT + 0;

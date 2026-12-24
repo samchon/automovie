@@ -1,4 +1,6 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionMovement,
@@ -25,9 +27,7 @@ import { COB, HORSE as WARMBLOOD, horseRoute, horseSubject as subject } from "..
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { readRig } from "../../../internal/test/motions/readRig";
 
-// Preserve the film contact limits in metres and degrees.
-const SITE: number = 0.005;
-const ANGLE: number = 5;
+const { FILM_SITE: SITE, FILM_SITE_ATTITUDE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;
 /** Degrees within which an authored angle comes back from its own key. */
 const EXACT: number = 0.1;
 const pinned = { leftEar: { x: 0, y: 0, z: -1 }, rightEar: { x: 0, y: 0, z: -1 } };

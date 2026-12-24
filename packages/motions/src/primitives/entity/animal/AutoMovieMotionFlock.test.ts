@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeInsect } from "@automovie/archetypes";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
@@ -15,7 +16,7 @@ const AGENTS = [
   { at: { x: -0.05, y: 1.45, z: 0.1 }, velocity: { x: 0, y: -0.1, z: -0.5 } },
 ];
 const SPEED: number = 1;
-const SITE: number = 0.005;
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 function separation(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
