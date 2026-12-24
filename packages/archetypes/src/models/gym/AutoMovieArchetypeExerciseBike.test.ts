@@ -24,7 +24,8 @@ const small = {
 describe("AutoMovieArchetypeExerciseBike", (): void => {
   test("stands on its base with every height, reach and weight its author states", (): void => {
     for (const [params, length, width, mass] of [
-      [bare, AutoMovieArchetypeExerciseBike.FOOTPRINT.length, AutoMovieArchetypeExerciseBike.FOOTPRINT.width, 61],
+      // The maker states a floor of 120 x 60 cm.
+      [bare, 1.2, 0.6, 61],
       [small, 0.95, 0.45, 24],
     ] as const) {
       const { model, reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...params }));

@@ -22,9 +22,9 @@ describe("AutoMovieArchetypeRhythmicBall", (): void => {
       assertNear(site("grip").y, diameter / 2, "centre");
       assertNear(site("palm").y, 0, "palm");
     }
-    const { minimum, maximum } = AutoMovieArchetypeRhythmicBall.BANDS.diameter;
+    // The norm allows 18 to 20 cm.
     const drawn = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.4 }, 6)).model.dimensions.diameter!;
-    assert.ok(drawn >= minimum && drawn <= maximum);
+    assert.ok(drawn >= 0.18 && drawn <= 0.2);
   });
 
   test("carries its weight in its skin and rolls as a thin shell does", (): void => {

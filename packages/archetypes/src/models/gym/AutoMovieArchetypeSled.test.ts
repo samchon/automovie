@@ -10,6 +10,11 @@ import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeSled.test.ts", line: 11, column: 18 };
 const gym = GYM_INPUTS.sled;
+const INCH = 0.0254;
+const POUND = 0.45359237;
+/** The maker's two sleds. */
+const SLICE = { length: 27.5 * INCH, width: 22.75 * INCH, height: 37.25 * INCH, mass: 65 * POUND } as const;
+const ECHO_DOG = { length: 36.5 * INCH, width: 25 * INCH, height: 37.5 * INCH, mass: 87 * POUND } as const;
 /** An author's own long, low sled on no maker's model. */
 const own = {
   spacing: 0.7, base: 0.06, hand: 0.15, pole: 0.05, poleMass: 3,
@@ -18,19 +23,18 @@ const own = {
 
 describe("AutoMovieArchetypeSled", (): void => {
   test("stands at the size of either named sled or at every size its author states", (): void => {
-    const { MODELS } = AutoMovieArchetypeSled;
     for (const { params, size } of [
-      { params: { ...gym, model: "Slice" }, size: MODELS.Slice },
-      { params: { ...gym, model: "Echo Dog" }, size: MODELS["Echo Dog"] },
+      { params: { ...gym, model: "Slice" }, size: SLICE },
+      { params: { ...gym, model: "Echo Dog" }, size: ECHO_DOG },
       { params: own, size: own },
     ] as const) {
       const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeSled.create({ location, ...params }));
       assertNear(archetypeExtent(reader, "z").low, 0, "back edge at the origin");
-      assertNear(archetypeExtent(reader, "z").size, size.length!, "length");
-      assertNear(archetypeExtent(reader, "x").size, size.width!, "width");
+      assertNear(archetypeExtent(reader, "z").size, size.length, "length");
+      assertNear(archetypeExtent(reader, "x").size, size.width, "width");
       assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-      assertNear(archetypeExtent(reader, "y").size, size.height!, "height");
-      assertNear(model.properties!.mass, size.mass!, "mass");
+      assertNear(archetypeExtent(reader, "y").size, size.height, "height");
+      assertNear(model.properties!.mass, size.mass, "mass");
       assertNear(site("deck").y, params.base, "deck");
       assertNear(site("left").x, params.spacing / 2, "left pole");
       assertNear(site("right").x, -params.spacing / 2, "right pole");
@@ -44,7 +48,7 @@ describe("AutoMovieArchetypeSled", (): void => {
       AutoMovieArchetypeSled.create({ location, ...gym, model: "Slice", ...params });
     const { model, reader } = prepareArchetype(create({ height: 1.2 }));
     assertNear(archetypeExtent(reader, "y").size, 1.2, "stated height");
-    assertNear(model.properties!.mass, AutoMovieArchetypeSled.MODELS.Slice.mass!, "the named sled's mass");
+    assertNear(model.properties!.mass, SLICE.mass, "the named sled's mass");
     assertArchetypeRefused(create({ spacing: 0.56 }), /leftPole reaches .* over the edge of a face of base/);
     assertArchetypeRefused(create({ base: 0.8 }), /left enters .* into base/);
     assertArchetypeRefused(create({ spacing: 0.02 }), /leftPole enters .* into rightPole/);

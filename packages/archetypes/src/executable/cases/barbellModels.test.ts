@@ -22,7 +22,8 @@ describe("a barbell", (): void => {
       const { low, high } = archetypeExtent(reader, "x",
         barbell.parts.map(({ id }) => id).filter((id) => id.startsWith("shaft")),
       );
-      const half: number = AutoMovieArchetypeBarbell.BETWEEN / 2;
+      // The rules set 1.31 m between the inner collars.
+      const half: number = 1.31 / 2;
       assert.ok(Math.abs(low + half) < 1e-9, `right end ${low} at ${grip}`);
       assert.ok(Math.abs(high - half) < 1e-9, `left end ${high} at ${grip}`);
       for (const [id, x] of [

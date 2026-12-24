@@ -5,24 +5,13 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { BOXING_GLOVE_BANDS } from "./BOXING_GLOVE_BANDS";
-import { BOXING_GLOVE_CUFF } from "./BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_FORM } from "./BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "./BOXING_GLOVE_WEIGHTS";
 import { declareBoxingGlove } from "./declareBoxingGlove";
 
 type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
 
-/** Authored thumb where none is stated: shares of the fist's height and length. */
-const THUMB: number = 0.35;
-const THUMB_LENGTH: number = 0.55;
-
-/**
- * Authored form where none is stated: the full section begins this share of the
- * fist's length from the cuff and ends as far from the knuckles, where the padding
- * rounds off to `KNUCKLES` of it.
- */
-const SWELL: number = 0.3;
-const KNUCKLES: number = 0.85;
 
 /** Declare a boxing glove. */
 export function createBoxingGloveArchetype(
@@ -30,8 +19,8 @@ export function createBoxingGloveArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension> {
   const {
-    length, height, width, cuff, cuffShare = BOXING_GLOVE_CUFF, thumb, thumbLength,
-    swell = SWELL, knuckles = KNUCKLES,
+    length, height, width, cuff, cuffShare = BOXING_GLOVE_FORM.cuffShare, thumb, thumbLength,
+    swell = BOXING_GLOVE_FORM.swell, knuckles = BOXING_GLOVE_FORM.knuckles,
   } = params;
   const { bands, limits } = statedOrPublished<Dimension>(
     BOXING_GLOVE_BANDS, BOXING_GLOVE_UNITS, { length, height, cuff },
@@ -54,8 +43,12 @@ export function createBoxingGloveArchetype(
       ...(thumbLength === undefined ? {} : { thumbLength: authoredLimit<Dimension>("m", "The thumb has a length.") }),
     },
     laws: {
-      ...(thumb === undefined ? { thumb: scaled(THUMB, quantity<Dimension>("height")) } : {}),
-      ...(thumbLength === undefined ? { thumbLength: scaled(THUMB_LENGTH, quantity<Dimension>("length")) } : {}),
+      ...(thumb === undefined ? {
+        thumb: scaled(BOXING_GLOVE_FORM.thumb, quantity<Dimension>("height")),
+      } : {}),
+      ...(thumbLength === undefined ? {
+        thumbLength: scaled(BOXING_GLOVE_FORM.thumbLength, quantity<Dimension>("length")),
+      } : {}),
     },
     constraints: [
       { terms: { thumbLength: 1, length: -1 }, maximum: 0, reason: "The thumb lies along the fist." },

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
-import { BOXING_GLOVE_CUFF } from "../../internal/training-apparatus/BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_FORM } from "../../internal/training-apparatus/BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * the figure, which places no contact. It holds until the author states a
    * `cuffShare`.
    */
-  export const CUFF: number = BOXING_GLOVE_CUFF;
+  export const CUFF: number = BOXING_GLOVE_FORM.cuffShare;
 
   /**
    * The affordance ids:

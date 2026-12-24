@@ -86,7 +86,8 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
   near(dimensions.length!, 1.2 + 0.3 * Math.PI);
   const rest = contacts(reader, {});
   const end = contacts(reader, { ropeTurn: [180] });
-  near(rest("cordTop").translation.y, 0.9 + AutoMovieArchetypeJumpRope.CORD / 2);
+  // Half the maker's 3/32 in cable lies over its middle line.
+  near(rest("cordTop").translation.y, 0.9 + (3 / 64) * 0.0254);
   near(end("cordTop").translation.y, -rest("cordTop").translation.y);
   for (const grip of ["leftGrip", "rightGrip"]) assert.deepEqual(end(grip), rest(grip));
   assert.ok(!compiler.model.compile(AutoMovieArchetypeJumpRope.create({

@@ -23,7 +23,8 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
         AutoMovieArchetypeBoxingGlove.create({ location, ...params }, seed),
       );
       const size = model.dimensions as Record<string, number>;
-      const share = seed === undefined ? sparring.cuffShare : AutoMovieArchetypeBoxingGlove.CUFF;
+      // The rules' figure draws the cuff three quarters as wide as the fist.
+      const share = seed === undefined ? sparring.cuffShare : 0.75;
       assertNear(archetypeExtent(reader, "x", ["fist"]).size, params.width, "fist width");
       assertNear(archetypeExtent(reader, "y", ["fist"]).size, size.height!, "fist height");
       assertNear(archetypeExtent(reader, "z", ["fist"]).size, size.length!, "fist length");

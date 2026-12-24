@@ -68,7 +68,8 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
       const bar = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeBarbell.create({ location, ...GYM_INPUTS.barbell, kind: "mens", ...load }, 1),
       )).model;
-      const first = AutoMovieArchetypeBarbell.BETWEEN / 2 + AutoMovieArchetypeBarbell.SHOULDER;
+      // The rules set 1.31 m between the inner collars, each 30 mm wide.
+      const first = 1.31 / 2 + 0.03;
       for (const [id, side] of [["sleeveLeft", 1], ["sleeveRight", -1]] as const) {
         const sleeve = bar.affordances.find((site) => site.id === id)!;
         near(sleeve.frame.translation.x, side * (first + (load.stack ?? 0)), `${id} place`);
