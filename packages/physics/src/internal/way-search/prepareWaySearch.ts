@@ -39,7 +39,7 @@ export function prepareWaySearch(props: AutoMoviePhysicsWaySearch.IProps): IWayS
   function partOf(link: number): IClearancePart {
     const known: IClearancePart | undefined = parts.get(link);
     if (known !== undefined) return known;
-    const part: IClearancePart = { link, solids: gatherClearanceSolids(bodies, link), ball: bodies.balls.slice(4 * link, 4 * link + 4), hull: null, span: 0 };
+    const part: IClearancePart = { link, solids: gatherClearanceSolids(bodies, link), ball: bodies.balls.slice(4 * link, 4 * link + 4), hull: null, span: 0, axes: null };
     parts.set(link, part);
     return part;
   }

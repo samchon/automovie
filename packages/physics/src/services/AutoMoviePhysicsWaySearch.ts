@@ -118,8 +118,8 @@ export namespace AutoMoviePhysicsWaySearch {
     /**
      * - `blocked`: a pair misses its gap at an end, where the way must be the
      *   declared one.
-     * - `none`: no side that was tried leads past. It does not say that there is no
-     *   way.
+     * - `none`: neither a side that was tried nor a way over layers of time leads past.
+     *   It does not say that there is no way.
      * - `undecided`: the poses were used up.
      */
     readonly type: "blocked" | "none" | "undecided";
@@ -155,8 +155,11 @@ export namespace AutoMoviePhysicsWaySearch {
    * less than the slack beside it, as in a touch, the slack is asked in growing measure
    * from that end on.
    *
-   * It looks at a fixed number of sides and is no search over all states, so the cost
-   * is bounded by `most` and grows with the freedoms times the sides.
+   * It looks at a fixed number of sides first. Only where none of them leads past, it
+   * looks for a way over layers of time that may first go elsewhere, such as out of a
+   * pocket. There it knows three departures alone: both shifts of the points that meet,
+   * and one that leaves them as they are. So it is no search over all states, and its
+   * cost is bounded by `most`.
    */
   export function find(props: IProps): IAutoMovieStagingResult<IFound> {
     return findWay(props);

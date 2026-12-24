@@ -6,16 +6,16 @@ import type { IWayCurve } from "./IWayCurve";
 import type { IWayFound } from "./IWayFound";
 import type { IWayMiss } from "./IWayMiss";
 import type { IWayPair } from "./IWayPair";
+import type { IWayPass } from "./IWayPass";
 import type { IWayScan } from "./IWayScan";
 import type { IWaySearch } from "./IWaySearch";
-import type { IWaySite } from "./IWaySite";
 import { WAY_INSTANTS } from "./WAY_INSTANTS";
 import { countsAt } from "./countsAt";
-import { findSides } from "./findSides";
 import { loadBeam } from "./loadBeam";
+import { passInLayers } from "./passInLayers";
+import { passSite } from "./passSite";
 import { placeWay } from "./placeWay";
 import { prepareWaySearch } from "./prepareWaySearch";
-import { prepareWaySite } from "./prepareWaySite";
 import { readWayPair } from "./readWayPair";
 import { scanWay } from "./scanWay";
 import { smoothFromBreaches } from "./smoothFromBreaches";
@@ -29,7 +29,8 @@ const SITES: number = 4;
  * Find how a movement leaves its way as little as possible and comes back.
  *
  * First the smooth departure is laid that leads out of each breach by the shorter way.
- * Then the deepest breach is passed on eight sides. The cheapest of all is taken.
+ * Then the deepest breach is passed on eight sides. The cheapest of all is taken. Where
+ * nothing leads past, layers of time are searched for a way that first goes elsewhere.
  */
 export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
   const errors = wayFaults(props);
@@ -62,22 +63,21 @@ export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStag
     ? { curve: declared, least: Math.min(steps.least, base.least) }
     : smoothFromBreaches(search, [], base, Infinity);
   if (base.breaches.length > 0) {
-    let miss: IWayMiss | null = null;
-    let clear: boolean = false;
+    const passes: IWayPass[] = [];
     for (const breach of [...base.breaches].sort((a, b) => a.excess - b.excess).slice(0, SITES)) {
-      const site: IWaySite | null = prepareWaySite(search, breach);
-      if (site === null) continue;
-      const start: IWayMiss = { index: breach.index, share: breach.share, missing: Infinity };
-      const { best: cheapest, miss: left } = findSides(search, site, start, best);
-      best = cheapest;
+      const pass: IWayPass | null = passSite(search, breach, best);
+      if (pass === null) continue;
+      passes.push(pass);
+      best = pass.best;
       if (best !== null) break;
-      clear ||= left === null;
-      if (left !== null && left.missing < Infinity && miss === null) miss = left;
     }
+    // Only the deepest breach gives the departures of the layers. All pairs are read there.
+    if (best === null && passes.length > 0) best = passInLayers(search, passes[0]!);
     if (best === null) {
       // The declared way was read whole and missed a gap, so the nearest way is known.
       if (search.spent) return answer("undecided", pairs, search.nearest!, `The ${most} poses were used up.`);
-      if (clear) return answer("none", pairs, search.nearest!, "Poses beside the obstacle keep all gaps, but no smooth way through one of them does.");
+      if (passes.some(({ miss }) => miss === null)) return answer("none", pairs, search.nearest!, "Poses beside the obstacle keep all gaps, but no smooth way through one of them does.");
+      const miss: IWayMiss | null = passes.map((pass) => pass.miss).find((left) => left !== null && left.missing < Infinity) ?? null;
       return miss !== null
         ? answer("none", pairs, miss, "No pose that was tried at this second keeps all gaps.")
         : answer("none", pairs, search.nearest!, "No coordinate that may leave its way moves these solids past each other.");

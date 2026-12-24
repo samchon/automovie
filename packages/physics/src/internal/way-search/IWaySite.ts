@@ -14,4 +14,9 @@ export interface IWaySite {
   readonly extent: number;
   /** Least and greatest departure of each freedom there. */
   readonly room: Float64Array;
+  /**
+   * A departure that leaves both shifts as they are, in metres for each radian or metre
+   * of a freedom, or `null` where only the shifts are asked.
+   */
+  readonly free: Float64Array | null;
 }

@@ -64,7 +64,7 @@ export function prepareWaySite(search: IWaySearch, { index, share }: IWayBreach)
   const [first, second] = squareDirection(normal, motion, axes);
   // The middle of a ground lies nowhere, and twice the other ball is enough there.
   const beside: number = radii.includes(Infinity) ? 0 : Math.hypot(...[first, second].map((direction) => direction.reduce((sum, value, axis) => sum + value * centres[axis]!, 0)));
-  return { index, share, points, between, directions: [first, second], extent: Math.min(apart + beside, carried), room };
+  return { index, share, points, between, directions: [first, second], extent: Math.min(apart + beside, carried), room, free: null };
 
   /** From a point of A to one of B at the pose that was placed last. */
   function spread(first: Float64Array, last: Float64Array): Float64Array {

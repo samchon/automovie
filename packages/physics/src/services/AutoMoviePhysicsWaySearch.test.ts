@@ -179,6 +179,62 @@ describe("A way past an obstacle", (): void => {
       }
   });
 
+  /** Metres from a point in the plane to a box around a middle. */
+  const beside = ([x, y]: readonly [number, number], [middleX, middleY, halfX, halfY]: readonly [number, number, number, number]): number =>
+    Math.hypot(Math.max(Math.abs(x - middleX) - halfX, 0), Math.max(Math.abs(y - middleY) - halfY, 0));
+
+  test("what stands in a pocket goes back out of it first and then around it", (): void => {
+    for (const scale of [1, 100]) {
+      // The pocket is open to the back. The ball has to get from its inside to the far side of its end.
+      const walls = [[0, 0, 0.02, 0.22], [-0.125, 0.2, 0.125, 0.02], [-0.125, -0.2, 0.125, 0.02]].map((wall) => wall.map((length) => length * scale)) as unknown as readonly (readonly [number, number, number, number])[];
+      const base = (second: number): Point => [scale * (0.75 * ease(second / 2) - 0.15), 0, 0];
+      const found = drift(
+        [ball(0.1 * scale), ...walls.map(([, , x, y]) => at({ ...solid, kind: "box", halfExtents: { x, y, z: 0.1 * scale } }))],
+        [base, ...walls.map(([x, y]) => (): Point => [x, y, 0])], [[{ axis: X, cost: 1 }, { axis: Y, cost: 1 }]],
+        { slack: 0.002 * scale, most: 1_000_000, room: (_second, out) => out.set([-scale, scale, -scale, scale]) },
+      );
+      const way = curves(found);
+      for (let k = 0; k <= 1000; ++k) {
+        const [back = 0, aside = 0] = read(way, k / 500);
+        for (const wall of walls) assert.ok(beside([base(k / 500)[0] + back, aside], wall) >= 0.0999 * scale);
+      }
+      assert.ok(read(way, 2).every((value) => Math.abs(value) < 1e-9 * scale));
+    }
+  });
+
+  test("a carrier whose two contacts hold gets under a beam within what its limbs reach", (): void => {
+    const still2 = (x: number): Point => [x, 0, 0];
+    const feet = [still2(-0.15), still2(0.15)];
+    const hip = (second: number, [aside = 0, up = 0]: Float64Array): readonly [number, number] => [0.4 * ease(second / 2) - 0.2 + aside, 0.9 + up];
+    /** Both limbs have two parts of half a metre. */
+    const reached = ([x, y]: readonly [number, number]): boolean => feet.every(([foot]) => Math.hypot(x - foot, y) <= 1);
+    const trunk: IAutoMovieRigSolid = { ...solid, kind: "capsule", radius: 0.08, halfLength: 0.25, transform: { position: { x: 0, y: 0.25, z: 0 }, rotation: still } };
+    const found = AutoMoviePhysicsWaySearch.find({
+      bodies: prepare([at(trunk), ball(0.1)]), interval: { start: 0, end: 2 }, stages: [{ until: 2, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }],
+      freedoms: [{ cost: 1 }, { cost: 1 }, { cost: 1 }], slack: 0.002, extra: [], most: 100000,
+      pose: (second, departures, out) => {
+        const [x, y] = hip(second, departures), lean = departures[2] ?? 0;
+        out.set([x, y, 0, 0, 0, Math.sin(lean / 2), Math.cos(lean / 2), 0, 1.36, 0, 0, 0, 0, 1]);
+        return reached([x, y]);
+      },
+      lean: (second, departures, link, point, out) => {
+        const [x, y] = hip(second, departures);
+        out.set(link === 0 ? [1, 0, 0, 0, 1, 0, y - point.y, point.x - x, 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      },
+      room: (_second, out) => out.set([-0.5, 0.5, -0.5, 0.5, -1, 1]),
+    });
+    assert.ok(found.success);
+    const way = curves(found.value);
+    for (let k = 0; k <= 1000; ++k) {
+      const departures = Float64Array.from(read(way, k / 500));
+      const [x, y] = hip(k / 500, departures), lean = departures[2] ?? 0;
+      assert.ok(reached([x, y]));
+      // The middle line of the trunk goes half a metre up from the hip.
+      const along = Math.min(Math.max(x * Math.sin(lean) + (1.36 - y) * Math.cos(lean), 0), 0.5);
+      assert.ok(Math.hypot(x - along * Math.sin(lean), y + along * Math.cos(lean) - 1.36) >= 0.1799);
+    }
+  });
+
   test("the same request gives the same bits, and too few poses are said", (): void => {
     const ask = (most: number): AutoMoviePhysicsWaySearch.IFound => drift([ball(0.1), ball(0.2)], [line, () => [0, 0.03, 0.02]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 1 }]], { most });
     assert.deepEqual(ask(100000), ask(100000));
