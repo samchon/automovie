@@ -318,6 +318,24 @@ describe("Seconds of all moments", (): void => {
     gone(later, [7, 8]);
   });
 
+  test("the plan before a call knows nothing of it", (): void => {
+    const whole = [0, 2, 0.5, 0, 0.3, 0.35, 0.7, 0.7, 0.9];
+    const { seconds, before } = acceptStaged(plan(called(2, 0.5), parts, calls(2)));
+    assert.equal(before?.moment, 2);
+    near(before!.seconds, whole);
+    for (const at of [0, 1, 2, 3, 4, 5]) assert.equal(before!.seconds[at], seconds[at], `${at}`);
+    // Between two parts nothing is in force, and what comes later does not begin in any plan.
+    assert.equal(acceptStaged(plan(called(2, 0.32), parts, calls(2))).before, null);
+    // Of two calls the first one counts. Once it has passed, the second one finds nothing in force.
+    const moments = [...called(2, 0.24), moment(0.5)];
+    const both = [...calls(9), ...calls(2)];
+    assert.equal(acceptStaged(plan(moments, parts, both)).before?.moment, 2);
+    const passed = Float64Array.of(0, Number.NaN, 0.24, 0, 0.24, Number.NaN, Number.NaN, Number.NaN, Number.NaN, Number.NaN);
+    assert.equal(acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments, durations: parts, tolerance: 1e-3, events: [], wanted: [], cuts: both, past: { second: 0.24, seconds: passed, curved: [] },
+    })).before, null);
+  });
+
   test("a moment that calls off and never comes changes nothing", (): void => {
     const { seconds } = acceptStaged(plan(called(2, null), parts, calls(2), [{ moment: 2, second: null }]));
     near([...seconds].filter((_, at) => at !== 2), [0, 2, 0, 0.3, 0.35, 0.7, 0.7, 0.9]);

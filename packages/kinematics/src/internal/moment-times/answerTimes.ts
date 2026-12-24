@@ -7,7 +7,7 @@ import type { IMomentSolution } from "./IMomentSolution";
 import { hurriedRows } from "./hurriedRows";
 
 /**
- * The seconds of the last plan with what gave way in it.
+ * The seconds of a plan with what gave way in it.
  *
  * A duration that could no longer be kept because its moment was due before an event is
  * a miss as well, counted from its wish or else from its greatest time. A moment inside
@@ -17,7 +17,7 @@ export function answerTimes(
   { durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
   { inner, passed }: IMomentPlan,
   { seconds, rows, late, given, wishes }: IMomentSolution,
-): AutoMovieKinematicsMomentTimes.ITimes {
+): AutoMovieKinematicsMomentTimes.IPlan {
   const missed: IAutoMovieResolvedSchedule.IMiss[] = [];
   const unmet: Set<number> = new Set(given.map(({ duration }): number => duration).filter((duration: number): boolean => duration >= 0));
   for (const { duration, from, to, layer, wish } of rows) {

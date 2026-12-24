@@ -90,7 +90,22 @@ export namespace AutoMovieKinematicsMomentTimes {
   }
 
   /** The seconds that were found. */
-  export interface ITimes {
+  export interface ITimes extends IPlan {
+    /**
+     * The plan that holds until something that has begun is called off, or `null` when nothing
+     * is. A movement that knows nothing of its end goes on by these seconds up to then.
+     */
+    readonly before: IBefore | null;
+  }
+
+  /** A plan with the moment that ends it. */
+  export interface IBefore extends IPlan {
+    /** Number of the moment that calls off the first statement in force. */
+    readonly moment: number;
+  }
+
+  /** The seconds of one plan. */
+  export interface IPlan {
     /** The second of each moment. Not a number for one that never comes. */
     readonly seconds: Float64Array;
 
@@ -138,6 +153,10 @@ export namespace AutoMovieKinematicsMomentTimes {
    *
    * A moment that waits for one that never comes never comes either. What it would have ended
    * lasts to the end of the staging.
+   *
+   * What lasts when it is called off was not planned to end there. `before` holds the plan in
+   * which it does not, for the first such call that has not passed. Every second up to that
+   * call is the same in both.
    *
    * What has passed stands to the last bit, whatever a bound asks of it. A duration that lies
    * in it is only measured: it is listed as missed or unmet when it is, and has no finding,
