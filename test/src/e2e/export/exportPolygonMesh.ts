@@ -12,7 +12,13 @@ interface IModule {
   readonly indices: readonly number[];
 }
 
-/** Reflect registered modules into the independent recipient's skinned fixture. */
+/**
+ * Reflect registered modules into the independent recipient's skinned fixture.
+ *
+ * @todo Waits for `human` to publish the figure in the frame of every other model:
+ *   metres, Y up and Z forward. Then the modules are read as they are, here and in
+ *   `checkPolygonExport`, `createExportWalker` and `test_sdk_human_export`.
+ */
 export function exportPolygonMesh(
   skeleton: IAutoMovieSkeleton,
   modules: readonly IModule[],

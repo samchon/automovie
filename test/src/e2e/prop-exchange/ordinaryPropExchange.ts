@@ -48,7 +48,13 @@ interface IExchange {
   widen?: boolean;
 }
 
-/** Preserve the entered grip. Only the giver needs room beside the waist. */
+/**
+ * Preserve the entered grip. Only the giver needs room beside the waist.
+ *
+ * @todo Waits for the limb solver of `kinematics` to swing the elbow about the line
+ *   from the shoulder to the hand until the arm is clear of the body, its clothes
+ *   and the load. Then `stageElbow` and its ten degrees go.
+ */
 function standWithCarton(id: string, hold: number, stageElbow: boolean): AutoMovieMotionHumanChainCore.IProps {
   return {
     id, name: "stand", location,
@@ -150,7 +156,14 @@ interface IWitness {
   liftMetres: number;
 }
 
-/** Read the played occurrence and the left hand's custody of this carton. */
+/**
+ * Read the played occurrence and the left hand's custody of this carton.
+ *
+ * @todo Waits for `compiler.motion.audit` to follow each prop from carrier to
+ *   carrier, for any hand and any body: held, at rest or in flight at every
+ *   instant, without a jump, and in the order placed, released, closed and lifted.
+ *   Then only the height of the lift stays here.
+ */
 function transferWitness(
   performance: IAutoMoviePerformanceReader,
 ): IWitness {
