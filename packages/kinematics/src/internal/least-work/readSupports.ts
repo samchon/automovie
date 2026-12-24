@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedSchedule,
-  IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -10,22 +9,25 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinematicsMassProof";
 import { sameContent } from "../frame-reading/sameContent";
+import type { IReserveReader } from "../mass-movement/IReserveReader";
+import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
 import type { IBearingGroup } from "./IBearingGroup";
-import type { IFault } from "./IFault";
-import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
+import type { IMovementPart } from "./IMovementPart";
+import type { IRequirement } from "./IRequirement";
+import type { ISampled } from "./ISampled";
 import { bearingGroups } from "./bearingGroups";
-import { cellBorders } from "./cellBorders";
-import { fillCells } from "./fillCells";
 import { heldReads } from "./heldReads";
-import { joinFaults } from "./joinFaults";
 import type { keepAnswers } from "./keepAnswers";
 import { limitOf } from "./limitOf";
 import { movingBodies } from "./movingBodies";
 import { pushedIntervals } from "./pushedIntervals";
+import { searchFaults } from "./searchFaults";
+import { sizeRow } from "./sizeRow";
 import { statementMoments } from "./statementMoments";
+import { tellFaults } from "./tellFaults";
+import { weighRows } from "./weighRows";
 import { wholeBody } from "./wholeBody";
 
 /**
@@ -37,9 +39,8 @@ import { wholeBody } from "./wholeBody";
  * so does a push whose force is not given, for its seconds. What is missing has no end where no
  * force could hold the bodies at all.
  *
- * The first look ends where the balance is shown to hold, which is cheap for a quiet
- * movement. Only a part that fails is looked at again, to a tolerance, for its seconds and
- * its amount in each cell.
+ * It is read like every other statement, at the knots and at the steps of the pictures, and at
+ * both ends alone while nothing moves.
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
  *
@@ -130,15 +131,12 @@ export function readSupports(
             ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
       });
       answers.push(
-        kept ?? proveGroup({ ...props, schedule }, group, phase, own, window, applied),
+        kept ?? testGroup({ ...props, schedule }, group, phase, own, window, applied),
       );
     }
   return { success: true, value: answers };
 }
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
-type IHold = AutoMovieKinematicsBaseChecking.IHold;
-type IReserve = AutoMovieKinematicsMassProof.IReserve;
-
 type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 
 /** Part of the tolerance to which a reserve is found. */
@@ -173,7 +171,7 @@ function appliedOn(
  *
  * @param applied The forces from outside, as far as they are given.
  */
-function proveGroup(
+function testGroup(
   props: AutoMovieKinematicsBaseChecking.IProps,
   { first, bodies }: IBearingGroup,
   phase: number,
@@ -183,119 +181,95 @@ function proveGroup(
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
-  const violations: IFinding[] = [];
-  const holds: IHold[] = [];
-  const untested: AutoMovieKinematicsBaseChecking.IUntested[] = [];
   const { id, rig } = staging.bodies[first]!;
-  const of: IAutoMovieStagingOpponent = limitOf(
-    id,
-    rig.links[0]!.id,
-    "support",
-    0,
-    "m",
-  );
+  const asked: Pick<IRequirement, "of" | "statement" | "bodies" | "reads"> = {
+    of: limitOf(id, rig.links[0]!.id, "support", 0, "m"),
+    statement: -1,
+    bodies: [...bodies],
+    reads: own,
+  };
   const contacts = AutoMovieKinematicsContactReading.read({
     staging,
     schedule,
     pieces,
     bodies,
     phase,
-    slips: false,
   });
   if (contacts.success && contacts.value.length === 0)
-    return { violations, holds, untested };
-  const reserves = contacts.success
-    ? AutoMovieKinematicsMassProof.prove({
+    return { violations: [], holds: [], untested: [] };
+  // Contacts that are only assumed tell nothing of the balance.
+  const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
+    ? prepareReserveReader({
         staging,
         schedule,
         pieces,
         bodies,
         phase,
+        contacts: contacts.value,
         applied,
         tolerance: RESOLUTION * near,
-        enough: -near,
       })
     : contacts;
-  if (!reserves.success)
-    return { violations, holds, untested: [{ of, interval: window, missing: reserves.errors[0]?.reason ?? "The balance has no answer." }] };
-  // A part is named as soon as one second of it fails, so where the fault begins and ends is found in a second look.
-  const parts: readonly IReserve[] = reserves.value.flatMap(
-    (one: IReserve): readonly IReserve[] => {
-      if (one.reserve >= -near) return [one];
-      const again = AutoMovieKinematicsMassProof.prove({
-        staging,
-        schedule,
-        pieces,
-        bodies,
-        phase,
-        within: one.interval,
-        applied,
-        tolerance: near,
-        border: -near,
-        cuts: cellBorders(one.interval),
-      });
-      return again.success ? again.value : [one];
-    },
-  );
+  if (!reader.success)
+    return tellFaults(asked, window, {
+      faults: [],
+      missing: reader.errors[0]?.reason ?? "The balance has no answer.",
+    });
+  const { parts, read }: IReserveReader = reader.value;
   const known: readonly number[] = forcesOn(props.forces, phase, bodies).flatMap(
     (one): number[] => [...one.bodies],
   );
-  for (
-    const { interval: asked, pushed } of
-    divide(
-      window,
-      pushedIntervals(
-        props,
-        bodies.filter((body: number): boolean => !known.includes(body)),
+  const pushes: readonly IAutoMovieMotionInterval[] = pushedIntervals(
+    props,
+    bodies.filter((body: number): boolean => !known.includes(body)),
+  );
+  const found: readonly IFindings[] = divide(window, pushes).map(
+    ({ interval, pushed }): IFindings =>
+      tellFaults(
+        asked,
+        interval,
+        pushed
+          ? {
+              faults: [],
+              missing: "The force from outside that acts on the bodies is not given over time.",
+            }
+          : searchFaults({
+              parts: partsWithin(parts, interval),
+              side: "right",
+              read: (second, side): ISampled | string => {
+                const reserve: IAutoMovieStagingResult<number> = read(
+                  second,
+                  side,
+                );
+                return reserve.success
+                  ? weighRows(second, [
+                      sizeRow("", "m", reserve.value, [0, Infinity], near),
+                    ])
+                  : (reserve.errors[0]?.reason ?? "The balance has no answer.");
+              },
+            }),
       ),
-    )
-  ) {
-    if (pushed) {
-      untested.push({
-        of,
-        interval: asked,
-        missing: "The force from outside that acts on the bodies is not given over time.",
-      });
-      continue;
-    }
-    const faults: IFault[] = [];
-    for (const { interval: part, reserve, worst, by } of parts) {
-      const seconds: IAutoMovieMotionInterval = {
-        start: Math.max(part.start, asked.start),
-        end: Math.min(part.end, asked.end),
-      };
-      if (
-        seconds.start > seconds.end ||
-        (seconds.start === seconds.end &&
-        asked.start < asked.end)
-      )
-        continue;
-      if (reserve >= -near) hold({ of, interval: seconds, by });
-      else {
-        const weight: number = -reserve / near;
-        faults.push({
-          interval: seconds,
-          worst: Math.min(Math.max(worst, seconds.start), seconds.end),
-          remains: { value: reserve, unit: "m" },
-          weight,
-          cells: fillCells(seconds, (): number => weight),
-        });
-      }
-    }
-    for (const fault of joinFaults(faults))
-      violations.push({ of, statement: -1, bodies, ...fault, reads: own });
-  }
-  return { violations, holds, untested };
+  );
+  return {
+    violations: found.flatMap((one) => one.violations),
+    holds: found.flatMap((one) => one.holds),
+    untested: found.flatMap((one) => one.untested),
+  };
+}
 
-  /** Two parts that follow each other and are known alike are one. */
-  function hold(one: IHold): void {
-    const before: IHold | undefined = holds.at(-1);
-    if (before?.by === one.by && before.interval.end === one.interval.start)
-      holds[holds.length -
-        1] =
-        { ...before, interval: { start: before.interval.start, end: one.interval.end } };
-    else holds.push(one);
-  }
+/** Take the parts that lie in a time, cut at its ends. One second alone is a part without a length. */
+function partsWithin(
+  parts: readonly IMovementPart[],
+  { start, end }: IAutoMovieMotionInterval,
+): readonly IMovementPart[] {
+  if (start === end) return [{ start, end, still: true }];
+  return parts
+    .filter((one) => one.start < end && one.end > start)
+    .map((one) => ({
+      start: Math.max(one.start, start),
+      end: Math.min(one.end, end),
+      still: one.still,
+    }));
 }
 
 /** Divide a time into the parts in which something pushes and those in which nothing does. */

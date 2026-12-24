@@ -505,11 +505,11 @@ describe("Whether bodies stay on what bears them", (): void => {
     return found;
   };
 
-  test("a mass that stays over the foot is proven over all the time", (): void => {
+  test("a mass that stays over the foot holds over all the time", (): void => {
     // The common mass goes half as far as the arm.
     const { violations, holds, untested, spans } = stand({ out: 0.15 });
     assert.deepEqual([violations.length, untested.filter(balance).length, spans.length], [0, 0, 0]);
-    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "proof"]]);
+    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "samples"]]);
   });
 
   test("a mass beyond the edge is found from the second at which it passes it, with what is missing", (): void => {

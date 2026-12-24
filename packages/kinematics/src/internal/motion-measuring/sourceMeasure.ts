@@ -106,7 +106,6 @@ export function sourceMeasure(
             context,
             inner.bodies,
             interval,
-            question !== null && question.most === null && question.tolerance >= 0,
             resolution,
           )
         : sourceOpen(unit, "a rate of the support");

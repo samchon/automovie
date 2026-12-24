@@ -1,0 +1,171 @@
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { IMovementPart } from "../least-work/IMovementPart";
+import type { IBearingReader } from "./IBearingReader";
+import type { IMassPart } from "./IMassPart";
+import type { IMassReading } from "./IMassReading";
+import type { IReserveReader } from "./IReserveReader";
+import { MASS_PROOF } from "./MASS_PROOF";
+import { listMassParts } from "./listMassParts";
+import { listMovementParts } from "./listMovementParts";
+import { placeContactAt } from "./placeContactAt";
+import { prepareBearingReader } from "./prepareBearingReader";
+import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { readMassLoad } from "./readMassLoad";
+import { readMassParts } from "./readMassParts";
+import { refuseMass } from "./refuseMass";
+import { stepBeside } from "./stepBeside";
+
+/**
+ * Prepare to read how far bodies are from tipping over their contacts, at single seconds of one
+ * phase.
+ *
+ * One reading asks whether the place at which weight and movement press lies over the area of the
+ * contacts, and by how much. It costs one walk along the links, since the step beside it is that
+ * of the next reading, and the same question for contacts that rest needs their area once.
+ *
+ * Something without a mass, and a contact without a friction, are `missing`.
+ */
+export function prepareReserveReader(
+  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance }: IProps,
+): IAutoMovieStagingResult<IReserveReader> {
+  const { gravity } = staging.staging;
+  const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(
+    ({ at }) => at.normal && at.friction === null,
+  );
+  if (unknown)
+    return refuseMass(MASS_PROOF, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
+  const listed: IAutoMovieStagingResult<readonly IMassPart[]> = listMassParts(
+    staging,
+    bodies,
+  );
+  if (!listed.success) return listed;
+  const masses: readonly IMassPart[] = listed.value;
+  const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
+    ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
+    ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map((
+      { against },
+    ) => against), passes?.along, passes?.least, passes?.most]),
+  ];
+  const parts: readonly IMovementPart[] = listMovementParts(
+    staging,
+    pieces,
+    bodies,
+    more.filter((curve) => !!curve),
+    schedule.phases[phase]!.interval,
+  );
+  const resting: IBearingReader | null = contacts.every(
+    ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
+  )
+    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance)
+    : null;
+
+  let part: IMovementPart = parts[0]!;
+  /** The last readings of this part, of which neighbouring steps share one. */
+  let known: readonly ILooked[] = [];
+  const look = (second: number): IAutoMovieStagingResult<IMassReading> => {
+    const before: ILooked | undefined = known.find(
+      (one) => one.second === second,
+    );
+    if (before) return before.found;
+    const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
+      masses,
+      prepareBodyPlacing(MASS_PROOF, staging, pieces, part, second, true),
+    );
+    known = [...known.slice(-1), { second, found }];
+    return found;
+  };
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<number> => {
+    const holds = ({ start, end }: IAutoMovieMotionInterval): boolean =>
+      side === "right"
+        ? start <= second && second < end
+        : start < second && second <= end;
+    if (!holds(part)) {
+      part = parts.find(holds) ?? parts.at(side === "right" ? -1 : 0)!;
+      known = [];
+    }
+    const step: IAutoMovieMotionInterval = stepBeside(part, second);
+    const begin: IAutoMovieStagingResult<IMassReading> = look(step.start);
+    if (!begin.success) return begin;
+    const finish: IAutoMovieStagingResult<IMassReading> = look(step.end);
+    if (!finish.success) return finish;
+    const { centre, ...own } = readMassLoad(
+      masses,
+      gravity,
+      begin.value,
+      finish.value,
+      step.end - step.start,
+      second === step.end,
+    );
+    let { force, moment } = own;
+    const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
+    const vectorOf = (curve: IAutoMovieStagedCurve): Vector => {
+      const values: Float64Array = new Float64Array(3);
+      Cubic.readStagedCurve(curve, second, from, values);
+      return { x: values[0]!, y: values[1]!, z: values[2]! };
+    };
+    for (const { force: push, moment: twist, at } of applied) {
+      const pushes: Vector = vectorOf(push);
+      force = V.subtract(force, pushes);
+      if (at)
+        moment =
+          V.subtract(moment, V.cross(V.subtract(vectorOf(at), centre), pushes));
+      if (twist) moment = V.subtract(moment, vectorOf(twist));
+    }
+    const bearing: IBearingReader = resting ??
+      prepareBearingReader(
+        contacts.map((contact) => placeContactAt(contact, part, second, from)),
+        gravity,
+        tolerance,
+      );
+    return bearing.read({ force, moment }, centre);
+  };
+  return { success: true, value: { parts, read } };
+}
+
+/** What is asked, within one phase. */
+interface IProps {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly schedule: IAutoMovieResolvedSchedule;
+
+  /** The movement of the bodies and of what bears them. */
+  readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Numbers of the bodies that are borne together. */
+  readonly bodies: Int32Array;
+
+  /** Number of the phase. */
+  readonly phase: number;
+
+  /** What bears them in it, at least one. */
+  readonly contacts: readonly AutoMovieKinematicsMassMovement.IContact[];
+
+  /** Forces and moments on the bodies from outside other than weight. */
+  readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+
+  /** Greatest error of a reading, metres. */
+  readonly tolerance: number;
+}
+
+/** The parts of the mass as they were read at a second. */
+interface ILooked {
+  readonly second: number;
+  readonly found: IAutoMovieStagingResult<IMassReading>;
+}

@@ -3,13 +3,12 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPhase,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
-import { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinematicsMassProof";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { listMovementKnots } from "../mass-movement/listMovementKnots";
 import { readContactAt } from "../mass-movement/readContactAt";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -26,6 +25,7 @@ import { instantRange } from "./instantRange";
 import { missingBody } from "./missingBody";
 import { moveBodies } from "./moveBodies";
 import { openMeasure } from "./openMeasure";
+import { seenSeconds } from "./seenSeconds";
 import { weighBody } from "./weighBody";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -33,17 +33,14 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 /**
  * The reserve of some bodies, with all that they carry, before they tip over their contacts.
  *
- * Over a time its least value is that of the proof for the phase. The greatest one is read
- * at the ends of each part alone, so an answer that needs it is one by samples.
+ * Over a time it is read at every step of the pictures, so its answer is one by samples.
  *
- * @param bounded Whether only a lower bound is asked, so that the greatest value decides nothing.
  * @param resolution Metres to which the reserve is found.
  */
 export function sourceSupport(
   context: IMeasureContext,
   bodies: Int32Array,
   interval: IAutoMovieMotionInterval,
-  bounded: boolean,
   resolution: number,
 ): IMeasureSource {
   const { motion, pieces, schedule, staging } = context;
@@ -59,26 +56,7 @@ export function sourceSupport(
         (a, b) => a - b,
       ),
     );
-  const known: Map<number, Reserves> = new Map();
-  /** The parts of one phase. Within it the same relations hold, so the bodies carry the same. */
-  const prove = (phase: number): Reserves => {
-    const before: Reserves | undefined = known.get(phase);
-    if (before) return before;
-    const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
-    const found: Reserves = AutoMovieKinematicsMassProof.prove({
-      staging,
-      schedule,
-      pieces,
-      phase,
-      applied: [],
-      tolerance: resolution,
-      bodies: groupAt(start + (end - start) / 2, "right"),
-    });
-    known.set(phase, found);
-    return found;
-  };
-
-  const read = (
+  const measure = (
     second: number,
     side: AutoMovieCompilerSide,
   ): IMeasureRange | IMeasureOpen => {
@@ -156,40 +134,50 @@ export function sourceSupport(
       : openMeasure(support);
   };
 
+  // A span that is halved asks for the seconds of its halves again.
+  const known: Record<AutoMovieCompilerSide, Map<number, IMeasureRange | IMeasureOpen>> = {
+    left: new Map(),
+    right: new Map(),
+  };
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
+    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(
+      second,
+    );
+    if (before) return before;
+    const found: IMeasureRange | IMeasureOpen = measure(second, side);
+    known[side].set(second, found);
+    return found;
+  };
+
   const enclose = (
     start: number,
     end: number,
   ): IMeasureRange | IMeasureOpen => {
-    const phase: number = schedule.phases.findIndex((one) =>
-      holdsAt(one.interval, start, "right"),
-    );
-    if (phase < 0) return open("a phase of the schedule at this second");
     const influence: string | null = actingInfluence(
       context,
       groupAt(start, "right"),
       { start, end },
     );
     if (influence !== null) return open(influence);
-    const parts: Reserves = prove(phase);
-    if (!parts.success) return openMeasure(parts);
-    const [first, last] = [read(start, "right"), read(end, "left")];
-    if (first.type === "open") return first;
-    if (last.type === "open") return last;
-    const own: readonly AutoMovieKinematicsMassProof.IReserve[] = parts.value.filter(
-      (part) => part.interval.start < end && part.interval.end > start,
-    );
-    const proven: boolean = bounded && own.every(({ by }) => by === "proof");
+    const values: number[] = [];
+    for (const second of seenSeconds({ start, end }, [])) {
+      const one: IMeasureRange | IMeasureOpen = read(
+        second,
+        second < end ? "right" : "left",
+      );
+      if (one.type === "open") return one;
+      values.push(one.first);
+    }
     return {
       type: "range",
-      least: Math.min(
-        first.least,
-        last.least,
-        ...own.map(({ reserve }) => reserve),
-      ),
-      most: Math.max(first.most, last.most),
-      first: first.first,
-      last: last.last,
-      by: proven ? "proof" : "samples",
+      least: values.reduce((a, b) => Math.min(a, b)),
+      most: values.reduce((a, b) => Math.max(a, b)),
+      first: values[0]!,
+      last: values.at(-1)!,
+      by: "samples",
       bend: 0,
       state: null,
     };
@@ -199,15 +187,15 @@ export function sourceSupport(
   ): boolean => start < interval.end &&
     end > interval.start;
   const cuts = (): readonly number[] =>
-    schedule.phases.flatMap((phase, number) => {
-      if (!inside(phase)) return [];
-      const parts: Reserves = prove(number);
-      const own: readonly IAutoMovieMotionInterval[] = parts.success
-        ? parts.value.map((part) => part.interval)
-        : [];
-      return [phase.interval, ...own].flatMap(({ start, end }) => [start, end]);
-    });
-  // One instant asks for no proof.
+    schedule.phases.filter(inside).flatMap(({ interval: phase }) =>
+      listMovementKnots(
+        staging,
+        pieces,
+        groupAt(phase.start + (phase.end - phase.start) / 2, "right"),
+        [],
+        phase,
+      ),
+    );
   return {
     unit: "m",
     cuts: interval.start < interval.end ? cuts() : [],
@@ -215,5 +203,3 @@ export function sourceSupport(
     read,
   };
 }
-
-type Reserves = IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]>;
