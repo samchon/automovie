@@ -1,4 +1,7 @@
-import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometrySceneGraphOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -41,6 +44,10 @@ export function prepareEffectSample(
     recipe.particle.opacity.min,
     recipe.particle.opacity.max,
   );
+  const { fade } = recipe.particle.opacity;
+  const fadeAt: (ageRatio: number) => number = fade
+    ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(fade)
+    : (ageRatio) => Math.sin(Math.PI * ageRatio);
   const finalSize: number | undefined = recipe.particle.size.end;
   return sampleAt;
 
@@ -116,9 +123,7 @@ export function prepareEffectSample(
       const opacity: number =
         opacityAt(effectValue(effect.seed, index, 0x6f706163)) *
         intensity *
-        (settled || recipe.particle.opacity.envelope === "constant"
-          ? 1
-          : Math.sin(Math.PI * ageRatio));
+        (settled ? 1 : fadeAt(ageRatio));
       const rotation: IAutoMovieQuaternion | null = turnEffectParticle(
         effect.seed,
         index,

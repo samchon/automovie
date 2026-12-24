@@ -446,7 +446,7 @@ describe("Effect compiled impact sprays", (): void => {
             lifetime: { min: 1, max: 1 },
             size: { min: 0.02, max: 0.03 },
             color: "#335577",
-            opacity: { min: 0.8, max: 0.8, envelope: "constant" },
+            opacity: { min: 0.8, max: 0.8, fade: { points: [{ source: 0, output: 1 }] } },
           },
           motion: {
             wind: { x: -2, y: 0, z: 0 },
@@ -502,7 +502,7 @@ describe("Effect compiled impact sprays", (): void => {
         )
       )
         findings.push(
-          `${stream.id}: opacity differs from declared constant envelope`,
+          `${stream.id}: opacity differs from the fade that holds`,
         );
       const late: IAutoMovieEffectSample = prepareEffectSample(stream)(20);
       if (stream.recipe.motion.ballistic!.retainStains) {
@@ -569,7 +569,7 @@ describe("Effect compiled particle retention", (): void => {
           lifetime: { min: 1, max: 1 },
           size: { min: 0.01, max: 0.01 },
           color: "#335577",
-          opacity: { min: 1, max: 1, envelope: "constant" },
+          opacity: { min: 1, max: 1, fade: { points: [{ source: 0, output: 1 }] } },
         },
         motion: {
           wind: { x: 0, y: 0, z: 0 },

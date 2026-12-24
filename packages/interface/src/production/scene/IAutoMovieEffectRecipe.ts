@@ -1,3 +1,4 @@
+import type { IAutoMovieDrivenCurve } from "../../core/IAutoMovieDrivenCurve";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 
@@ -128,11 +129,15 @@ export namespace IAutoMovieEffectRecipe {
      * @maximum 1
      */
     max: number;
+
     /**
-     * Alpha over a live particle's lifetime: `sine` rises from zero and
-     * returns to it, `constant` holds. Omitted is `sine`.
+     * Share of the alpha, within [0, 1], over the life of a particle: `source`
+     * is the share of the life that has passed. One point holds the alpha, and
+     * points at 0 and 0.1 let smoke appear at once and thin out slowly. A stain
+     * on the floor does not fade. Omitted, the alpha rises from zero to the
+     * middle of the life and returns to it as half a sine.
      */
-    envelope?: "sine" | "constant";
+    fade?: IAutoMovieDrivenCurve;
   }
 
   /** The `ballistic` of `motion` of `IAutoMovieEffectRecipe`. */
