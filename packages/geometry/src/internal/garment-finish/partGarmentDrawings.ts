@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IGarmentDrawing } from "./IGarmentDrawing";
 
@@ -9,10 +11,12 @@ import type { IGarmentDrawing } from "./IGarmentDrawing";
  * that lie near each other there state the side and the distance: along the way between
  * them, bending may bring them no nearer than half of both thicknesses, or than they were.
  * A pair that is too near moves its bent points alone, each by its share. The solved points
- * stay. Unbent cloths meet every such demand at once, so the rounds approach a common answer.
+ * stay. Unbent cloths meet every such demand at once, and to part a pair is to go the shortest way to
+ * its demand. So each step brings the moves nearer to those of unbent cloths, by no less than a share of
+ * what the pair lacked, and the rounds end at a common answer.
  *
  * @param cloths The cloths, each with the metres of its thickness.
- * @param tolerance Metres by which a pair may stay too near.
+ * @param tolerance Metres by which a pair may stay too near, beside the rounding of the moves.
  * @returns A function that moves the bent points of the placed cloths in place.
  */
 export function partGarmentDrawings(
@@ -59,7 +63,7 @@ export function partGarmentDrawings(
     let farthest: number = 0;
     let thickest: number = 0;
     for (let v: number = 0; v < count; ++v) {
-      ways[v] = Math.hypot(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
+      ways[v] = hypotBinary64(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
       farthest = Math.max(farthest, ways[v]!);
       thickest = Math.max(thickest, halves[v]!);
     }
@@ -68,7 +72,7 @@ export function partGarmentDrawings(
     for (let i: number = 0; i < faces.length; i += 3) {
       const [a, b]: [number, number] = [3 * faces[i]!, 3 * faces[i + 1]!];
       edge +=
-        Math.hypot(flat[a]! - flat[b]!, flat[a + 1]! - flat[b + 1]!, flat[a + 2]! - flat[b + 2]!);
+        hypotBinary64(flat[a]! - flat[b]!, flat[a + 1]! - flat[b + 1]!, flat[a + 2]! - flat[b + 2]!);
     }
     // Cells as wide as an average face, so that a face reads few of them.
     const cell: number = 3 * edge / faces.length;
@@ -180,8 +184,9 @@ export function partGarmentDrawings(
             }
     }
 
-    for (let round: number = 0; round < ROUNDS; ++round) {
-      let most: number = 0;
+    const enough: number = Math.max(tolerance, weldDistance(farthest + thickest));
+    for (let most: number = Infinity; most > enough;) {
+      most = 0;
       for (let i: number = 0, k: number = 0; i < pairs.length; i += 4, k += 7) {
         const [v, a, b, c]: [number, number, number, number] = [
           pairs[i]!,
@@ -224,7 +229,6 @@ export function partGarmentDrawings(
           moved[3 * c + axis]! -= fc * step;
         }
       }
-      if (most <= tolerance) break;
     }
     for (const [i, one] of placed.entries())
       for (let k: number = 0; k < one.bent.length; ++k)
@@ -232,6 +236,3 @@ export function partGarmentDrawings(
         k]!;
   };
 }
-
-/** Times that all pairs are parted. Trousers, shirt and coat on one body settle within five. */
-const ROUNDS: number = 50;
