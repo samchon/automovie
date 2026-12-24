@@ -130,7 +130,10 @@ export namespace IWindBuild {
      */
     pad: { thickness: number; depth: number; out: number; drop: number };
 
-    /** The posts of the keys' rod: their places by the body's length, their width by the key's. */
+    /**
+     * The posts of the keys' rod: their places by the body's length, the first below
+     * every key and the last above, and their width by the key's.
+     */
     posts: { at: readonly [number, number, number]; width: number };
 
     bodyColor: string;
@@ -150,6 +153,9 @@ export namespace IWindBuild {
     /** The tuning slide's bend behind the bell's rim, as a share of the bell's length. */
     slide: number;
 
+    /** How far that bend draws out. */
+    draw: number;
+
     /** The rear bend behind the middle, as a share of the trumpet's length. */
     rear: number;
 
@@ -158,10 +164,14 @@ export namespace IWindBuild {
 
     /**
      * The mouthpiece: its length, its shank's width at the pipe and at its
-     * narrowest, the widths of the cup's back and rim, and the cup's opening.
+     * narrowest, the widths of the cup's back and rim, and the cup's opening. It is
+     * narrowest at `narrows` and its cup begins at `opens`, shares of its length
+     * from the pipe.
      */
     mouthpiece: {
       length: number;
+      narrows: number;
+      opens: number;
       shank: number;
       throat: number;
       back: number;

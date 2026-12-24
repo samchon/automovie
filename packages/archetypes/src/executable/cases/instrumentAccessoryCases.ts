@@ -106,13 +106,15 @@ export const instrumentAccessoryCases: Readonly<
         ...REFERENCE.plectrum,
         length: 0.024,
         width: 0.016,
-        outline: [
-          { out: 0.12, up: 0.5 },
-          { out: 0.4, up: 0.3 },
-          { out: 0.5, up: 0 },
-          { out: 0.4, up: -0.36 },
-          { out: 0.15, up: -0.5 },
-        ],
+        build: {
+          outline: [
+            { out: 0.12, up: 0.5 },
+            { out: 0.4, up: 0.3 },
+            { out: 0.5, up: 0 },
+            { out: 0.4, up: -0.36 },
+            { out: 0.15, up: -0.5 },
+          ],
+        },
       }),
     promises: [
       MASS_PROMISE,
@@ -129,7 +131,7 @@ export const instrumentAccessoryCases: Readonly<
       AutoMovieArchetypeInstrumentAccessory.create({
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
-        hookMouth: 30,
+        build: { hookMouth: 30 },
       }),
     promises: [
       MASS_PROMISE,

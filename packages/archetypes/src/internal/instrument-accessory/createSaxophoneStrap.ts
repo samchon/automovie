@@ -5,6 +5,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { INSTRUMENT_ACCESSORY_BUILD } from "./INSTRUMENT_ACCESSORY_BUILD";
+import { INSTRUMENT_ACCESSORY_COLORS } from "./INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
@@ -22,8 +24,14 @@ export function createSaxophoneStrap(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, hookMouth = MOUTH, matter, ...fixed } = params;
-  const cord = scaled<Dimension>(0.5, { dimension: "cordDiameter" });
+  const { kind: _kind, location, id, matter, build, colors: own, ...fixed } = params;
+  const { hookMouth, hookWire, adjuster } = {
+    ...INSTRUMENT_ACCESSORY_BUILD.saxophoneStrap,
+    ...build,
+  };
+  const colors = { ...INSTRUMENT_ACCESSORY_COLORS.saxophoneStrap, ...own };
+  const thick = { dimension: "cordDiameter" } as const;
+  const cord = scaled<Dimension>(0.5, thick);
   const down = scaled<Dimension>(0.5, { dimension: "neckDrop" });
   const hook = { dimension: "hookRadius" } as const;
   // The cord's middle lines of the loop's lowest point and of the hook's top.
@@ -74,14 +82,14 @@ export function createSaxophoneStrap(
           closed: true,
           round: true,
         },
-        color: "#1d1f22",
+        color: colors.cord,
         surface: "fabric",
         ...cordOf(matter, ["adjuster"]),
       },
       {
         id: "lead",
         shape: { type: "strut", radius: cord, from: low, to: end },
-        color: "#1d1f22",
+        color: colors.cord,
         surface: "fabric",
         ...cordOf(matter, ["adjuster"], ["hook"]),
       },
@@ -89,22 +97,22 @@ export function createSaxophoneStrap(
         id: "adjuster",
         shape: {
           type: "box",
-          width: scaled(ADJUSTER.width, cord),
-          height: scaled(ADJUSTER.height, cord),
-          depth: scaled(ADJUSTER.depth, cord),
+          width: scaled(adjuster.width, thick),
+          height: scaled(adjuster.height, thick),
+          depth: scaled(adjuster.depth, thick),
         },
-        color: "#2b2d31",
+        color: colors.adjuster,
       },
       {
         id: "hook",
         shape: {
           type: "torus",
           radius: hook,
-          tube: scaled(0.5, cord),
+          tube: scaled(hookWire, cord),
           arc: { from: 0, to: 360 - hookMouth },
           round: true,
         },
-        color: "#b9bec4",
+        color: colors.hook,
         surface: "steel",
       },
     ],
@@ -148,8 +156,8 @@ export function createSaxophoneStrap(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: scaled(ADJUSTER.depth, cord),
-        length: scaled(ADJUSTER.height, cord),
+        aperture: scaled(adjuster.depth, thick),
+        length: scaled(adjuster.height, thick),
       },
     ]),
     physics: {
@@ -161,9 +169,3 @@ export function createSaxophoneStrap(
 }
 
 type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
-/** Mouth of a hook whose author states none, degrees of its circle; authored. */
-const MOUTH: number = 90;
-
-/** Authored sizes of the adjuster the loop runs through, in radii of the cord. */
-const ADJUSTER = { width: 6, height: 5, depth: 3 } as const;

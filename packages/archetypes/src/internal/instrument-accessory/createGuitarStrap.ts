@@ -3,8 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { INSTRUMENT_ACCESSORY_COLORS } from "./INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
@@ -21,7 +23,8 @@ export function createGuitarStrap(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, matter, ...fixed } = params;
+  const { kind: _kind, location, id, matter, colors: own, ...fixed } = params;
+  const colors = { ...INSTRUMENT_ACCESSORY_COLORS.guitarStrap, ...own };
   const drop = { dimension: "drop" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -62,11 +65,10 @@ export function createGuitarStrap(
               radii: { x: sum(half, middle), y: sum(drop, middle) },
               from: 0,
               to: 180,
-              segments: SEGMENTS,
             },
           ],
         },
-        color: "#3b2a20",
+        color: colors.band,
         surface: "leather",
         ...cordOf(matter, ["tailEnd", "heelEnd"]),
       },
@@ -84,11 +86,9 @@ export function createGuitarStrap(
       end("tailEnd", -1),
       end("heelEnd", 1),
     ]),
+    rig: { symmetries: sidesAlike([["tailEnd", "heelEnd"]]) },
     physics: { mass: { dimension: "mass" }, material: "leather" },
   };
 }
 
 type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
-/** Straight pieces of the arch. */
-const SEGMENTS: number = 24;

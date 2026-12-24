@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HARP_BUILD } from "../../internal/harp/HARP_BUILD";
+import { HARP_COLORS } from "../../internal/harp/HARP_COLORS";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
@@ -85,7 +86,19 @@ export namespace AutoMovieArchetypeHarp {
 
     /** What the harp is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own: the `frame` of foot, box, pillar and neck, the
+   * `soundboard`, the `strings` and the tuning `pins`.
+   */
+  export type Colored = "frame" | "soundboard" | "strings" | "pins";
+
+  /** The color of each where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HARP_COLORS;
 
   /** How a harp is made and strung. */
   export interface IBuild {
@@ -129,6 +142,9 @@ export namespace AutoMovieArchetypeHarp {
   export interface IPins {
     /** From the neck's side to the middle of the strings. */
     aside: number;
+
+    /** How far a pin stands out beyond the middle of the strings. */
+    past: number;
 
     /** Diameter of a pin. */
     thick: number;

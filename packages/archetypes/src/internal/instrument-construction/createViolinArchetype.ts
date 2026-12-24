@@ -2,7 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import { VIOLIN_BUILD } from "../stringed-instruments/VIOLIN_BUILD";
 import { declareViolin } from "../stringed-instruments/declareViolin";
+import { waistUnderBout } from "../stringed-instruments/waistUnderBout";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { VIOLIN_SIZES } from "./VIOLIN_SIZES";
@@ -37,7 +39,7 @@ export function createViolinArchetype(
     },
     constraints: [
       {
-        terms: { upperBout: 1, waist: -1.1 },
+        terms: waistUnderBout({ ...VIOLIN_BUILD, ...params.build }.outline),
         minimum: 0,
         reason: "The waist is narrower than the upper bout.",
       },

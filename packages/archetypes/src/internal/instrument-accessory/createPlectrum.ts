@@ -3,23 +3,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { INSTRUMENT_ACCESSORY_BUILD } from "./INSTRUMENT_ACCESSORY_BUILD";
+import { INSTRUMENT_ACCESSORY_COLORS } from "./INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
 type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
-/**
- * Half of a rounded triangle from the tip to the butt, for a plectrum whose
- * author states no outline; authored.
- */
-const TRIANGLE: readonly AutoMovieArchetypeInstrumentAccessory.IEdgePoint[] = [
-  { out: 0.05, up: 0.5 },
-  { out: 0.16, up: 0.42 },
-  { out: 0.4, up: 0 },
-  { out: 0.5, up: -0.25 },
-  { out: 0.44, up: -0.41 },
-  { out: 0.25, up: -0.5 },
-];
 
 /** A thin plate lying flat with its tip toward `+Z`, a rounded triangle by default. */
 export function createPlectrum(
@@ -29,7 +18,9 @@ export function createPlectrum(
   AutoMovieArchetypeInstrumentAccessory.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, outline = TRIANGLE, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: own, ...fixed } = params;
+  const { outline, pick } = { ...INSTRUMENT_ACCESSORY_BUILD.plectrum, ...build };
+  const colors = { ...INSTRUMENT_ACCESSORY_COLORS.plectrum, ...own };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -64,7 +55,7 @@ export function createPlectrum(
           ],
           depth: thickness,
         },
-        color: "#7a1f2b",
+        color: colors.plate,
       },
     ],
     connections: [
@@ -83,11 +74,11 @@ export function createPlectrum(
         symmetry: "half",
         at: {
           part: null,
-          offset: { y: middle, z: scaled<Dimension>(-0.25, length) },
+          offset: { y: middle, z: scaled<Dimension>(pick.up, length) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: thickness,
-        length: scaled<Dimension>(0.5, width),
+        length: scaled<Dimension>(pick.wide, width),
       },
       {
         id: "pickTip",

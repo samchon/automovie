@@ -209,8 +209,8 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-long-faders": meeting({ faderTravel: 0.15 }),
   "djDeck-channel-meets-crossfader": meeting({ faderTravel: 0.13 }),
   "djDeck-deep-button": fault(
-    { buttonTravel: 0.005 },
-    "A pressed button stays in the deck.",
+    { buttonTravel: 0.006 },
+    "A button at rest still stands in its opening.",
   ),
   "djDeck-endless-knob": fault(
     { knobTravel: 180 },

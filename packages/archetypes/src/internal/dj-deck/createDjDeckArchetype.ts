@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -70,6 +71,13 @@ export function createDjDeckArchetype(
   const capHeight = scaled(grip.height, buttonSize);
   const cueZ = difference(scaled(0.5, depth), buttonSize);
   const cueTop = sum(height, scaled(form.cueRise, buttonTravel));
+
+  // Turned to either end, the outer ends of a knob's mark lie side by side.
+  const knobEnd: number =
+    180 -
+    (Math.asin(form.knobMark[0] / 2 / (form.knobMarkBehind + form.knobMark[2] / 2)) *
+      180) /
+      Math.PI;
 
   const platters = SIDES.map(({ side, sign, spin }) => ({
     side,
@@ -156,13 +164,14 @@ export function createDjDeckArchetype(
         reason: "The platters fit the console's depth.",
       },
       {
-        terms: { height: deck, buttonTravel: -1.2 },
+        // It stands out by its rise and goes down no farther than the deck's underside.
+        terms: { height: deck, buttonTravel: -1 },
         minimum: 0,
-        reason: "A pressed button stays in the deck.",
+        reason: "A button at rest still stands in its opening.",
       },
       {
         terms: { knobTravel: -1 },
-        minimum: -170,
+        minimum: -knobEnd,
         reason: "A knob stops before it meets its other end.",
       },
       // The relations move one joint at a time, so this row holds for the
@@ -326,7 +335,7 @@ export function createDjDeckArchetype(
           `${id}Cap`,
           {
             x: buttonSize,
-            y: sum(deckThickness, scaled(0.5, buttonTravel)),
+            y: sum(deckThickness, scaled(form.cueRise - 1, buttonTravel)),
             z: buttonSize,
           },
           scaled(form.cueBevel, buttonTravel),
@@ -450,6 +459,23 @@ export function createDjDeckArchetype(
         depth: buttonSize,
       },
     ]),
+    rig: {
+      // What turns about an upright axis and what slides across turn over in the mirror.
+      symmetries: sidesAlike(
+        [
+          ["leftPlatter", "rightPlatter"],
+          ["channelFaderLeft", "channelFaderRight"],
+          ["cueLeft", "cueRight"],
+          ...BANDS.map((band) => [`eq${band}Left`, `eq${band}Right`] as const),
+        ],
+        "x",
+        [
+          ...SIDES.map(({ spin }) => ({ of: spin })),
+          ...knobs.map(({ id }) => ({ of: id })),
+          { of: "crossfader" },
+        ],
+      ),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

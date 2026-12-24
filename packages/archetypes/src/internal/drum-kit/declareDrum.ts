@@ -29,7 +29,7 @@ export function declareDrum<D extends string>(
   size: Readonly<{ diameter: Bind<D>; depth: Bind<D> }>,
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
-  { shell, skin = SKIN_SHARE, hoop }: AutoMovieArchetypeDrumKit.IDrum,
+  { shell, skin, hoop }: AutoMovieArchetypeDrumKit.IDrum,
   paint: Pick<AutoMovieArchetypeDrumKit.IPaint, "chrome" | "shell" | "skin">,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
@@ -80,6 +80,3 @@ export function declareDrum<D extends string>(
 }
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
-/** Authored thickness of a skin whose author states none, of the drum's depth. */
-const SKIN_SHARE = 0.03;

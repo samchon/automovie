@@ -11,9 +11,9 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
 import { bentTube } from "../wind-instrument/bentTube";
 import { BUGLE_BUILD } from "./BUGLE_BUILD";
+import { BUGLE_COLORS } from "./BUGLE_COLORS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 
@@ -38,6 +38,8 @@ export function createBugleArchetype(
     ...BUGLE_BUILD,
     ...params.build,
   };
+  const colors = { ...BUGLE_COLORS, ...params.colors };
+  const { mouthpiece } = build;
   const bell = quantity<Dimension>("bell");
   const rim: Size = scaled(0.5, bell);
   const bellZ: Size = scaled(-0.5, bell);
@@ -55,7 +57,7 @@ export function createBugleArchetype(
   // Both bends stay between the mouthpiece's rim and the bell's throat.
   const backX: Size = sum(back, sum(backBend, outer));
   const frontX: Size = difference(throat, sum(frontBend, outer));
-  const cup: number = build.mouthpiece.length * params.tube;
+  const cup: number = mouthpiece.length * params.tube;
   const lipX: Size = sum(back, cup);
   const run = (id: string, from: Size, to: Size): Part => ({
     id,
@@ -66,7 +68,7 @@ export function createBugleArchetype(
         { y: difference(to, from), outer, inner },
       ],
     },
-    color: BUGLE_MARCHING_BRASS,
+    color: colors.tube,
   });
   /** A bend from one run toward the bell's side into the next one. */
   const bend = (id: string, radius: Size, x: Size, z: Size, ahead: 1 | -1) =>
@@ -79,7 +81,7 @@ export function createBugleArchetype(
       turn: 180,
       tube: outer,
       bore: build.bore,
-      color: BUGLE_MARCHING_BRASS,
+      color: colors.tube,
     });
   const bendFront = bend("bend-front", frontBend, frontX, rim, 1);
   const bendBack = bend("bend-back", backBend, backX, foldZ, -1);
@@ -129,24 +131,32 @@ export function createBugleArchetype(
             inner: difference(opened(open), wall),
           })),
         },
-        color: BUGLE_MARCHING_BRASS,
+        color: colors.tube,
       },
       {
         id: "mouthpiece",
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: 1.15 * outer, inner },
-            { y: 0.65 * cup, outer: 0.9 * outer, inner: 0.35 * outer },
-            { y: 0.8 * cup, outer: 0.9 * build.mouthpiece.wide * outer, inner: 0.35 * outer },
+            { y: 0, outer: mouthpiece.shank * outer, inner },
+            {
+              y: mouthpiece.narrows * cup,
+              outer: mouthpiece.throat * outer,
+              inner: mouthpiece.bore * outer,
+            },
+            {
+              y: mouthpiece.opens * cup,
+              outer: mouthpiece.back * outer,
+              inner: mouthpiece.bore * outer,
+            },
             {
               y: cup,
-              outer: build.mouthpiece.wide * outer,
-              inner: build.mouthpiece.cup * outer,
+              outer: mouthpiece.wide * outer,
+              inner: mouthpiece.cup * outer,
             },
           ],
         },
-        color: "#e8e9ec",
+        color: colors.mouthpiece,
       },
     ],
     connections: [

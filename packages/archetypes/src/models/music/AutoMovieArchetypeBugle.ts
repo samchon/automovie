@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD";
+import { BUGLE_COLORS } from "../../internal/instrument-construction/BUGLE_COLORS";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
@@ -61,7 +62,16 @@ export namespace AutoMovieArchetypeBugle {
 
     /** The build; each part left out is {@link BUILD}'s. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /** What has a color of its own: the `tube` with its bell and the `mouthpiece`. */
+  export type Colored = "tube" | "mouthpiece";
+
+  /** The color of each where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BUGLE_COLORS;
 
   /** The build of a bugle. */
   export interface IBuild {
@@ -94,6 +104,24 @@ export namespace AutoMovieArchetypeBugle {
   export interface IMouthpiece {
     /** Its length. */
     length: number;
+
+    /** Outside diameter of its shank where it meets the tube. */
+    shank: number;
+
+    /** Where its throat is narrowest, of its length from the tube. */
+    narrows: number;
+
+    /** Outside diameter there. */
+    throat: number;
+
+    /** Bore from there to the cup. */
+    bore: number;
+
+    /** Where its cup begins, of its length from the tube. */
+    opens: number;
+
+    /** Outside diameter of the cup's back there. */
+    back: number;
 
     /** Diameter of its rim. */
     wide: number;

@@ -61,6 +61,7 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
     bore: 0.84,
     bend: 2,
     slide: 0.6,
+    draw: 2,
     rear: 0.2,
     bell: [
       { along: 0.3, open: 0.02 },
@@ -70,6 +71,8 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
     ],
     mouthpiece: {
       length: 5,
+      narrows: 0.6,
+      opens: 0.84,
       shank: 1.2,
       throat: 0.9,
       back: 2.2,

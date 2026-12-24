@@ -189,6 +189,22 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "windInstrument-trumpet-drawn-slide": {
+    create: () => instrument("trumpet"),
+    state: travelEndState("tuningSlide"),
+    promises: [
+      {
+        name: "the drawn slide still runs clear of the bell",
+        read: { type: "gap", from: ["tuningSlide"], to: ["bell"] },
+        least: 0.001,
+      },
+      {
+        name: "its legs still reach into the lead pipe",
+        read: { type: "gap", from: ["tuningLegUpper"], to: ["leadPipe"] },
+        most: 0.001,
+      },
+    ],
+  },
   "windInstrument-trumpet-first-valve": pressed("valve1", "valve2"),
   "windInstrument-trumpet-valve": pressed("valve2", "valve3"),
   "windInstrument-trumpet-third-valve": pressed("valve3", "valve1"),

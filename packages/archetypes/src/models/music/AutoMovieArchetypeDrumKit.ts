@@ -225,8 +225,8 @@ export namespace AutoMovieArchetypeDrumKit {
     /** Thickness of the shell, of the diameter. */
     shell: number;
 
-    /** Thickness of a skin, of the depth; an authored 0.03 when absent. */
-    skin?: number;
+    /** Thickness of a skin, of the depth. */
+    skin: number;
 
     /** The hoops round both skins. */
     hoop: IHoop;

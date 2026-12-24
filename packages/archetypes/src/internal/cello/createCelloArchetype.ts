@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { waistUnderBout } from "../stringed-instruments/waistUnderBout";
 import { CELLO_BUILD } from "./CELLO_BUILD";
 import { CELLO_UNITS } from "./CELLO_UNITS";
 import { declareCelloBody } from "./declareCelloBody";
@@ -36,7 +37,7 @@ export function createCelloArchetype(
   params: AutoMovieArchetypeCello.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
-  const { soundHole, bridge } = {
+  const { outline, soundHole, bridge } = {
     ...CELLO_BUILD,
     ...(params.kind === "cello" ? params.build : undefined),
   };
@@ -49,7 +50,7 @@ export function createCelloArchetype(
     seed,
     [
       {
-        terms: { upperBout: 0.8, waist: -1.1 },
+        terms: waistUnderBout(outline),
         minimum: 0,
         reason: "The waist is narrower than the upper bout.",
       },

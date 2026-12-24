@@ -9,7 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import type { IWindBuild } from "./IWindBuild";
 import { bentTube } from "./bentTube";
@@ -58,19 +57,20 @@ export function declareSaxophone(
   const bellZ = scaled(2, bowRadius);
   const bodyY = sum(bowRadius, scaled(0.5, bodyDiameter));
   const up = (share: number) => sum(bodyY, scaled(share, bodyLength));
-  /** The body's front (1) or rear (-1) wall at a share of its length. */
-  const wallAt = (share: number, side: 1 | -1) =>
+  /** The body's front (1) or rear (-1) wall at a height. */
+  const wall = (y: ReturnType<typeof up>, side: 1 | -1) =>
     ({
       part: "body",
       cast: {
-        from: {
-          part: null,
-          offset: { y: up(share), z: scaled(side, bodyDiameter) },
-        },
+        from: { part: null, offset: { y, z: scaled(side, bodyDiameter) } },
         toward: { x: 0, y: 0, z: -side },
       },
       axes: "model",
     }) as const;
+  const wallAt = (share: number, side: 1 | -1) => wall(up(share), side);
+  /** What is rooted in the wall ends half as deep as it is thick at its thinnest. */
+  const rooted = { z: scaled<Dimension>(-0.25 * (1 - bore), neckDiameter) };
+  const braceY = sum<Dimension>(bodyY, scaled(brace.at, bellLength));
   const bend = scaled(build.neck.bend, neckLength);
   const neckTop = sum(up(1), bend);
   const strapRadius = scaled(strap.radius, neckDiameter);
@@ -112,7 +112,7 @@ export function declareSaxophone(
       // The rod leans back with the wall as the body narrows.
       rod: {
         ...rodAt(share),
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { to: rodAt(share + 0.03) } },
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { to: rodAt(posts.at[2]) } },
       },
       diameter: keyDiameter,
       thickness: scaled(pad.thickness, keyDiameter),
@@ -167,20 +167,23 @@ export function declareSaxophone(
         bore,
         color: build.bellColor,
       }),
-      rodPart(
-        "bellBrace",
-        scaled(0.5 * brace.width, neckDiameter),
-        {
-          y: sum(bodyY, scaled(brace.at, bellLength)),
-          z: scaled(0.3, bodyDiameter),
+      {
+        // From the body's wall to the middle of the bell's.
+        id: "bellBrace",
+        shape: {
+          type: "strut",
+          radius: scaled(0.5 * brace.width, neckDiameter),
+          from: { ...wall(braceY, 1), offset: rooted },
+          to: {
+            part: null,
+            offset: {
+              y: braceY,
+              z: sum(bellZ, scaled(-0.25 * (1 + bore), bodyDiameter)),
+            },
+          },
         },
-        {
-          y: sum(bodyY, scaled(brace.at, bellLength)),
-          z: sum(bellZ, scaled(-0.25 * (1 + bore), bodyDiameter)),
-        },
-        build.bodyColor,
-        false,
-      ),
+        color: build.bodyColor,
+      },
       roundPart(
         "neckCollar",
         scaled(0.5 * collar.width, neckDiameter),
@@ -240,11 +243,7 @@ export function declareSaxophone(
         shape: {
           type: "strut" as const,
           radius: scaled(0.5 * posts.width, keyDiameter),
-          // Rooted in the wall, half as deep as it is thick at its thinnest.
-          from: {
-            ...wallAt(share, 1),
-            offset: { z: scaled(-0.25 * (1 - bore), neckDiameter) },
-          },
+          from: { ...wallAt(share, 1), offset: rooted },
           to: rodAt(share),
         },
         color: build.bodyColor,

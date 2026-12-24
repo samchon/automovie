@@ -21,5 +21,5 @@ export const HARP_BUILD: AutoMovieArchetypeHarp.IBuild = {
   board: 0.06,
   highest: 0.5,
   // Strings 4 mm beside a neck 50 mm wide, on pins 5 mm thick.
-  pins: { aside: 0.08, thick: 0.1, out: 0.4 },
+  pins: { aside: 0.08, past: 0.08, thick: 0.1, out: 0.4 },
 };

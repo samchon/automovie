@@ -36,7 +36,8 @@ export namespace AutoMovieArchetypeWindInstrument {
    * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys` and `rightKeys` over
    *   the three open keys of each hand, the keys, `bell`.
    * - Trumpet: `mouthpiece`, `leftGrip` round the valves, `rightGrip` over their
-   *   buttons, and the `valve1` to `valve3` sliders.
+   *   buttons, the `valve1` to `valve3` sliders and `tuningSlide`, which draws the
+   *   front bend of the lead pipe out.
    *
    * A key such as `leftKey1`, the index finger's, is the top of its pad, which
    * goes with it, and `leftKey1Hinge` is the hinge that lets it down from open to
@@ -56,6 +57,7 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "valve1"
     | "valve2"
     | "valve3"
+    | "tuningSlide"
     | Key
     | `${Key}Hinge`;
 

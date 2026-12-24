@@ -25,7 +25,8 @@ const UPRIGHT = { z: 90 } as const;
  * A trumpet along `+Z` standing on its valve caps, its bell at that end, three
  * piston valves that press down and the mouthpiece at `-Z`. The lead pipe runs
  * on the player's right (`-X`) of the valves, forward and back into the third;
- * the first leads back round into the bell on the left.
+ * the first leads back round into the bell on the left. The bend at the front of
+ * the lead pipe draws out on its two legs, which tunes the trumpet.
  */
 export function declareTrumpet(
   params: AutoMovieArchetypeWindInstrument.IParams,
@@ -59,6 +60,11 @@ export function declareTrumpet(
   const back = scaled(-0.5, length);
   const pipeStart = sum(back, scaled(mouthpiece.length, tubeDiameter));
   const tuningZ = difference(front, scaled(build.slide, bellLength));
+  const draught = scaled(build.draw, tubeDiameter);
+  const slideLegs = [
+    { id: "tuningLegUpper", y: upper },
+    { id: "tuningLegLower", y: lower },
+  ] as const;
   const rearZ = scaled(-build.rear, length);
   const bellZ = difference(front, bellLength);
 
@@ -102,6 +108,17 @@ export function declareTrumpet(
         scaled(0.5 * bore, tubeDiameter),
       ),
       tuningSlide.part,
+      // The legs of the slide lie in both runs until it is drawn.
+      ...slideLegs.map(({ id, y }) =>
+        rodPart<Dimension>(
+          id,
+          scaled(0.5 * bore, tubeDiameter),
+          { x: right, y, z: difference(tuningZ, draught) },
+          { x: right, y, z: tuningZ },
+          build.bodyColor,
+          false,
+        ),
+      ),
       // The two runs that end beside a valve are solid, so no open end shows.
       rodPart(
         "leadReturn",
@@ -142,11 +159,11 @@ export function declareTrumpet(
           stations: [
             { y: 0, outer: scaled(0.5 * mouthpiece.shank, tubeDiameter) },
             {
-              y: scaled(0.6 * mouthpiece.length, tubeDiameter),
+              y: scaled(mouthpiece.narrows * mouthpiece.length, tubeDiameter),
               outer: scaled(0.5 * mouthpiece.throat, tubeDiameter),
             },
             {
-              y: scaled(0.84 * mouthpiece.length, tubeDiameter),
+              y: scaled(mouthpiece.opens * mouthpiece.length, tubeDiameter),
               outer: scaled(0.5 * mouthpiece.back, tubeDiameter),
             },
             {
@@ -247,21 +264,35 @@ export function declareTrumpet(
         things: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
         from: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
       },
-      // Room to draw the slide out for tuning.
-      { type: "apart", things: ["tuningSlide"], from: ["bell"], distance: 0.001 },
+      // The slide keeps clear of the bell however far it is drawn.
+      { type: "apart", things: ["tuningSlide"], from: ["bell"] },
     ],
-    joints: valves.map(({ id }) => ({
-      id,
-      kind: "slider" as const,
-      at: {
-        part: `${id}Button`,
-        align: { y: "max" as const },
-        facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+    joints: [
+      ...valves.map(({ id }) => ({
+        id,
+        kind: "slider" as const,
+        at: {
+          part: `${id}Button`,
+          align: { y: "max" as const },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        travel: valveTravel,
+        carries: [`${id}Piston`, `${id}Stem`, `${id}Button`],
+        rides: null,
+      })),
+      {
+        id: "tuningSlide",
+        kind: "slider",
+        at: {
+          part: "tuningSlide",
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: draught,
+        carries: ["tuningSlide", ...slideLegs.map(({ id }) => id)],
+        rides: null,
       },
-      travel: valveTravel,
-      carries: [`${id}Piston`, `${id}Stem`, `${id}Button`],
-      rides: null,
-    })),
+    ],
     sites: touching([
       {
         id: "mouthpiece",

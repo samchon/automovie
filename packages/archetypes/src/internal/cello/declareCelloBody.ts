@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -235,6 +236,7 @@ export function declareCelloBody(
       })),
     ]),
     rig: {
+      symmetries: sidesAlike([["upperBoutLeft", "upperBoutRight"]]),
       couplings: [
         {
           type: "latch",
