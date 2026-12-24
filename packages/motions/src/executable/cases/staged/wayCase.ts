@@ -8,6 +8,7 @@ import { onPart } from "../../../internal/test/staging/onPart";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
@@ -31,8 +32,9 @@ export namespace wayCase {
     readonly ends: string;
     readonly lasts: number;
 
-    /** Metres to the left, up and ahead of where the person stood. */
+    /** To the left, up and ahead of where the person stood, and what that is counted in. */
     readonly to: Required<Pick<walkWay.IPlace, "x" | "y" | "z">>;
+    readonly by: walkWay.IBy;
   }
 
   /** What there is beside the way. */
@@ -54,23 +56,24 @@ export namespace wayCase {
 
   /** A walk. */
   export function walks(walk: Parameters<typeof walkWay.walks>[0]): IGoes {
-    return { act: () => walkWay.walks(walk), person: walk.person ?? "a", ends: `${walk.id ?? "goes"}/land${walk.steps.length}`, lasts: walkWay.lasts(walk), to: walkWay.ends(walk.steps) };
+    return { act: () => walkWay.walks(walk), person: walk.person ?? "a", ends: `${walk.id ?? "goes"}/land${walk.steps.length}`, lasts: walkWay.lasts(walk), to: walkWay.ends(walk.steps), by: walk.by };
   }
 
   /** A run whose last steps are slow, and the stop. */
   export function runs(run: Parameters<typeof runWay.stops>[0]): IGoes {
     const { x = 0, z } = run.steps.at(-1)!;
-    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z } };
+    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z }, by: run.by ?? "scene" };
   }
 
   /** The hips are where the way ends. */
-  export function comes({ person, ends, to }: IGoes): readonly IAutoMovieStagingStatement[] {
+  export function comes({ person, ends, to, by }: IGoes): readonly IAutoMovieStagingStatement[] {
     const hips = onPart(person);
-    return ([["left", seen.LEFT, to.x], ["up", seen.UP, to.y], ["ahead", seen.AHEAD, to.z]] as const).map(([word, along, metres]) => promised(
-      `${person} comes ${word} as far as sent`, here(), at(ends), { type: "distance", from: held(hips, STAGE_START), to: hips, along }, { least: metres - WITHIN, most: metres + WITHIN },
+    const far = (length: number) => (by === "scene" ? length : limbs.leg(length, person));
+    return ([["left", seen.LEFT, to.x], ["up", seen.UP, to.y], ["ahead", seen.AHEAD, to.z]] as const).map(([word, along, length]) => promised(
+      `${person} comes ${word} as far as sent`, here(), at(ends), { type: "distance", from: held(hips, STAGE_START), to: hips, along }, { least: far(length - WITHIN), most: far(length + WITHIN) },
     ));
   }
 }
 
-/** Metres about the place at which a person stands there. */
+/** Metres or legs about the place at which a person stands there. */
 const WITHIN: number = 0.06;

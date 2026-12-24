@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -10,6 +10,9 @@ import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
+import { limbs } from "./limbs";
+import { sized } from "./sized";
+import type { walkWay } from "./walkWay";
 
 /**
  * A person who stands breaks into a run over stated footfalls, with a flight in every step.
@@ -19,7 +22,7 @@ import { beat } from "./beat";
  * can follow in the same course.
  */
 export namespace runWay {
-  /** One footfall. Metres and degrees count from where the feet stood, to the left and ahead. */
+  /** One footfall. Places and degrees count from where the feet stood, to the left and ahead. */
   export interface IStep {
     readonly x?: number;
     readonly z: number;
@@ -36,13 +39,20 @@ export namespace runWay {
     readonly person?: string;
     readonly steps: readonly [IStep, ...IStep[]];
 
+    /**
+     * What the footfalls are counted in. Metres of the scene when absent.
+     *
+     * @todo Every run states it once the runs of all families do.
+     */
+    readonly by?: walkWay.IBy;
+
     /** The foot that goes first. The right one when absent. */
     readonly first?: AutoMovieHumanSide;
 
     /** Seconds until the first foot leaves. */
     readonly leans?: number;
 
-    /** Metres by which the swinging foot is up as it passes the other one. */
+    /** Legs by which the swinging foot is up as it passes the other one. */
     readonly lifts?: number;
 
     /** Whether a hand swings along with a step. Both do when absent. */
@@ -69,13 +79,15 @@ export namespace runWay {
   }
 
   /** The beats and the contacts of a run. */
-  export function parts({ person = "a", steps, first = "right", leans = 0.35, lifts = 0.3, swings = () => true, heels = true }: IRun): IParts {
+  export function parts({ person = "a", steps, by = "scene", first = "right", leans = 0.35, lifts = 0.32, swings = () => true, heels = true }: IRun): IParts {
+    /** A place of the way from where a frame was at the begin. */
+    const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, sized.place(by === "leg" ? limbs.legOf(person) : null, place));
     const footed = (index: number): AutoMovieHumanSide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
     const placeOf = (index: number): Required<Pick<IStep, "x" | "z" | "turn">> => {
       const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
       return { x, z, turn };
     };
-    /** Metres that the hips go on from over a foot until it leaves, at the speed of the step. */
+    /** How far the hips go on from over a foot until it leaves, at the speed of the step. */
     const beyond = (index: number): number => {
       const { stands, flies } = steps[index - 1]!;
       const [from, to] = [placeOf(index - 1), placeOf(index)];
@@ -84,24 +96,24 @@ export namespace runWay {
     const hips = (index: number, ahead: number, y: number): IAutoMovieMotionPlacing => {
       const [{ x, z, turn }, next] = [placeOf(index), placeOf(Math.min(index + 1, steps.length))];
       const far: number = Math.hypot(next.x - x, next.z - z) || 1;
-      return { frame: onPart(person), in: held(onPart(person), STAGE_START), place: { x: x + (ahead * (next.x - x)) / far, y, z: z + (ahead * (next.z - z)) / far }, facing: turn, spread: { distance: 0.05, angle: 12 } };
+      return { frame: onPart(person), in: wayFrom(held(onPart(person), STAGE_START), { x: x + (ahead * (next.x - x)) / far, z: z + (ahead * (next.z - z)) / far }), place: { x: 0, y: limbs.leg(y, person), z: 0 }, facing: turn, spread: { distance: 0.05, angle: 12 } };
     };
     /** The arm of the foot that pushes swings ahead, and the other one back. */
     const hands = (step: number): readonly IAutoMovieMotionPlacing[] => (["left", "right"] as const).filter((side) => swings(side, step)).map((side) => {
       const out: number = side === "left" ? 1 : -1;
-      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: side === footed(step - 1) ? { x: 0.14 * out, y: 0.38, z: 0.32 } : { x: 0.27 * out, y: 0.1, z: -0.2 }, spread: { distance: 0.06, angle: 40 } };
+      return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }, person), spread: { distance: 0.06, angle: 40 } };
     });
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
       const { x, z } = placeOf(index);
-      return { frame: sole, in: facing(held(sole, STAGE_START)), place: { x, y: lifts, z: z - 0.15 }, spread: { distance: 0.06, angle: 40 } };
+      return { frame: sole, in: wayFrom(facing(held(sole, STAGE_START)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }, person), spread: { distance: 0.06, angle: 40 } };
     };
     const on = (index: number, side: AutoMovieHumanSide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
       return ["Heel", "ToePads"].filter((part) => heels || part !== "Heel").map((part) => {
         const place = held(onPart(person, `${side}${part}`), STAGE_START);
         // The outward normal of a sole looks down, so its axes run and turn the other way round.
-        return { a: facing(shifted(place, { x: -x, y: 0, z }, turnedBy("y", -turn))), b: onPart(person, `${side}${part}`), hold: part === "Heel" ? HEEL : TOES, from, to: part === "Heel" ? middle : to, sets: null };
+        return { a: facing(shifted(wayFrom(place, { x: -x, z }), undefined, turnedBy("y", -turn))), b: onPart(person, `${side}${part}`), hold: part === "Heel" ? HEEL : TOES, from, to: part === "Heel" ? middle : to, sets: null };
       });
     };
     const each: readonly number[] = steps.map((_, index) => index + 1);
@@ -146,9 +158,9 @@ export namespace runWay {
     });
   }
 
-  /** Even footfalls after some that gain speed. Each entry is metres, seconds on the ground and seconds in the air. */
-  export function paced(rows: readonly (readonly [metres: number, stands: number, flies: number])[]): readonly [IStep, ...IStep[]] {
-    const [first, ...others] = rows.map(([, stands, flies], index): IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [metres]) => sum + metres, 0), stands, flies }));
+  /** Even footfalls after some that gain speed. Each entry is the length of the step, seconds on the ground and seconds in the air. */
+  export function paced(rows: readonly (readonly [length: number, stands: number, flies: number])[]): readonly [IStep, ...IStep[]] {
+    const [first, ...others] = rows.map(([, stands, flies], index): IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [length]) => sum + length, 0), stands, flies }));
     return [first!, ...others];
   }
 
@@ -165,7 +177,7 @@ const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
 
 /** Both hands beside the hips. */
 function hang(person: string): readonly IAutoMovieMotionPlacing[] {
-  return (["left", "right"] as const).map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person), place: { x: side === "left" ? 0.24 : -0.24, y: -0.08, z: 0.04 }, spread: { distance: 0.06, angle: 40 } }));
+  return (["left", "right"] as const).map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms({ x: side === "left" ? 0.41 : -0.41, y: -0.67, z: 0.07 }, person), spread: { distance: 0.06, angle: 40 } }));
 }
 
 const ZERO = { type: "held", value: 0 } as const;

@@ -52,7 +52,7 @@ function squeezed(tucked: boolean): IStagedCase {
   const wall = (id: string, x: number) => inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id, kind: "low", height: 1.6, length: 0.5, thickness: 0.3, mass: 600 }), { at: { x, y: 0, z: 0.8 }, facing: 90, fixed: true });
   // Three steps turn the body, and then the right foot leads and the left one closes.
   const steps = walkWay.along({ points: [{ z: 1.6 }], step: 0.4, first: "left", faces: 90, ends: 0, closes: true });
-  const goes = wayCase.walks({ steps, seconds: 0.55, still: tucked ? 0.8 : 0.3, arms: tucked ? null : { swings: 0, out: 0.22 } });
+  const goes = wayCase.walks({ steps, by: "scene", seconds: 0.55, still: tucked ? 0.8 : 0.3, arms: tucked ? null : { swings: 0, out: 0.38 } });
   const chest = (side: AutoMovieHumanSide) => gripOf({ side, on: onPart("a", `${side}Chest`), fingers: { x: side === "left" ? 0.8 : -0.8, y: 0, z: 0.6 }, before: {}, hold: tilted(35) });
   return wayCase(`surface-pass-tight-space${tucked ? "" : "-arms-down"}`, {
     goes, things: () => [wall("left wall", half + 0.15), wall("right wall", -half - 0.15)],

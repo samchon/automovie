@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -10,6 +10,8 @@ import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "./beat";
+import { limbs } from "./limbs";
+import { sized } from "./sized";
 
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -20,7 +22,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * Step `n`, counted from 1, leaves the ground at `off<n>`, passes the other foot at `mid<n>` and
  * lands at `land<n>`, before which the person stands at `still`. All places are counted from where
- * the person stood at the begin of the staging: metres to the left, up and ahead.
+ * the person stood at the begin of the staging, to the left, up and ahead.
  */
 export namespace walkWay {
   /** Where a person would stand over a foot: the middle below the hips, and degrees of the turn to the left. */
@@ -41,15 +43,19 @@ export namespace walkWay {
     /** Seconds for which both feet stand before it, beside their share of the step. */
     readonly waits?: number;
 
-    /** Metres by which this foot is up on its way, where they are others than those of the walk. */
+    /** Legs by which this foot is up on its way, where they are others than those of the walk. */
     readonly lifts?: number;
   }
+
+  /** What the footfalls are counted in: legs of whoever walks, or metres of the scene where a tread or a thing says where they are. */
+  export type IBy = "leg" | "scene";
 
   /** A walk. */
   export interface IWalk {
     /** The person `a` when absent. */
     readonly person?: string;
     readonly steps: readonly IStep[];
+    readonly by: IBy;
 
     /** Seconds from one landing to the next. */
     readonly seconds: number;
@@ -61,16 +67,16 @@ export namespace walkWay {
     /** The part of the sole that bears. Heel and toes when absent. */
     readonly on?: "Sole" | "ToePads";
 
-    /** Metres by which a foot is up as it passes the other one. */
+    /** Legs by which a foot is up as it passes the other one. */
     readonly lifts?: number;
 
-    /** Metres by which the hips are higher on the way, negative when lower. As low as each step asks for when absent. */
+    /** Legs by which the hips are higher on the way, negative when lower. The feet alone decide when absent. */
     readonly lowers?: number;
 
-    /** Metres by which the chest is ahead of the hips. */
+    /** Legs by which the chest is ahead of the hips. */
     readonly leans?: number;
 
-    /** Metres by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
+    /** Arms by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
     readonly arms?: { readonly swings: number; readonly out?: number } | null;
 
     /** Bodies that the person carries. */
@@ -85,13 +91,16 @@ export namespace walkWay {
     /** All feet, the last ones until a beat or to the end, each foot alike or by its side. */
     readonly contacts: (to: string | null | Readonly<Record<AutoMovieHumanSide, string | null>>) => readonly IContact[];
 
-    /** Where the hips are over the last footfalls. */
+    /** Where the hips are over the last footfalls, so many legs up. */
     readonly hips: (y: number) => IAutoMovieMotionPlacing;
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
   }
 
   /** The beats and the contacts of a walk. */
-  export function parts({ person = "a", steps, seconds, still = 0.3, on = "Sole", lifts = 0.05, loads = LOAD, lowers, leans = 0, arms = { swings: 0.16 }, carries = [] }: IWalk): IParts {
+  export function parts({ person = "a", steps, by, seconds, still = 0.3, on = "Sole", lifts = 0.055, loads = LOAD, lowers, leans = 0, arms = { swings: 0.28 }, carries = [] }: IWalk): IParts {
+    const leg = (share: number) => limbs.leg(share, person);
+    /** A place of the way from where a frame was at the begin. */
+    const from = (frame: IAutoMovieFrameReference, { x, y, z }: Omit<Required<IPlace>, "turn">): IAutoMovieFrameReference => shifted(frame, sized.place(by === "leg" ? limbs.legOf(person) : null, { x, y, z }));
     /** Where a foot stands after so many steps, and the step that brought it there, 0 for the begin. */
     const stood = (side: AutoMovieHumanSide, after: number): readonly [place: Required<IPlace>, step: number] => {
       for (let index = after; index > 0; --index) {
@@ -100,56 +109,48 @@ export namespace walkWay {
       }
       return [{ x: 0, y: 0, z: 0, turn: 0 }, 0];
     };
-    /** How far that foot went from where it was at the begin. It is beside the middle, so it goes round with a turn. */
-    const gone = (side: AutoMovieHumanSide, { x, y, z, turn }: Required<IPlace>): Required<IPlace> => {
-      const [own, angle] = [side === "left" ? BESIDE : -BESIDE, turn * RADIANS];
-      return { x: x + own * (Math.cos(angle) - 1), y, z: z - own * Math.sin(angle), turn };
-    };
+    const apart = (share: number) => limbs.stance(share, person);
     const between = (a: Required<IPlace>, b: Required<IPlace>, share: number): Required<IPlace> => {
       const mixed = (from: number, to: number): number => from + (to - from) * share;
       return { x: mixed(a.x, b.x), y: mixed(a.y, b.y), z: mixed(a.z, b.z), turn: mixed(a.turn, b.turn) };
     };
-    const root = ({ x, y, z, turn }: Required<IPlace>, lower: number): IAutoMovieMotionPlacing =>
-      ({ frame: onPart(person), in: held(onPart(person), STAGE_START), place: { x, y: y + lower, z }, facing: normal(turn), spread: { distance: 0.04, angle: 8 } });
-    const trunk = ({ x, z, turn }: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (leans === 0 ? [] : [{
-      frame: onPart(person, "chest"), in: held(onPart(person, "chest"), STAGE_START), place: { x: x + leans * Math.sin(turn * RADIANS), z: z + leans * Math.cos(turn * RADIANS) }, spread: { distance: 0.04, angle: 15 },
+    /** The hips over a place. Without a height the feet decide it. */
+    const root = (place: Required<IPlace>, lower: number | undefined, aside: number = 0): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: from(held(onPart(person), STAGE_START), place), place: { x: leg(aside), ...(lower === undefined ? {} : { y: leg(lower) }), z: 0 }, facing: normal(place.turn), spread: { distance: 0.04, angle: 8 },
+    });
+    const trunk = (place: Required<IPlace>): readonly IAutoMovieMotionPlacing[] => (leans === 0 ? [] : [{
+      frame: onPart(person, "chest"), in: from(held(onPart(person, "chest"), STAGE_START), place), place: { x: leg(leans * Math.sin(place.turn * RADIANS)), z: leg(leans * Math.cos(place.turn * RADIANS)) }, spread: { distance: 0.04, angle: 15 },
     }]);
-    /** Neither leg grows longer, so the hips are the lower the farther both feet are apart. */
-    const low = (after: number): number => {
-      if (lowers !== undefined) return lowers;
-      const [one, other] = [stood("left", after)[0], stood("right", after)[0]];
-      return -0.02 - 0.11 * ((one.x - other.x) ** 2 + (one.z - other.z) ** 2);
-    };
     const middle = (after: number): Required<IPlace> => between(stood("left", after)[0], stood("right", after)[0], 0.5);
     const hands = (landed: AutoMovieHumanSide, last: boolean): readonly IAutoMovieMotionPlacing[] => (arms === null ? [] : SIDES.map((side) => {
-      const { swings, out = 0.24 } = arms;
-      const z: number = 0.04 + (last ? 0 : side === landed ? -0.8 * swings : swings);
-      // An almost straight arm from a shoulder half a metre over the hips.
-      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: { x: side === "left" ? out : -out, y: 0.5 - Math.sqrt(Math.max(0.05, 0.3 - (out - 0.2) ** 2 - z ** 2)), z }, spread: { distance: 0.05, angle: 40 } };
+      const { swings, out = 0.41 } = arms;
+      const z: number = 0.07 + (last ? 0 : side === landed ? -0.8 * swings : swings);
+      // The arm hangs as low as it likes.
+      return { frame: onPart(person, `${side}Palm`), in: onPart(person), place: limbs.arms({ x: side === "left" ? out : -out, z }, person), spread: { distance: 0.05, angle: 40 } };
     }));
-    const raised = (side: AutoMovieHumanSide, from: Required<IPlace>, to: Required<IPlace>, up: number): IAutoMovieMotionPlacing => {
-      const [sole, { x, z }] = [onPart(person, `${side}${on}`), between(gone(side, from), gone(side, to), 0.5)];
-      return { frame: sole, in: facing(held(sole, STAGE_START)), place: { x, y: Math.max(from.y, to.y) + up, z }, spread: { distance: 0.03, angle: 25 } };
+    const raised = (side: AutoMovieHumanSide, leaves: Required<IPlace>, to: Required<IPlace>, up: number): IAutoMovieMotionPlacing => {
+      const [sole, half] = [onPart(person, `${side}${on}`), between(leaves, to, 0.5)];
+      const [one, other] = [round(side, leaves.turn), round(side, to.turn)];
+      return {
+        frame: sole, in: from(facing(held(sole, STAGE_START)), { ...half, y: Math.max(leaves.y, to.y) }),
+        place: { x: apart((one.x + other.x) / 2), y: leg(up), z: apart((one.z + other.z) / 2) }, spread: { distance: 0.03, angle: 25 },
+      };
     };
     const beats = steps.flatMap(({ side, seconds: own = seconds, waits = 0, lifts: up = lifts }, before): readonly IBeat[] => {
       const [index, last] = [before + 1, before + 1 === steps.length];
-      const [from, to] = [stood(side, before)[0], stood(side, index)[0]];
+      const [leaves, to] = [stood(side, before)[0], stood(side, index)[0]];
       const [left, comes] = [middle(before), middle(index)];
       const swings: number = ((1 - SHARED) * own) / 2;
-      const lands: number = low(index);
+      const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + 0.02];
       const bearing: Required<IPlace> = stood(side === "left" ? "right" : "left", before)[0];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, (index === 1 ? loads : SHARED * own) + waits, index === 1 ? { root: root({ ...left, x: left.x + (side === "left" ? -0.04 : 0.04) }, lands / 2), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), low(before)), named: hands(side, true) } : {}),
-        beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), (low(before) + lands) / 2 + 0.02), named: [raised(side, from, to, up), ...trunk(between(left, comes, 0.5))] }),
-        beat(`land${index}`, swings, { root: root(comes, last && on === "Sole" ? 0 : lands), named: [...trunk({ ...comes }), ...hands(side, last)] }),
+        beat(`off${index}`, (index === 1 ? loads : SHARED * own) + waits, index === 1 ? { root: root(left, half, side === "left" ? -0.04 : 0.04), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers), named: hands(side, true) } : {}),
+        beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher), named: [raised(side, leaves, to, up), ...trunk(between(left, comes, 0.5))] }),
+        beat(`land${index}`, swings, { root: root(comes, last && on === "Sole" ? 0 : lowers), named: [...trunk(comes), ...hands(side, last)] }),
       ];
     });
-    const contact = (side: AutoMovieHumanSide, place: Required<IPlace>, from: string, to: string | null): IContact => {
-      const [sole, { x, y, z, turn }] = [onPart(person, `${side}${on}`), gone(side, place)];
-      // The outward normal of a sole looks down, so its axes run and turn the other way round.
-      return { a: facing(shifted(held(sole, STAGE_START), { x: -x, y: -y, z }, turnedBy("y", -turn))), b: sole, hold: LEVEL, from, to, sets: null };
-    };
+    const contact = (side: AutoMovieHumanSide, place: Required<IPlace>, begins: string, to: string | null): IContact => foothold(side, place, { from: begins, to, sets: null }, { by, person, on });
     const next = (side: AutoMovieHumanSide, after: number): number => steps.findIndex(({ side: own }, index) => index >= after && own === side) + 1;
     return {
       beats: [beat("still", still), ...beats],
@@ -162,6 +163,23 @@ export namespace walkWay {
       },
       hips: (y) => root(middle(steps.length), y), balanced: [{ bodies: [person, ...carries], from: "begin", to: "still" }, { bodies: [person, ...carries], from: `land${steps.length}`, to: null }],
     };
+  }
+
+  /** A foot where somebody stands who has gone to a place and turned there. */
+  export function foothold(
+    side: AutoMovieHumanSide, { x = 0, y = 0, z = 0, turn = 0 }: IPlace, span: Pick<IContact, "from" | "to" | "sets">,
+    { by, person = "a", on = "Sole" }: Pick<IWalk, "by" | "person" | "on">,
+  ): IContact {
+    const [sole, goes] = [onPart(person, `${side}${on}`), round(side, turn)];
+    const place: IAutoMovieFrameReference = shifted(held(sole, STAGE_START), sized.place(by === "leg" ? limbs.legOf(person) : null, { x: -x, y: -y, z }));
+    // The outward normal of a sole looks down, so its axes run and turn the other way round.
+    return { a: facing(shifted(place, { x: limbs.stance(-goes.x, person), z: limbs.stance(goes.z, person) }, turnedBy("y", -turn))), b: sole, hold: LEVEL, ...span };
+  }
+
+  /** A foot is beside the middle, so it goes round with a turn: shares of the distance between both feet. */
+  function round(side: AutoMovieHumanSide, turn: number): Record<"x" | "z", number> {
+    const own: number = side === "left" ? 0.5 : -0.5;
+    return { x: own * (Math.cos(turn * RADIANS) - 1), z: -own * Math.sin(turn * RADIANS) };
   }
 
   /** The walk alone. The feet stay where they came to until the staging ends. */
@@ -191,13 +209,12 @@ export namespace walkWay {
     }))];
   }
 
-
   /** A way over the floor. */
   export interface IWay {
     /** Corners behind the begin. */
     readonly points: readonly [IPlace, ...IPlace[]];
 
-    /** Metres of a step, about. */
+    /** How far a step goes, about. */
     readonly step: number;
 
     /** The foot that goes first. The right one when absent. */
@@ -254,8 +271,7 @@ export namespace walkWay {
 const LOAD: number = 0.35;
 const SHARED: number = 0.22;
 
-/** Metres from the middle to each foot, and degrees that the first step of a way takes along. */
-const BESIDE: number = 0.09;
+/** Degrees that the first step of a way takes along. */
 const SHARP: number = 50;
 const RADIANS: number = Math.PI / 180;
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

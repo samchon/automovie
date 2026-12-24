@@ -49,7 +49,7 @@ function paired(count: number, first: AutoMovieHumanSide): readonly walkWay.ISte
 /** The cane in the right hand, the left foot and the right foot, five times. */
 function caned(): IStagedCase {
   const place = (n: number): IAutoMovieVector3 => ({ x: -0.25, y: 0, z: 0.2 + n * STEP });
-  const walk = { steps: paired(5, "left"), seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["cane"] } as const;
+  const walk = { steps: paired(5, "left"), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["cane"] } as const;
   return wayCase("locomotion-aid-walk", {
     goes: wayCase.walks(walk),
     things: () => [inHand.lying(AutoMovieArchetypeCane.create({ location: here(), id: "cane", sizes: "specimen", height: 0.86, diameter: 0.019, handleLength: 0.11, handleDiameter: 0.03, mass: 0.35 }, 1), { at: place(0) })],
@@ -64,7 +64,7 @@ function caned(): IStagedCase {
 /** The frame goes ahead, then one foot after the other, three times. */
 function framed(): IStagedCase {
   const place = (n: number): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0.3 + n * STEP });
-  const walk = { steps: paired(3, "right"), seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["frame"] } as const;
+  const walk = { steps: paired(3, "right"), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["frame"] } as const;
   const rounds: readonly number[] = ROUNDS.slice(0, 3);
   return wayCase("locomotion-aid-walk-frame", {
     goes: wayCase.walks(walk),
@@ -82,7 +82,7 @@ function framed(): IStagedCase {
 
 /** One crutch, the foot of the other side, the other crutch and the other foot, twice. */
 function fourPoint(): IStagedCase {
-  const walk = { steps: [1, 2, 3, 4].map((n) => ({ side: n % 2 === 1 ? "left" as const : "right" as const, z: Math.ceil(n / 2) * STEP, waits: MOVES })), seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["leftCrutch", "rightCrutch"] };
+  const walk = { steps: [1, 2, 3, 4].map((n) => ({ side: n % 2 === 1 ? "left" as const : "right" as const, z: Math.ceil(n / 2) * STEP, waits: MOVES })), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["leftCrutch", "rightCrutch"] } as const;
   const sets = (side: AutoMovieHumanSide, before: number) => aidWay.sets({
     id: `${side} sets`, thing: `${side}Crutch`, walk, stops: [0, 1].map((n) => [before + 2 * n, crutchAt(side, 0.12 + (n + 1) * STEP)]), moves: 0.5, rest: 0.6,
   });
@@ -150,7 +150,7 @@ function crutchAt(side: AutoMovieHumanSide, z: number): IAutoMovieVector3 {
 /** Two metres behind the rollator, which stands still again. Then the walker may turn round and sit down on it. */
 function rolled(sits: boolean): IStagedCase {
   const ahead = walkWay.along({ points: [{ z: WAY }], step: 0.42, ...(sits ? {} : { first: "left" }) });
-  const walk = { steps: sits ? walkWay.then(ahead, walkWay.turns(180).map((step, index) => (index === 0 ? { ...step, waits: 0.6 } : step))) : ahead, seconds: 0.65, still: aidWay.HELD, arms: null };
+  const walk = { steps: sits ? walkWay.then(ahead, walkWay.turns(180).map((step, index) => (index === 0 ? { ...step, waits: 0.6 } : step))) : ahead, by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null } as const;
   const [begins, ends] = [aidWay.HELD, walkWay.lasts({ ...walk, steps: ahead })];
   const walked = walkWay.parts(walk);
   const mark = (seconds: number, z: number, speed?: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z: BEFORE + z }, ...(speed === undefined ? {} : { speed }) });

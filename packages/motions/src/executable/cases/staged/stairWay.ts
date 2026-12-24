@@ -40,13 +40,13 @@ export namespace stairWay {
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread. */
-  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<walkWay.IWalk, "steps" | "seconds" | "lowers" | "lifts" | "leans"> {
+  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<walkWay.IWalk, "steps" | "by" | "seconds" | "lowers" | "lifts" | "leans"> {
     const treads = Array.from({ length: COUNT }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * RISER, z: FRONT + (index + 0.5) * TREAD - SOLE }));
     const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
     return {
       steps: places.map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" as const : "right" as const })),
       // A leg that stands one or two risers lower does not reach the hips of a person who stands upright.
-      seconds: 0.85, lowers: each ? -0.09 : -0.12, lifts: 0.05, leans: down ? 0 : 0.05,
+      by: "scene", seconds: 0.85, lowers: each ? -0.1 : -0.13, lifts: 0.055, leans: down ? 0 : 0.055,
     };
   }
 
