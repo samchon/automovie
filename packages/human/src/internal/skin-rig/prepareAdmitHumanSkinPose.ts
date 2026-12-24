@@ -46,6 +46,18 @@ export function prepareAdmitHumanSkinPose(
         root = { ...root, rotation: { x: 0, y: 0, z: 0, w: 1 } };
       }
     }
+    const later: Set<string> = new Set();
+    for (const { coordinate: { of, axis }, value } of [...pose.values].reverse()) {
+      const name: string = axis ? `${of}.${axis}` : of;
+      if (later.has(name))
+        warn(
+          `"${name}" is stated more than once. The last value is drawn.`,
+          "$input.values",
+          value,
+          "one value for each coordinate",
+        );
+      later.add(name);
+    }
     const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
     for (const { reason, coordinate, value, taken, least, most } of RigPose.checkRigPose(rig, { values })) {
       const name: string = coordinate.axis ? `${coordinate.of}.${coordinate.axis}` : coordinate.of;

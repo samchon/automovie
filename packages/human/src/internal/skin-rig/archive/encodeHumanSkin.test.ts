@@ -23,6 +23,7 @@ import { prepareHumanSelfContact } from "../../self-contact/prepareHumanSelfCont
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { skinArchiveMetadata } from "./skinArchiveMetadata";
@@ -143,9 +144,6 @@ describe("prepared skin archive", (): void => {
     ));
     assert.deepEqual(copy.model, prepared.model);
     assert.deepEqual(copy.coordinates, prepared.coordinates);
-    assert.equal(copy.skeleton, copy.model.skeleton);
-    assert.deepEqual(copy.jointAxes, prepared.jointAxes);
-    assert.deepEqual(copy.restFrames, prepared.restFrames);
     assert.deepEqual(copy.restBones, prepared.restBones);
     assert.deepEqual(copy.jaw, prepared.jaw);
     assert.deepEqual(copy.tongueMotions, prepared.tongueMotions);
@@ -170,8 +168,7 @@ describe("prepared skin archive", (): void => {
     const b: IAutoMovieHumanSkinInstance = copy.instantiate();
     for (const instance of [a, b])
       assert.ok(instance.patch({
-        joints: [{ bone: "leftLowerArm", flexion: 80, abduction: 0, twist: 0 }],
-        expressionWeights: { jawOpen: 0.5, tongueOut: 1 },
+        values: stateHumanValues({ leftLowerArm: { flexion: 80 }, jawOpen: 0.5, tongueOut: 1 }),
       }).success);
     assert.deepEqual(b.positions(), a.positions());
     assert.deepEqual(b.partPositions("eye.globe"), a.partPositions("eye.globe"));
@@ -325,8 +322,7 @@ describe("prepared skin archive", (): void => {
       for (const instance of [fullInstance, drawInstance])
         assert.ok(
           instance.patch({
-            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
-            expressionWeights: { jawOpen: 0.4 },
+            values: stateHumanValues({ leftLowerArm: { flexion: 60 }, jawOpen: 0.4 }),
           }).success,
         );
       assert.deepEqual(drawInstance.positions(), fullInstance.positions());

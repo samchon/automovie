@@ -13,6 +13,7 @@ import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHum
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
 import { compactHumanSkin } from "../compactHumanSkin";
 import { pickHumanMouthLining } from "../pickHumanMouthLining";
 
@@ -230,8 +231,7 @@ describe("decodeHumanSkin", (): void => {
       try {
         assert.ok(
           instance.patch({
-            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
-            expressionWeights: { jawOpen: 0.5, tongueOut: 1 },
+            values: stateHumanValues({ leftLowerArm: { flexion: 60 }, jawOpen: 0.5, tongueOut: 1 }),
           }).success,
         );
         const body: Float64Array = instance.positions().slice();

@@ -18,6 +18,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
@@ -65,7 +66,7 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
   try {
     const rest: Float64Array = contact.place(instance);
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     const posed: Float64Array = contact.place(instance);
     assert.equal(posed.length, offset + 18);
     assert.deepEqual(posed.subarray(0, offset), instance.positions());
@@ -83,7 +84,7 @@ test("a mouth part stands the same whether or not the body was read before it", 
   try {
     for (const weight of [0, 1, 0.4]) {
       for (const instance of [alone, after])
-        assert.ok(instance.patch({ expressionWeights: { jawOpen: weight } }).success);
+        assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: weight }) }).success);
       after.positions();
       assert.deepEqual(alone.partPositions("mouth.teeth.lower"), after.partPositions("mouth.teeth.lower"));
       assert.deepEqual(alone.positions(), after.positions());
@@ -124,7 +125,7 @@ test("what a skin does not meet is named for the pose and the parts that were re
     assert.equal(told().length, 2);
     assert.match(told()[0]!, /^warning: .*"body".*25\.0 percent/u);
     // The next pose has read nothing, and then meets all that is asked.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     assert.deepEqual(told(), []);
     instance.positions();
     instance.partPositions("mouth.tongue");
@@ -135,32 +136,31 @@ test("what a skin does not meet is named for the pose and the parts that were re
   assert.throws((): void => { instance.missed(); }, /disposed/);
 });
 
-test("a pose is told past its limit where the gate of motion stops it", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
-  const admits = (bone: string, flexion: number, abduction: number, twist: number): boolean => {
-    const update = instance.applyPose({
-      skeleton: prepared.skeleton.id, root: null, joints: [{ bone, flexion, abduction, twist }],
-    });
+test("a pose is told past its limit where the rig stops it", (): void => {
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepareFaceSkin(), undefined);
+  const admits = (bone: string, angles: Readonly<Record<string, number>>): boolean => {
+    const values = stateHumanValues({ [bone]: angles });
+    const update = instance.applyPose({ root: null, values });
     assert.ok(update.success);
-    assert.deepEqual(instance.snapshot().pose.joints, [{ bone, flexion, abduction, twist }]);
+    assert.deepEqual(instance.snapshot().pose.values, values);
     assert.ok((update.warnings ?? []).every(({ reason }) => reason.includes(bone)));
     return !update.warnings;
   };
+  const knee = { of: "rightLowerLeg", axis: "flexion" };
   try {
-    assert.ok(admits("rightLowerLeg", 150, 0, 0));
-    // A bent knee turns its shin, a straight one does not turn it outward.
-    assert.ok(admits("rightLowerLeg", 90, 0, 5));
-    assert.ok(!admits("rightLowerLeg", 0, 0, 5));
-    // A locked axis stays at zero.
-    assert.ok(!admits("rightLowerLeg", 90, 5, 0));
-    assert.ok(!admits("rightLowerArm", 90, 5, 0));
-    // The raised humerus may not turn half a revolution about itself.
-    assert.ok(!admits("rightUpperArm", 180, 0, 0));
-    assert.ok(admits("rightUpperArm", 180, 0, -45));
+    assert.ok(admits("rightLowerLeg", { flexion: 120 }));
+    assert.equal(instance.valueOf(knee), 120);
+    assert.ok(!admits("rightLowerLeg", { flexion: 300 }));
+    assert.ok(instance.valueOf(knee)! >= 120 && instance.valueOf(knee)! < 180);
+    // The knee has no turn aside.
+    assert.ok(!admits("rightLowerLeg", { flexion: 90, abduction: 5 }));
+    assert.equal(instance.valueOf({ of: "rightLowerLeg", axis: "abduction" }), null);
+    // The arm rises forward and not as far behind.
+    assert.ok(admits("rightUpperArm", { x: 90, y: 0 }));
+    assert.ok(!admits("rightUpperArm", { x: -120, y: 0 }));
     // A flexed hip opens wider than a straight one.
-    assert.ok(!admits("rightUpperLeg", 0, 55, 0));
-    assert.ok(admits("rightUpperLeg", 90, 55, 0));
+    assert.ok(!admits("rightUpperLeg", { flexion: 0, abduction: 55 }));
+    assert.ok(admits("rightUpperLeg", { flexion: 90, abduction: 55 }));
   } finally {
     instance.dispose();
   }
@@ -177,7 +177,7 @@ test("a part rests where its piece was built and moves in its own buffer", (): v
       // compact archive: a metre-scale coordinate moves by at most half a
       // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
       assert.ok(Math.abs(rest[i]! - positions[i]!) < 2e-7);
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     assert.equal(instance.partPositions("mouth.teeth.lower"), rest);
     assert.ok(Math.abs(rest[1]! - positions[1]!) > 1e-12);
   } finally {
@@ -220,17 +220,17 @@ test("contact follows the expressed surface through expression and restore", ():
   const raw: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
   const drawn: IAutoMovieHumanSkinInstance = skin.instantiate();
   try {
-    assert.ok(drawn.patch({ joints: [
-      { bone: "leftUpperLeg", flexion: null, abduction: -15, twist: null },
-      { bone: "rightUpperLeg", flexion: null, abduction: -15, twist: null },
-    ] }).success);
+    assert.ok(drawn.patch({ values: stateHumanValues({
+      leftUpperLeg: { abduction: -15 },
+      rightUpperLeg: { abduction: -15 },
+    }) }).success);
     const folded: IAutoMovieHumanSkinInstanceSnapshot = drawn.snapshot();
     check();
     for (const name of ["mouthSmileLeft", "mouthFrownRight"]) {
-      const expressionWeights: Record<string, number> = { [name]: 1 };
-      assert.ok(drawn.patch({ expressionWeights }).success);
-      expressionWeights[name] = 0;
-      assert.ok(Math.abs(drawn.snapshot().expressionWeights[name]! - 1) < 1e-12);
+      const stated: { coordinate: { of: string }; value: number } = { coordinate: { of: name }, value: 1 };
+      assert.ok(drawn.patch({ values: [stated] }).success);
+      stated.value = 0;
+      assert.equal(drawn.valueOf({ of: name }), 1);
       check();
     }
     assert.ok(drawn.restore(folded).success);
@@ -266,7 +266,7 @@ test("two instances of one skin pose apart", (): void => {
   const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const [first, second] = [skin.instantiate(), skin.instantiate()];
   try {
-    assert.ok(first.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(first.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     const [a, b] = [first.partPositions("mouth.teeth.lower"), second.partPositions("mouth.teeth.lower")];
     assert.ok(Math.abs(a[1]! - b[1]!) > 1e-9);
     assert.notEqual(first.positions(), second.positions());
@@ -295,7 +295,7 @@ test("an expression moves the posed body by its share of the target", (): void =
       strain: { maximum: 2, radii: source.skin!.joints.map((): number => 0.1) },
     },
     targets: [{
-      name: "depth",
+      name: "mouthSmileLeft",
       normals: null,
       indices: null,
       positions: delta,
@@ -307,7 +307,7 @@ test("an expression moves the posed body by its share of the target", (): void =
   try {
     const neutral: Float64Array = instance.positions().slice();
     for (const weight of [1, 0, 0.5, 1]) {
-      assert.ok(instance.patch({ expressionWeights: { depth: weight } }).success);
+      assert.ok(instance.patch({ values: stateHumanValues({ mouthSmileLeft: weight }) }).success);
       const placed: Float64Array = instance.positions();
       for (let i: number = 2; i < placed.length; i += 3)
         assert.ok(Math.abs(placed[i]! - neutral[i]! - 0.02 * weight) <= 1e-9);
@@ -321,7 +321,7 @@ test("positions() is one buffer within a pose and returns with the pose", (): vo
   const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   try {
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.4 }) }).success);
     const rev1: number = instance.poseRevision;
     const p1: Float64Array = instance.positions();
     const p2: Float64Array = instance.positions();
@@ -333,7 +333,7 @@ test("positions() is one buffer within a pose and returns with the pose", (): vo
     const snap1: Float64Array = p1.slice();
 
     // Changing a pose input advances poseRevision and updates positions cleanly.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.9 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.9 }) }).success);
     assert.ok(instance.poseRevision > rev1);
     const p4: Float64Array = instance.positions();
     const p5: Float64Array = instance.positions();
@@ -344,7 +344,7 @@ test("positions() is one buffer within a pose and returns with the pose", (): vo
     assert.ok(maxDiff > 1e-5, `expected jawOpen update, maxDiff=${maxDiff}`);
 
     // Reverting jawOpen back to 0.4 must restore snap1 to <= 1e-12 and re-cache.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.4 }) }).success);
     const p6: Float64Array = instance.positions();
     const p7: Float64Array = instance.positions();
     assert.equal(p7, p6);

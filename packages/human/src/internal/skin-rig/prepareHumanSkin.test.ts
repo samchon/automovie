@@ -8,16 +8,15 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
-  IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinPoint,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,6 +27,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 
@@ -109,7 +109,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const b: IAutoMovieHumanSkinInstance = right.instantiate();
     try {
       for (const instance of [a, b])
-        assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.5 } }).success);
+        assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.5 }) }).success);
       const expected: Float64Array = a.positions();
       for (let v: number = 0; v < expected.length / 3; ++v) {
         const address: ReturnType<typeof left.coordinate> = left.coordinate(v);
@@ -204,13 +204,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         indices: [0, 1, 2],
       })),
     });
-    assert.equal(prepared.bodyMesh.skin!.rollHelpers, undefined);
-    const bones = prepared.skeleton.bones.map(({ bone }) => bone);
-    const twists = prepared.skeleton.helpers!.flatMap(({ bone, segmentTwist }) => segmentTwist ? [bone] : []);
-    assert.equal(new Set(bones).size, bones.length);
-    assert.ok(twists.length > 0);
+    const { rig, twists }: IAutoMovieSkinRig = prepared.model.rig!;
+    const links: string[] = rig.links.map(({ id }) => id);
+    assert.equal(new Set(links).size, links.length);
+    assert.deepEqual(prepared.restBones.map(({ bone }) => bone), links);
+    assert.ok(twists!.length > 0);
     const joints: ReadonlySet<string> = new Set(prepared.bodyMesh.skin!.joints);
-    for (const joint of [...bones, ...twists]) assert.ok(joints.has(joint), `${joint} carries no skin`);
+    // The parts of the tongue carry the tongue alone.
+    for (const link of links)
+      assert.equal(joints.has(link), !link.startsWith("tongue"), link);
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
@@ -229,11 +231,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // tongue, which its helpers under the jaw share; the lower teeth and gum
     // slide by each jaw channel's target beyond the joint's turn, the tongue by
     // its base.
-    const tongueHelpers = new Set<string>(
-      (prepared.skeleton.helpers ?? [])
-        .filter((h) => h.bone.toLowerCase().includes("tongue"))
-        .map((h) => h.bone),
-    );
+    const tongueHelpers = new Set<string>(links.filter((link) => link.startsWith("tongue")));
     assert.equal(tongueHelpers.size, 9);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
@@ -261,25 +259,28 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // other channels also slide it, and the tongue's base with it.
     // Every channel of the jaw turns the jaw joint. The tongue's channels move the
     // tongue helpers and the gaze turns the eyes.
+    const channels: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
+    // What follows a channel is the first term of its sum.
+    const moved: string[][] = rig.couplings!.flatMap((coupling) =>
+      coupling.type !== "sum" ? [] : coupling.terms
+        .filter(({ coordinate }) => channels.has(coordinate.of))
+        .map(({ coordinate }) => [coordinate.of, coupling.terms[0]!.coordinate.of]));
     assert.deepEqual(
-      prepared.model.expressionJoints!
-        .filter((j) => !/^(tongue|eyeLook)/u.test(j.channel))
-        .map((j) => [j.channel, j.joint])
-        .sort(),
+      [...new Set(moved.filter(([channel]) => !/^(tongue|eyeLook)/u.test(channel!)).map((pair) => pair.join(" ")))].sort(),
       [
-        ["jawForward", "jaw"],
-        ["jawForward", "tongueBase"],
-        ["jawLeft", "jaw"],
-        ["jawLeft", "tongueBase"],
-        ["jawOpen", "jaw"],
-        ["jawRight", "jaw"],
-        ["jawRight", "tongueBase"],
+        "jawForward jaw",
+        "jawForward tongueBase",
+        "jawLeft jaw",
+        "jawLeft tongueBase",
+        "jawOpen jaw",
+        "jawRight jaw",
+        "jawRight tongueBase",
       ],
     );
     assert.ok(
-      prepared.model.expressionJoints!
-        .filter((j) => j.channel.startsWith("tongue"))
-        .every((j) => tongueHelpers.has(j.joint)),
+      moved
+        .filter(([channel]) => channel!.startsWith("tongue"))
+        .every(([, joint]) => tongueHelpers.has(joint!)),
     );
     assert.ok(prepared.jaw.reach > 0 && prepared.jaw.protrusion > 0 && prepared.jaw.lateral > 0);
     const bodyTargets = new Set((prepared.bodyMesh.targets ?? []).map((t) => t.name));
@@ -319,21 +320,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         );
 
     // Apply symmetric bilateral pose across arms, elbows, hips, knees, ankles and fingers.
-    const symPose: IAutoMoviePose = {
-      skeleton: prepared.skeleton.id,
+    const symPose: IAutoMovieRigPose = {
       root: null,
-      joints: [
-        { bone: "leftUpperArm", flexion: 60, abduction: 80, twist: 40 },
-        { bone: "rightUpperArm", flexion: 60, abduction: 80, twist: 40 },
-        { bone: "leftLowerArm", flexion: 95, abduction: 0, twist: 50 },
-        { bone: "rightLowerArm", flexion: 95, abduction: 0, twist: 50 },
-        { bone: "leftUpperLeg", flexion: 75, abduction: 30, twist: -20 },
-        { bone: "rightUpperLeg", flexion: 75, abduction: 30, twist: -20 },
-        { bone: "leftLowerLeg", flexion: 100, abduction: 0, twist: 0 },
-        { bone: "rightLowerLeg", flexion: 100, abduction: 0, twist: 0 },
-        { bone: "leftIndexProximal", flexion: 70, abduction: 0, twist: 0 },
-        { bone: "rightIndexProximal", flexion: 70, abduction: 0, twist: 0 },
-      ],
+      values: stateHumanValues({
+        // The swing aside and the twist of a left arm rise against those of a right one.
+        leftUpperArm: { x: 60, y: -50, twist: -40 },
+        rightUpperArm: { x: 60, y: 50, twist: 40 },
+        leftLowerArm: { flexion: 95, twist: 50 },
+        rightLowerArm: { flexion: 95, twist: 50 },
+        leftUpperLeg: { flexion: 75, abduction: 30, twist: -20 },
+        rightUpperLeg: { flexion: 75, abduction: 30, twist: -20 },
+        leftLowerLeg: { flexion: 100 },
+        rightLowerLeg: { flexion: 100 },
+        leftIndexProximal: { flexion: 70 },
+        rightIndexProximal: { flexion: 70 },
+      }),
     };
     const res = inst.applyPose(symPose);
     assert.equal(res.success, true);
@@ -383,7 +384,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
     // Return to neutral restores exact rest coordinates.
     assert.equal(
-      inst.applyPose({ skeleton: prepared.skeleton.id, root: null, joints: [] }).success,
+      inst.applyPose({ root: null, values: [] }).success,
       true,
     );
     const restored = inst.positions();
@@ -420,17 +421,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.ok(eye >= 0);
     assert.ok(
       instance.patch({
-        expressionWeights: { eyeLookDownLeft: 1, mouthSmileRight: 0.5 },
+        values: stateHumanValues({ eyeLookDownLeft: 1, mouthSmileRight: 0.5 }),
       }).success,
     );
     assert.notDeepEqual(
       instance.resolvedBones()[eye]!.worldRotation,
       prepared.restBones[eye]!.worldRotation,
     );
-    assert.deepEqual(
-      Array.from(instance.morphWeights(), (value: number | undefined): number => value ?? 0),
-      [1, 0.5],
-    );
+    assert.deepEqual(instance.morphWeights(), [1, 0.5]);
     instance.dispose();
   });
 
@@ -439,9 +437,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const inst = prepared.instantiate();
     const restPos = Float64Array.from(inst.positions());
     const res = inst.applyPose({
-      skeleton: prepared.skeleton.id,
       root: null,
-      joints: [{ bone: "jaw", flexion: 30, abduction: 0, twist: 0 }],
+      values: stateHumanValues({ jaw: { flexion: 30 } }),
     });
     assert.equal(res.success, true);
     const openPos = inst.positions();
@@ -472,17 +469,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const snapA0 = a.snapshot();
     assert.equal(
       a.applyPose({
-        skeleton: prepared.skeleton.id,
         root: null,
-        joints: [{ bone: "leftUpperArm", flexion: 80, abduction: 30, twist: 0 }],
+        values: stateHumanValues({ leftUpperArm: { x: 80, y: -30, twist: 0 } }),
       }).success,
       true,
     );
     assert.equal(
       b.applyPose({
-        skeleton: prepared.skeleton.id,
         root: null,
-        joints: [{ bone: "rightUpperLeg", flexion: 90, abduction: 0, twist: 0 }],
+        values: stateHumanValues({ rightUpperLeg: { flexion: 90 } }),
       }).success,
       true,
     );
@@ -500,45 +495,32 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         ));
     assert.ok(apart > 0.1, "instances A and B must differ");
 
-    // A pose past a limit is drawn as asked, and that is told.
-    const bent: IAutoMoviePose = a.snapshot().pose;
+    // A pose past a limit is drawn at the limit, and that is told.
+    const bent: IAutoMovieRigPose = a.snapshot().pose;
     const revBefore = a.poseRevision;
-    const past = a.applyPose({
-      skeleton: prepared.skeleton.id,
-      root: null,
-      joints: [{ bone: "leftLowerLeg", flexion: 300, abduction: 0, twist: 0 }],
-    });
+    const past = a.applyPose({ root: null, values: stateHumanValues({ leftLowerLeg: { flexion: 300 } }) });
     assert.ok(past.success);
     assert.equal(past.value.revision, revBefore + 1);
-    assert.deepEqual(past.warnings?.map(({ path, severity, value }) => [path, severity, value]), [["$input.pose", "warning", 300]]);
+    assert.deepEqual(past.warnings?.map(({ path, severity, value }) => [path, severity, value]), [["$input.values", "warning", 300]]);
     assert.match(past.warnings![0]!.reason, /leftLowerLeg/u);
     assert.notDeepEqual(Float64Array.from(a.positions()), posA);
     assert.ok(a.applyPose(bent).success);
     assert.deepEqual(Float64Array.from(a.positions()), posA);
 
-    // A weight that the skin cannot follow changes nothing that is drawn.
-    for (const name of ["jaw_open_corrective", "blink"]) {
-      const update = a.patch({ expressionWeights: { [name]: 0.5 } });
+    // A value that the skin cannot follow changes nothing that is drawn. This fixture has no eye
+    // pieces from which to derive lids.
+    for (const [name, stated] of [
+      ["jaw_open_corrective", 0.5],
+      ["blink", 0.5],
+      ["leftUpperLid", { flexion: 10 }],
+    ] as const) {
+      const update = a.patch({ values: stateHumanValues({ [name]: stated }) });
       assert.ok(update.success);
-      assert.deepEqual(update.warnings?.map(({ path }) => path), ["$input.expressionWeights"]);
+      assert.deepEqual(update.warnings?.map(({ path }) => path), ["$input.values"]);
       assert.match(update.warnings![0]!.reason, new RegExp(name, "u"));
       assert.deepEqual(Float64Array.from(a.positions()), posA);
-      assert.ok(a.restore({ ...a.snapshot(), expressionWeights: {} }).success);
+      assert.ok(a.applyPose(bent).success);
     }
-    // A helper is declared.
-    const declared = new Set((prepared.skeleton.helpers ?? []).map((h) => h.bone));
-    assert.ok(declared.has("tongueTip"));
-    // This fixture has no eye pieces from which to derive lid helpers.
-    assert.equal(declared.has("leftUpperLid"), false);
-    const undeclaredHelper = a.patch({
-      helpers: [
-        { bone: "leftUpperLid", flexion: 10, abduction: null, twist: null },
-      ],
-    });
-    assert.ok(undeclaredHelper.success);
-    assert.deepEqual(undeclaredHelper.warnings?.map(({ value }) => value), ["leftUpperLid"]);
-    assert.deepEqual(a.snapshot().pose.helpers, []);
-    assert.deepEqual(Float64Array.from(a.positions()), posA);
 
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);
@@ -562,29 +544,20 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     b.dispose();
   });
 
-  test("copies helper scale and keeps the size of a helper that is asked for none", (): void => {
+  test("keeps a root of its own, and a patch without one leaves it", (): void => {
     const instance: IAutoMovieHumanSkinInstance = prepareSyntheticSkin().instantiate();
-    const helper: IAutoMovieHelperPose = {
-      bone: "tongueTip",
-      flexion: null,
-      abduction: null,
-      twist: null,
-      scale: { x: 1.25, y: 0.75, z: 1 },
-    };
-    const scale: IAutoMovieVector3 = { ...helper.scale! };
-    assert.ok(instance.patch({ helpers: [{ ...helper, scale }] }).success);
-    scale.x = 0;
-    const before: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
-    assert.deepEqual(before.pose.helpers?.[0]?.scale, helper.scale);
-    const collapsed = instance.patch({ helpers: [{ ...helper, scale }] });
-    assert.ok(collapsed.success);
-    assert.match(collapsed.warnings![0]!.reason, /tongueTip/u);
-    assert.equal(instance.snapshot().pose.helpers?.[0]?.scale, null);
-    assert.ok(instance.patch({ helpers: [{ ...helper, scale: null }] }).success);
-    assert.equal(instance.snapshot().pose.helpers?.[0]?.scale, null);
-    assert.ok(instance.restore(before).success);
-    before.pose.helpers![0]!.scale!.y = 1;
-    assert.deepEqual(instance.snapshot().pose.helpers?.[0]?.scale, helper.scale);
+    const position: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    assert.ok(instance.patch({ root: { position, rotation } }).success);
+    position.x = 0;
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
+    assert.deepEqual(instance.snapshot().pose, {
+      root: { position: { x: 1, y: 2, z: 3 }, rotation },
+      values: stateHumanValues({ jawOpen: 1 }),
+    });
+    assert.deepEqual(instance.resolvedBones()[0]!.worldPosition, { x: 1, y: 2, z: 3 });
+    assert.ok(instance.patch({ root: null }).success);
+    assert.equal(instance.snapshot().pose.root, null);
     instance.dispose();
   });
 
@@ -594,17 +567,18 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       prepared.bodyMesh.targets ?? []
     ).find(
       (t: IAutoMovieMeshMorphTarget): boolean =>
-        (t.driver ?? null) === null && t.name !== "jawOpen",
+        t.weight === undefined && t.name !== "jawOpen",
     );
     assert.ok(undriven !== undefined, "the tube carries an undriven target");
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     assert.equal(
       instance.patch({
-        joints: [
-          { bone: "head", flexion: 20, abduction: 10, twist: -15 },
-          { bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 },
-        ],
-        expressionWeights: { jawOpen: 0.6, [undriven.name]: 0.8 },
+        values: stateHumanValues({
+          head: { flexion: 20, abduction: 10, twist: -15 },
+          leftUpperArm: { x: 70, y: -40, twist: -20 },
+          jawOpen: 0.6,
+          [undriven.name]: 0.8,
+        }),
       }).success,
       true,
     );
@@ -696,16 +670,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       options,
     );
     const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
-    assert.equal(skin.rollHelpers, undefined);
     assert.equal(skin.method, "dual-quaternion");
     assert.equal(skin.influences, 8);
     assert.equal(skin.strain, undefined);
     if (!contact) assert.equal(prepared.bodyMesh.contact, undefined);
-    assert.equal(prepared.skeleton.drivers, undefined);
-    assert.equal(
-      prepared.skeleton.helpers!.filter(({ segmentTwist }): boolean => !!segmentTwist).length,
-      32,
-    );
+    assert.equal(prepared.model.rig!.twists!.length, 32);
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const maximumBytes: number = 64 * 1024 ** 2;
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
@@ -714,7 +683,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       identity,
       maximumBytes,
     );
-    assert.deepEqual(restored.skeleton.helpers, prepared.skeleton.helpers);
+    assert.deepEqual(restored.model.rig, prepared.model.rig);
     assert.equal(restored.bodyMesh.skin?.method, "dual-quaternion");
     assert.equal(restored.bodyMesh.skin?.influences, 8);
     assert.equal(restored.bodyMesh.skin?.strain, undefined);
@@ -749,7 +718,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const loaded: IAutoMovieHumanSkinInstance = restored.instantiate();
     for (const pose of [instance, loaded])
       assert.ok(pose.patch({
-        joints: [{ bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 }],
+        values: stateHumanValues({ leftUpperArm: { x: 70, y: -40, twist: -20 } }),
       }).success);
     const positions: Float64Array = instance.positions();
     assert.deepEqual(loaded.positions(), positions);
