@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -47,7 +48,11 @@ export function declareStethoscope(
   const earDiameter = quantity<Dimension>("earDiameter");
   const radius = scaled(0.5, tubeDiameter);
   // The chestpiece narrows here between the bell and the diaphragm.
+  const { heights } = build.chest;
   const neck = scaled(build.chest.neck / 2, chestDiameter);
+  /** A height of the chestpiece over its diaphragm. */
+  const over = (share: number) => scaled(share - heights.disc, chestThickness);
+  const middle = (heights.waist[0] + heights.waist[1]) / 2;
   const stemEnd = {
     y: radius,
     z: difference(stemLength, chestDiameter),
@@ -62,8 +67,8 @@ export function declareStethoscope(
     parts: [
       roundPart(
         "diaphragm",
-        scaled(0.47, chestDiameter),
-        scaled(0.05, chestThickness),
+        scaled(build.chest.diaphragm / 2, chestDiameter),
+        scaled(heights.disc, chestThickness),
         build.diaphragmColor,
       ),
       {
@@ -72,11 +77,11 @@ export function declareStethoscope(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(0.5, chestDiameter) },
-            { y: scaled(0.25, chestThickness), outer: scaled(0.5, chestDiameter) },
-            { y: scaled(0.4, chestThickness), outer: neck },
-            { y: scaled(0.7, chestThickness), outer: neck },
+            { y: over(heights.rim), outer: scaled(0.5, chestDiameter) },
+            { y: over(heights.waist[0]), outer: neck },
+            { y: over(heights.waist[1]), outer: neck },
             {
-              y: scaled(0.95, chestThickness),
+              y: over(heights.bell),
               outer: scaled(build.chest.bell / 2, chestDiameter),
               inner: scaled(build.chest.cup / 2, chestDiameter),
             },
@@ -86,10 +91,10 @@ export function declareStethoscope(
       },
       rodPart(
         "chestStem",
-        scaled(0.3, tubeDiameter),
+        scaled(build.chestStem / 2, tubeDiameter),
         stemEnd,
         {
-          y: scaled(0.6, chestThickness),
+          y: scaled(middle, chestThickness),
           z: difference(stemLength, scaled(0.25, chestDiameter)),
         },
         build.metalColor,
@@ -126,7 +131,7 @@ export function declareStethoscope(
           ),
           rodPart<Dimension>(
             tube,
-            scaled(0.35, tubeDiameter),
+            scaled(build.earTube / 2, tubeDiameter),
             elbow,
             {
               x: scaled(0.5 * side, earSpread),
@@ -150,7 +155,7 @@ export function declareStethoscope(
         id: "headSpring",
         shape: {
           type: "strut",
-          radius: scaled(0.2, tubeDiameter),
+          radius: scaled(build.spring / 2, tubeDiameter),
           from: { part: "rightArm", align: { y: "center" } },
           to: { part: "leftArm", align: { y: "center" } },
         },
@@ -159,7 +164,7 @@ export function declareStethoscope(
     ],
     connections: [
       placeAt("diaphragm", { z: stemLength }),
-      placeAt("chest", { y: scaled(0.05, chestThickness), z: stemLength }),
+      placeAt("chest", { y: scaled(heights.disc, chestThickness), z: stemLength }),
       placeAt("yoke", { y: radius }),
       ...EARS.map(({ id, side }) =>
         placeAt<Dimension>(id, {
@@ -187,7 +192,7 @@ export function declareStethoscope(
         at: {
           part: "chest",
           align: { y: "min" },
-          offset: { y: scaled(0.55, chestThickness) },
+          offset: { y: over(middle) },
         },
         aperture: scaled(2, neck),
       },
@@ -221,6 +226,7 @@ export function declareStethoscope(
         length: scaled(0.8, stemLength),
       },
     ]),
+    rig: { symmetries: sidesAlike([["leftEarpiece", "rightEarpiece"]]) },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

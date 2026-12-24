@@ -77,7 +77,7 @@ export function createClinicalMedicalArchetype(
     ...CLINICAL_BUILDS.syringe,
     ...(params.kind === "syringe" ? params.build : undefined),
   }.hub;
-  const { cover, window, key, nose } = {
+  const { cover, plate, window, key, nose } = {
     ...CLINICAL_BUILDS.medicalThermometer,
     ...(params.kind === "medicalThermometer" ? params.build : undefined),
   };
@@ -125,9 +125,9 @@ export function createClinicalMedicalArchetype(
       reason: "The pressed key stays in the case.",
     },
     {
-      terms: { width: 0.82, buttonSize: -1.2 },
+      terms: { width: plate.width, buttonSize: -1.2 },
       minimum: 0,
-      reason: "The key fits the case's width.",
+      reason: "The key fits the case's cover.",
     },
     {
       terms: {
@@ -138,12 +138,12 @@ export function createClinicalMedicalArchetype(
       reason: "The key lies beside the display.",
     },
     {
-      terms: { probeLength: 1, length: -0.02 - nose },
+      terms: { probeLength: 1, length: -0.02 - nose.length },
       minimum: 0,
       reason: "The probe reaches beyond the nose.",
     },
     {
-      terms: { thickness: 0.76, probeDiameter: -1.3 },
+      terms: { thickness: nose.root, probeDiameter: -nose.tip },
       minimum: 0,
       reason: "The nose narrows to the probe.",
     },

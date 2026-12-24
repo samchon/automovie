@@ -44,10 +44,10 @@ export function declareMedicalThermometer(
   const buttonSize = quantity<Dimension>("buttonSize");
   const travel = quantity<Dimension>("travel");
   const front = scaled(0.5, length);
-  const { window } = build;
+  const { window, plate, nose, grip } = build;
   const floor = scaled(1 - build.cover, thickness);
   const cover = scaled(build.cover, thickness);
-  const axisY = scaled(0.42, thickness);
+  const axisY = scaled(build.axis, thickness);
   const keyX = scaled(build.key, length);
   const windowX = scaled(window.along, length);
   // The screen lies in its window with a little room.
@@ -65,15 +65,15 @@ export function declareMedicalThermometer(
       bevelledBlock(
         "body",
         { x: length, y: floor, z: width },
-        scaled(0.15, thickness),
+        scaled(build.bevel, thickness),
         build.caseColor,
       ),
       extrudedPart(
         "cover",
         roundedOutline(
-          scaled(0.97, length),
-          scaled(0.82, width),
-          scaled(0.2, width),
+          scaled(plate.length, length),
+          scaled(plate.width, width),
+          scaled(plate.corner, width),
         ),
         cover,
         build.coverColor,
@@ -81,7 +81,7 @@ export function declareMedicalThermometer(
           roundedOutline(
             scaled(window.length, length),
             scaled(window.width, width),
-            scaled(0.05, width),
+            scaled(window.corner, width),
             { x: windowX, y: 0 },
           ),
           circleOutline(scaled(0.56, buttonSize), { x: keyX, y: 0 }),
@@ -92,10 +92,10 @@ export function declareMedicalThermometer(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.38, thickness) },
+            { y: 0, outer: scaled(nose.root / 2, thickness) },
             {
-              y: scaled(build.nose, length),
-              outer: scaled(0.65, probeDiameter),
+              y: scaled(nose.length, length),
+              outer: scaled(nose.tip / 2, probeDiameter),
             },
           ],
         },
@@ -151,11 +151,11 @@ export function declareMedicalThermometer(
         symmetry: "none",
         at: {
           part: "body",
-          offset: { x: scaled(-0.2, length) },
+          offset: { x: scaled(grip.along, length) },
           facing: UP,
         },
         aperture: width,
-        length: scaled(0.3, length),
+        length: scaled(grip.length, length),
       },
       {
         id: "probeTip",

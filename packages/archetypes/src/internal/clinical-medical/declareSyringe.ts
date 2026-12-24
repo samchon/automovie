@@ -45,9 +45,10 @@ export function declareSyringe(
   const rodLength = sum(barrelLength, plate);
   const sealX = difference(front, plate);
   const rodX = difference(sealX, rodLength);
-  /** The hub starts within the shoulder, and the needle ends it. */
-  const hubEnd = 0.3 + 2 * build.hub.length;
-  const ahead = (radii: number) => sum(front, scaled(radii, radius));
+  const { shoulder, hub, rod } = build;
+  /** A place before the barrel, in its diameters. */
+  const ahead = (diameters: number) =>
+    sum(front, scaled(diameters, barrelDiameter));
   const lay = (part: string, x: typeof front | typeof sealX) =>
     placeAt<Dimension>(part, { x, y: axisY }, undefined, ALONG);
   return {
@@ -66,7 +67,7 @@ export function declareSyringe(
         roundPart<Dimension>(
           `mark${index}`,
           scaled(1.01, radius),
-          scaled(0.008, barrelLength),
+          scaled(build.line, barrelLength),
           build.markColor,
           radius,
         ),
@@ -77,31 +78,34 @@ export function declareSyringe(
           type: "tube",
           stations: [
             { y: 0, outer: radius },
-            { y: scaled(0.1, radius), outer: radius },
-            { y: scaled(0.3, radius), outer: scaled(0.25, radius) },
+            { y: scaled(shoulder.rim, barrelDiameter), outer: radius },
+            {
+              y: scaled(shoulder.length, barrelDiameter),
+              outer: scaled(shoulder.width, radius),
+            },
           ],
         },
         color: build.barrelColor,
       },
       roundPart(
         "hub",
-        scaled(build.hub.width, radius),
-        scaled(build.hub.length, barrelDiameter),
+        scaled(hub.width, radius),
+        scaled(hub.length, barrelDiameter),
         build.hubColor,
       ),
       roundPart("needle", scaled(0.5, needleDiameter), needleLength, build.needleColor),
       boxPart(
         "rod",
         rodLength,
-        scaled(1.5, radius),
-        scaled(0.18, radius),
+        scaled(rod.width, barrelDiameter),
+        scaled(rod.web, barrelDiameter),
         build.plungerColor,
       ),
       boxPart(
         "rodRib",
         rodLength,
-        scaled(0.18, radius),
-        scaled(1.5, radius),
+        scaled(rod.web, barrelDiameter),
+        scaled(rod.width, barrelDiameter),
         build.plungerColor,
       ),
       roundPart("seal", scaled(0.99, bore), plate, build.sealColor),
@@ -119,8 +123,8 @@ export function declareSyringe(
         lay(`mark${index}`, scaled(share, barrelLength)),
       ),
       lay("shoulder", front),
-      lay("hub", ahead(0.3)),
-      lay("needle", ahead(hubEnd)),
+      lay("hub", ahead(shoulder.length)),
+      lay("needle", ahead(shoulder.length + hub.length)),
       lay("seal", sealX),
       placeAt("rod", { x: rodX, y: axisY }, { x: "min" }),
       placeAt("rodRib", { x: rodX, y: axisY }, { x: "min" }),
@@ -189,7 +193,8 @@ export function declareSyringe(
         id: "capSeat",
         at: {
           part: null,
-          offset: { x: ahead(0.4), y: axisY },
+          // The cap goes a tenth of its hub over it.
+          offset: { x: ahead(shoulder.length + hub.length / 10), y: axisY },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

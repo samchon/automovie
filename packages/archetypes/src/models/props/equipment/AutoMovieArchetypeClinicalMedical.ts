@@ -191,8 +191,17 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
   /** How a stethoscope is made. */
   export interface IStethoscopeBuild {
-    /** Widths of the chestpiece, of its diameter. */
+    /** The chestpiece. */
     chest: IChestpiece;
+
+    /** Diameter of the metal tubes to the ears, in tube diameters. */
+    earTube: number;
+
+    /** Diameter of the metal stem at the chestpiece, in tube diameters. */
+    chestStem: number;
+
+    /** Diameter of the spring between the arms, in tube diameters. */
+    spring: number;
 
     /** The yoke between tube and arms, in tube diameters. */
     yoke: IYoke;
@@ -213,7 +222,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     tipColor: string;
   }
 
-  /** Widths of a chestpiece, of its diameter. */
+  /** A chestpiece, its widths of its diameter. */
   export interface IChestpiece {
     /** The neck between diaphragm and bell. */
     neck: number;
@@ -223,6 +232,27 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** The bell's mouth. */
     cup: number;
+
+    /** The disc of the diaphragm. */
+    diaphragm: number;
+
+    /** Heights over what it lies on, of its thickness. */
+    heights: IChestpieceHeights;
+  }
+
+  /** Heights of a chestpiece, rising, of its thickness. */
+  export interface IChestpieceHeights {
+    /** The top of the diaphragm's disc. */
+    disc: number;
+
+    /** The top of the wide rim. */
+    rim: number;
+
+    /** Both ends of the neck. */
+    waist: readonly [number, number];
+
+    /** The mouth of the bell. */
+    bell: number;
   }
 
   /** The yoke, in tube diameters. */
@@ -248,8 +278,17 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** Thickness of flange, seal and thumb rest. */
     plate: number;
 
+    /** Where the barrel narrows to the hub. */
+    shoulder: IShoulder;
+
     /** The hub that holds the needle. */
     hub: IHub;
+
+    /** The crossed webs of the plunger's rod. */
+    rod: IRod;
+
+    /** Width of a graduation, of the barrel's length. */
+    line: number;
 
     /** Diameter of the thumb rest, of the flange's. */
     rest: number;
@@ -274,6 +313,27 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Colour of the plunger's seal, as `#rrggbb`. */
     sealColor: string;
+  }
+
+  /** The shoulder of a barrel, in barrel diameters. */
+  export interface IShoulder {
+    /** The straight part before it narrows. */
+    rim: number;
+
+    /** Its whole length. */
+    length: number;
+
+    /** Its narrow end. */
+    width: number;
+  }
+
+  /** The rod of a plunger, in barrel diameters. */
+  export interface IRod {
+    /** From edge to edge of a web. */
+    width: number;
+
+    /** Thickness of a web. */
+    web: number;
   }
 
   /** The hub of a needle, in barrel diameters. */
@@ -302,14 +362,26 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** Thickness of the cover, of the case's. */
     cover: number;
 
+    /** The cover's outline. */
+    plate: IPlate;
+
+    /** The slanted edge of the case, of its thickness. */
+    bevel: number;
+
     /** The window over the screen. */
     window: IWindow;
 
     /** Place of the key from the case's middle, of its length. */
     key: number;
 
-    /** Length of the tapered nose, of the case's. */
-    nose: number;
+    /** The tapered nose before the probe. */
+    nose: INose;
+
+    /** Height of the probe's axis, of the case's thickness. */
+    axis: number;
+
+    /** Where the fingers close on the case. */
+    grip: IGrip;
 
     /** Colour of the case and its nose, as `#rrggbb`. */
     caseColor: string;
@@ -327,6 +399,37 @@ export namespace AutoMovieArchetypeClinicalMedical {
     keyColor: string;
   }
 
+  /** The outline of a thermometer's cover. */
+  export interface IPlate {
+    /** Of the case's length. */
+    length: number;
+
+    /** Of the case's width. */
+    width: number;
+
+    /** Radius of its corners, of the case's width. */
+    corner: number;
+  }
+
+  /** The nose of a thermometer. */
+  export interface INose {
+    /** Of the case's length. */
+    length: number;
+
+    /** Its diameter at the case, of the case's thickness. */
+    root: number;
+
+    /** Its diameter at the probe, of the probe's. */
+    tip: number;
+  }
+
+  /** A grip on a thermometer's case, of its length. */
+  export interface IGrip {
+    /** Its middle from the case's. */
+    along: number;
+    length: number;
+  }
+
   /** The window of a thermometer. */
   export interface IWindow {
     /** Its middle from the case's, of the length. */
@@ -337,6 +440,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Its size across, of the case's width. */
     width: number;
+
+    /** Radius of its corners, of the case's width. */
+    corner: number;
   }
 
   /** How a bandage lies. */
@@ -364,6 +470,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Diameter of a hand grip, of a pole's. */
     grip: number;
+
+    /** Length of a hand grip, of the handle's. */
+    gripLength: number;
 
     /** Colour of the canvas and its sleeves, as `#rrggbb`. */
     canvasColor: string;

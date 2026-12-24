@@ -332,7 +332,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeClinicalMedical.create({
         kind: "medicalThermometer",
         ...T,
-        build: { key: -0.35, window: { along: 0.05, length: 0.4, width: 0.6 } },
+        build: {
+          key: -0.35,
+          window: { along: 0.05, length: 0.4, width: 0.6, corner: 0.05 },
+        },
       }),
     promises: [
       siteOnTop("face", "screen"),

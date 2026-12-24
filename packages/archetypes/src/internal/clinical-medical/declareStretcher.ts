@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -54,6 +55,8 @@ export function declareStretcher(
   const poleDiameter = quantity<Dimension>("poleDiameter");
   const handleLength = quantity<Dimension>("handleLength");
   const thickness = quantity<Dimension>("thickness");
+  /** What a pole shows of its handle at either end of the grip, of its length. */
+  const bare = (1 - build.gripLength) / 4;
   const radius = scaled(0.5, poleDiameter);
   const poleY = sum(quantity<Dimension>("footHeight"), radius);
   const far = (sign: 1 | -1) =>
@@ -65,8 +68,11 @@ export function declareStretcher(
       // A grip runs along its pole from this end.
       gripZ:
         end.sign === 1
-          ? sum<Dimension>(scaled(0.5, length), scaled(0.15, handleLength))
-          : sum<Dimension>(scaled(-0.5, length), scaled(-0.95, handleLength)),
+          ? sum<Dimension>(
+              scaled(0.5, length),
+              scaled(1 - build.gripLength - bare, handleLength),
+            )
+          : sum<Dimension>(scaled(-0.5, length), scaled(bare - 1, handleLength)),
       footZ: scaled(build.spreaders * end.sign, length),
     })),
   );
@@ -133,7 +139,7 @@ export function declareStretcher(
         roundPart<Dimension>(
           `${id}Grip`,
           scaled(build.grip / 2, poleDiameter),
-          scaled(0.8, handleLength),
+          scaled(build.gripLength, handleLength),
           build.gripColor,
           radius,
         ),
@@ -196,7 +202,11 @@ export function declareStretcher(
               ],
             },
           ],
-          rig: {
+        }),
+    rig: {
+      ...(sag === undefined
+        ? {}
+        : {
             channels: [
               {
                 id: "load",
@@ -205,8 +215,12 @@ export function declareStretcher(
                 rest: 0,
               },
             ],
-          },
-        }),
+          }),
+      symmetries: sidesAlike([
+        ["leftHeadHandle", "rightHeadHandle"],
+        ["leftFootHandle", "rightFootHandle"],
+      ]),
+    },
     sites: touching([
       ...corners.map(({ id }) => ({
         id,
@@ -218,7 +232,7 @@ export function declareStretcher(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: scaled(build.grip, poleDiameter),
-        length: scaled(0.8, handleLength),
+        length: scaled(build.gripLength, handleLength),
       })),
       {
         id: "bedSurface",
