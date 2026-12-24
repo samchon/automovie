@@ -16,8 +16,9 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A push-to-lock lever ahead of each rear tyre, on a bracket from the frame's
- * front post. Its top goes forward and its shoe rearward, until the shoe bears on
- * the tyre at the height of the axle, where the tyre reaches farthest forward.
+ * front post. Its top goes forward and its shoe rearward and up, until the shoe
+ * bears on the tyre at the height of the axle, where the tyre reaches farthest
+ * forward.
  *
  * @param places The chair's shared places.
  */
@@ -29,8 +30,6 @@ export function declareWheelLocks(
   const grip: Value = quantity<Dimension>("lockGrip");
   const shoe: Value = scaled(0.5, quantity<Dimension>("lockShoe"));
   const half: Value = scaled(0.5, quantity<Dimension>("tyreWidth"));
-  // The free shoe hangs straight below its pivot, at the axle's height.
-  const pivotHeight: Value = sum(places.wheel, reach);
   const touching: Value = sum(places.wheel, shoe);
   const station: Value = sum(touching, quantity<Dimension>("lockThrow"));
   const top: Value = sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lockRise"));
@@ -38,6 +37,21 @@ export function declareWheelLocks(
   const at = (sign: number, y: Value) => ({
     part: null,
     offset: { x: scaled(sign, places.tyre), y, z: station },
+  });
+  // Over the free shoe, as high as leaves the locked one at the axle's height.
+  const pivot = (sign: number) => ({
+    part: null,
+    cast: {
+      from: at(sign, places.wheel),
+      toward: { x: 0, y: 1, z: 0 },
+      stop: {
+        distance: reach,
+        from: {
+          part: null,
+          offset: { x: scaled(sign, places.tyre), y: places.wheel, z: touching },
+        },
+      },
+    },
   });
   return {
     parts: declareBars<Dimension>(
@@ -48,16 +62,19 @@ export function declareWheelLocks(
           density: MATERIAL_DENSITIES.steel,
           radius: scaled(0.25, quantity<Dimension>("frameTube")),
           from: {
-            part: null,
-            offset: { x: scaled(sign, places.frame), y: pivotHeight, z: places.pin },
+            ...pivot(sign),
+            offset: {
+              x: scaled(sign, difference(places.frame, places.tyre)),
+              z: difference(places.pin, station),
+            },
           },
-          to: at(sign, pivotHeight),
+          to: pivot(sign),
         },
         {
           id: `lock-lever-${side}`,
           ...metal,
           radius: scaled(0.3, grip),
-          from: at(sign, places.wheel),
+          from: { ...pivot(sign), offset: { y: scaled(-1, reach) } },
           to: at(sign, top),
         },
         {
@@ -93,7 +110,7 @@ export function declareWheelLocks(
       id: `${side}WheelLock` as const,
       kind: "hinge" as const,
       at: {
-        ...at(sign, pivotHeight),
+        ...pivot(sign),
         facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       travel: {
