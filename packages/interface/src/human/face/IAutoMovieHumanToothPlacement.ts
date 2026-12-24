@@ -15,6 +15,9 @@ export interface IAutoMovieHumanToothPlacement {
   /** Jaw that carries it. */
   jaw: "upper" | "lower";
 
+  /** The person's own side that it stands on. */
+  side: "left" | "right";
+
   /** Crown's centre at its cervical line, mm. */
   neck: [number, number, number];
 

@@ -1,5 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanMouthPrior,
   IAutoMovieHumanToothPlacement,
@@ -7,6 +8,7 @@ import type {
 
 import type { IHumanMouthArch } from "../IHumanMouthArch";
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
+import type { IHumanDentition } from "../mouth-prior/IHumanDentition";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
 import { humanMouthArchContact } from "./humanMouthArchContact";
@@ -33,7 +35,10 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * and its narrower sections above and below the contacts part from its
  * neighbours'; the edge's height lies on the occlusal plane.
  *
- * @param crowns The jaw's quadrant crowns from the central incisor back.
+ * Each side is placed from its own crowns. A turned crown turns about its axis in
+ * its place, so it may cross a neighbour as crowded teeth do.
+ *
+ * @param crowns The jaw's crowns.
  * @param upper The upper arch.
  * @param inset Inward offset of this jaw's contact curve from the upper's,
  *   mm (the overjet for the lower).
@@ -46,7 +51,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * @returns The jaw's teeth, the +Z (anatomical right) side first.
  */
 export function humanMouthArchPlace(
-  crowns: readonly IAutoMovieHumanMouthPrior.ITooth[],
+  crowns: IHumanDentition.IRows,
   upper: IHumanMouthArch.IArch,
   inset: number,
   start: number,
@@ -57,26 +62,26 @@ export function humanMouthArchPlace(
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
-  const lengths: number[] = [0];
-  for (const crown of crowns)
-    lengths.push(lengths[lengths.length - 1]! + crown.width);
-  const contacts: IHumanMouthArchStep[] = humanMouthArchWalk(
-    upper,
-    lengths,
-    inset,
-  );
-  // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
-  const alongs: [number, number][] = crowns.map(
-    (_: unknown, i: number): [number, number] => {
-      const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
-      const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
-      const chord: number = Math.hypot(dl, dd);
-      return [dl / chord, dd / chord];
-    },
-  );
   const out: IAutoMovieHumanToothPlacement[] = [];
-  for (const side of [1, -1] as const) {
-    crowns.forEach((
+  for (const [side, row] of [[1, crowns.right], [-1, crowns.left]] as const) {
+    const lengths: number[] = [0];
+    for (const crown of row)
+      lengths.push(lengths[lengths.length - 1]! + crown.width);
+    const contacts: IHumanMouthArchStep[] = humanMouthArchWalk(
+      upper,
+      lengths,
+      inset,
+    );
+    // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
+    const alongs: [number, number][] = row.map(
+      (_: unknown, i: number): [number, number] => {
+        const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
+        const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
+        const chord: number = Math.hypot(dl, dd);
+        return [dl / chord, dd / chord];
+      },
+    );
+    row.forEach((
       tooth: IAutoMovieHumanMouthPrior.ITooth,
       i: number,
     ): void => {
@@ -113,11 +118,16 @@ export function humanMouthArchPlace(
 
       // The crown leans labially toward its edge by its kind's inclination,
       // turning about its contacts' section, which the arch places.
-      const outward: [number, number, number] = unit([
+      const square: [number, number, number] = unit([
         outward2[1],
         0,
         side * outward2[0],
       ]);
+      const chord: [number, number, number] = unit([along[1], 0, side * along[0]]);
+      const turn: number = ((crown.turn ?? 0) * Math.PI) / 180;
+      const outward: AutoMovieVector3Tuple = turn === 0
+        ? square
+        : AutoMovieGeometrySolidVector.combine([[Math.cos(turn), square], [Math.sin(turn), chord]]);
       const axis: [number, number, number] = unit([
         outward[0] * lean,
         jaw === "upper" ? -1 : 1,
@@ -138,13 +148,16 @@ export function humanMouthArchPlace(
         name,
         crown,
         jaw,
+        side: side > 0 ? "right" : "left",
         neck: [
           x - axis[0] * contact,
           tip - axis[1] * crown.height,
           side * lateral - axis[2] * contact,
         ],
         axis,
-        along: unit([along[1], 0, side * along[0]]),
+        along: turn === 0
+          ? chord
+          : AutoMovieGeometrySolidVector.combine([[Math.cos(turn), chord], [-Math.sin(turn), square]]),
         out: outward,
       });
     });

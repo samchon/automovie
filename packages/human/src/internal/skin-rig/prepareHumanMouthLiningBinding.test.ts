@@ -14,7 +14,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanMouthLiningBinding 
   const right = (jaw: "upper" | "lower"): IAutoMovieHumanToothPlacement[] =>
     mouth.teeth.filter(
       (t: IAutoMovieHumanToothPlacement): boolean =>
-        t.jaw === jaw && t.neck[2] > 0,
+        t.jaw === jaw && t.side === "right",
     );
   const lingual = (t: IAutoMovieHumanToothPlacement): number =>
     t.neck[0] - (t.out[0] * t.crown.depth) / 2;

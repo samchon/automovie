@@ -6,14 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
+import { humanCrownReach } from "./humanCrownReach";
+import { humanMouthCell } from "./humanMouthCell";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
  * Draw one tooth as a loft through its crown sketches, in millimetres.
  *
  * The sketches run on under the gum, narrowed to nine tenths of the neck, and
- * close inside it. A premolar or molar loses a fossa between its cusps, and a
+ * close inside it. Where the gum has receded, the root goes on as far. A premolar or molar loses a fossa between its cusps, and a
  * molar also a groove from cheek to tongue.
  *
  * ESTIMATE. The fossa reaches 0.15 of the crown's height below its top and the
@@ -26,13 +29,21 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * sqrt(3) / 3 = 0.58 of the edge's thickness therefore does, so the mesh cannot
  * lose the edge of an incisor and stops short of its tip by less than that.
  *
+ * ESTIMATE: the roundest part of a crown has a quarter of its smaller side as radius,
+ * which gives the cells for the accuracy asked for.
+ *
+ * @param tooth The tooth.
+ * @param accuracy Greatest distance between the mesh and the crown, millimetres.
  * @reference J. H. Conway and N. J. A. Sloane, Sphere Packings, Lattices and
  *   Groups, Springer, chapter 4: the covering radius of the cubic lattice.
  */
 export function sketchHumanTooth(
   tooth: IAutoMovieHumanToothPlacement,
+  accuracy: number = HUMAN_MOUTH_ACCURACY,
 ): AutoMovieGeometryLoftAssembly.INode {
-  const { name, crown: { kind, width, depth, height } } = tooth;
+  const { name, crown: { kind, width, depth, recession = 0 } } = tooth;
+  const height: number = humanCrownReach(tooth.crown);
+  const cell: number = humanMouthCell(Math.min(width, depth) / 4, accuracy);
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const row = (
     above: number, outline: readonly AutoMovieVector2Tuple[], scale: number,
@@ -43,11 +54,11 @@ export function sketchHumanTooth(
     ([, front]): number => front,
   );
   const body: AutoMovieGeometryLoftAssembly.INode = part(name, {
-    detail: Math.min(DETAIL, (Math.max(...fronts) - Math.min(...fronts)) / 3),
-    start: crown.at(-HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
+    detail: Math.min(cell, (Math.max(...fronts) - Math.min(...fronts)) / 3),
+    start: crown.at(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
     end: crown.tip,
     rows: [
-      row(-HUMAN_MOUTH_PRIOR_GINGIVA / 4, crown.rows[0]!.outline, 0.9),
+      row(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 4, crown.rows[0]!.outline, 0.9),
       ...crown.rows.map(({ above, outline }): AutoMovieVector3Tuple[] => row(above, outline, 1)),
     ],
   });
@@ -64,7 +75,7 @@ export function sketchHumanTooth(
     sketches: readonly [half: number, floor: number][],
     put: (along: number, across: number) => AutoMovieVector2Tuple,
   ): AutoMovieGeometryLoftAssembly.INode => part(`${name}.${suffix}`, {
-    detail: DETAIL,
+    detail: cell,
     start: crown.at(middle, put(-reach, 0)),
     end: crown.at(middle, put(reach, 0)),
     rows: [-1, 0, 1].map((step: number): AutoMovieVector3Tuple[] => {
@@ -97,9 +108,6 @@ function part(
 ): AutoMovieGeometryLoftAssembly.INode {
   return { type: "part", name, sketch, mirrored: false };
 }
-
-/** Largest finest cells of a tooth, mm: under half of the molar groove's breadth. */
-const DETAIL: number = 0.6;
 
 /** Places round a cutter: across it and up. */
 const ROUND: readonly AutoMovieVector2Tuple[] = [

@@ -6,9 +6,11 @@ import type {
 import type { IHumanTongueSupportQuery } from "./IHumanTongueSupportQuery";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanToothCrownSections } from "./humanToothCrownSections";
+import { reflectHumanTooth } from "./reflectHumanTooth";
 
 /**
- * Lingual bound of each tongue section against the crowns on the +Z side.
+ * Lingual bound of each tongue section against the crowns beside it. The tongue has
+ * one form for both sides, so the nearer crown of a pair bounds it.
  *
  * The surface between two sketches of a crown is taken as flat triangles
  * between their readings. The plane of the tongue section cuts each triangle in
@@ -49,8 +51,10 @@ export function humanMouthCrownLingualBounds(
     });
 
   for (const tooth of teeth) {
-    if (!(tooth.neck[2] > 0)) continue;
-    const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
+    if (tooth.crown.missing) continue;
+    const crown: IHumanToothCrownSections = humanToothCrownSections(
+      tooth.side === "left" ? reflectHumanTooth(tooth) : tooth,
+    );
     const rings: AutoMovieVector3Tuple[][] = crown.rows.map(
       ({ above, outline }) =>
         outline.map((reading): AutoMovieVector3Tuple =>

@@ -1,7 +1,7 @@
 /**
  * Teeth of one person and the way they stand behind the lips, in millimetres
  * where nothing else is said. Every omitted measure takes the published mean of
- * adults. Both sides of a jaw are alike.
+ * adults.
  */
 export interface IAutoMovieHumanDentition {
   /**
@@ -51,14 +51,56 @@ export interface IAutoMovieHumanDentition {
    */
   upperLipThickness?: number;
 
-  /** Crowns of the upper jaw. */
+  /** Crowns of the upper jaw, on both sides. */
   upper?: IAutoMovieHumanDentition.IQuadrant;
 
-  /** Crowns of the lower jaw. */
+  /** Crowns of the lower jaw, on both sides. */
   lower?: IAutoMovieHumanDentition.IQuadrant;
+
+  /** Measures that only the person's left side has. They stand over those of both sides. */
+  left?: IAutoMovieHumanDentition.ISide;
+
+  /** Measures that only the person's right side has. They stand over those of both sides. */
+  right?: IAutoMovieHumanDentition.ISide;
+
+  /**
+   * Teeth that the person does not have, each `upper|lower.left|right.<tooth>`, such as
+   * `upper.left.canine`. The gum closes over the ridge at such a place, and its neighbours
+   * keep theirs. Absent: none is missing.
+   */
+  missing?: string[];
+
+  /** The gums. Absent: the means of adults. */
+  gum?: IAutoMovieHumanDentition.IGum;
 }
 
 export namespace IAutoMovieHumanDentition {
+  /** Crowns of one side of the mouth. */
+  export interface ISide {
+    /** Crowns of the upper jaw. */
+    upper?: IQuadrant;
+
+    /** Crowns of the lower jaw. */
+    lower?: IQuadrant;
+  }
+
+  /** Form of the gums. */
+  export interface IGum {
+    /**
+     * Thickness of the free gum outside a crown, millimetres. Absent: 1.
+     *
+     * @exclusiveMinimum 0
+     */
+    thickness?: number;
+
+    /**
+     * Height of the gum between two teeth, as a share of the crowns' height. Absent: 0.42.
+     *
+     * @minimum 0
+     */
+    papilla?: number;
+  }
+
   /** Crowns of one half of a jaw, from the middle backward. */
   export interface IQuadrant {
     centralIncisor?: ICrown;
@@ -105,5 +147,29 @@ export namespace IAutoMovieHumanDentition {
      * @exclusiveMinimum 0
      */
     neck?: number;
+
+    /**
+     * Turn about the crown's long axis, degrees. A positive turn brings the end nearer to the
+     * middle of the mouth outward. Absent: 0, square to the arch.
+     *
+     * @minimum -180
+     * @maximum 180
+     */
+    turn?: number;
+
+    /**
+     * Height lost from the edge or the cusps, millimetres. Absent: 0. Where nothing of the crown
+     * would be left, a stump of a twentieth of it stands.
+     *
+     * @minimum 0
+     */
+    wear?: number;
+
+    /**
+     * Root that the gum leaves bare, millimetres below the cervical line. Absent: 0.
+     *
+     * @minimum 0
+     */
+    recession?: number;
   }
 }

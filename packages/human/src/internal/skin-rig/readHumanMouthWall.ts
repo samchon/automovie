@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
 import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
 
 /**
@@ -26,15 +27,15 @@ import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH
  */
 export function readHumanMouthWall(
   mouth: Pick<
-    IAutoMovieHumanOralAnatomy, "teeth" | "stomion" | "slit" | "front" | "width" | "upper" | "lower" | "vermilion"
+    IAutoMovieHumanOralAnatomy, "teeth" | "stomion" | "front" | "width" | "upper" | "lower" | "vermilion"
   >,
   jaw: IAutoMovieHumanToothPlacement["jaw"],
 ): (x: number, z: number) => number | null {
   const side: 1 | -1 = jaw === "lower" ? 1 : -1;
   const crowns: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
-    (tooth) => tooth.jaw === jaw,
+    (tooth) => tooth.jaw === jaw && !tooth.crown.missing,
   );
-  const contact: number = mouth.stomion - side * mouth.slit;
+  const contact: number = mouth.stomion;
   const reach: number = jaw === "lower"
     ? mouth.stomion - mouth.lower
     : mouth.stomion + mouth.upper;
@@ -53,11 +54,12 @@ export function readHumanMouthWall(
     const across: number = dx * out[0] + dz * out[2];
     const half: number = size.depth / 2;
     if (Math.abs(across) > half) return null;
-    const rise: number = axis[1] * size.height;
+    const reach: number = humanCrownReach(size);
+    const rise: number = axis[1] * reach;
     if (size.kind === "molar" || size.kind === "premolar")
       return neck[1] +
       rise;
-    const edge: number = (axis[0] * out[0] + axis[2] * out[2]) * size.height;
+    const edge: number = (axis[0] * out[0] + axis[2] * out[2]) * reach;
     return neck[1] +
       rise * Math.min((across + half) / (edge + half), (half - across) / (half - edge), 1);
   }

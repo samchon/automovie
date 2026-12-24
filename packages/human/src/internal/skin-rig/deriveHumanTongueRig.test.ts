@@ -47,7 +47,7 @@ function rest(k: number = 1): IAutoMovieHumanTongueRest {
 }
 
 /** A mouth round that tongue: both arches, both lips and a level palate. */
-function mouthOf(): NonNullable<Parameters<typeof deriveHumanTongueRig>[4]> {
+function mouthOf(): NonNullable<Parameters<typeof deriveHumanTongueRig>[3]> {
   const arch: readonly (readonly [x: number, z: number, turn: number, kind: string])[] = [
     [64, 3, 0.25, "incisor"], [61, 9, 0.6, "incisor"], [53, 14, 1, "canine"],
     [45, 17.5, 1.2, "premolar"], [36, 20, 1.3, "molar"], [25, 22, 1.4, "molar"],
@@ -62,7 +62,7 @@ function mouthOf(): NonNullable<Parameters<typeof deriveHumanTongueRig>[4]> {
       out: [Math.cos(turn), 0, side * Math.sin(turn)],
     } as unknown as IAutoMovieHumanToothPlacement))));
   return {
-    teeth, stomion: 12, slit: 0.5, front: 76, width: 25, upper: 9, lower: 10, ridge: [57, 24],
+    teeth, stomion: 12, front: 76, width: 25, upper: 9, lower: 10, ridge: [57, 24],
     cavity: [55, 10].map((x) => ({ x, y: 12, width: 24, up: 14, down: 14, sweep: 0 })),
   };
 }

@@ -14,8 +14,8 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
  * Free space required below the nominal occlusion. Each hull uses the
- * crown's width between its contacts on the arch. The two quadrants mirror
- * each other, so the right half determines the slide for both.
+ * crown's width between its contacts on the arch. A crown meets those of its own
+ * side.
  * The convex hull can overestimate the space needed between rounded cusps.
  *
  * @param teeth Placed crowns in the nominal bite.
@@ -26,13 +26,10 @@ export function humanBiteClearance(
 ): number {
   const distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeGjk> =
     AutoMovieGeometryPhysics.preparePhysicalShapeGjk(0);
-  const right: IAutoMovieHumanToothPlacement[] = teeth.filter(
-    (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0,
-  );
   function row(jaw: "upper" | "lower"): IBoundedSolid[] {
-    return right
+    return teeth
       .filter(
-        (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw,
+        (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw && !tooth.crown.missing,
       )
       .map(hull);
   }
@@ -43,6 +40,7 @@ export function humanBiteClearance(
     const a: IBoundedSolid = upper[ai]!;
     for (let bi: number = 0; bi < lower.length; ++bi) {
       const b: IBoundedSolid = lower[bi]!;
+      if (a.side !== b.side) continue;
       const sep: number = a.solid.radius + b.solid.radius + 1e-12;
       if (
         a.maxX + sep < b.minX ||
@@ -83,6 +81,7 @@ export function humanBiteClearance(
 }
 
 interface IBoundedSolid {
+  readonly side: IAutoMovieHumanToothPlacement["side"];
   readonly solid: AutoMovieGeometryPhysicsGjkTypes.ISolid;
   readonly shiftedPoints: IAutoMovieVector3[];
   readonly minX: number;
@@ -119,6 +118,7 @@ function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   for (const { above, outline } of crown.rows)
     for (const reading of outline) append(crown.at(above, reading));
   return {
+    side: tooth.side,
     solid: { points, radius: HUMAN_MOUTH_CLOSED / 1000 },
     shiftedPoints,
     minX,

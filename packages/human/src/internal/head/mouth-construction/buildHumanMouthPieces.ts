@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
+import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
 import { sketchHumanTooth } from "./sketchHumanTooth";
@@ -13,32 +15,41 @@ import { sketchHumanTooth } from "./sketchHumanTooth";
  * metres, +X forward, +Y up and +Z right.
  *
  * Each tooth is meshed alone, because neighbours stand closer together than a
- * mesh cell. The left teeth reflect the right ones.
+ * mesh cell. A left tooth is meshed as its reflection, so the two of a pair that
+ * reflect each other share one mesh.
+ *
+ * @param mouth The teeth, the gums and the tongue.
+ * @param accuracy Greatest distance between a mesh and its form, millimetres.
  */
 export function buildHumanMouthPieces(
-  { teeth, tongue }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "tongue">,
+  { teeth, gum, tongue }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "gum" | "tongue">,
+  accuracy: number = HUMAN_MOUTH_ACCURACY,
 ): IHumanMouthPiece[] {
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
-    const right: IAutoMovieHumanToothPlacement[] =
-      teeth.filter((tooth): boolean => tooth.jaw === name && tooth.neck[2] > 0);
+    const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
+    const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
     const crowns: IHumanMouthPiece = {
       name: `mouth.teeth.${name}`,
       positions: [],
       indices: [],
     };
-    for (const tooth of right) {
-      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
-        sketchHumanTooth(tooth),
-      );
-      append(crowns, mesh, false);
-      append(crowns, mesh, true);
+    for (const tooth of row) {
+      if (tooth.crown.missing) continue;
+      const left: boolean = tooth.side === "left";
+      const placed: IAutoMovieHumanToothPlacement = left ? reflectHumanTooth(tooth) : tooth;
+      const { crown, neck, axis, along, out } = placed;
+      const key: string = JSON.stringify([crown, neck, axis, along, out]);
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = meshes.get(key) ??
+        AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(placed, accuracy));
+      meshes.set(key, mesh);
+      append(crowns, mesh, left);
     }
-    return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(right))];
+    return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(row, gum, accuracy))];
   };
   return [
     ...jaw("upper"),
     ...jaw("lower"),
-    loft("mouth.tongue", sketchHumanTongue(tongue)),
+    loft("mouth.tongue", sketchHumanTongue(tongue, accuracy)),
   ];
 }
 

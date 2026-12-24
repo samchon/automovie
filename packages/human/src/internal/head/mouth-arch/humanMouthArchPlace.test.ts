@@ -15,7 +15,7 @@ function place(
   crowns: readonly IAutoMovieHumanMouthPrior.ITooth[], notes: IAutoMovieConstructionDiagnostic[],
 ): IAutoMovieHumanToothPlacement[] {
   return humanMouthArchPlace(
-    crowns, humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR), 0, 0, [0, 0], 0, 0, "upper", notes,
+    { right: crowns, left: crowns }, humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR), 0, 0, [0, 0], 0, 0, "upper", notes,
   );
 }
 
@@ -36,5 +36,20 @@ test("a crown without room between its neighbours keeps its widths and is named 
     if (tooth.crown.name !== "canine") return assert.deepEqual(tooth, usual[i]);
     const canine: IAutoMovieHumanMouthPrior.ITooth = HUMAN_MOUTH_PRIOR_UPPER.find(({ name }) => name === "canine")!;
     assert.deepEqual([tooth.crown.width, tooth.crown.neck], [canine.width, canine.neck]);
+  });
+});
+
+test("each side stands on its own crowns", (): void => {
+  const arch = humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR);
+  const put = (left: readonly IAutoMovieHumanMouthPrior.ITooth[]): IAutoMovieHumanToothPlacement[] =>
+    humanMouthArchPlace({ right: HUMAN_MOUTH_PRIOR_UPPER, left }, arch, 0, 0, [0, 0], 0, 0, "upper");
+  const usual: IAutoMovieHumanToothPlacement[] = put(HUMAN_MOUTH_PRIOR_UPPER);
+  const own: IAutoMovieHumanToothPlacement[] =
+    put(HUMAN_MOUTH_PRIOR_UPPER.map((tooth) => tooth.name === "centralIncisor" ? { ...tooth, turn: 30 } : tooth));
+  own.forEach((tooth, i) => {
+    if (tooth.name !== "upper.left.centralIncisor") return assert.deepEqual(tooth, usual[i]);
+    // The end at the midline, against `along`, comes forward by half of its distance.
+    assert.ok(Math.abs(usual[i]!.along[0] * Math.cos(Math.PI / 6) - usual[i]!.out[0] / 2 - tooth.along[0]) < 1e-12);
+    assert.ok(tooth.along[0] < usual[i]!.along[0]);
   });
 });

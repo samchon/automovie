@@ -27,7 +27,7 @@ test("only the lining below the occlusal plane changes from the head to the jaw"
   assert.deepEqual(weights, [1, 0, 1, 0, 1, 0]);
 
   // The floor behind the last molar is shared, the larger share first.
-  const teeth = mouth.teeth.filter((t): boolean => t.jaw === "lower" && t.neck[2] > 0);
+  const teeth = mouth.teeth.filter((t): boolean => t.jaw === "lower" && t.side === "right");
   const back: number = teeth[teeth.length - 1]!.neck[0];
   const rows: number[] = [0, 2];
   const shares: number[] = [1, 0];

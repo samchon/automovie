@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { foldHumanArch } from "../head/mouth-construction/foldHumanArch";
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
@@ -48,9 +50,11 @@ export function prepareHumanMouthLiningBinding(
   share: number;
   bound: boolean;
 } {
-  const teethInput: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth;
-  const upper: Float64Array = lingualLine(teethInput, "upper");
-  const lower: Float64Array = lingualLine(teethInput, "lower");
+  // The binding has one form for both sides.
+  const upperRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "upper");
+  const lowerRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "lower");
+  const upper: Float64Array = lingualLine(upperRow);
+  const lower: Float64Array = lingualLine(lowerRow);
   const contact: Float64Array = Float64Array.from(mouth.contact);
   const height: ReturnType<typeof prepareHumanOcclusalHeight> =
     prepareHumanOcclusalHeight(mouth, contact);
@@ -67,9 +71,9 @@ export function prepareHumanMouthLiningBinding(
   // the same bone, including its buccal edge over the attached gum.
   const cover: number = HUMAN_MOUTH_PRIOR_MUCOSA / 2;
   const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const upperTeeth: Float64Array = packTeeth(teethInput, "upper", clearance);
-  const lowerTeeth: Float64Array = packTeeth(teethInput, "lower", clearance);
-  const arch: IArch | null = measureLowerArch(teethInput);
+  const upperTeeth: Float64Array = packTeeth(upperRow, clearance);
+  const lowerTeeth: Float64Array = packTeeth(lowerRow, clearance);
+  const arch: IArch | null = measureLowerArch(lowerRow);
   const floor: (x: number) => number = prepareFloor(arch);
   // Without a lower arch there is no bed.
   const fade: number = FADE * (arch?.length ?? 1);
@@ -147,17 +151,13 @@ interface IArch {
 }
 
 function measureLowerArch(
-  teeth: readonly IAutoMovieHumanToothPlacement[],
+  lower: readonly IAutoMovieHumanToothPlacement[],
 ): IArch | null {
-  const lower: readonly IAutoMovieHumanToothPlacement[] = teeth.filter(
-    (t: IAutoMovieHumanToothPlacement): boolean =>
-      t.jaw === "lower" && t.neck[2] > 0,
-  );
   const first: IAutoMovieHumanToothPlacement | undefined = lower[0];
   const last: IAutoMovieHumanToothPlacement | undefined =
     lower[lower.length - 1];
   if (first === undefined || last === undefined) return null;
-  const front: number = first.neck[0] + first.axis[0] * first.crown.height;
+  const front: number = first.neck[0] + first.axis[0] * humanCrownReach(first.crown);
   const back: number =
     last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
   return { front, length: front - back };
@@ -182,19 +182,11 @@ const FLOOR: number = 1.6;
 
 function packTeeth(
   teeth: readonly IAutoMovieHumanToothPlacement[],
-  jaw: "upper" | "lower",
   clearance: number,
 ): Float64Array {
-  let count: number = 0;
-  for (let i: number = 0; i < teeth.length; ++i) {
-    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
-    if (t.jaw === jaw && t.neck[2] > 0) ++count;
-  }
-  const packed: Float64Array = new Float64Array(9 * count);
+  const packed: Float64Array = new Float64Array(9 * teeth.length);
   let o: number = 0;
-  for (let i: number = 0; i < teeth.length; ++i) {
-    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
-    if (t.jaw !== jaw || t.neck[2] <= 0) continue;
+  for (const t of teeth) {
     packed[o] = t.neck[0];
     packed[o + 1] = t.neck[1];
     packed[o + 2] = t.neck[2];
@@ -234,13 +226,8 @@ function attached(
  */
 function lingualLine(
   teeth: readonly IAutoMovieHumanToothPlacement[],
-  jaw: "upper" | "lower",
 ): Float64Array {
   const faces: number[][] = teeth
-    .filter(
-      (t: IAutoMovieHumanToothPlacement): boolean =>
-        t.jaw === jaw && t.neck[2] > 0,
-    )
     .map((t: IAutoMovieHumanToothPlacement): number[] => [
       t.neck[0] - (t.out[0] * t.crown.depth) / 2,
       t.neck[2] - (t.out[2] * t.crown.depth) / 2,

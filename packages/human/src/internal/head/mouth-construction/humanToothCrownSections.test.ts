@@ -58,8 +58,21 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the crowns of a %s face", (_nam
     }
   });
 
+  test("wear of two millimetres shortens a crown by two and leaves the rest", (): void => {
+    for (const tooth of TEETH) {
+      const [whole, worn] = [undefined, 2].map((wear) =>
+        humanToothCrownSections({ ...tooth, crown: { ...tooth.crown, ...(wear && { wear }) } })) as [
+          ReturnType<typeof humanToothCrownSections>, ReturnType<typeof humanToothCrownSections>,
+        ];
+      const lost: number = Math.hypot(...whole.tip.map((value, k) => value - worn.tip[k]!));
+      assert.ok(Math.abs(lost - 2) < 1e-9, tooth.name);
+      assert.deepEqual(worn.rows[0], whole.rows[0]);
+      assert.ok(worn.rows.every(({ above }) => above < tooth.crown.height - 2));
+    }
+  });
+
   test("neighbouring crowns stay apart at every sketch", (): void => {
-    const right: IAutoMovieHumanToothPlacement[] = TEETH.filter((tooth) => tooth.neck[2] > 0);
+    const right: IAutoMovieHumanToothPlacement[] = TEETH.filter((tooth) => tooth.side === "right");
     for (const [i, tooth] of right.entries()) {
       const next: IAutoMovieHumanToothPlacement | undefined = right[i + 1];
       if (next?.jaw !== tooth.jaw) continue;
@@ -80,11 +93,11 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the crowns of a %s face", (_nam
 
 test("a tongue section is bounded by the crowns beside it alone", (): void => {
   const tooth: IAutoMovieHumanToothPlacement = {
-    name: "lower.right.firstMolar", jaw: "lower",
+    name: "lower.right.firstMolar", jaw: "lower", side: "right",
     crown: { name: "firstMolar", kind: "molar", width: 10, depth: 8, height: 8, neck: 10 },
     neck: [0, 0, 20], axis: [0, 1, 0], along: [-1, 0, 0], out: [0, 0, 1],
   };
-  const mirror: IAutoMovieHumanToothPlacement = { ...tooth, neck: [0, 0, -20], out: [0, 0, -1] };
+  const mirror: IAutoMovieHumanToothPlacement = { ...tooth, side: "left", neck: [0, 0, -20], out: [0, 0, -1] };
   const [beside, over, ahead] = humanMouthCrownLingualBounds([tooth, mirror], [
     { x: 0, from: 1, to: 6 }, { x: 0, from: 9, to: 12 }, { x: 8, from: 1, to: 6 },
   ]);

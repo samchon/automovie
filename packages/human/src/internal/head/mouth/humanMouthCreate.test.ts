@@ -72,3 +72,11 @@ test("one measured crown changes no other crown's size", (): void => {
   assert.equal(tooth(own, "upper.left.lateralIncisor").crown.height, tooth(usual, "upper.left.lateralIncisor").crown.height);
   assert.equal(tooth(own, "lower.left.canine").crown.height, tooth(usual, "lower.left.canine").crown.height);
 });
+
+test("a side has its own crowns and a lost tooth keeps the places of the others", (): void => {
+  const [usual, own] = [mouth(), mouth({ left: { upper: { canine: { height: 13 } } }, missing: ["lower.left.canine"] })];
+  assert.equal(tooth(own, "upper.left.canine").crown.height, 13);
+  assert.deepEqual(tooth(own, "upper.right.canine"), tooth(usual, "upper.right.canine"));
+  assert.equal(tooth(own, "lower.left.canine").crown.missing, true);
+  assert.deepEqual(tooth(own, "lower.left.firstPremolar").neck, tooth(usual, "lower.left.firstPremolar").neck);
+});

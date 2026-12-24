@@ -31,7 +31,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
   /** The mesh cells of the pieces, millimetres: a surface lies where its law puts it to a share of these. */
   const TONGUE: number = sketchHumanTongue(MOUTH.tongue).detail;
   const gumOf = (jaw: "upper" | "lower"): number =>
-    sketchHumanGum(MOUTH.teeth.filter((t) => t.jaw === jaw && t.neck[2] > 0)).detail;
+    sketchHumanGum(MOUTH.teeth.filter((t) => t.jaw === jaw), MOUTH.gum).detail;
   const CELLS: Readonly<Record<string, number>> = {
     "mouth.gum.upper": gumOf("upper"), "mouth.gum.lower": gumOf("lower"), "mouth.tongue": TONGUE,
   };
@@ -87,7 +87,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
   test("a crown leaves the gum and the tongue rests behind the lower teeth", (): void => {
     for (const [jaw, sign] of [["upper", -1], ["lower", 1]] as const) {
       const gum: IPiece = piece(`mouth.gum.${jaw}`);
-      for (const tooth of MOUTH.teeth.filter((t) => t.jaw === jaw && t.neck[2] > 0)) {
+      for (const tooth of MOUTH.teeth.filter((t) => t.jaw === jaw)) {
         const beside = (i: number): boolean => Math.hypot(
           1000 * gum.positions[i]! - tooth.neck[0], 1000 * gum.positions[i + 2]! - tooth.neck[2],
         ) < tooth.crown.width / 4;
@@ -103,4 +103,15 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
     assert.ok(floor > MOUTH.cavity[0]!.y - MOUTH.cavity[0]!.down);
     assert.ok(dorsum < MOUTH.palate[1]);
   });
+});
+
+test("a lost canine leaves the gum alone and a worn crown loses its height", (): void => {
+  const { mouth } = HUMAN_TEST_FACES[Object.keys(HUMAN_TEST_FACES)[0]! as keyof typeof HUMAN_TEST_FACES];
+  const size = (teeth: IAutoMovieHumanOralAnatomy["teeth"], name: string): number =>
+    buildHumanMouthPieces({ ...mouth, teeth }).find((piece) => piece.name === name)!.positions.length;
+  const lost: IAutoMovieHumanOralAnatomy["teeth"] = mouth.teeth.map((tooth) => tooth.name === "upper.left.canine"
+    ? { ...tooth, crown: { ...tooth.crown, missing: true } } : tooth);
+  assert.ok(size(lost, "mouth.teeth.upper") < size(mouth.teeth, "mouth.teeth.upper"));
+  assert.equal(size(lost, "mouth.teeth.lower"), size(mouth.teeth, "mouth.teeth.lower"));
+  assert.ok(size(lost, "mouth.gum.upper") > 0);
 });

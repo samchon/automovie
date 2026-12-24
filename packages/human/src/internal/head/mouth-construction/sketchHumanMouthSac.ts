@@ -8,13 +8,18 @@ import type {
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
+import { findHumanArchTurns } from "./findHumanArchTurns";
+import { foldHumanArch } from "./foldHumanArch";
+import { humanCrownReach } from "./humanCrownReach";
+import { humanMouthCell } from "./humanMouthCell";
 
 /**
  * Draw the lining of the mouth round a person's own teeth, gums and tongue, in
  * millimetres.
  *
  * Its wall stands one mucosa outside both gums all along the arches, so the lips
- * and the cheeks lie on the teeth. Above and below, the wall turns one mucosa past
+ * and the cheeks lie on the teeth. Both sides have one form (`foldHumanArch`). Above and below, the wall turns one mucosa past
  * the upper gum and half of one past the lower, as the vestibule does
  * (`humanMouthCreate`). Between the arches the roof and the floor are those of the
  * oral cavity (`humanOralCavity`).
@@ -25,18 +30,17 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOS
  *
  * ESTIMATE. The outlines between these places are straight lines with rounded
  * corners. Bounds: the gums and the tongue lie inside, the skin outside.
+ *
+ * @param mouth The teeth and the cavity behind them.
+ * @param accuracy Greatest distance between the mesh and the lining, millimetres.
  */
 export function sketchHumanMouthSac(
   { teeth, cavity, pharynx }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "cavity" | "pharynx">,
+  accuracy: number = HUMAN_MOUTH_ACCURACY,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const arch = (jaw: "upper" | "lower"): IStation[] =>
-    teeth.filter((tooth) => tooth.jaw === jaw && tooth.neck[2] > 0).map(
-      readStation,
-    );
-  const [upper, lower]: [IStation[], IStation[]] = [
-    arch("upper"),
-    arch("lower"),
-  ];
+  const [upperRow, lowerRow] = [foldHumanArch(teeth, "upper"), foldHumanArch(teeth, "lower")];
+  const [upperTurns, lowerTurns] = [findHumanArchTurns(upperRow), findHumanArchTurns(lowerRow)];
+  const [upper, lower]: [IStation[], IStation[]] = [upperRow.map(readStation), lowerRow.map(readStation)];
   const [incisor, below]: [IStation, IStation] = [upper[0]!, lower[0]!];
 
   // A sketch across the mouth is one half, from the middle of the roof round the
@@ -136,15 +140,15 @@ export function sketchHumanMouthSac(
   rows.push(
     along(
       across(
-        upper[PREMOLAR]!,
-        lower[PREMOLAR]!,
+        upper[Math.max(0, upperTurns.molar - 1)]!,
+        lower[Math.max(0, lowerTurns.molar - 1)]!,
         canine!.y + canine!.up,
         below.gum,
       ),
       incisor.depth + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
     ),
   );
-  const [top, bottom]: [IStation, IStation] = [upper[CANINE]!, lower[CANINE]!];
+  const [top, bottom]: [IStation, IStation] = [upper[upperTurns.corner]!, lower[lowerTurns.corner]!];
   const front: AutoMovieVector2Tuple[] = drawHalf(
     [
       [0, incisor.fornix],
@@ -172,20 +176,15 @@ export function sketchHumanMouthSac(
     inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0),
   );
   return {
-    detail: DETAIL,
+    // The wall of the last molars is the widest bend of the mouth.
+    detail: humanMouthCell(upper.at(-1)!.wall, accuracy),
     start: [pharynx[0], pharynx[1], 0],
     end: [wall(0, centre), centre, 0],
     rows,
   };
 }
 
-/**
- * Cells of the wall in millimetres. Own: across a cell the wall leaves its curve
- * by a tenth of a millimetre, far less than the mucosa between it and the gums.
- */
-const DETAIL: number = 2.8;
-
-/** The lining beside one tooth of the right side. Lengths across the mouth are distances from the midline. */
+/** The lining beside one tooth of a row. Lengths across the mouth are distances from the midline. */
 interface IStation {
   /** Place forward of the wall outside the gum, and of the tooth's neck in height. */
   readonly x: number;
@@ -206,6 +205,7 @@ interface IStation {
 function readStation(
   { jaw, neck, axis, out, crown }: IAutoMovieHumanToothPlacement,
 ): IStation {
+  const height: number = humanCrownReach(crown);
   const half: number = (crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
   const reach: number = half + HUMAN_MOUTH_PRIOR_MUCOSA;
   const [away, turn]: [number, number] = jaw === "upper"
@@ -221,8 +221,8 @@ function readStation(
     fornix: neck[1] + away * (HUMAN_MOUTH_PRIOR_GINGIVA + turn),
     depth: 2 * half,
     edge: {
-      x: neck[0] + reach * out[0] + crown.height * axis[0],
-      height: neck[1] + crown.height * axis[1],
+      x: neck[0] + reach * out[0] + height * axis[0],
+      height: neck[1] + height * axis[1],
     },
   };
 }
@@ -341,8 +341,5 @@ function spread(
   });
 }
 
-/** Places of the canine and of the second premolar in an arch, from the midline back. */
-const CANINE: number = 2;
-const PREMOLAR: number = 4;
 /** Intervals on the upper and on the lower part of a half sketch. */
 const POINTS: number = 8;

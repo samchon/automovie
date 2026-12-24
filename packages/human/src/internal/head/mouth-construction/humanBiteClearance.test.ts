@@ -33,6 +33,7 @@ function incisor(
     name: `${jaw}.right.centralIncisor`,
     crown: { name: "centralIncisor", width: 8, height, depth: 7, neck: 6, kind: "incisor" },
     jaw,
+    side: "right",
     neck: [0, neckY, 5],
     axis: [0, jaw === "upper" ? -1 : 1, 0],
     along: [0, 0, 1],
@@ -99,6 +100,7 @@ describe("humanBiteClearance", (): void => {
     const leftMirror: IAutoMovieHumanToothPlacement = {
       ...incisor("upper", 10),
       name: "upper.left.centralIncisor",
+      side: "left",
       neck: [0, 10, -5],
     };
     const manyDisjointLowers: IAutoMovieHumanToothPlacement[] = Array.from(

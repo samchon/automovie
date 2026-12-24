@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
 import type { IHumanJawLimits } from "./IHumanJawLimits";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawAngles } from "./humanJawAngles";
@@ -50,7 +51,7 @@ export function deriveHumanJawRig(
   function edge(jaw: "upper" | "lower"): AutoMovieVector3Tuple {
     const edges: AutoMovieVector3Tuple[] = mouth.teeth
       .filter(({ name }) => name === `${jaw}.left.centralIncisor` || name === `${jaw}.right.centralIncisor`)
-      .map(({ neck, axis, crown }) => V.add(neck, V.scale(axis, crown.height)));
+      .map(({ neck, axis, crown }) => V.add(neck, V.scale(axis, humanCrownReach(crown))));
     return edges.length === 0
       ? [mouth.front, mouth.stomion, 0]
       : V.scale(edges.reduce((sum, point) => V.add(sum, point)), 1 / edges.length);

@@ -28,16 +28,19 @@ export function humanMouthArch(
     (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number => s + t.width,
     0,
   );
+  // Without a molar the last tooth takes its part.
+  const found: number = teeth.findIndex(({ kind }): boolean => kind === "molar");
+  const molar: number = found < 0 ? teeth.length - 1 : found;
   const cusp: number =
     teeth
-      .slice(0, 5)
+      .slice(0, molar)
       .reduce(
         (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number =>
           s + t.width,
         0,
       ) +
-    teeth[5]!.width / 4;
-  const buccal: number = teeth[5]!.depth / 4;
+    teeth[molar]!.width / 4;
+  const buccal: number = teeth[molar]!.depth / 4;
   // The unit-width lateral samples do not move during the ratio solve.
   // Keep the depth multiplication before the shape factor for exact parity.
   const steps: number = 2000;
