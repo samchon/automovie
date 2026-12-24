@@ -128,7 +128,7 @@ export function layRoute(
       last + 1 < legs.length &&
       legs[last +
       1]!.reverse === legs[first]!.reverse &&
-      pieces[last]!.pause === undefined
+      !pieces[last]!.corner
     )
       ++last;
     const run: readonly IRouteLeg[] = legs.slice(first, last + 1);

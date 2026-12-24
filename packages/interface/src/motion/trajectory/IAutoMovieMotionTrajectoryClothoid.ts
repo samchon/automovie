@@ -21,8 +21,7 @@ export interface IAutoMovieMotionTrajectoryClothoid
   length: number;
 
   /**
-   * The curvature at its end, one over metres, signed to the left of the way
-   * the entity travels.
+   * The curvature at its end, one over metres, positive for a bend to the left.
    */
   curvature: number;
 
