@@ -41,11 +41,8 @@ import { workBench } from "./workBench";
  * Hands and tools at a craft: a brush between palette and canvas, clay on a wheel and on a stand, a
  * saw, a sanding block and a tape on a plank.
  *
- * All places, degrees and seconds are chosen.
- *
- * @todo What the work does to its stuff waits for clay that yields, wood that is cut and paint that
- *   stays: the wall on the wheel comes up as a part that slides, marks leave no trace, and the saw
- *   goes to and fro at one depth.
+ * All places, degrees and seconds are chosen. A case shows the hands and the tools: the wall on the
+ * wheel comes up as a part that slides, and the saw goes to and fro at one depth.
  */
 export function craftCases(): readonly IStagedCase[] {
   return [painted(), thrown(), smeared(), carved(), sawn(), sanded(), measured()];

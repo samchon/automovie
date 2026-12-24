@@ -43,10 +43,8 @@ import { withThings } from "./withThings";
  * one who shows all sides or walks out of the look, and selfies before a stand, with a phone in the
  * hand and with a phone on a stick.
  *
- * All places, degrees and seconds are chosen.
- *
- * @todo The jacket is worn from the first second on. It is put on in the cases of dressing.
- * @todo The turn goes on from quarter to quarter without a rest at each of them.
+ * All places, degrees and seconds are chosen. The jacket is worn from the first second on, and a
+ * turn goes on from quarter to quarter without a rest.
  */
 export function showcaseCases(): readonly IStagedCase[] {
   return [

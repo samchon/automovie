@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import { AutoMovieArchetypeCookingPot, AutoMovieArchetypeCord, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -42,17 +42,16 @@ import { pivotsTo } from "./pivotsTo";
 import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { standsUntil } from "./standsUntil";
+import { tableAt } from "./tableAt";
 
 /**
  * Several persons do one work: a pail goes down a line, a table through a door, somebody is drawn
- * back from an edge or up over it, and somebody is kept behind another one.
+ * back from an edge or up over it, somebody is kept behind another one, and two pull at a rope.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo The pull at a rope with a winner waits for cords that hand a pull on to whoever holds them.
  */
 export function collaborationCases(): readonly IStagedCase[] {
-  return [passedAlong(), throughDoor(), drawnBack(), hauledUp(), shielded(35), shielded(0)];
+  return [passedAlong(), throughDoor(), drawnBack(), hauledUp(), shielded(35), shielded(0), tugged()];
 }
 
 const SIDES = ["left", "right"] as const;
@@ -238,6 +237,41 @@ function hauledUp(): IStagedCase {
 /** A part of a sole of `b` on the landing where it stood at the begin. */
 function bears(part: string): { readonly a: IAutoMovieFrameOffset; readonly b: ReturnType<typeof onPart>; readonly hold: ReturnType<typeof keptFrom> } {
   return { a: worldAt({ x: 0, y: EDGE, z: 0 }), b: onPart("b", part), hold: keptFrom(STAGE_START) };
+}
+
+/**
+ * Two take a rope from a board between them. `b` gains a little and then loses two steps, and both let go.
+ *
+ * A rope that two pull at is straight, so it is a stiff line.
+ */
+function tugged(): IStagedCase {
+  const [apart, high, reach] = [0.75, 1.05, 0.6];
+  const rope = onPart("rope");
+  const gait = { step: 0.2, seconds: 0.5, steps: 2 } as const;
+  const lost: number = (gait.steps - 0.5) * gait.step;
+  const holds = (person: string, side: AutoMovieHumanSide): AutoMovieMotionClosing.IGrip => {
+    // The `+X` of an end looks out of the rope, to its own puller. Both thumbs lie toward the other one.
+    const { a, b, hold } = barGrip.join(side, { person, on: onPart("rope", person === "a" ? "secondEnd" : "firstEnd"), radius: 0.01, x: side === "left" ? -0.05 : -0.2, turn: side === "left" ? 0 : 180, hold: "firm" });
+    return { grip: { a: b, b: a, hold }, closes: graspOf({ person, side, on: "rope" }) };
+  };
+  /** The rope is some metres on the side of `b`. */
+  const drawn = (toward: number, arrives: number): AutoMovieMotionReach.IThrough.IPlace => comesTo(rope, shifted(held(rope, STAGE_START), { x: toward, y: 0.03 }), arrives);
+  return companyCase("collaboration-tug-of-war", {
+    seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: 0, z: -apart }, moves: true }, { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180, moves: true }],
+    boxes: [tableAt({ x: 0, y: high, z: 0 }, { x: 0.3, z: 0.1 })],
+    // Its `+X` runs to `b`.
+    things: () => [placeModel({ declaration: AutoMovieArchetypeCord.create({ location: here(), id: "rope", model: "rope", length: 2 * reach, diameter: 0.02, linearMass: 0.25 }), at: { x: 0, y: high, z: 0 }, facing: -90 })],
+    does: () => [
+      ...["a", "b"].map((person) => standsUntil(person, at("pulls/closed"))),
+      AutoMovieMotionContact.rest({ id: "rope lies", location: here(), from: STAGE_START, lasts: at("pulls/closed"), a: tableAt.spot({}, -90), b: facing(rope), stance: UNSTATED }),
+      AutoMovieMotionCollaboration.tugOfWar({
+        id: "pulls", location: here(), from: at(STAGE_START.id, 0.3), arrives: 0.8, loads: 0.2, stance: UNSTATED,
+        holds: [holds("a", "left"), holds("a", "right"), holds("b", "left"), holds("b", "right")],
+        heaves: [drawn(0.05, 0.4), drawn(-lost, gaitOf.lasts(gait) - 0.4)], steps: [gaitOf({ ...gait, person: "a", way: -1 }), gaitOf({ ...gait, person: "b" })], returns: [],
+      }),
+      promised("one side has the rope", here(), at("pulls/leaves"), { type: "distance", from: held(rope, STAGE_START), to: rope, along: AXES.back }, { least: lost - 0.05 }),
+    ],
+  });
 }
 
 /** One turns round to the threat, the other one comes close behind, both hands go back to the hips there, and both watch. */

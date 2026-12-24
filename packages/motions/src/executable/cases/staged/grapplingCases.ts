@@ -31,10 +31,8 @@ import { standsUntil } from "./standsUntil";
  * One person takes hold of another one, stays on them while they give way or resist, moves them
  * or fails to, leads them away, or takes a knife out of their hand.
  *
- * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * @todo Hair, a collar and a sleeve that are really held wait for soft things. The hand is on the
- *   skin below them. A body that is thrown over a hip waits for a course of both bodies.
+ * All places beside the sites of the skin, all degrees and all seconds are chosen. A hand at
+ * hair, a collar or a sleeve holds the skin below it.
  */
 export function grapplingCases(): readonly IStagedCase[] {
   return [...clinches(), ...headlocks(), ...hairPulls(), ...blockings(), led(false), led(true), disarmed(true), disarmed(false)];

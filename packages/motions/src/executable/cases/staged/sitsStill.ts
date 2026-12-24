@@ -11,13 +11,13 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
  * of the staging. The trunk may lean as it likes: the act `<person> sits`.
  *
  * @param seat What bears the seat.
- * @param floor What bears the feet, the ground when absent.
+ * @param floor What bears the feet, the ground when absent. `null`, other acts have them.
  */
-export function sitsStill(person: string, location: IAutoMovieCompilerLocation | undefined, seat: IAutoMovieFrameReference, floor: IAutoMovieFrameReference = onPart("ground", "top")): IAutoMovieStagingGroup {
-  const bears = (end: string) => ({ a: floor, b: onPart(person, end), hold: keptFrom(STAGE_START) });
+export function sitsStill(person: string, location: IAutoMovieCompilerLocation | undefined, seat: IAutoMovieFrameReference, floor: IAutoMovieFrameReference | null = onPart("ground", "top")): IAutoMovieStagingGroup {
+  const soles = floor === null ? [] : ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((end) => ({ a: floor, b: onPart(person, end), hold: keptFrom(STAGE_START) }));
   return AutoMovieMotionContact.bear({
     id: `${person} sits`, location, from: STAGE_START, lasts: null, balanced: [person], pose: UNSTATED,
     // The pelvis tips over the seat bones as the trunk leans.
-    ends: [{ a: seat, b: onPart(person, "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } }, bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
+    ends: [{ a: seat, b: onPart(person, "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } }, ...soles],
   });
 }
