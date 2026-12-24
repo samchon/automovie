@@ -4,7 +4,7 @@ Estimate quality only on request, read-only. Research no external facts, prescri
 
 ## Judges
 
-Use at least two authorized [fresh contexts](../multi-agent/SKILL.md#independent-review), or one disclosed judge when the request asks for one. Each assesses the material twice independently. Give them the scope, the method, the unannotated material and at most two central experience axes that the [project context](../production/project-context.md) declares, or say that none was declared. Withhold author identity, generation method, planning notes and other judgments. The coordinator only assigns and aggregates.
+Use at least two authorized [fresh contexts](../multi-agent/independent-review.md), or one disclosed judge when the request asks for one. Each assesses the material twice independently. Give them the scope, the method, the unannotated material and at most two central experience axes that the [project context](../production/project-context.md) declares, or say that none was declared. Withhold author identity, generation method, planning notes and other judgments. The coordinator only assigns and aggregates.
 
 Unless the request narrows it, assess every selected layer in the [document layout](../story/document-layout.md#documents). Read each unit once per judgment [as its recipient](narrative.md#reading-as-the-recipient) and lock reactions before assessing, per file for settings, brief and treatments, and per scene or sequence for scripts, screenplays and videos. Judge pace and rhythm from [continuous viewing](delivery-review.md#video).
 

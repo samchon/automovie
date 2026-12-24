@@ -8,7 +8,7 @@ Write for the commissioned representation in [project context](../production/pro
 
 For a short with passes, derive events, consequences, setups, payoffs and ending from the instructions, decide when the audience and characters learn dangers and secrets, and cite the [brief](settings.md#brief).
 
-For long work with passes, extract identities, choices, states, chronology, space and audience knowledge from treatments and scripts into notes. Draft in a [fresh context](../multi-agent/SKILL.md#independent-review) from those notes, the requirements and fixed quotations. Keep the event order, compose pictures and sound afresh, and write dialogue from each exchange's intent, information and outcome. Then check the draft against both layers.
+For long work with passes, extract identities, choices, states, chronology, space and audience knowledge from treatments and scripts into notes. Draft in a [fresh context](../multi-agent/independent-review.md) from those notes, the requirements and fixed quotations. Keep the event order, compose pictures and sound afresh, and write dialogue from each exchange's intent, information and outcome. Then check the draft against both layers.
 
 ## Beats
 

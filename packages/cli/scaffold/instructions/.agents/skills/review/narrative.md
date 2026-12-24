@@ -2,7 +2,7 @@
 
 ## Reading as the recipient
 
-Read first without the authors' help, in a [separate context](../multi-agent/SKILL.md#independent-review). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded.
+Read first without the authors' help, in a [separate context](../multi-agent/independent-review.md). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded. Add a reader only for a question beyond the reviewer's competence.
 
 | Layer | Read as |
 | --- | --- |
@@ -16,7 +16,7 @@ Read every declared unit, in disjoint chunks if one exceeds a read. For each, re
 
 Then open the parents, requirements and cited studies yourself. Compare names, forms of address, quantities, dates, places, states, certainty, quotations, action, picture and sound with them, and check that each passage adds the decisions its layer owns.
 
-Compare recurring forms and voices across the film. Judge a disputed passage against a version that preserves the same information, timing and pressure, and keep its form only when its effect is visible in context.
+Compare recurring forms and voices across the film. Judge scene headings, parentheticals, first-entry appearance and opening state by their function. Judge a disputed passage against a version that preserves the same information, timing and pressure, and keep its form only when its effect is visible in context.
 
 ## Classification
 
