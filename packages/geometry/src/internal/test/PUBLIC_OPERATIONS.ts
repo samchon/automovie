@@ -135,12 +135,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "planFilmResponseTargets",
     "planFilmSampleTargets",
   ],
-  AutoMovieGeometryFilmToleranceOperations: [
-    "FILM_REFINEMENT",
-    "FILM_REFINEMENT_ANGLE",
-    "FILM_SELF",
-    "FILM_SITE",
-  ],
   AutoMovieGeometryFormCheckOperations: [
     "checkFormExpectation",
     "countAtLeast",

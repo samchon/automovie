@@ -18,7 +18,6 @@ export * as AutoMovieGeometryDenseLinearAlgebraOperations from "./AutoMovieGeome
 export * as AutoMovieGeometryDisjointSetOperations from "./AutoMovieGeometryDisjointSetOperations";
 export * as AutoMovieGeometryExactPolynomialsOperations from "./AutoMovieGeometryExactPolynomialsOperations";
 export * as AutoMovieGeometryFilmPassOperations from "./AutoMovieGeometryFilmPassOperations";
-export * as AutoMovieGeometryFilmToleranceOperations from "./AutoMovieGeometryFilmToleranceOperations";
 export * as AutoMovieGeometryFormCheckOperations from "./AutoMovieGeometryFormCheckOperations";
 export * as AutoMovieGeometryFrameRuleOperations from "./AutoMovieGeometryFrameRuleOperations";
 export * as AutoMovieGeometryGradedGroundOperations from "./AutoMovieGeometryGradedGroundOperations";
