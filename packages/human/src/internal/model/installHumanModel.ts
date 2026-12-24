@@ -262,14 +262,12 @@ export function installHumanModel(
         ...(masses.warnings ?? []),
         ...(masses.success ? [] : masses.errors.map((error) => ({ ...error, severity: "warning" as const }))),
       ];
-      const palms = figurePalms(person.value.skeleton, geometry.value);
+      const axes = new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] => axes ? [[bone, axes]] : []));
+      const palms = figurePalms({ joints, axes, solids: geometry.value });
       try {
         const made = figureRig("human", {
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, eyeTurn, segments: masses.value?.segments ?? null,
-          axes: new Map(person.value.skeleton.bones.flatMap((
-            { bone, axes },
-          ): [string, IAutoMovieJointAxes][] =>
-            axes ? [[bone, axes]] : [])),
+          axes,
           follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(person.value.skeleton),
           person: masses.success && sex && stature ? {
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: weights.prior?.ageYears,

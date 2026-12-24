@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,16 +20,16 @@ export function humanoidSurfaceExtents(
   regions: Readonly<
     Record<string, IAutoMovieHumanSurfaces.IFrame>
   >,
-  at: (bone: string) => IAutoMovieResolvedBone,
+  at: (bone: string) => IAutoMovieRigidTransform,
   bounds: (bone: string) => IAutoMovieSubjectBox,
 ): Record<string, number> {
   const placed: IPlaced[] = Object.entries(regions).map(
     ([name, frame]: [string, IAutoMovieHumanSurfaces.IFrame]): IPlaced => {
-      const bone: IAutoMovieResolvedBone = at(frame.bone);
+      const bone: IAutoMovieRigidTransform = at(frame.bone);
       const frameBone: string = frame.bone;
-      const origin: IAutoMovieVector3 = bone.worldPosition;
+      const origin: IAutoMovieVector3 = bone.position;
       const point: IAutoMovieVector3 = rotateVector(
-        bone.worldRotation,
+        bone.rotation,
         frame.point,
       );
       point.x = origin.x + point.x;
@@ -39,7 +39,7 @@ export function humanoidSurfaceExtents(
         name,
         bone: frameBone,
         point,
-        normal: rotateVector(bone.worldRotation, frame.normal),
+        normal: rotateVector(bone.rotation, frame.normal),
       };
     },
   );

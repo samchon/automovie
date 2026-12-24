@@ -1,6 +1,6 @@
 import {
   type IAutoMoviePhysicalShapeBounds,
-  type IAutoMovieSkeleton,
+  type IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanoidSurfaceProfile } from "../../internal/humanoid-surfaces/IHumanoidSurfaceProfile";
@@ -23,13 +23,15 @@ export namespace AutoMovieHumanSurfaceRays {
    * segments, bounds, bone-local frames, stations and actual ray exits. Release
    * this bundle after the resolution, and create another after any rig/profile
    * edit. Returned bounds own their vectors independently.
+   *
+   * @param rest Place of each link in the T-pose, in the world of the solids.
    */
   export function prepareTools(
-    skeleton: IAutoMovieSkeleton,
+    rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
     profile: IHumanoidSurfaceProfile,
     neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): ITools {
-    return prepareHumanoidSurfaceRayTools(skeleton, profile, neutral);
+    return prepareHumanoidSurfaceRayTools(rest, profile, neutral);
   }
 
   /**

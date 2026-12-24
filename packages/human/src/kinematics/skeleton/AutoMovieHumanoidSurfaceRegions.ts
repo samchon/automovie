@@ -6,7 +6,7 @@ import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHuma
 
 /**
  * The definitions of the anatomical regions a humanoid's surfaces resolve
- * (`resolveAutoMovieHumanoidSurfaces`): each region's station on a bone's
+ * (`AutoMovieHumanSurfaceOperations.resolveHumanoidSurfaces`): each region's station on a bone's
  * segment and its outward direction in the rest frame, the ray that finds its
  * point on the colliders.
  */

@@ -310,7 +310,7 @@ describe("The rig of a person", (): void => {
   test("a body whose shared surfaces fail names each place that it lacks", (): void => {
     const humanoid = compiler.model.product(person, { type: "humanoid" });
     assert.ok(humanoid.success);
-    const { regions, warnings } = figurePalms(humanoid.value.skeleton, []);
+    const { regions, warnings } = figurePalms({ joints: humanoid.value.joints, axes: new Map(), solids: [] });
     assert.equal(regions, null);
     const named: readonly string[] = warnings.flatMap(({ value }) => String(value).split(", "));
     assert.deepEqual([...named].sort(), Object.values(FIGURE_REGIONS).filter((id) => !/(Sole|Heel|Tip)$/u.test(id)).sort());

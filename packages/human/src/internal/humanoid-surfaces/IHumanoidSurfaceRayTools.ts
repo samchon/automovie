@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,8 +9,8 @@ import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfa
 
 
 export interface IHumanoidSurfaceRayTools {
-  /** Current reader-owned resolved rest bone; missing bones throw. */
-  at: (bone: string) => IAutoMovieResolvedBone;
+  /** The given place of a link at rest. A link without one throws. */
+  at: (bone: string) => IAutoMovieRigidTransform;
 
   /** Fresh vectors for the segment's exact neutral world-axis bounds. */
   bounds: (bone: string) => IAutoMoviePhysicalShapeBounds.IResult;

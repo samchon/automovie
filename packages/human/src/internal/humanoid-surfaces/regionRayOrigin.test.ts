@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,18 +15,16 @@ const PROFILE: IHumanoidSurfaceProfile = { segments: [] };
 const STATION: IAutoMovieHumanSurfaceRegions.IOrigin = { type: "station", bone: "head", toward: "centre", share: 0 };
 const STATIONED: IAutoMovieVector3 = { x: 9, y: 9, z: 9 };
 // The head stands at (0, 1.6, 0), turned 90 degrees about +y: its local +x points to world -z.
-const HEAD: IAutoMovieResolvedBone = {
-  bone: "head",
-  localRotation: { x: 0, y: 0, z: 0, w: 1 },
-  worldPosition: { x: 0, y: 1.6, z: 0 },
-  worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+const HEAD: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 1.6, z: 0 },
+  rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
 };
 
 function unused(): never {
   throw new Error("unused");
 }
 const RAYS: IHumanoidSurfaceRayTools = {
-  at: (bone: string): IAutoMovieResolvedBone => (bone === "head" ? HEAD : unused()),
+  at: (bone: string): IAutoMovieRigidTransform => (bone === "head" ? HEAD : unused()),
   bounds: unused,
   local: unused,
   station: (station: IAutoMovieHumanSurfaceRegions.IOrigin): IAutoMovieVector3 => (station === STATION ? STATIONED : unused()),

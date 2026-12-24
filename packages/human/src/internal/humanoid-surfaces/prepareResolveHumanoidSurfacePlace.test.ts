@@ -6,7 +6,7 @@ import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfa
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 
 // The bone stands at (10, 20, 30), turned a quarter about +y: local (x, y, z) lands on (z, y, -x).
-const BONE = { worldPosition: { x: 10, y: 20, z: 30 }, worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+const BONE = { position: { x: 10, y: 20, z: 30 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
 const FRAME: IAutoMovieHumanSurfaces.IFrame = {
   bone: "head",
   point: { x: 2, y: 3, z: 4 },

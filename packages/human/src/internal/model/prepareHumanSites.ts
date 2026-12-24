@@ -54,7 +54,7 @@ export function prepareHumanSites(
             path: "$.bones[" + index + "]" });
           continue;
         }
-        value.push({ ...place(carrier), rotation: Q.multiply(carrier.worldRotation, rotation) });
+        value.push({ ...place({ position: carrier.worldPosition, rotation: carrier.worldRotation }), rotation: Q.multiply(carrier.worldRotation, rotation) });
       }
       return missing.length ? { success: false, value: null, errors: missing } : { success: true, value };
     },

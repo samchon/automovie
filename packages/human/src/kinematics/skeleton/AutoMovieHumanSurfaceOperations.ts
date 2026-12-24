@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
@@ -30,13 +30,17 @@ export namespace AutoMovieHumanSurfaceOperations {
   export const humanoidDigitSurfaces = digitSurfaces;
   export const humanoidSurfaceExtents = extents;
 
-  /** Resolve regions and sockets in the frame of each carrying bone. */
+  /**
+   * Resolve regions and sockets in the frame of each carrying bone.
+   *
+   * @param rest Place of each link in the T-pose, in the world of the solids.
+   */
   export function resolveHumanoidSurfaces(
-    skeleton: IAutoMovieSkeleton,
+    rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
     profile: IHumanoidSurfaceProfile,
     neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   ): IAutoMovieHumanSurfaces.ISurfaces {
-    return surfaces(skeleton, profile, neutral);
+    return surfaces(rest, profile, neutral);
   }
 
   export const prepareResolveHumanoidSurfacePoint = point;

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -10,18 +10,18 @@ import { prepareResolveHumanoidSurfacePoint } from "./prepareResolveHumanoidSurf
 export function prepareResolveHumanoidSurfacePointNormal(
   frame: IAutoMovieHumanSurfaces.IFrame,
 ): (
-  bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+  bone: Pick<IAutoMovieRigidTransform, "position" | "rotation">,
 ) => Omit<IAutoMovieHumanSurfaces.IPlaceResult, "forward"> {
   const point: (
-    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+    bone: Pick<IAutoMovieRigidTransform, "position" | "rotation">,
   ) => IAutoMovieVector3 =
     prepareResolveHumanoidSurfacePoint(frame);
   const normal: (
-    bone: Pick<IAutoMovieResolvedBone, "worldRotation">,
+    bone: Pick<IAutoMovieRigidTransform, "rotation">,
   ) => IAutoMovieVector3 =
     prepareResolveHumanoidSurfaceNormal(frame);
   return (
-    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
+    bone: Pick<IAutoMovieRigidTransform, "position" | "rotation">,
   ): Omit<IAutoMovieHumanSurfaces.IPlaceResult, "forward"> => ({
     point: point(bone),
     normal: normal(bone),

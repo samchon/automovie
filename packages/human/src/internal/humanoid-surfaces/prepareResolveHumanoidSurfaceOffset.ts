@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +25,7 @@ const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveHumanoidSurfaceOffset(
-  skeleton: IAutoMovieSkeleton,
+  rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
   region: string,
 ): (
@@ -43,7 +43,7 @@ export function prepareResolveHumanoidSurfaceOffset(
     const twin: (
       tangent: IAutoMovieHumanSurfaces.ITangent,
     ) => IAutoMovieHumanSurfaces.IFrame =
-      prepareResolveHumanoidSurfaceOffset(skeleton, profile, right);
+      prepareResolveHumanoidSurfaceOffset(rest, profile, right);
     return (
       tangent: IAutoMovieHumanSurfaces.ITangent,
     ): IAutoMovieHumanSurfaces.IFrame =>
@@ -52,7 +52,7 @@ export function prepareResolveHumanoidSurfaceOffset(
       );
   }
   const rays: IHumanoidSurfaceRayTools =
-    prepareHumanoidSurfaceRayTools(skeleton, profile);
+    prepareHumanoidSurfaceRayTools(rest, profile);
   const { local, exit, surface } = rays;
   const station: IAutoMovieVector3 = regionRayOrigin(
     profile,

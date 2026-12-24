@@ -25,5 +25,5 @@ export function regionRayOrigin(
   if (ear === undefined || (region !== "earLeft" && region !== "earRight"))
     return rays.station(station);
   const head = rays.at("head");
-  return add(head.worldPosition, rotateVector(head.worldRotation, ear));
+  return add(head.position, rotateVector(head.rotation, ear));
 }

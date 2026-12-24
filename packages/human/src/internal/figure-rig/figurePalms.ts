@@ -1,8 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieSkeleton } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import type { IHumanoidSurfaceSegment } from "../humanoid-surfaces/IHumanoidSurfaceSegment";
 import { resolveHumanoidSurfaces } from "../humanoid-surfaces/resolveHumanoidSurfaces";
 import { humanFinding } from "../model/humanFinding";
@@ -18,9 +19,18 @@ import type { IHumanFigure } from "./IHumanFigure";
  * region beside those of hands, feet and eyes. A warning tells each.
  */
 export function figurePalms(
-  skeleton: IAutoMovieSkeleton,
-  solids: IHumanFigure["solids"],
+  { joints, axes, solids }: Pick<IHumanFigure, "joints" | "axes" | "solids">,
 ): IFigurePalms {
+  // The first joint that a bone carries is where the bone turns. All bones stand upright in the T-pose.
+  const rest: Map<string, IAutoMovieRigidTransform> = new Map();
+  for (const { carrier, position: [x, y, z] } of joints)
+    if (!rest.has(carrier))
+      rest.set(carrier, { position: { x, y, z }, rotation: AutoMovieGeometryQuaternion.identity() });
+  const closing: ReadonlyMap<string, IAutoMovieVector3> = new Map(
+    [...axes].map(([bone, { flexion }]) => [
+      bone, AutoMovieGeometryVector3.scale(flexion, HUMANOID_REST_FRAMES[bone]?.flexion?.sign ?? 1),
+    ]),
+  );
   const segments: readonly IHumanoidSurfaceSegment[] = solids.map(
     ({ carrier, shapes }) => ({
       bone: carrier.bone,
@@ -33,8 +43,8 @@ export function figurePalms(
   );
   try {
     const { regions }: IAutoMovieHumanSurfaces.ISurfaces = resolveHumanoidSurfaces(
-      skeleton,
-      { segments },
+      rest,
+      { segments, closing },
     );
     return { regions, warnings: [] };
   } catch (error) {

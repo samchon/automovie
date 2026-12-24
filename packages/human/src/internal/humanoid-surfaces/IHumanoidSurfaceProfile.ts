@@ -10,6 +10,13 @@ export interface IHumanoidSurfaceProfile {
    */
   readonly earRayOrigin?: IAutoMovieVector3;
 
+  /**
+   * By the last bone of a digit, the axis in its frame about which it bends toward
+   * the palm. A digit without one has its pad on the lower side, that of the palm in
+   * the T-pose.
+   */
+  readonly closing?: ReadonlyMap<string, IAutoMovieVector3>;
+
   /** The rigid parts of the body. The first one of a bone counts. */
   readonly segments: readonly IHumanoidSurfaceSegment[];
 }

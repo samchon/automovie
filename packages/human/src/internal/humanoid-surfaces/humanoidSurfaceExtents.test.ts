@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -11,11 +11,9 @@ import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 // The bone stands at (0, 1, 0), unturned.
-const at = (bone: string): IAutoMovieResolvedBone => ({
-  bone,
-  localRotation: IDENTITY,
-  worldPosition: { x: 0, y: 1, z: 0 },
-  worldRotation: IDENTITY,
+const at = (): IAutoMovieRigidTransform => ({
+  position: { x: 0, y: 1, z: 0 },
+  rotation: IDENTITY,
 });
 // Every bone's box is 1 deep at its thinnest.
 const bounds: (bone: string) => IAutoMovieSubjectBox = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });

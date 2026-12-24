@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -39,11 +39,9 @@ const PROFILE: IAutoMoviePhysicalProfile = {
 // A ray leaves the surface 0.02 along its direction.
 function rays(hits: [string, IAutoMovieVector3, IAutoMovieVector3][]) {
   return {
-    at: (bone: string): IAutoMovieResolvedBone => ({
-      bone,
-      localRotation: IDENTITY,
-      worldPosition: bone.endsWith("Distal") ? { x: 1, y: 0, z: 0 } : ORIGIN,
-      worldRotation: IDENTITY,
+    at: (bone: string): IAutoMovieRigidTransform => ({
+      position: bone.endsWith("Distal") ? { x: 1, y: 0, z: 0 } : ORIGIN,
+      rotation: IDENTITY,
     }),
     surface: (bone: string, origin: IAutoMovieVector3, direction: IAutoMovieVector3) => {
       hits.push([bone, origin, direction]);
@@ -72,11 +70,8 @@ describe("humanoidDigitSurfaces", () => {
   });
 
   test("faces a pad to the side its last joint closes to", () => {
-    // A left digit's flexion turns against its axis: about +y it carries +x to -z.
-    const out = humanoidDigitSurfaces(rays([]), PROFILE, [{
-      bone: "leftThumbDistal",
-      axes: { flexion: { x: 0, y: -1, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 1, y: 0, z: 0 } },
-    }]);
+    // About +y it carries +x to -z.
+    const out = humanoidDigitSurfaces(rays([]), { ...PROFILE, closing: new Map([["leftThumbDistal", { x: 0, y: 1, z: 0 }]]) });
     const thumb = out.thumbPadLeft!;
     assert.ok(Math.hypot(thumb.normal.x, thumb.normal.y, thumb.normal.z + 1) <= 1e-12);
     assert.ok(Math.hypot(thumb.point.x - 1.01, thumb.point.y, thumb.point.z + 0.02) <= 1e-12);

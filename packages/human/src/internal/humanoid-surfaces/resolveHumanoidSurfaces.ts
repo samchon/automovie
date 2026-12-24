@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
-  IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,14 +31,15 @@ const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
+/** @param rest Place of each link in the T-pose, in the world of the solids. */
 export function resolveHumanoidSurfaces(
-  skeleton: IAutoMovieSkeleton,
+  rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
   neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IAutoMovieHumanSurfaces.ISurfaces {
   const rays: IHumanoidSurfaceRayTools =
-    prepareHumanoidSurfaceRayTools(skeleton, profile, neutral, callHulls);
+    prepareHumanoidSurfaceRayTools(rest, profile, neutral, callHulls);
   const { at, bounds, local, exit, surface } = rays;
 
   const regions = {} as Record<
@@ -80,13 +81,13 @@ export function resolveHumanoidSurfaces(
     }
     const fingers: IAutoMovieVector3 = normalize(
       subtract(
-        at(bone("MiddleProximal")).worldPosition,
-        at(bone("Hand")).worldPosition,
+        at(bone("MiddleProximal")).position,
+        at(bone("Hand")).position,
       ),
     );
     const palmOrigin: IAutoMovieVector3 = prepareLerp(
-      at(bone("Hand")).worldPosition,
-      at(bone("MiddleProximal")).worldPosition,
+      at(bone("Hand")).position,
+      at(bone("MiddleProximal")).position,
     )(0.5);
     const palm: IAutoMovieVector3 = exit(bone("Hand"), palmOrigin, down);
     sockets[`palm${Side}`] = local(
@@ -95,7 +96,7 @@ export function resolveHumanoidSurfaces(
       down,
       fingers,
     );
-    const knuckle: IAutoMovieVector3 = at(bone("MiddleProximal")).worldPosition;
+    const knuckle: IAutoMovieVector3 = at(bone("MiddleProximal")).position;
     sockets[`grip${Side}`] = local(
       bone("Hand"),
       add(
@@ -115,8 +116,8 @@ export function resolveHumanoidSurfaces(
       down,
     );
     const foot = bounds(bone("Foot"));
-    const ankle: IAutoMovieVector3 = at(bone("Foot")).worldPosition;
-    const toes: IAutoMovieVector3 = at(bone("Toes")).worldPosition;
+    const ankle: IAutoMovieVector3 = at(bone("Foot")).position;
+    const toes: IAutoMovieVector3 = at(bone("Toes")).position;
     const jointed: boolean = profile.segments.some(
       (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
     );
@@ -186,7 +187,7 @@ export function resolveHumanoidSurfaces(
   }
   Object.assign(
     regions,
-    humanoidDigitSurfaces({ at, local, surface }, profile, skeleton.bones),
+    humanoidDigitSurfaces({ at, local, surface }, profile),
   );
   const thorax = bounds("chest");
   sockets.back = local(

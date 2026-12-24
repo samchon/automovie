@@ -13,8 +13,8 @@ test("actual surface field demands retain the same rigid bone-local placement", 
   const rotation: IAutoMovieQuaternion = { x: 0, y: half, z: 0, w: half };
   const origin: IAutoMovieVector3 = { x: 10, y: 20, z: 30 };
   const bone: Parameters<ReturnType<typeof prepareResolveHumanoidSurfacePlace>>[0] = {
-    worldPosition: origin,
-    worldRotation: rotation,
+    position: origin,
+    rotation: rotation,
   };
   const local: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
   const frame: IAutoMovieHumanSurfaces.IFrame = {
@@ -48,8 +48,8 @@ test("actual surface field demands retain the same rigid bone-local placement", 
     },
   };
   const normalBone: Parameters<ReturnType<typeof prepareResolveHumanoidSurfacePlace>>[0] = {
-    worldRotation: rotation,
-    get worldPosition(): never {
+    rotation: rotation,
+    get position(): never {
       throw new Error("normal does not demand parent position");
     },
   };

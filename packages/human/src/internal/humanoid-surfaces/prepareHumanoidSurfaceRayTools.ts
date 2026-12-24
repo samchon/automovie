@@ -1,9 +1,7 @@
 import {
   AutoMovieGeometryConvexHullOperations,
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryPhysicalShapeOperations,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -12,9 +10,7 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,19 +27,17 @@ import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
-const prepareResolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
-const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
 const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
-const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 const add = AutoMovieGeometryVector3.add;
 const normalize = AutoMovieGeometryVector3.normalize;
 const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
+/** @param rest Place of each link in the T-pose, in the world of the solids. */
 export function prepareHumanoidSurfaceRayTools(
-  skeleton: IAutoMovieSkeleton,
+  rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
   neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
@@ -51,36 +45,25 @@ export function prepareHumanoidSurfaceRayTools(
   // Each segment's bounds, by its place in the profile.
   const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
     neutral ?? prepareHumanoidNeutralBounds(profile);
-  // Each bone's first segment, at the bone's index. Shape ray readers are
+  // Each bone's first segment, by the bone's name. Shape ray readers are
   // initialized lazily on first ray trace of that bone, sharing one face hull
   // between exit and lazy normal readers so un-traced bones never build hulls.
-  const segments: (ILazySegmentReading | undefined)[] = [];
+  const segments: Map<string, ILazySegmentReading> = new Map();
   for (const [place, part] of profile.segments.entries()) {
-    const index: number =
-      BONE_INDEX[part.bone];
-    if (segments[index] !== undefined) continue;
-    segments[index] = {
+    if (segments.has(part.bone)) continue;
+    segments.set(part.bone, {
       segment: part,
       bounds: measured[place]!,
       shapes: undefined,
-    };
+    });
   }
-  const rest: IAutoMovieResolvedBones = indexResolvedBones(
-    prepareResolvePose(skeleton)({
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    }),
-  );
-  function at(bone: string): IAutoMovieResolvedBone {
-    const r: IAutoMovieResolvedBone | undefined =
-      rest[BONE_INDEX[bone]];
+  function at(bone: string): IAutoMovieRigidTransform {
+    const r: IAutoMovieRigidTransform | undefined = rest.get(bone);
     if (r === undefined) throw new Error(`Surfaces need the rig bone ${bone}`);
     return r;
   }
   function segment(bone: string): ILazySegmentReading {
-    const s: ILazySegmentReading | undefined =
-      segments[BONE_INDEX[bone]];
+    const s: ILazySegmentReading | undefined = segments.get(bone);
     if (s === undefined)
       throw new Error(`Surfaces need the profile segment ${bone}`);
     return s;
@@ -131,13 +114,13 @@ export function prepareHumanoidSurfaceRayTools(
     direction: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
   ): IAutoMovieHumanSurfaces.IFrame {
-    const r: IAutoMovieResolvedBone = at(bone);
-    const inverse: IAutoMovieQuaternion = inverseQuaternion(r.worldRotation);
+    const r: IAutoMovieRigidTransform = at(bone);
+    const inverse: IAutoMovieQuaternion = inverseQuaternion(r.rotation);
     return {
       bone,
       point: rotateVector(
         inverse,
-        subtract(world, r.worldPosition),
+        subtract(world, r.position),
       ),
       normal: rotateVector(
         inverse,
@@ -162,8 +145,8 @@ export function prepareHumanoidSurfaceRayTools(
     s: IAutoMovieHumanSurfaceRegions.IOrigin,
   ): IAutoMovieVector3 {
     if (s.type === "level") {
-      const from: IAutoMovieVector3 = at(s.bone).worldPosition;
-      const to: IAutoMovieVector3 = at(s.toward).worldPosition;
+      const from: IAutoMovieVector3 = at(s.bone).position;
+      const to: IAutoMovieVector3 = at(s.toward).position;
       const share: number = (s.level * stature - from.y) / (to.y - from.y);
       if (share < 0 || share > 1)
         throw new Error(
@@ -180,8 +163,8 @@ export function prepareHumanoidSurfaceRayTools(
       return middle;
     }
     return prepareLerp(
-      at(s.bone).worldPosition,
-      at(s.toward).worldPosition,
+      at(s.bone).position,
+      at(s.toward).position,
     )(s.share);
   }
   /**

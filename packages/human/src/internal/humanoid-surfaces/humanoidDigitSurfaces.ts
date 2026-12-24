@@ -2,10 +2,9 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieBone, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { DIGITS } from "./DIGITS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -25,12 +24,11 @@ const subtract = AutoMovieGeometryVector3.subtract;
  *
  * A digit's pad is the side toward which its last joint bends, so the pad of a
  * thumb faces the fingers while those of the fingers face the floor in the
- * T-pose. A last bone that states no axes takes the palm's side, which is down.
+ * T-pose. A last bone whose closing axis is not stated takes the palm's side, which is down.
  */
 export function humanoidDigitSurfaces(
   rays: Pick<IHumanoidSurfaceRayTools, "at" | "local" | "surface">,
   profile: IHumanoidSurfaceProfile,
-  bones: readonly Pick<IAutoMovieBone, "bone" | "axes">[] = [],
 ): Partial<
   Record<string, IAutoMovieHumanSurfaces.IFrame>
 > {
@@ -44,10 +42,10 @@ export function humanoidDigitSurfaces(
   ] as const) {
     for (const digit of DIGITS) {
       const [, before, distal] = humanoidDigitBones(`${side}${digit}`);
-      const joint: IAutoMovieVector3 = rays.at(distal).worldPosition;
+      const joint: IAutoMovieVector3 = rays.at(distal).position;
       const along: IAutoMovieVector3 = subtract(
         joint,
-        rays.at(before).worldPosition,
+        rays.at(before).position,
       );
 
       // The phalanx's own colliders, or the hand's when the profile gives
@@ -71,15 +69,13 @@ export function humanoidDigitSurfaces(
 
       // The pad: from the phalanx's middle toward the side it closes to.
       const unit: IAutoMovieVector3 = normalize(along);
-      const hinge: IAutoMovieVector3 | undefined = bones.find(
-        ({ bone }): boolean => bone === distal,
-      )?.axes?.flexion;
+      const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(distal);
       const closing: IAutoMovieVector3 | undefined =
         hinge &&
         cross(
           AutoMovieGeometryQuaternion.rotateVector(
-            rays.at(distal).worldRotation,
-            scale(hinge, HUMANOID_REST_FRAMES[distal]?.flexion?.sign ?? 1),
+            rays.at(distal).rotation,
+            hinge,
           ),
           unit,
         );
