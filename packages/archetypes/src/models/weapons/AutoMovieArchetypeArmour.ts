@@ -18,6 +18,7 @@ import { ARMOUR_UNITS } from "../../internal/costume-fittings/ARMOUR_UNITS";
 import { GAUNTLET_FINGER_BONES } from "../../internal/costume-fittings/GAUNTLET_FINGER_BONES";
 import { boneArmourArchetype } from "../../internal/costume-fittings/boneArmourArchetype";
 import { createWornArmour } from "../../internal/costume-fittings/createWornArmour";
+import { declareWornArmour } from "../../internal/costume-fittings/declareWornArmour";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
@@ -44,13 +45,48 @@ export namespace AutoMovieArchetypeArmour {
     | "greave";
 
   /**
+   * What a piece is made as. A named kind states it, and an author states it for a
+   * piece that has no name here, such as a cuisse on the `upperLeg`.
+   */
+  export type IForm = IHeadForm | ITrunkForm | ILimbForm;
+
+  /** A shell round the head. */
+  export interface IHeadForm {
+    /** A `dome` closed down past its middle, or a bowl with a brim round it. */
+    shell: "dome" | "brimmed";
+  }
+
+  /** A front and a back over the shoulders. */
+  export interface ITrunkForm {
+    shell: "trunk";
+
+    /**
+     * What the wall is of. `plate` has a stated thickness and opens at one side.
+     * `mail` has the thickness of its mass as one sheet, does not open, and is
+     * measured across its sleeves.
+     */
+    wall: "plate" | "mail";
+  }
+
+  /** A piece closed round one segment of a limb. */
+  export interface ILimbForm {
+    shell: "limb";
+
+    /** The segment; on the `hand`, a cuff with a back, a mitten and a thumb. */
+    segment: Segment;
+  }
+
+  /** The segments a limb piece covers. */
+  export type Segment = "hand" | "lowerArm" | "upperArm" | "lowerLeg" | "upperLeg";
+
+  /**
    * The affordance ids.
    *
    * - `wear`: the centre of the body part the piece covers, `+Y` up the segment,
    *   where it rides its bone.
    * - `visor`: raises the visor of sallet 25388 or close-helmet 26508.
    * - `open`: swings a cuirass's breast from its left side, or the back half of a
-   *   vambrace or greave from the limb's outer side.
+   *   limb piece from the limb's outer side.
    * - `fingers`, `thumb`: bend a gauntlet's mitten at the knuckles and its thumb
    *   at the root toward the palm.
    */
@@ -64,7 +100,10 @@ export namespace AutoMovieArchetypeArmour {
     /** Latitude where a domed helmet's `upper` course ends, degrees. */
     brow: number;
 
-    /** The openings and visor of a domed helmet; those of its model when absent. */
+    /**
+     * The openings and visor of a domed helmet. When absent they are those of its
+     * model, and a dome of the author's own form is closed all round.
+     */
     cover?: ICover;
 
     /** Radius of an unfitted brimmed helmet's crown, of the brim's breadth. */
@@ -195,6 +234,10 @@ export namespace AutoMovieArchetypeArmour {
     | "forearmRadius"
     | "forearm"
     | "hand"
+    | "upperArmRadius"
+    | "upperArm"
+    | "thighRadius"
+    | "thigh"
     | "shankRadius"
     | "shank"
     | "sheetWidth";
@@ -232,12 +275,18 @@ export namespace AutoMovieArchetypeArmour {
   /** Identifies a catalogue piece by its Metropolitan Museum object ID. */
   export type Model = IKindModels[Kind];
 
-  /** Selects a piece, its optional fit, and fixed dimensions for its profile. */
-  export type IParams = {
-    [K in Kind]: K extends LimbKind
-      ? IKindParams<K> & ILimbWear
-      : IKindParams<K>;
-  }[Kind];
+  /**
+   * Selects a piece by its kind or by its form, its optional fit, and fixed
+   * dimensions for its profile.
+   */
+  export type IParams =
+    | {
+        [K in Kind]: K extends LimbKind
+          ? IKindParams<K> & ILimbWear
+          : IKindParams<K>;
+      }[Kind]
+    | IFormParams<IHeadForm | ITrunkForm>
+    | (IFormParams<ILimbForm> & ILimbWear);
 
   /** The kinds that cover one of two limbs. */
   export type LimbKind = "gauntlet" | "vambrace" | "greave";
@@ -251,26 +300,43 @@ export namespace AutoMovieArchetypeArmour {
       };
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
-  > {
+  export interface IKindParams<K extends Kind> extends IPieceParams {
     /** The silhouette and body segment to cover. */
     kind: K;
-    location?: IAutoMovieCompilerLocation;
-
-    /** Attach to a named wearer, with the shell centre expressed in bone space. */
-    wearer?: IAutoMovieCompilerReference<"human">;
-    frame?: IAutoMovieTransform;
-    /** The limb a gauntlet, vambrace or greave is worn on; required with `wearer`. */
-    side?: "left" | "right";
-
-    /** Measured glancing threshold for the stated plate and projectile, degrees. */
-    glance?: number;
+    form?: undefined;
 
     /**
      * Choose the record explicitly or supply a seed.
      */
     model?: IKindModels[K];
+  }
+
+  /**
+   * A piece of the author's own form. No record stands behind it, so its author
+   * states its mass and every size that the wearer does not give.
+   */
+  export interface IFormParams<F extends IForm> extends IPieceParams {
+    kind?: undefined;
+    model?: undefined;
+
+    /** What the piece is made as. */
+    form: F;
+  }
+
+  /** What any piece states. */
+  export interface IPieceParams extends Partial<
+    Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
+  > {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Attach to a named wearer, with the shell centre expressed in bone space. */
+    wearer?: IAutoMovieCompilerReference<"human">;
+    frame?: IAutoMovieTransform;
+    /** The limb a limb piece is worn on; required with `wearer`. */
+    side?: "left" | "right";
+
+    /** Measured glancing threshold for the stated plate and projectile, degrees. */
+    glance?: number;
 
     /**
      * Measurements in metres used by the selected profile. Leave this unset for
@@ -332,7 +398,9 @@ export namespace AutoMovieArchetypeArmour {
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWornArmour(params.kind, params, seed);
+    return params.form === undefined
+      ? createWornArmour(params.kind, params, seed)
+      : declareWornArmour(params.form, params, {}, seed);
   }
 
   /** Resolves the kind-specific public factory when its key is read. */

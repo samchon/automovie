@@ -7,12 +7,14 @@ import type { IArmourShell } from "./IArmourShell";
 import { armourPadding } from "./armourPadding";
 
 /**
- * A full crown over the selected record's eye and jaw openings, with the visor
- * of a model that has one on a pin at each temple.
+ * A full crown over the eye and jaw openings of the chosen model or of its author,
+ * with a visor on a pin at each temple where the cover has one.
+ *
+ * @param models The read models the piece may be; none for its author's own.
  */
 export function declareHelmet(
   fitted: boolean,
-  closed: boolean,
+  models: readonly string[],
   build: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
   const { rim, brow, visor, cover: own } = build;
@@ -20,11 +22,13 @@ export function declareHelmet(
   const ball = { dimension: "shellRadius" } as const;
   const halfDepth = scaled(0.5, { dimension: "depth" } as const);
   const wall = { dimension: "thickness" } as const;
-  const shells = (closed
-    ? (["met23232", "met26508"] as const)
-    : (["met26453", "met25388"] as const)
-  ).map((option) => {
-    const cover = own ?? HELMET_COVER[option];
+  const covers: Readonly<Record<string, AutoMovieArchetypeArmour.ICover>> =
+    HELMET_COVER;
+  const choices: readonly (string | undefined)[] =
+    models.length > 0 ? models : [undefined];
+  const shells = choices.map((option) => {
+    const cover =
+      own ?? (option === undefined ? undefined : covers[option]) ?? CLOSED;
     // A visor's temples take the record's width, so its helmet is narrower.
     const across: IArmourShell.Length = fitted
       ? ball
@@ -35,7 +39,7 @@ export function declareHelmet(
     return {
       cover,
       across,
-      when: { axis: "model", option },
+      when: option === undefined ? undefined : { axis: "model", option },
       radii: fitted
         ? { x: ball, y: ball, z: ball }
         : { x: across, y: { dimension: "crownRadius" } as const, z: halfDepth },
@@ -169,6 +173,9 @@ export function declareHelmet(
 }
 
 type Arc = IAutoMovieModelShapeTube.IArc;
+
+/** A shell closed all round, whose author states no opening. */
+const CLOSED: AutoMovieArchetypeArmour.ICover = { upper: null, lower: null };
 
 /** Turn of one flat face of a helmet, degrees. */
 const FACET: number = 22.5;

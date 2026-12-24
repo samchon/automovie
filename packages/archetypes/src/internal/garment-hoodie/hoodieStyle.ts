@@ -20,15 +20,15 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
-  const { pocket } = params;
+  const { pocket, stations } = params;
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
-    // A ribbed cuff is folded double. A pullover's facing is only the middle of its front.
-    plies: { cuff: 2, placket: params.kind === "pullover" ? 1 : 2, hem: 2 },
+    // A ribbed cuff is folded double. The facing of a closed front is only its middle.
+    plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2 },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],
-    ...(params.kind === "pullover" ? { closed: true } : {}),
+    ...(stations === undefined ? { closed: true } : {}),
     sites: [
       wearSite(params.torso),
       ...cuffSites(params, false),
@@ -49,7 +49,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           },
         }),
       ),
-      ...(params.kind === "zipUp" ? zipSite("zip", params.stations) : []),
+      ...(stations === undefined ? [] : zipSite("zip", stations)),
     ],
     limits: [
       ...garmentLimits("pocket", pocket, ["height"], {
@@ -85,7 +85,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           }),
         ),
       ),
-      ...(params.kind === "zipUp" ? [zipLimit(params.stations)] : []),
+      ...(stations === undefined ? [] : [zipLimit(stations)]),
     ],
   };
 }

@@ -19,6 +19,15 @@ export namespace AutoMovieArchetypeGlove {
    */
   export type Kind = "fielder" | "catcher";
 
+  /** One stall that a finger, or several together, lies in. */
+  export interface IStall {
+    /** The stall's part; its tip is this id followed by `Tip`. */
+    readonly id: string;
+
+    /** The dimension that measures it from the wrist's end to its tip. */
+    readonly length: "length" | "middleLength" | "ringLength" | "littleLength";
+  }
+
   /**
    * The affordance ids:
    *
@@ -37,8 +46,8 @@ export namespace AutoMovieArchetypeGlove {
    * - `width`: across the palm at the fingers' base.
    * - `thickness`: the closed glove on its back; open, it lies half as high.
    * - `mass`: kilograms.
-   * - `middleLength`, `ringLength`, `littleLength`: a fielder's other fingers,
-   *   each from the wrist's end to its tip.
+   * - `middleLength`, `ringLength`, `littleLength`: the other stalls of a glove
+   *   with more than one, as a fielder's has, each from the wrist's end to its tip.
    * - `thumbLength`, `thumbWidth`: the thumb, from the wrist's end and across.
    * - `heelLength`: from the wrist's end to the crotch, where the web begins.
    * - `fingerRoot`: from the wrist's end to where the fingers leave the palm.
@@ -93,6 +102,12 @@ export namespace AutoMovieArchetypeGlove {
     thickness: number;
     /** Which glove. */
     kind: Kind;
+
+    /**
+     * The stalls from the thumb's side on, which share the width equally; those of
+     * its kind when absent. So a glove may join two fingers or leave one out.
+     */
+    stalls?: readonly IStall[];
 
     /** The hand that wears it, the left when absent. */
     hand?: "left" | "right";

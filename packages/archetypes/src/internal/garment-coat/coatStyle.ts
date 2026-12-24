@@ -12,6 +12,7 @@ import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
 import { coatBelt } from "./coatBelt";
 import { coatCollar } from "./coatCollar";
+import { coatNeck } from "./coatNeck";
 
 const SIDES = [
   ["left", "Left"],
@@ -21,6 +22,7 @@ const SIDES = [
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
 export function coatStyle(params: Coat.IParams): IShirtStyle {
   const { pocket, zip, stations } = params;
+  const neck = coatNeck(params);
   const inner: number = pocket.centre - pocket.width / 2;
   const outer: number = pocket.centre + pocket.width / 2;
   return {
@@ -28,8 +30,8 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
     // The facing and its interlining lie behind the front's edge, and sleeve and hem are turned once.
     plies: { cuff: 2, placket: 3, hem: 2 },
     neck: coatCollar(params),
-    ...(zip ? {} : { lapped: params.kind === "casualJacket" ? "stand" : "lapel" } as const),
-    ...(params.kind === "casualJacket" ? {} : { lapel: params.kind === "cardigan" ? {} : { gorge: params.collar.gorge } }),
+    ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
+    ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     ...(params.belt ? { parts: [coatBelt(params.belt, params.allowance.seam)] } : {}),
     sites: [
       wearSite(params.torso),

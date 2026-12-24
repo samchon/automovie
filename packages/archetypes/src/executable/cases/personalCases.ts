@@ -755,6 +755,20 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("guard", "z", "max", 0.057),
     ],
   },
+  "personal-armour-cuisse-own-form": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 640, column: 19 },
+        form: { shell: "limb", segment: "upperLeg" }, side: "right",
+        height: 0.3, width: 0.19, depth: 0.2, thickness: 0.0015, mass: 1.2,
+      }),
+    state: travelEndState("open"),
+    promises: [
+      travelPromise("open"),
+      partReaches("guard", "x", "max", 0.095),
+      partReaches("guard", "z", "max", 0.1),
+      partReaches("guard", "y", "min", -0.15),
+    ],
+  },
   "personal-armour-vambrace-open": {
     create: () =>
       AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 659, column: 19 }, kind: "vambrace", model: "met24896", thickness: 0.0015 }, 1),

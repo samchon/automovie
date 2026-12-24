@@ -12,9 +12,8 @@ type Run = IAutoMovieGarmentDeclaration.IRun;
 const SIDES = ["left", "right"] as const;
 
 /**
- * The kangaroo pocket, a patch that both hands enter from the sides. A pullover
- * has one across its closed front. On a zipper it ends beside both facings, half
- * on each side.
+ * The kangaroo pocket, a patch that both hands enter from the sides. It crosses a
+ * closed front. On a zipper it ends beside both facings, half on each side.
  */
 export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
   const { pocket, placket } = params;
@@ -43,7 +42,7 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
     allowance: hem,
     opening: `${side}.pocket`,
   });
-  if (params.kind === "zipUp")
+  if (params.stations !== undefined)
     return {
       pieces: SIDES.map((side) => ({
         id: `${side}.pocket`,

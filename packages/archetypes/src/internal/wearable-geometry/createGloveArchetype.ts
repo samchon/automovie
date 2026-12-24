@@ -7,9 +7,8 @@ import type {
 import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
+import { GLOVE_FORMS } from "./GLOVE_FORMS";
 import { GLOVE_LAWS } from "./GLOVE_LAWS";
 import { GLOVE_REFERENCE } from "./GLOVE_REFERENCE";
 import { GLOVE_RULES } from "./GLOVE_RULES";
@@ -25,6 +24,12 @@ export function createGloveArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
   const { kind, rules = "official" } = params;
+  const { name, stalls } = GLOVE_FORMS[kind];
+  const worn = params.stalls ?? stalls;
+  const lengths: ReadonlySet<Dimension> = new Set(
+    worn.map(({ length }) => length),
+  );
+  const absent = FINGERS.filter((length) => !lengths.has(length));
   const bounded: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> =
     {};
   if (rules === "official")
@@ -44,11 +49,14 @@ export function createGloveArchetype(
         units: GLOVE_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, GLOVE_LAWS),
+        laws: GLOVE_LAWS,
         limits: {
-          ...statedLimits<Dimension>(params, GLOVE_UNITS, {
+          ...authoredLimits<Dimension>(GLOVE_UNITS, {
             pocketWidth: "The pocket has a width.",
             pocketLength: "The pocket has a length.",
+            ...Object.fromEntries(
+              [...lengths].map((key) => [key, "The finger has a length."]),
+            ),
           }),
           thickness: authoredLimit(
             "m",
@@ -78,14 +86,7 @@ export function createGloveArchetype(
           ...bounded,
         },
         constraints: [
-          reaches("length"),
-          ...(kind === "fielder"
-            ? [
-                reaches("middleLength"),
-                reaches("ringLength"),
-                reaches("littleLength"),
-              ]
-            : []),
+          ...[...lengths].map(reaches),
           {
             terms: {
               thumbLength: 1,
@@ -118,7 +119,7 @@ export function createGloveArchetype(
           },
           {
             terms: {
-              width: kind === "fielder" ? 1 / 8 : 1 / 2,
+              width: 0.5 / worn.length,
               leather: -1,
               corner: -1,
             },
@@ -132,21 +133,20 @@ export function createGloveArchetype(
           },
         ],
         choices: {
-          kind: {
-            value: kind,
+          kind: { value: kind, options: { fielder: {}, catcher: {} } },
+          // The length of a finger that this glove has no stall for is reported.
+          stalls: {
+            value: "worn",
             options: {
-              // A mitt has no single fingers to measure.
-              fielder:
-                kind === "fielder"
-                  ? {}
-                  : {
-                      limits: authoredLimits<Dimension>(GLOVE_UNITS, {
-                        middleLength: "A fielder's glove has a second finger.",
-                        ringLength: "A fielder's glove has a third finger.",
-                        littleLength: "A fielder's glove has a fourth finger.",
-                      }),
-                    },
-              catcher: {},
+              worn: {},
+              absent: {
+                limits: authoredLimits<Dimension>(
+                  GLOVE_UNITS,
+                  Object.fromEntries(
+                    absent.map((key) => [key, "Another glove has this finger."]),
+                  ),
+                ),
+              },
             },
           },
         },
@@ -154,9 +154,13 @@ export function createGloveArchetype(
       GLOVE_REFERENCE[kind],
     ),
     params,
+    { name, stalls: worn },
   );
 }
 type Dimension = AutoMovieArchetypeGlove.Dimension;
+
+/** The fingers that a glove may have beside its first. */
+const FINGERS = ["middleLength", "ringLength", "littleLength"] as const;
 
 type Constraint = IAutoMovieModelConstraint<Dimension>;
 

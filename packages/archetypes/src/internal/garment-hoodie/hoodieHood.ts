@@ -8,11 +8,11 @@ const SIDES = ["left", "right"] as const;
 
 /**
  * A hood of two halves, each as long at its base as its side of the neck, sewn
- * together from the nape over the crown. A pullover's is sewn up below the rim,
- * and a zipper's closes there.
+ * together from the nape over the crown. Over a front without a zipper it is sewn up
+ * below the rim, and a zipper closes it there.
  */
 export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
-  const closed: boolean = params.kind === "pullover";
+  const closed: boolean = params.stations === undefined;
   const neck: readonly string[] = ["placket", "front", "back"];
   const up: boolean = params.hoodUp;
   const strings = params.strings && hoodString(params.strings, up);

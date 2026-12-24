@@ -36,6 +36,23 @@ export namespace AutoMovieArchetypeFaceMask {
   /** The pleated surgical mask, the sewn cloth mask and the cupped respirator. */
   export type Kind = "pleatedSurgical" | "cloth" | "respirator";
 
+  /** What a mask is made as; a named kind states it. */
+  export type IForm = ICup | ISheet;
+
+  /** A moulded cup whose rim lies on the face. */
+  export interface ICup {
+    shell: "cup";
+  }
+
+  /** A sheet from cheek to cheek. */
+  export interface ISheet {
+    /** `flat` across its front, or `seamed` down its middle. */
+    shell: "flat" | "seamed";
+
+    /** Whether three pleats cross it; none when absent. */
+    pleated?: boolean;
+  }
+
   /**
    * Places of the mask:
    *
@@ -72,11 +89,26 @@ export namespace AutoMovieArchetypeFaceMask {
   /** The dimensions of a model, all authored. */
   export type Dimension = AuthoredDimension;
 
-  /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<AuthoredDimension, number> {
-    /** Selects the form of the mask. */
-    kind: Kind;
+  /** A mask by its name, or by the author's own form. */
+  export type IParams = INamedParams | IFormParams;
 
+  /** A named mask. */
+  export interface INamedParams extends IBaseParams {
+    /** Selects the form and the color of the mask. */
+    kind: Kind;
+    form?: undefined;
+  }
+
+  /** A mask of the author's own form. */
+  export interface IFormParams extends IBaseParams {
+    kind?: undefined;
+
+    /** What the mask is made as. */
+    form: IForm;
+  }
+
+  /** Source location, optional scene ID and the authored dimensions. */
+  export interface IBaseParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -93,7 +125,10 @@ export namespace AutoMovieArchetypeFaceMask {
     /** What was measured of an ear loop's whole cross section; stiff when absent. */
     elastic?: IAutoMovieModelLine.IMatter;
 
-    /** The shell's color, as `#rrggbb`; that of {@link COLORS} when absent. */
+    /**
+     * The shell's color, as `#rrggbb`; that of {@link COLORS} when absent, a cloth
+     * mask's for a form without a name.
+     */
     color?: string;
 
     /** What differs from {@link BUILD}. */
@@ -114,7 +149,7 @@ export namespace AutoMovieArchetypeFaceMask {
     /** Heights where a loop leaves the mask, shares of its height. */
     loops: { lower: number; upper: number };
 
-    /** Heights of a surgical mask's three pleats, shares of its height. */
+    /** Heights of the three pleats, shares of the mask's height. */
     pleats: { lower: number; middle: number; upper: number };
 
     /** Length of the nose wire on a flat mask, a share of its width. */
@@ -129,7 +164,7 @@ export namespace AutoMovieArchetypeFaceMask {
     /** Color of the ear loops, as `#rrggbb`. */
     loopColor: string;
 
-    /** Color of a surgical mask's pleats. */
+    /** Color of the pleats. */
     pleatColor: string;
 
     /** Color of the nose wire. */

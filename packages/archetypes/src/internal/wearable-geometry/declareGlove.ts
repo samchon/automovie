@@ -23,21 +23,6 @@ type Connection = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-/** The finger stalls of each kind from the thumb's side on, with their lengths. */
-const STALLS: Readonly<
-  Record<
-    AutoMovieArchetypeGlove.Kind,
-    readonly { readonly id: string; readonly length: Dimension }[]
-  >
-> = {
-  fielder: [
-    { id: "index", length: "length" },
-    { id: "middle", length: "middleLength" },
-    { id: "ring", length: "ringLength" },
-    { id: "little", length: "littleLength" },
-  ],
-  catcher: [{ id: "fingers", length: "length" }],
-};
 
 /**
  * A ball glove lying open on its back, the wrist's opening toward `-Z`, the
@@ -50,6 +35,10 @@ const STALLS: Readonly<
 export function declareGlove(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGlove.IParams,
+  {
+    name,
+    stalls,
+  }: { name: string; stalls: readonly AutoMovieArchetypeGlove.IStall[] },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
   const { hand = "left", webStraps = 5 } = params;
   // Palm up and fingers ahead, a left hand's thumb points to `+X`.
@@ -167,7 +156,7 @@ export function declareGlove(
     middle,
     scaled(0.5, sum(root, heel)),
   );
-  const stalls = STALLS[params.kind];
+
   stalls.forEach(({ id, length }, index) => {
     stall(
       id,
@@ -293,7 +282,7 @@ export function declareGlove(
     type: "model",
     location: params.location,
     id: params.id ?? "glove",
-    name: params.kind === "fielder" ? "fielder's glove" : "catcher's mitt",
+    name,
     draw,
     parts,
     connections,

@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeCoat {
   /** Kinds whose collar meets the lapels at a notch. */
   export type Tailored = "blazer" | "overcoat" | "trench";
 
-  /** Every kind of coat. */
+  /** Every named kind of coat. A coat is cut from its measures; its name is optional. */
   export type Kind = Tailored | "cardigan" | "casualJacket";
 
   /** A collar that runs on into the lapels without a notch. */
@@ -89,25 +89,28 @@ export namespace AutoMovieArchetypeCoat {
 
   /** A coat with notched lapels. */
   export interface ITailored extends IBase {
-    readonly kind: Tailored;
+    readonly kind?: Tailored;
     /** Depth below the sides of the neck at which the lapels break. */
     readonly frontDrop: number;
     readonly collar: ILapel;
   }
 
-  /** A knitted or light coat with a shawl collar. */
+  /** A coat with a shawl collar, such as a knitted or light one. */
   export interface ICardigan extends IBase {
-    readonly kind: "cardigan";
+    readonly kind?: "cardigan";
     readonly collar: IShawl;
   }
 
   /** A jacket with a shirt's collar. */
   export interface ICasualJacket extends IBase {
-    readonly kind: "casualJacket";
+    readonly kind?: "casualJacket";
     readonly collar: AutoMovieArchetypeShirt.ICollar;
   }
 
-  /** Positive cut dimensions. Without a right side it mirrors the left. */
+  /**
+   * Positive cut dimensions. Without a right side it mirrors the left. The measures of
+   * the collar say which collar it is.
+   */
   export type IParams = ITailored | ICardigan | ICasualJacket;
 
   /**
@@ -117,8 +120,8 @@ export namespace AutoMovieArchetypeCoat {
    *
    * - `wear`, the coat from below, and `leftSleeveOpening` and
    *   `rightSleeveOpening`;
-   * - `collarLeft`, `collarRight` and `collarBack`, and on every kind but
-   *   `casualJacket` `lapelLeft` and `lapelRight`;
+   * - `collarLeft`, `collarRight` and `collarBack`, and with a shawl or a notched
+   *   collar `lapelLeft` and `lapelRight`;
    * - `frontEdgeLeft`, `frontEdgeRight`, `hemLeft`, `hemRight` and
    *   `hemCenterBack`;
    * - `leftCuffEdge`, `rightCuffEdge`, `pocketLeft` and `pocketRight`;

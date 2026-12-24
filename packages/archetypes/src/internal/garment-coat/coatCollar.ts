@@ -11,15 +11,15 @@ import { collarBack } from "../garment-shirt/collarBack";
 import { fitCollar } from "../garment-shirt/fitCollar";
 import { shirtCollar } from "../garment-shirt/shirtCollar";
 import { coatLapel } from "./coatLapel";
+import { coatNeck } from "./coatNeck";
 import { coatNotchedCollar } from "./coatNotchedCollar";
 
 const SIDES = ["left", "right"] as const;
 
 /**
- * What a coat has sewn to its neck. A casual jacket has the shirt's collar. The
- * other kinds have a lapel in each front and one collar behind that is sewn to
- * them. A cardigan's meets them at the shoulders. A tailored one runs on down the
- * fronts and meets them at a notch.
+ * What a coat has sewn to its neck: the shirt's collar, or a lapel in each front and
+ * one collar behind that is sewn to them. A shawl collar meets them at the
+ * shoulders. A notched one runs on down the fronts and meets them at its notch.
  *
  * All of it starts standing above the neck and folds along one roll line, from the
  * edge of the front up to the stand's height at the shoulder and round behind the neck.
@@ -30,12 +30,12 @@ const SIDES = ["left", "right"] as const;
  */
 export function coatCollar(params: Coat.IParams): IGarmentPart {
   const lap: number = params.zip ? 0 : params.placket;
-  if (params.kind === "casualJacket")
-    return shirtCollar(params, params.collar, lap);
-  const { width, standHeight } = params.collar;
-  const notched: Coat.ITailored | null = params.kind === "cardigan"
-    ? null
-    : params;
+  const neck = coatNeck(params);
+  if (neck.type === "stand")
+    return shirtCollar(params, neck.params.collar, lap);
+  const { width, standHeight } = neck.params.collar;
+  const notched: Coat.ITailored | null =
+    neck.type === "notched" ? neck.params : null;
   const { figures, unknowns, solve, seams } = fitCollar(
     params,
     "lapel",
@@ -61,7 +61,7 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
     unknowns,
     solve,
     pieces: [
-      ...SIDES.map((side) => coatLapel(params, side, lap)),
+      ...SIDES.map((side) => coatLapel(neck.params, side, lap)),
       notched ? coatNotchedCollar(notched, lap)
         : collarBack({ id: "collar", height: width, level: width, allowance: params.allowance.neck }),
     ].map((piece) => ({ ...piece, plies: notched ? PLIES : 1 })),
@@ -109,7 +109,7 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
       ),
     ],
     limits: [
-      ...garmentLimits("collar", params.collar, ["width"], {
+      ...garmentLimits("collar", neck.params.collar, ["width"], {
         above: 0,
         reason: "a collar stands up and turns down",
       }),

@@ -18,6 +18,7 @@ import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
+import { FACE_MASK_FORMS } from "./FACE_MASK_FORMS";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
@@ -52,7 +53,8 @@ export function createFaceMaskArchetype(
     id,
     sheet,
     elastic,
-    color = FACE_MASK_COLORS[kind],
+    form = FACE_MASK_FORMS[kind ?? "cloth"],
+    color = FACE_MASK_COLORS[kind ?? "cloth"],
     build,
     ...fixed
   } = params;
@@ -72,7 +74,8 @@ export function createFaceMaskArchetype(
   const lower = scaled(loops.lower, height);
   const upper = scaled(loops.upper, height);
   const middle = scaled(0.5, sum(depth, thickness));
-  const cup: boolean = kind === "respirator";
+  const cup: boolean = form.shell === "cup";
+  const seamed: boolean = form.shell === "seamed";
   /** Round bars from each place to the next, numbered from 1. */
   const bars = (
     id: string,
@@ -118,11 +121,11 @@ export function createFaceMaskArchetype(
       toward: { x: 0, y: 0, z: -1 },
     },
   });
-  // The front of the sheet at one height, from cheek to cheek. A cloth mask has
-  // a seam down its middle, a surgical one a flat front.
+  // The front of the sheet at one height, from cheek to cheek, with a seam down
+  // its middle or a flat front.
   const front = (y: Amount, z: Amount, cheek: Amount): readonly Point[] => [
     { x: west, y, z: cheek },
-    ...(kind === "cloth"
+    ...(seamed
       ? [{ x: 0, y, z }]
       : [
           { x: scaled(-0.25, width), y, z },
@@ -131,9 +134,9 @@ export function createFaceMaskArchetype(
     { x: halfWidth, y, z: cheek },
   ];
   const levels: readonly (readonly [Amount, Amount])[] = [
-    [0, kind === "cloth" ? middle : thickness],
+    [0, seamed ? middle : thickness],
     [halfHeight, depth],
-    [height, kind === "cloth" ? middle : thickness],
+    [height, seamed ? middle : thickness],
   ];
   const pleat = (id: string, y: Amount): Node<IAutoMovieModelElement>[] =>
     bars(
@@ -171,7 +174,7 @@ export function createFaceMaskArchetype(
           surface: "fabric",
           ...limp,
         },
-        ...(kind === "pleatedSurgical"
+        ...(form.shell !== "cup" && form.pleated
           ? [
               ...pleat("pleatLower", scaled(pleats.lower, height)),
               ...pleat("pleatMiddle", scaled(pleats.middle, height)),
@@ -281,7 +284,7 @@ export function createFaceMaskArchetype(
       at: {
         part: null,
         offset: {
-          z: kind === "cloth"
+          z: seamed
             ? difference(middle, scaled(0.5, thickness))
             : scaled(0.5, thickness),
         },

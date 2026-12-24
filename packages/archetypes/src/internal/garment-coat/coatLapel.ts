@@ -25,7 +25,8 @@ export function coatLapel(
   /** How far the front's edge lies past the centre. */
   lap: number,
 ): IAutoMovieGarmentDeclaration.IPiece {
-  const { width } = params.collar;
+  const { collar } = params;
+  const { width } = collar;
   const allowance: number = params.allowance.neck;
   const edge: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
   const end: IAutoMovieGarmentDeclaration.Coordinate = {
@@ -64,7 +65,7 @@ export function coatLapel(
       },
       around: "neck",
     },
-    ...(params.kind === "cardigan"
+    ...(!("notch" in collar)
       ? shawl
       : {
           points: coatGorge({
@@ -73,7 +74,7 @@ export function coatLapel(
             shoulder: { at: 0, plus: { [`${side}.neckFront`]: 1, [`${side}.neckSide`]: 1 } },
             way: 1,
             lap, halfNeck: params.halfNeck, torso: params.torso,
-            standHeight: params.collar.standHeight, lapel: params.collar.lapel, notch: params.collar.notch,
+            standHeight: collar.standHeight, lapel: collar.lapel, notch: collar.notch,
           }),
           runs: [
             { id: "bottom", from: edge, allowance },

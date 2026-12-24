@@ -57,17 +57,21 @@ export namespace AutoMovieArchetypeHoodie {
 
   /** A hoodie whose front is sewn together. */
   export interface IPullover extends IBase {
-    readonly kind: "pullover";
+    readonly kind?: "pullover";
+    readonly stations?: undefined;
   }
 
   /** A hoodie that opens in front. */
   export interface IZipUp extends IBase {
-    readonly kind: "zipUp";
+    readonly kind?: "zipUp";
     /** Heights of the zipper's teeth above the hem, increasing. */
     readonly stations: readonly number[];
   }
 
-  /** Positive cut dimensions. Without a right side it mirrors the left. */
+  /**
+   * Positive cut dimensions. Without a right side it mirrors the left. A hoodie that
+   * states the teeth of a zipper opens in front, and any other is closed.
+   */
   export type IParams = IPullover | IZipUp;
 
   /**
@@ -81,7 +85,7 @@ export namespace AutoMovieArchetypeHoodie {
    *   lower ends of the rim;
    * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
    *   `rightCuffEdge`;
-   * - on a `zipUp` `zip`.
+   * - with a zipper `zip`.
    *
    * A support places the hoodie by the point midway between its shoulder tips.
    *
@@ -92,10 +96,10 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, ...shirt } = params;
+    const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, stations = [], ...shirt } = params;
     return declareShirt(
       location,
-      { stations: [], ...shirt },
+      { ...shirt, stations },
       hoodieStyle(params),
     );
   }
