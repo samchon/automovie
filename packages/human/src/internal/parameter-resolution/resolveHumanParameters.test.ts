@@ -133,6 +133,15 @@ test("full observations outrank inference and remain separate from defaults", ()
   assert.ok(absent.measures.stature > 0);
 });
 
+test("the estimate completes the measures and leaves the posture as stated", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  input.body.anatomy = { sex: "male", stature: 1750 };
+  input.body.posture = { base: "t", elbowFlexion: 20 };
+  const full: AutoMovieHumanParameters.IResolution = resolve(input);
+  assert.ok(full.estimate.inferred.length > 0);
+  assert.deepEqual(full.parameters.body.posture, input.body.posture);
+});
+
 test("a record and its survey replay detached from the input", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.extremities = {

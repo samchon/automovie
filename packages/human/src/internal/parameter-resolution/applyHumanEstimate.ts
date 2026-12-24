@@ -15,7 +15,7 @@ export function applyHumanEstimate(
   for (const item of estimate.inferred) anatomy[item.key] = item.value;
   const parameters: IAutoMovieHumanParameters = Object.freeze({
     ...author.parameters,
-    body: Object.freeze({ anatomy: Object.freeze(anatomy) }),
+    body: Object.freeze({ ...author.parameters.body, anatomy: Object.freeze(anatomy) }),
   });
   return Object.freeze({
     author,
