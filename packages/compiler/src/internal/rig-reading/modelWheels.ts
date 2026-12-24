@@ -6,25 +6,12 @@ import type {
   IAutoMovieRigSolidCylinder,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { rigFinding } from "./rigFinding";
-
-/** A joint that rolls. */
-interface IRolling {
-  /** Id of the joint. */
-  readonly spin: string;
-
-  /** Rolling radius, metres. */
-  readonly radius: number;
-
-  /** Where the declaration states it. Empty for a contact, which is named by its id. */
-  readonly segments: readonly (string | number)[];
-}
 
 /** What the wheels of a model add to its rig. */
 interface IWheels {
@@ -35,32 +22,22 @@ interface IWheels {
 /**
  * Give each joint that rolls its round tread.
  *
- * The tread is a cylinder about the axis of the joint with the rolling radius that its
- * contact states, or else the running gear. The solids that the joint carries give its
- * width. The site `<wheel>#tread` rolls about that axis.
+ * The tread is a cylinder about the axis of the joint with the rolling radius that the
+ * joint states. The solids that the joint carries give its width. The site
+ * `<wheel>#tread` rolls about that axis.
  *
  * Wheels that one belt or chain turns state what they follow at their joints.
  */
 export function modelWheels(
-  source: Pick<IModelSource, "affordances" | "gear">,
+  source: Pick<IModelSource, "affordances">,
   tree: IModelTree,
   links: readonly IAutoMovieRigLink[],
   report: IRigFinding[],
 ): IWheels {
-  const { gear } = source;
-  const wheels: readonly IAutoMovieVehicle.IWheel[] = gear === null || gear.type === "hull"
-    ? []
-    : gear.type === "towed" ? [...gear.wheels, ...(gear.front?.wheels ?? [])] : gear.wheels;
-  const rolling: readonly IRolling[] = source.affordances.flatMap(({ id, rollingRadius }): readonly IRolling[] =>
-    rollingRadius === undefined ? [] : [{ spin: id, radius: rollingRadius, segments: [] }]);
-  const known: ReadonlySet<string> = new Set(rolling.map((one) => one.spin));
   const treads: Map<string, IAutoMovieRigSolidCylinder> = new Map();
   const sites: IAutoMovieRigSite[] = [];
-  for (const { spin, radius, segments } of [
-    ...rolling,
-    ...wheels.map(({ spin, radius }, index): IRolling => ({ spin, radius, segments: ["runningGear", "wheels", index] }))
-      .filter((one) => !known.has(one.spin)),
-  ]) {
+  for (const { id: spin, rollingRadius: radius } of source.affordances) {
+    if (radius === undefined) continue;
     const joint = tree.joints.find((one) => one.child === spin);
     const axis = joint?.motion.type === "axes" ? joint.motion.axes[0]?.direction : undefined;
     const own: IAutoMovieRigLink | undefined = links.find((link) => link.id === spin);
@@ -68,7 +45,7 @@ export function modelWheels(
       report.push(rigFinding({
         kind: "missing",
         severity: "warning",
-        segments,
+        segments: [],
         value: spin,
         expected: "A wheel that turns and has a solid",
         reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,

@@ -58,6 +58,21 @@ describe("What a rig cannot carry of a model", (): void => {
     assert.ok(nclose(modelMaterials({ ...source, substances: {} }, links, [], [], [])[0]!.rolling!, 0.003, 1e-15));
   });
 
+  test("is each wheel of a running gear whose joint states no rolling radius", (): void => {
+    const source = modelSource({
+      affordances: [contact("left", { rollingRadius: 0.4 }), contact("right", {})],
+      gear: {
+        type: "tracked", rear: 1, track: 2,
+        belts: [{ path: [{ x: 1, y: 0, z: 0 }], shoes: [] }, { path: [{ x: -1, y: 0, z: 0 }], shoes: [] }],
+        wheels: [{ spin: "left", radius: 0.4 }, { spin: "right", radius: 0.4 }],
+      },
+    });
+    assert.deepEqual(modelLosses(source, []).map(({ severity, value }) => [severity, value]), [
+      ["warning", "belts"],
+      ["warning", "right"],
+    ]);
+  });
+
   test("leaves out a part that the rig of the model states as loose", (): void => {
     const matter = { material: "hemp", rest: new Float64Array(), fixed: [], damping: 0 };
     const source = modelSource({
