@@ -21,14 +21,11 @@ import { sortSeconds } from "./sortSeconds";
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 
-/** Part of the height of the mass over its supports by which they may differ and still be even. */
-const EVEN: number = 0.1;
-
 /** Part of a pendulum's time between two knots. The load that is read from cubics errs by a two-hundredth. */
 const FINE: number = 0.25;
 
 /**
- * Lead a mass over even ground so that the load stays where the supports are.
+ * Lead a mass over its supports so that the load stays where the supports are.
  *
  * At each change of contacts the load is inside both supports, by a share of them, and as near as
  * that allows to where the mass goes evenly between the places that are wanted. Between two changes
@@ -37,7 +34,10 @@ const FINE: number = 0.25;
  * is the closed form of an upside-down pendulum. So a walk goes on over its feet, where a mass over
  * the middle of each foot would stop on it.
  *
- * It holds where all supports of a stretch stay at rest, push upward and lie at about one height.
+ * It holds where all supports of a stretch stay at rest, push upward and lie below the mass. The
+ * pendulum stands on their mean height. Where they lie apart in height by `d` under a mass at a
+ * height `h` over that mean, a load at one of them asks for a lean that is another one by `d / 2h`
+ * of itself. This is always less than the whole lean, which a way without one would miss.
  * A flight between two such stretches belongs to them. Anything else is led by keys.
  *
  * @param burdens What other groups lay on this one, for a place of its centre.
@@ -87,10 +87,9 @@ export function leanMass(
       if (moves || !normal || frame.enter(normal).y <= 0) return 0;
       grounds.push(...corners.map((corner) => frame.enter(corner).y));
     }
-    const height: number = heightAt((begin + until) / 2) -
-      grounds.reduce((sum, one) => sum + one, 0) / grounds.length;
-    return height > 0 && Math.max(...grounds) - Math.min(...grounds) <= EVEN * height
-      ? height
+    const top: number = heightAt((begin + until) / 2);
+    return Math.max(...grounds) < top
+      ? top - grounds.reduce((sum, one) => sum + one, 0) / grounds.length
       : 0;
   }
 
