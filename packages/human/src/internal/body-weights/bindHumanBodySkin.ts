@@ -1,91 +1,71 @@
-import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
+import type { AutoMovieSkinJoint } from "@automovie/interface";
 
-import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
-import { deriveHumanSkinFolds } from "../body-correctives/deriveHumanSkinFolds";
-import { reflectHumanBodyCorrectives } from "../body-correctives/reflectHumanBodyCorrectives";
+import { deriveSkinFolds } from "../body-correctives/deriveSkinFolds";
 import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
 import type { IHumanSkinStageObserver } from "../skin-rig/IHumanSkinStageObserver";
-import { registeredBodyCorrectives } from "../skin-rig/registeredBodyCorrectives";
 import type { IHumanBodySkin } from "./IHumanBodySkin";
 import type { IHumanBodySkinInput } from "./IHumanBodySkinInput";
-import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistration";
-import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
-import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
+import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { mirrorHumanSkinWeights } from "./mirrorHumanSkinWeights";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
 import { pairHumanSkinSides } from "./pairHumanSkinSides";
-import { transferHumanBodyWeights } from "./transferHumanBodyWeights";
+import { weighSkinRows } from "./weighSkinRows";
 
 /**
- * Bind the skin of the body: its weights and the correctives of its poses.
+ * Bind the skin of the body: its weights and the folds of its poses.
  *
- * The answer follows from the input alone, so a preparation may keep it
- * (`IHumanStageKeeper`). The observer sees the work and decides nothing.
+ * Both follow from the person's own surface, joints and ranges (`weighSkinRows`,
+ * `deriveSkinFolds`). The answer follows from the input alone, so a preparation may keep
+ * it (`IHumanStageKeeper`). The observer sees the work and decides nothing.
  */
 export function bindHumanBodySkin(
   input: IHumanBodySkinInput,
-  { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
+  { lap, onSubStage }: IHumanSkinStageObserver,
 ): IHumanBodySkin {
-  const { positions, coincident, palette, registered, restBones } = input;
-  const vertexCount: number = positions.length / 3;
-  const binding: IHumanBodyWeightBinding = {
+  const { positions, coincident, palette, restBones, bones, given } = input;
+  const start: number = onSubStage === undefined ? 0 : performance.now();
+  const paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number> = new Map(
+    palette.map((joint, slot): [AutoMovieSkinJoint, number] => [joint, slot]),
+  );
+  const rows: IHumanBodyWeightDenseRows = weighSkinRows({
     ...input,
-    rows: createHumanBodyWeightDenseRows(vertexCount),
-  };
-  const registration: IHumanBodyTemplateRegistration | null =
-    transferHumanBodyWeights(binding, emitSubStage);
-  lap("bodyTransfer");
-  const tBodyWeights: number =
-    emitSubStage === undefined ? 0 : performance.now();
-  const stride = 8 as const;
-  const boneIndices: number[] = new Array<number>(vertexCount * stride);
-  const weights: number[] = new Array<number>(vertexCount * stride);
-  const unbound: readonly number[] = packHumanBodySkinWeights({
-    ...binding,
-    boneIndices: input.boneIndices,
-    weights: input.weights,
-    slots: stride,
-    outBoneIndices: boneIndices,
-    outWeights: weights,
+    rest: restBones,
+    parents: new Map(
+      bones.map(({ bone, parent }): [string, string | null] => [bone, parent]),
+    ),
+  });
+  const { boneIndices, weights } = packHumanBodySkinWeights({
+    coincident,
+    palette,
+    paletteIndex,
+    rows,
+    slots: 8,
   });
   // Vertices of the two sides answer for each other only on a symmetric rest.
-  const pairs: Int32Array = reflectsHumanRest(restBones)
-    ? pairHumanSkinSides(positions, coincident)
-    : new Int32Array(vertexCount).fill(-1);
-  // The donor's shares stay as SOMA-X 01ab5b5 trained its correctives on them.
-  if (registration !== null)
-    mirrorHumanSkinWeights(binding, pairs, boneIndices, weights);
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "bodyWeights",
-      subStage: "pack",
-      milliseconds: performance.now() - tBodyWeights,
-      counts: {
-        vertices: vertexCount,
-        stride,
-        paletteJoints: palette.length,
-      },
-    });
-  }
+  if (reflectsHumanRest(restBones))
+    mirrorHumanSkinWeights(
+      { ...input, paletteIndex },
+      pairHumanSkinSides(positions, coincident),
+      boneIndices,
+      weights,
+    );
+  onSubStage?.({
+    stage: "bodyWeights",
+    subStage: "heat",
+    milliseconds: performance.now() - start,
+    counts: { vertices: coincident.length, paletteJoints: palette.length },
+  });
   lap("bodyWeights");
-
-  const correctives: IAutoMovieMeshSkinCorrectives | undefined =
-    registration === null
-      ? undefined
-      : registered
-        ? {
-            ...reflectHumanBodyCorrectives(
-              registeredBodyCorrectives(binding, restBones, registration),
-              pairs,
-            ),
-            folds: deriveHumanSkinFolds(binding, restBones),
-          }
-        : bindHumanBodyCorrectives(binding, restBones, registration);
   return {
     boneIndices,
     weights,
-    borrowed: binding.rows.borrowed,
-    unbound,
-    correctives,
+    borrowed: rows.borrowed,
+    correctives: deriveSkinFolds(
+      input,
+      restBones,
+      bones,
+      { axes: input.jointAxes, rests: input.restFrames },
+      given,
+    ),
   };
 }

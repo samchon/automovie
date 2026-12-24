@@ -8,7 +8,7 @@
  * emitted. Kept function-valued on option objects so content hashing omits it.
  */
 export interface IHumanSkinSubStageProfile {
-  /** Parent stage (`"weights"`, `"weld"`, `"bodyTransfer"`, `"bodyWeights"`, `"faceBinding"`, `"lining"`, `"physical"`, `"faceUnits"`, `"model"`, `"encode"`). */
+  /** Parent stage (`"weights"`, `"weld"`, `"bodyWeights"`, `"faceBinding"`, `"lining"`, `"physical"`, `"faceUnits"`, `"model"`, `"encode"`). */
   readonly stage: string;
 
   /** Bounded sub-stage identifier within the parent stage. */

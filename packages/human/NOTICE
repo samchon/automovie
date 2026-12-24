@@ -2,21 +2,15 @@
 (https://github.com/NVlabs/SOMA-X, revision
 01ab5b5c0876058bd27d34b1607d74b2e55e0cf4).
 
-  File: internal/body-weights/HUMAN_BODY_WEIGHTS_SOMA
+  File: internal/skin-rig/HUMAN_SOMA_JOINTS
   From: assets/SOMA_template_rig.usda
-  Changes: the body mesh is triangulated and converted to metres and this
-  package's axes, and its joints are folded into this package's skeleton.
+  Changes: only the rest places of the joints are taken, in metres, this
+  package's axes and its joint names.
 
   File: internal/body-rig/HUMAN_TWIST_SEGMENTS
   From: assets/SOMA_procedural_transforms.json
   Changes: the segments are restated once for both sides in this package's
   joint names, and follow the joints that carry twist in its skeleton.
-
-  File: internal/body-correctives/HUMAN_BODY_CORRECTIVES_SOMA
-  From: assets/correctives_model.pt
-  Changes: the masks are multiplied into the weights, hidden units that move
-  no vertex are left out, and the displacements are turned to this package's
-  axes and rounded to half precision.
 
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 SOMA-X attributes parts of its assets to Anny, Copyright (C) 2025 NAVER
@@ -202,38 +196,6 @@ Version 2.0.
 
 ------------------------------------------------------------------------------
 
-@automovie/human includes code ported from RobustSkinWeightsTransferCode
-(https://github.com/rin-23/RobustSkinWeightsTransferCode, revision a60263c).
-
-  Files: internal/body-weights/prepareHumanBodyWeightSlotQuery,
-  inpaintHumanBodyWeights, smoothHumanBodyWeights, transferHumanBodyWeights and
-  transferHumanTemplateVertices
-  From: src/utils.py and src/sphere_to_plane_transfer.py
-
-MIT License
-
-Copyright (c) 2024 Rinat Abdrashitov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-
 @automovie/human includes code ported from Humanoit
 (https://github.com/azakhary/humanoit, revision ab8ca9cf), without its models,
 textures, measured data or learned weights.
@@ -257,11 +219,12 @@ textures, measured data or learned weights.
   into the skin's normal image. The places on the face follow the wearer's eyes
   and lips.
 
-  File: internal/body-correctives/deriveHumanSkinFolds
+  File: internal/body-correctives/deriveSkinFolds
   From: src/body/creases.js, makeFairing
-  Changes: the shares, extents, bend ranges and number of passes are kept. The
-  places follow this skeleton's joints. The folds of the collar, the lips and
-  the corners of the mouth are left out, and every fold sets in with its bend.
+  Changes: the range of bend is kept, and the number of passes is stated for a
+  mesh of any size. The places, extents and sides follow from the skin and from
+  the axes and ranges of its joints, not from a list. Every fold sets in with
+  its bend.
 
   Files: internal/garment-follow/prepareGarmentFollow, bindGarmentPoint and
   frameGarmentFace
@@ -542,12 +505,6 @@ License, Version 2.0, whose text is given above.
   File: internal/brow-appearance/HUMAN_BROW_LANDMARKS
   From: mediapipe/modules/face_geometry/data/canonical_face_model.obj
   Changes: only the corners of an eye and one brow are taken.
-
-  MHR (https://github.com/facebookresearch/MHR, revision eaa6b64da2), Copyright
-  (c) Meta Platforms, Inc. and affiliates
-  File: internal/body-correctives/deriveHumanSkinFolds
-  From: tools/mhr_smpl_conversion/conversion.py, _NUM_VERTICES_MHR_LOD1
-  Changes: only this vertex count is used.
 
 ------------------------------------------------------------------------------
 

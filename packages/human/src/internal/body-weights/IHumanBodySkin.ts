@@ -8,12 +8,12 @@ export interface IHumanBodySkin {
   /** Eight influences per vertex. */
   readonly weights: number[];
 
-  /** Vertices that no weight reached along the skin and that follow the nearest weighted one. */
+  /**
+   * One vertex of each piece of skin that sees no bone from inside the body. Such a piece
+   * follows its nearest bones.
+   */
   readonly borrowed: readonly number[];
 
-  /** Vertices that had no weight and are drawn with the hips, or the first joint. */
-  readonly unbound: readonly number[];
-
-  /** The correctives of its poses, unless every vertex was anchored. */
-  readonly correctives: IAutoMovieMeshSkinCorrectives | undefined;
+  /** The folds of its poses. */
+  readonly correctives: IAutoMovieMeshSkinCorrectives;
 }

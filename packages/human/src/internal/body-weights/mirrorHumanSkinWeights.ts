@@ -1,13 +1,13 @@
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
-import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import type { IHumanBodySkinInput } from "./IHumanBodySkinInput";
 
 /**
  * Give each right vertex the weights of the left vertex that it reflects, with
  * the joints of the other side.
  *
- * The two sides are smoothed on their own, so a symmetric skin ends up bound a
- * little unevenly. A skeleton whose sides differ keeps every row, and so does a
+ * The two sides are solved together only up to rounding and the way each is
+ * triangulated, so a symmetric skin ends up bound a little unevenly. A skeleton whose sides differ keeps every row, and so does a
  * vertex without a reflection.
  *
  * @param pairs Every vertex's reflection, as `pairHumanSkinSides` finds it.
@@ -16,7 +16,9 @@ import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
  */
 export function mirrorHumanSkinWeights(
   { positions, palette, paletteIndex, jointPositions }:
-  Pick<IHumanBodyWeightBinding, "positions" | "palette" | "paletteIndex" | "jointPositions">,
+  Pick<IHumanBodySkinInput, "positions" | "palette" | "jointPositions"> & {
+    readonly paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>;
+  },
   pairs: ArrayLike<number>, slots: number[], weights: number[],
 ): void {
   for (const [name, [x, y, z]] of jointPositions) {

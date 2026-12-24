@@ -38,7 +38,7 @@ export interface IPrepareHumanSkinOptions {
 
   /**
    * Optional bounded sub-stage profiling observer for cold preparation hot
-   * loops (`bodyTransfer`, `bodyWeights`, `faceBinding`, `lining`,
+   * loops (`bodyWeights`, `faceBinding`, `lining`,
    * `faceUnits`, `model`). Emits aggregated sub-stage timings and
    * repeated-work counters only when supplied; observer work is excluded from
    * parent stage clocks and function-valued options are omitted from content

@@ -144,10 +144,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     const vertexCount: number = mesh.positions.length / 3;
     const expectedKeys: readonly string[] = [
-      "bodyTransfer.tpsAndDecode",
-      "bodyTransfer.signedMeshBuild",
-      "bodyTransfer.vertexQuery",
-      "bodyWeights.pack",
+      "bodyWeights.heat",
       "faceBinding.rimAndContact",
       "faceBinding.tpsWarpAndClassify",
       "faceBinding.surfaceFit",
@@ -173,11 +170,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       assert.ok(byKey.has(key), `missing sub-stage ${key}`);
     }
 
-    assert.equal(
-      byKey.get("bodyTransfer.vertexQuery")!.counts?.totalVertices,
-      vertexCount,
-    );
-    assert.equal(byKey.get("bodyWeights.pack")!.counts?.vertices, vertexCount);
+    assert.equal(byKey.get("bodyWeights.heat")!.counts?.vertices, vertexCount);
 
     const subdivCounts: Readonly<Record<string, number>> =
       byKey.get("faceBinding.subdivide")!.counts!;
@@ -229,95 +222,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       digestCounts.sha256Blocks,
       Math.floor((profiledBytes.byteLength - 32) / 64),
     );
-  });
-
-  test("emits bodyTransfer and bodyWeights sub-stages including inpaint without changing output bytes", (): void => {
-    const finger: IAutoMovieHumanSegmentFrame = frames.get("middle.middle")!;
-    const fx: number = finger.origin[0] / 1000;
-    const fy: number = finger.origin[1] / 1000;
-    const bodyBox: IAutoMovieConstructionRealization.IMesh = {
-      owners: ["trunk", "hand", "hand.mirror"],
-      positions: [
-        -0.5, -2, -0.5, 0.5, -2, -0.5, 0.5, 2, -0.5, -0.5, 2, -0.5,
-        -0.5, -2, 0.5, 0.5, -2, 0.5, 0.5, 2, 0.5, -0.5, 2, 0.5,
-        fx, fy, -0.5, fx, fy, 0.5,
-      ],
-      indices: [
-        0, 3, 8, 3, 2, 8, 2, 1, 8, 1, 0, 8,
-        4, 5, 9, 5, 6, 9, 6, 7, 9, 7, 4, 9,
-        0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6,
-        1, 2, 6, 1, 6, 5, 3, 0, 4, 3, 4, 7,
-      ],
-      coordinates: [
-        0, 0, 0, 0, 0, 1, 0, 4000, 1, 0, 4000, 0,
-        0, 0, 3, 0, 0, 2, 0, 4000, 2, 0, 4000, 3,
-        2, 0, 0, 1, 0, 0,
-      ],
-    };
-    const bodyOptions: Skin.IPrepareOptions = {
-      ...face,
-      contact: false,
-    };
-    const bodyId: string = Skin.identity(bodyBox, frames, bodyOptions);
-    const baselineBytes: Uint8Array<ArrayBuffer> = Skin.encode(
-      Skin.prepare(bodyBox, frames, bodyOptions),
-      bodyId,
-      maximumBytes,
-    );
-
-    const events: Skin.ISubStageProfile[] = [];
-    const profiledPrepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      bodyBox,
-      frames,
-      {
-        ...bodyOptions,
-        onSubStage: (entry: IHumanSkinSubStageProfile): void => {
-          events.push(entry);
-        },
-      },
-    );
-    const profiledBytes: Uint8Array<ArrayBuffer> = Skin.encode(
-      profiledPrepared,
-      bodyId,
-      maximumBytes,
-    );
-    assert.deepEqual(profiledBytes, baselineBytes);
-
-    const byKey: Map<string, Skin.ISubStageProfile> = new Map();
-    for (const entry of events) {
-      assert.ok(Number.isFinite(entry.milliseconds) && entry.milliseconds >= 0);
-      byKey.set(`${entry.stage}.${entry.subStage}`, entry);
-    }
-    for (const key of [
-      "bodyTransfer.tpsAndDecode",
-      "bodyTransfer.signedMeshBuild",
-      "bodyTransfer.vertexQuery",
-      "bodyTransfer.inpaint",
-      "bodyTransfer.smooth",
-      "bodyWeights.pack",
-    ]) {
-      assert.ok(byKey.has(key), `missing sub-stage ${key}`);
-    }
-
-    const vertexCount: number = bodyBox.positions.length / 3;
-    const tpsCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.tpsAndDecode")!.counts!;
-    const signedCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.signedMeshBuild")!.counts!;
-    const queryCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.vertexQuery")!.counts!;
-    const inpaintCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.inpaint")!.counts!;
-    assert.ok(tpsCounts.donorVertices! > 0);
-    assert.equal(signedCounts.donorVertices, tpsCounts.donorVertices);
-    assert.equal(signedCounts.donorTriangles, tpsCounts.donorTriangles);
-    assert.equal(queryCounts.totalVertices, vertexCount);
-    assert.equal(
-      queryCounts.matchedVertices! + queryCounts.missingVertices!,
-      queryCounts.eligibleVertices,
-    );
-    assert.equal(inpaintCounts.missingVertices, queryCounts.missingVertices);
-    assert.equal(byKey.get("bodyWeights.pack")!.counts?.stride, 8);
   });
 
   test("counts harmonic patches, unknowns, edges, solves and CG iterations on an analytic Dirichlet square", (): void => {

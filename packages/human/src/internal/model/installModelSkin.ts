@@ -10,7 +10,6 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
   IAutoMovieMeshSkin,
-  IAutoMovieMeshSkinCorrectives,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -66,10 +65,6 @@ export function installModelSkin(
       input.identity,
       archive.byteLength,
     );
-    // The decoder reattaches the package's corrective template. Detach it
-    // before the drawing and anatomical mesh share the recipient's copy.
-    const correctives: IAutoMovieMeshSkinCorrectives | undefined = prepared.bodyMesh.skin?.correctives;
-    if (correctives) correctives.network = structuredClone(correctives.network);
     return attachRegisteredSkinTopology(prepared);
   }
   const bake = registry.register<IAppearanceInput, IBakedAppearance, IAutoMovieModelReader.Finding, "content">({
@@ -253,7 +248,7 @@ export function installModelSkin(
       };
       // Retain the same indexed rows and binary32 positions as the drawing.
       // Registered seams share their indices. Neutral tapes need no weights,
-      // expression targets, corrective network or encoded skin archive.
+      // expression targets, folds or encoded skin archive.
       const { remap, used } = markHumanSkinRows(mesh.positions.length / 3, mesh.indices);
       const allowed = garmentWearerOwners(mesh.owners);
       const positions = new Float32Array(3 * used);
@@ -384,8 +379,7 @@ type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, null>;
 
 // Store the normalized drawing once. The anatomical palette differs only in
-// its toe channels. Neither reader closures nor the shared corrective network
-// can cross a structured clone and still satisfy the preparation contract.
+// its toe channels. Reader closures cannot cross a structured clone.
 interface IRegisteredArchive
   extends
     IAutoMovieModelProducts.ISkinArchive,

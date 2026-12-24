@@ -321,8 +321,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       createHumanSkinTubeFrames(),
       { ...createHumanSkinTubeFace(), contact: false },
     );
-    // SOMA-X learned each side of its corrective network apart, so only the
-    // weights and joints are symmetric.
+    // The folds are laid by rays from each joint, so only the weights and
+    // joints are symmetric to the last bit.
     const { correctives, ...plain }: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
     assert.ok(correctives !== undefined);
     const inst = createHumanSkinInstance(
@@ -714,9 +714,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       contact,
     };
     // Enclose the skeleton with a lateral face just beyond each hand.
-    // Project the elbow onto it so the transfer has a nearby source with an
-    // outward normal, where the corrective network moves the skin. The remote
-    // corners still require inpainting.
+    // Project the elbow onto it so the skin has a vertex beside the joint.
     const elbow: IAutoMovieHumanSegmentFrame = frames.get("forearm")!;
     const x: number = elbow.origin[0] / 1000;
     const y: number = elbow.origin[1] / 1000;
@@ -774,20 +772,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(stages.includes("bodyStrain"), false);
     assert.equal(stages.at(-1), "model");
     const start: number = stages.indexOf("normals");
-    assert.deepEqual(stages.slice(start, start + 4), [
+    assert.deepEqual(stages.slice(start, start + 3), [
       "normals",
-      "bodyTransfer",
       "bodyWeights",
       "bodyCorrectives",
     ]);
-    // The archive omits the package's corrective network and restores it from the template.
     const { correctives }: IAutoMovieMeshSkin = skin;
-    assert.ok(correctives !== undefined && correctives.moved.length > 0);
+    assert.ok(correctives !== undefined);
     assert.deepEqual(restored.bodyMesh.skin?.correctives, correctives);
-    assert.deepEqual(
-      restored.bodyMesh.skin?.correctives?.network,
-      correctives.network,
-    );
     const influences: number = skin.influences ?? 4;
     for (let i: number = 0; i < skin.weights.length; i += influences) {
       let sum: number = 0;

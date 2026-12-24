@@ -14,11 +14,10 @@
  *   dense or sparse `U8` normalized RGB colours, `U8` bone indices when the
  *   palette fits 256 entries, and `U16` indices when a mesh fits 65,536
  *   vertices.
- * - `U8`: the length of each vertex's row of influences, which vertices the
- *   corrective network moves and how many template vertices each follows.
- * - `U16`: those template vertices and their shares.
- * - `U32`/`I8`/`I32`: wide triangle and sparse-target indices, the rows of
- *   reflected vertices, contact region ids and physical source ids.
+ * - `U8`: the length of each vertex's row of influences and which vertices a
+ *   fold can move.
+ * - `U32`/`I8`/`I32`: wide triangle and sparse-target indices, contact region
+ *   ids and physical source ids.
  * - `F64`: the material-coordinate chart, the tongue's screening radii and
  *   the HRBF contact fields, whose fitted weights evaluate distances at
  *   micrometre clearances where single precision would be visible.
@@ -33,13 +32,7 @@ export function skinTensorType(
       return "U16";
     case "rowLengths":
     case "movedBits":
-    case "followedLengths":
       return "U8";
-    case "followedVertices":
-    case "followedShares":
-      return "U16";
-    case "reflectedRows":
-      return "U32";
     case "vertexRegions":
       return "I8";
     case "vertices":

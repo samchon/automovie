@@ -51,7 +51,7 @@ import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
-import { anchorHumanSkinRows } from "./anchorHumanSkinRows";
+import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { compactHumanSkin } from "./compactHumanSkin";
@@ -237,11 +237,11 @@ export function prepareHumanSkin(
   const { micro, nano } = shared
     ? { micro: shared, nano: shared }
     : prepareHumanSkinWelds(mesh.positions);
-  const anchored: ReturnType<typeof anchorHumanSkinRows> = anchorHumanSkinRows({
+  const { held, plates }: ReturnType<typeof holdHumanSkinRows> = holdHumanSkinRows({
     owners: mesh.owners,
     coordinates: mesh.coordinates,
     coincident: micro,
-    slots: paletteIndex,
+    head: paletteIndex.get("head")!,
   });
   lap("weights");
 
@@ -252,27 +252,27 @@ export function prepareHumanSkin(
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
-  const { boneIndices: bodySlots, weights: bodyWeights, borrowed, unbound, correctives }: IHumanBodySkin = keep(
+  const { boneIndices: bodySlots, weights: bodyWeights, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
     (input: IHumanBodySkinInput): IHumanBodySkin => bindHumanBodySkin(input, observer),
     {
       positions,
-      normals,
       indices,
-      jointPositions: rig.jointPositions,
       coincident: micro,
       palette,
-      // SOMA-X 01ab5b5 soma/procedural_transforms.py:517-584 reduces donor
-      // weights onto their closest retained parent. The donor's Chest rides
-      // Spine2 (mapHumanSomaJoints). transferHumanBodyWeights sums both
-      // shares before packing, without supplying a synthetic TPS landmark.
-      paletteIndex: registered
-        ? new Map(paletteIndex).set("upperChest", paletteIndex.get("chest")!)
-        : paletteIndex,
-      boneIndices: anchored.boneIndices,
-      weights: anchored.weights,
+      jointPositions: rig.jointPositions,
+      bones: rig.skeleton.bones,
+      jointAxes: rig.jointAxes,
+      restFrames: rig.restFrames,
       restBones,
-      registered: registered !== undefined,
+      helpers: body,
+      // The jaw is weighed with the face, and an eye moves its own globe.
+      given: new Map([["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"]]),
+      ends: new Map([
+        ["jaw", { x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }],
+      ]),
+      held,
+      plates,
     },
   );
   splitHumanMouthLining({
@@ -343,7 +343,7 @@ export function prepareHumanSkin(
       weights,
       method,
       influences: 8,
-      ...(correctives === undefined ? {} : { correctives }),
+      correctives,
     },
   };
 
@@ -615,14 +615,9 @@ export function prepareHumanSkin(
     ...faceNotes,
     ...borrowed.length === 0 ? [] : [{
       node: "skin",
-      contract: "a weight reaches a vertex along the skin",
-      detail: `${borrowed.length} vertices of the body, the first of them vertex ${borrowed[0]}, lie on a piece of skin that takes no weight from the body. Each is drawn with the joints of the nearest vertex that has some.`,
+      contract: "the skin sees a bone from inside the body",
+      detail: `${borrowed.length} pieces of the skin see no bone from inside the body, the first of them at vertex ${borrowed[0]}. Each follows the bones nearest to it.`,
     }],
-    ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
-      node: "skin",
-      contract: "a vertex follows a joint",
-      detail: `Vertex ${vertex} of the body has no weight of any joint. It is drawn with the hips, so the skin tears where a limb moves away from it.`,
-    })),
   ];
   const data: Omit<
     IAutoMovieHumanPreparedSkin,

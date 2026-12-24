@@ -1,21 +1,54 @@
-import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+  IAutoMovieHelperBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 
 /** Everything that decides the binding of the body's skin. */
-export interface IHumanBodySkinInput extends Omit<
-  IHumanBodyWeightBinding,
-  "rows"
+export interface IHumanBodySkinInput extends Pick<
+  IHumanDerivedSkinRig,
+  "jointAxes" | "restFrames"
 > {
-  /** Four palette slots per vertex, aligned with `weights`. */
-  readonly boneIndices: number[];
+  /** Rest xyz triples in body metres. */
+  readonly positions: ArrayLike<number>;
 
-  /** Four influences per vertex. Four zeros ask for a transferred row. */
-  readonly weights: number[];
+  /** Triangle corners, facing outward. */
+  readonly indices: ArrayLike<number>;
 
-  /** The resolved bones of the rest skeleton. */
+  /** The first vertex at each seam position. */
+  readonly coincident: Int32Array;
+
+  /** Joint names in skin slot order, the bones before the helpers. */
+  readonly palette: readonly AutoMovieSkinJoint[];
+
+  /** Rest places of the bones, metres. */
+  readonly jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
+
+  /** The bones with their parents and ranges. */
+  readonly bones: IHumanDerivedSkinRig["skeleton"]["bones"];
+
+  /** The resolved bones of the rest pose. */
   readonly restBones: readonly IAutoMovieResolvedBone[];
 
-  /** Whether the skeleton is registered, with one thoracic bone for the donor's two. */
-  readonly registered: boolean;
+  /** The helpers in the palette, which share the twist of their segments. */
+  readonly helpers: readonly IAutoMovieHelperBone[];
+
+  /**
+   * Bones whose skin moves by a law of its own, such as the jaw and the eyes, each with
+   * the bone that carries it here.
+   */
+  readonly given: ReadonlyMap<string, string>;
+
+  /** Where a bone ends on the body, metres. */
+  readonly ends: ReadonlyMap<string, IAutoMovieVector3>;
+
+  /** The slot that a vertex follows alone, by the first vertex of its seam position. */
+  readonly held: ReadonlyMap<number, number>;
+
+  /** Per vertex, the number of the rigid plate to which it belongs, or -1. */
+  readonly plates: Int32Array;
 }

@@ -323,21 +323,16 @@ describe("prepared skin archive", (): void => {
     assert.equal(verifyHumanArchive({ identity }, raw), false);
   });
 
-  test("restores the corrective network's binding and refuses a damaged one", (): void => {
+  test("restores the folds of the skin and refuses damaged influences", (): void => {
     const correctives: IAutoMovieMeshSkinCorrectives =
       prepared.bodyMesh.skin!.correctives!;
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(bytes, identity, maximumBytes);
     assert.deepEqual(copy.bodyMesh.skin!.correctives, correctives);
-    // The network stays with the package and is restored from the template rather than copied into the archive.
-    assert.deepEqual(copy.bodyMesh.skin!.correctives!.network, correctives.network);
     const start: number = 8 + Number(Buffer.from(bytes).readBigUInt64LE(0));
     const header: IHumanSkinHeader = JSON.parse(
       Buffer.from(bytes).toString("utf8", 8, start),
     );
     for (const [field, value, message] of [
-      ["movedBits", 0, /do not match the body/u],
-      ["followedVertices", 0xffff, /leave the template/u],
-      ["followedShares", 0, /leave the template/u],
       ["rowLengths", 0, /influences do not match/u],
     ] as const) {
       const [key]: string[] = Object.keys(header).filter(

@@ -1,8 +1,6 @@
 import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryText } from "@automovie/geometry";
-import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
-import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
 import { HUMAN_LID_OUTER } from "../../eye-rig/HUMAN_LID_OUTER";
@@ -47,6 +45,7 @@ import { HUMAN_LIP_CLOSURE } from "../HUMAN_LIP_CLOSURE";
 import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
 import { HUMAN_MOUTH_FLOOR } from "../HUMAN_MOUTH_FLOOR";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SOMA_JOINTS } from "../HUMAN_SOMA_JOINTS";
 import { HUMAN_SPOKEN_VISEMES } from "../HUMAN_SPOKEN_VISEMES";
 import { HUMAN_TONGUE_LAW } from "../HUMAN_TONGUE_LAW";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "../HUMAN_VISEME_TONGUE_CONTACTS";
@@ -179,9 +178,8 @@ export function prepareHumanSkinTableDigests(): (
 
   function readBodyRigDigests(): readonly string[] {
     return (bodyRigDigests ??= [
+      HUMAN_SOMA_JOINTS,
       HUMAN_TWIST_SEGMENTS,
-      HUMAN_BODY_WEIGHTS_SOMA,
-      HUMAN_BODY_CORRECTIVES_SOMA,
       AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM,
       AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_SUM_LIMITS,
       AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_FOLLOWS,
