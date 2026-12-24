@@ -13,8 +13,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
-import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
+
+/**
+ * Number of samples around each oval, with stations on both axes.
+ */
+const TENNIS_RACKET_HEAD_RIM_STATIONS: number = 32;
+
+/** Facets around a padel racket's head outline. */
+const RACKET_PADEL_RIM_SEGMENTS: number = 20;
 
 type Affordance = AutoMovieArchetypeRacket.Affordance;
 type Dimension = AutoMovieArchetypeRacket.Dimension;

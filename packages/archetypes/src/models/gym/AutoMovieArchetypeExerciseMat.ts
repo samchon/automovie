@@ -1,13 +1,10 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { EXERCISE_MAT_BANDS } from "../../internal/training-apparatus/EXERCISE_MAT_BANDS";
-import { EXERCISE_MAT_KINDS } from "../../internal/training-apparatus/EXERCISE_MAT_KINDS";
 import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "../../internal/training-apparatus/EXERCISE_MAT_UNITS";
 import { createExerciseMat } from "../../internal/training-apparatus/createExerciseMat";
@@ -40,10 +37,7 @@ export namespace AutoMovieArchetypeExerciseMat {
    */
   export type Dimension = "length" | "width" | "thickness" | "mass" | "roll" | "core";
 
-  /**
-   * The read size names each kind selects from in `SIZES`, `never` for a kind
-   * without read sizes.
-   */
+  /** The mats of each kind that were read, by their names in `SIZES`. */
   export interface IKindSizes {
     /** The Manduka PRO's 71 in and 85 in lengths. */
     yoga: "71in" | "85in";
@@ -55,18 +49,32 @@ export namespace AutoMovieArchetypeExerciseMat {
   /** Catalogue lengths by model. */
   export type Size = IKindSizes[Kind];
 
-  /**
-   * The parameters: the kind, a catalogue size, and any other measure in place of
-   * the catalogue's.
-   */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  /** The parameters: a mat measured whole, or the kind of one that was read. */
+  export type IParams =
+    | IOwnParams
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind];
 
-  /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Exclude<Dimension, "roll" | "core">, number>
-  > {
+  /** A mat of the author's own sizes. */
+  export interface IOwnParams
+    extends IMat, Record<Exclude<Dimension, "roll" | "core">, number> {
+    kind?: undefined;
+    size?: undefined;
+  }
+
+  /** A read mat of one kind, with any measure of the author's in place of its own. */
+  export interface IKindParams<K extends Kind>
+    extends IMat, Partial<Record<Exclude<Dimension, "roll" | "core">, number>> {
+    /** Which mat. */
+    kind: K;
+
+    /** The mat that was read; drawn from the seed when absent. */
+    size?: IKindSizes[K];
+  }
+
+  /** What every mat may have besides its sizes. */
+  export interface IMat {
     location?: IAutoMovieCompilerLocation;
 
     /** The mat rolled up as it is carried; laid out when absent. */
@@ -75,15 +83,7 @@ export namespace AutoMovieArchetypeExerciseMat {
     /** How deep the mat gives under a measured load; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
-    /** Which mat. */
-    kind: K;
-
-    /**
-     * A catalogue footprint selected by the seed when absent.
-     */
-    size?: IKindSizes[K];
-
-    /** Flat sRGB swatch of the mat; violet for yoga and dark grey for a gym when absent. */
+    /** Flat sRGB swatch of the mat; violet for a yoga mat and dark grey otherwise when absent. */
     color?: string;
 
     /** The model's id, unique in a scene; `exerciseMat` when absent. */
@@ -121,9 +121,6 @@ export namespace AutoMovieArchetypeExerciseMat {
     return createExerciseMat(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = EXERCISE_MAT_KINDS;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -141,8 +138,6 @@ export namespace AutoMovieArchetypeExerciseMat {
     >;
   }> = EXERCISE_MAT_SIZES;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = EXERCISE_MAT_BANDS;
+  /** No rule bounds a mat. */
+  export const BANDS = {} as const;
 }

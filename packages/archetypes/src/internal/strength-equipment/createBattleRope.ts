@@ -163,7 +163,7 @@ export function createBattleRope(
           part: `handle-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power", aperture: handleDiameter, length: hand,
+        aperture: handleDiameter, length: hand,
       })),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },

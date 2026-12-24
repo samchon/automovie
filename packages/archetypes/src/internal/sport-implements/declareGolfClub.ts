@@ -130,7 +130,6 @@ export function declareGolfClub(
         id: "grip",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing },
-        grip: "two-hand",
         aperture: gripDiameter,
         length: gripLength,
       },
@@ -147,14 +146,12 @@ export function declareGolfClub(
             align: { y: { share } },
             facing,
           },
-          grip: "power",
           aperture: gripDiameter,
           length: scaled(0.5, gripLength),
         }),
       ),
       {
         id: "face",
-        direction: "normal",
         // The edge's own +X runs up the face; the quarter turn takes it to the heel.
         at: {
           part: "head",
@@ -165,7 +162,6 @@ export function declareGolfClub(
       },
       {
         id: "head",
-        direction: "along",
         at: {
           part: "head",
           align: { y: "center" },

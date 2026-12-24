@@ -9,6 +9,9 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_MAT_LOOKS } from "./EXERCISE_MAT_LOOKS";
 
+/** What a mat of no kind is called, and its colour where the author states none. */
+const OWN = { name: "exercise mat", color: "#2c2f33" } as const;
+
 /** A foam mat lying flat on the floor, its length along Z, or rolled up along X. */
 export function declareExerciseMat(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeExerciseMat.Dimension>,
@@ -22,8 +25,8 @@ export function declareExerciseMat(
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
   const roll = quantity<AutoMovieArchetypeExerciseMat.Dimension>("roll");
-  const { size, rolled, squeeze } = params;
-  const look = EXERCISE_MAT_LOOKS[params.kind];
+  const { kind, size, rolled, squeeze } = params;
+  const look = kind === undefined ? OWN : EXERCISE_MAT_LOOKS[kind];
   const round = {
     outer: scaled(0.5, roll),
     ...(rolled?.core === undefined

@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { figuresLeft } from "../authored-measures/figuresLeft";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "./ROWING_MACHINE_LEGS";
@@ -15,11 +15,6 @@ export function createRowingMachineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRowingMachine.Affordance, Dimension> {
   const { location, id, legs, fan, ...sizes } = params;
-  // The legs give what the author leaves out of the seat's height and the mass.
-  const options = figuresLeft<AutoMovieArchetypeRowingMachine.Legs, Dimension>(
-    ROWING_MACHINE_LEGS,
-    sizes,
-  );
   const measured = {
     required: true,
     minimum: 0,
@@ -35,8 +30,6 @@ export function createRowingMachineArchetype(
     fixed: { ...sizes, fanDiameter: fan?.diameter, fanThickness: fan?.thickness },
     limits: {
       ...authoredLimits<Dimension>(ROWING_MACHINE_UNITS, {
-        ...(sizes.seatHeight === undefined ? {} : { seatHeight: "The seat stands above the floor." }),
-        ...(sizes.mass === undefined ? {} : { mass: "The machine is weighed." }),
         ...(fan === undefined ? {} : { fanDiameter: "The fan is round.", fanThickness: "The fan has a thickness." }),
       }),
       handleWidth: measured,
@@ -77,7 +70,13 @@ export function createRowingMachineArchetype(
       ]),
     ],
     bands: ROWING_MACHINE_BANDS,
-    choices: options === undefined ? {} : { legs: { value: legs, options } },
+    // The legs give what the author leaves out of the seat's height and the mass.
+    choices: {
+      legs: modelChoice<Dimension>(legs, ROWING_MACHINE_LEGS, ROWING_MACHINE_UNITS, {
+        seatHeight: "The seat stands above the floor.",
+        mass: "The machine is weighed.",
+      }),
+    },
   }, { chain: CHAIN }), params);
 }
 

@@ -8,7 +8,7 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
 
 /** An author's own thick landing mat, of no catalogue size. */
-const landing = { kind: "gym", length: 2, width: 1, thickness: 0.05, mass: 4.5 } as const;
+const landing = { length: 2, width: 1, thickness: 0.05, mass: 4.5 } as const;
 
 describe("AutoMovieArchetypeExerciseMat", (): void => {
   test("lays out a mat measured whole, of no catalogue size", (): void => {

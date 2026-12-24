@@ -61,7 +61,7 @@ export function declarePullUpBar(
     : null;
   return {
     type: "model", location: params.location, id: params.id ?? "pullUpBar",
-    name: PULL_UP_BAR_NAMES[params.kind],
+    name: PULL_UP_BAR_NAMES[params.kind ?? "gym"],
     draw,
     parts: [
       {

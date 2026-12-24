@@ -79,7 +79,6 @@ export function declareFootballFlag(
           part: middle,
           align: { y: lengths % 2 === 0 ? "max" : "center" },
         },
-        grip: "precision",
         aperture: thickness,
         length: height,
       },

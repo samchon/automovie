@@ -114,8 +114,7 @@ export function declareCableSeat(
       sitting({
         id: "seat", 
         at: { part: "seat", align: { y: "max", z: "max" } },
-        width, depth, workingSeat: true,
-        ...(plates === undefined ? {} : { footrests: { left: "leftFoot", right: "rightFoot" } }),
+        width, depth,
       }),
       ...(knees === undefined
         ? []

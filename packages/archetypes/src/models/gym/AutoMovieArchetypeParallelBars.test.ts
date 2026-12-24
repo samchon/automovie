@@ -74,6 +74,18 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
     }
   });
 
+  test("builds bars of no kind from the sizes their author states", (): void => {
+    const { kind: _kind, foot, ...round } = dips;
+    for (const [params, feet, oval] of [[round, false, false], [{ ...round, foot, rise: 0.06 }, true, true]] as const) {
+      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeParallelBars.create(params));
+      const has = (part: string): boolean => model.parts.some(({ id }) => id.startsWith(part));
+      assert.equal(has("foot-"), feet);
+      assert.equal(has("crossbar-"), !feet);
+      assertNear(site("barLeft").y, round.height, "height");
+      assertNear(archetypeExtent(reader, "y", ["bar-left"]).size, oval ? 0.06 : round.diameter, "a rail's height");
+    }
+  });
+
   test("reports girders that would meet and posts outside their rail", (): void => {
     assertArchetypeFault(
       AutoMovieArchetypeParallelBars.create({ ...dipStation, spacing: 0.05 }, 1),

@@ -355,9 +355,7 @@ export function declareExerciseBike(
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleDepth,
         width: saddleWidth,
-        astride: true,
         // The rider's feet rest on the two pedals the crank carries.
-        footrests: { left: "leftPedal", right: "rightPedal" },
       }),
       ...sides.map(
         ({
@@ -374,7 +372,6 @@ export function declareExerciseBike(
             offset: { x: { operator: "*", left: -sign * 0.5, right: hand } },
             facing: upright,
           },
-          grip: "power",
           aperture: grip,
           length: hand,
         }),

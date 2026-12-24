@@ -158,7 +158,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "scoop",
-        direction: "normal",
         // On the face of the rim's lowest bar, which rests on the floor.
         at: {
           part: "rim",
@@ -181,13 +180,11 @@ export function declareLacrosseCrosse(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: depth,
         length: difference(length, head),
       },
       {
         id: "blade",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: middle },

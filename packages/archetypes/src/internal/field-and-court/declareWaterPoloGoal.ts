@@ -9,9 +9,11 @@ import type {
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { touching } from "../contact-surfaces/touching";
 import { WATER_POLO_GOAL_BUILD } from "./WATER_POLO_GOAL_BUILD";
-import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 import { declareWaterPoloNet } from "./declareWaterPoloNet";
+
+/** The water polo goal frame's colour. */
+const WATER_POLO_GOAL_FRAME: string = "#fbf9ef";
 
 /**
  * A square frame standing at the water's surface between two floats, with stays

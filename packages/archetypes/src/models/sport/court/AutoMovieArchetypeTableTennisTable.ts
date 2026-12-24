@@ -4,12 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TABLE_TENNIS_TABLE_HEIGHT } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_HEIGHT";
-import { TABLE_TENNIS_TABLE_LENGTH } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_LENGTH";
-import { TABLE_TENNIS_TABLE_NET } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_NET";
 import { TABLE_TENNIS_TABLE_REFERENCE } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { TABLE_TENNIS_TABLE_UNITS } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_UNITS";
-import { TABLE_TENNIS_TABLE_WIDTH } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_WIDTH";
 import { createTableTennisTableArchetype } from "../../../internal/racquet-geometry/createTableTennisTableArchetype";
 
 /** A table tennis or ping-pong table with its net. */
@@ -105,22 +101,4 @@ export namespace AutoMovieArchetypeTableTennisTable {
     /** The model's id, unique in a scene; `tableTennisTable` when absent. */
     id?: string;
   }
-
-  /** The playing surface's length, metres: ITTF Law 2.1.1, 2.74 m. */
-  export const LENGTH: number = TABLE_TENNIS_TABLE_LENGTH;
-
-  /** The playing surface's width, metres: ITTF Law 2.1.1, 1.525 m. */
-  export const WIDTH: number = TABLE_TENNIS_TABLE_WIDTH;
-
-  /**
-   * The playing surface's height above the floor, metres: ITTF Law 2.1.1, 76
-   * cm.
-   */
-  export const HEIGHT: number = TABLE_TENNIS_TABLE_HEIGHT;
-
-  /**
-   * The net's height above the playing surface, and its posts' reach outside
-   * the side lines, metres: ITTF Law 2.2.2, 15.25 cm.
-   */
-  export const NET: number = TABLE_TENNIS_TABLE_NET;
 }

@@ -10,7 +10,9 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
-import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
+
+/** Rods a circle of rope is drawn with. */
+const LARIAT_SEGMENTS: number = 16;
 
 /**
  * A loop, the hondo it runs through at its +Z point, the spoke to the swinging

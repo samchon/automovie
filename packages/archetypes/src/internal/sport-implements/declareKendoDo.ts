@@ -107,7 +107,6 @@ export function declareKendoDo(
         ] as const
       ).map(([id, side]) => ({
         id,
-        direction: "normal" as const,
         at: {
           part: "plate",
           nearest: {

@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
@@ -38,7 +37,7 @@ export namespace AutoMovieArchetypeParallelBars {
    * - `mass`: kilograms.
    * - `posts`, `upright`: between a bar's two posts, and a post's radius.
    * - `girder`: the side of the base's square girders.
-   * - `foot`: how far a dip station's feet reach outward from their girder.
+   * - `foot`: how far the feet reach outward from their girder.
    * - `sag`: how far the middle of a rail goes down at most.
    */
   export type Dimension =
@@ -47,7 +46,13 @@ export namespace AutoMovieArchetypeParallelBars {
 
   /**
    * The parameters: the kind and its dimensions. The norm's measure holds for each
-   * size of gymnastics' bars left out.
+   * size of gymnastics' bars left out. Other bars state their `length`,
+   * `diameter`, `posts` and either `height` or `top`.
+   *
+   * With `rise` the rails are oval, and round without. With `foot` each girder has
+   * feet outward and leaves the way in open; without it crossbars tie the girders,
+   * but for a dip station, whose feet are then a share of its posts. With `sag` the
+   * rails give.
    */
   export type IParams = {
     location?: IAutoMovieCompilerLocation;
@@ -56,26 +61,11 @@ export namespace AutoMovieArchetypeParallelBars {
     /** Centre distance of the two rails and radius of each post in metres. */
     spacing: number;
     upright: number;
-    /** Side of the base's girders in metres; a share of the posts when absent. */
-    girder?: number;
-  } & (
-    | ({
-        kind: "parallelBars";
-        /** Upper edge, length, lateral and vertical section, post distance and sag in metres. */
-      } & Partial<Record<"top" | "length" | "diameter" | "rise" | "posts" | "sag", number>>)
-    | {
-        kind: "dipStation";
-        /** Round rail diameter, axis height, length and post centre distance in metres. */
-        diameter: number;
-        height: number;
-        length: number;
-        posts: number;
-        /** Reach of each foot outward in metres; a share of the posts when absent. */
-        foot?: number;
-        /** Greatest sag of a rail's middle in metres; stiff when absent. */
-        sag?: number;
-      }
-  );
+    /** The kind whose form and norm the bars have; the author's own when absent. */
+    kind?: Kind;
+    /** What the rails sound of when struck; the kind's, or metal, when absent. */
+    rail?: "metal" | "wood";
+  } & Partial<Record<Exclude<Dimension, "mass" | "spacing" | "upright">, number>>;
 
   /**
    * Two level bars side by side to bear on with the hands: gymnastics' parallel
@@ -104,12 +94,6 @@ export namespace AutoMovieArchetypeParallelBars {
   > {
     return createParallelBarsArchetype(params, seed);
   }
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    dipStation: true,
-    parallelBars: true,
-  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

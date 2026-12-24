@@ -6,15 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
-import { THROWING_CIRCLE_REFERENCE } from "../../../internal/sport-implements/THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
 
-/** The circle a shot, discus or hammer is thrown from. */
+/** The circle or the runway a shot, discus, hammer or javelin is thrown from. */
 export namespace AutoMovieArchetypeThrowingCircle {
   /**
-   * The throwing event the circle is laid out for: the shot put, the discus,
-   * the hammer or the javelin.
+   * The throwing events: the shot put with a stop board on its circle, the discus
+   * and the hammer with a circle alone, and the javelin with a runway.
    */
   export type Event = "shot" | "discus" | "hammer" | "javelin";
 
@@ -30,15 +29,16 @@ export namespace AutoMovieArchetypeThrowingCircle {
    *
    * - `sunk`: how far its floor lies below its rim's top.
    * - `rim`: the rim's thickness.
-   * - `sectorNear`: how far from its centre the sector's lines begin.
+   * - `sectorNear`: how far from its centre the sector's lines begin; clear of the
+   *   circle and its stop board when absent.
    *
-   * A shot's circle has a stop board besides:
+   * A stop board has:
    *
    * - `stopSpan`: how much of the circle the board's arc takes, degrees.
    * - `stopWidth`: how deep the board is at the middle, where it is narrowest.
    * - `stopHeight`: how high it stands above the circle's floor.
    *
-   * A javelin's runway has:
+   * A runway has:
    *
    * - `width`: from line to line.
    * - `radius`, `arcWidth`: the arc's rear edge's radius, and the arc's own width.
@@ -100,20 +100,25 @@ export namespace AutoMovieArchetypeThrowingCircle {
     | "lineHeight"
     | "mass";
 
-  /** What a size is for each event where the author states none. */
-  export const REFERENCE: Readonly<
-    Record<Event, Readonly<Partial<Record<Shape, number>>>>
-  > = THROWING_CIRCLE_REFERENCE;
-
-  /** The parameters: the event, and any figure of it but what is derived. */
+  /**
+   * The parameters: the event or the parts of a place of no event, and any figure of
+   * it but what is derived. Without an event the author states the circle's
+   * `diameter` or the runway's `length`.
+   */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** How far the circle's or the runway's top stands above the floor, metres. */
     lineHeight: number;
-    /** The event the place serves. */
-    event: Event;
+    /** The event whose parts and rule the place has; the author's own when absent. */
+    event?: Event;
+
+    /** Whether the throw is made from a runway up to an arc; the event's when absent. */
+    runway?: boolean;
+
+    /** Whether a stop board crosses the front of the circle; the event's when absent. */
+    stopBoard?: boolean;
 
     /** The model's id, unique in a scene; `throwingCircle` when absent. */
     id?: string;
@@ -147,14 +152,6 @@ export namespace AutoMovieArchetypeThrowingCircle {
   > {
     return createThrowingCircleArchetype(params, seed);
   }
-
-  /** Every event, for a caller that reads one at run time. */
-  export const EVENTS: readonly Event[] = [
-    "shot",
-    "discus",
-    "hammer",
-    "javelin",
-  ];
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<

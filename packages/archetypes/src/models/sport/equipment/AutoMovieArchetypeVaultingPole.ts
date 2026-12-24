@@ -7,10 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING_POLE_BANDS";
-import { VAULTING_POLE_BREAK } from "../../../internal/sport-implements/VAULTING_POLE_BREAK";
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
-import { VAULTING_POLE_STAGES } from "../../../internal/sport-implements/VAULTING_POLE_STAGES";
-import { VAULTING_POLE_TOLERANCE } from "../../../internal/sport-implements/VAULTING_POLE_TOLERANCE";
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../../../internal/sport-implements/createVaultingPoleArchetype";
 
@@ -51,30 +48,6 @@ export namespace AutoMovieArchetypeVaultingPole {
   > {
     return createVaultingPoleArchetype(params, seed);
   }
-
-  /**
-   * The shortest chord a bending pole reaches, a share of its arc from the
-   * plant end to the top hand: a fibreglass pole breaks when bent further than
-   * to about 60 % of its length (Linthorne 2000, Sports Engineering 3:205-218,
-   * "Flexible-pole model").
-   */
-  export const BREAK: number = VAULTING_POLE_BREAK;
-
-  /**
-   * The longest link of the chain, metres: Godot's even-length tessellation
-   * halves a segment while it is longer than this (`Curve3D`'s
-   * `tessellate_even_length`, `tolerance_length` 0.2; godotengine/godot
-   * `scene/resources/curve.cpp`, `_bake_segment3d_even_length`, at
-   * eabb9a63d4bc70cd87e50d6af152f841ea549972, MIT, "Copyright (c) 2014-present
-   * Godot Engine contributors").
-   */
-  export const TOLERANCE: number = VAULTING_POLE_TOLERANCE;
-
-  /**
-   * The most times the chain's arc is halved: the same tessellation's
-   * `max_stages`, 5.
-   */
-  export const STAGES: number = VAULTING_POLE_STAGES;
 
   /** A hinge of the chain, by its place from the plant end. */
   export type Bend = `bend${number}`;

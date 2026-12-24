@@ -129,13 +129,11 @@ export function declareIceHockeyStick(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: depth,
         length: shaft,
       },
       {
         id: "blade",
-        direction: "normal",
         at: {
           part: "blade",
           // Straight back onto the curved face, half way along it.

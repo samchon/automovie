@@ -49,7 +49,6 @@ export function createBall(
         id: "grip",
         symmetry: "round",
         at: { part: "ball", axes: "model", facing },
-        ...(params.grip === undefined ? {} : { grip: params.grip }),
         aperture: disc ? length : diameter,
       },
       {
@@ -61,7 +60,6 @@ export function createBall(
       ...(disc
         ? [{
             id: "edge",
-            direction: "normal",
             at: {
               part: "ball",
               align: { z: "max" },

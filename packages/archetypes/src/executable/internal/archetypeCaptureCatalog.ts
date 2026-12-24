@@ -743,7 +743,7 @@ export function archetypeCaptureCatalog(): Readonly<
         heavyBag: AutoMovieArchetypeHeavyBag.create({ ...GYM_INPUTS.heavyBag }, 1),
         ...archetypeCaptureKinds(
           "goal",
-          AutoMovieArchetypeFieldGoal.KINDS,
+          ["footballGoal", "fieldHockeyGoal", "iceHockeyGoal", "lacrosseGoal", "handballGoal"],
           (kind: AutoMovieArchetypeFieldGoal.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeFieldGoal.create({ kind, ...SPORT_INPUTS[kind] }, 17),
         ),

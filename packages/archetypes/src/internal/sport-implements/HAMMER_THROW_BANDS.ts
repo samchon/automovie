@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
-import { HAMMER_THROW_RULE_SOURCE } from "./HAMMER_THROW_RULE_SOURCE";
+
+/**
+ * The World Athletics rule as read.
+ */
+const HAMMER_THROW_RULE_SOURCE: string = "World Athletics Competition and Technical Rules, 2020 edition (https://athletics.lv/file/download/61151), Technical Rule 36.4 to 36.8, the hammer";
 
 /** The band of each free hammer dimension, by category. */
 export const HAMMER_THROW_BANDS: Readonly<

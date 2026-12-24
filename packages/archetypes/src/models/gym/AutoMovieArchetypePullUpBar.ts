@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
@@ -43,16 +42,10 @@ export namespace AutoMovieArchetypePullUpBar {
   /**
    * The kinds of bar:
    *
-   * - `gym`: a gym's pull-up bar.
+   * - `gym`: a pull-up bar, of its author's own sizes.
    * - `horizontalBar`: gymnastics' horizontal bar.
    */
   export type Kind = "gym" | "horizontalBar";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    gym: true,
-    horizontalBar: true,
-  });
 
   /**
    * The affordance ids: `bar`, the bar's middle on its axis, `+Y` up, hung from
@@ -87,6 +80,8 @@ export namespace AutoMovieArchetypePullUpBar {
   /**
    * The parameters: the kind and its dimensions.
    *
+   * A bar without a kind is a pull-up bar.
+   *
    * The norm's measure holds for each size of a horizontal bar left out. Its
    * height is stated by the bar's axis or by its upper edge.
    */
@@ -97,7 +92,7 @@ export namespace AutoMovieArchetypePullUpBar {
     upright: number;
     mass: number;
   } & (
-    | { kind: "gym"; height: number; length: number; diameter: number }
+    | { kind?: "gym"; height: number; length: number; diameter: number }
     | { kind: "horizontalBar"; height?: undefined }
     | { kind: "horizontalBar"; height: number; top?: undefined }
   );

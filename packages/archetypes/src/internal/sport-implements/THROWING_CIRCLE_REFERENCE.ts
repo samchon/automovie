@@ -1,18 +1,6 @@
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
-
-/** What every circle has, metres and degrees. */
-const CIRCLE = {
-  sunk: 0.02,
-  rim: 0.006,
-  line: 0.05,
-  lineLength: 0.75,
-  tape: 0.002,
-  sector: 34.92,
-  sectorLength: 5,
-} as const;
-
 /**
- * What a throwing place measures where its author says nothing.
+ * What each part of a throwing place measures where its author says nothing,
+ * metres and degrees.
  *
  * World Athletics' Technical Rules, 2020 edition
  * (https://athletics.lv/file/download/61151), give the interior 20 mm below the
@@ -24,32 +12,13 @@ const CIRCLE = {
  * through its ends (TR32.9, 32.12.2).
  *
  * `stopSpan` is the angle that a chord of 1.21 m takes on a circle 2.135 m
- * across. A line's thickness, where the sector's lines begin beside a circle and
- * how far they are laid are authored: on a field they run to the longest throw.
+ * across. A line's thickness and how far the sector's lines are laid are
+ * authored: on a field they run to the longest throw.
  */
-export const THROWING_CIRCLE_REFERENCE: Readonly<
-  Record<
-    AutoMovieArchetypeThrowingCircle.Event,
-    Readonly<Partial<Record<AutoMovieArchetypeThrowingCircle.Shape, number>>>
-  >
-> = {
-  shot: {
-    ...CIRCLE,
-    sectorNear: 1.3,
-    stopSpan: 69.05,
-    stopWidth: 0.112,
-    stopHeight: 0.1,
-  },
-  hammer: { ...CIRCLE, sectorNear: 1.2 },
-  discus: { ...CIRCLE, sectorNear: 1.4 },
-  javelin: {
-    width: 4,
-    radius: 8,
-    arcWidth: 0.07,
-    line: 0.05,
-    lineLength: 0.75,
-    tape: 0.002,
-    sector: 28.96,
-    sectorLength: 5,
-  },
-};
+export const THROWING_CIRCLE_REFERENCE = {
+  /** The lines beside every place and those of its landing sector. */
+  lines: { line: 0.05, lineLength: 0.75, tape: 0.002, sectorLength: 5 },
+  circle: { sunk: 0.02, rim: 0.006, sector: 34.92 },
+  stopBoard: { stopSpan: 69.05, stopWidth: 0.112, stopHeight: 0.1 },
+  runway: { width: 4, radius: 8, arcWidth: 0.07, sector: 28.96 },
+} as const;

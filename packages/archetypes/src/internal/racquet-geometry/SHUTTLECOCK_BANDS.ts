@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
-import { SHUTTLECOCK_BWF_SOURCE } from "./SHUTTLECOCK_BWF_SOURCE";
+
+/**
+ * BWF Laws of Badminton, §2.2, feathered shuttle.
+ */
+const SHUTTLECOCK_BWF_SOURCE: string = "BWF Laws of Badminton, 26 April 2025, 2.2 (https://badminton.dk/wp-content/uploads/2025/11/Section-4.1-Laws-of-Badminton-26-April-2025-V5.0-1-.pdf)";
 
 /** BWF Law 2.2's shuttlecock dimensions and mass limits. */
 export const SHUTTLECOCK_BANDS: Readonly<

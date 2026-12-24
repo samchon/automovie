@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
-import { FIELD_GOAL_KINDS } from "../../../internal/field-and-court/FIELD_GOAL_KINDS";
 import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
 
@@ -77,9 +76,6 @@ export namespace AutoMovieArchetypeFieldGoal {
     | "hemCrest"
     | "hemFoot"
     | `hem${"Post" | "Top" | "Rear" | "Side"}${"Left" | "Right"}`;
-
-  /** Goals of the same rectangular frame family, in catalogue order. */
-  export const KINDS: readonly Kind[] = FIELD_GOAL_KINDS;
 
   /**
    * The sport whose goal gives what the author leaves out: the mouth, the bars, the

@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { JAVELIN_RULE_SOURCE } from "./JAVELIN_RULE_SOURCE";
+
+/**
+ * The World Athletics rule as read.
+ */
+const JAVELIN_RULE_SOURCE: string = "World Athletics Competition and Technical Rules, 2020 edition (https://athletics.lv/file/download/61151), Technical Rule 38.7 to 38.13, the javelin";
 
 /** The band of each free javelin dimension, by category. */
 export const JAVELIN_BANDS: Readonly<

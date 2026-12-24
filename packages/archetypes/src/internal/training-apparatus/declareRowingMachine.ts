@@ -309,9 +309,7 @@ export function declareRowingMachine(
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth: seatDepth,
         width: seatWidth,
-        workingSeat: true,
         // The rower's feet rest on the two stretcher plates.
-        footrests: { left: "leftFoot", right: "rightFoot" },
       }),
       ...grips.map(
         (
@@ -325,7 +323,6 @@ export function declareRowingMachine(
             align: { y: { share: held.share } },
             facing: heldFrame,
           },
-          grip: "power",
           aperture: grip,
           length: held.length,
         }),

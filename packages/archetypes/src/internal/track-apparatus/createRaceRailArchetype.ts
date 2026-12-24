@@ -1,9 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
-import { RACE_RAIL_LAP } from "./RACE_RAIL_LAP";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RACE_RAIL_UNITS } from "./RACE_RAIL_UNITS";
 import { declareRaceRail } from "./declareRaceRail";
+
+/**
+ * A lap of the rail, metres: one mile, the main track of Churchill Downs
+ * (https://en.wikipedia.org/wiki/Churchill_Downs).
+ */
+const RACE_RAIL_LAP: number = 1609.344;
 
 /** Declare a racecourse's inner rail. */
 export function createRaceRailArchetype(
@@ -18,56 +24,14 @@ export function createRaceRailArchetype(
       family: "raceRail",
       units: RACE_RAIL_UNITS,
       seed,
-      limits: {
-        lap: {
-          unit: "m",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Measure once round the rail in metres.",
-        },
-        mass: {
-          unit: "kg",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Weigh the complete assembly in kilograms.",
-        },
-        radius: {
-          unit: "m",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Measure radius in metres.",
-        },
-        height: {
-          unit: "m",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Measure height in metres.",
-        },
-        post: {
-          unit: "m",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Measure post in metres.",
-        },
-        spacing: {
-          unit: "m",
-          minimum: 0,
-          open: "minimum",
-          maximum: null,
-          required: true,
-          source: "Measure spacing in metres.",
-        },
-      },
+      limits: authoredLimits<AutoMovieArchetypeRaceRail.Dimension>(RACE_RAIL_UNITS, {
+        lap: "A lap runs once round the rail.",
+        mass: "Weigh the complete assembly in kilograms.",
+        radius: "The oval turns at both ends.",
+        height: "The rail lies above the ground.",
+        post: "A post is a round bar.",
+        spacing: "The posts stand apart.",
+      }),
       fixed: { ...params, lap: params.lap ?? RACE_RAIL_LAP },
     },
     params,

@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
-import { UNEVEN_BARS_NORMS_SOURCE } from "./UNEVEN_BARS_NORMS_SOURCE";
+
+/**
+ * Competition uneven bars dimensions.
+ */
+const UNEVEN_BARS_NORMS_SOURCE: string = "World Gymnastics Apparatus Norms, WAG 2 §2 (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf)";
 
 /** The uneven bars' standard-height competition setup. */
 export const UNEVEN_BARS_BANDS: Readonly<

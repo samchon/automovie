@@ -1,9 +1,17 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { RACKET_BWF_SOURCE } from "./RACKET_BWF_SOURCE";
-import { RACKET_FIP_SOURCE } from "./RACKET_FIP_SOURCE";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
+
+/**
+ * FIP, Rules of Padel, The Racket.
+ */
+const RACKET_FIP_SOURCE: string = "FIP Rules of Padel, The Racket (https://www.padelfip.com/documents/)";
+
+/**
+ * The BWF Laws of Badminton, Law 4.
+ */
+const RACKET_BWF_SOURCE: string = "BWF Laws of Badminton, Law 4.1 and 4.2.2 (https://worldbadminton.com/laws/index.html)";
 
 type Dimension = AutoMovieArchetypeRacket.Dimension;
 type Row = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;

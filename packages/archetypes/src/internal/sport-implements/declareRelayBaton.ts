@@ -49,18 +49,15 @@ export function declareRelayBaton(
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: diameter,
         length,
       },
       {
         id: "front",
-        direction: "along",
         at: { part: "tube", align: { y: "max" } },
       },
       {
         id: "back",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },

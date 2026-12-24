@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { PUTTING_GREEN_CUP_DEPTH } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
-import { PUTTING_GREEN_CUP_DIAMETER } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
 
 /** A golf green with its hole. */
@@ -58,10 +56,4 @@ export namespace AutoMovieArchetypePuttingGreen {
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;
   }
-
-  /** The hole's diameter, metres: Rules of Golf definition of Hole, 4.25 in. */
-  export const CUP_DIAMETER: number = PUTTING_GREEN_CUP_DIAMETER;
-
-  /** The hole's depth, metres: Rules of Golf definition of Hole, at least 4 in. */
-  export const CUP_DEPTH: number = PUTTING_GREEN_CUP_DEPTH;
 }

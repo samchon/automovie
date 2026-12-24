@@ -5,9 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { FOOTBALL_FLAG_BANDS } from "../../../internal/sport-implements/FOOTBALL_FLAG_BANDS";
-import { FOOTBALL_FLAG_LENGTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_LENGTH";
-import { FOOTBALL_FLAG_THICKNESS } from "../../../internal/sport-implements/FOOTBALL_FLAG_THICKNESS";
-import { FOOTBALL_FLAG_WIDTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_WIDTH";
 import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
 
 /** One flag of flag football, the strip that hangs from a player's belt. */
@@ -83,13 +80,4 @@ export namespace AutoMovieArchetypeFootballFlag {
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;
   }
-
-  /** The flag's length from its socket, metres: IFAF, 15 to 16 in. */
-  export const LENGTH: number = FOOTBALL_FLAG_LENGTH;
-
-  /** The flag's width, metres: IFAF, 1.8 to 2.0 in. */
-  export const WIDTH: number = FOOTBALL_FLAG_WIDTH;
-
-  /** The flag's thickness, metres: IFAF, 0.02 to 0.10 in. */
-  export const THICKNESS: number = FOOTBALL_FLAG_THICKNESS;
 }

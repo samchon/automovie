@@ -2,8 +2,12 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
-import { RING_AIBA_SOURCE } from "./RING_AIBA_SOURCE";
 import { RING_GUIDE } from "./RING_GUIDE";
+
+/**
+ * The amateur boxing body's ring guide, read.
+ */
+const RING_AIBA_SOURCE: string = "AIBA Ring Manufacturer Guide, 12 February 2014 (https://www.iba.sport/wp-content/uploads/2019/02/AIBA_RING_MANUFACTURER_GUIDE_12.02.2014.pdf)";
 
 /** The band of each free ring dimension. */
 export const RING_BANDS: Readonly<

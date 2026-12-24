@@ -246,7 +246,7 @@ export function createLegPress(
       },
     ],
     sites: touching([
-      { ...form.seat, footrests: { left: "leftFoot", right: "rightFoot" } },
+      form.seat,
       ...form.sites,
       ...sides.flatMap((
         { side, foot, peg },

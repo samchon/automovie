@@ -9,7 +9,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
+
+/**
+ * Frame colour.
+ */
+const TRANSITION_RACK_STEEL: string = "#9aa1a6";
 
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(

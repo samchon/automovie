@@ -202,7 +202,7 @@ export function declareCableColumn(
     joints: [
       ...(moves
         ? [{
-            id: ids.carriage, kind: "slider", grip: "power",
+            id: ids.carriage, kind: "slider",
             at: {
               part: id("carriage"), align: { z: "min" }, axes: "model",
               facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
@@ -275,7 +275,7 @@ export function declareCableColumn(
     ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
       id: grip.id, symmetry: "round",
       at: { part: id("handle"), axes: "model", offset: { x: grip.at }, facing },
-      grip: "power", aperture: handleDiameter, length: grip.length,
+      aperture: handleDiameter, length: grip.length,
     })),
   };
 }

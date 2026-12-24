@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
-import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
+
+/**
+ * The facilities rules, read.
+ */
+const POOL_EDGE_FR_SOURCE: string = "FINA Facilities Rules 2017-2021 (https://artisticswimming.ca/wp-content/uploads/2021/10/fina_facilities_2017-2021.pdf)";
 
 type Bands = Readonly<
   Partial<Record<AutoMovieArchetypePoolEdge.Dimension, IAutoMovieModelBand>>

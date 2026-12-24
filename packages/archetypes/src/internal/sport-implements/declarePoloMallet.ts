@@ -147,7 +147,6 @@ export function declarePoloMallet(
         id: "grip",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing: held },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },
@@ -159,13 +158,11 @@ export function declarePoloMallet(
           offset: { y: scaled(-1, half) },
           facing: held,
         },
-        grip: "power",
         aperture: slingHeight,
         length: slingHeight,
       },
       {
         id: "head",
-        direction: "along",
         at: {
           part: "head",
           axes: "model",
@@ -174,7 +171,6 @@ export function declarePoloMallet(
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "head",
           axes: "model",

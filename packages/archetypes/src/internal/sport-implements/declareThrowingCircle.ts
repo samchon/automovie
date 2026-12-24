@@ -11,7 +11,13 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
+
+/**
+ * The sides of a throwing circle's marking: a regular polygon this fine is
+ * narrower across its flats than across its corners by `1 - cos(π / 64)`,
+ * 0.12 % of the diameter, under 3 mm for the discus's 2.5 m.
+ */
+const THROWING_CIRCLE_SIDES: number = 64;
 
 type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -33,25 +39,24 @@ const SIDES = [
 ] as const;
 
 /**
- * A circle in its rim about the origin for the shot, the discus or the hammer,
- * or the javelin's runway, which ends at the origin, with the lines that lead
- * into the landing sector.
+ * A circle in its rim about the origin, or a runway that ends at the origin, with the
+ * lines that lead into the landing sector.
  */
 export function declareThrowingCircle(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<
-    AutoMovieArchetypeThrowingCircle.IParams,
-    "event" | "id" | "location"
-  >,
+  params: Pick<AutoMovieArchetypeThrowingCircle.IParams, "id" | "location"> & {
+    readonly name: string;
+    readonly runway: boolean;
+    readonly stopBoard: boolean;
+  },
 ): Declaration {
-  const { event } = params;
   const body =
-    event === "javelin" ? declareRunway() : declareRing(event === "shot");
+    params.runway ? declareRunway() : declareRing(params.stopBoard);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "throwingCircle",
-    name: `${event} throwing ${event === "javelin" ? "runway" : "circle"}`,
+    name: params.name,
     draw,
     ...body,
     physics: {
@@ -110,7 +115,7 @@ function sectorLines(
   };
 }
 
-/** The circle, with a stop board across the front of a shot putter's. */
+/** The circle, with or without a stop board across its front. */
 function declareRing(
   stop: boolean,
 ): Pick<Declaration, "parts" | "connections" | "relations" | "sites"> {

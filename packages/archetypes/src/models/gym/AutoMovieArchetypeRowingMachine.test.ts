@@ -13,7 +13,7 @@ const gym = { ...GYM_INPUTS.rower, legs: "standard" } as const;
 const STANDARD = { seatHeight: 14 * 0.0254, mass: 57 * 0.45359237 } as const;
 /** An author's own short machine for a child, low and closed, on no maker's legs. */
 const short = {
-  length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,
+  legs: "specimen", length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,
   handleWidth: 0.36, rail: 0.06, seatWidth: 0.24, seatDepth: 0.2, seatThickness: 0.04,
   reach: 0.7, plateWidth: 0.1, plateHeight: 0.22, plateThickness: 0.015, tilt: 50,
   grip: 0.025, footDepth: 0.05, caseWidth: 0.2, caseHeight: 0.3, caseDepth: 0.3,

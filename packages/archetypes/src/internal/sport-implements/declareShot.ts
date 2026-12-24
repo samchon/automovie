@@ -38,7 +38,6 @@ export function declareShot(
         id: "grip",
         symmetry: "round",
         at: { part: "shot" },
-        grip: "power",
         aperture: diameter,
       },
     ]),

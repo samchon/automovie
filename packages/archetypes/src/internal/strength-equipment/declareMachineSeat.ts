@@ -19,8 +19,7 @@ import { sitting } from "../contact-surfaces/sitting";
  * line, on a post from the beams on the floor.
  *
  * @param form Whether a leaned back and two handles beside the seat belong to it.
- * @returns Its parts, and the site `seat` apart from the others, so that a machine
- *   with places for the feet may name them there.
+ * @returns Its parts, and the site `seat` apart from the others.
  */
 export function declareMachineSeat(form: {
   readonly back: boolean;
@@ -125,9 +124,7 @@ export function declareMachineSeat(form: {
     ],
     seat: sitting({
       id: "seat", at: { part: "seat", align: { y: "max", z: "max" } },
-      width: q("seatWidth"), depth: q("seatDepth"), workingSeat: true,
-      ...(form.back ? { back: q("backRise") } : {}),
-      ...(form.holds ? { handholds: { left: "leftHold", right: "rightHold" } } : {}),
+      width: q("seatWidth"), depth: q("seatDepth"),
     }),
     sites: [
       ...(form.back
@@ -146,7 +143,7 @@ export function declareMachineSeat(form: {
           part: `hold-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power", aperture: q("hold"), length: q("holdLength"),
+        aperture: q("hold"), length: q("holdLength"),
       })),
     ],
   };

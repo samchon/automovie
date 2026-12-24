@@ -339,7 +339,7 @@ export function createLeverMachine(
           { name, side, grip },
         ): Node<IAutoMovieModelSite<Affordance>> => ({
             id: grip, symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
-            grip: "power", aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
+            aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
           }))),
       ...(lap === undefined
         ? []

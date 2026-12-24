@@ -36,7 +36,6 @@ export function declareWaterPoloBall(
         id: "grip",
         symmetry: "round",
         at: { part: "ball" },
-        grip: "power",
         aperture: diameter,
       },
       { id: "top", at: { part: "ball", align: { y: "max" } } },

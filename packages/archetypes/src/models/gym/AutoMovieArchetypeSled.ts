@@ -94,9 +94,10 @@ export namespace AutoMovieArchetypeSled {
     location?: IAutoMovieCompilerLocation;
     /**
      * Rogue's sled, which gives the length, width, height and mass the author
-     * leaves out; drawn from the seed when absent.
+     * leaves out, or a `specimen`, whose author states all four; drawn from the
+     * seed when absent.
      */
-    model?: Model;
+    model?: Model | "specimen";
 
     /** The model's id, unique in a scene; `sled` when absent. */
     id?: string;

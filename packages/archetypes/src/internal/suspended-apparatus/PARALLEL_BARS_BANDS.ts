@@ -2,7 +2,9 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
-import { PARALLEL_BARS_FIG_SOURCE } from "./PARALLEL_BARS_FIG_SOURCE";
+
+/** The norm's measures with the tolerance each has. */
+const PARALLEL_BARS_FIG_SOURCE: string = "FIG Apparatus Norms II MAG 5, 2.1.1–2.1.5: length 350 cm and height 200 cm within 1 cm, profile 5 by 4 cm within 1 mm, attachments 230 cm apart within 1 cm. https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=40";
 
 /** The band of each free parallel bars dimension, by kind. */
 export const PARALLEL_BARS_BANDS: Readonly<

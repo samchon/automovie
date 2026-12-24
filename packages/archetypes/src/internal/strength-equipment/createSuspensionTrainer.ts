@@ -196,7 +196,7 @@ export function createSuspensionTrainer(
             part: `handle-${name}`, axes: "model",
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
           },
-          grip: "power", aperture: handleDiameter, length: handleLength,
+          aperture: handleDiameter, length: handleLength,
         },
         {
           id: foot, 

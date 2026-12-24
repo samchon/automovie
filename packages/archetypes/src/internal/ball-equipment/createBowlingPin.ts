@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
-import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_MASS } from "./BOWLING_PIN_MASS";
 import { BOWLING_PIN_UNITS } from "./BOWLING_PIN_UNITS";
@@ -31,27 +31,22 @@ export function createBowlingPin(
         },
       ],
       choices: {
-        sizes: {
-          value: params.sizes ?? "published",
-          options: {
-            published: {
-              figures: BOWLING_PIN_FIGURES,
-              bands: { mass: BOWLING_PIN_MASS },
-            },
-            specimen: {
-              limits: authoredLimits<Dimension>(BOWLING_PIN_UNITS, {
-                height: "The author's pin has a height.",
-                baseDiameter: "The author's pin stands on a base.",
-                bellyDiameter: "The author's pin has a belly.",
-                bellyHeight: "The author's pin is widest at some height.",
-                neckDiameter: "The author's pin has a neck.",
-                neckHeight: "The author's pin is narrowest at some height.",
-                headDiameter: "The author's pin has a round top.",
-                mass: "The author's pin has a weight.",
-              }),
-            },
+        sizes: modelChoice<Dimension>(
+          params.sizes ?? "published",
+          { published: BOWLING_PIN_FIGURES },
+          BOWLING_PIN_UNITS,
+          {
+            height: "The author's pin has a height.",
+            baseDiameter: "The author's pin stands on a base.",
+            bellyDiameter: "The author's pin has a belly.",
+            bellyHeight: "The author's pin is widest at some height.",
+            neckDiameter: "The author's pin has a neck.",
+            neckHeight: "The author's pin is narrowest at some height.",
+            headDiameter: "The author's pin has a round top.",
+            mass: "The author's pin has a weight.",
           },
-        },
+          { published: { bands: { mass: BOWLING_PIN_MASS } } },
+        ),
       },
     },
     params,

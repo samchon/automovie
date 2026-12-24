@@ -140,8 +140,6 @@ export namespace AutoMovieArchetypeBall {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
-    /** Whether one hand holds the ball at its centre or two do. */
-    grip?: "power" | "two-hand";
 
     /** Which sport's ball; without one the author states its sizes. */
     kind?: Kind;

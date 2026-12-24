@@ -10,11 +10,26 @@ import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
-import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
-import { BASKETBALL_HOOP_HOLD } from "./BASKETBALL_HOOP_HOLD";
-import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
 import { netHem } from "./netHem";
 import { netOpening } from "./netOpening";
+
+/**
+ * How many rods a basketball ring is drawn with.
+ */
+const BASKETBALL_HOOP_RING_RODS: number = 16;
+
+/**
+ * How far round the ring from its front each of its side holds lies when the
+ * author gives no other place, degrees. Authored.
+ */
+const BASKETBALL_HOOP_HOLD: number = 45;
+
+/**
+ * How far the backboard's bottom edge lies below the ring's top, metres: FIBA
+ * Basketball Equipment 1.1.5, the rectangle's base level with the ring's top
+ * and 150 mm above the backboard's bottom edge.
+ */
+const BASKETBALL_HOOP_BOARD_BELOW_RING: number = 0.15;
 
 /**
  * A backboard facing +Z with a bracket that holds a level ring before it, the

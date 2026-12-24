@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { TRAMPOLINE_FIG_SOURCE } from "../balance-apparatus/TRAMPOLINE_FIG_SOURCE";
+
+/**
+ * The norm that sizes a competition trampoline.
+ */
+const TRAMPOLINE_FIG_SOURCE: string = "Fédération Internationale de Gymnastique, Apparatus Norms, the trampoline: a frame 5.05 m by 2.91 m, its bed 4.28 m by 2.14 m, 1.155 m above the floor";
 
 /** The band of each trampoline dimension. */
 export const TRAMPOLINE_BANDS: Readonly<

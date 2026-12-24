@@ -70,7 +70,6 @@ export function declareDiscus(
         id: "grip",
         symmetry: "none",
         at: { part: null, offset: { y: middle } },
-        grip: "hook",
         aperture: thickness,
       },
       {

@@ -619,6 +619,16 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
     ],
   },
+  "field-throwing-circle-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeThrowingCircle.create({ mass: 70, lineHeight: 0.01, diameter: 1.8 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("rim", "x", "max", 0.906),
+      // The lines begin clear of the circle, whose size is its author's.
+      partReaches("leftSectorLine", "x", "min", 1.03 * Math.sin(17.46 * DEGREE)),
+    ],
+  },
   "field-throwing-circle-wider-than-the-rule": {
     create: () => shotCircle({ diameter: 2.2 }),
     promises: [RESTING_PROMISE, partReaches("rim", "x", "max", 1.11)],

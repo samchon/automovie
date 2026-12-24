@@ -9,7 +9,7 @@ import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
 import { declarePullUpBar } from "./declarePullUpBar";
 
-/** Declare a gym's pull-up bar or gymnastics' horizontal bar. */
+/** Declare a bar on two posts, whose sizes its author or a norm gives. */
 export function createPullUpBarArchetype(
   params: AutoMovieArchetypePullUpBar.IParams,
   seed?: number,
@@ -18,19 +18,14 @@ export function createPullUpBarArchetype(
     height, top, length, diameter, upright, mass, plate, plateThickness = PLATE_THICKNESS,
     guySpan, guyDepth, guyDiameter, sag,
   } = params;
-  const bands = PULL_UP_BAR_BANDS[params.kind];
+  const bands = PULL_UP_BAR_BANDS[params.kind ?? "gym"];
   const guyed = [guySpan ?? bands.guySpan, guyDepth ?? bands.guyDepth, guyDiameter ?? bands.guyDiameter]
     .some((one) => one !== undefined);
   // A norm measures the bar's upper edge. An author may state its axis instead.
   const edged = top !== undefined ||
     (height === undefined &&
     bands.top !== undefined);
-  /** Why the author states a size, or nothing where a norm gives it. */
-  const unlessNormed = (
-    dimension: Dimension,
-    reason: string,
-  ): string | undefined =>
-    bands[dimension] === undefined ? reason : undefined;
+  const sags: boolean = (sag ?? bands.sag) !== undefined;
   return declarePullUpBar({
     family: "pullUpBar",
     units: PULL_UP_BAR_UNITS,
@@ -39,33 +34,31 @@ export function createPullUpBarArchetype(
       height, top, length, diameter, upright, mass, plate, plateThickness, guySpan, guyDepth, guyDiameter, sag,
     },
     bands: { ...bands, ...(edged ? {} : { top: undefined }) },
-    limits: {
-      ...authoredLimits<Dimension>(PULL_UP_BAR_UNITS, {
-        upright: "A post is a round bar.",
-        mass: "The assembly is weighed.",
-        plateThickness: "A post stands on a floor plate.",
-        length: unlessNormed("length", "The posts stand apart."),
-        diameter: unlessNormed("diameter", "A hand closes round the bar."),
-        ...(edged ? {} : { height: "The bar hangs over the floor." }),
-        ...(plate === undefined ? {} : { plate: "A floor plate spreads the load." }),
-        ...(sag === undefined ? {} : { sag: "The bar gives under its load." }),
-        ...(guyed
-          ? {
-              guySpan: unlessNormed("guySpan", "The floor anchors stand apart along the bar."),
-              guyDepth: unlessNormed("guyDepth", "The floor anchors stand ahead of the bar and behind it."),
-              guyDiameter: unlessNormed("guyDiameter", "A guy is a round cable."),
-            }
-          : {}),
-      }),
-    },
+    limits: authoredLimits<Dimension>(PULL_UP_BAR_UNITS, {
+      upright: "A post is a round bar.",
+      mass: "The assembly is weighed.",
+      plate: "A floor plate spreads the load.",
+      plateThickness: "A post stands on a floor plate.",
+      length: "The posts stand apart.",
+      diameter: "A hand closes round the bar.",
+      height: "The bar hangs over the floor.",
+      ...(edged ? { top: "The bar's upper edge lies over the floor." } : {}),
+      ...(sags ? { sag: "The bar gives under its load." } : {}),
+      ...(guyed
+        ? {
+            guySpan: "The floor anchors stand apart along the bar.",
+            guyDepth: "The floor anchors stand ahead of the bar and behind it.",
+            guyDiameter: "A guy is a round cable.",
+          }
+        : {}),
+    }),
     laws: {
-      ...(plate === undefined ? { plate: scaled(PLATE_RADII, quantity<Dimension>("upright")) } : {}),
+      plate: scaled(PLATE_RADII, quantity<Dimension>("upright")),
       ...(edged
         ? { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("diameter"))) }
         : {}),
     },
-    choices: { kind: { value: params.kind, options: { gym: {}, horizontalBar: {} } } },
-  }, params, guyed, sag !== undefined || bands.sag !== undefined);
+  }, params, guyed, sags);
 }
 
 type Dimension = AutoMovieArchetypePullUpBar.Dimension;

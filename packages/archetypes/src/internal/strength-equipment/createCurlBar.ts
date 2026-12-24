@@ -119,7 +119,7 @@ export function createCurlBar(
         id, symmetry: "round",
         // A bar's own origin is its middle. Every grip runs toward +X.
         at: { part, axes: "model", facing: { out: { x: 0, y: 0, z: -1 }, along: { to } } },
-        grip: "power", aperture: diameter, length: { between: [from, to] },
+        aperture: diameter, length: { between: [from, to] },
       })),
       ...sleeves.sites,
     ]),

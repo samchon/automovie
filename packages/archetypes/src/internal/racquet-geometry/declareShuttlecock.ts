@@ -10,7 +10,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
+
+/** BWF Law 2.2.1's count of feathers fixed in the shuttlecock's base. */
+const SHUTTLECOCK_FEATHERS: number = 16;
 
 /**
  * A cork with its round nose at the origin and a skirt of feathers that opens

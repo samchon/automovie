@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
-import { STILL_RINGS_NORMS_SOURCE } from "./STILL_RINGS_NORMS_SOURCE";
+
+/**
+ * World Gymnastics apparatus norms for the rings, MAG 3.
+ */
+const STILL_RINGS_NORMS_SOURCE: string = "World Gymnastics Apparatus Norms, MAG 3 §2 (https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf)";
 
 /** The still rings' official dimensional bands. */
 export const STILL_RINGS_BANDS: Readonly<

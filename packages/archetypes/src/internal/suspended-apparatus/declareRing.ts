@@ -191,7 +191,6 @@ export function declareRing(
           axes: "model" as const,
           facing: { out: side.out, along: side.along },
         },
-        grip: "power" as const,
         aperture: rope,
         length: size,
       })),

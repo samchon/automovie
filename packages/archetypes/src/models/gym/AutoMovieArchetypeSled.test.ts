@@ -16,7 +16,7 @@ const SLICE = { length: 27.5 * INCH, width: 22.75 * INCH, height: 37.25 * INCH, 
 const ECHO_DOG = { length: 36.5 * INCH, width: 25 * INCH, height: 37.5 * INCH, mass: 87 * POUND } as const;
 /** An author's own long, low sled on no maker's model. */
 const own = {
-  spacing: 0.7, base: 0.06, hand: 0.15, pole: 0.05, poleMass: 3,
+  model: "specimen", spacing: 0.7, base: 0.06, hand: 0.15, pole: 0.05, poleMass: 3,
   length: 1.2, width: 0.85, height: 1.05, mass: 48,
 } as const;
 

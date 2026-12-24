@@ -120,7 +120,6 @@ export function declareBoxingGlove(
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "fist",
           align: { z: "max" },

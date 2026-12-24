@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
-import { LARIAT_SEGMENTS } from "../../../internal/sport-implements/LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
 
@@ -102,9 +101,6 @@ export namespace AutoMovieArchetypeLariat {
   > {
     return createLariatArchetype(params, seed);
   }
-
-  /** Rods a circle of rope is drawn with. */
-  export const SEGMENTS: number = LARIAT_SEGMENTS;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<

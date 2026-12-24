@@ -84,13 +84,11 @@ export function declareCricketBat(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: grip,
         length: difference(length, head),
       },
       {
         id: "blade",
-        direction: "normal",
         at: {
           part: "blade",
           // Straight back onto the bowed face, half way up the blade.

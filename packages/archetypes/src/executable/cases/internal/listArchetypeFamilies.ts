@@ -127,6 +127,7 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypeParallelBars: GYM_INPUTS.parallel,
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
+  AutoMovieArchetypeExerciseMat: { yoga: { kind: "yoga" }, gym: { kind: "gym" } },
   AutoMovieArchetypeRacket: {
     tennis: { kind: "tennis", ...SPORT_INPUTS.tennis },
     badminton: { kind: "badminton", ...SPORT_INPUTS.badminton },

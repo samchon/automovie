@@ -123,7 +123,6 @@ export function createWeightPlate(
       id: "rimTop",
       symmetry: "half",
       at: spoke(1, 90, radius),
-      grip: "precision",
       aperture: thickness,
       length: radius,
     },
@@ -131,7 +130,6 @@ export function createWeightPlate(
       id: rim,
       symmetry: "half",
       at: spoke(side, 0, radius),
-      grip: "power",
       aperture: thickness,
       length: radius,
     })),
@@ -141,7 +139,6 @@ export function createWeightPlate(
           id: opening,
           symmetry: "half",
           at: spoke(side, rise, middle),
-          grip: "hook",
           aperture: thickness,
           length: {
             between: [

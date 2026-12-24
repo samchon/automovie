@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { SKI_BANDS } from "./SKI_BANDS";
 import { SKI_LENGTHS } from "./SKI_LENGTHS";
@@ -83,20 +84,9 @@ export function createSkiArchetype(
           },
         ],
         choices: {
-          size: {
-            value: params.size,
-            options: {
-              "163cm": { figures: SKI_LENGTHS["163cm"] },
-              "169cm": { figures: SKI_LENGTHS["169cm"] },
-              "175cm": { figures: SKI_LENGTHS["175cm"] },
-              "180cm": { figures: SKI_LENGTHS["180cm"] },
-              specimen: {
-                limits: {
-                  length: authoredLimit("m", "The author's ski has a length."),
-                },
-              },
-            },
-          },
+          size: modelChoice<Dimension>(params.size, SKI_LENGTHS, SKI_UNITS, {
+            length: "The author's ski has a length.",
+          }),
         },
       },
       weighed ? { ...SKI_REFERENCE, linearMass: undefined } : SKI_REFERENCE,

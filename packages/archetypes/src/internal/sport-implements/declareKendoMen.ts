@@ -227,12 +227,10 @@ export function declareKendoMen(
       },
       {
         id: "men",
-        direction: "normal",
         at: { part: "shell", align: { y: "max" } },
       },
       {
         id: "tsuki",
-        direction: "normal",
         at: {
           part: "throatFlap",
           align: { z: "max" },

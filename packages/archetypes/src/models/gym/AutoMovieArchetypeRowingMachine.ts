@@ -26,8 +26,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * one is given.
    *
    * @param params The legs or a seat height and a mass, and the measured sizes.
-   * @param seed The seed that draws the legs when they are not given and still
-   *   have something to give. Without a seed such legs are reported.
+   * @param seed The seed that draws the legs when they are not given.
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(
@@ -129,10 +128,10 @@ export namespace AutoMovieArchetypeRowingMachine {
       Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
     location?: IAutoMovieCompilerLocation;
     /**
-     * Concept2's legs, which give a seat height and a mass the author leaves out;
-     * drawn from the seed when absent.
+     * Concept2's legs, which give a seat height and a mass the author leaves out, or a
+     * `specimen`'s, whose author states both; drawn from the seed when absent.
      */
-    legs?: Legs;
+    legs?: Legs | "specimen";
 
     /** The fan that turns in the housing, metres; the housing is closed when absent. */
     fan?: { diameter: number; thickness: number };

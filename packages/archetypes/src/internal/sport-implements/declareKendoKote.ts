@@ -225,7 +225,6 @@ export function declareKendoKote(
       },
       {
         id: "kote",
-        direction: "normal",
         at: {
           part: "cuff",
           offset: {

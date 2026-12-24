@@ -2,7 +2,11 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
-import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
+
+/**
+ * The World Athletics rule as read.
+ */
+const DISCUS_RULE_SOURCE: string = "World Athletics Competition and Technical Rules, 2020 edition (https://athletics.lv/file/download/61151), Technical Rule 34.1 and 34.2, the discus";
 
 /** The flat middle and the metal rim, which both categories share. */
 const SHARED: Readonly<

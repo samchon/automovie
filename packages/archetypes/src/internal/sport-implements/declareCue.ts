@@ -143,7 +143,6 @@ export function declareCue(
               axes: "model",
               facing: { out: { x: 0, y: 0, z: 1 }, along },
             },
-            grip: "power",
             // The butt's thickness at its middle.
             aperture: scaled(0.5, sum(butt, joint)),
             length: difference(buttLength, collar),
@@ -161,7 +160,6 @@ export function declareCue(
               axes: "model",
               facing: { out: { x: 0, y: 0, z: 1 }, along },
             },
-            grip: "precision",
             // The shaft's thickness at its middle.
             aperture: scaled(
               2,
@@ -175,7 +173,6 @@ export function declareCue(
           },
           {
             id: "tip",
-            direction: "along",
             at: {
               part: "tip",
               align: { y: "max" },

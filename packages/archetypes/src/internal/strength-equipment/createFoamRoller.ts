@@ -95,7 +95,6 @@ export function createFoamRoller(
           offset: { x: scaled(side * 0.25, length), y: radius },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: scaled(0.5, length),
       })),

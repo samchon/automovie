@@ -3,10 +3,22 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { RACKET_BABOLAT_SOURCE } from "./RACKET_BABOLAT_SOURCE";
-import { RACKET_BUTTERFLY_SOURCE } from "./RACKET_BUTTERFLY_SOURCE";
-import { RACKET_HEAD_SOURCE } from "./RACKET_HEAD_SOURCE";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
+
+/**
+ * Manufacturer mass for the padel model.
+ */
+const RACKET_HEAD_SOURCE: string = "HEAD Gravity Motion 2027, 360 g (https://www.head.com/en_US/product/gravity-motion-2027-224027)";
+
+/**
+ * Butterfly's blade sizes.
+ */
+const RACKET_BUTTERFLY_SOURCE: string = "Butterfly Timo Boll ALC, a 157 x 150 mm blade, a 100 x 22 to 24 mm handle, 84 to 86 g (https://www.butterflyonline.com/butterfly-blade-specifications, https://tabletennisstore.us/products/butterfly-timo-boll-alc-offensive-table-tennis-blade)";
+
+/**
+ * A maker's tennis racket.
+ */
+const RACKET_BABOLAT_SOURCE: string = "Babolat Pure Drive Gen11, 685 mm long, a 645 cm2 head, 300 g +/- 7 unstrung (https://www.babolat.com/us/pure-drive-gen11-unstrung/100-101552.html)";
 
 /** The band of each dimension a maker publishes, by kind. */
 export const RACKET_BANDS: Readonly<
