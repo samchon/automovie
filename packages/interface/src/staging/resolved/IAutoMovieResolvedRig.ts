@@ -78,7 +78,7 @@ export namespace IAutoMovieResolvedRig {
     readonly oneWay?: IOneWay;
   }
 
-  /** A coordinate that lies in a range, its bounds included. */
+  /** A coordinate that lies in a range, its bounds included, or outside of one. */
   export interface ICondition {
     /** Number of the coordinate. */
     readonly coordinate: number;
@@ -88,6 +88,9 @@ export namespace IAutoMovieResolvedRig {
 
     /** Greatest value at which the condition is met. */
     readonly most: number;
+
+    /** States that it is met at all other values instead. Absent, it is met in the range. */
+    readonly outside?: true;
   }
 
   /** One way of a slack, with the places at which it is caught. */
