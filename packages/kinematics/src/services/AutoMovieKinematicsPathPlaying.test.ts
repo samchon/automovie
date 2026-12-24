@@ -1,9 +1,10 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieStagingCourse, IAutoMovieStagingCourseRate, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
+import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
 import { AutoMovieKinematicsPathPlaying } from "./AutoMovieKinematicsPathPlaying";
 
 describe("A way over time", (): void => {
@@ -149,5 +150,180 @@ describe("Ways of any size over time", (): void => {
       const answer = AutoMovieKinematicsPathPlaying.play(props);
       assert.equal(answer.success ? "" : answer.errors[0]?.kind, kind);
     }
+  });
+});
+
+describe("A frame that leans and faces aside on its way", (): void => {
+  type Curve = IAutoMovieStagedCurve;
+  type Course = Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>;
+  type Legs = Extract<Course, { readonly type: "route" }>["pieces"];
+  type Vector = readonly [x: number, y: number, z: number];
+  const FALL: number = 9.81;
+  const TOLERANCE = { distance: 0.005, angle: 0.5, time: 1e-3 } as const;
+  const attitude: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+  const ride = (course: Course, along: IAutoMovieVector3 | null = { x: 0, y: 0, z: 1 }): AutoMovieKinematicsPathLaying.ILaid => acceptStaged(AutoMovieKinematicsPathLaying.lay({
+    tolerance: TOLERANCE,
+    way: {
+      type: "course", course, seconds: null, surface: null, heights: null,
+      start: { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, along, bend: null, rate: null },
+    },
+  }));
+  const route = (pieces: Legs): AutoMovieKinematicsPathLaying.ILaid => ride({ type: "route", frame: { type: "world" }, in: { type: "world" }, attitude, pieces });
+  /** An even progress over some seconds, or one that rests at each of these parameters. */
+  const even = (seconds: number): Curve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, seconds), coefficients: Float64Array.of(0, 1 / seconds, 0, 0) });
+  const resting = (seconds: number, stops: readonly number[]): Curve => ({
+    kind: "scalar", width: 1, times: Float64Array.from(stops, (_, index) => index * seconds),
+    coefficients: Float64Array.from(stops.slice(1).flatMap((to, index) => {
+      const way: number = to - (stops[index] ?? 0);
+      return [stops[index] ?? 0, 0, (3 * way) / seconds ** 2, (-2 * way) / seconds ** 3];
+    })),
+  });
+  const steady = (degrees: number, seconds: number): Curve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, seconds), coefficients: Float64Array.of(degrees, 0, 0, 0) });
+  const balanced = { type: "balanced", fall: FALL } as const;
+  const play = (laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve, more: Partial<AutoMovieKinematicsPathPlaying.IProps>): AutoMovieKinematicsPathPlaying.IPlayed =>
+    acceptStaged(AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: laid.attitude, heading: null, bank: null, progress, begin: 0, tolerance: TOLERANCE, ...more }));
+  /** An axis of the frame in space, by the matrix of its quaternion. */
+  const axisOf = (curve: Curve | null, second: number, axis: 0 | 1 | 2): Vector => {
+    const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(curve, second);
+    const size: number = x * x + y * y + z * z + w * w;
+    const columns: readonly Vector[] = [
+      [w * w + x * x - y * y - z * z, 2 * (x * y + w * z), 2 * (x * z - w * y)],
+      [2 * (x * y - w * z), w * w - x * x + y * y - z * z, 2 * (y * z + w * x)],
+      [2 * (x * z + w * y), 2 * (y * z - w * x), w * w - x * x - y * y + z * z],
+    ];
+    const [a, b, c] = columns[axis] ?? assert.fail();
+    return [a / size, b / size, c / size];
+  };
+  const dot = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * (b[index] ?? Number.NaN), 0);
+  const DEGREES: number = 180 / Math.PI;
+  /** Degrees by which weight and turning press aside of the support, from the place over time alone. */
+  const aside = (laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve, turned: Curve | null, second: number, slip: number = 0): number => {
+    const [at = 0, speed = 0, gain = 0] = ([0, 1, 2] as const).map((order) => evaluateStagedCurve(progress, second, order)[0] ?? 0);
+    const [first, bend] = [evaluateStagedCurve(laid.place, at, 1), evaluateStagedCurve(laid.place, at, 2)];
+    const pull: readonly number[] = first.map((one, c) => one * gain + (bend[c] ?? 0) * speed * speed + (c === 1 ? FALL : 0));
+    // Across the direction of travel, which a frame that faces aside does not have as its axis.
+    const [left, ahead] = [axisOf(turned, second, 0), axisOf(turned, second, 2)];
+    const [cosine, sine] = [Math.cos(slip / DEGREES), Math.sin(slip / DEGREES)];
+    const across: readonly number[] = left.map((one, c) => one * cosine + (ahead[c] ?? 0) * sine);
+    return Math.asin(dot(across, pull) / Math.hypot(...pull)) * DEGREES;
+  };
+
+  test("60 m/s on 500 m lean by 36.3 degrees to the inside, and the lean grows without a jump", (): void => {
+    const laid = route([{ kind: "straight", length: 600 }, { kind: "turn", radius: 500, angle: 90 }, { kind: "straight", length: 600 }]);
+    const seconds: number = laid.length / 60;
+    const { attitude: turned, roll, error } = play(laid, even(seconds), { bank: balanced });
+    assert.ok(error.angle <= TOLERANCE.angle);
+    const [left] = axisOf(turned, seconds / 2, 0).slice(1);
+    assert.ok(Math.abs(Math.asin(-(left ?? 0)) * DEGREES - Math.atan(3600 / 500 / FALL) * DEGREES) <= TOLERANCE.angle);
+    let before: number = 0;
+    for (let step = 0; step <= 4000; step += 1) {
+      const lean: number = Math.asin(-(axisOf(turned, (seconds * step) / 4000, 0)[1])) * DEGREES;
+      assert.ok(Math.abs(lean - before) <= ((roll ?? 0) * seconds) / 4000 + 2 * TOLERANCE.angle);
+      before = lean;
+    }
+    assert.ok(Math.abs(before) <= TOLERANCE.angle);
+  });
+
+  test("weight and turning press straight into the support on every level way, also backward and from rest", (): void => {
+    const levels: readonly (readonly [laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve])[] = [
+      ...[2, 9, 40].map((radius) => {
+        const laid = route([{ kind: "straight", length: radius }, { kind: "turn", radius, angle: 100 }, { kind: "turn", radius: 1.5 * radius, angle: -70 }]);
+        return [laid, resting(laid.length / Math.sqrt(3 * radius), [0, 1])] as const;
+      }),
+      ((): readonly [AutoMovieKinematicsPathLaying.ILaid, Curve] => {
+        const laid = route([{ kind: "turn", radius: 6, angle: 80 }, { kind: "turn", radius: 5, angle: 60, reverse: true }]);
+        return [laid, resting(4, [0, laid.corners[0] ?? assert.fail(), 1])];
+      })(),
+    ];
+    for (const [laid, progress] of levels) {
+      const { attitude: turned, error } = play(laid, progress, { bank: balanced });
+      assert.ok(error.angle <= TOLERANCE.angle);
+      const seconds: number = progress.times.at(-1) ?? 0;
+      for (let step = 1; step < 300; step += 1) assert.ok(Math.abs(aside(laid, progress, turned, (seconds * step) / 300)) <= 1.5 * TOLERANCE.angle);
+    }
+  });
+
+  test("a way that starts from rest in its own shape leans as well", (): void => {
+    const points = [[0, 4], [3, 7], [9, 8]].map(([x = 0, z = 0]) => ({ place: { x, y: 0, z } }));
+    // Laid over time, so the way itself rests at its ends and the progress is even.
+    const laid = acceptStaged(AutoMovieKinematicsPathLaying.lay({
+      tolerance: TOLERANCE,
+      way: {
+        type: "course", seconds: Float64Array.of(1.5, 3, 4.5), surface: null, heights: null, course: { type: "points", frame: { type: "world" }, in: { type: "world" }, attitude, points },
+        start: { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, along: null, bend: null, rate: null },
+      },
+    }));
+    const progress = even(4.5);
+    const { attitude: turned } = play(laid, progress, { bank: balanced });
+    for (let step = 1; step < 300; step += 1) assert.ok(Math.abs(aside(laid, progress, turned, (4.5 * step) / 300)) <= 1.5 * TOLERANCE.angle);
+    assert.ok(Math.abs(axisOf(turned, 0, 0)[1]) < 1e-3);
+  });
+
+  test("a frame that faces aside leans about its way and not about itself", (): void => {
+    const laid = route([{ kind: "straight", length: 20 }, { kind: "turn", radius: 20, angle: 90 }]);
+    const progress = even(laid.length / 12);
+    const second: number = 0.8 * (laid.length / 12);
+    const plain = play(laid, progress, { bank: balanced }).attitude;
+    const facing = play(laid, progress, { bank: balanced, heading: steady(30, laid.length / 12) }).attitude;
+    // The upright axis is the same, and the frame is turned by 30 degrees to the left about it.
+    assert.ok(Math.acos(Math.min(1, dot(axisOf(plain, second, 1), axisOf(facing, second, 1)))) * DEGREES <= 2 * TOLERANCE.angle);
+    assert.ok(Math.abs(Math.acos(dot(axisOf(plain, second, 2), axisOf(facing, second, 2))) * DEGREES - 30) <= 2 * TOLERANCE.angle);
+    assert.ok(dot(axisOf(plain, second, 0), axisOf(facing, second, 2)) > 0);
+    assert.ok(Math.abs(aside(laid, progress, facing, second, 30)) <= 2 * TOLERANCE.angle);
+  });
+
+  test("a stated heading and bank follow their formula within the told error", (): void => {
+    const laid = route([{ kind: "turn", radius: 8, angle: 120 }]);
+    const progress = resting(3, [0, 1]);
+    const [heading, bank]: readonly Curve[] = [
+      { kind: "scalar", width: 1, times: Float64Array.of(0, 1, 3), coefficients: Float64Array.of(0, 0, 60, -20, 40, 60, -30, 0) },
+      { kind: "scalar", width: 1, times: Float64Array.of(0, 3), coefficients: Float64Array.of(-10, 20, -5, 1) },
+    ];
+    const { attitude: turned, error, roll } = play(laid, progress, { heading: heading ?? null, bank: bank ?? null });
+    assert.ok(error.angle <= TOLERANCE.angle);
+    for (let step = 0; step <= 300; step += 1) {
+      const second: number = step / 100;
+      const [h = 0, b = 0] = [heading, bank].map((one) => (evaluateStagedCurve(one, second)[0] ?? 0) / DEGREES / 2);
+      const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(laid.attitude, evaluateStagedCurve(progress, second)[0] ?? 0);
+      // The frame of the way, then the heading about its y, then the bank about its z.
+      const headed: readonly number[] = [x * Math.cos(h) - z * Math.sin(h), y * Math.cos(h) + w * Math.sin(h), z * Math.cos(h) + x * Math.sin(h), w * Math.cos(h) - y * Math.sin(h)];
+      const [i = 0, j = 0, k = 0, r = 0] = headed;
+      const wanted: readonly number[] = [i * Math.cos(b) + j * Math.sin(b), j * Math.cos(b) - i * Math.sin(b), k * Math.cos(b) + r * Math.sin(b), r * Math.cos(b) - k * Math.sin(b)];
+      const met = evaluateStagedCurve(turned, second);
+      const cosine: number = dot(wanted, met) / Math.hypot(...wanted) / Math.hypot(...met);
+      assert.ok(2 * Math.acos(Math.min(1, Math.abs(cosine))) * DEGREES <= error.angle * 1.001 + 1e-5);
+    }
+    // The bank turns fastest at its begin: 20 - 10 t + 3 t², which is 20 there, 11.7 at the least and 17 at the end.
+    assert.ok(Math.abs((roll ?? 0) - 20) < 1e-9);
+  });
+
+  test("a progress and a way that come again are played once for each pass", (): void => {
+    const step: Curve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0.75, -0.5), repeats: { count: 4, rise: Float64Array.of(0.25) } };
+    const laid = route([{ kind: "turn", radius: 4, angle: 90 }]);
+    const { place } = play(laid, step, {});
+    for (let pass = 1; pass <= 4; pass += 1) {
+      const [wanted, met] = [evaluateStagedCurve(laid.place, 0.25 * pass), evaluateStagedCurve(place, pass)];
+      assert.ok(Math.hypot(...wanted.map((one, c) => one - (met[c] ?? Number.NaN))) < 1e-9);
+      assert.ok(Math.hypot(...evaluateStagedCurve(place, pass, 1)) < 1e-9);
+    }
+    const line: Curve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 0.5), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0), repeats: { count: 2, rise: Float64Array.of(0, 0, 1) },
+    };
+    assert.ok(Math.abs((evaluateStagedCurve(play({ ...laid, place: line, attitude: null }, even(2), {}).place, 1.5)[2] ?? 0) - 1.5) < 1e-12);
+  });
+
+  test("a lean on a way that jumps in its bend or goes straight up is refused", (): void => {
+    const laid = route([{ kind: "straight", length: 5 }]);
+    const kink: Curve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 5, 10, 0, 0),
+    };
+    const upward: Curve = { ...kink, coefficients: Float64Array.of(0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 0, 0, 0, 0, 0) };
+    for (const place of [kink, upward]) {
+      const answer = AutoMovieKinematicsPathPlaying.play({ place, attitude: laid.attitude, heading: null, bank: balanced, progress: even(1), begin: 0, tolerance: TOLERANCE });
+      assert.equal(answer.success ? "" : answer.errors[0]?.kind, "conflict");
+    }
+    const short = AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: laid.attitude, heading: steady(5, 0.5), bank: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
+    assert.equal(short.success ? "" : short.errors[0]?.kind, "conflict");
   });
 });

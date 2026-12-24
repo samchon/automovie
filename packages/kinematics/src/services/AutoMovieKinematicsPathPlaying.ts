@@ -76,8 +76,14 @@ export namespace AutoMovieKinematicsPathPlaying {
    * bound. It meets place and speed exactly at the seconds at which either curve
    * has a knot, and between them it adds as many pieces as the tolerance needs.
    *
-   * Playback then evaluates one curve and no second one behind it. It reads no rig
-   * and refuses only a tolerance of 0 and a heading or a bank without an attitude. The cost grows with the pieces.
+   * The forward axis is the one along which the frame first moves, and it stays that
+   * of the frame when the way goes on backward. A balanced lean is about the direction
+   * of travel, whatever way the frame faces, and leaves out how the way bends up and down.
+   *
+   * Playback then evaluates one curve and no second one behind it. It reads no rig. It
+   * refuses a tolerance of 0, a heading or a bank without an attitude or not over the
+   * whole time, and a balanced lean where the bend jumps or the way goes straight up.
+   * The cost grows with the pieces.
    */
   export function play(props: IProps): IAutoMovieStagingResult<IPlayed> {
     return playWay(props);
