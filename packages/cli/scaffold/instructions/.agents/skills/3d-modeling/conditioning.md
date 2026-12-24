@@ -19,7 +19,7 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 5. Register a collision proxy and a measurement proxy, and place the contact sites on them. The engine infers neither from the mesh.
 6. Move a door or wheel by its node, named by its path in the file. Where it is fused, [separate](parts.md#parts) it first.
 
-The ingest profiles cover static models and human rigs. Before you adopt another rigged body, prove that its skin follows a staged action. [Rigging](rigging.md) says how to bind a new skin.
+Before you adopt a rigged body, prove that its skin follows a staged action. [Rigging](rigging.md) says how to bind a new skin.
 
 ## Cleanup
 
