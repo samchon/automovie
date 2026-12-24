@@ -1,10 +1,7 @@
-import {
-  IAutoMovieVector3,
-  type IAutoMovieHullEdge,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { prepareClosestPointOnSegmentXZ } from "../../segment-geometry/segmentDistanceOperations";
 import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
-import { prepareNearestHullEdge } from "./prepareNearestHullEdge";
 import { preparePointInHull } from "./preparePointInHull";
 
 /**
@@ -23,8 +20,14 @@ export function preparePointHullDistance(
       horizontalDistance(point, hull[0]!);
   const inside: (point: IAutoMovieVector3) => boolean =
     preparePointInHull(hull);
-  const nearest: (point: IAutoMovieVector3) => IAutoMovieHullEdge =
-    prepareNearestHullEdge(hull);
+  const edges: readonly ReturnType<typeof prepareClosestPointOnSegmentXZ>[] = hull
+    .slice(0, hull.length === 2 ? 1 : hull.length)
+    .map((start, i) => prepareClosestPointOnSegmentXZ(start, hull[(i + 1) % hull.length]!));
   return (point: IAutoMovieVector3): number =>
-    inside(point) ? 0 : nearest(point).distance;
+    inside(point)
+      ? 0
+      : edges.reduce(
+          (least, closest) => Math.min(least, horizontalDistance(point, closest(point))),
+          Infinity,
+        );
 }

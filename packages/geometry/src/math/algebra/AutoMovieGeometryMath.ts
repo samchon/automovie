@@ -9,7 +9,6 @@ import {
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieGeometryError,
-  type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
@@ -56,7 +55,6 @@ import {
   measureHullDistance2D as measureHullDistance2DImplementation,
   orient2d as orient2dImplementation,
   prepareConvexHull2D as prepareConvexHull2DImplementation,
-  prepareNearestHullEdge as prepareNearestHullEdgeImplementation,
   preparePointHullDistance as preparePointHullDistanceImplementation,
   preparePointInHull as preparePointInHullImplementation,
 } from "../../internal/convex-hull/hullQueries";
@@ -993,19 +991,6 @@ export namespace AutoMovieGeometryMath {
     range: IAutoMovieAngleRange | null,
   ): (angle: number) => number {
     return prepareNearestAngleAliasImplementation(range);
-  }
-
-  /**
-   * Prepare the hull boundary edge nearest to a point, the tip-over axis when an
-   * object topples over that edge. A single-vertex hull degenerates to a
-   * zero-length edge at that vertex. A reader of an empty hull throws because
-   * no boundary edge exists. Endpoints alias the hull's own point records;
-   * equal computed distances keep the first declared edge.
-   */
-  export function prepareNearestHullEdge(
-    hull: readonly IAutoMovieVector3[],
-  ): (point: IAutoMovieVector3) => IAutoMovieHullEdge {
-    return prepareNearestHullEdgeImplementation(hull);
   }
 
   /**

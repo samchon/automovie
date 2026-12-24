@@ -12,7 +12,6 @@ export type * from "./IAutoMovieDiscriminated";
 export type * from "./IAutoMovieDrivenCurve";
 export type * from "./IAutoMovieDrivenCurvePoint";
 export type * from "./IAutoMovieFitRigidMeshTransform";
-export type * from "./IAutoMovieHullEdge";
 export type * from "./IAutoMovieJacobianCofactor";
 export type * from "./IAutoMovieMatrix4";
 export type * from "./IAutoMovieNode";
