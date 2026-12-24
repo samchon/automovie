@@ -110,6 +110,9 @@ export namespace AutoMovieArchetypeDeskMonitor {
     /** The power button's place from the middle, of the panel's width. */
     button: number;
 
+    /** How far the power button stands out, of its diameter. */
+    cap: number;
+
     /** The power inlet's place below the middle, of the panel's height. */
     inlet: number;
   }

@@ -40,6 +40,7 @@ export const KITCHEN_UTENSIL_UNITS: Readonly<
   tipLength: "m",
   tipThickness: "m",
   bendPlace: "m",
+  endLength: "m",
   swivel: "degrees",
   slotLength: "m",
   toothWidth: "m",

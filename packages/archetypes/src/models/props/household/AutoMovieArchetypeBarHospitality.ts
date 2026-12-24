@@ -299,6 +299,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The radius of the ball the wand turns on, a share of the wand's. */
     wandBall: number;
+
+    /** How far the brew button stands out, in its own travels. */
+    buttonStand: number;
   }
 
   /** The closed foot of a basket. */

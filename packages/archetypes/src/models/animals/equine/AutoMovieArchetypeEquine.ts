@@ -92,6 +92,8 @@ export namespace AutoMovieArchetypeEquine {
       /** The tread's length along the foot and its thickness. */
       depth: number;
       thickness: number;
+      /** Height of the iron's foot below the tread, a share of that thickness. */
+      base: number;
       /** Radius of the iron's round stock and of the leather. */
       steel: number;
       leather: number;

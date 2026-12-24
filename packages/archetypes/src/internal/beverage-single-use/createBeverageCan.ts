@@ -31,7 +31,7 @@ export function createBeverageCan(
     params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
   const colors = { ...BEVERAGE_CAN_COLORS, ...chosen };
-  const { mouth, rivet, finger, lift, fold } = made;
+  const { mouth, rivet, sheet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
   const edge: number = mouth.centre - mouth.along;
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
@@ -111,7 +111,7 @@ export function createBeverageCan(
           scaled(mouth.flap * mouth.along, lidRadius),
           24,
         ),
-        depth: scaled(0.5, wall),
+        depth: scaled(sheet, wall),
       },
       color: colors.flap,
       surface: "aluminium",
@@ -130,7 +130,7 @@ export function createBeverageCan(
       id: "rivetPlate",
       shape: {
         type: "tube",
-        stations: [0, scaled(0.5, tabThickness)].map((y) => ({
+        stations: [0, scaled(rivet.thickness, tabThickness)].map((y) => ({
           y,
           outer: scaled(rivet.plate, tabWidth),
           inner: scaled(rivet.radius, tabWidth),

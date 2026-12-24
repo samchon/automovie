@@ -410,6 +410,9 @@ export namespace AutoMovieArchetypeBed {
     /** From a caster's top to the chassis. */
     casterRoom: number;
 
+    /** Height of the plate a caster swivels under, a share of that room. */
+    casterMount: number;
+
     /** From a caster's swivel to its axle, along the floor. */
     casterTrail: number;
 

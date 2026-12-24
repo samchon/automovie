@@ -44,7 +44,7 @@ export function createInkPad(
     { x, y },
     { x: scaled(-1, x), y },
   ];
-  // A frame as wide as the case whose wall is half of the pad's inset.
+  // A frame as wide as the case, its wall within the pad's inset.
   const rim = (
     name: string,
     height: Bind,
@@ -55,8 +55,8 @@ export function createInkPad(
       outer: rectangle(halfWidth, halfDepth),
       holes: [
         rectangle(
-          difference(halfWidth, scaled(0.5, inset)),
-          difference(halfDepth, scaled(0.5, inset)),
+          difference(halfWidth, scaled(build.wall, inset)),
+          difference(halfDepth, scaled(build.wall, inset)),
         ),
       ],
       depth: height,

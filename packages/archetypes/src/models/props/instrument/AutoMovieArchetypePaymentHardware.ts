@@ -167,6 +167,9 @@ export namespace AutoMovieArchetypePaymentHardware {
     /** How far a key stands over the deck, in key travels. */
     keyHeight: number;
 
+    /** A key's bevel, in key travels. */
+    keyBevel: number;
+
     /** The least room between two keys, of a key's size. */
     keyGap: number;
 

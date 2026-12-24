@@ -41,6 +41,7 @@ export const BAR_HOSPITALITY_BUILD: AutoMovieArchetypeBarHospitality.IBuild = {
     wandPlace: 0.35,
     wandBend: 0.25,
     wandBall: 1.5,
+    buttonStand: 2,
   },
   tamper: TAMPER,
 };

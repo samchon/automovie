@@ -19,6 +19,7 @@ export const PAYMENT_BUILD: AutoMovieArchetypePaymentHardware.IBuild = {
   tearBar: { height: 0.12, depth: 0.04, rise: 0.05, bevel: 0.225 },
   screen: { x: 0, y: 0.13, width: 0.78, height: 0.26 },
   keyHeight: 2.5,
+  keyBevel: 0.5,
   keyGap: 0.1,
   keypadRim: 0.1,
 };

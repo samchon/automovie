@@ -39,7 +39,8 @@ export function declareCareUndercarriage(
   const litter = quantity<Dimension>("litter");
   const radius: number = build.caster / 2;
   const underside: number = build.caster + build.casterRoom;
-  const mount: number = build.caster + build.casterRoom / 2;
+  const mountHeight: number = build.casterMount * build.casterRoom;
+  const mount: number = underside - mountHeight;
   const arm: number = build.casterWidth / 2 + build.casterArm;
   const plate: number = arm + build.casterArm;
   // A wheel trails outward at rest and ends where the frame does.
@@ -103,7 +104,7 @@ export function declareCareUndercarriage(
             shape: {
               type: "cylinder",
               radius: plate,
-              height: build.casterRoom / 2,
+              height: mountHeight,
             },
             color: colors.frame,
           },

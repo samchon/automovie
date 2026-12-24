@@ -241,8 +241,14 @@ export namespace AutoMovieArchetypeProductionGear {
     /** Width of the neck between the pan base and the drum. */
     neck: number;
 
-    /** Height of the tilt drum's middle, where the head nods; the drum is as wide. */
+    /** Height of the tilt drum's middle, where the head nods. */
     drum: number;
+
+    /** Diameter of the drum. */
+    drumDiameter: number;
+
+    /** The drum's size across the camera. */
+    drumWidth: number;
 
     /** Height of the plate's top, where the camera stands. */
     plate: number;

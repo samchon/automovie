@@ -248,6 +248,9 @@ export namespace AutoMovieArchetypeDeskTools {
     /** Height of the lid's rim, of the lid's. */
     lip: number;
 
+    /** Thickness of both rims, of the pad's inset from the case's edge. */
+    wall: number;
+
     /** How far the lid opens, degrees. */
     opening: number;
   }

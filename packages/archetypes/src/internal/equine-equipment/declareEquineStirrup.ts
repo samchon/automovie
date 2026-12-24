@@ -38,7 +38,7 @@ export function declareEquineStirrup({
   color,
   metal: metalColor,
 }: IDeclareEquineStirrupProps): IEquineTackForm {
-  const { height, depth, thickness, steel, leather: cord, clear } = fit;
+  const { height, depth, thickness, base, steel, leather: cord, clear } = fit;
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
   const wrap: number = steel + cord;
@@ -98,7 +98,7 @@ export function declareEquineStirrup({
       shape: {
         type: "box",
         width: 2 * half,
-        height: thickness / 2,
+        height: base * thickness,
         depth,
       },
     },

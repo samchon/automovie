@@ -163,7 +163,7 @@ export function declareCardTerminal(
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keyHeight, z: keySize },
-          scaled(0.5, travel),
+          scaled(build.keyBevel, travel),
           id === "pinCancel"
             ? colors.cancel
             : id === "pinEnter"

@@ -27,6 +27,8 @@ export const PRODUCTION_BUILD: AutoMovieArchetypeProductionGear.IBuild = {
     baseHeight: 0.6,
     neck: 0.7,
     drum: 1.2,
+    drumDiameter: 1,
+    drumWidth: 1.2,
     plate: 2,
     thickness: 0.3,
   },

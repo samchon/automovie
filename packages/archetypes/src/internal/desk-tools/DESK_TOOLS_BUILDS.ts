@@ -27,6 +27,7 @@ export const DESK_TOOLS_BUILDS: AutoMovieArchetypeDeskTools.IBuilds = {
   inkPad: {
     floor: 0.2,
     lip: 0.7,
+    wall: 0.5,
     opening: 120,
   },
 };

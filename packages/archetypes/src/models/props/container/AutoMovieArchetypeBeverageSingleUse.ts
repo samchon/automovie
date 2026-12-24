@@ -181,6 +181,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     /** The rivet that holds the tab. */
     rivet: IRivet;
 
+    /** Thickness of the opening's flap, of the end's. */
+    sheet: number;
+
     /** Radius of the tab's finger hole, of the tab's width. */
     finger: number;
 
@@ -216,6 +219,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Radius of the plate it holds on the end. */
     plate: number;
+
+    /** That plate's thickness, of the tab's. */
+    thickness: number;
 
     /** Radius of the hole round it in the tab. */
     hole: number;

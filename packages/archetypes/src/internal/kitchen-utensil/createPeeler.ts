@@ -86,6 +86,10 @@ export function createPeeler(
           scaled(0.55, headLength),
           "The arms spread before they run straight.",
         ],
+        endLength: [
+          scaled(0.25, handleDiameter),
+          "The handle rounds off at the head.",
+        ],
       },
       // Every row orders the widths of one peeler along its length.
       constraints: [
@@ -131,7 +135,7 @@ export function createPeeler(
           from: { part: null, offset: { y: radius } },
           to: { part: null, offset: { y: radius, z: handleLength } },
           start: radius,
-          end: scaled(0.5, radius),
+          end: quantity<Dimension>("endLength"),
         },
         color: painted.handle,
         surface: "plastic",

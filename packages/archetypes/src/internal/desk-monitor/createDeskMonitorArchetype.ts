@@ -144,7 +144,7 @@ export function createDeskMonitorArchetype(
           reason: "The power button fits the panel's edge.",
         },
         {
-          terms: { buttonDiameter: 0.5, buttonTravel: -1 },
+          terms: { buttonDiameter: build.cap, buttonTravel: -1 },
           minimum: 0,
           reason: "The pressed power button stays proud of the panel.",
         },
@@ -226,7 +226,7 @@ export function createDeskMonitorArchetype(
         roundPart<Dimension>(
           ids.cap,
           scaled(0.5, buttonDiameter),
-          scaled(0.5, buttonDiameter),
+          scaled(build.cap, buttonDiameter),
           colors.button,
         ),
       ]),

@@ -145,7 +145,12 @@ export function declareTripodCameraRig(
         scaled(edge.head, column),
         painted.head,
       ),
-      roundPart("tiltDrum", scaled(0.5, column), scaled(head.drum, column), painted.drum),
+      roundPart(
+        "tiltDrum",
+        scaled(head.drumDiameter / 2, column),
+        scaled(head.drumWidth, column),
+        painted.drum,
+      ),
       bevelledBlock(
         "tiltPlate",
         { x: cameraWidth, y: scaled(head.thickness, column), z: cameraDepth },

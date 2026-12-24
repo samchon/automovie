@@ -132,7 +132,7 @@ export namespace AutoMovieArchetypeWateringCan {
   /** The authored colours, as `#rrggbb`. */
   export const COLORS: Readonly<Record<Colored, string>> = WATERING_CAN_COLORS;
 
-  /** The holes in the rose's face, a square grid of them. */
+  /** The rose's face and the holes in it, a square grid of them. */
   export interface IBuild {
     /**
      * How many rows there are, and as many columns.
@@ -147,6 +147,9 @@ export namespace AutoMovieArchetypeWateringCan {
 
     /** A hole's radius, of the face's radius. */
     hole: number;
+
+    /** The face's thickness, of the can's wall. */
+    face: number;
   }
 
   /** The water that leaves the rose, all its holes together. */
@@ -155,7 +158,7 @@ export namespace AutoMovieArchetypeWateringCan {
     color: string;
   }
 
-  /** The authored holes. */
+  /** The authored face and holes. */
   export const BUILD: Readonly<IBuild> = WATERING_CAN_BUILD;
 
   /** The sizes of the holder's hand, which a can may go without. */

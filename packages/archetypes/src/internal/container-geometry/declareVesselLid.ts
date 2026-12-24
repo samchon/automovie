@@ -50,7 +50,7 @@ export function declareVesselLid(
         },
         color: colors.lid,
       },
-      post("lid-stem", knob.diameter / 2, knob.stem, colors.knob),
+      post("lid-stem", knob.neck * knob.diameter, knob.stem, colors.knob),
       post("lid-knob", knob.diameter, knob.height, colors.knob),
     ],
     connections: [

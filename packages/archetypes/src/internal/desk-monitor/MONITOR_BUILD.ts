@@ -9,5 +9,6 @@ export const MONITOR_BUILD: AutoMovieArchetypeDeskMonitor.IBuild = {
   panel: { back: 0.8, glass: 0.15 },
   edge: { base: 0.2, head: 0.08, bar: 0.06 },
   button: 0.35,
+  cap: 0.5,
   inlet: 0.3,
 };

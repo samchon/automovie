@@ -222,8 +222,11 @@ export namespace AutoMovieArchetypeVessel {
     /** The room between lip and wall. */
     slack: number;
 
-    /** The knob: its width and height, and the stem it stands on. */
-    knob: { diameter: number; height: number; stem: number };
+    /**
+     * The knob: its width and height, the height of the stem it stands on, and
+     * that stem's width, a share of the knob's.
+     */
+    knob: { diameter: number; height: number; stem: number; neck: number };
 
     /** How high the lid lifts. */
     lift: number;

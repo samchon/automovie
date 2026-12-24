@@ -119,7 +119,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * handle's), `bladeThickness` (0.08 of `bladeDepth`), `slotWidth`, the
    * slot's size along the blade's depth (0.3 of it), `slotLength`, its size along
    * the edge (0.8 of `headWidth`), `bendPlace`, how far from the handle the arms run
-   * straight (0.55 of `headLength`), and `swivel`, the degrees the blade turns to
+   * straight (0.55 of `headLength`), `endLength`, over which the handle rounds off
+   * at the head (0.25 of its diameter), and `swivel`, the degrees the blade turns to
    * either side about its length. Without that the blade is fixed.
    */
   export type PeelerOpenDimension =
@@ -128,6 +129,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "slotWidth"
     | "slotLength"
     | "bendPlace"
+    | "endLength"
     | "swivel";
 
   /** The grater's measurements, metres except `mass` in kilograms. */
@@ -230,7 +232,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * - `wireDiameter`: the whisk's wire.
    * - `armLength`, `armWidth`, `armThickness`, `openWidth`: the tongs.
    * - `mass`: the whole utensil.
-   * - `armDiameter`, `slotWidth`, `slotLength`, `bendPlace`, `swivel`, `toothRise`,
+   * - `armDiameter`, `slotWidth`, `slotLength`, `bendPlace`, `endLength`, `swivel`,
+   *   `toothRise`,
    *   `toothWidth`, `gripRoom`, `rodDiameter`, `neckDiameter`, `bladeRoot`,
    *   `shoulderLength`, `rootWidth`, `tipLength`, `tipThickness`: the open sizes,
    *   which follow the others unless the author states them.

@@ -30,6 +30,7 @@ export const EQUINE_FITTINGS: Readonly<AutoMovieArchetypeEquine.IFittings> = {
     eye: 1.25 * AutoMovieArchetypeUnits.INCH,
     depth: 0.05,
     thickness: 0.01,
+    base: 0.5,
     steel: 0.005,
     leather: 0.008,
     clear: 0.03,

@@ -369,7 +369,7 @@ export function createEspressoMachine(
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("buttonDiameter")),
-          height: scaled(2, travel),
+          height: scaled(made.buttonStand, travel),
         },
         color: colors.button,
         surface: "plastic",
@@ -498,7 +498,7 @@ export function createEspressoMachine(
         label: "button",
         at: {
           part: null,
-          offset: { y: headMid, z: sum(halfDepth, scaled(2, travel)) },
+          offset: { y: headMid, z: sum(halfDepth, scaled(made.buttonStand, travel)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         travel,
