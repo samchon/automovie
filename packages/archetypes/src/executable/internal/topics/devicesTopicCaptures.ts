@@ -54,16 +54,15 @@ export const devicesTopicCaptures: Readonly<
     }),
   laptop: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      open: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 33, column: 13 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
-      closed: {
-        declaration: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 35, column: 22 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
-        state: (affordances) => ({
-          hinge: [affordances.find(({ id }) => id === "hinge")!.travel!],
-        }),
-      },
+      open: atTravelEnd(
+        AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 33, column: 13 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
+        "hinge",
+      ),
+      closed: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 35, column: 22 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
       pressed: {
         declaration: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 41, column: 22 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
         state: (affordances) => ({
+          hinge: [affordances.find(({ id }) => id === "hinge")!.travel!],
           powerButton: [affordances.find(({ id }) => id === "powerButton")!.travel!],
         }),
       },

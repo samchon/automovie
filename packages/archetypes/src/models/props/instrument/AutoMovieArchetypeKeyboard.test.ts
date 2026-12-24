@@ -36,7 +36,7 @@ test("builds each kind as its named producer builds it from the same seed", (): 
   );
 });
 
-test("closes a saved laptop by the hinge of its own family", (): void => {
+test("opens a saved laptop by the hinge of its own family", (): void => {
   const chosen = prepareStationery(SAVED.laptop(1)).model;
   const own = prepareStationery(OWN.laptop(1)).model;
   assert.equal(stationerySite(chosen, "hinge").travel, KEYBOARD_INPUTS.laptop.opening);

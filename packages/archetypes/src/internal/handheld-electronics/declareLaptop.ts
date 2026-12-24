@@ -36,10 +36,10 @@ const FRONT_ROW = KEYBOARD_HARDWARE_ROWS.filter(({ row }) => row === 2).flatMap(
 );
 
 /**
- * A keyboard deck with a lid of the same plan, whose bottom edge meets the
- * deck's rear top edge at the open angle and turns there. The keys and the power
- * key are flush with the deck, so the lid closes onto it. What the display shows
- * belongs to the renderer.
+ * A keyboard deck with a lid of the same plan, which lies shut on the deck and
+ * turns up about the deck's rear top edge as far as the opening. The keys and
+ * the power key are flush with the deck, so the lid lies on it. What the display
+ * shows belongs to the renderer.
  *
  * @param palmRest The strip in front of the keys; undefined without one, which
  *   leaves the key block at the margin.
@@ -57,7 +57,7 @@ export function declareLaptop(
   const height = quantity<Dimension>("height");
   const margin = quantity<Dimension>("margin");
   const lidThickness = quantity<Dimension>("lidThickness");
-  const opening = quantity<Dimension>("opening");
+
   const { display } = build;
   const screen = {
     width: scaled(display.width, width),
@@ -121,7 +121,7 @@ export function declareLaptop(
         parent: {
           part: null,
           offset: rear,
-          turn: { x: difference<Dimension>(90, opening) },
+          turn: { x: 90 },
         },
         child: { part: "lid", align: { y: "min", z: "max" } },
       },
@@ -137,9 +137,9 @@ export function declareLaptop(
         at: {
           part: null,
           offset: rear,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: opening,
+        travel: quantity<Dimension>("opening"),
         carries: ["lid", "display"],
         rides: null,
       },

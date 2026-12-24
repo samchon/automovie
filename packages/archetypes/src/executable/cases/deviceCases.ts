@@ -118,15 +118,16 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "device-laptop-air13-screen": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 120, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }, 1),
+    state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air15-screen": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 124, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air15" }, 1),
+    state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air13-closed": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
-    state: { hinge: 110 },
     promises: [
       {
         name: "the closed screen lies on the deck's top, over its middle",

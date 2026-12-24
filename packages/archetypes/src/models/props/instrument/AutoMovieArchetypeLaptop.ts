@@ -8,9 +8,10 @@ export namespace AutoMovieArchetypeLaptop {
   /**
    * Build a laptop with keys that press and a moving display.
    *
-   * The base is centred with its typing edge toward +Z. The display starts open
-   * at the supplied angle to the deck. The hinge turns about the
-   * rear pivot to close. The screen and lid grasp follow it.
+   * The base is centred with its typing edge toward +Z. The display lies shut on
+   * the deck, and the hinge turns it up about the rear edge. The screen and lid
+   * grasp follow it. How far a laptop stands open is the state of its hinge in
+   * the scene, such as `travels: { hinge: 110 }`.
    *
    * @param params A manufacturer's model or the author's own sizes, the lid, the
    *   margin, the build and an optional model identifier.
@@ -50,8 +51,8 @@ export namespace AutoMovieArchetypeLaptop {
    * - Each other key and the joint that presses each key, as on
    *   `AutoMovieArchetypeDesktopKeyboard`.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
-   *   along `X`. The display starts at the supplied opening angle, and a
-   *   turn of that angle closes it onto the keys.
+   *   along `-X`. Its turn is the angle between the display and the deck, from 0,
+   *   shut, to the `opening`.
    * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    * - `lidGrip`: the top centre of the lid's bezel, a precision pinch across the
    *   lid's thickness that rides `hinge`.
@@ -112,7 +113,7 @@ export namespace AutoMovieArchetypeLaptop {
     lidThickness: number;
     /** Display assembly mass in kilograms, included in the laptop mass. */
     lidMass: number;
-    /** Open angle from the closed deck in degrees. */
+    /** The angle to the deck at which the hinge stops the display, degrees. */
     opening: number;
     /** Front and side key field inset in metres. */
     margin: number;
