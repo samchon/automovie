@@ -51,7 +51,20 @@ function walkStatement(statement: IAutoMovieStagingStatement, scopes: readonly R
     }
     case "manner":
       return { ...walkFields(statement, scopes), ...(statement.of === undefined ? {} : { of: statement.of.map((id: string): string => outer(id, scopes)) }) };
-    default:
+    case "addition":
+    case "base":
+    case "condition":
+    case "cut":
+    case "goal":
+    case "influence":
+    case "instant":
+    case "keys":
+    case "lock":
+    case "meeting":
+    case "path":
+    case "relation":
+    case "replace":
+    case "shape":
       return walkFields(statement, scopes);
   }
 }
