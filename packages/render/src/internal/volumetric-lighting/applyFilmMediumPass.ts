@@ -1,6 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 import type { IMediumLight } from "./IMediumLight";
@@ -37,7 +38,7 @@ export function applyFilmMediumPass(
     props.scene,
     renderer.shadowMap.enabled === true,
   );
-  props.camera.updateMatrixWorld();
+  updateWorldPlacement(props.camera);
   const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
     pass,
     lights,

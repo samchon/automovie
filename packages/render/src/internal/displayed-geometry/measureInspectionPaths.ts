@@ -9,6 +9,7 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/A
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { measureInspectionBounds } from "./measureInspectionBounds";
 
@@ -42,7 +43,7 @@ export function measureInspectionPaths(
     if (!props.choose(mark.path)) continue;
     placement.identity();
     if (anchor !== null) {
-      anchor.updateWorldMatrix(true, false);
+      updateWorldPlacement(anchor);
       placement.copy(anchor.matrixWorld);
       if (
         isInstancedMesh(anchor) &&

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
@@ -24,7 +25,7 @@ export function bindCollisionAssembly(
   fit: number = 0,
 ): void {
   if (fit < 0) throw new RangeError("An assembly's fit must not be negative");
-  root.updateWorldMatrix(true, true);
+  updateWorldPlacement(root, true);
   const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
   const record: IAssemblyPart[] = [];
   const built: AutoMovieRenderCollisionSource.IAssemblyBuilt["parts"][number][] = [];

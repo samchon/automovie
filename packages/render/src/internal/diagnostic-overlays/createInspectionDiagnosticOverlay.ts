@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
@@ -167,7 +168,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
     const object: THREE.Object3D = active.overlay.object;
     props.scene.add(object);
     try {
-      object.updateWorldMatrix(true, false);
+      updateWorldPlacement(object);
       active.overlay.update();
       props.render();
     } finally {

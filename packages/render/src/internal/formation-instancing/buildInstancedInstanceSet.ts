@@ -23,6 +23,7 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IInstanceChunkObject } from "./IInstanceChunkObject";
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
@@ -440,7 +441,8 @@ export function buildInstancedInstanceSet(
             );
           for (const tier of Object.keys(stats.visible)) stats.visible[tier] = 0;
           stats.culled = 0;
-          root.updateWorldMatrix(true, true);
+          updateWorldPlacement(root, true);
+          updateWorldPlacement(camera);
           const view: ReturnType<typeof preparePopulationView> =
             preparePopulationView(camera, viewportHeight);
           camera.updateProjectionMatrix();

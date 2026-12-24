@@ -158,8 +158,9 @@ export class PosedSkinnedMesh<
   public override updateWorldMatrix(
     updateParents: boolean,
     updateChildren: boolean,
+    force?: boolean,
   ): void {
-    super.updateWorldMatrix(updateParents, updateChildren);
+    super.updateWorldMatrix(updateParents, updateChildren, force);
     if (readPartSkin(this)) this.invalidatePose();
   }
 

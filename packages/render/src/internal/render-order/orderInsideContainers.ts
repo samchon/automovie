@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isMesh } from "../three-kinds/isMesh";
 import { DEPTH_OFFSET_KEY } from "./DEPTH_OFFSET_KEY";
 
@@ -16,7 +17,7 @@ import { DEPTH_OFFSET_KEY } from "./DEPTH_OFFSET_KEY";
  * @param root The object whose meshes may hold it.
  */
 export function orderInsideContainers(content: THREE.Mesh, root: THREE.Object3D): void {
-  root.updateWorldMatrix(true, true);
+  updateWorldPlacement(root, true);
   const centre: THREE.Vector3 = readCentre(content);
   const box: THREE.Box3 = new THREE.Box3();
   let offset: number = 0;

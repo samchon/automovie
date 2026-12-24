@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IOffsetLensEye } from "./IOffsetLensEye";
 
@@ -15,7 +16,7 @@ export function offsetLens(
   eye: IOffsetLensEye,
   focusDistance: number,
 ): THREE.PerspectiveCamera {
-  base.updateWorldMatrix(true, false);
+  updateWorldPlacement(base);
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
   const scale: THREE.Vector3 = new THREE.Vector3();

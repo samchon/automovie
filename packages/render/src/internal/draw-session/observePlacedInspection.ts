@@ -4,6 +4,7 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { withCameraAspect } from "../camera-inspection/withCameraAspect";
 import { nameFindingSubjects } from "../inspection-identity/nameFindingSubjects";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { inspectionKey } from "./inspectionKey";
@@ -84,7 +85,7 @@ export function observePlacedInspection(
               if (key !== undefined && at === seconds) reuse?.beforeRestore();
               place(at);
               scene.updateMatrixWorld();
-              camera.updateWorldMatrix(true, false);
+              updateWorldPlacement(camera);
             },
           }),
       ...(mode === "viewer" || auditRaster === undefined ? {} : { auditRaster }),

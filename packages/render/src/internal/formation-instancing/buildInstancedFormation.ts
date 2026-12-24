@@ -28,6 +28,7 @@ import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSc
 import { objectTransform } from "../scene-assembly/objectTransform";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
@@ -591,7 +592,7 @@ export function buildInstancedFormation(
             root.updateMatrixWorld(true);
             rootMatrixReady = true;
           }
-          camera.updateMatrixWorld(true);
+          updateWorldPlacement(camera);
           camera.updateProjectionMatrix();
           projection.multiplyMatrices(
             camera.projectionMatrix,

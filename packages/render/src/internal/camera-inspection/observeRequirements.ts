@@ -10,6 +10,7 @@ import { Mesh, Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraInspectionWork } from "./ICameraInspectionWork";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
@@ -79,7 +80,7 @@ export function observeRequirements(
   // Settle matrices and share projection/frustum and lazy blocker traversal
   // once across all requirements in the same placed sample.
   sample.scene.updateMatrixWorld();
-  sample.camera.updateWorldMatrix(true, false);
+  updateWorldPlacement(sample.camera);
   const cameraScene: ICameraRayScene = prepareCameraRayScene(
     sample.scene,
     sample.camera,

@@ -15,6 +15,7 @@ import type { IPlantingDrawing } from "./IPlantingDrawing";
 import { drawPlantingLevels } from "./drawPlantingLevels";
 import { reportSceneRetirement } from "./reportSceneRetirement";
 import { samePlainValue } from "./samePlainValue";
+import { updateWorldPlacement } from "./updateWorldPlacement";
 
 type Level = IAutoMovieRenderPlantingObject.ILevel;
 
@@ -124,7 +125,8 @@ export function buildScenePlantingObject(
         return levels;
       },
       update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
-        group.updateWorldMatrix(true, false);
+        updateWorldPlacement(group);
+        updateWorldPlacement(camera);
         show(
           AutoMovieGeometryPopulationFormation.selectFormationLod({
             lod: levels,

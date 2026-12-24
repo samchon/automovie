@@ -8,6 +8,7 @@ import type * as THREE from "three";
 import { fitCameraAspect } from "../camera-inspection/fitCameraAspect";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { ILoaded } from "./ILoaded";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
 import { preparePlacedScene } from "./preparePlacedScene";
@@ -52,7 +53,7 @@ export async function readFilmPlacement<Value>(
         height,
       }).camera;
       scene.scene.updateMatrixWorld();
-      camera.updateWorldMatrix(true, false);
+      updateWorldPlacement(camera);
       value = {
         read: read(
           camera,

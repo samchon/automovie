@@ -5,6 +5,7 @@ import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRe
 import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoMovieRenderPrepareLeavesProps";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
@@ -78,7 +79,7 @@ export function prepareLeafFlutter(
         geometry.deleteAttribute("automovieLeafTip");
       });
 
-      mesh.updateWorldMatrix(true, false);
+      updateWorldPlacement(mesh);
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
       const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
       const peak: number = (leaves.peak(top) * Math.PI) / 180;

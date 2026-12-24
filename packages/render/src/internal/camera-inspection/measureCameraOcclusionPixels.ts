@@ -8,6 +8,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
@@ -150,7 +151,7 @@ export function measureCameraOcclusionPixels(
   )
     return unsupported("ambiguous required subject mask root");
 
-  camera.updateWorldMatrix(true, false);
+  updateWorldPlacement(camera);
   scene.updateMatrixWorld();
   const projection: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
     camera.projectionMatrix,

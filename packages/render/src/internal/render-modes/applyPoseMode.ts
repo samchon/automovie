@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";
 import type { IBoneLink } from "./IBoneLink";
@@ -102,7 +103,7 @@ export function applyPoseMode(
   // Write every segment from the bones' world positions as they stand now.
   const end: THREE.Vector3 = new THREE.Vector3();
   function place(): void {
-    scene.updateWorldMatrix(true, true);
+    updateWorldPlacement(scene, true);
     for (const link of links) {
       end.setFromMatrixPosition(link.parent.matrixWorld);
       link.position.setXYZ(0, end.x, end.y, end.z);

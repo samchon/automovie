@@ -16,6 +16,7 @@ import type { IPoseFigure } from "../render-modes/IPoseFigure";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { readPoseHandedness } from "../render-modes/readPoseHandedness";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
@@ -373,6 +374,6 @@ export function buildHumanPolygon(
       object.position.copy(actorFrame.position);
       object.quaternion.copy(actorFrame.rotation);
     }
-    object.updateWorldMatrix(true, true);
+    updateWorldPlacement(object, true);
   }
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IPhysicalPoseBone } from "./IPhysicalPoseBone";
@@ -51,7 +52,7 @@ export function createScenePhysicalPoseAdapter(
         ) > 1e-5
       )
         throw new Error(`Invalid physical display bone frame: ${bone}`);
-    model.object.updateWorldMatrix(true, true);
+    updateWorldPlacement(model.object, true);
     for (const { name, object } of ordered)
       if (poses[name] !== undefined) {
         for (
@@ -87,7 +88,7 @@ export function createScenePhysicalPoseAdapter(
       const parent: THREE.Object3D | null = object.parent;
       position.set(pose.position.x, pose.position.y, pose.position.z);
       if (parent) {
-        parent.updateWorldMatrix(true, false);
+        updateWorldPlacement(parent);
         position.applyMatrix4(inverse.copy(parent.matrixWorld).invert());
         parent.getWorldQuaternion(rotation).invert();
       } else rotation.identity();
@@ -98,7 +99,7 @@ export function createScenePhysicalPoseAdapter(
       object.updateMatrix();
       object.updateWorldMatrix(false, false);
     }
-    model.object.updateWorldMatrix(true, true);
+    updateWorldPlacement(model.object, true);
     for (const skeleton of skeletons) skeleton.update();
     for (const skin of skins) {
       if (isAutoMovieSkinnedMesh(skin)) skin.invalidatePose();
