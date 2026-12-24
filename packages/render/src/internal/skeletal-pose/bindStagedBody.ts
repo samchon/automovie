@@ -1,4 +1,7 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieExpressionJoint,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedRig,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
@@ -17,12 +20,16 @@ import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
+import type { IStagedHelpers } from "./IStagedHelpers";
 import type { IStagedOutputs } from "./IStagedOutputs";
+import type { IStagedPose } from "./IStagedPose";
 import type { IStagedSkin } from "./IStagedSkin";
 import type { IStagedSkinPlayer } from "./IStagedSkinPlayer";
 import { bindRigPlaces } from "./bindRigPlaces";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { prepareStagedCarrier } from "./prepareStagedCarrier";
+import { prepareStagedHelperNodes } from "./prepareStagedHelperNodes";
+import { prepareStagedHelpers } from "./prepareStagedHelpers";
 import { prepareStagedNodes } from "./prepareStagedNodes";
 import { prepareStagedOutputs } from "./prepareStagedOutputs";
 import { prepareStagedPose } from "./prepareStagedPose";
@@ -35,9 +42,11 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * written by numbers.
  *
  * A joint of a skeleton and a helper are the node of the link with their id. A joint
- * without a node of its own moves the parts that it carries. The model has to be at
- * rest now, and nothing of it is measured again. A skin with contacts or correctives
- * that comes without its skeleton is drawn without them and says so by a fault.
+ * without a node of its own moves the parts that it carries. A helper that no link
+ * carries is moved by the channels of the model and by the bones that it follows. The
+ * model has to be at rest now, and nothing of it is measured again. A skin with contacts
+ * or correctives, or channels that move helpers, without the skeleton is drawn without
+ * them and says so by a fault.
  * Loose parts are drawn by their points, with the paint of the part of the model that
  * has their id. A part that gives way shows the dents of the other bodies once a motion is
  * prepared.
@@ -45,7 +54,7 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * @param own Takes what is made here and has to be released with the model.
  */
 export function bindStagedBody(
-  target: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "helpers" | "rollHelpers" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">,
+  target: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "helpers" | "rollHelpers" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets" | "expressionJoints">,
   { rig, joints = [], rests = {}, skeleton }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
@@ -84,6 +93,25 @@ export function bindStagedBody(
     rests,
     own,
   );
+  const motions: readonly IAutoMovieExpressionJoint[] = target.expressionJoints ?? [];
+  const helped: IStagedHelpers | null = skeleton
+    ? prepareStagedHelpers({ rig, skeleton, joints, rests, motions })
+    : null;
+  const contacts: readonly IContactPoser[] = contactsOf();
+  const rest: readonly IAutoMovieResolvedBone[] = !skeleton || !(contacts.length || helped)
+    ? []
+    : contacts[0]?.source().rest ??
+      AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton)({ skeleton: skeleton.id, root: null, joints: [] });
+  const linkOf: (bone: string) => number = skeleton
+    ? prepareStagedCarrier(rig, skeleton)
+    : (): number => 0;
+  /** The pose that the skin and the helpers read, or `null` when nothing reads one. */
+  const poseOf: ((values: Float64Array) => IStagedPose) | null = skeleton && rest.length
+    ? prepareStagedPose({ rig, skeleton, linkOf, joints, rests, rest, helped })
+    : null;
+  const help: ((posed: IStagedPose) => void) | null = skeleton && helped
+    ? prepareStagedHelperNodes(target.helpers ?? new Map(), skeleton, rest, helped.loose)
+    : null;
   const skin: IStagedSkin | null = skinOf();
   const matter: ILooseParts = prepareLooseParts(
     target,
@@ -92,47 +120,46 @@ export function bindStagedBody(
     own,
   );
 
-  function skinOf(): IStagedSkin | null {
-    const contacts: IContactPoser[] = [];
+  function contactsOf(): readonly IContactPoser[] {
+    const found: IContactPoser[] = [];
     target.object.traverse((node: IContactMesh): void => {
       const contact: IContactPoser | undefined = node[CONTACT_BINDING]?.();
-      if (contact) contacts.push(contact);
+      if (contact) found.push(contact);
     });
+    return found;
+  }
+  function skinOf(): IStagedSkin | null {
     for (const code of ["skeleton-missing", "skin-between-keys"])
       clearDrawFaults(target.object, code);
-    if (!contacts.length) return null;
-    if (!skeleton) {
+    if (!skeleton && (contacts.length || motions.length))
       setDrawFault(target.object, {
         code: "skeleton-missing",
-        message: `The skin of "${target.object.name}" is drawn without its contacts and correctives, because its body came without the skeleton that they need.`,
+        message: `The skin of "${target.object.name}" is drawn without its contacts, its correctives and what channels move of its helpers, because its body came without the skeleton that they need.`,
       });
-      return null;
-    }
-    const linkOf: (bone: string) => number = prepareStagedCarrier(
-      rig,
-      skeleton,
-    );
+    if (!contacts.length || !poseOf) return null;
     return prepareStagedSkin({
-      contacts, rig, outputs, linkOf,
+      contacts, rig, outputs, linkOf, poseOf,
+      helping: helped?.coordinates ?? new Set(),
       tell: (second, times): void => setDrawFault(target.object, {
         code: "skin-between-keys",
         message: `At ${second.toFixed(3)} s the skin of "${target.object.name}" is drawn ${times.toFixed(1)} times as far from its solved surface as it may be.`,
       }),
-      poseOf: prepareStagedPose({ rig, skeleton, linkOf, joints, rests, rest: contacts[0]!.source().rest }),
     });
   }
   function write(
     sample: IAutoMovieStagedSampleBody,
-    draw: (values: Float64Array) => void,
+    draw: (posed: IStagedPose) => void,
   ): void {
     target.object.visible = sample.type === "present";
     if (sample.type !== "present") return;
     place(sample.frames);
     stand(sample.frames);
     roll();
+    const posed: IStagedPose | null = poseOf?.(sample.values) ?? null;
+    if (posed) help?.(posed);
     matter.write(sample);
     outputs.write(sample);
-    draw(sample.values);
+    if (posed) draw(posed);
     // Culling, shadows and picking follow the new pose.
     invalidateSkinnedPose(target.object);
   }
@@ -142,9 +169,9 @@ export function bindStagedBody(
     bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map((
       { id },
     ): string => id),
-    silent: outputs.silent,
+    silent: outputs.silent.filter((id): boolean => !helped?.channels.has(id)),
 
-    write: (sample): void => write(sample, (values): void => skin?.draw(values)),
+    write: (sample): void => write(sample, (posed): void => skin?.draw(posed)),
     prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
       matter.learn(motion.motion.bodies[motion.body]!.loose);
       const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
@@ -158,7 +185,7 @@ export function bindStagedBody(
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
       return { object, done, ready, stop, write: (sample, second, side): void => {
-        write(sample, (values): void => player.draw(values, second, side));
+        write(sample, (posed): void => player.draw(posed, second, side));
         mark?.(second);
       } };
     },

@@ -221,6 +221,42 @@ describe("bindStagedBody", (): void => {
     }
   });
 
+  test("moves a helper that no link carries by its channel and by the bone that it follows", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const [head, eye, lid]: readonly THREE.Bone[] = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
+    object.add(head!.add(eye!, lid!));
+    eye!.position.set(0, 0.1, 0);
+    lid!.position.set(0, 0.1, 0);
+    const still = (y: number) => ({ translation: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } });
+    const rig: IAutoMovieResolvedRig = admit({ links: ["head", "eye"], joints: [
+      { id: "eye", parent: "head", child: "eye", frame: at(0, 0.1, 0),
+        motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } },
+    ], channels: [{ id: "eyeBlinkLeft", unit: "share", range: null, rest: 0 }] });
+    const binding: ReturnType<typeof bindStagedBody> = bindStagedBody({
+      object, bones: new Map<string, THREE.Object3D>([["head", head!], ["eye", eye!]]), helpers: new Map([["lid", lid!]]), parts: new Map(),
+      expressionJoints: [{ channel: "eyeBlinkLeft", joint: "lid", flexion: 40, abduction: 0, twist: 0 }],
+    }, { rig,
+      joints: [{ id: "eye", parts: [], axes: [
+        { channel: "flexion", direction: { x: 1, y: 0, z: 0 }, unit: "deg", range: null },
+        { channel: "abduction", direction: { x: 0, y: 0, z: 1 }, unit: "deg", range: null },
+        { channel: "twist", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: null },
+      ] }],
+      skeleton: { id: "face", bones: [
+        { bone: "head", parent: null, rest: still(0), constraint: null },
+        { bone: "eye", parent: "head", rest: still(0.1), constraint: null },
+      ], helpers: [{ bone: "lid", parent: "head", rest: still(0.1),
+        constraint: { flexion: { min: -90, max: 90 }, abduction: null, twist: null },
+        follow: { source: "eye", terms: [{ from: "flexion", to: "flexion", positive: 0.5, negative: 0.5 }] } }] },
+    });
+    assert.deepEqual(binding.silent, []);
+    // Half of the 20 degrees of the eye and half of the 40 of the channel.
+    for (const [turned, blink, asked] of [[0, 0, 0], [20, 0.5, 30], [0, 1, 40]] as const) {
+      const half: number = turned * Math.PI / 360;
+      binding.write(sample([0, 0, 0, 0, 0, 0, 1, 0, 0.1, 0, Math.sin(half), 0, 0, Math.cos(half)], [turned, blink]));
+      near(lid!, [0, 0.1, 0], [Math.sin(asked * Math.PI / 360), 0, 0, Math.cos(asked * Math.PI / 360)], 1e-9);
+    }
+  });
+
   test("lets a light ride its link, from the frame that the link has at rest", (): void => {
     const object: THREE.Group = new THREE.Group();
     const holder: THREE.Group = new THREE.Group();

@@ -25,9 +25,10 @@ export interface IAutoMovieRenderBody {
 
   /**
    * The skeleton of its skin. Absent, a skin is drawn without its contacts and
-   * correctives, and the object of the model carries the fault `skeleton-missing`.
+   * correctives and no channel moves a helper, and the object of the model carries the
+   * fault `skeleton-missing`.
    */
-  readonly skeleton?: Pick<IAutoMovieSkeleton, "id" | "bones" | "helpers">;
+  readonly skeleton?: Pick<IAutoMovieSkeleton, "id" | "bones" | "helpers" | "drivers" | "floors">;
 }
 
 /** What stands in for a drawn model. */

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieExpressionJoint,
   IAutoMovieGeometryError,
   IAutoMovieLight,
   IAutoMovieMaterial,
@@ -53,6 +54,9 @@ export interface IAutoMovieRenderModelObject {
 
   /** What the channels of its rig move, {@link IAutoMovieModel.outputs}. */
   outputs?: readonly IAutoMovieModelOutput[];
+
+  /** What the channels of its rig move of its helpers, {@link IAutoMovieModel.expressionJoints}. */
+  expressionJoints?: readonly IAutoMovieExpressionJoint[];
 
   /** The materials of this copy whose numbers an output moves, by id. No other copy has them. */
   materials?: ReadonlyMap<string, IAutoMovieRenderModelObject.IMaterial>;

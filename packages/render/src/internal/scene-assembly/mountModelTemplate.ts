@@ -308,6 +308,9 @@ export function mountModelTemplate(
       bones,
       parts,
       ...(model.outputs === undefined ? {} : { outputs: model.outputs }),
+      ...(model.expressionJoints === undefined
+        ? {}
+        : { expressionJoints: model.expressionJoints }),
       ...(materials.size === 0 ? {} : { materials }),
       ...(lights.length === 0 ? {} : { lights }),
       ...(skeletonHelpers.size === 0 ? {} : { helpers: skeletonHelpers }),

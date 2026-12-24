@@ -30,7 +30,8 @@ export namespace AutoMovieRenderBody {
    * geometries with it.
    *
    * A channel moves what the model states in its `outputs`, or the morph targets of its
-   * own name. The lights of the model ride their links.
+   * own name, and the helpers that the model states in its `expressionJoints`. The lights
+   * of the model ride their links.
    *
    * What is drawn otherwise than it should be is a fault on its object: an output that
    * nothing of the rig or the model takes, a loose part that

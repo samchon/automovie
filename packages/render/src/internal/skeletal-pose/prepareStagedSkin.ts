@@ -73,15 +73,17 @@ const LEVER_SHARE: number = 1 / 50;
  * that are solved before a motion plays.
  *
  * @param linkOf Number of the link that carries a bone.
+ * @param helping Numbers of the coordinates that helpers beside the links move with.
  * @param tell Hears of a second where the drawn skin lies further from the solved
  *   one than it may, by how many times, although the steps were halved there.
  */
-export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell: tellMiss }: {
+export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, helping, tell: tellMiss }: {
   readonly contacts: readonly IContactPoser[];
   readonly rig: IAutoMovieResolvedRig;
   readonly outputs: IStagedOutputs;
   readonly poseOf: (values: Float64Array) => IStagedPose;
   readonly linkOf: (bone: string) => number;
+  readonly helping: ReadonlySet<number>;
   readonly tell: (second: number, times: number) => void;
 }): IStagedSkin {
   /** Each solver with the shape it was prepared from. */
@@ -98,9 +100,7 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
     solvers.set(contact, [source, solver]);
     return solver;
   }
-  function draw(values: Float64Array): void {
-    if (!contacts.length) return;
-    const { pose, bones }: IStagedPose = poseOf(values);
+  function draw({ pose, bones }: IStagedPose): void {
     for (const contact of contacts) contact(pose, bones);
   }
 
@@ -139,7 +139,7 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
     );
     const moving: readonly number[] = rig.coordinates.flatMap(
       ({ link }, i): readonly number[] =>
-        links.has(link) || reaches.has(i) ? [i] : [],
+        links.has(link) || reaches.has(i) || helping.has(i) ? [i] : [],
     );
     return {
       miss: AutoMovieGeometrySkinKeys.prepareMiss(
@@ -361,13 +361,12 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
         });
         return Promise.race([done, reached]);
       },
-      draw: (values, second, side = "right"): void => {
-        if (!contacts.length) return;
+      draw: (posed, second, side = "right"): void => {
         if (second < start || second > end) {
-          draw(values);
+          draw(posed);
           return;
         }
-        const { pose, bones }: IStagedPose = poseOf(values);
+        const { pose, bones }: IStagedPose = posed;
         for (const [i, contact] of contacts.entries()) {
           const track: ITrack = tracks[i]!;
           const { keys }: ITrack = track;

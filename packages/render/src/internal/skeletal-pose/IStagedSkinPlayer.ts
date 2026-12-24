@@ -1,16 +1,18 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
+import type { IStagedPose } from "./IStagedPose";
+
 /** Draws the skins of a body from keys that are solved before the motion plays. */
 export interface IStagedSkinPlayer {
   /**
    * Draw the skins at a second. No surface is solved for one of the prepared interval
    * once `ready` has resolved for it. Any other second is solved in the frame.
    *
-   * @param values The values of all coordinates at that second.
+   * @param posed The pose at that second.
    * @param side The side that is read where a value jumps. Absent, the right one.
    */
   readonly draw: (
-    values: Float64Array,
+    posed: IStagedPose,
     second: number,
     side?: AutoMovieCompilerSide,
   ) => void;

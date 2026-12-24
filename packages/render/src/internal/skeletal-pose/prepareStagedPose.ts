@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieHelperPose,
   IAutoMovieJointPose,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedJointAngles,
@@ -16,6 +17,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { IStagedHelpers } from "./IStagedHelpers";
 import type { IStagedJoint } from "./IStagedJoint";
 import type { IStagedPose } from "./IStagedPose";
 import { prepareStagedAngles } from "./prepareStagedAngles";
@@ -25,20 +27,21 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * Prepare the pose that the contacts and correctives of a skin read, from the
  * values of a rig.
  *
- * A bone that no joint moves rides the nearest link above it. A helper that is no
- * link of the rig rests.
+ * A bone that no joint moves rides the nearest link above it.
  *
  * @param rest The bones of the model at rest, in its own axes.
  * @param linkOf Number of the link that carries a bone.
  * @param rests What the rest of a joint is in clinical angles, by its id.
+ * @param helped The helpers that are no link of the rig, or `null` without any.
  */
-export function prepareStagedPose({ rig, skeleton, rest, linkOf, joints, rests }: {
+export function prepareStagedPose({ rig, skeleton, rest, linkOf, joints, rests, helped }: {
   readonly rig: IAutoMovieResolvedRig;
   readonly skeleton: Pick<IAutoMovieSkeleton, "id" | "bones" | "helpers">;
   readonly rest: readonly IAutoMovieResolvedBone[];
   readonly linkOf: (bone: string) => number;
   readonly joints: readonly IStagedJoint[];
   readonly rests: Readonly<Record<string, IAutoMovieRestFrame | undefined>>;
+  readonly helped: IStagedHelpers | null;
 }): (values: Float64Array) => IStagedPose {
   const numbers: ReadonlyMap<string, number> = new Map(
     rig.links.map(({ id }, i): [string, number] => [id, i]),
@@ -111,24 +114,25 @@ export function prepareStagedPose({ rig, skeleton, rest, linkOf, joints, rests }
         placed[i]!,
       ]),
     );
+    const pose: IAutoMoviePose = {
+      skeleton: skeleton.id, root: null,
+      joints: turns.map(([bone, read]): IAutoMovieJointPose => ({ bone, ...read(frames) })),
+      helpers: helpers.map((
+        { bone, link, parent, translation, back, read },
+      ): IAutoMovieHelperPose => {
+        const frame: IAutoMovieRigidTransform = frameOf(frames, link);
+        byId.set(bone, frame);
+        // A parent stands before its children in the list of helpers.
+        const { position, rotation }: IAutoMovieRigidTransform =
+          AutoMovieGeometryRigidTransform.prepareRelative(byId.get(parent) ?? root)(frame);
+        return {
+          bone, ...read(AutoMovieGeometryQuaternion.multiply(back, rotation)),
+          translation: { x: position.x - translation.x, y: position.y - translation.y, z: position.z - translation.z },
+        };
+      }),
+    };
     return {
-      pose: {
-        skeleton: skeleton.id, root: null,
-        joints: turns.map(([bone, read]): IAutoMovieJointPose => ({ bone, ...read(frames) })),
-        helpers: helpers.map((
-          { bone, link, parent, translation, back, read },
-        ): IAutoMovieHelperPose => {
-          const frame: IAutoMovieRigidTransform = frameOf(frames, link);
-          byId.set(bone, frame);
-          // A parent stands before its children in the list of helpers.
-          const { position, rotation }: IAutoMovieRigidTransform =
-            AutoMovieGeometryRigidTransform.prepareRelative(byId.get(parent) ?? root)(frame);
-          return {
-            bone, ...read(AutoMovieGeometryQuaternion.multiply(back, rotation)),
-            translation: { x: position.x - translation.x, y: position.y - translation.y, z: position.z - translation.z },
-          };
-        }),
-      },
+      pose: helped ? helped.complete(pose, values) : pose,
       bones: bones.map(({ bone, parent }, i): IAutoMovieResolvedBone => {
         const { position, rotation }: IAutoMovieRigidTransform = placed[i]!;
         const local: IAutoMovieQuaternion = parent === -1 ? rotation :
