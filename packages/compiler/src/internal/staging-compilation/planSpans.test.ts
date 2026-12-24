@@ -30,7 +30,8 @@ describe("Choosing the next solves of one step", (): void => {
     const plan = planSpans([known, other], spans, checkedAt(1.4, 4.4), false, IDS);
     assert.equal(plan.grown, false);
     assert.equal(plan.works?.[0], known);
-    assert.deepEqual(plan.works?.[1]!.between, [4.5]);
+    // The new second stands where most is missed.
+    assert.deepEqual(plan.works?.[1]!.between, [4.4]);
     assert.deepEqual(plan.ended, [
       { work: "refinement", bodies: ["a"], interval: { start: 0.5, end: 2 }, rounds: 2, remains: { value: 1, unit: "m" } },
     ]);
