@@ -7,5 +7,8 @@
 | Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Frame an action, cut a shot, place sound, plan delivery or test any of these | [Film composition](.agents/skills/composition/SKILL.md) |
 
-- Hold every operation that reads a staged subject to the [general engine](.agents/skills/contracts/clauses.md#no-subject-knowledge).
-- In shipped source, import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics`, `@automovie/geometry` and `@automovie/human`, and no `node:` module or `three`. Never import `@automovie/compiler`, which injects its contracts.
+Frame, light, cut and sound [every subject](.agents/skills/contracts/clauses.md#no-subject-knowledge) from the declarations and the compiled motion. Never add a camera rule, light, cue or option for one action or scene, such as an offset for one fight or a footstep found by a joint's name.
+
+- [Calculate as little as the picture and the sound need](../../.agents/skills/optimization/work.md#method). Follow the declared path, framing, light and cue, and calculate only what decides what is seen and heard, such as visibility. Give the falloff of light and the sound of a room by the simplest standard method.
+- When a shot is wrong, correct the general rule of visibility, framing, attention or timing, or name in a finding the declaration that is missing.
+- In shipped source, import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics`, `@automovie/geometry` and `@automovie/human`, and no `node:` module or `three`. `@automovie/compiler` injects its contracts.
