@@ -46,12 +46,14 @@ export function drawElevator(
       constraints: [
         {
           terms: { height: 1, doorHeight: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "A header closes the car over the door.",
         },
         {
           terms: { width: 1, door: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "A front return stands on each side of the door.",
         },
         {

@@ -39,12 +39,14 @@ export function createCellFrontArchetype(
       },
       {
         terms: { spacing: 1, diameter: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "Neighbouring bars stand apart.",
       },
       {
         terms: { brace: 1, flatWidth: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "Neighbouring flat bars lie apart.",
       },
       {

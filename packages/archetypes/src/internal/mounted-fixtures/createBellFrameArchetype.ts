@@ -40,7 +40,8 @@ export function createBellFrameArchetype(
         },
         {
           terms: { depth: 1, postWidth: -2 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "The side beams run from post to post.",
         },
         {
@@ -70,7 +71,8 @@ export function createBellFrameArchetype(
         },
         {
           terms: { bellDiameter: 0.5 * crown, bellWall: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The bell is hollow up to its crown.",
         },
         {
@@ -78,7 +80,8 @@ export function createBellFrameArchetype(
             bellHeight: 1 - flareHeight - lipHeight,
             bellWall: -1,
           },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The bell's shoulder rises over its flare.",
         },
         {

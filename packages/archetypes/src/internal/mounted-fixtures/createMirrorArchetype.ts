@@ -112,12 +112,14 @@ function optional(
 const WALL_ROWS: readonly Row[] = [
   {
     terms: { width: 1, frame: -2 },
-    minimum: 0.001,
+    minimum: 0,
+    open: "minimum",
     reason: "The frame leaves a glass to look into.",
   },
   {
     terms: { height: 1, frame: -2 },
-    minimum: 0.001,
+    minimum: 0,
+    open: "minimum",
     reason: "The frame leaves a glass to look into.",
   },
   {
@@ -143,7 +145,8 @@ function standingRows(
   const rows: Row[] = [
     {
       terms: post,
-      minimum: 0.01,
+      minimum: 0,
+      open: "minimum",
       reason: "The two posts leave room for a glass between them.",
     },
     {
@@ -153,12 +156,14 @@ function standingRows(
     },
     {
       terms: { height: 1, foot: -1 },
-      minimum: 0.001,
+      minimum: 0,
+      open: "minimum",
       reason: "The panel stands over its feet.",
     },
     {
       terms: { panel: 1, glass: -1 },
-      minimum: 0.0005,
+      minimum: 0,
+      open: "minimum",
       reason: "The glass has a board behind it.",
     },
   ];
@@ -166,12 +171,14 @@ function standingRows(
     rows.push(
       {
         terms: { pivot: 1, foot: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The panel hangs on pins over its lower edge.",
       },
       {
         terms: { height: 1, pivot: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The panel hangs on pins under its upper edge.",
       },
     );

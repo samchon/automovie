@@ -128,12 +128,14 @@ function rows(
     return [
       {
         terms: { height: 1, edge: -2 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The bag's ends stand upright between their two cut edges.",
       },
       {
         terms: { width: 1, edge: -2 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The bag has a flat top between its two cut edges.",
       },
     ];
@@ -141,7 +143,8 @@ function rows(
     return [
       {
         terms: { height: 1, curb: -1, lowerFace: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The barrier's upper faces rise from its lower ones.",
       },
       {
@@ -149,7 +152,8 @@ function rows(
           width: 1,
           lowerFace: -2 / Math.tan((JERSEY_BARRIER_LOWER_FACE * Math.PI) / 180),
         },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The barrier's lower faces end before they meet.",
       },
     ];

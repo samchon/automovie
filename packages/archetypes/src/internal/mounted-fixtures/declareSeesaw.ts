@@ -29,12 +29,14 @@ export function declareSeesaw(
       [
         {
           terms: { pivot: 1, beamDepth: -0.5 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The beam rocks above the ground.",
         },
         {
           terms: { length: 1, postWidth: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The beam reaches beyond its post.",
         },
         // An order along the beam: two handles past one another are apart too.
@@ -45,7 +47,8 @@ export function declareSeesaw(
             handleInset: -2,
             handleDiameter: -1,
           },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The two handles stand on their own sides of the pivot.",
         },
         // The holds lie on the bar's axis, level with the post's top, so they

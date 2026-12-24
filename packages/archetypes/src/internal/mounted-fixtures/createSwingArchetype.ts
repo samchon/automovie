@@ -39,17 +39,20 @@ export function createSwingArchetype(
     draw: authoredDraw<Dimension>("swing", SWING_UNITS, fixed, undefined, [
       {
         terms: { clearance: 1, thickness: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The seat hangs clear of the ground.",
       },
       {
         terms: { pivot: 1, clearance: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The seat hangs below its pivot.",
       },
       {
         terms: { pivot: 1, beamDiameter: -0.5 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The posts carry the beam.",
       },
       {

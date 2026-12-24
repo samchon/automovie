@@ -122,7 +122,8 @@ export function createValve(
         },
         {
           terms: { bodyDiameter: 1, bore: -1, pipeWall: -2 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The body closes round the pipe.",
         },
         {
@@ -137,7 +138,8 @@ export function createValve(
         },
         {
           terms: { bodyLength: 1, gateThickness: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The body stands on both sides of the gate.",
         },
         {

@@ -29,7 +29,8 @@ export function declareRoundabout(
       [
         {
           terms: { height: 1, deck: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The platform turns above the ground.",
         },
         {

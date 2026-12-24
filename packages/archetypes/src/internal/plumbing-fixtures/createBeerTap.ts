@@ -110,12 +110,14 @@ export function createBeerTap(
         },
         {
           terms: { faucetDrop: 1, bodyWidth: -0.5 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The spout hangs out of the faucet's body.",
         },
         {
           terms: { studRise: 1, faucetDrop: -1, bodyWidth: -0.5 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The stud rises out of the faucet's body.",
         },
         {

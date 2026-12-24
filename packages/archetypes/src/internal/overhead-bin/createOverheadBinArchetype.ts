@@ -125,22 +125,26 @@ export function createOverheadBinArchetype(
       constraints: [
         {
           terms: { height: 1, cornerRadius: -2 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "Two rounded rear corners fit in the shell's height.",
         },
         {
           terms: { depth: 1, cornerRadius: -1 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "A rounded rear corner fits in the shell's depth.",
         },
         {
           terms: { cornerRadius: 1, wall: -1 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "The rear corners stay round inside the wall.",
         },
         {
           terms: { bulge: 1, wall: -1 },
-          minimum: 0.005,
+          minimum: 0,
+          open: "minimum",
           reason: "The door curves inside its own wall too.",
         },
         {
