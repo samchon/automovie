@@ -1,6 +1,6 @@
 # Mesh recovery
 
-Recover coefficients from a fixed mesh and regenerate the model from them, when the form has no source curves and the commission needs what the mesh cannot give, such as a parameter, another resolution or a smooth join to a lofted body. Otherwise keep the mesh and its rig and condition them, because recovery discards the rig.
+Recover coefficients from a fixed mesh and regenerate the model from them, when the form has no source curves and the commission needs what the mesh cannot give, such as a parameter, another resolution or a smooth join to a lofted body. Otherwise keep the mesh and its rig and condition them, because recovery discards the rig. Recover from generated views only with independent evidence of their calibration and recoverability.
 
 Call the recovery package's public API from the project's own code. Use a frozen, normalized mesh segmented by part, and exclude its defects from the fit.
 
