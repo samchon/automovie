@@ -15,7 +15,7 @@ import { placeClipSpot } from "./placeClipSpot";
  */
 export function measureSourceChain(
   links: readonly IClipLink[],
-  compared: Pick<IClipFrame, "places" | "turns">,
+  compared: Pick<IClipFrame, "places" | "turns" | "mirrors">,
   carrier: number,
   tip: IClipSpot,
 ): { readonly length: number; readonly first: number } {

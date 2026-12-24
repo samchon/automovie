@@ -394,6 +394,26 @@ describe("A recorded chain on a chain", (): void => {
     }
   });
 
+  test("a recording that is written in mirrored axes moves the rig as the same one without them", (): void => {
+    const turn = drawTurns(29, 2, 50);
+    const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
+    const { clip, links } = recordChain({ lengths: [0.5, 0.5], turn, place: () => V.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" });
+    // Behind a mirror along +X a turn is written with the opposite parts about +Y and +Z.
+    const written: IAutoMovieClip = {
+      ...clip,
+      tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation"
+        ? { ...track, values: track.values.map((value, index) => (index % 4 === 1 || index % 4 === 2 ? -value : value)) } : track)),
+    };
+    const fit: IAutoMovieClipFit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+      clip: written, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+      links: links.map((link, index) => (index ? link : { ...link, rest: { ...link.rest, scale: { x: -1, y: 1, z: 1 } } })),
+      map: mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] }),
+    }));
+    for (let frame: number = 0; frame <= 120; frame += 3)
+      for (const link of [0, 1])
+        assert.ok(apart(playClipFit(fit, rig, frame / 60)(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle);
+  });
+
   test("a joint without a partner leaves the attitudes below it as they were", (): void => {
     const turn = drawTurns(5, 3, 50);
     const rig: IAutoMovieResolvedRig = admit(createChain([0.4, 0.4]));

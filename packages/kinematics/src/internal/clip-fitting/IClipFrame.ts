@@ -12,6 +12,9 @@ export interface IClipFrame {
   /** Four numbers for each link: its attitude. */
   readonly turns: Float64Array;
 
+  /** For each link -1 when its own axes are mirrored along `+X` before its attitude turns them, else 1. */
+  readonly mirrors: Float64Array;
+
   /** The recorded number of each channel of the map. */
   readonly numbers: Float64Array;
 }

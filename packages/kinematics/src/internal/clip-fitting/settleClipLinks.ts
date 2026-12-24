@@ -16,10 +16,8 @@ const NOTHING: ILink = {
  *
  * A second link of one name is left out. A link that names no link of the recording stands
  * in its world, as every other root does, and keeps its recorded way. A ring is opened
- * at its last link.
- *
- * @todo A mirrored link, whose scale is negative, is read as if it were not mirrored, which
- *   the finding tells. It waits for a sweep of the recording that carries a reflection.
+ * at its last link. A negative scale mirrors a link. One of 0 leaves nothing of the links behind
+ * it, so it is read as 1.
  */
 export function settleClipLinks(links: readonly ILink[], tell: ClipFindingReport): readonly ILink[] {
   if (links.length === 0) {
@@ -76,10 +74,10 @@ export function settleClipLinks(links: readonly ILink[], tell: ClipFindingReport
   return order.map((index) => {
     const { id, rest, compare } = links[index]!;
     const size = (axis: "x" | "y" | "z"): number => {
-      if (rest.scale[axis] > 0) return rest.scale[axis];
+      if (rest.scale[axis] !== 0 && Number.isFinite(rest.scale[axis])) return rest.scale[axis];
       tell({
-        kind: "range", segments: ["links", index, "rest", "scale", axis], value: rest.scale[axis], expected: "A number above 0",
-        reason: `The size of ${id} is ${rest.scale[axis]}. It is taken as 1.`, fix: "State a number above 0.",
+        kind: "range", segments: ["links", index, "rest", "scale", axis], value: rest.scale[axis], expected: "A finite number other than 0",
+        reason: `The size of ${id} is ${rest.scale[axis]}. It is taken as 1.`, fix: "State the size of the link, below 0 for a mirrored one.",
       });
       return 1;
     };
