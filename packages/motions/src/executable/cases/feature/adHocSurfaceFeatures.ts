@@ -49,6 +49,16 @@ const HANDS: readonly (readonly [AdHoc.PerchHands, readonly (readonly [See.Place
   [{ handPose: "pockets" }, [
     [["a", "palmLeft"], ["a", "pocketFrontLeft"]], [["a", "palmRight"], ["a", "pocketFrontRight"]],
   ]],
+  // One hand on the ledge and the other on the knee.
+  [{
+    handPose: "placed",
+    hands: {
+      left: { surface: "palm", on: world(BRACED, LEDGE, BRACED_DEPTH) },
+      right: { surface: "palm", on: { type: "site", site: "kneeRight" } },
+    },
+  }, [
+    [["a", "palmLeft"], point(BRACED, LEDGE, BRACED_DEPTH)], [["a", "palmRight"], ["a", "kneeRight"]],
+  ]],
 ];
 
 /** Somebody who sits on the ledge from `seated` until `rise`, or to the end where nothing gets them up. */

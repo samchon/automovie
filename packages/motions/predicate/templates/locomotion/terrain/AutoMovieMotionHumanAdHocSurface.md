@@ -30,15 +30,15 @@ One `Base.sitDown`, a `Trunk.lean`, a contact of each hand or elbow by the state
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The seat, the style, the hands, the foot that crosses with its place, and the lengths are parameters. `PERCHES` states the direction and angle of the lean of each style, and `lean` replaces either. With the elbows on the knees the lean is asked to keep both elbows within reach, so no angle stands for that contact.
+The seat, the style, the hands, the foot that crosses with its place, and the lengths are parameters. A named pose of the hands is a row of places, and `placed` takes any other places. `PERCHES` states the direction and angle of the lean of each style, and `lean` replaces either. With an elbow on something the lean is asked to keep it within reach, so no angle stands for that contact.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Every `surface-perch-*` case asks for `contact` before `seated`, for the seat of the body on the seat of the wall and for the base it ends on. Four ask for both hands or elbows where their pose puts them. `-edge`, `-casual`, `-side-left` and `-side-right` ask for the direction and angle of the trunk. `-ankles-crossed-right` and `-left` ask for the sole on its place and the heel past the other one. `-stays` asks for a seated end.
+Every `surface-perch-*` case asks for `contact` before `seated`, for the seat of the body on the seat of the wall and for the base it ends on. Five ask for both hands or elbows where their pose puts them, `-placed` for one palm on the ledge and one on the knee. `-edge`, `-casual`, `-side-left` and `-side-right` ask for the direction and angle of the trunk. `-ankles-crossed-right` and `-left` ask for the sole on its place and the heel past the other one. `-stays` asks for a seated end.
 
-Broken: `-elbowsonknees` waits for a lean that keeps an elbow's goal within reach, as the `@todo` at `onKnee` says. The other cases are written, not run. Repair: play that lean, then run them all when the engine is finished.
+Broken: `-elbowsonknees` waits for a lean that keeps an elbow's goal within reach, as the `@todo` at `elbowOn` says. The other cases are written, not run. Repair: play that lean, then run them all when the engine is finished.
 
 - satisfied: false
 

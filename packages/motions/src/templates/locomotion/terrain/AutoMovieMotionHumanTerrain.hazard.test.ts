@@ -73,6 +73,21 @@ test("a hand on the rail belongs to the climb and a box is held by both hands", 
   assert.equal(base.props.rail, undefined);
 });
 
+test("the hand without the phone may slide along the rail", () => {
+  const rail = { hand: "left", point: "leftRail" } as const;
+  const play = Terrain.stairsWithHandrailOrLoad({
+    stairs: STAIRS,
+    coupling: {
+      kind: "holdingPhone", prop: "phone", side: "right", at: Terrain.PHONE_PLACE, carriage: Terrain.STAIR_BEARINGS.phone,
+      looks: Terrain.STAIR_LOOKS, tread: tread(3), rail,
+    },
+  });
+  const climb = play.binding?.operands?.route;
+  assert.ok(climb?.type === "stepClimb");
+  assert.deepEqual(climb.props.rail, rail);
+  assert.deepEqual(operations(play).flatMap((part) => part.type === "reachArm" ? [part.props.side] : []), ["right"]);
+});
+
 test("the looks on the stairs go to the screen and to the treads and never overlap", () => {
   const play = Terrain.stairsWithHandrailOrLoad({
     stairs: STAIRS,

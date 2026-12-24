@@ -62,16 +62,27 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     sideLean: { azimuth: 90, degrees: 10 },
   };
 
+  /** One arm that rests on something. */
+  export interface IRest {
+    /** What lies on it: the palm, or the elbow with the trunk bent as far as it needs. */
+    surface: "palm" | "elbow";
+
+    /** The frame of the scene or the site of the own body it lies on. */
+    on: IAutoMovieMotionFrameTarget;
+  }
+
   /** Where the hands rest on a perch. */
   export type PerchHands =
     /** Each palm on the edge beside its hip. */
     | { handPose: "braceEdge"; edges: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget> }
-    | { handPose: "elbowsOnKnees" | "armsCrossed" | "pockets" };
+    | { handPose: "elbowsOnKnees" | "armsCrossed" | "pockets" }
+    /** Each arm on what is named for it; one without a place keeps to what it does. */
+    | { handPose: "placed"; hands: Readonly<Partial<Record<AutoMovieHumanSide, IRest>>> };
 
   /**
    * Sit on an edge or a step, the hands resting as stated, then dismount.
    *
-   * With the elbows on the knees the trunk bends on from its style as far as the arms need.
+   * With an elbow on something the trunk bends on from its style as far as the arm needs.
    */
   export function perchAndPropOnSurface(props: PerchHands & {
     style: keyof typeof PERCHES;
@@ -88,38 +99,28 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     /** Seconds to stand again; stays seated when absent. */
     dismountSeconds?: number;
   }): IAutoMovieMotionHumanPlay {
-    const { handPose, crossedAnkles } = props;
+    const { crossedAnkles } = props;
     const stays = props.dismountSeconds === undefined;
     const release = stays ? "end" : "rise";
     const { azimuth, degrees } = { ...PERCHES[props.style], ...props.lean };
-    const elbows = handPose === "elbowsOnKnees" ? SIDES.map(onKnee) : [];
+    const rests = restsOf(props);
+    const elbows = SIDES.flatMap((side) => {
+      const rest = rests[side];
+      return rest?.surface === "elbow" ? [elbowOn(side, rest.on)] : [];
+    });
     const parts: Operand[] = degrees === 0 && elbows.length === 0 ? [] : [AutoMovieMotionHumanTrunk.lean({
       ...(degrees === 0 ? {} : { toward: { type: "heading", azimuth }, angle: degrees }),
       ...(elbows.length === 0 ? {} : { within: elbows }),
       start: "seated", end: release,
     })];
     for (const side of SIDES) {
-      const far = side === "left" ? "Right" : "Left";
-      const near = side === "left" ? "Left" : "Right";
-      if (props.handPose === "braceEdge")
-        parts.push(handGoal({
-          side, surface: "palm", align: "contact", touch: true, target: props.edges[side],
-          start: "seated", end: release,
-        }));
-      if (handPose === "elbowsOnKnees")
-        parts.push(AutoMovieMotionHumanReach.arm({
-          side, stages: [{ type: "goal", start: "seated", end: release, goal: onKnee(side) }],
-        }));
-      if (handPose === "armsCrossed")
-        parts.push(handGoal({
-          side, surface: "palm", align: "contact", start: "seated", end: release,
-          target: { type: "site", site: `upperArm${far}` },
-        }));
-      if (handPose === "pockets")
-        parts.push(handGoal({
-          side, surface: "palm", align: "contact", start: "seated", end: release,
-          target: { type: "site", site: `pocketFront${near}` },
-        }));
+      const rest = rests[side];
+      if (rest === undefined) continue;
+      parts.push(rest.surface === "elbow" ? AutoMovieMotionHumanReach.arm({
+        side, stages: [{ type: "goal", start: "seated", end: release, goal: elbowOn(side, rest.on) }],
+      }) : handGoal({
+        side, surface: "palm", align: "contact", target: rest.on, start: "seated", end: release, touch: true,
+      }));
     }
     if (crossedAnkles !== undefined)
       parts.push(AutoMovieMotionHumanReach.leg({
@@ -192,17 +193,39 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     ], parts, "rest");
   }
 
+  /** What each arm of a named pose rests on. */
+  function restsOf(hands: PerchHands): Readonly<Partial<Record<AutoMovieHumanSide, IRest>>> {
+    switch (hands.handPose) {
+      case "placed":
+        return hands.hands;
+      case "braceEdge":
+        return { left: { surface: "palm", on: hands.edges.left }, right: { surface: "palm", on: hands.edges.right } };
+      case "elbowsOnKnees":
+        return {
+          left: { surface: "elbow", on: { type: "site", site: "kneeLeft" } },
+          right: { surface: "elbow", on: { type: "site", site: "kneeRight" } },
+        };
+      case "armsCrossed":
+        return {
+          left: { surface: "palm", on: { type: "site", site: "upperArmRight" } },
+          right: { surface: "palm", on: { type: "site", site: "upperArmLeft" } },
+        };
+      case "pockets":
+        return {
+          left: { surface: "palm", on: { type: "site", site: "pocketFrontLeft" } },
+          right: { surface: "palm", on: { type: "site", site: "pocketFrontRight" } },
+        };
+    }
+  }
+
   /**
-   * An elbow set down on the knee of its own side.
+   * An elbow set down on something.
    *
    * @todo Waits for a lean that keeps the goal of an elbow within reach (`within` plays only
    *   for the head, the chest and the back). Then the lean of the perch plays as it stands.
    */
-  function onKnee(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-    return {
-      effector: { type: "elbow", side },
-      target: { type: "site", site: side === "left" ? "kneeLeft" : "kneeRight" }, align: "contact",
-    };
+  function elbowOn(side: AutoMovieHumanSide, on: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanEffectorGoal {
+    return { effector: { type: "elbow", side }, target: on, align: "contact" };
   }
 
   function supported(

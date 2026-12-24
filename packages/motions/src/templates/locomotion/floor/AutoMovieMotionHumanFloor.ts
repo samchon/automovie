@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import type { DistributedOmit } from "../../../internal/gesture/DistributedOmit";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Floor transfers, locomotion and rolls on one performer's action track. */
@@ -152,43 +153,58 @@ export namespace AutoMovieMotionHumanFloor {
     | (IStandingTransfer & { from: "standing" })
     | (ITransfer & { from: "low" });
 
+  /** One posture on the way down and what touches the floor on the way to it. */
+  export type IDescentStep = DistributedOmit<IAutoMovieMotionHumanBase.IFloorStage<string>, "time"> & {
+    /** The instant at which its supports bear. Every step has its own. */
+    name: string;
+
+    /** Seconds from the step before it, or from the entry. */
+    seconds: number;
+  };
+
+  /** A way down over any postures, and the stay in the last one. */
+  export interface IGoDown {
+    route: readonly [IDescentStep, ...IDescentStep[]];
+
+    /** Seconds in the last posture; the act ends on arrival at 0. */
+    hold: number;
+    manner?: IAutoMovieMotionManner;
+
+    /** The surface the body goes down on; the floor when absent. */
+    on?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Go down over the stated postures in turn. `settled` is the arrival in the last one. */
+  export function goDown(props: IGoDown): IAutoMovieMotionHumanPlay {
+    return descend("goDown", props);
+  }
+
   /** Reverse the floor rise sequence of VanSant (1988, Phys Ther 68:185). */
   export function lieDown(props: IDescent & IRest): IAutoMovieMotionHumanPlay {
-    const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
+    const { kind, stage, hold, manner, on } = props;
+    const rest: IDescentStep = kind === "sitSide" ? overHip(props.side, kind, stage)
+      : { posture: kind, name: kind, seconds: stage };
     // From standing the knees take the floor first: a straight descent to the
     // seat leaves the pelvis behind the feet before a hand can reach the ground.
-    if (props.from === "standing") route.push({
-      posture: "kneel", time: "kneeContact",
+    const knees: IDescentStep[] = props.from !== "standing" ? [] : [{
+      posture: "kneel", name: "kneeContact", seconds: props.kneel,
       ...(props.lead === undefined ? {} : { lead: props.lead }),
+    }];
+    const between: IDescentStep[] = kind === "sitSide" ? []
+      : kind === "prone" ? [{ posture: "quadruped", name: "handsDown", seconds: stage }]
+      : [overHip("side" in props ? props.side : kind === "lateralLeft" ? "left" : "right", "seatContact", stage)];
+    const [first, ...others] = [...knees, ...between];
+    return descend("lieDown", {
+      route: first === undefined ? [rest] : [first, ...others, rest], hold,
+      ...(manner === undefined ? {} : { manner }), ...(on === undefined ? {} : { on }),
     });
-    switch (props.kind) {
-      case "prone":
-        route.push({ posture: "quadruped", time: "handsDown" }, { posture: "prone", time: "prone" });
-        break;
-      case "lateralLeft":
-      case "lateralRight":
-        route.push(overHip(props.kind === "lateralLeft" ? "left" : "right", "seatContact"),
-          { posture: props.kind, time: props.kind });
-        break;
-      case "sitSide":
-        route.push(overHip(props.side, "sitSide"));
-        break;
-      case "supine":
-      case "sitLong":
-      case "sitCrossed":
-        route.push(overHip(props.side, "seatContact"), { posture: props.kind, time: props.kind });
-        break;
-    }
-    return descend(
-      "lieDown", props, route, props.kind, props.from === "standing" ? props.kneel : props.stage,
-    );
   }
 
   /** Sit onto one hip beside its palm, the feet folded to the other side. */
-  function overHip(side: AutoMovieHumanSide, time: string): IAutoMovieMotionHumanBase.IFloorStage<string> {
+  export function overHip(side: AutoMovieHumanSide, name: string, seconds: number): IDescentStep {
     return side === "left"
-      ? { posture: "sitSide", time, legs: "right", touches: ["palmLeft", "hipLeft"] }
-      : { posture: "sitSide", time, legs: "left", touches: ["palmRight", "hipRight"] };
+      ? { posture: "sitSide", name, seconds, legs: "right", touches: ["palmLeft", "hipLeft"] }
+      : { posture: "sitSide", name, seconds, legs: "left", touches: ["palmRight", "hipRight"] };
   }
 
   /** Go down from standing to a lying or seated posture and stay in it for `hold` seconds. */
@@ -218,14 +234,14 @@ export namespace AutoMovieMotionHumanFloor {
       | { to: "lateralLeft" | "lateralRight" }
     ),
   ): IAutoMovieMotionHumanPlay {
-    const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
-    if ("via" in props) {
-      const posture: IAutoMovieMotionHumanTurnOver.Position =
-        props.via === "left" ? "lateralLeft" : "lateralRight";
-      route.push({ posture, time: posture });
-    }
-    route.push({ posture: props.to, time: props.to });
-    return descend("turnOver", props, route, props.to, props.stage);
+    const { to, stage: seconds, hold, manner, on } = props;
+    const last: IDescentStep = { posture: to, name: to, seconds };
+    const side: IAutoMovieMotionHumanTurnOver.Position | undefined = !("via" in props) ? undefined
+      : props.via === "left" ? "lateralLeft" : "lateralRight";
+    return descend("turnOver", {
+      route: side === undefined ? [last] : [{ posture: side, name: side, seconds }, last], hold,
+      ...(manner === undefined ? {} : { manner }), ...(on === undefined ? {} : { on }),
+    });
   }
 
   /** The side transfer, optional roll onto the back and final hold. */
@@ -238,7 +254,7 @@ export namespace AutoMovieMotionHumanFloor {
       rise: boolean;
     },
   ): IAutoMovieMotionHumanPlay {
-    const { prop, edge, surface, position, rise } = props;
+    const { prop, edge, surface, position, rise, stage: seconds } = props;
     const times: string[] = [];
     if (position === "supine") times.push("lateral");
     const arrival: string = rise ? "seated" : position;
@@ -246,7 +262,7 @@ export namespace AutoMovieMotionHumanFloor {
     return play("lieOnSurface", AutoMovieMotionHumanBase.lieOn({
       prop, edge, position, rise, start: "start", times,
       ...(surface === undefined ? {} : { surface }),
-    }), transferClock(props, times, arrival, props.stage));
+    }), transferClock(times.map((name) => ({ name, seconds })), props));
   }
 
   /** Each stance names the posture reached and the seconds taken to reach it. */
@@ -314,30 +330,22 @@ export namespace AutoMovieMotionHumanFloor {
     });
   }
 
-  function descend(
-    name: string,
-    props: ITransfer,
-    route: readonly IAutoMovieMotionHumanBase.IFloorStage<string>[],
-    arrival: string,
-    first: number,
-  ): IAutoMovieMotionHumanPlay {
+  function descend(name: string, props: IGoDown): IAutoMovieMotionHumanPlay {
     return play(name, AutoMovieMotionHumanBase.lieDown({
-      start: "start", route,
+      start: "start",
+      route: props.route.map(({ name: time, seconds: _, ...stage }) => ({ ...stage, time })),
       ...(props.on === undefined ? {} : { on: props.on }),
-    }), transferClock(props, route.map(({ time }) => time), arrival, first));
+    }), transferClock(props.route, props));
   }
 
+  /** Each phase leads to the next arrival, and the last one is the stay. */
   function transferClock(
-    props: ITransfer,
-    times: readonly string[],
-    arrival: string,
-    first: number,
+    route: readonly Pick<IDescentStep, "name" | "seconds">[],
+    props: Pick<IGoDown, "hold" | "manner">,
   ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
-    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
-      { name: "moving", length: first, event: false },
-    ];
-    for (const time of times)
-      if (time !== arrival) phases.push({ name: time, length: props.stage });
+    const arrival: string = route[route.length - 1]!.name;
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = route.map(({ seconds }, index) =>
+      index === 0 ? { name: "moving", length: seconds, event: false } : { name: route[index - 1]!.name, length: seconds });
     if (props.hold !== 0)
       phases.push({ name: arrival, length: props.hold, still: true });
     return {

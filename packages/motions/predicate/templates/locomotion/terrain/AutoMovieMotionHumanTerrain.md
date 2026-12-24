@@ -50,13 +50,13 @@ One `Base.support` with eight stances: palms, freed foot, knee, step, freed knee
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The ledge, the eight lengths, the lift and the three insets are parameters. The order of the limbs is written in the template.
+The ledge, the knee that goes onto it, the eight lengths, the lift and the three insets are parameters. The order of the limbs is written in the template, and `support` takes any other order as data.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `climb-scramble-ledge` asks for the order of its events, for both hands on the ledge from `palms` to `feet`, for the knee on it from `knee` to `step`, for hips that end as much higher as the ledge is high, for both feet on it and for a standing end. The test beside the file asks that the palms stay until both feet can take the weight. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `climb-scramble-ledge` and `climb-scramble-ledge-left-knee` ask for the order of its events, for both hands on the ledge from `palms` to `feet`, for the stated knee on it from `knee` to `step`, for hips that end as much higher as the ledge is high, for both feet on it and for a standing end. The tests beside the file ask that the palms stay until both feet can take the weight, and that the left knee mirrors the right one. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -124,7 +124,7 @@ The five `terrain-climb-stairs-*` cases go up, down, up with both feet on each t
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It lays a carriage over the climb of `climbStairs`: the rail is handed to the climb, a box is moved with both grips kept, and the screen of a phone is held by a reach between looks.
+It lays a carriage over the climb of `climbStairs`: the rail is handed to the climb, a box is moved with both grips kept, and the screen of a phone is held by a reach between looks, with the other hand on the rail where one is named.
 
 - satisfied: true
 
@@ -138,7 +138,7 @@ Broken: the lean with a box is an authored number of `STAIR_BEARINGS`, and the b
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`hazard-stairs-handrail` and `hazard-stairs-box` go up and down and `hazard-stairs-phone` goes up. All ask for hips that end a whole flight higher or lower. The hand stays on the rail. The box stays level in both hands, goes up above the highest tread and comes down under a body that leans back. The eyes are on the screen, on the named tread and on the screen again. Unproven: they are written, not run. Repair: run them when the engine is finished.
+`hazard-stairs-handrail` and `hazard-stairs-box` go up and down, and `hazard-stairs-phone` and `hazard-stairs-phone-rail` go up. All ask for hips that end a whole flight higher or lower. The hand stays on the rail, beside a phone too. The box stays level in both hands, goes up above the highest tread and comes down under a body that leans back. The eyes are on the screen, on the named tread and on the screen again. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

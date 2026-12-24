@@ -182,6 +182,26 @@ test("a lateral descent goes over the hip of the side it ends on", () => {
   }
 });
 
+test("a stated way down takes its own postures, instants and seconds", () => {
+  const play = AutoMovieMotionHumanFloor.goDown({
+    route: [
+      { posture: "kneel", name: "knee", seconds: 0.9, lead: "left" },
+      { posture: "quadruped", name: "hands", seconds: 0.6 },
+      { ...AutoMovieMotionHumanFloor.overHip("left", "hip", 0.7) },
+      { posture: "supine", name: "back", seconds: 1.1 },
+    ],
+    hold: 2,
+  });
+  assert.deepEqual(play.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["moving", 0.9], ["knee", 0.6], ["hands", 0.7], ["hip", 1.1], ["back", 2],
+  ]);
+  const body = play.binding?.operands?.body;
+  assert.ok(body?.type === "lieDown");
+  assert.deepEqual(body.props.route.map(({ posture, time }) => [posture, time]), [
+    ["kneel", "knee"], ["quadruped", "hands"], ["sitSide", "hip"], ["supine", "back"],
+  ]);
+});
+
 test("a manner divides every length of a descent by its pace", () => {
   for (const pace of [1, 1.5]) {
     const action = perform([AutoMovieMotionHumanFloor.lieDown({

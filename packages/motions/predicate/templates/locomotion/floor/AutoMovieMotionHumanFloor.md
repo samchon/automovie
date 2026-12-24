@@ -118,6 +118,46 @@ The cases `floor-log-roll-one-half-turn` and `floor-log-roll-two-half-turns` ask
 
 - satisfied: false
 
+# src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.goDown
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One `Base.lieDown` along the stated route of floor postures.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The postures in order with their instants, seconds and touches, the hold, the surface and the manner are parameters. The postures are names, so the compiler finds the joints of each body.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `floor-go-down` goes over all fours and the left hip onto the back and asks for the order of the arrivals, for hands and shins on the floor at `hands`, for the right hip above the left one at `hip` and for a level trunk with the chest up at the end. The test beside the file asks for the stated instants and seconds. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
+# src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.overHip
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It returns one step of a route for `goDown` and plays nothing itself.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The side, the instant and the seconds are parameters. The feet fold to the other side, and the palm and the hip of the stated side touch the floor, which its description says.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `floor-go-down` uses it and asks for the right hip above the left one at that step. The descents to a side and to the back use it too. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
 # src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.lieDown
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
@@ -128,13 +168,13 @@ One `Base.lieDown` along a route of floor postures.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The posture, the hip it goes over, the entry height, the leading knee, the surface and the seconds are parameters. The order of kneeling, sitting on the hip and lying is written in the template for each posture. The postures are names, so the compiler finds the joints of each body.
+The posture, the hip it goes over, the entry height, the leading knee, the surface and the seconds are parameters. The order of kneeling, sitting on the hip or on all fours, and lying is written in the template, and `goDown` takes any other order. The postures are names, so the compiler finds the joints of each body.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `floor-get-up` plays it before the rise and asks for the trunk on the floor at `settled`. The case `floor-lie-down-from-all-fours` enters low and asks that the hips only go down to the seat and that the body then lies on its left side. The tests beside the file ask for the order of the supports on the way down to a side, to the back and to the front, and that a manner divides every length by its pace. Unproven: they are written, not run. Repair: run them when the engine is finished. Broken: `on` is played with no descent, only with `turnOver`. Repair: write a case that lies down on a mat of its own height.
+The case `floor-get-up` plays it before the rise and asks for the trunk on the floor at `settled`. The case `floor-lie-down-from-all-fours` enters low and asks that the hips only go down to the seat and that the body then lies on its left side. The tests beside the file ask for the order of the supports on the way down to a side, to the back and to the front, and that a manner divides every length by its pace. `floor-lie-down-on-mat` goes down onto a mat 5 cm high and asks for a trunk that lies on its top with the chest down. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

@@ -1130,6 +1130,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {
+          knee: "right",
           on: { kind: "prop", subject: "ledge", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
           lift: 0.12,

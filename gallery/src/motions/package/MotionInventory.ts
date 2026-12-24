@@ -405,6 +405,7 @@ export namespace MotionInventory {
       crawl: "crawl",
       bearCrawl: "bearCrawl",
       inchworm: "inchworm",
+      goDown: "goDown",
       lieDown: "lieDown",
       lieStill: "lieStill",
       sitOnFloor: "sitOnFloor",

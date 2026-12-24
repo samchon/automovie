@@ -350,14 +350,15 @@ function stairs(): readonly IMotionFeatureCase[] {
         },
       ],
     }),
-    workCase({
-      name: "hazard-stairs-phone",
+    ...[false, true].map((railed) => workCase({
+      name: railed ? "hazard-stairs-phone-rail" : "hazard-stairs-phone",
       props: [flight, inHand("phone", AutoMovieArchetypePhone.create({ location: LOCATION, id: "phone", model: "iphone16" }), "right", "grip")],
       play: Terrain.stairsWithHandrailOrLoad({
         stairs: climb,
         coupling: {
           kind: "holdingPhone", prop: "phone", side: "right", at: Terrain.PHONE_PLACE, carriage: Terrain.STAIR_BEARINGS.phone,
           looks: Terrain.STAIR_LOOKS, tread: { type: "site", entity: "stairs", site: "step3" },
+          ...(railed ? { rail: { hand: "left", point: "leftRail" } } : {}),
         },
       }),
       promises: [
@@ -366,8 +367,11 @@ function stairs(): readonly IMotionFeatureCase[] {
         ...See.watches("a", siteAt("phone", "screen"), actingAt("readHeld", "readOnHeld")),
         ...See.watches("a", siteAt("stairs", "step3"), actingAt("checkHeld")),
         { type: "aim", bone: "head", at: siteAt("phone", "screen"), during: actingAt("readHeld", "readOnHeld"), maximum: 25 },
+        ...(railed ? [
+          { type: "contact", part: "leftHand", with: "stairs", open: true, during: actingDuring("carried", "carriedEnd") } as const,
+        ] : []),
       ],
-    }),
+    })),
   ];
 }
 

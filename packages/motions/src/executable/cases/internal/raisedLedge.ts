@@ -49,16 +49,16 @@ export namespace raisedLedge {
   const SLAB = { thick: 0.2, length: 2, deep: 1.2, gap: 0.06, mass: 1150 } as const;
 
   /** The pipe, which runs along `X` over the origin. */
-  export function pipe(bar: barFeatures.GymBar = GYM_BAR): IAutoMovieMotionPerformance.IProp {
-    return socialActCase.fixture(PIPE, AutoMovieArchetypePullUpBar.create(bar), socialActCase.at(0, 0, 0));
+  export function pipe(): IAutoMovieMotionPerformance.IProp {
+    return socialActCase.fixture(PIPE, AutoMovieArchetypePullUpBar.create(GYM_BAR), socialActCase.at(0, 0, 0));
   }
 
   /** The landing behind the pipe, its floor level with it and its edge toward `-Z`. */
-  export function landing(bar: barFeatures.GymBar = GYM_BAR): IAutoMovieMotionPerformance.IProp {
+  export function landing(): IAutoMovieMotionPerformance.IProp {
     return socialActCase.fixture(LANDING, AutoMovieArchetypeWall.create({
       location: here(), id: LANDING, kind: "low",
       height: SLAB.thick, length: SLAB.length, thickness: SLAB.deep, mass: SLAB.mass,
-    }), socialActCase.at(0, bar.height - SLAB.thick, SLAB.gap + SLAB.deep / 2, 180));
+    }), socialActCase.at(0, GYM_BAR.height - SLAB.thick, SLAB.gap + SLAB.deep / 2, 180));
   }
 
   /**
@@ -76,16 +76,16 @@ export namespace raisedLedge {
   }
 
   /** The two hands on the pipe. */
-  export function grips(stay: barFeatures.HangingEntry = STAY): ReturnType<typeof AutoMovieMotionHumanBar.grips> {
-    return AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stay.grip, width: stay.width });
+  export function grips(): ReturnType<typeof AutoMovieMotionHumanBar.grips> {
+    return AutoMovieMotionHumanBar.grips({ bar: RIM, grip: STAY.grip, width: STAY.width });
   }
 
   /** Take the pipe, pull up once and stay hanging from it. */
-  export function hung(subject: string = "a", stay: barFeatures.HangingEntry = STAY): AutoMovieMotionHumanChainCore {
-    return AutoMovieMotionHumanChain.subject(subject).play({
+  export function hung(): AutoMovieMotionHumanChainCore {
+    return AutoMovieMotionHumanChain.subject("a").play({
       id: "takeRim",
       location: here(),
-      ...AutoMovieMotionHumanBar.pullUp({ ...stay, bar: RIM, count: 1 }),
+      ...AutoMovieMotionHumanBar.pullUp({ ...STAY, bar: RIM, count: 1 }),
     });
   }
 }

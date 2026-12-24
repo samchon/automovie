@@ -79,6 +79,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
+          knee: "right",
           on: { kind: "prop", subject: "table", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
           lift: 0.12,

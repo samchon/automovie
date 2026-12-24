@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBed } from "@automovie/archetypes";
+import { AutoMovieArchetypeExerciseMat, type AutoMovieArchetypeBed } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -12,6 +12,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { actPromises as See } from "../internal/actPromises";
+import { socialActCase } from "../internal/socialActCase";
 import { stageBedside } from "../internal/stageBedside";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -431,6 +432,58 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
       }),
     ),
     {
+      // A way down that no named posture has: over all fours and the left hip onto the back.
+      name: "floor-go-down",
+      location: here(),
+      performers: [PERFORMER],
+      composition: a().play({
+        id: "goDown",
+        location: here(),
+        ...AutoMovieMotionHumanFloor.goDown({
+          route: [
+            { posture: "kneel", name: "knee", seconds: 1, lead: "left" },
+            { posture: "quadruped", name: "hands", seconds: 0.8 },
+            AutoMovieMotionHumanFloor.overHip("left", "hip", 0.9),
+            { posture: "supine", name: "back", seconds: 1.2 },
+          ],
+          hold: 1,
+        }),
+      }),
+      promises: [
+        { type: "order", instants: ["knee", "hands", "hip", settledBy("goDown")] },
+        ...bearsOn("hands", ["leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg"]),
+        See.past(See.joint("a", "rightUpperLeg"), See.joint("a", "leftUpperLeg"), See.UP, { type: "at", instants: ["hip"] }),
+        trunkOnFloor("goDown"),
+        lengthways("goDown"),
+        chestFaces("up", settledBy("goDown")),
+        { type: "end", base: "lying" },
+      ],
+    },
+    {
+      // The knees and the hands take a mat ahead of the feet, and the trunk lies on its top.
+      name: "floor-lie-down-on-mat",
+      location: here(),
+      performers: [PERFORMER],
+      props: [socialActCase.fixture("mat", AutoMovieArchetypeExerciseMat.create({
+        location: here(), kind: "gym", length: 2.4, width: 1.2, thickness: MAT, mass: 6,
+      }), socialActCase.at(0, 0, 1.3))],
+      composition: a().play({
+        id: "lieDown",
+        location: here(),
+        ...AutoMovieMotionHumanFloor.lieDown({
+          from: "standing", kind: "prone", lead: "right", kneel: 1.2, stage: 1, hold: 0.6,
+          on: socialActCase.siteOf("mat", "surface"),
+        }),
+      }),
+      promises: [
+        { type: "order", instants: ["kneeContact", "handsDown", settledBy("lieDown")] },
+        { type: "height", bones: TRUNK, during: atSettled("lieDown"), minimum: MAT - Tolerance.FILM_SITE, maximum: MAT + LYING },
+        lengthways("lieDown"),
+        chestFaces("down", settledBy("lieDown")),
+        { type: "end", base: "lying" },
+      ],
+    },
+    {
       name: "floor-lie-down-from-all-fours",
       location: here(),
       performers: [PERFORMER],
@@ -733,6 +786,9 @@ function trunkOnFloor(action: string): IMotionFeaturePromise {
 
 /** Metres that a lying part may stand over the floor. */
 const LYING: number = 0.015;
+
+/** Metres of a mat's top above the floor. */
+const MAT: number = 0.05;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 

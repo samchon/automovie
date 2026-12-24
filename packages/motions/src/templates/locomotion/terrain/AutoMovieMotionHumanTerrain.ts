@@ -68,12 +68,14 @@ export namespace AutoMovieMotionHumanTerrain {
 
   export interface IScramble extends IAutoMovieMotionHumanSupport.IRow {
     on: IAutoMovieMotionTarget;
+    /** The knee that goes onto the ledge. The other foot steps up beside it. */
+    knee: AutoMovieHumanSide;
     /** Positive seconds to each successive support, including the two free-limb lifts. */
     durations: readonly [
       number, number, number, number,
       number, number, number, number,
     ];
-    /** Positive metres above the higher endpoint for the left foot's step onto the ledge. */
+    /** Positive metres above the higher endpoint for the foot that steps onto the ledge. */
     lift: number;
     /**
      * Longitudinal offsets onto the ledge in forearm-and-hand lengths so palms,
@@ -86,23 +88,29 @@ export namespace AutoMovieMotionHumanTerrain {
     };
   }
 
-  /** Plant both palms, free the right foot for the knee, step up, free the knee for the right foot, then rise clear. */
-  export function scramble({ durations, lift, insets, ...p }: IScramble): IAutoMovieMotionHumanPlay {
+  /**
+   * Plant both palms, free one foot for its knee, step up with the other foot, free the knee
+   * for its own foot, then rise clear. For a right knee the freed limbs are `rightFootFree`
+   * and `rightKneeFree`.
+   */
+  export function scramble({ durations, lift, insets, knee: kneeling, ...p }: IScramble): IAutoMovieMotionHumanPlay {
+    const stepping: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(kneeling);
     const palms: Contact[] = [
       { ...top("leftHand"), inset: insets.palms },
       { ...top("rightHand"), inset: insets.palms },
     ];
-    const knee: Contact = { ...top("rightKnee"), inset: insets.knee };
-    const left: Contact = { ...top("leftFoot"), inset: insets.feet };
-    const feet: Contact[] = [left, { ...top("rightFoot"), inset: insets.feet }];
+    const knee: Contact = { ...top(`${kneeling}Knee`), inset: insets.knee };
+    const standing: Contact = { part: `${stepping}Foot`, kind: "bear" };
+    const step: Contact = { ...top(`${stepping}Foot`), inset: insets.feet };
+    const feet: Contact[] = [step, { ...top(`${kneeling}Foot`), inset: insets.feet }];
     return stancePlay("scramble", Base.support({
       ...p, ends: { kind: "standing" },
       stances: [
         { contacts: [...floor, ...palms], duration: durations[0], event: "palms" },
-        { contacts: [floor[0], ...palms], free: ["rightFoot"], duration: durations[1], event: "rightFootFree" },
-        { contacts: [floor[0], ...palms, knee], duration: durations[2], event: "knee" },
-        { contacts: [...palms, knee, { ...left, lift }], duration: durations[3], event: "step" },
-        { contacts: [...palms, left], free: ["rightKnee"], duration: durations[4], event: "rightKneeFree" },
+        { contacts: [standing, ...palms], free: [`${kneeling}Foot`], duration: durations[1], event: `${kneeling}FootFree` },
+        { contacts: [standing, ...palms, knee], duration: durations[2], event: "knee" },
+        { contacts: [...palms, knee, { ...step, lift }], duration: durations[3], event: "step" },
+        { contacts: [...palms, step], free: [`${kneeling}Knee`], duration: durations[4], event: `${kneeling}KneeFree` },
         { contacts: [...palms, ...feet], duration: durations[5], event: "feet" },
         { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[6], event: "handsFree" },
         { contacts: feet, duration: durations[7], event: "stance3" },
@@ -234,6 +242,9 @@ export namespace AutoMovieMotionHumanTerrain {
     prop: string;
     side: AutoMovieHumanSide;
 
+    /** The bar the other hand slides along; that hand is free when absent. */
+    rail?: IAutoMovieMotionHumanClimbStairs.IRail;
+
     /** Where its screen is held, facing the way of `palm` with its top the way of `fingers`; such as {@link PHONE_PLACE}. */
     at: IHandPlace;
 
@@ -266,7 +277,8 @@ export namespace AutoMovieMotionHumanTerrain {
   export function stairsWithHandrailOrLoad({ stairs, coupling }: IOccupiedStairs): IAutoMovieMotionHumanPlay {
     const { manner, ...flight } = stairs;
     const climb = Step.climb<string>({
-      ...flight, end: "arrived", ...(coupling.kind === "handrail" ? { rail: coupling.rail } : {}),
+      ...flight, end: "arrived",
+      ...(coupling.kind === "carriedBox" || coupling.rail === undefined ? {} : { rail: coupling.rail }),
     });
     const { carriage, more } = coupling.kind === "handrail" ? { carriage: coupling.carriage, more: [] }
       : coupling.kind === "carriedBox" ? { carriage: coupling.carriage, more: [boxed(coupling)] }

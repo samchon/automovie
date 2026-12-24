@@ -21,23 +21,8 @@ import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terra
 import { actPromises as See } from "../internal/actPromises";
 import { raisedLedge } from "../internal/raisedLedge";
 import { socialActCase } from "../internal/socialActCase";
-import type { barFeatures } from "./barFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-
-interface IClimbStage {
-  bar?: barFeatures.GymBar;
-  stay?: barFeatures.HangingEntry;
-  ladder?: Omit<AutoMovieArchetypeLadder.IParams, "location" | "id" | "kind" | "rungs" | "spacing"> & { seed?: number };
-  tree?: Omit<AutoMovieArchetypeTree.IBranches, "branches" | "branchHeight"> & { seed?: number };
-  scramble?: Omit<AutoMovieMotionHumanTerrain.IScramble, "on">;
-  slideOff?: {
-    seatDurations: readonly [number, number, number];
-    seatBear?: number;
-    slide: Omit<AutoMovieMotionHumanTerrain.ISlideOff, "on">;
-  };
-  drop?: Pick<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop, "recover">;
-}
 
 /**
  * Hanging by the hands, letting go, and climbing onto what stands above. A held hang keeps
@@ -48,21 +33,18 @@ interface IClimbStage {
  * The rim is a bar the performer first takes and stays hanging from. Where they climb over
  * it, a landing lies behind it.
  */
-export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureCase[] {
-  const barProp = () => raisedLedge.pipe(stage.bar);
-  const startHang = () => raisedLedge.hung("a", stage.stay);
-  const gripsOf = () => raisedLedge.grips(stage.stay);
+export function climbFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "climb-ledge-hang",
       location: here(),
       performers: [PERFORMER],
-      get props() { return [barProp()]; },
+      get props() { return [raisedLedge.pipe()]; },
       get composition() {
-        return startHang().play({
+        return raisedLedge.hung().play({
           id: "hang",
           location: here(),
-          ...AutoMovieMotionHumanLedge.hang({ grips: gripsOf(), hold: 1 }),
+          ...AutoMovieMotionHumanLedge.hang({ grips: raisedLedge.grips(), hold: 1 }),
         });
       },
       promises: [
@@ -84,10 +66,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         { type: "end", base: "hanging" },
       ],
     },
-    {
-      // A scramble carries the body from the floor onto a ledge it faces, by both palms and
-      // a knee.
-      name: "climb-scramble-ledge",
+    // A scramble carries the body from the floor onto a ledge it faces, by both palms and
+    // either knee.
+    ...(["right", "left"] as const).map((knee): IMotionFeatureCase => ({
+      name: knee === "right" ? "climb-scramble-ledge" : "climb-scramble-ledge-left-knee",
       location: here(),
       performers: [PERFORMER],
       props: [ledge(LEDGE, "ahead")],
@@ -96,7 +78,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           id: "scramble",
           location: here(),
           ...AutoMovieMotionHumanTerrain.scramble({
-            ...(stage.scramble ?? DEFAULT_SCRAMBLE),
+            knee,
+            durations: [0.4, 0.3, 0.4, 0.5, 0.3, 0.4, 0.4, 0.4],
+            lift: 0.1,
+            insets: { palms: 0.3, knee: 0.15, feet: 0.2 },
             on: { kind: "prop", subject: "ledge", point: "top" },
           }),
         });
@@ -106,21 +91,21 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         ...HANDS.map((part): IMotionFeaturePromise => ({
           type: "contact", part, with: "ledge", open: true, during: { type: "between", from: "palms", to: "feet" },
         })),
-        { type: "contact", part: "rightLowerLeg", with: "ledge", open: true, during: { type: "between", from: "knee", to: "step" } },
+        { type: "contact", part: `${knee}LowerLeg`, with: "ledge", open: true, during: { type: "between", from: "knee", to: "step" } },
         standsAt(LEDGE.height, END),
         ...bothFeet("ledge"),
         // The hips end as far above the ledge as they began above the floor.
         See.lifts(See.joint("a", "hips"), START, FILM_END, LEDGE.height),
         { type: "end", base: "standing" },
       ],
-    },
+    })),
     {
       // A climb carries the body up the rungs and ends holding the ladder.
       name: "climb-ladder-up",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
-      get props() { return [ladder(stage, 10)]; },
-      solids: { ladder: rungShapes((stage.ladder ?? DEFAULT_LADDER).rungDiameter, 10) },
+      get props() { return [ladder(10)]; },
+      solids: { ladder: rungShapes(LADDER.rungDiameter, 10) },
       composition: AutoMovieMotionHumanChain.subject("a").play({ id: "climb", location: here(), ...rungs(3) }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
@@ -157,7 +142,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-ladder-down",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
-      get props() { return [ladder(stage, 10)]; },
+      get props() { return [ladder(10)]; },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({ id: "climb", location: here(), ...rungs(3) })
         .play({ id: "descend", location: here(), ...rungs(-3) }),
@@ -172,7 +157,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-ladder-access-down",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 4 * RUNG_SPACING, z: -0.4 }, yaw: 180 }],
-      get props() { return [ladder(stage, 4), deck(4 * RUNG_SPACING)]; },
+      get props() { return [ladder(4), deck(4 * RUNG_SPACING)]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
         location: here(),
@@ -197,11 +182,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
         const location = here();
         const model = AutoMovieArchetypeLadder.create({
-          ...rest, id: "ladder", kind: "fixed", rungs: 4, spacing: RUNG_SPACING, location,
-        }, seed);
+          ...LADDER, id: "ladder", kind: "fixed", rungs: 4, spacing: RUNG_SPACING, location,
+        }, 1);
         return {
           model,
           site: "rung4",
@@ -248,7 +232,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-tree-up",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
-      get props() { return [tree(stage)]; },
+      get props() { return [tree()]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
         location: here(),
@@ -258,7 +242,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         // Each ankle ends between the two branches, and both feet stand on the tree.
         ...ANKLES.flatMap((ankle) => [
           See.past(See.joint("a", ankle), See.world(0, BRANCH_HEIGHT, 0), See.UP, END),
-          See.past(See.world(0, BRANCH_HEIGHT + (stage.tree ?? DEFAULT_TREE).branchGap, 0), See.joint("a", ankle), See.UP, END),
+          See.past(See.world(0, BRANCH_HEIGHT + BRANCH_GAP, 0), See.joint("a", ankle), See.UP, END),
         ]),
         ...bothFeet("tree"),
       ],
@@ -268,7 +252,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-tree-down",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
-      get props() { return [tree(stage)]; },
+      get props() { return [tree()]; },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "climb", location: here(),
@@ -294,10 +278,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           name: `climb-ledge-shimmy-${lead}`,
           location: here(),
           performers: [PERFORMER],
-          get props() { return [barProp()]; },
+          get props() { return [raisedLedge.pipe()]; },
           get composition() {
-            const grips = gripsOf();
-            return startHang().play({
+            const grips = raisedLedge.grips();
+            return raisedLedge.hung().play({
               id: "shimmy",
               location: here(),
               ...AutoMovieMotionHumanLedge.shimmy({
@@ -366,8 +350,8 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       performers: [PERFORMER],
       props: [ledge(SEAT_LEDGE, "behind")],
       get composition() {
-        const spec = stage.slideOff ?? DEFAULT_SLIDE_OFF;
-        const seated = seatedContacts(spec.slide.insets);
+        const insets = { seat: 0.2, palms: 0.1 };
+        const seated = seatedContacts(insets);
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "seat",
@@ -375,13 +359,9 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
             ...AutoMovieMotionHumanTerrain.support({
               on: { kind: "prop", subject: "ledge", point: "top" },
               stances: [
-                { contacts: FEET, duration: spec.seatDurations[0] },
-                {
-                  contacts: [...seated, ...FEET],
-                  duration: spec.seatDurations[1],
-                  ...(spec.seatBear === undefined ? {} : { bear: spec.seatBear }),
-                },
-                { contacts: seated, free: ["leftFoot", "rightFoot"], duration: spec.seatDurations[2] },
+                { contacts: FEET, duration: 0.3 },
+                { contacts: [...seated, ...FEET], duration: 0.4 },
+                { contacts: seated, free: ["leftFoot", "rightFoot"], duration: 0.3 },
               ],
               ends: { kind: "seated" },
             }),
@@ -390,7 +370,9 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
             id: "slide",
             location: here(),
             ...AutoMovieMotionHumanTerrain.slideOff({
-              ...spec.slide,
+              durations: [0.3, 0.5, 0.4],
+              bear: 0.25,
+              insets,
               on: { kind: "prop", subject: "ledge", point: "top" },
             }),
           });
@@ -435,13 +417,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         name: `climb-ledge-${label}`,
         location: here(),
         performers: [PERFORMER],
-        get props() { return [barProp(), raisedLedge.landing(stage.bar)]; },
+        get props() { return [raisedLedge.pipe(), raisedLedge.landing()]; },
         get composition() {
-          return startHang().play({
+          return raisedLedge.hung().play({
             id: "ascend",
             location: here(),
             ...template({
-              grips: gripsOf(),
+              grips: raisedLedge.grips(),
               feet: { left: raisedLedge.onTop(0.14, 0.28), right: raisedLedge.onTop(-0.14, 0.28) },
               lead,
               pull: 0.5,
@@ -472,7 +454,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
             }),
           ),
           // Both soles are on the landing's floor from the moment the hands let go.
-          standsAt((stage.bar ?? raisedLedge.GYM_BAR).height, {
+          standsAt(raisedLedge.GYM_BAR.height, {
             type: "between", from: "handsFree", to: FILM_END,
           }),
           ...ANKLES.map((part): IMotionFeaturePromise => ({
@@ -482,7 +464,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           // Crouched is past a right angle at both knees. Standing is as tall over the landing
           // as over the ground before the climb.
           ...(end === "crouched" ? See.crouches("a", 90, END)
-            : [See.lifts(See.joint("a", "hips"), START, FILM_END, (stage.bar ?? raisedLedge.GYM_BAR).height)]),
+            : [See.lifts(See.joint("a", "hips"), START, FILM_END, raisedLedge.GYM_BAR.height)]),
           { type: "end", base: end },
         ],
       }),
@@ -497,14 +479,14 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         name: `climb-${label}`,
         location: here(),
         performers: [PERFORMER],
-        get props() { return [barProp()]; },
+        get props() { return [raisedLedge.pipe()]; },
         get composition() {
-          return startHang().play({
+          return raisedLedge.hung().play({
             id: "drop",
             location: here(),
             ...template({
               holdSeconds: 0.5,
-              recover: stage.drop?.recover ?? 0.6,
+              recover: 0.6,
             }),
           });
         },
@@ -547,11 +529,10 @@ function rungs(count: number) {
   return AutoMovieMotionHumanLadderTreeClimb.climbLadder({ ...LADDER_HOLDS, rungs: count, seconds: 4 * Math.abs(count) });
 }
 
-function ladder(stage: IClimbStage, count: number): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
+function ladder(count: number): IAutoMovieMotionPerformance.IProp {
   return socialActCase.fixture("ladder", AutoMovieArchetypeLadder.create({
-    ...rest, id: "ladder", kind: "fixed", rungs: count, spacing: RUNG_SPACING, location: here(),
-  }, seed), socialActCase.at(0, 0, 0));
+    ...LADDER, id: "ladder", kind: "fixed", rungs: count, spacing: RUNG_SPACING, location: here(),
+  }, 1), socialActCase.at(0, 0, 0));
 }
 
 /** The bars of a ladder's rungs in its own frame, where they lie across +X. */
@@ -562,11 +543,11 @@ function rungShapes(diameter: number, count: number): readonly IAutoMoviePhysica
   }));
 }
 
-function tree(stage: IClimbStage): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
+function tree(): IAutoMovieMotionPerformance.IProp {
   return socialActCase.fixture("tree", AutoMovieArchetypeTree.create({
-    ...rest, location: here(), kind: "whiteOak", branches: 2, branchHeight: BRANCH_HEIGHT,
-  }, seed), socialActCase.at(0, 0, 0));
+    location: here(), kind: "whiteOak", branches: 2, branchHeight: BRANCH_HEIGHT, branchGap: BRANCH_GAP,
+    branchLength: 2, branchDiameter: 0.14, divergence: 137.5, seatOut: 0.45, rupture: 57e6,
+  }, 1), socialActCase.at(0, 0, 0));
 }
 
 /** Both soles are at this height above the world's floor. */
@@ -628,8 +609,12 @@ const SEAT_LEDGE: ILedge = { height: 0.6, away: 0.2, deep: 0.6, mass: 1200 };
 /** Metres between two rungs: 12 in, the middle of 29 CFR 1910.23(b)(2). */
 const RUNG_SPACING: number = 0.305;
 
-/** Metres of the lowest branch's axis above the ground. */
+/** Metres and kilograms of the ladder. */
+const LADDER = { width: 0.41, rungDiameter: 0.03, mass: 1.5 };
+
+/** Metres of the lowest branch's axis above the ground, and from there to the next branch. */
 const BRANCH_HEIGHT: number = 1.8;
+const BRANCH_GAP: number = 0.75;
 
 const START = { type: "film", bound: "start" } as const;
 const FILM_END = { type: "film", bound: "end" } as const;
@@ -717,36 +702,4 @@ const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
-};
-
-const DEFAULT_LADDER: NonNullable<IClimbStage["ladder"]> = {
-  width: 0.41,
-  rungDiameter: 0.03,
-  mass: 1.5,
-  seed: 1,
-};
-
-const DEFAULT_TREE: NonNullable<IClimbStage["tree"]> = {
-  branchGap: 0.75,
-  branchLength: 2,
-  branchDiameter: 0.14,
-  divergence: 137.5,
-  seatOut: 0.45,
-  rupture: 57e6,
-  seed: 1,
-};
-
-const DEFAULT_SCRAMBLE: NonNullable<IClimbStage["scramble"]> = {
-  durations: [0.4, 0.3, 0.4, 0.5, 0.3, 0.4, 0.4, 0.4],
-  lift: 0.1,
-  insets: { palms: 0.3, knee: 0.15, feet: 0.2 },
-};
-
-const DEFAULT_SLIDE_OFF: NonNullable<IClimbStage["slideOff"]> = {
-  seatDurations: [0.3, 0.4, 0.3],
-  slide: {
-    durations: [0.3, 0.5, 0.4],
-    bear: 0.25,
-    insets: { seat: 0.2, palms: 0.1 },
-  },
 };
