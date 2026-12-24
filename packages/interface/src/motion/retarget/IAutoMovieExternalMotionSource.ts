@@ -1,13 +1,11 @@
 /**
  * Manifest-owned identity of the exact external motion bytes the author chose.
  *
- * Adoption compares path and byte length with the inspection and checks digest
- * spelling. The digest remains the manifest owner's claim: equal path and
- * length alone do not prove equal byte content, so that owner must bind the
- * digest to the resident bytes before inspection.
+ * The reader takes the digest of the bytes that it reads. Pinned as the `file` of a
+ * prepared take, this record is compared with it, and a finding tells a difference.
  */
 export interface IAutoMovieExternalMotionSource {
-  /** Manifest path; it must be non-blank and equal the inspected path. */
+  /** Manifest path, not blank. */
   path: string;
 
   /**
@@ -18,7 +16,7 @@ export interface IAutoMovieExternalMotionSource {
   digest: string;
 
   /**
-   * Resident byte count; a positive safe integer equal to the inspected one.
+   * Number of bytes of the file.
    *
    * @type int64
    * @minimum 1

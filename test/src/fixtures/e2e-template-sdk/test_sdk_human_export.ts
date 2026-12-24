@@ -1,7 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieExport,
-  AutoMovieIngestExternalModel,
+  AutoMovieIngestGltf,
+  type IAutoMovieGltfInspection,
 } from "@automovie/exchange";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
@@ -12,7 +13,6 @@ import type {
   IAutoMovieExportModel,
   IAutoMovieExportPrepared,
   IAutoMovieExportSource,
-  IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
@@ -327,14 +327,10 @@ export async function test_sdk_human_export(): Promise<void> {
       assert.equal(releases, 4);
       assert.equal(samples, calls);
       assert.equal(delivery.value.files.length, 1);
-      const inspection: IAutoMovieExternalModelInspection =
-        AutoMovieIngestExternalModel.inspectBytes({
-          path: delivery.value.files[0]!.name,
-          bytes: delivery.value.files[0]!.bytes,
-          profile: "gltf-motion-v1",
-        });
+      const inspection: IAutoMovieGltfInspection =
+        AutoMovieIngestGltf.inspect(delivery.value.files[0]!.bytes);
       assert.equal(inspection.counts.animations, 1);
-      const decoded: IAutoMovieClip | undefined = inspection.motion?.takes[0];
+      const decoded: IAutoMovieClip | undefined = inspection.takes[0];
       assert.ok(decoded);
       assert.equal(decoded.name, "walk");
       assert.equal(decoded.tracks.length, 1);
@@ -345,7 +341,7 @@ export async function test_sdk_human_export(): Promise<void> {
       );
       const root: string = track.channel.node;
       const target: IAutoMovieExternalMotionNodeInspection | undefined =
-        inspection.motion?.nodes.find(
+        inspection.nodes.find(
           (node: IAutoMovieExternalMotionNodeInspection): boolean => node.id === root,
         );
       assert.equal(target?.parent, null);

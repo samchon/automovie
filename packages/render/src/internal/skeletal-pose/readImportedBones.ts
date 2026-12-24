@@ -1,6 +1,4 @@
-import type {
-  IAutoMovieImportedHumanoidBone,
-} from "@automovie/interface";
+import type { IAutoMovieGltfInspection } from "@automovie/exchange";
 import * as THREE from "three";
 
 import type { AutoMovieRenderImportedModel } from "../../scene/mesh/AutoMovieRenderImportedModel";
@@ -18,7 +16,7 @@ export function readImportedBones(
 ): Map<string, THREE.Object3D> {
   if (props.inspected === undefined)
     return mapImportedBones(props.object, props.slots);
-  const { bones, nodeOf }: AutoMovieRenderImportedModel.IInspectedBones =
+  const { joints, nodeOf }: AutoMovieRenderImportedModel.IInspectedBones =
     props.inspected;
   const objects: Map<number, THREE.Object3D> = new Map();
   props.object.traverse((object: THREE.Object3D): void => {
@@ -28,17 +26,14 @@ export function readImportedBones(
   });
   const requested: Set<string> = new Set(props.slots);
   return new Map(
-    bones.flatMap(
-      ({
-        bone,
-        node,
-      }: Pick<IAutoMovieImportedHumanoidBone, "bone" | "node">): [
+    joints.flatMap(
+      ({ joint, node }: IAutoMovieGltfInspection.IMappedJoint): [
         string,
         THREE.Object3D,
       ][] => {
         const object: THREE.Object3D | undefined = objects.get(node);
-        return object !== undefined && requested.has(bone)
-          ? [[bone, object]]
+        return object !== undefined && requested.has(joint)
+          ? [[joint, object]]
           : [];
       },
     ),

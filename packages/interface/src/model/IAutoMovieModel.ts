@@ -104,10 +104,8 @@ export interface IAutoMovieModel {
   asset: string | null;
 
   /**
-   * Compiler-sealed execution facts for an imported appearance.
-   *
-   * The viewer loads only this digest closure. Humanoid node indices come from
-   * ingest or authoritative VRM metadata, never a runtime name guess.
+   * The levels and files of an imported appearance. Only the files that it lists
+   * are loaded.
    */
   imported?: IAutoMovieImportedModel;
 

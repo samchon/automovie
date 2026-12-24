@@ -9,25 +9,19 @@ import { readGltfNodes } from "./scene/readGltfNodes";
 import { turnVrm0Model } from "./scene/turnVrm0Model";
 
 /**
- * Reads the nodes and animations of a file. Meshes and skins are not read.
+ * Reads the nodes and animations of a file, with a VRM 0.x model turned to the facing
+ * of glTF. Meshes and skins are not read.
  *
  * @param findings Receives what was mended or left out.
- * @param facing `turned` brings a VRM 0.x model to the facing of glTF. `as stored`
- *   leaves it, for clips that play on the file's own nodes, which nobody turned.
  */
 export function readMotionParts(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
-  facing: "turned" | "as stored",
 ): IMotionParts {
-  const stored: ITurnedModel = {
+  const { nodes, takes }: ITurnedModel = turnVrm0Model(structure.document, {
     nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
     takes: readGltfTakes(structure, findings),
-  };
-  const { nodes, takes }: ITurnedModel =
-    facing === "turned"
-      ? turnVrm0Model(structure.document, stored, findings)
-      : stored;
+  }, findings);
   return {
     nodes: nodes.map(
       ({

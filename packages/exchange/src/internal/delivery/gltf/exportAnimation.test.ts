@@ -12,7 +12,6 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieExternalModelInspection,
   IAutoMovieModel,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -30,7 +29,7 @@ import {
 } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
+import { AutoMovieExport, AutoMovieIngestGltf, type IAutoMovieGltfInspection } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
 import { sampleGltfChannel } from "../../test/export/sampleGltfChannel";
@@ -95,12 +94,10 @@ async function read(
   const files: readonly IAutoMovieExportFile[] = delivery.value.files;
   await checkGltfFiles(files);
   if (options.evaluation.type === "clips") {
-    const inspection: IAutoMovieExternalModelInspection = AutoMovieIngestExternalModel.inspectBytes({
-      path: files[0]!.name, bytes: files[0]!.bytes, profile: "gltf-motion-v1",
-    });
-    assert.equal(inspection.motion!.takes.length, options.evaluation.clips.length);
+    const { takes }: IAutoMovieGltfInspection = AutoMovieIngestGltf.inspect(files[0]!.bytes);
+    assert.equal(takes.length, options.evaluation.clips.length);
     for (const [index, clip] of options.evaluation.clips.entries()) {
-      const take: IAutoMovieClip = inspection.motion!.takes[index]!;
+      const take: IAutoMovieClip = takes[index]!;
       assert.equal(take.name, clip.name ?? clip.id);
       assert.equal(take.duration, clip.end - clip.start);
       assert.equal(take.tracks.length, binding.channels!.length);

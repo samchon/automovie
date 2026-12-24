@@ -214,13 +214,10 @@ describe("staged file set", (): void => {
     if (kind === "asset" || kind === "imported") model.asset = id;
     if (kind === "imported") model.origin = "imported";
     if (kind === "lod" || kind === "imported") model.imported = {
-      profile: "gltf-static-v1", assets: [{ path: id, digest }], humanoidBones: [],
-      lod: [{ level: "near", asset: id, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      assets: [{ path: id, digest }], lod: [{ level: "near", asset: id, digest }],
     };
     // An import without any file has no path to name.
-    if (kind === "none") model.imported = {
-      profile: "gltf-static-v1", assets: [], humanoidBones: [], lod: [],
-    };
+    if (kind === "none") model.imported = { assets: [], lod: [] };
     const calls: string[] = [];
     const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
       request: {

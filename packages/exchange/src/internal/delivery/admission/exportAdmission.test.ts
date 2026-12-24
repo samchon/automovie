@@ -354,8 +354,7 @@ describe("capture portable delivery", (): void => {
     imported.origin = "imported";
     imported.asset = "object.glb";
     imported.imported = {
-      profile: "gltf-static-v1", humanoidBones: [],
-      lod: [{ level: "near", asset: imported.asset, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      lod: [{ level: "near", asset: imported.asset, digest }],
       assets: [{ path: imported.asset, digest }],
     };
     const resource: IAutoMovieExportResource = {
@@ -369,7 +368,7 @@ describe("capture portable delivery", (): void => {
     const levels: IAutoMovieImportedModelLod[] = [["near", 9000], ["far", 300], ["card", undefined]].map(
       ([level, triangles]): IAutoMovieImportedModelLod => ({
         level: level as string, triangles: triangles as number | undefined, asset: level + ".glb",
-        digest: "sha256:" + "b".repeat(64), profile: "gltf-static-v1", humanoidBones: [],
+        digest: "sha256:" + "b".repeat(64),
       }),
     );
     const choose = (detail: IAutoMovieExportOptions.Detail): [string, boolean] => {
@@ -385,7 +384,7 @@ describe("capture portable delivery", (): void => {
     const [model] = input.models;
     Object.assign(model!, {
       origin: "imported", asset: "near.glb",
-      imported: { profile: "gltf-static-v1", humanoidBones: [], lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
+      imported: { lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
     });
     tell({ ...sceneRequest, detail: { type: "triangles", maximum: 1 } }, {
       ...input,

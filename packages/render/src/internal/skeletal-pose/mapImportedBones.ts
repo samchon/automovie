@@ -1,4 +1,4 @@
-import { AutoMovieIngestExternalModel } from "@automovie/exchange";
+import { AutoMovieIngestJoints } from "@automovie/exchange";
 import type * as THREE from "three";
 
 /**
@@ -14,7 +14,7 @@ export function mapImportedBones(
   slots: readonly string[],
 ): Map<string, THREE.Object3D> {
   const resolve: (name: string) => string | undefined =
-    AutoMovieIngestExternalModel.boneResolver(slots);
+    AutoMovieIngestJoints.resolver(slots);
   const bones: Map<string, THREE.Object3D> = new Map();
   object.traverse((node: THREE.Object3D): void => {
     const slot: string | undefined = resolve(node.name);

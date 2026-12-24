@@ -1,8 +1,9 @@
-import type { IAutoMovieMotionImport } from "@automovie/interface";
+import type { IAutoMovieClipMap, IAutoMovieMotionImport } from "@automovie/interface";
 
 import { readBvhMotion } from "../internal/motion-import/bvh/readBvhMotion";
 import { readGltfMotion } from "../internal/motion-import/gltf/readGltfMotion";
 import { readVrmaMotion } from "../internal/motion-import/gltf/readVrmaMotion";
+import { ownClipMap } from "../internal/motion-import/ownClipMap";
 import { prepareClip } from "../internal/motion-import/prepareClip";
 
 /** Reads motion files of any body and prepares a take for the fit to a rig. */
@@ -80,5 +81,21 @@ export namespace AutoMovieIngestMotion {
     selection: IAutoMovieMotionImport.ISelection,
   ): IAutoMovieMotionImport.IPrepared {
     return prepareClip(selection);
+  }
+
+  /**
+   * Maps a take to the model with which it came, of any body.
+   *
+   * Every node goes to the link of its own name, and a node that moves against its parent
+   * slides there. Pass the map to `AutoMovieKinematicsClipFitting.fit` with a rig whose
+   * links and joints have the ids of the nodes.
+   *
+   * @param prepared Take and tree of {@link prepare}.
+   * @returns A new map, which the caller may change.
+   */
+  export function ownMap(
+    prepared: Pick<IAutoMovieMotionImport.IPrepared, "clip" | "links">,
+  ): IAutoMovieClipMap {
+    return ownClipMap(prepared.clip, prepared.links);
   }
 }

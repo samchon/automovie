@@ -1,11 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieExport, AutoMovieIngestExternalModel } from "@automovie/exchange";
+import { AutoMovieExport, AutoMovieIngestGltf, type IAutoMovieGltfInspection } from "@automovie/exchange";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieExportDelivery,
   IAutoMovieExportFile,
   IAutoMovieExportOutcome,
-  IAutoMovieExternalModelInspection,
   IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -69,13 +68,8 @@ export async function test_sdk_export_static(): Promise<void> {
   );
   assert.equal(releases, 1);
   assert.equal(files.length, 1);
-  const { name, bytes }: IAutoMovieExportFile = files[0]!;
-  const inspected: IAutoMovieExternalModelInspection =
-    AutoMovieIngestExternalModel.inspectBytes({
-      path: name,
-      bytes,
-      profile: "gltf-static-v1",
-    });
+  const { bytes }: IAutoMovieExportFile = files[0]!;
+  const inspected: IAutoMovieGltfInspection = AutoMovieIngestGltf.inspect(bytes);
   assert.equal(inspected.format, "glb");
   assert.equal(inspected.counts.meshes, 1);
   assert.equal(inspected.counts.animations, 0);

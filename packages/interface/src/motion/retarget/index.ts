@@ -1,11 +1,2 @@
-export type * from "./IAutoMovieExternalMotionAdoptionDecision";
-export type * from "./IAutoMovieExternalMotionAdoptionReceipt";
-export type * from "./IAutoMovieExternalMotionAdoptionReceiptNative";
-export type * from "./IAutoMovieExternalMotionAdoptionReceiptRetarget";
-export type * from "./IAutoMovieExternalMotionInspection";
-export type * from "./IAutoMovieExternalMotionNativeDecision";
-export type * from "./IAutoMovieExternalMotionNativeHandoff";
 export type * from "./IAutoMovieExternalMotionNodeInspection";
-export type * from "./IAutoMovieExternalMotionRetargetDecision";
-export type * from "./IAutoMovieExternalMotionRetargetHandoff";
 export type * from "./IAutoMovieExternalMotionSource";

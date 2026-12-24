@@ -21,7 +21,7 @@ describe("readImportedBones", (): void => {
     const bones: Map<string, THREE.Object3D> = readImportedBones({
       object: root,
       slots: ["hips", "spine", "head"],
-      inspected: { bones: [{ bone: "hips", node: 7 }, { bone: "spine", node: 8 }, { bone: "head", node: 9 }], nodeOf },
+      inspected: { joints: [{ joint: "hips", node: 7 }, { joint: "spine", node: 8 }, { joint: "head", node: 9 }], nodeOf },
     });
     // Node 9 was never loaded.
     assert.deepEqual([...bones.keys()], ["hips", "spine"]);
@@ -30,7 +30,7 @@ describe("readImportedBones", (): void => {
   });
 
   test("leaves unrequested slots out and reads names without an inspection", (): void => {
-    assert.equal(readImportedBones({ object: root, slots: ["spine"], inspected: { bones: [{ bone: "hips", node: 7 }], nodeOf } }).size, 0);
+    assert.equal(readImportedBones({ object: root, slots: ["spine"], inspected: { joints: [{ joint: "hips", node: 7 }], nodeOf } }).size, 0);
     assert.equal(readImportedBones({ object: root, slots: ["hips"] }).get("hips"), decoy);
   });
 });

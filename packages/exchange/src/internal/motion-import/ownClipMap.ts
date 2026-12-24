@@ -11,7 +11,7 @@ import type {
  * The root of that rig goes with the first topmost node. A node below it that moves
  * against its parent slides there.
  */
-export function nativeClipMap(
+export function ownClipMap(
   clip: IAutoMovieClip,
   links: readonly IAutoMovieMotionImport.ILink[],
 ): IAutoMovieClipMap {

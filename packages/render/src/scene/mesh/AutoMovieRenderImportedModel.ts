@@ -1,6 +1,4 @@
-import type {
-  IAutoMovieImportedHumanoidBone,
-} from "@automovie/interface";
+import type { IAutoMovieGltfInspection } from "@automovie/exchange";
 import type * as THREE from "three";
 
 import { buildImportedModel } from "../../internal/skeletal-pose/buildImportedModel";
@@ -50,8 +48,11 @@ export namespace AutoMovieRenderImportedModel {
 
   /** Inspected slots and the way back from a loaded object to its file node. */
   export interface IInspectedBones {
-    /** `humanoidBones` of the external-model inspection. */
-    bones: readonly Pick<IAutoMovieImportedHumanoidBone, "bone" | "node">[];
+    /**
+     * The joints of any body with their file nodes: the entries of a map that
+     * `AutoMovieIngestGltf.inspect` found declared, or pairs that the host confirmed.
+     */
+    joints: readonly IAutoMovieGltfInspection.IMappedJoint[];
     /**
      * Returns a loaded object's glTF node index. Three.js `GLTFLoader` keeps it
      * as `gltf.parser.associations.get(object)?.nodes`.
