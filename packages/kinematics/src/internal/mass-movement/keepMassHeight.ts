@@ -29,7 +29,7 @@ export function keepMassHeight(
   const time: number = gravity > 0 ? Math.sqrt(lever / gravity) : 1;
   const near = (value: number, unit: number): boolean => Math.abs(value) <= PRECISION * unit;
   if (
-    phases.some(({ contacts }) => !contacts.length) || !near(start.velocity.y, lever / time) ||
+    phases.some(({ bears }) => !bears) || !near(start.velocity.y, lever / time) ||
     !near(start.acceleration?.y ?? 0, gravity) || (repeats && turn.enter(repeats.shift).y !== 0)
   ) return undefined;
   const heights: number[] = [];
@@ -48,10 +48,9 @@ export function keepMassHeight(
     if (y !== null && Math.abs(y - heights[phase < 0 ? phases.length - 1 : phase]!) > tolerance) return undefined;
   }
   for (const span of spans) {
-    const { source: { mass }, contacts } = phases[span.phase]!;
+    const { source: { mass }, lift: [least, most] } = phases[span.phase]!;
     const lift: readonly number[] = controlPolynomial(sumMassForces(group, span).all.y, span.end - span.begin, 3);
-    const most: number = contacts.reduce((sum, one) => sum + (one.most ?? Infinity), 0);
-    if (contacts.some(({ normal }) => normal) && lift.some((one) => mass * gravity - one < 0 || mass * gravity - one > most)) return undefined;
+    if (lift.some((one) => mass * gravity - one < least || mass * gravity - one > most)) return undefined;
     if (base && cutLevelCurve(base, span, turn, set).y.some((one, order) => order > 1 && one !== 0)) return undefined;
   }
   return spans.map((span) => ({ ...span, height: [heights[span.phase]!] }));

@@ -48,14 +48,19 @@ export namespace AutoMovieKinematicsContactReading {
    * from their movement. Friction, the greatest force and the pull come from the
    * relation, then from the sites and their materials. What nobody states stays `null`.
    *
-   * Refused as `unsupported` are the whole surface of a solid, two edges that meet, a
-   * frame that moves in its link, a load that changes over time, a bearer that turns, and
-   * two faces that do not lie on each other.
+   * Two sides without a flat face, such as solids and edges, meet in the plane that both
+   * touch. A bearer that turns is followed by cubics within the staging's tolerance: a
+   * point of `at` goes to `attitude * point + place`.
+   *
+   * Refused as `unsupported` are a load that changes over time and two sides that do not
+   * lie on each other. Refused as `conflict` is a frame that bodies of both sides place. A
+   * frame whose place or whose rates nobody can tell is refused by the service that was
+   * asked for them.
    *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
    * on the same places. A bearer without a movement is refused as `missing`, and so is
    * an open direction of a body without one. The cost is a few steps for each relation
-   * of the phase and one cut of two outlines.
+   * of the phase, one cut of two outlines, and a few places of a bearer that turns.
    */
   export function read(
     props: IProps,

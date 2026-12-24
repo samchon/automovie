@@ -5,21 +5,22 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedPieces,
-  IAutoMovieResolvedSchedule,
-  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
   IAutoMovieRigSite,
+  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyPlacing } from "./IBodyPlacing";
-import type { IHeldFrame } from "./IHeldFrame";
+import type { IMovementSource } from "./IMovementSource";
+import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
 import { findBodyPieces } from "./findBodyPieces";
+import { placeRelationSide } from "./placeRelationSide";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
 
@@ -45,24 +46,30 @@ const FACING: IAutoMovieRigidTransform = { position: LINKED.position, rotation: 
  */
 export function placeRelationSites(
   producer: string,
-  { staging, schedule, pieces }: {
-    readonly staging: IAutoMovieResolvedStaging;
-    readonly schedule: IAutoMovieResolvedSchedule;
-    readonly pieces: readonly IAutoMovieResolvedPieces[];
-  },
+  source: IMovementSource,
   interval: IAutoMovieMotionInterval,
   placing: IBodyPlacing,
   relation: number,
-  sides: readonly [IHeldFrame, IHeldFrame],
+  sides: readonly [IRelationSide, IRelationSide],
   borne: 0 | 1,
 ): IAutoMovieStagingResult<readonly [ISitePlace, ISitePlace]> {
+  const { staging, schedule, pieces } = source;
+  const placeSide = (place: IBodyPlacing["now"], { frame, body, link, at, slides }: IRelationSide): IAutoMovieStagingResult<IAutoMovieRigidTransform> => {
+    if (slides) {
+      const placed: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(producer, source, frame, place);
+      return placed.success ? { success: true, value: placed.value.at } : placed;
+    }
+    if (body < 0) return { success: true, value: at };
+    const links: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = place(body);
+    return links.success ? { success: true, value: Rigid.prepareCompose(readLinkFrame(links.value.frames, link))(at) } : links;
+  };
   const { statement, from }: IAutoMovieResolvedStatement = staging.statements[relation]!;
   if (statement.type !== "relation") throw new Error(`Statement ${relation} of a phase is no relation.`);
   const sites: readonly (IAutoMovieRigSite | null)[] = sides.map(({ body, site }) => (body < 0 || site < 0 ? null : staging.bodies[body]!.rig.rig.sites?.[site] ?? null));
   const hold = statement.hold ?? sites[0]?.holds ?? sites[1]?.holds ?? {};
   const surfaces: boolean = statement.meet === "surfaces";
   const half: IAutoMovieRigidTransform = surfaces ? FACING : LINKED;
-  const moving: IHeldFrame = sides[borne];
+  const moving: IRelationSide = sides[borne];
   const { id, start, from: born, fixed } = staging.bodies[moving.body]!;
 
   const bearing: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeSide(placing.now, sides[1 - borne]!);
@@ -108,20 +115,16 @@ export function placeRelationSites(
   const frame: IAutoMovieRigidTransform = borne === 1
     ? Rigid.prepareCompose(Rigid.prepareCompose(bearing.value)(between))(Rigid.inverse(half))
     : Rigid.prepareCompose(Rigid.prepareCompose(bearing.value)(half))(Rigid.inverse(between));
-  const toSite = ({ at, place }: IHeldFrame, world: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-    (at === place ? world : Rigid.prepareCompose(world)(Rigid.prepareRelative(at)(place)));
-  return { success: true, value: [
-    { at: toSite(sides[1 - borne]!, bearing.value), site: sites[1 - borne]! },
-    { at: toSite(moving, frame), site: sites[borne]! },
-  ] };
-}
-
-/** Place the frame of one side in the world. */
-function placeSide(
-  place: (body: number) => IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep>,
-  { body, link, at }: IHeldFrame,
-): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
-  if (body < 0) return { success: true, value: at };
-  const links: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = place(body);
-  return links.success ? { success: true, value: Rigid.prepareCompose(readLinkFrame(links.value.frames, link))(at) } : links;
+  const give = (index: number, world: IAutoMovieRigidTransform): ISitePlace => {
+    const { body, link, at, place }: IRelationSide = sides[index]!;
+    const site: IAutoMovieRigSite | null = sites[index]!;
+    const own: IAutoMovieRigidTransform = at === place ? world : Rigid.prepareCompose(world)(Rigid.prepareRelative(at)(place));
+    if (site?.surface.type !== "solid") return { at: own, site, solid: null };
+    const { solid: named } = site.surface;
+    const { rig } = staging.bodies[body]!;
+    const solid: IAutoMovieRigSolid | undefined = rig.rig.links.find((one) => one.id === rig.links[link]!.id)!.solids.find((one) => one.id === named);
+    // A ground is stated in the world, and every other solid in its link.
+    return { at: own, site, solid: solid ? { shape: solid, at: Rigid.prepareCompose(world)(Rigid.inverse(at)) } : null };
+  };
+  return { success: true, value: [give(1 - borne, bearing.value), give(borne, frame)] };
 }

@@ -94,9 +94,32 @@ describe("What contacts can bear", (): void => {
     }
   });
 
-  test("a limit across a slope that the force does not lean on is not answered", (): void => {
-    const [error] = refuseStaged(measure([pad(0, 0, { most: 200, friction: 0.1 }), pad(1, 0.3)], { acceleration: { x: 2, y: 0, z: 0 } }));
-    assert.equal(error?.kind, "unsupported");
+  test("a limit counts where one contact pushes aside for the other", (): void => {
+    // The motion asks for 20 N aside and 100 N upward. With N on the smoother one friction gives
+    // 0.1 N + 0.8 (100 - N) aside, so N is 600 / 7 at most, or its limit. It presses at -0.1 and the
+    // other one at 0.2, and the leaning force carries the place 0.2 ahead to the height of the centre.
+    for (const [most, borne] of [[200, 600 / 7], [50, 50]] as const) {
+      const { edges } = acceptStaged(measure([pad(0, 0, { most, friction: 0.1 }), pad(1, 0.3)], { acceleration: { x: 2, y: 0, z: 0 }, loads: false }));
+      const back: number = (-0.1 * borne + 0.2 * (100 - borne)) / 100 + 0.2;
+      assert.ok(Math.abs((edges.find((edge) => edge.normal.x < -0.999)?.most ?? Number.NaN) + back) < 1e-5);
+    }
+  });
+
+  test("a pull is that of the whole contact, however many corners outline it", (): void => {
+    // The front edge presses with 120 N and the rear one pulls with 20 N.
+    const held = pad(0, 0, { pull: 20 });
+    const { edges } = acceptStaged(measure([held], { loads: false }));
+    assert.ok(Math.abs((edges.find((edge) => edge.normal.x > 0.999)?.most ?? Number.NaN) - 0.14) < 1e-5);
+    const { reserve, loads } = acceptStaged(measure([held], { centre: { x: 0.13, y: 1, z: 0 } }));
+    assert.ok(Math.abs(reserve - 0.01) < 1e-5 && Math.abs((loads?.[0]?.force.y ?? 0) - 100) < 1e-4);
+    assert.equal(acceptStaged(measure([held], { centre: { x: 0.15, y: 1, z: 0 } })).loads, null);
+  });
+
+  test("a region with a limit stays open where grips hold", (): void => {
+    const grip = (relation: number, x: number): IAutoMovieResolvedContact => pad(relation, 0, { normal: null, corners: [{ x, y: 1, z: -0.1 }, { x, y: 1, z: 0.1 }] });
+    const { reserve, edges } = acceptStaged(measure([pad(0, 0, { most: 10 }), grip(1, -0.5), grip(2, 0.5)], { loads: false }));
+    assert.equal(reserve, Infinity);
+    assert.deepEqual(edges, []);
   });
 
   test("the loads give the force and the moment within the friction, on any planes", (): void => {

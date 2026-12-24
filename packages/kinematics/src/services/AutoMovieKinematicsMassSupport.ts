@@ -109,10 +109,11 @@ export namespace AutoMovieKinematicsMassSupport {
    * could be said about a push across it. Without any contact it is refused too.
    * Contacts that cannot bear the motion are an answer with a negative reserve.
    *
-   * A stated share, force or limit is counted where all contacts lie on one plane and
-   * the whole force leans on it within their friction. Elsewhere it is refused as
-   * `unsupported`, and so is a limited pull of a contact with several corners. Loads that
-   * the search could not find for contacts that bear the motion are `undecided`.
+   * A stated share, force or limit is that of the whole contact, whatever outlines it,
+   * and a pull too. Where contacts with one of them push against each other, a pyramid of
+   * 16 edges inside each friction cone bounds the region. It has up to 1.9 % less
+   * friction, so the reserve is never told too large. Borders or loads that a search could
+   * not find are `undecided`.
    *
    * It reads one moment and nothing before it. The cost grows with the corners
    * of the contacts.

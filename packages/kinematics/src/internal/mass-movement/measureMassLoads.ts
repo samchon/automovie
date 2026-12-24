@@ -4,6 +4,7 @@ import type { IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@au
 import type { IContactLoad } from "./IContactLoad";
 import type { IContactWrench } from "./IContactWrench";
 import { braceMassLoad } from "./braceMassLoad";
+import { gatherCornerLoad } from "./gatherCornerLoad";
 import { leansWithin } from "./leansWithin";
 import { shareMassLoad } from "./shareMassLoad";
 
@@ -37,16 +38,7 @@ export function measureMassLoads(
       const whole: number = sum(own);
       return { force: V.scale(force, whole), point: whole > 0 ? average(corners, own, whole) : V.mean(corners), moment: ZERO };
     });
-  return braceMassLoad(contacts, { force, moment }, centre, scale)?.map((forces, index) => {
-    const { corners, normal } = contacts[index]!;
-    const pressed: readonly number[] = forces.map((one) => (normal ? Math.max(0, V.dot(one, normal)) : V.length(one)));
-    const whole: number = sum(pressed);
-    const point: Vector = whole > 0 ? average(corners, pressed, whole) : V.mean(corners);
-    return {
-      force: forces.reduce((total, one) => V.add(total, one), ZERO), point,
-      moment: forces.reduce((total, one, corner) => V.add(total, V.cross(V.subtract(corners[corner]!, point), one)), ZERO),
-    };
-  });
+  return braceMassLoad(contacts, { force, moment }, centre, scale)?.map((forces, index) => gatherCornerLoad(contacts[index]!, forces));
 }
 
 function sum(values: readonly number[]): number {

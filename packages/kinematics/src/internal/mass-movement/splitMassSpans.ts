@@ -40,7 +40,7 @@ export function splitMassSpans(
     const { length, carry, arm, mass, drift }: IMassPiece = stateMassPiece(group, span);
     const levers: readonly number[] = controlPolynomial(arm, length, arm.length - 1).map((one) => one / mass);
     if (!levers.every((one) => one > tolerance) && !levers.every((one) => one < -tolerance))
-      return refuseMass(MASS_MOVEMENT, "unsupported", Math.min(...levers.map(Math.abs)), "A centre of mass above its contacts, or below the point from which it hangs", `In phase ${phase} the centre of mass comes to the height of its contacts, where no place of the load decides its movement. Such a phase is not implemented yet.`, "Keep the centre above the contacts, or wait for a version that has it.");
+      return refuseMass(MASS_MOVEMENT, "unsupported", Math.min(...levers.map(Math.abs)), "A centre of mass above its contacts, or below the point from which it hangs", `In phase ${phase} the centre of mass comes to the height of its contacts, where no place of the load decides its movement.`, "Ask the form with whole forces and moments.");
     const pull: number = Math.max(...[0, length / 2, length].map((at) => Math.abs(readPolynomial(carry, at) / readPolynomial(arm, at))));
     const bend: number = Math.max(0, ...contacts.flatMap(({ moves }) => {
       const own: ILevelPolynomials = moves ? cutLevelCurve(moves, span, group.turn) : { x: [0], y: [0], z: [0] };

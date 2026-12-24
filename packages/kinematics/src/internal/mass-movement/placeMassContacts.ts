@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { ILevelContact } from "./ILevelContact";
@@ -15,16 +15,24 @@ import { readPolynomial } from "./readPolynomial";
  * @param habit Whether a contact is only the part that is pressed by habit, if it has one.
  */
 export function placeMassContacts(
-  { phases, turn }: Pick<ILevelGroup, "phases" | "turn">,
+  { phases, turn, set }: Pick<ILevelGroup, "phases" | "turn" | "set">,
   { phase, begin, length }: Pick<IMassPiece, "phase" | "begin" | "length">,
   at: number,
   habit: boolean,
 ): readonly ILevelContact[] {
   return phases[phase]!.contacts.map((contact): ILevelContact => {
-    const corners: readonly Vector[] = (habit && contact.habit) || contact.corners;
-    if (!contact.moves) return { ...contact, corners };
+    let corners: readonly Vector[] = (habit && contact.habit) || contact.corners;
+    let normal: Vector | null = contact.normal;
+    if (contact.turns) {
+      const read: Float64Array = new Float64Array(4);
+      Cubic.readStagedCurve(contact.turns, begin + at, at < length ? "right" : "left", read);
+      const attitude = Q.normalize({ x: read[0]!, y: read[1]!, z: read[2]!, w: read[3]! });
+      corners = corners.map((corner) => set.enter(Q.rotateVector(attitude, set.leave(corner))));
+      normal = normal && turn.enter(Q.rotateVector(attitude, turn.leave(normal)));
+    }
+    if (!contact.moves) return { ...contact, corners, normal };
     const { x, y, z }: ILevelPolynomials = cutLevelCurve(contact.moves, { begin, end: begin + length }, turn);
     const way: Vector = { x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) };
-    return { ...contact, corners: corners.map((corner) => V.add(corner, way)) };
+    return { ...contact, normal, corners: corners.map((corner) => V.add(corner, way)) };
   });
 }

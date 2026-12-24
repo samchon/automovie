@@ -21,13 +21,13 @@ export function measureRegionReserve(
   }
   if (best.reserve >= -near) return { ...best, reserve: Math.max(0, best.reserve) };
 
-  // The nearest place is the foot on a side, if the region reaches it, or a corner.
+  // The nearest place is the one square to a side, if the region reaches it, or a corner.
   let away: number = Infinity;
   let nearest: IRegionReserve = best;
   for (const [side, { x, z, most }] of sides.entries()) {
     const distance: number = x * place.x + z * place.z - most;
-    const foot: ILevelPoint = { x: place.x - x * distance, z: place.z - z * distance };
-    if (distance <= 0 || distance >= away || sides.some((other) => other.x * foot.x + other.z * foot.z > other.most + near)) continue;
+    const below: ILevelPoint = { x: place.x - x * distance, z: place.z - z * distance };
+    if (distance <= 0 || distance >= away || sides.some((other) => other.x * below.x + other.z * below.z > other.most + near)) continue;
     away = distance;
     nearest = { reserve: -distance, x, z, side };
   }

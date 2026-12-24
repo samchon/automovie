@@ -309,13 +309,17 @@ export namespace AutoMovieKinematicsMassMovement {
    * from `loads` and never from the second derivative of `centre`. The rate of `inner`
    * enters the balance here. Who hands it over shifts no press point for it.
    *
-   * Contacts of one phase that lie on one level plane and push up from it are solved, and
-   * one point alone that bears every way, from which the mass may swing. Refused as
-   * `unsupported` are contacts on several levels, contacts that turn, a `pull`, `carried`,
-   * `holds`, a centre that comes to the height of its contacts, and a path whose force
-   * leaves the friction, with the field that asks for it. A support of a thing that joins
-   * may lie on another level when it moves the load by less than `tolerance`.
-   * `undecided` means that a search ended without a proof either way.
+   * Contacts may lie on any planes, above, beside and below the mass, move and turn. The
+   * force of each stays within its friction, its limits and its pull. A rotation in the
+   * `moves` of a contact turns it about the origin of the world, and the shift follows: a
+   * point of `at` goes to `attitude * point + place`. Where what bears a mass gives no
+   * moment about a point or a line, as under a swing, a free end asks for no rest.
+   *
+   * `untested` names what the balance leaves out: an unknown `inner`, a turn about the
+   * upright line that nothing gives, and contacts that move against each other or turn,
+   * which are read at single seconds. `missed` is a refusal with a proof and its size.
+   * `undecided` means that a search ended without a proof either way. A hold that acts
+   * while only one of its groups has a phase is refused as `range`.
    *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the

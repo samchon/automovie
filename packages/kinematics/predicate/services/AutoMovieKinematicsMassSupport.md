@@ -16,7 +16,11 @@ By Newton and Euler the contacts give one force along one line and a turn about 
 - `1e-9` of the whole force counts as no load, the precision of the program.
 - `tolerance` of the caller, in metres, bounds how far a curved rim of the region passes a straight side.
 
-Limited contacts on several planes, and a limited pull of a contact with several corners, are refused as `unsupported`.
+Where a contact has a limit and forces of one direction do not decide the region, the farthest place in a direction is a linear program over the forces of all corners. The outline begins with four directions and looks along each side until none is passed by more than `tolerance`, after Bretl and Lall (2008). A share, a force, a limit and a pull are those of the whole contact.
+
+- 16 edges stand for each friction cone there and lie inside it, with at most 1.9 % less friction. So the reserve is told too small and never too large.
+- A place farther than 1000 sizes of the contacts counts as open.
+- A contact that bears less than `1e-6` of the whole force at a border does not count as binding, the precision of that program.
 
 - satisfied: true
 
@@ -28,6 +32,8 @@ A contact above the bodies and a grip of one point with a limited pull are read 
 
 No contact and an unknown friction are refused because nothing could be said about them.
 
-Open: a limit on contacts that parallel forces do not bear is refused though the request is possible. The region needs a row for the bounded sum of the corners of a contact.
+A limit where one contact pushes aside for the other, a pull of an outline with four corners and a limit beside two grips are read by the lever and the friction.
+
+Open: the tests of contacts with a limit on any planes are written and were not run.
 
 - satisfied: false

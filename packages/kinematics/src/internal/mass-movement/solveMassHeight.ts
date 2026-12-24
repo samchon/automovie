@@ -8,6 +8,7 @@ import type { IMassSolution } from "./IMassSolution";
 import type { IMassSpan } from "./IMassSpan";
 import { cutMassSpans } from "./cutMassSpans";
 import { derivePolynomial } from "./derivePolynomial";
+import { fallMass } from "./fallMass";
 import { flyMass } from "./flyMass";
 import { jumpMassState } from "./jumpMassState";
 import { keepMassHeight } from "./keepMassHeight";
@@ -16,7 +17,6 @@ import { rankMassWishes } from "./rankMassWishes";
 import { readPolynomial } from "./readPolynomial";
 import { refuseMassBreach } from "./refuseMassBreach";
 import { stateMassHeight } from "./stateMassHeight";
-import { sumMassForces } from "./sumMassForces";
 
 /**
  * Parts of a phase with contacts whose height changes. Trials with 8 kept 240 of 240
@@ -32,15 +32,17 @@ const REST: number = 3;
  *
  * It goes first, because the level movement needs the lever that the height gives, and
  * hardly acts back on it. Where nothing asks for a change nothing is solved.
+ *
+ * @param rested Whether the spans of the rest behind a free end are given too.
  */
-export function solveMassHeight(group: ILevelGroup, size: IMassSize, tolerance: number): IAutoMovieStagingResult<readonly IMassSpan[]> {
-  const { phases, start, end, repeats, gravity } = group;
+export function solveMassHeight(group: ILevelGroup, size: IMassSize, tolerance: number, rested: boolean = false): IAutoMovieStagingResult<readonly IMassSpan[]> {
+  const { phases, start, end, repeats } = group;
   const kept: IMassSpan[] | undefined = keepMassHeight(group, cutMassSpans(group, () => 1), size.length, tolerance);
-  if (kept) return { success: true, value: kept };
-  const spans: IMassSpan[] = cutMassSpans(group, (phase) => (phases[phase]!.contacts.length ? PARTS : 1));
+  const spans: IMassSpan[] = kept ?? cutMassSpans(group, (phase) => (phases[phase]!.bears ? PARTS : 1));
 
   const last: IMassSpan = spans[spans.length - 1]!;
-  const rests: number = !end && !repeats && phases[last.phase]!.contacts.length ? PARTS : 0;
+  const rests: number = !end && !repeats && phases[last.phase]!.bears ? PARTS : 0;
+  if (kept) return { success: true, value: rested && rests ? [...kept, { ...last, begin: last.end, end: last.end + REST * size.time }] : kept };
   const part: number = (REST * size.time) / PARTS;
   const asked: readonly IMassSpan[] = [...spans, ...Array.from({ length: rests }, (_, index): IMassSpan => ({
     phase: last.phase, begin: last.end + index * part, end: last.end + (index + 1) * part, height: [],
@@ -54,14 +56,14 @@ export function solveMassHeight(group: ILevelGroup, size: IMassSize, tolerance: 
   const entry: IMassJump = jumpMassState(phases[0]!, "y");
   let place: number = entry.kept * start.centre.y + entry.place;
   let speed: number = repeats ? values[1]! : entry.kept * start.velocity.y + entry.speed;
-  return { success: true, value: spans.map((span, index): IMassSpan => {
+  return { success: true, value: (rested ? asked : spans).map((span, index): IMassSpan => {
     const pushed: readonly [number, number] | null = program.pushes[index]!;
     const h: number = span.end - span.begin;
     const height: number[] = pushed
       ? [place, speed, values[pushed[0]]! / 2, (values[pushed[1]]! - values[pushed[0]]!) / (6 * h)]
-      : flyMass(place, speed, sumMassForces(group, span).all.y.map((one, order) => one / phases[span.phase]!.source.mass - (order === 0 ? gravity : 0)));
+      : flyMass(place, speed, fallMass(group, span).y);
     // A flight goes on from its own begin, and contacts from what was solved.
-    [place, speed] = pushed || spans[index + 1]?.phase !== span.phase
+    [place, speed] = pushed || asked[index + 1]?.phase !== span.phase
       ? [values[2 * index + 2]!, values[2 * index + 3]!]
       : [readPolynomial(height, h), readPolynomial(derivePolynomial(height), h)];
     return { ...span, height };

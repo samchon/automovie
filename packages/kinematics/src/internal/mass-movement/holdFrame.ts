@@ -24,7 +24,7 @@ export function holdFrame(
   let base: IAutoMovieResolvedFrame = frame;
   while (base.type === "derived" && base.rule.type === "offset") base = base.of[0]!;
   if (base.type !== "fixed")
-    return refuseMass(producer, "unsupported", null, "A frame that is rigid in one link or in the world", `A frame is found by the rule \`${base.type === "loose" ? base.type : base.rule.type}\`, and a place that moves in its link is not implemented yet.`, "Name a site, or a frame at a fixed place beside one.");
+    return refuseMass(producer, "unsupported", null, "A frame that is rigid in one link or in the world", `A frame is found by the rule \`${base.type === "loose" ? base.type : base.rule.type}\` at each second, and the root of a body can hang only on a link.`, "Name a site, or a frame at a fixed place beside one.");
   const { body, link, site, transform } = base;
   if (frame === base) return { success: true, value: { body, link, site, place: transform, at: transform } };
 

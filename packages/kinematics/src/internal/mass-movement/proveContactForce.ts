@@ -38,7 +38,7 @@ export function proveContactForce(
     const { normal, friction, relation } = failed;
     const along: number = V.dot(control, normal!);
     const needed: number | null = along > 0 ? V.length(V.addScaled(control, normal!, -along)) / along : null;
-    return refuseMass(MASS_MOVEMENT, "unsupported", needed, `A coefficient of friction of at most ${friction}`, `Between ${start} and ${end} s of phase ${phase} the force leans by ${needed ?? "more than a right angle"} times its part along the normal of relation ${relation}, and its friction is ${friction}. A path that is planned within the friction is not implemented yet.`, "Give the phases more time, state a rougher contact, or ask for a slower movement.");
+    return refuseMass(MASS_MOVEMENT, "unsupported", needed, `A coefficient of friction of at most ${friction}`, `Between ${start} and ${end} s of phase ${phase} the force leans by ${needed ?? "more than a right angle"} times its part along the normal of relation ${relation}, and its friction is ${friction}. A place of the load alone plans no path within the friction.`, "Ask the form with whole forces and moments.");
   }
   return { success: true, value: null };
 }

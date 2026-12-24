@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { proveMassSupport } from "../internal/mass-movement/proveMassSupport";
 import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
 /** Tell over an interval whether bodies stay on their contacts. */
@@ -65,12 +65,17 @@ export namespace AutoMovieKinematicsMassProof {
    * found. The parts follow each other without a gap. A phase without a contact is
    * refused, because a flight has no reserve.
    *
+   * With `enough`, a part that fails is named as soon as one second of it is shown to
+   * fail, so more may be missing than is stated. Where friction also has to hold a turn
+   * about the upright, the reserve is stated smaller than it is, by the part that this
+   * turn takes of what friction can hold. Contacts that all go one way without a turn are
+   * proved as those at rest. Contacts that turn or part from each other are read at the
+   * ends of parts in which the load runs straight, which is told as `samples`. A link
+   * without a mass and a contact without a friction are refused as `missing`.
+   *
    * The cost grows with the pieces of the curves and the corners of the contacts.
    */
   export function prove(props: IProps): IAutoMovieStagingResult<readonly IReserve[]> {
-    // @todo Bound the common mass and its acceleration over each piece and compare
-    // with what the contacts bear. The movement of a mass is then only solved where
-    // the given one would tip over.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMassProof.prove", props);
+    return proveMassSupport(props);
   }
 }

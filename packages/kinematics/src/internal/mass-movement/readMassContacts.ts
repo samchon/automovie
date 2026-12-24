@@ -9,15 +9,15 @@ import type {
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IBodyPlacing } from "./IBodyPlacing";
-import type { IHeldFrame } from "./IHeldFrame";
+import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
-import { holdFrame } from "./holdFrame";
 import { moveContactBearer } from "./moveContactBearer";
 import { outlineContactArea } from "./outlineContactArea";
 import { placeRelationSites } from "./placeRelationSites";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { readContactFriction } from "./readContactFriction";
 import { refuseMass } from "./refuseMass";
+import { takeRelationSide } from "./takeRelationSide";
 
 const SERVICE: string = "AutoMovieKinematicsContactReading.read";
 
@@ -34,22 +34,25 @@ export function readMassContacts(
   for (const relation of relations) {
     const { statement, frames }: IAutoMovieResolvedStatement = staging.statements[relation]!;
     if (statement.type !== "relation") continue;
-    const a: IAutoMovieStagingResult<IHeldFrame> = holdFrame(SERVICE, staging, frames[0]!);
+    const a: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(SERVICE, staging, frames[0]!);
     if (!a.success) return a;
-    const b: IAutoMovieStagingResult<IHeldFrame> = holdFrame(SERVICE, staging, frames[1]!);
+    const b: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(SERVICE, staging, frames[1]!);
     if (!b.success) return b;
-    const [first, last]: readonly boolean[] = [a, b].map(({ value }) => bodies.includes(value.body));
+    const sides: readonly [IRelationSide, IRelationSide] = [a.value, b.value];
+    const [first, last]: readonly boolean[] = sides.map((side) => side.bodies.some((body) => bodies.includes(body)));
     if (first === last) continue;
     const borne: 0 | 1 = first ? 0 : 1;
-    const sides: readonly [IHeldFrame, IHeldFrame] = [a.value, b.value];
+    if (sides[borne].bodies.some((body) => !bodies.includes(body)))
+      return refuseMass(SERVICE, "conflict", relation, "Two sides that belong to different bodies", `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears.`, "Name frames of the one side by the bodies that are borne alone.");
 
     const placed: IAutoMovieStagingResult<readonly [ISitePlace, ISitePlace]> = placeRelationSites(SERVICE, props, interval, placing, relation, sides, borne);
     if (!placed.success) return placed;
     const [bearer, other] = placed.value;
     const area = outlineContactArea(bearer, other, statement.tolerance?.distance ?? staging.staging.tolerance.distance);
     if (typeof area === "string")
-      return refuseMass(SERVICE, "unsupported", relation, "Two surfaces that lie on each other", `Relation ${relation} cannot bear: ${area}`, "Name a site with a flat patch on one side, and place the other one on it.");
-    const moves: IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> = moveContactBearer(SERVICE, staging, pieces, interval, second, sides[1 - borne]!);
+      return refuseMass(SERVICE, "unsupported", relation, "Two surfaces that lie on each other", `Relation ${relation} cannot bear: ${area}`, "Place the one side on the other, within its outline.");
+    const moves: IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> =
+      moveContactBearer(SERVICE, props, interval, second, sides[1 - borne]!, area.corners, staging.staging.tolerance);
     if (!moves.success) return moves;
 
     const load = statement.load;
@@ -57,7 +60,7 @@ export function readMassContacts(
     if (stated !== stated)
       return refuseMass(SERVICE, "unsupported", relation, "A load that is one number", `Relation ${relation} states a load that changes over time, which is not implemented yet.`, "State one number for the load, or wait for a version that has it.");
     const materials: readonly (IAutoMovieRigMaterial | undefined)[] = [bearer, other].map(({ site }, index) => {
-      const { body }: IHeldFrame = sides[index === 0 ? 1 - borne : borne]!;
+      const { body }: IRelationSide = sides[index === 0 ? 1 - borne : borne]!;
       return site ? staging.bodies[body]!.rig.rig.materials?.find(({ id }) => id === site.material) : undefined;
     });
     const least = (name: "load" | "pull"): number | null => {

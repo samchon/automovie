@@ -17,13 +17,16 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IHeldFrame } from "./IHeldFrame";
+import type { IRelationSide } from "./IRelationSide";
 import { findBodyPieces } from "./findBodyPieces";
 import { holdFrame } from "./holdFrame";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
+import { takeRelationSide } from "./takeRelationSide";
 
 type Speed = Required<IAutoMovieStagingVelocity>;
 type Sweep = AutoMovieKinematicsTreeSweep.ISweep;
@@ -58,12 +61,17 @@ export function prepareBodyPlacing(
     const { id, start } = staging.bodies[body]!;
     if (!start)
       return refuseMass(producer, "missing", null, `A begin of ${id}`, `${id} states no place at which it begins, and no movement of it is known.`, `Give the movement of ${id}, or state its \`start\`.`);
-    const held: IAutoMovieStagingResult<IHeldFrame> = holdFrame(producer, staging, start.in);
-    if (!held.success) return held;
-    const from: IAutoMovieStagingResult<Sweep> | null = held.value.body < 0 ? null : begun(held.value.body);
-    if (from && !from.success) return from;
-    const frame: IAutoMovieRigidTransform = Rigid.prepareCompose(from ? readLinkFrame(from.value.frames, held.value.link) : readLinkFrame(new Float64Array(), -1))(held.value.at);
-    return sweep(body, Rigid.prepareCompose(frame)(start.place), start.values, { linear: ZERO, angular: ZERO }, new Float64Array(start.values.length));
+    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(producer, staging, start.in);
+    if (!side.success) return side;
+    const links: (Sweep | null)[] = staging.bodies.map(() => null);
+    for (const one of side.value.bodies) {
+      const from: IAutoMovieStagingResult<Sweep> = begun(one);
+      if (!from.success) return from;
+      links[one] = from.value;
+    }
+    const placed = AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations: [], loose: [], frames: [start.in], links, bases: null, kept: [] });
+    if (!placed.success) return placed;
+    return sweep(body, Rigid.prepareCompose(placed.value[0]!.at)(start.place), start.values, { linear: ZERO, angular: ZERO }, new Float64Array(start.values.length));
   }
 
   function moved(body: number): IAutoMovieStagingResult<Sweep> {

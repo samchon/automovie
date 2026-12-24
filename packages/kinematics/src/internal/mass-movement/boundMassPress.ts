@@ -83,7 +83,7 @@ export function boundMassPress(
       const heights: readonly number[] = own.flatMap(({ corners }) => corners.map(({ y }) => y));
       const { source: { phase } } = phases[piece.phase]!;
       if (Math.max(...heights) - Math.min(...heights) > 2 * tolerance)
-        return refuseMass(MASS_MOVEMENT, "unsupported", Math.max(...heights) - Math.min(...heights), "Contacts of a phase that stay on one level plane", `The contacts of phase ${phase} move to different levels. Contacts on several levels are not implemented yet.`, "Let them move together, or wait for a version that has it.");
+        return refuseMass(MASS_MOVEMENT, "unsupported", Math.max(...heights) - Math.min(...heights), "Contacts of a phase that stay on one level plane", `The contacts of phase ${phase} move to different levels, where one place of the load does not tell everything.`, "Ask the form with whole forces and moments.");
       const force: Vector = { x: 0, y: readPolynomial(piece.press, side * piece.length), z: 0 };
       const loaded: boolean = force.y > PRECISION * piece.mass * gravity;
       const region: ILoadRegion = outlineSharedLoad(contacts.map((contact) => {

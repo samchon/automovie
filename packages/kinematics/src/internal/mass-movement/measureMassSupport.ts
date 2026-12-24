@@ -13,6 +13,8 @@ import type { ILevelFrame } from "./ILevelFrame";
 import type { ILevelPoint } from "./ILevelPoint";
 import type { ILoadRegion } from "./ILoadRegion";
 import type { IRegionReserve } from "./IRegionReserve";
+import { isLimitedContact } from "./isLimitedContact";
+import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { measureMassLoads } from "./measureMassLoads";
 import { measureRegionReserve } from "./measureRegionReserve";
@@ -31,8 +33,9 @@ const ROUNDING: number = 64 * Number.EPSILON;
  *
  * The force and the moment that the motion asks for act along one line. The region of the
  * places of that line is the hull of the contacts where parallel forces decide it, and
- * else the region of static equilibrium with round friction cones. The centre keeps its
- * reserve exactly when the line does.
+ * else the region of static equilibrium with round friction cones. Where the size of a force
+ * is limited, pyramids inside those cones stand for them. The centre keeps its reserve
+ * exactly when the line does.
  */
 export function measureMassSupport(
   props: AutoMovieKinematicsMassSupport.IProps,
@@ -71,15 +74,9 @@ export function measureMassSupport(
   const line: Vector = V.add(centre, asked.shift);
   const question: IBearingQuestion = { contacts: turned, force: asked.force, twist: asked.twist, height: line.y, near };
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
-  if (!flat) {
-    const limited: IAutoMovieResolvedContact | undefined = contacts.find(({ share, force, most, pull, corners }) =>
-      share !== null || force !== null || most !== null || ((pull ?? 0) > 0 && pull !== Infinity && corners.length > 1));
-    if (limited) {
-      const field: string = limited.share !== null ? "share" : limited.force !== null ? "force" : limited.most !== null ? "most" : "pull";
-      return refuseMass(SERVICE, "unsupported", limited.relation, "Contacts of one plane that the force leans on within their friction, or contacts without a limit", `Relation ${limited.relation} states \`${field}\`, and the region of limited contacts on several planes is not implemented yet.`, `Take \`${field}\` out of the relation, or wait for a version that has it.`);
-    }
-  }
-  const region: ILoadRegion = flat ?? measureSupportRegion(question, tolerance);
+  const region: ILoadRegion | undefined = flat ?? (contacts.some(isLimitedContact) ? measureBoundedSupport(question, tolerance) : measureSupportRegion(question, tolerance));
+  if (!region)
+    return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search for the borders of ${contacts.length} contacts, some of which have a limit, ended without an answer.`, "Ask with a greater `tolerance`, or take the limit out of the relation.");
   if (!region.bears) {
     const level: Vector = { x: asked.force.x, y: 0, z: asked.force.z };
     const aside: number = V.length(level);

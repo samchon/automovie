@@ -13,6 +13,12 @@ export interface ILevelGroup {
   /** Turns places. Its origin lies below the first place of the centre. */
   readonly set: ILevelFrame;
 
+  /**
+   * Whether the place where the whole load presses on one level plane tells the movement
+   * of each phase.
+   */
+  readonly pressed: boolean;
+
   /** Free fall, metres per second squared. */
   readonly gravity: number;
 

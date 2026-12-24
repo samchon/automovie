@@ -8,8 +8,8 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
 const PLANES: number = 32;
 
 /**
- * Share of the whole force by which a side force may pass its friction. The region has
- * decided with the round cones before whether the bodies stand.
+ * Share of the whole force by which a side force may pass its friction, and a contact its
+ * pull. The region has decided with the round cones before whether the bodies stand.
  */
 const SLIDE: number = 1e-3;
 
@@ -22,7 +22,8 @@ const ROUNDS: number = 40;
  *
  * The goal is the sum over the contacts of `n sum(|f|^2)`, `n` the number of corners.
  * Each round friction cone begins with planes that touch it. Where an answer lies
- * outside a cone, the plane that touches it there joins the program.
+ * outside a cone, the plane that touches it there joins the program. So does one for the
+ * corners that together pull more than their contact can.
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
@@ -94,6 +95,23 @@ export function braceMassLoad(
       const slide: number = V.length(aside);
       if (slide > friction * (along + (pull ?? 0) / size) + SLIDE)
         bind([[corner, V.addScaled(V.scale(aside, 1 / slide), normal, -friction)]], null, friction * (pull ?? 0) / size);
+    }
+    // What the corners of a contact need of its pull is at most the whole pull.
+    for (const [index, { normal, friction, pull, corners: { length: count } }] of contacts.entries()) {
+      if (!normal || !pull || pull === Infinity || count === 1) continue;
+      const terms: (readonly [corner: number, way: Vector])[] = [];
+      let need: number = 0;
+      for (const [corner, one] of corners.entries()) {
+        if (one.index !== index) continue;
+        const along: number = V.dot(forces[corner]!, normal);
+        const aside: Vector = V.addScaled(forces[corner]!, normal, -along);
+        const slide: number = friction && friction < Infinity ? V.length(aside) : 0;
+        const part: number = slide > 0 ? slide / friction! - along : -along;
+        if (part <= 0) continue;
+        need += part;
+        terms.push([corner, V.addScaled(V.scale(aside, slide > 0 ? 1 / (slide * friction!) : 0), normal, -1)]);
+      }
+      if (need > pull / size + SLIDE) bind(terms, null, pull / size);
     }
     if (rows.length === known)
       return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));

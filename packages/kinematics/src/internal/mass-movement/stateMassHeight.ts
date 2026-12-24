@@ -8,6 +8,7 @@ import type { IMassSquare } from "./IMassSquare";
 import type { IMassWishRow } from "./IMassWishRow";
 import { cutLevelCurve } from "./cutLevelCurve";
 import { derivePolynomial } from "./derivePolynomial";
+import { fallMass } from "./fallMass";
 import { findMassKnot } from "./findMassKnot";
 import { flyMass } from "./flyMass";
 import { jumpMassState } from "./jumpMassState";
@@ -39,15 +40,13 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
   const pushes: (readonly [number, number] | null)[] = [];
 
   for (const [index, span] of spans.entries()) {
-    const { source, contacts } = phases[span.phase]!;
+    const { source, bears, lift: [weakest, strongest], resists } = phases[span.phase]!;
     const h: number = span.end - span.begin;
     const next: IMassSpan | undefined = spans[index + 1];
     const last: IMassSpan | undefined = spans[index - 1];
-    const lift: readonly number[] = sumMassForces(group, span).all.y;
     const jump: IMassJump | undefined = next && next.phase !== span.phase ? jumpMassState(phases[next.phase]!, "y") : undefined;
     const { kept, place, speed: gained } = jump ?? { kept: 1, place: 0, speed: 0 };
     const [y0, s0, y1, s1]: readonly [number, number, number, number] = [2 * index, 2 * index + 1, 2 * index + 2, 2 * index + 3];
-    const bears: boolean = contacts.length > 0;
     let accelerations: readonly [number, number] | null = null;
     if (bears) {
       const before: readonly [number, number] | null | undefined = pushes[index - 1];
@@ -60,13 +59,15 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
         rows.push({ on: [[a0, 1], [before[1], -entered.kept]], lower: entered.acceleration, upper: entered.acceleration, unit: fall });
       rows.push({ on: [[y0, kept], [s0, kept * h], [a0, (kept * h * h) / 3], [a1, (kept * h * h) / 6], [y1, -1]], lower: -place, upper: -place, unit: length });
       rows.push({ on: [[s0, kept], [a0, (kept * h) / 2], [a1, (kept * h) / 2], [s1, -1]], lower: -gained, upper: -gained, unit: speed });
-      const pushed: boolean = contacts.some(({ normal }) => normal);
-      const most: number = contacts.reduce((sum, one) => sum + (one.most ?? Infinity), 0);
-      const free: readonly [boolean, boolean] = [!!last && !phases[last.phase]!.contacts.length, !!next && !phases[next.phase]!.contacts.length];
+      // What moves along resists the level motion too, which is not known yet. The level program counts that part.
+      const whole: number = source.mass + (resists?.[1]![1]! ?? 0);
+      const lift: readonly number[] = sumMassForces(group, span).all.y;
+      const free: readonly [boolean, boolean] = [!!last && !phases[last.phase]!.bears, !!next && !phases[next.phase]!.bears];
       for (const [side, unknown] of accelerations.entries()) {
-        const least: number = readPolynomial(lift, side * h) / source.mass - gravity;
-        if (free[side] && (side === 1 || joined)) rows.push({ on: [[unknown, 1]], lower: least, upper: least, unit: fall });
-        else if (pushed) rows.push({ on: [[unknown, 1]], lower: least, upper: least + most / source.mass, unit: fall, states: "load", piece: index });
+        const fallen: number = (readPolynomial(lift, side * h) - source.mass * gravity) / whole;
+        if (free[side] && (side === 1 || joined)) rows.push({ on: [[unknown, 1]], lower: fallen, upper: fallen, unit: fall });
+        else if (weakest > -Infinity || strongest < Infinity)
+          rows.push({ on: [[unknown, 1]], lower: fallen + weakest / whole, upper: fallen + strongest / whole, unit: fall, states: "load", piece: index });
       }
       if (source.heights)
         for (const knot of [y0, y1]) rows.push({ on: [[knot, 1]], lower: source.heights[0], upper: source.heights[1], unit: length, states: "height", piece: index });
@@ -74,7 +75,7 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
       for (const at of GAUSS)
         squares.push({ on: [[a0, 1 - at], [a1, at]], value: readPolynomial(wantedRate, at * h), weight: h / (2 * time) });
     } else {
-      const flight: readonly number[] = flyMass(0, 0, lift.map((one, order) => one / source.mass - (order === 0 ? gravity : 0)));
+      const flight: readonly number[] = flyMass(0, 0, fallMass(group, span).y);
       const [risen, faster]: readonly [number, number] = [readPolynomial(flight, h), readPolynomial(derivePolynomial(flight), h)];
       rows.push({ on: [[y0, kept], [s0, kept * h], [y1, -1]], lower: -place - kept * risen, upper: -place - kept * risen, unit: length });
       rows.push({ on: [[s0, kept], [s1, -1]], lower: -gained - kept * faster, upper: -gained - kept * faster, unit: speed });

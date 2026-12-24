@@ -1,22 +1,26 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryPlanarAreaOperations as Areas,
-  AutoMovieGeometryPlanarIntersectionOperations as Crossings,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRigSurface,
-  IAutoMovieRigSurfacePatch,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { ISitePlace } from "./ISitePlace";
+import type { ITouchPlane } from "./ITouchPlane";
+import { cutConvex } from "./cutConvex";
+import { cutShape } from "./cutShape";
+import { findTouchPlane } from "./findTouchPlane";
+import { listSurfaceShapes } from "./listSurfaceShapes";
+import { shareShapes } from "./shareShapes";
+import { turnUpTo } from "./turnUpTo";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
-/** Part of its size by which a border is moved out, so that a point on it stays inside through rounding. */
-const ROUNDING: number = 2 ** -40;
+/** Part of its size within which a corner of an outline lies on the line between its neighbours. */
+const ROUNDING: number = 2 ** -37;
 
 const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prepareConvexHull2D();
 
@@ -35,42 +39,71 @@ interface IArea {
 /**
  * Cut the area in which two surfaces meet, or say why it cannot be told.
  *
- * One flat side gives the plane, the bearing one if both are flat. Of the other side
- * only what lies as low as its lowest point meets it, so a tilted sole meets with its
- * edge. What two convex parts share is cut edge by edge, and an outline with a hollow is
- * cut into triangles before. The hull of all shares is the area, because the whole force
- * can lie anywhere between two places that press.
+ * One flat side gives the plane, the bearing one if both are flat. The other side is cut
+ * by the outline first, and of the rest only what lies as low as its lowest place meets the
+ * flat side, so a tilted face meets with its edge. Where no side is flat, the plane is the
+ * one that both touch, and each side meets it with what lies on it there. An outline with a
+ * hollow is cut into triangles before. The hull of all shares is the area, because the whole
+ * force can lie anywhere between two places that press.
  *
  * @param tolerance Metres up to which two heights count as one.
  */
 export function outlineContactArea(bearer: ISitePlace, borne: ISitePlace, tolerance: number): IArea | string {
+  const lost: ISitePlace | undefined = [bearer, borne].find(({ site, solid }) => site?.surface.type === "solid" && !solid);
+  if (lost) return `The site ${lost.site!.id} names a solid that its link does not have.`;
   const flat: ISitePlace | undefined = [bearer, borne].find(({ site }) => site?.surface.type === "patch");
-  const rough: ISitePlace | undefined = [bearer, borne].find(({ site }) => site?.surface.type === "solid");
-  if (rough) return `The site ${rough.site!.id} has the whole surface of a solid, and the place where that touches is not implemented yet.`;
   if (!flat) {
     const point: ISitePlace | undefined = [bearer, borne].find(({ site }) => !site || site.surface.type === "point");
-    if (!point) return `${bearer.site!.id} and ${borne.site!.id} are both edges, and the place where two edges meet is not implemented yet.`;
-    const normal: Vector | null = bearer.site ? Rigid.prepareDirection(bearer.at)(UP) : borne.site ? V.scale(Rigid.prepareDirection(borne.at)(UP), -1) : null;
-    return { corners: [point.at.position], habit: null, normal };
+    if (!point || bearer.solid || borne.solid) return outlineTouch(bearer, borne, tolerance);
+    const across: Vector | null = bearer.site ? Rigid.prepareDirection(bearer.at)(UP) : borne.site ? V.scale(Rigid.prepareDirection(borne.at)(UP), -1) : null;
+    return { corners: [point.at.position], habit: null, normal: across };
   }
 
   const other: ISitePlace = flat === bearer ? borne : bearer;
-  const parts: readonly (readonly Vector[])[] = cutConvex((flat.site!.surface as IAutoMovieRigSurfacePatch).outline.map(({ x, z }) => ({ x, y: 0, z })));
-  const enter = ({ at }: ISitePlace, points: readonly Vector[]): readonly Vector[] =>
-    points.map(Rigid.preparePoint(at)).map(Rigid.prepareLocalPoint(flat.at));
-  const shapes: readonly (readonly Vector[])[] = listShapes(other.site?.surface ?? { type: "point" }).map((shape) => enter(other, shape));
-  const lowest: number = Math.min(...shapes.flat().map(({ y }) => y));
-  const low: readonly Vector[] = shapes.flat().filter(({ y }) => y <= lowest + tolerance);
-  const meeting: readonly (readonly Vector[])[] = low.length === shapes.flat().length ? shapes : [outline(low)];
-  const area: readonly Vector[] = outline(shareArea(meeting, parts));
-  if (!area.length) return `${other.site?.id ?? "The other frame"} does not lie on ${flat.site!.id}, so no place of it can press there.`;
+  const surface = flat.site!.surface;
+  const parts: readonly (readonly Vector[])[] = surface.type === "patch" ? cutConvex(surface.outline) : [];
+  const shapes: readonly (readonly Vector[])[] = listSurfaceShapes(other, flat.at, parts.flat().map(Rigid.preparePoint(flat.at)), tolerance);
+  const cut: readonly Vector[] = parts.flatMap((part) => shapes.flatMap((shape) => cutShape(shape, part)));
+  if (!cut.length) return `${other.site?.id ?? "The other frame"} does not lie on ${flat.site!.id}, so no place of it can press there.`;
+  const lowest: number = cut.reduce((least, { y }) => Math.min(least, y), Infinity);
+  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
+  return giveArea(cut.filter(({ y }) => y <= lowest + tolerance), flat.at, flat === bearer ? normal : V.scale(normal, -1), bearer, borne);
+}
 
+/** Cut the area of two surfaces without a flat side, in the plane that both touch. */
+function outlineTouch(bearer: ISitePlace, borne: ISitePlace, tolerance: number): IArea | string {
+  const touch: ITouchPlane | string = findTouchPlane(bearer, borne, tolerance);
+  if (typeof touch === "string") return touch;
+  const { normal, below, above, slack } = touch;
+  const middle: Vector = V.mean([below, above]);
+  const level: number = tolerance + slack;
+  const low = (side: ISitePlace, position: Vector, up: Vector, around: readonly Vector[]): readonly (readonly Vector[])[] =>
+    listSurfaceShapes(side, { position, rotation: turnUpTo(up) }, around, tolerance)
+      .map((shape) => shape.filter(({ y }) => Math.abs(y) <= level).map(({ x, z }) => ({ x, y: 0, z }))).filter((shape) => shape.length)
+      .map((shape) => shape.map(Rigid.preparePoint({ position: middle, rotation: turnUpTo(up) })));
+
+  // A ground is drawn only below what lies on it, so the other side comes first.
+  const grounded: boolean = bearer.solid?.shape.kind === "terrain";
+  const down: Vector = V.scale(normal, -1);
+  const first: readonly (readonly Vector[])[] = grounded ? low(borne, above, normal, [middle]) : low(bearer, below, down, [middle]);
+  const around: readonly Vector[] = [middle, ...first.flat()];
+  const second: readonly (readonly Vector[])[] = grounded ? low(bearer, below, down, around) : low(borne, above, normal, around);
+
+  const plane: IAutoMovieRigidTransform = { position: middle, rotation: turnUpTo(normal) };
+  const enter = (shape: readonly Vector[]): readonly Vector[] => shape.map(Rigid.prepareLocalPoint(plane));
+  const others: readonly (readonly Vector[])[] = second.map(enter);
+  const shared: readonly Vector[] = first.map(enter).flatMap((one) => others.flatMap((other) => shareShapes(one, other, level)));
+  return giveArea(shared.length ? shared : [{ x: 0, y: 0, z: 0 }], plane, normal, bearer, borne);
+}
+
+/** Bring the places that meet in a plane, and the part of them that is pressed by habit, back into the world. */
+function giveArea(places: readonly Vector[], plane: IAutoMovieRigidTransform, normal: Vector, bearer: ISitePlace, borne: ISitePlace): IArea {
+  const area: readonly Vector[] = outline(places);
   const pressed: ISitePlace | undefined = [borne, bearer].find(({ site }) => site?.habit);
   const habit: readonly Vector[] = pressed && area.length > 2
-    ? outline(shareArea([outline(enter(pressed, pressed.site!.habit!))], [area])) : [];
-  const leave = (points: readonly Vector[]): readonly Vector[] => points.map(({ x, z }) => ({ x, y: 0, z })).map(Rigid.preparePoint(flat.at));
-  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
-  return { corners: leave(area), habit: habit.length ? leave(habit) : null, normal: flat === bearer ? normal : V.scale(normal, -1) };
+    ? outline(cutShape(outline(pressed.site!.habit!.map(Rigid.preparePoint(pressed.at)).map(Rigid.prepareLocalPoint(plane))), area)) : [];
+  const leave = (points: readonly Vector[]): readonly Vector[] => points.map(({ x, z }) => ({ x, y: 0, z })).map(Rigid.preparePoint(plane));
+  return { corners: leave(area), habit: habit.length ? leave(habit) : null, normal };
 }
 
 /**
@@ -80,7 +113,7 @@ export function outlineContactArea(bearer: ISitePlace, borne: ISitePlace, tolera
  * moved out.
  */
 function outline(places: readonly Vector[]): readonly Vector[] {
-  const near: number = 8 * ROUNDING * Math.max(...places.map(({ x, z }) => Math.abs(x) + Math.abs(z)), 0);
+  const near: number = ROUNDING * places.reduce((most, { x, z }) => Math.max(most, Math.abs(x) + Math.abs(z)), 0);
   const corners: Vector[] = hull(places);
   for (let index: number = 0; index < corners.length && corners.length > 1; ) {
     const before: Vector = corners.at(index - 1)!;
@@ -95,42 +128,4 @@ function outline(places: readonly Vector[]): readonly Vector[] {
     }
   }
   return corners;
-}
-
-/** The convex parts of a surface in its own frame: a point, edges, or areas. */
-function listShapes(surface: IAutoMovieRigSurface): readonly (readonly Vector[])[] {
-  if (surface.type === "patch") return cutConvex(surface.outline.map(({ x, z }) => ({ x, y: 0, z })));
-  if (surface.type !== "line") return [[{ x: 0, y: 0, z: 0 }]];
-  const { points, closed } = surface;
-  return points.slice(closed ? 0 : 1).map((point, index) => [closed ? points.at(index - 1)! : points[index]!, point]);
-}
-
-/** Give an outline as it is when it has no hollow, and else as triangles. */
-function cutConvex(ring: readonly Vector[]): readonly (readonly Vector[])[] {
-  const bends: readonly number[] = ring.map((corner, index) => {
-    const before: Vector = V.subtract(corner, ring.at(index - 1)!);
-    const behind: Vector = V.subtract(ring[(index + 1) % ring.length]!, corner);
-    return before.x * behind.z - before.z * behind.x;
-  });
-  if (bends.every((bend) => bend >= 0) || bends.every((bend) => bend <= 0)) return [ring];
-  const cut = Areas.triangulateRegion(ring.map(({ x, z }) => ({ x, y: z })), [], "outline");
-  if (!cut.success) return [ring];
-  const { points, triangles } = cut.value;
-  return Array.from({ length: triangles.length / 3 }, (_, index) =>
-    triangles.slice(3 * index, 3 * index + 3).map((corner) => ({ x: points[corner]!.x, y: 0, z: points[corner]!.y })));
-}
-
-/** List the corners of what convex shapes share with convex areas. */
-function shareArea(shapes: readonly (readonly Vector[])[], areas: readonly (readonly Vector[])[]): readonly Vector[] {
-  return areas.flatMap((area) => {
-    const middle: Vector = V.mean(area);
-    const border: readonly (readonly [number, number])[] = area.map((corner) => {
-      const { x, z }: Vector = V.addScaled(corner, V.subtract(corner, middle), ROUNDING);
-      return [x, z];
-    });
-    return shapes.flatMap((shape) => {
-      const shared = Crossings.intersectConvexPolygons(shape.map(({ x, z }) => [x, z]), border);
-      return shared.success ? shared.value.map(([x, z]) => ({ x, y: 0, z })) : [];
-    });
-  });
 }

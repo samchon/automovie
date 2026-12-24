@@ -9,6 +9,7 @@ import type { IMassSpan } from "./IMassSpan";
 import { addPolynomials as add } from "./addPolynomials";
 import { cutLevelCurve } from "./cutLevelCurve";
 import { derivePolynomial as derive } from "./derivePolynomial";
+import { fallMass } from "./fallMass";
 import { multiplyPolynomials as multiply } from "./multiplyPolynomials";
 import { sumMassForces } from "./sumMassForces";
 
@@ -32,13 +33,16 @@ const NONE: ILevelPolynomials = { x: [0], y: [0], z: [0] };
  */
 export function stateMassPiece(group: ILevelGroup, span: IMassSpan): IMassPiece {
   const { phases, gravity, turn, set, base: given } = group;
-  const { source: { mass }, contacts }: ILevelPhase = phases[span.phase]!;
+  const { source: { mass }, contacts, bears, resists }: ILevelPhase = phases[span.phase]!;
   const { all, away, about }: IMassForces = sumMassForces(group, span);
   const wanted: ILevelPolynomials | null = given && cutLevelCurve(given, span, turn, set);
   const base: Pick<ILevelPolynomials, "x" | "z"> = wanted ? { x: derive(derive(wanted.x)), z: derive(derive(wanted.z)) } : NONE;
   const common = { phase: span.phase, begin: span.begin, length: span.end - span.begin, mass, height: span.height, base, outer: all };
-  if (!contacts.length)
-    return { ...common, bears: false, plane: [0], drift: NONE, carry: [0], press: [0], arm: [mass], aside: all };
+  if (!bears) {
+    const { x, z }: ILevelPolynomials = resists ? fallMass(group, span) : all;
+    const aside = resists ? { x: x.map((one) => one * mass), z: z.map((one) => one * mass) } : { x, z };
+    return { ...common, bears, plane: [0], drift: NONE, carry: [0], press: [0], arm: [mass], aside };
+  }
 
   let drift: ILevelPolynomials = NONE;
   for (const { moves } of contacts) {
@@ -55,7 +59,7 @@ export function stateMassPiece(group: ILevelGroup, span: IMassSpan): IMassPiece 
     multiply(press, drift[axis]), -1,
   );
   return {
-    ...common, bears: true, plane, drift, press, carry: add(press, away.y),
+    ...common, bears, plane, drift, press, carry: add(press, away.y),
     arm: lever.map((one) => one * mass), aside: { x: gather("x"), z: gather("z") },
   };
 }

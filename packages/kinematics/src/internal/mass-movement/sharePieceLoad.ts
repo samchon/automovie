@@ -50,7 +50,7 @@ export function sharePieceLoad(
     const asked: readonly ILevelContact[] = loaded && !open ? bearing : bearing.map((one) => ({ ...one, share: open ? null : one.share, force: null, most: loaded ? one.most : null }));
     const parts = shareMassLoad(asked, loaded ? force : { x: 0, y: 1, z: 0 }, point, scale);
     if (!parts)
-      return refuseMass(MASS_MOVEMENT, "unsupported", null, "A force that every contact can take in the same direction", `At ${begin + side * length} s the load of phase ${phases[piece.phase]!.source.phase} cannot be shared by forces of one direction. Contacts that push against each other are not implemented yet.`, "Leave shares and limits of the contacts open, or wait for a version that has it.");
+      return refuseMass(MASS_MOVEMENT, "unsupported", null, "A force that every contact can take in the same direction", `At ${begin + side * length} s the load of phase ${phases[piece.phase]!.source.phase} cannot be shared by forces of one direction. The contacts would have to push against each other.`, "Ask the form with whole forces and moments.");
     ends.push(new Map(bearing.map(({ relation }, index) => [relation, parts[index]!])));
   }
   const [first, last] = [ends[0]!, ends[1]!];
