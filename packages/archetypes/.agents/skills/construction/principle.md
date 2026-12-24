@@ -4,7 +4,7 @@ A declaration holds what the user controls: dimensions, parts, connections, join
 
 ## Recognize a bypass
 
-Judge an expression by what it decides. Arithmetic that composes authored parameters is allowed, such as the width of each of two equal panels. A formula for mass, centre of mass, support or clearance belongs to the compiler even when it uses one operator.
+Judge an expression by what it decides. Arithmetic that composes authored parameters is allowed, such as the width of each of two equal panels. A formula for mass, center of mass, support or clearance belongs to the compiler even when it uses one operator.
 
 Keep solved placements, verdicts, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Delete a bypass whole and declare the relation it computed.
 

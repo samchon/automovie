@@ -2,9 +2,9 @@
 
 Define a family by what its members let the cast do, and state first what every variant must fit, bear or let turn. Keep a distinct family or variant only for a requirement that no existing composition expresses.
 
-Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, [contact sites](#contact-sites), the total mass with each part's share, and the friction, restitution, damping and stiffness of each material with a source. Leave unknown what no source states.
+Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, and [contact sites](#contact-sites). Give the total mass and each part's share only where a use reads them, as when the thing is carried, struck, falls, keeps its balance or presses on something that yields. Give friction, restitution, damping and stiffness, with a source, only to a material that slides, bounces or bends in use. Leave unknown what no source states.
 
-- Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model goes wrong as soon as the part is turned.
+- Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model is wrong once the part is turned.
 - When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 

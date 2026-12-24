@@ -10,4 +10,4 @@ Each function's entire call path passes the [bypass test](../construction/princi
 
 ## Feature promise test
 
-The shared model laws are closed surface, mass, joint limits and sites.
+The shared model laws are joint limits and contact sites and, where a use of the model reads them, a closed surface and a mass.
