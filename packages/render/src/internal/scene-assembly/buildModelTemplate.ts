@@ -257,7 +257,13 @@ export function buildModelTemplate(
       regions,
     });
   }
-  return { rest, parts, geometryFindings, morphBytes };
+  return { rest, parts, geometryFindings, morphBytes, skins: prepareSkins(model) };
+}
+
+/** Prepare the solving of the skins once, when a copy is first posed by itself. */
+function prepareSkins(model: IAutoMovieModel): () => AutoMovieGeometrySkinKeys.IModel {
+  let skins: AutoMovieGeometrySkinKeys.IModel | undefined;
+  return () => (skins ??= AutoMovieGeometrySkinKeys.prepareModel(model));
 }
 
 /** List the drawn copies of the vertices once, when a surface is first laid. */

@@ -269,7 +269,7 @@ export function mountModelTemplate(
   bindPartSkins(group, parts, partSkins, own);
   if (drawnSkins.size !== 0)
     Object.assign(group, {
-      [MODEL_SKINS]: prepareModelSkinDrawing(model, drawnSkins, skins),
+      [MODEL_SKINS]: prepareModelSkinDrawing(model, drawnSkins, template.skins, skins),
     });
 
   // Without a rig every part is fixed to the root: one rigid assembly

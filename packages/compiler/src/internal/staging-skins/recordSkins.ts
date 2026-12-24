@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
@@ -16,7 +17,8 @@ import type { ISkinInput } from "./ISkinInput";
  * Make the solved skins of a body over an interval one computation of the session.
  *
  * What the skins follow in the interval is a computation of its own before it. An edit that
- * leaves it equal, such as one of another body or of a later second, solves no skin again.
+ * leaves it equal, such as one of another body or of a later second, solves no skin again. What
+ * the skins of a model are solved by is another one, which all intervals and bodies share.
  */
 export function recordSkins(
   records: IAutoMovieCompilerRecords,
@@ -53,6 +55,24 @@ export function recordSkins(
       };
     },
   });
+  const prepare = records.record<ISkinInput["model"], IDrawnModel, AutoMovieStagingFindingKind>({
+    name: `${NAME}.model`,
+    // The solvers of its skins are functions.
+    opaque: true,
+    compute(context, model) {
+      const drawn = context.request!.model.product(model, { type: "scene" });
+      // What is wrong with a model that can be drawn is told by its own compile.
+      return drawn.value === null
+        ? { success: false, value: null, errors: queryErrors([drawn]) }
+        : {
+            success: true,
+            value: {
+              model: drawn.value,
+              prepared: AutoMovieGeometrySkinKeys.prepareModel(drawn.value),
+            },
+          };
+    },
+  });
   return records.record<
     ISkinInput, readonly IAutoMovieSkinTrack[], AutoMovieStagingFindingKind, readonly IAutoMovieSkinTrack[] | null
   >({
@@ -61,19 +81,21 @@ export function recordSkins(
     compute(context, { model, ...input }) {
       const motion: ReturnType<typeof follow> = follow(context, input);
       if (!motion.success) return motion;
-      const drawn = context.request!.model.product(model, { type: "scene" });
-      // What is wrong with a model that can be drawn is told by its own compile.
-      return drawn.value === null
-        ? { success: false, value: null, errors: queryErrors([drawn]) }
-        : AutoMovieKinematicsSkinKeys.choose({
+      const drawn: ReturnType<typeof prepare> = prepare(context, model);
+      return drawn.success
+        ? AutoMovieKinematicsSkinKeys.choose({
             motion: motion.value,
             body: 0,
-            model: drawn.value,
+            ...drawn.value,
             interval: input.interval,
-          });
+          })
+        : drawn;
     },
   });
 }
+
+/** A model with what its skins are solved by. */
+type IDrawnModel = Required<Pick<AutoMovieKinematicsSkinKeys.IProps, "model" | "prepared">>;
 
 /** Name under which the session keeps the solved skins. */
 const NAME: string = "stagingCompilation.skins";

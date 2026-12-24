@@ -50,6 +50,13 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
 
   test("gives two intervals one surface at the end that they share", (): void => {
     const { motion, model } = foldTube();
+    const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
+    // A preparation that several intervals share gives what each one gets by itself.
+    for (const interval of [{ start: 0.75, end: 1 }, { start: 0.5, end: 0.75 }])
+      assert.deepEqual(
+        acceptStaged(AutoMovieKinematicsSkinKeys.choose({ motion, body: 0, model, prepared, interval })),
+        choose(motion, model, interval),
+      );
     const [before] = choose(motion, model, { start: 0.5, end: 0.75 });
     const [after] = choose(motion, model, { start: 0.75, end: 1 });
     const [end, begin] = [before!.keys.at(-1)!, after!.keys[0]!];

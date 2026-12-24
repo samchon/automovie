@@ -1,3 +1,4 @@
+import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { IModelPartTemplate } from "./IModelPartTemplate";
@@ -17,4 +18,7 @@ export interface IModelTemplate {
   >;
   /** Bytes of all sparse morph textures. */
   readonly morphBytes: number;
+
+  /** What the skins of the model are solved by, prepared at the first call. */
+  readonly skins: () => AutoMovieGeometrySkinKeys.IModel;
 }

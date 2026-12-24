@@ -9,22 +9,31 @@ test("solves the skins of a staged body for a declared or a local model, once un
   const names: string[] = [];
   const compiler = new AutoMovieCompiler({ observe: (event) => { if (event.type === "execute") names.push(event.name); } });
   const asked = { staging: "barrier", body: "barrier", interval: { start: 0.5, end: 1 } } as const;
-  /** How often the skins were solved since the last question. */
-  const solves = (): number => names.splice(0).filter((name) => name === "stagingCompilation.skins").length;
+  /** How often the skins were solved and a model was prepared since the last question. */
+  const count = (): readonly number[] => {
+    const taken: readonly string[] = names.splice(0);
+    return ["stagingCompilation.skins", "stagingCompilation.skins.model"].map((name) =>
+      taken.filter((one) => one === name).length);
+  };
   try {
     assert.ok(compiler.add(createBarrierStaging()).success);
     assert.ok(compiler.add(box()).success);
     // A model without a skin over its links has no track, and nothing is wrong with it.
     const first = compiler.staging.skins({ ...asked, model: "box" });
     assert.deepEqual([first.success, first.value], [true, []]);
-    assert.equal(solves(), 1);
+    assert.deepEqual(count(), [1, 1]);
     assert.deepEqual(compiler.staging.skins({ ...asked, model: { target: "model", id: "box" } }).value, []);
-    solves();
+    count();
     assert.ok(compiler.add({ ...box(), id: "unrelated" }).success);
     assert.deepEqual(compiler.staging.skins({ ...asked, model: "box" }), first);
-    assert.equal(solves(), 0);
-    assert.deepEqual(compiler.staging.skins({ ...asked, interval: { start: 1, end: 1.5 }, model: "box" }).value, []);
-    assert.equal(solves(), 1);
+    assert.deepEqual(count(), [0, 0]);
+    // Another interval is solved by the same preparation, until the model itself changes.
+    const later = { ...asked, interval: { start: 1, end: 1.5 }, model: "box" } as const;
+    assert.deepEqual(compiler.staging.skins(later).value, []);
+    assert.deepEqual(count(), [1, 0]);
+    assert.ok(compiler.update(box(3)).success);
+    assert.deepEqual(compiler.staging.skins(later).value, []);
+    assert.deepEqual(count(), [1, 1]);
     assert.deepEqual(compiler.staging.skins({ ...asked, model: { ...box(), id: "local" } }).value, []);
 
     for (const request of [{ ...asked, body: "nobody", model: "box" }, { ...asked, model: "nothing" }]) {

@@ -1,3 +1,4 @@
+import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMovieMotionInterval,
@@ -23,11 +24,14 @@ export namespace AutoMovieKinematicsSkinKeys {
     /** Number of the body in it. */
     readonly body: number;
 
-    /**
-     * The model that draws the body, with its rig. It is not changed afterwards: what is prepared
-     * of it is kept for the next interval.
-     */
+    /** The model that draws the body, with its rig. */
     readonly model: Pick<IAutoMovieModel, "rig" | "parts" | "outputs">;
+
+    /**
+     * What `AutoMovieGeometrySkinKeys.prepareModel` gave for this very model, held by a caller that
+     * asks several intervals. Omitted, the model is prepared for this call.
+     */
+    readonly prepared?: AutoMovieGeometrySkinKeys.IModel;
 
     /** The seconds that are solved, on the clock of the motion. */
     readonly interval: IAutoMovieMotionInterval;
@@ -67,7 +71,7 @@ export namespace AutoMovieKinematicsSkinKeys {
    *
    * @param props.body Number of a body that the motion has.
    */
-  export function cut({ motion, body, interval }: Omit<IProps, "model">): IAutoMovieStagedMotion {
+  export function cut({ motion, body, interval }: Omit<IProps, "model" | "prepared">): IAutoMovieStagedMotion {
     return cutSkinMotion(motion, body, interval);
   }
 

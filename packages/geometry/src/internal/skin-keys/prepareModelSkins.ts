@@ -30,29 +30,21 @@ import { roundSolvedSkin } from "./roundSolvedSkin";
 
 type Model = Pick<IAutoMovieModel, "rig" | "parts" | "outputs">;
 
-/** The skins of each model that was asked once. A compiled model never changes. */
-const PREPARED: WeakMap<Model, IModelSkins> = new WeakMap();
-
 /**
  * Prepare the skins of a model that have correctives, contacts or a strain.
  *
- * The preparation belongs to the model and is made once for it. A skin is prepared at its first
- * solve. The surface of a pose follows from the pose alone, in any order of calls.
+ * Each call prepares anew, so whoever solves a model more than once holds the answer. A skin is
+ * prepared at its first solve. The surface of a pose follows from the pose alone, in any order
+ * of calls.
  *
  * @param before The skins of the model of which this one is an edited shape with the same
  *   topology. They give the reach of the correctives and the fitted regions of the contacts, so
- *   that nothing is fitted anew. Such a shape is prepared at each call.
+ *   that nothing is fitted anew.
  */
-export function prepareModelSkins(model: Model, before?: IModelSkins): IModelSkins {
-  if (before) return makeSkins(model, before);
-  const known: IModelSkins | undefined = PREPARED.get(model);
-  if (known) return known;
-  const made: IModelSkins = makeSkins(model);
-  PREPARED.set(model, made);
-  return made;
-}
-
-function makeSkins({ rig, parts, outputs = [] }: Model, before?: IModelSkins): IModelSkins {
+export function prepareModelSkins(
+  { rig, parts, outputs = [] }: Model,
+  before?: IModelSkins,
+): IModelSkins {
   const asking = parts.flatMap((one) => {
     const part: IAutoMovieModelPart = addSkinScaleTargets(one, outputs);
     if (part.attachedBone !== null || part.geometry.type !== "mesh") return [];

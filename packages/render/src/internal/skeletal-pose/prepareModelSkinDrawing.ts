@@ -25,11 +25,13 @@ import { readSkinTrack } from "./readSkinTrack";
  * prepares it.
  *
  * @param drawn The skins that are drawn, by the ids of their parts.
+ * @param shared Gives what the skins of the model are solved by, one for all its copies.
  * @param owned Takes the geometries that are made for this copy alone.
  */
 export function prepareModelSkinDrawing(
   model: IAutoMovieModel,
   drawn: ReadonlyMap<string, IDrawnSkin>,
+  shared: () => AutoMovieGeometrySkinKeys.IModel,
   owned?: THREE.BufferGeometry[],
 ): IModelSkinDrawing {
   /** The model in the shape of this copy. */
@@ -87,8 +89,7 @@ export function prepareModelSkinDrawing(
 
   function solversOf(): AutoMovieGeometrySkinKeys.IModel {
     if (solved) return solved;
-    const first: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(model);
-    solved = shape === model ? first : AutoMovieGeometrySkinKeys.prepareModel(shape, first);
+    solved = shape === model ? shared() : AutoMovieGeometrySkinKeys.prepareModel(shape, shared());
     for (const part of solved.lost) {
       const mesh: THREE.Mesh | undefined = skins.get(part)?.mesh;
       if (mesh) setDrawFault(mesh, {

@@ -44,7 +44,7 @@ const LEVER_SHARE: number = 1 / 50;
  * blend stays as near as the picture can show.
  */
 export function chooseSkinKeys(
-  { motion: whole, body: number, model, interval }: AutoMovieKinematicsSkinKeys.IProps,
+  { motion: whole, body: number, model, prepared, interval }: AutoMovieKinematicsSkinKeys.IProps,
 ): IAutoMovieStagingResult<readonly IAutoMovieSkinTrack[], readonly IAutoMovieSkinTrack[]> {
   if (!pointsAt(number, whole.bodies.length))
     return answerWith<readonly IAutoMovieSkinTrack[]>([], [
@@ -60,7 +60,7 @@ export function chooseSkinKeys(
   const motion: IAutoMovieStagedMotion = cutSkinMotion(whole, number, interval);
   const body: IAutoMovieStagedBody = motion.bodies[0]!;
   const { rig, coordinates, still } = body;
-  const { poser, skins, lost } = AutoMovieGeometrySkinKeys.prepareModel(model);
+  const { poser, skins, lost } = prepared ?? AutoMovieGeometrySkinKeys.prepareModel(model);
   const findings: StagedFinding[] = lost.map((part) =>
     stagedFinding(PRODUCER, {
       kind: "missing",
