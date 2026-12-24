@@ -13,7 +13,8 @@ import { solidLinks } from "./solidLinks";
  * Add the links at which a frame ends.
  *
  * A frame held at another moment is a number, and one of the base is read from the base, so
- * both stay in the world.
+ * both stay in the world. What one with a delay ends at has moved before, so it is a target
+ * like any other that does not come along.
  *
  * @param target Whether the frame is the target of something that goes there.
  */
@@ -41,6 +42,11 @@ export function addFrameEnds(
       case "held":
       case "base":
         source.world = true;
+        break;
+      case "delayed":
+        source.world = true;
+        for (const inner of of)
+          addFrameEnds(staging, { loose, masses }, source, inner, true);
         break;
       case "offset":
         of.forEach(add);

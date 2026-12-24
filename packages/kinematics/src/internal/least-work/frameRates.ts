@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { delayedSecond } from "../frame-reading/delayedSecond";
 import { findTrack } from "../frame-reading/findTrack";
 import type { IFrameRates } from "./IFrameRates";
 import type { IFrameWay } from "./IFrameWay";
@@ -12,6 +13,7 @@ import type { IRateGround } from "./IRateGround";
 import { aimedRates } from "./aimedRates";
 import { betweenRates } from "./betweenRates";
 import { curveRates } from "./curveRates";
+import { firstLaid } from "./firstLaid";
 import { frameWay } from "./frameWay";
 import { massRates } from "./massRates";
 import { projectedRates } from "./projectedRates";
@@ -22,7 +24,7 @@ import { wayRates } from "./wayRates";
  * Bound any frame over an interval, or say what is missing.
  *
  * Frames that it is made of are bounded first. One that stays where it was does not move,
- * and how far away it is has no bound here. One of another movement and one on a loose part follow
+ * and how far away it is has no bound here. One with a delay moves as its frame did before. One of another movement and one on a loose part follow
  * their own curves.
  */
 export function frameRates(
@@ -43,6 +45,23 @@ export function frameRates(
   if (rule.type === "mass") return massRates(ground, frame.bodies);
   if (rule.type === "held")
     return { place: Float64Array.of(Infinity, 0, 0, 0, 0), turn: Float64Array.of(1, 0, 0, 0, 0) };
+  if (rule.type === "delayed") {
+    const [start, end] = [interval.start, interval.end].map((second) =>
+      delayedSecond(frame, second, "right", -Infinity, firstLaid(pieces)),
+    );
+    const before: IFrameRates | string = frameRates(
+      {
+        ...ground,
+        relations: null,
+        interval: { start: start!.second, end: end!.second },
+      },
+      frame.of[0]!,
+    );
+    // Until its bodies have moved for that long, it waits where they began.
+    return typeof before === "string" || start!.second < end!.second
+      ? before
+      : { place: Float64Array.of(before.place[0]!, 0, 0, 0, 0), turn: Float64Array.of(1, 0, 0, 0, 0) };
+  }
   if (rule.type === "base")
     return track(frame, "The frame belongs to another movement, and where it is there is not given.");
   if (rule.type === "offset" && rule.scatter !== undefined)

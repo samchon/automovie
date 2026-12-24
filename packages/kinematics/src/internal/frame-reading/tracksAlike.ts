@@ -23,7 +23,7 @@ export function tracksAlike(
 
 type ITracks = readonly AutoMovieKinematicsFrameReading.ITrack[];
 
-/** Those that are read at their own second, and those that one that stays from another moment is made of. */
+/** Those that are read at their own second, and those that one that is read at another second is made of. */
 function innerTracked(
   frames: readonly IAutoMovieResolvedFrame[],
 ): ReturnType<typeof basedFrames> {
@@ -32,7 +32,7 @@ function innerTracked(
   ): readonly IAutoMovieResolvedFrame[] =>
     list.flatMap((frame) => (frame.type !== "derived"
       ? []
-      : frame.rule.type === "held"
+      : frame.rule.type === "held" || frame.rule.type === "delayed"
         ? frame.of
         : kept(frame.of)));
   const inner: readonly IAutoMovieResolvedFrame[] = kept(frames);

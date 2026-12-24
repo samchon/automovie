@@ -75,6 +75,11 @@ export function walkMeasure(
       });
     case "slip":
       return add({ type: "slip", relation: walk.named() });
+    case "travel": {
+      const frame: IAutoMovieResolvedFrame = walk.frame();
+      const seen: IAutoMovieResolvedFrame = walk.frame();
+      return add({ type: "travel", frame, in: seen, since: walk.moment() });
+    }
     case "load":
       return add({ type: "load", relation: walk.named(), part: measure.part });
     case "power":

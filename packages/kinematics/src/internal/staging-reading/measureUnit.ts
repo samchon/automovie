@@ -17,6 +17,7 @@ const UNITS: Readonly<Record<Exclude<IAutoMovieStagingMeasure["type"], "coordina
   cover: "share",
   support: "m",
   slip: "m",
+  travel: "m",
   load: "N",
   effort: "share",
   power: "W",

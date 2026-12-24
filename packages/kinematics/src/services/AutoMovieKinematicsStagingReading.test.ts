@@ -235,6 +235,17 @@ describe("Reading of a staging", (): void => {
     assert.equal(coordinates[once.coordinates[0]?.coordinates[0] ?? 0]?.of, "right-thigh");
   });
 
+  test("a delay below 0 is told, and the frame is read without it", (): void => {
+    const read = (seconds: number) => readStaged(stageSixLegged([START, {
+      type: "goal", id: "follows", location, when: { type: "moment", at: at("start") },
+      aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "delayed", frame: { type: "body", body: "walker", frame: "hub" }, seconds } },
+    }]));
+    const errors = refuseStaged(read(-0.5));
+    assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments.at(-1)]), [["range", "seconds"]]);
+    const [frame] = acceptStaged(read(0.5)).statements.at(-1)!.frames.filter((one) => one.type === "derived");
+    assert.ok(frame?.rule.type === "delayed" && frame.rule.seconds === 0.5 && frame.of[0]?.type === "fixed");
+  });
+
   test("a turn by a sixth read six times changes nothing", (): void => {
     const goal: IAutoMovieStagingStatement = {
       type: "goal", id: "reaches", location, when: { type: "moment", at: at("start") }, by: [{ body: "walker", of: "lower-2", axis: "turn" }],

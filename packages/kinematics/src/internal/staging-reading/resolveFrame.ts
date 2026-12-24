@@ -182,6 +182,22 @@ export function resolveFrame(
       const moment: number = names.momentOf(frame.at, [...segments, "at"]);
       return moment < 0 ? null : derive([of], { moment });
     }
+    case "delayed": {
+      const of: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "frame"],
+        frame.frame,
+      );
+      const sound: boolean = checkNumber(
+        report,
+        [...segments, "seconds"],
+        frame.seconds,
+        { least: 0, unit: "s" },
+      );
+      // Without a delay it is the frame that it names.
+      return sound && frame.seconds > 0 ? derive([of]) : of;
+    }
     case "base": {
       const of: IAutoMovieResolvedFrame | null = resolveFrame(
         names,

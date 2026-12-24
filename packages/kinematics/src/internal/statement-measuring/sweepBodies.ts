@@ -37,6 +37,7 @@ export function sweepBodies(
     if (
       frame.type !== "derived" ||
       frame.rule.type === "held" ||
+      frame.rule.type === "delayed" ||
       frame.rule.type === "base"
     )
       return;

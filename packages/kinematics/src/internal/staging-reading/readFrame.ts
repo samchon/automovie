@@ -48,6 +48,7 @@ export function readFrame(
     case "projected":
       return { ...frame, from: inner("from", frame.from) };
     case "held":
+    case "delayed":
       return { ...frame, frame: inner("frame", frame.frame) };
     case "base":
     case "body":

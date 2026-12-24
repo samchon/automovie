@@ -4,7 +4,7 @@ import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 const KINDS: readonly (readonly IMeasureReader["type"][])[] = [
   ["coordinate", "load", "comfort"],
   ["distance", "angle", "direction", "speed"],
-  ["slip"],
+  ["slip", "travel"],
   ["cover"],
   ["volume"],
   ["support"],

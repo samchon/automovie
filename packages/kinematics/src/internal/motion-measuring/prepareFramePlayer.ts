@@ -12,7 +12,10 @@ import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinemat
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { basedFrames } from "../frame-reading/basedFrames";
+import { delayedSecond } from "../frame-reading/delayedSecond";
+import { firstExistence } from "../frame-reading/firstExistence";
 import { readTracks } from "../frame-reading/readTracks";
+import { liveParts } from "../staged-motion/liveParts";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -29,7 +32,7 @@ import { weighSample } from "./weighSample";
  *
  * Bodies that the frames do not read are not computed, except for a frame on a mass, which
  * reads all that its bodies carry. A frame that stays from another moment is placed there
- * first. One of another movement is read from its own curves, and one of the report in the
+ * first, and one with a delay that long before. One of another movement is read from its own curves, and one of the report in the
  * motion before its corrections.
  */
 export function prepareFramePlayer(
@@ -71,6 +74,7 @@ export function prepareFramePlayer(
     (reader
       ? weighSample(motion, reader.read({ second, side, rates: true }), masses)
       : { type: "open", missing: "a motion that is not damaged", halve: false });
+  const firstOf = firstExistence(context.motion);
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
     for (const part of asked.flatMap(presentParts)) {
@@ -99,6 +103,24 @@ export function prepareFramePlayer(
           ? `motion without ${part.rule.without.join(", ")}`
           : "motion of the bases alone";
       return { type: "open", missing, halve: false };
+    }
+    for (const part of asked.flatMap(liveParts)) {
+      if (part.type !== "derived" || part.rule.type !== "delayed") continue;
+      const then = delayedSecond(
+        part,
+        second,
+        side,
+        context.motion.interval.start,
+        firstOf,
+      );
+      const placed = place(part.of, then.second, then.side);
+      if ("type" in placed) return placed;
+      const { at, velocity } = placed[0]!;
+      kept.push({
+        frame: part,
+        at,
+        ...(then.stands || velocity === null ? {} : { velocity }),
+      });
     }
     for (const part of own) {
       if (part.type !== "derived" || part.rule.type !== "held") continue;
@@ -145,6 +167,7 @@ function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
   if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
   if (
     frame.rule.type === "held" ||
+    frame.rule.type === "delayed" ||
     (frame.rule.type === "base" &&
     !isLaidFrame(frame))
   )

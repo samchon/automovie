@@ -93,6 +93,7 @@ function readsWorld(frame: IAutoMovieResolvedFrame): boolean {
   const { rule } = frame;
   return rule.type === "mass" ||
     rule.type === "held" ||
+    rule.type === "delayed" ||
     rule.type === "base" ||
     rule.type === "projected" ||
     (rule.type === "aimed" &&

@@ -137,6 +137,6 @@ function hasRate(reader: IMeasureReader): boolean {
     type === "angle" ||
     type === "direction" ||
     type === "coordinate" ||
-    (type === "slip" &&
+    ((type === "slip" || type === "travel") &&
     reader.type !== "rate");
 }

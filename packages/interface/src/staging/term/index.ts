@@ -13,6 +13,7 @@ export type * from "./IAutoMovieFrameAimed";
 export type * from "./IAutoMovieFrameBase";
 export type * from "./IAutoMovieFrameBetween";
 export type * from "./IAutoMovieFrameBody";
+export type * from "./IAutoMovieFrameDelayed";
 export type * from "./IAutoMovieFrameHeld";
 export type * from "./IAutoMovieFrameMass";
 export type * from "./IAutoMovieFrameOffset";

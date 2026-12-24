@@ -6,7 +6,7 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
  * What lies beside or is aimed from another frame hangs on that one, a mean on
  * each member that has a weight, a common mass on all of its bodies, and what is
  * laid onto a surface on the body that is met, or on the start where none is. A
- * frame that stays where it was, or where a base has it, leads and bears nothing.
+ * frame that is read at another second, or where a base has it, leads and bears nothing.
  *
  * @param groupOf Gives the bodies of a common mass with all that they carry.
  */
@@ -21,6 +21,7 @@ export function bearersOfFrame(
   const whole = (body: number): IBearer => ({ body, link: "any" });
   switch (rule.type) {
     case "held":
+    case "delayed":
     case "base":
       return [];
     case "offset":

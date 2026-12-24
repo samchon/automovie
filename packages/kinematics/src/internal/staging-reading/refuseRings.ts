@@ -15,13 +15,14 @@ import { framePlacers } from "./framePlacers";
 import { isInside } from "./isInside";
 import { isLateChoice } from "./isLateChoice";
 import { leastDistances } from "./leastDistances";
+import { listAtoms } from "./listAtoms";
 import { listHeldUses } from "./listHeldUses";
 
 /**
  * Refuse a moment or a choice that needs itself.
  *
- * An event needs what its question names: the times of statements, and frames where they were
- * at another moment. Such a frame needs every event and every choice that can move it before
+ * An event needs what its question names: the times of statements, the moment from which a way
+ * counts, and frames where they were at another moment. Such a frame needs every event and every choice that can move it before
  * that moment. What a choice causes needs the choice. A moment at which something is only
  * called off is no such need, because the event reads what lies before it.
  *
@@ -170,6 +171,9 @@ export function refuseRings(
       const { from, to } = statementOf(part, number);
       needs.push(nodeOf(part, from), nodeOf(part, to));
     });
+    for (const atom of listAtoms(question))
+      if (atom.type === "moment" && atom.owner["type"] === "travel")
+        needs.push(nodeOf(part, atom.moment));
     for (const use of question.frames.flatMap(listHeldUses))
       needs.push(nodes.push({ needs: listNeeds(part, use), name: null, place: null }) - 1);
   }

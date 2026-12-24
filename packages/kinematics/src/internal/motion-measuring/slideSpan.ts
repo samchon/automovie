@@ -3,8 +3,8 @@ import { lengthRange } from "./lengthRange";
 import { rateControls } from "./rateControls";
 
 /**
- * Bound the length of the way of the second frame's origin along the XZ plane of the first
- * one.
+ * Bound the length of the way of the second frame's origin along some axes of the first one, its
+ * XZ plane when none are named.
  *
  * It is no shorter than the straight line between both ends. It is no longer than the
  * control polygon of the cubic with the greatest difference of both speeds, and no longer
@@ -12,8 +12,11 @@ import { rateControls } from "./rateControls";
  */
 export function slideSpan(
   { seconds, place, placeErrors, speed, begin, end }: ITrackSpan,
+  axes: readonly number[] = [0, 2],
 ): ISlide {
-  const plane: readonly (readonly number[])[] = [place[0]!, place[2]!];
+  const plane: readonly (readonly number[])[] = axes.map(
+    (axis) => place[axis]!,
+  );
   const side = (from: number, to: number): number =>
     Math.sqrt(
       plane.reduce((sum, axis) => sum + (axis[to]! - axis[from]!) ** 2, 0),
@@ -21,7 +24,7 @@ export function slideSpan(
   const rates: readonly (readonly number[])[] = rateControls(plane, seconds);
   const [slow, fast] = lengthRange(rates, placeErrors[1]);
   const length = (rate: Float64Array): number => Math.sqrt(
-    rate[0]! ** 2 + rate[2]! ** 2,
+    axes.reduce((sum, axis) => sum + rate[axis]! ** 2, 0),
   );
   const most: number = Math.min(
     side(0, 1) + side(1, 2) + side(2, 3) + seconds * placeErrors[1],

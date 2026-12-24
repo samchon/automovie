@@ -143,6 +143,7 @@ export function framesOfLaw(props: {
     const { rule, of, bodies } = frame;
     switch (rule.type) {
       case "held":
+      case "delayed":
       case "base":
         return follow();
       case "offset":

@@ -39,6 +39,7 @@ export function measureUnit(
     }
     case "distance":
     case "slip":
+    case "travel":
     case "solids":
     case "support":
       return "m";

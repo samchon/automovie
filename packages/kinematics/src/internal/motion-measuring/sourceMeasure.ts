@@ -21,6 +21,7 @@ import { sourceSolids } from "./sourceSolids";
 import { sourceSupport } from "./sourceSupport";
 import { sourceSurfaces } from "./sourceSurfaces";
 import { sourceTrack } from "./sourceTrack";
+import { sourceTravel } from "./sourceTravel";
 import { sourceVolume } from "./sourceVolume";
 
 /**
@@ -90,6 +91,20 @@ export function sourceMeasure(
       return sourceSlip(
         context,
         inner.relation,
+        order,
+        unit,
+        interval,
+        resolution,
+        shortest,
+      );
+    case "travel":
+      if (order === 2)
+        return sourceOpen(unit, "a second rate of the way covered");
+      return sourceTravel(
+        context,
+        inner.frame,
+        inner.in,
+        inner.since,
         order,
         unit,
         interval,

@@ -75,6 +75,7 @@ export function settleFrame(
         from: settleFrame(report, [...segments, "from"], frame.from, rangeOf),
       };
     case "held":
+    case "delayed":
       return {
         ...frame,
         frame: settleFrame(report, [...segments, "frame"], frame.frame, rangeOf),

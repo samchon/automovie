@@ -90,6 +90,28 @@ describe("What a statement reads", (): void => {
     assert.deepEqual(may.map((one) => one.body), [1]);
   });
 
+  test("what leads with a delay is read by a relation and does not move for it", (): void => {
+    const [palm, handle]: readonly IAutoMovieFrameReference[] = [
+      { type: "body", body: "person", frame: "palm" }, { type: "body", body: "crate", frame: "handle" },
+    ];
+    const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference): IAutoMovieResolvedReads.IStatement => reads({
+      ...PERSON_LIFTS_STAGING,
+      statements: [...PERSON_LIFTS_STAGING.statements, {
+        type: "relation", id: "follows", location: PERSON_LIFTS_STAGING.location, a, b, meet: "frames",
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, hold: { y: { type: "open" } },
+      }],
+    }, "follows");
+    const late = (frame: IAutoMovieFrameReference, seconds: number): IAutoMovieFrameReference => ({ type: "delayed", frame, seconds });
+    // Body 1 is the person and body 2 the crate.
+    for (const [read, led] of [[relate(late(palm!, 0.4), handle!), 2], [relate(palm!, late(handle!, 0.4)), 1]] as const) {
+      assert.deepEqual(Array.from(read.changes), [led]);
+      assert.deepEqual(read.ends.map(({ body, target }) => [body, target]).sort(), [[led, false], [3 - led, true]].sort());
+      assert.equal(read.world, true);
+    }
+    // Without a delay it is the frame itself.
+    assert.deepEqual(relate(late(palm!, 0), handle!), relate(palm!, handle!));
+  });
+
   test("a statement changes what it moves, states or pushes, and nothing that it only reads", (): void => {
     const { location } = PERSON_LIFTS_STAGING;
     const start = { type: "instant" as const, id: "start" };

@@ -105,6 +105,8 @@ export function placeFrame(
   const { rule } = frame;
   if (rule.type === "held")
     return recall(`A frame stays where it was at moment ${frame.moment}, and that place is not given.`);
+  if (rule.type === "delayed")
+    return recall(`A frame is where it was ${rule.seconds} s ago, and that place is not given.`);
   if (rule.type === "base") {
     if (rule.without)
       return recall(`A frame is read from the movement without ${rule.without.join(", ")}, and that place is not given.`);

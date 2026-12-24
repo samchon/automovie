@@ -93,9 +93,10 @@ export function mirrorFrame(
       const from: IMirroredFrame = inner("from", frame.from);
       return { frame: { ...frame, from: from.frame }, turned: from.turned };
     }
-    case "held": {
-      const held: IMirroredFrame = inner("frame", frame.frame);
-      return { frame: { ...frame, frame: held.frame }, turned: held.turned };
+    case "held":
+    case "delayed": {
+      const named: IMirroredFrame = inner("frame", frame.frame);
+      return { frame: { ...frame, frame: named.frame }, turned: named.turned };
     }
   }
 

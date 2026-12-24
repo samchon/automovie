@@ -202,6 +202,61 @@ describe("A measure of a motion", (): void => {
     }
   });
 
+  test("the way covered adds up, also where it leads back, and counts from its instant", (): void => {
+    const played = (place: readonly (number | readonly number[])[], since: string) => {
+      const { staging, schedule, motion } = playStated({
+        end: 2, instants: { half: 0.5 }, statements: [],
+        bodies: [{ id: "cart", rig: drawWheel({ kind: "sphere", radius: 0.2 }), place }],
+      });
+      const statement = askBoom(staging, {
+        type: "within", tolerance: 0.001, within: { most: 9 },
+        measure: { type: "travel", frame: { type: "body", body: "cart" }, in: { type: "world" }, since: { type: "instant", id: since } },
+      });
+      return (second: number): number => {
+        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          staging, schedule, motion, statement, measure: 0, question: null, side: "left", resolution: 1e-4, interval: { start: second, end: second },
+        })).spans;
+        assert.ok(span?.type === "known");
+        return span.last;
+      };
+    };
+    // One goes up a slope, the other forth by 0.3 m and back again.
+    const slope = played([[0, 0.3], [0, 0.4], 0], "half");
+    for (const [second, way] of [[0.2, 0], [0.5, 0], [1.5, 0.5], [2, 0.75]] as const) assert.ok(Math.abs(slope(second) - way) < 1e-4);
+    const back = played([[0, 0.6, -0.3], 0, 0], "start");
+    for (const [second, way] of [[1, 0.3], [2, 0.6]] as const) assert.ok(Math.abs(back(second) - way) < 1e-3);
+  });
+
+  test("a frame with a delay goes the way of its leader later, and waits where that began", (): void => {
+    for (const [seconds, frame] of [[0.5, undefined], [1.25, "tread"]] as const) {
+      // Its way is a parabola, so that both its place and its speed change.
+      const x = (second: number): number => 0.2 + second ** 2;
+      const { staging, schedule, motion } = playStated({
+        end: 2, statements: [],
+        bodies: [{ id: "cart", rig: drawWheel({ kind: "sphere", radius: 0.2 }), place: [[0.2, 0, 1], 0, 0] }],
+      });
+      const leader = { type: "body", body: "cart", ...(frame === undefined ? {} : { frame }) } as const;
+      const read = (second: number, order: 0 | 1): number => {
+        const distance: IAutoMovieStagingMeasure = {
+          type: "distance", from: { type: "delayed", frame: leader, seconds }, to: leader, along: { x: 1, y: 0, z: 0 },
+        };
+        const statement = askBoom(staging, {
+          type: "within", tolerance: 0.001, within: { most: 9 }, measure: order === 0 ? distance : { type: "rate", of: distance },
+        });
+        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          staging, schedule, motion, statement, measure: 0, question: null, side: "right", resolution: 1e-4, interval: { start: second, end: second },
+        })).spans;
+        assert.ok(span?.type === "known");
+        return span.first;
+      };
+      for (const second of [0, 0.3, 0.9, 1.6]) {
+        const then: number = Math.max(0, second - seconds);
+        assert.ok(Math.abs(read(second, 0) - (x(second) - x(then))) < 1e-6);
+        assert.ok(Math.abs(read(second, 1) - (2 * second - 2 * then)) < 1e-6);
+      }
+    }
+  });
+
   test("what the rig does not state is unknown and not 0", (): void => {
     const { spans } = measure({ type: "effort", coordinate: { body: "excavator", of: "slew" } }, { start: 0, end: 6 });
     assert.ok(spans.length > 0 && spans.every((span) => span.type === "unknown" && span.missing.length > 0));

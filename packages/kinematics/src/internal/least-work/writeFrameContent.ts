@@ -22,7 +22,8 @@ import { writeSurfaceContent } from "./writeSurfaceContent";
  * Write a frame that a statement names: what stands in the frame of the problem, and what
  * moves in the link that carries it. `false` when the problem does not hold what it reads.
  *
- * A frame of the base is read before any correction, so no curve here tells it. Matter that
+ * A frame of the base is read before any correction and one with a delay before these
+ * seconds, so no curve here tells them. Matter that
  * moves by its own mechanics has no curve either.
  */
 export function writeFrameContent(
@@ -125,6 +126,7 @@ export function writeFrameContent(
       }
       break;
     case "base":
+    case "delayed":
       return false;
   }
   return frame.of.every((one: IAutoMovieResolvedFrame): boolean =>

@@ -14,13 +14,14 @@ import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
 import { openSource } from "./openSource";
 import { solidLinks } from "./solidLinks";
+import { trailsFrame } from "./trailsFrame";
 
 /**
  * Tell what a statement compares, and which of it may move for the statement.
  *
  * Between two frames nobody goes to the other unless the author says who leads. A goal and
  * a path of a frame go to their target, which does not come along. An addition on a frame moves
- * that frame, and not the one in whose axes it does so.
+ * that frame, and not the one in whose axes it does so. A frame with a delay goes to nothing.
  *
  * @param roots The numbering, by `numberUnknowns`.
  */
@@ -47,7 +48,11 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!);
       sources.lets = "all";
-      if (statement.lead === 0 || statement.lead === 1)
+      const free: readonly IAutoMovieResolvedFrame[] = frames
+        .slice(0, 2)
+        .filter((frame) => trailsFrame(frame) === false);
+      if (free.length === 1) goes(free);
+      else if (statement.lead === 0 || statement.lead === 1)
         goes([frames[statement.lead]!]);
       break;
     }
@@ -158,7 +163,11 @@ export function readSources(
   function goes(going: readonly IAutoMovieResolvedFrame[]): void {
     const moved: IReadSource = { ends: [], unknowns: [], world: false };
     for (const frame of going) addFrameEnds(staging, sources, moved, frame);
-    sources.moved = moved;
+    // What is a target here belongs to a frame with a delay.
+    sources.moved = {
+      ...moved,
+      ends: moved.ends.filter(({ target }) => target === false),
+    };
     sources.lets = "moved";
   }
 

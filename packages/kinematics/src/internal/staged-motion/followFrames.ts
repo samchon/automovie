@@ -1,10 +1,13 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { delayedSecond } from "../frame-reading/delayedSecond";
+import { firstExistence } from "../frame-reading/firstExistence";
 import { relationsAt } from "../motion-measuring/relationsAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
@@ -22,7 +25,8 @@ import { trackLoose } from "./trackLoose";
  * Prepare the placing of some frames in a sound motion.
  *
  * Only the links below them are computed. A frame that stays from another moment is placed
- * there once and is a constant from then on. One that cannot be placed is told once and has
+ * there once and is a constant from then on. One with a delay is followed by itself and read that
+ * long before. One that cannot be placed is told once and has
  * no place at any second, and all others are followed.
  *
  * @param producer Name of the service that asks.
@@ -54,13 +58,25 @@ export function followFrames(
   told.push(...playback.findings);
 
   const kept: Map<IAutoMovieResolvedFrame, AutoMovieKinematicsFrameReading.IKept> = new Map();
+  const late: Map<IAutoMovieResolvedFrameDerived, FramePlacer> = new Map();
   const lost: Set<number> = new Set();
+  const placeOf = (
+    { of }: IAutoMovieResolvedFrameDerived,
+    index: number,
+  ): FramePlacer =>
+    followFrames(producer, motion, of, seconds, [paths[index]!], tolerance, told);
   const parts: readonly (readonly IAutoMovieResolvedFrame[])[] = frames.map(
     (frame) => (frame ? liveParts(frame) : []),
   );
   for (const [index, own] of parts.entries()) {
     if (own.length === 0) lost.add(index);
     for (const frame of own) {
+      if (
+        frame.type === "derived" &&
+        frame.rule.type === "delayed" &&
+        !late.has(frame)
+      )
+        late.set(frame, placeOf(frame, index));
       if (
         frame.type !== "derived" ||
         frame.rule.type !== "held" ||
@@ -70,7 +86,7 @@ export function followFrames(
       const second: number | null = seconds[frame.moment] ?? null;
       const placed = second === null
         ? null
-        : followFrames(producer, motion, frame.of, seconds, [paths[index]!], tolerance, told)(second, "right")[0]!;
+        : placeOf(frame, index)(second, "right")[0]!;
       if (placed) {
         kept.set(frame, { frame, at: placed.at });
         continue;
@@ -105,8 +121,18 @@ export function followFrames(
   const weighs: boolean = every.some(
     (one) => one.type === "derived" && one.rule.type === "mass",
   );
+  const firstOf = firstExistence(motion);
   const open = (second: number, side: AutoMovieCompilerSide) => {
     const played = playMoment(playback, second, side, true);
+    const before = [...late].flatMap(
+      ([frame, place]): readonly AutoMovieKinematicsFrameReading.IKept[] => {
+        const then = delayedSecond(frame, played.second, played.side, motion.interval.start, firstOf);
+        const there = place(then.second, then.side)[0]!;
+        return there === null
+          ? []
+          : [{ frame, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) }];
+      },
+    );
     const scene: Omit<AutoMovieKinematicsFrameReading.IProps, "frames"> = {
       bodies: motion.bodies,
       relations: weighs ? relationsAt(motion, played.second, played.side) : [],
@@ -115,7 +141,7 @@ export function followFrames(
         (_, number) => played.bodies.get(number)?.links ?? null,
       ),
       bases: null,
-      kept: [...kept.values()],
+      kept: [...kept.values(), ...before],
       tolerance,
     };
     return (wanted: readonly IAutoMovieResolvedFrame[]) => AutoMovieKinematicsFrameReading.place(

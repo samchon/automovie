@@ -21,6 +21,7 @@ export function frameBodyIds(
     case "aimed":
       return [...frameBodyIds(frame.from), ...frameBodyIds(frame.toward)];
     case "held":
+    case "delayed":
     case "base":
       return frameBodyIds(frame.frame);
   }

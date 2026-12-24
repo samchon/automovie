@@ -12,7 +12,7 @@ import { tellMeasured } from "./tellMeasured";
 /**
  * What a goal on a measure asks of a pose.
  *
- * A speed, a slip, a force and a power belong to the movement, so no single pose fulfils them. The
+ * A speed, a slip, a way covered, a force and a power belong to the movement, so no single pose fulfils them. The
  * balance of a mass is kept by the edges of what carries it. These ask nothing here, and the
  * judge of the movement tells how far each of them was reached.
  *
@@ -98,6 +98,7 @@ export function askMeasure(
     case "slip":
     case "speed":
     case "support":
+    case "travel":
       return [];
   }
 }
