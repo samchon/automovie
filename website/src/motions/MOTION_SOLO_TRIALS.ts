@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanSwim,
@@ -14,11 +14,6 @@ const soloOrigin: IAutoMovieMotionFrameTargetWorld = {
   transform: { position: { x: 0, y: 0, z: 0 }, rotation: identityRotation },
 };
 const soloTransfer = { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
-const guardGlove = { fist: { type: "site" as const, site: "chin" } };
-const guardGloves = {
-  left: { lead: guardGlove, rear: guardGlove },
-  right: { lead: guardGlove, rear: guardGlove },
-};
 
 // @todo Waits for `motions` to publish the cases it plays every action with. Then
 //   the page of an action plays its own case and the three tables of this file go.
@@ -64,21 +59,7 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     yaw: 35,
     roll: 12,
   }),
-  act("karatePunches", {
-    lead: "left",
-    target: { type: "world", transform: { position: { x: 0.12, y: 0, z: 0.45 }, rotation: identityRotation } },
-    lift: 0.06,
-    shift: 0.35,
-    enter: 0.45,
-    ready: { posture: { trunk: { pitch: 4 } } },
-    exit: 0.5,
-    settle: 0.3,
-    count: 3,
-    extend: 0.15,
-    pause: 0.25,
-    left: { posture: { trunk: { yaw: -10 } } },
-    right: { posture: { trunk: { yaw: 10 } } },
-  }),
+  act("karatePunches", { count: 3 }),
   act("roll", {
     direction: "forward",
     tuck: {
@@ -192,7 +173,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   ["hurdlerStretch", [
     act("sitOnFloor", soloTransfer),
     act("hurdlerStretch", {
-      enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
+      enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], open: 38,
     }),
   ]],
   ["crouchWalk", [act("crouchWalk", { target: floor(2), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4.5 })]],
@@ -228,19 +209,12 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     }),
   ]],
   ["rearUppercut", [act("rearUppercut", {
-    target: { type: "world", transform: { position: { x: 0, y: 1.5, z: 0.55 }, rotation: identityRotation } },
-    outcome: { type: "extend" },
-    speed: 6,
-    through: { x: 0, y: 1, z: 0.2 },
-    windup: { target: { type: "world", transform: { position: { x: -0.15, y: 1.0, z: 0.25 }, rotation: identityRotation } } },
-    preparation: 0.2,
-    delivery: 0.15,
-    followSeconds: 0.12,
-    recovery: 0.3,
-    follow: 0.1,
-    body: { type: "entered", props: {} },
-    gloves: guardGloves,
+    // Under a chin that faces the performer, +Y out of its surface and +Z up.
+    target: {
+      type: "world",
+      transform: { position: { x: 0, y: 1.5, z: 0.55 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
+    },
+    outcome: { type: "land" },
     lead: "left",
-    bend: AutoMovieMotionHumanBend.arm("right", "hips", 1, 0),
   })]],
 ]);

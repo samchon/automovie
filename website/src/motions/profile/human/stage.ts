@@ -232,8 +232,8 @@ export function shaft(start: number, end: number, radius: number): IAutoMoviePhy
  * @todo Waits for `motions` to publish the cases it plays its actions with, which
  *   hold a real model for each prop. Then the stagings of this folder and this
  *   rig go. The things without an archetype until then are a hoe, a brick, a
- *   cordless drill, a screw cap, an inhaler, a separating zipper and a carried
- *   plank.
+ *   cordless drill, a screw jar and its cap, an inhaler, a dart and its board, a
+ *   separating zipper and a carried plank.
  */
 export function rigProp(
   id: string,

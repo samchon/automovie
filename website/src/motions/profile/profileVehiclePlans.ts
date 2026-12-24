@@ -252,6 +252,8 @@ export function profileVehiclePlans(cases: HumanCases): void {
   // The front edge and seat centre are distinct. Seat and controls refer
   // to the same support through the whole ride.
   const seat = { site: target("seat"), duration: 2, share: 0 };
+  // Astride a machine with bars, the hands and the lean give the balance.
+  const saddle = { site: seat.site, approach: 0.75, duration: 1.25, feet };
   const entry = [act("everydaySit", {
     seat: { at: { x: 0, y: 0.48, z: -0.21 }, yaw: 0, depth: 0.22 },
     descent: 0.9,
@@ -327,12 +329,10 @@ export function profileVehiclePlans(cases: HumanCases): void {
   }
   stageVehicle(cases, act("rideElephant", seat), cabin, entry);
   stageVehicle(cases, act("rideMotorcycle", {
-    ...seat, approach: 0.75, duration: 1.25, feet,
-    grips: { left: target("bar", "left"), right: target("bar", "right") },
+    ...saddle, grips: { left: target("bar", "left"), right: target("bar", "right") },
   }), motorcycleProps, entry);
   stageVehicle(cases, act("rideScooter", {
-    ...seat, approach: 0.75, duration: 1.25, feet,
-    grips: { left: target("leftGrip"), right: target("control") },
+    ...saddle, grips: { left: target("leftGrip"), right: target("control") },
   }), cabin, entry);
   stageVehicle(cases, act("rideMechanicalBull", {
     ...seat, approach: 0.75, duration: 1.25, handle: target("control"), hand: "right",

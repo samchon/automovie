@@ -142,7 +142,6 @@ export function combat(cases: HumanCases): void {
   };
   const meleeSwing = {
     ...meleeAttack,
-    swing: 0.25,
     windup: { target: { type: "world" as const, transform: pose(-0.3, 1.5, 0.2) } },
     windupSeconds: 0.25,
   };
