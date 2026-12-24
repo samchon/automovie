@@ -81,14 +81,13 @@ describe("The rig of a dressing", (): void => {
   test("is the sewn cloth of each layer with its mass, in the place in which it was fitted", (): void => {
     const [sheet] = rigOf(layer).loose!;
     assert.ok(sheet?.type === "sheet");
+    assert.equal(sheet.flat!.length, 2 * sheet.triangles.length);
     let area: number = 0;
     for (let first: number = 0; first < sheet.triangles.length; first += 3) {
-      const [a, b, c] = [0, 1, 2].map((corner) => [0, 1, 2].map((axis) => sheet.rest[3 * sheet.triangles[first + corner]! + axis]!));
-      const [u, v] = [b!, c!].map((point) => point.map((value, axis) => value - a![axis]!));
-      area += Math.hypot(u![1]! * v![2]! - u![2]! * v![1]!, u![2]! * v![0]! - u![0]! * v![2]!, u![0]! * v![1]! - u![1]! * v![0]!) / 2;
-      // The warp stands upright on the worn tube too.
-      const thread = [...sheet.thread!.slice(first, first + 3)];
-      assert.ok(nclose(Math.hypot(...thread), 1, 0.001) && thread[1]! > 0.9);
+      const [ax, ay, bx, by, cx, cy] = [...sheet.flat!.slice(2 * first, 2 * first + 6)] as [number, number, number, number, number, number];
+      area += Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+      // The warp runs along the height of each flat panel.
+      assert.deepEqual([...sheet.thread!.slice(first, first + 3)], [0, 1, 0]);
     }
     // 0.2 kg for each square metre of two panels of 0.3 m by 0.2 m.
     assert.ok(nclose(area * sheet.density, 0.2 * 2 * 0.3 * 0.2, 0.00002));
@@ -126,17 +125,45 @@ describe("The rig of a dressing", (): void => {
     assert.deepEqual(rig.materials, [{ id: "sheet" }]);
   });
 
-  test("tells of every layer that its fitting counts as no strain, and states no damping that nobody measured", (): void => {
+  test("carries plain cloth without a loss, and states no damping that nobody measured", (): void => {
     const result = dressingRig("stand", [layer, { ...layer, id: "coat" }]);
     assert.ok(result.success);
-    assert.deepEqual(result.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube, coat"]]);
+    assert.deepEqual(result.warnings ?? [], []);
     assert.ok(result.value.loose!.every((part) => !("damping" in part)));
+  });
+
+  test("joins what is sewn onto another piece and what is shut in one point, in the middle of both", (): void => {
+    const topology = layer.cut.topology!;
+    const { particles } = topology;
+    // Two rows that show different particles of the two panels, as a patch or a button would join them.
+    const [left, right] = [0, topology.panels.findIndex((panel, row) => panel !== topology.panels[0] && particles[row] !== particles[0])] as const;
+    const joined = (extra: Partial<typeof topology>, fastened: readonly string[]) => {
+      const [sheet] = rigOf({ ...layer, cut: { ...layer.cut, topology: { ...topology, ...extra } }, support: { ...layer.support, fastened } }).loose!;
+      assert.ok(sheet?.type === "sheet");
+      return sheet;
+    };
+    const closures = [{ id: "button", left, right }];
+    const open = joined({ closures }, []);
+    assert.equal(open.rest.length, 3 * topology.masses.length);
+    const placeOf = (row: number): number[] => [0, 1, 2].map((axis) => open.rest[3 * particles[row]! + axis]!);
+    const middle: readonly number[] = placeOf(left).map((value, axis) => (value + placeOf(right)[axis]!) / 2);
+    const corner = (row: number): number => topology.indices.indexOf(row);
+    for (const sheet of [
+      joined({ closures }, ["button"]),
+      joined({ overlays: [{ id: "patch", side: "outer", above: [left], below: [right] }] }, []),
+    ]) {
+      assert.equal(sheet.rest.length, open.rest.length - 3);
+      const point: number = sheet.triangles[corner(left)]!;
+      assert.equal(sheet.triangles[corner(right)], point);
+      assert.ok(middle.every((value, axis) => nclose(value, sheet.rest[3 * point + axis]!, 0.000001)));
+      assert.deepEqual([sheet.flat, sheet.density], [open.flat, open.density]);
+    }
   });
 
   test("names what one sheet does not carry, and leaves out pieces that are not sewn with an error", (): void => {
     const shut = dressingRig("stand", [{ ...layer, support: { ...layer.support, fastened: ["zipper"] } }]);
     assert.ok(shut.success);
-    assert.deepEqual(shut.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube"], ["warning", "tube"]]);
+    assert.deepEqual(shut.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube"]]);
     const cut = dressingRig("stand", [{ ...layer, id: "loose", cut: { ...layer.cut, topology: null } }, layer]);
     assert.ok(!cut.success);
     assert.deepEqual(cut.errors.map(({ kind, segments }) => [kind, segments]), [["missing", ["layers", 0, "garment"]]]);

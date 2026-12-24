@@ -17,18 +17,25 @@ import type {
  *
  * The middle of a mouth is the mean of its rim over the length, so each point weighs half
  * of the two pieces that meet in it.
+ *
+ * @param numbers The point of each particle.
  */
 export function garmentSites(
   layer: string,
   sites: readonly IAutoMovieGarmentTopology.ISite[],
   { id, rest, material }: Pick<IAutoMovieRigLooseSheet, "id" | "material" | "rest">,
+  numbers: readonly number[],
 ): readonly IAutoMovieRigSite[] {
   return sites.flatMap((site): readonly IAutoMovieRigSite[] => {
     const frame: IAutoMovieRigidTransform | null = AutoMovieGeometryGarment.readSite(site, placeOf);
     if (frame === null) return [];
-    const points: readonly IAutoMovieRigSiteOnLoose.IPoint[] = (site.type === "face" ? site.weights : rimWeights(site.particles))
-      .map((weight, index) => ({ index: site.particles[index]!, weight }))
-      .filter(({ weight }) => weight !== 0);
+    const shares: Map<number, number> = new Map();
+    for (const [index, weight] of (site.type === "face" ? site.weights : rimWeights(site.particles)).entries()) {
+      const point: number = numbers[site.particles[index]!]!;
+      shares.set(point, (shares.get(point) ?? 0) + weight);
+    }
+    const points: readonly IAutoMovieRigSiteOnLoose.IPoint[] = [...shares]
+      .map(([index, weight]) => ({ index, weight })).filter(({ weight }) => weight !== 0);
     return [{
       id: `${layer}/${site.id}`,
       on: { type: "loose", id, points, rotation: frame.rotation },
@@ -38,7 +45,8 @@ export function garmentSites(
   });
 
   function placeOf(particle: number): IAutoMovieVector3 {
-    return { x: rest[3 * particle]!, y: rest[3 * particle + 1]!, z: rest[3 * particle + 2]! };
+    const at: number = 3 * numbers[particle]!;
+    return { x: rest[at]!, y: rest[at + 1]!, z: rest[at + 2]! };
   }
 
   function rimWeights(particles: readonly number[]): readonly number[] {
