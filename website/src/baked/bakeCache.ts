@@ -2,31 +2,26 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { workspaceModules } from "@automovie/config/workspace-modules";
 import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { checkSceneTakes } from "@automovie/gallery/checks";
 import { digestBakeFiles } from "./digestBakeFiles";
 
-const SITE: string = path.resolve(__dirname, "../..");
+const SITE: string = fs.realpathSync(path.resolve(__dirname, "../.."));
 
 /**
- * The source trees a take depends on: the packages the take process runs and the
- * site's own modules between the composition and the packages. Page rendering is
- * independent of the take inputs. The fingerprint also
- * hashes every module the computation actually loads, so an import outside
- * these trees still invalidates the takes.
+ * The source trees a take depends on: the gallery, whose modules compute it, and
+ * every workspace package the gallery needs when it runs. Page rendering is
+ * independent of the take inputs. The fingerprint also hashes every module the
+ * computation actually loads, so an import outside these trees still
+ * invalidates the takes.
  */
 const SOURCES: readonly string[] = [
-  "../packages/interface/src",
-  "../packages/geometry/src",
-  "../packages/physics/src",
-  "../packages/kinematics/src",
-  "../packages/film/src",
-  "../packages/compiler/src",
-  "../packages/human/src",
-  "../packages/motions/src",
-  "../packages/archetypes/src",
-  "../packages/render/src",
-  "../gallery/src",
+  ...new Set(
+    workspaceModules(path.join(SITE, "../gallery")).map(({ folder }): string =>
+      relative(path.join(folder, "src")),
+    ),
+  ),
 
   // The installed versions, such as the physics engine a take may run.
   "../pnpm-lock.yaml",

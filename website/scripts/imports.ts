@@ -2,11 +2,24 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { workspaceModules } from "@automovie/config/workspace-modules";
+
 const root: string = path.resolve(__dirname, "..", "..");
 const packages: string = path.resolve(root, "packages");
 const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
-const GALLERY_ENTRIES: ReadonlySet<string> = new Set(["compute", "checks"]);
+
+/**
+ * Every name that a package these consumers can reach publishes. A program
+ * calls each function of the shared tooling by its own entry.
+ */
+const PUBLISHED: ReadonlySet<string> = new Set(
+  ["website", "gallery", "config"].flatMap((member: string): string[] =>
+    workspaceModules(path.join(root, member)).map(
+      ({ specifier }): string => specifier,
+    ),
+  ),
+);
 const skippedDirectories = new Set([
   "node_modules",
   ".next",
@@ -35,14 +48,8 @@ for (const file of consumers) {
   const consumer = path.relative(root, file).replace(/\\/g, "/");
   for (const match of text.matchAll(IMPORT)) {
     const specifier = match[1]!;
-    const scoped = /^(@automovie\/[^/]+)(?:\/(.+))?$/.exec(specifier);
     const deepPackageImport =
-      scoped !== null &&
-      scoped[2] !== undefined &&
-      // A program calls each function of the shared tooling by its own entry.
-      scoped[1] !== "@automovie/config" &&
-      !(scoped[1] === "@automovie/recovery" && scoped[2] === "photo") &&
-      !(scoped[1] === "@automovie/gallery" && GALLERY_ENTRIES.has(scoped[2]));
+      /^@automovie\/[^/]+\/./.test(specifier) && !PUBLISHED.has(specifier);
     const resolved = specifier.startsWith(".")
       ? path.resolve(path.dirname(file), specifier)
       : null;
@@ -61,4 +68,4 @@ if (violations.length) {
   );
   process.exit(1);
 }
-console.log("imports: package roots and published gallery and photo entries");
+console.log("imports: only names the packages publish");

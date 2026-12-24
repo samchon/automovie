@@ -12,117 +12,40 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
+import {
+  type IWorkspaceBundle,
+  workspaceBundles,
+} from "../src/workspace/workspaceBundles";
+
 const SITE: string = path.resolve(__dirname, "..");
-const REPO: string = path.resolve(SITE, "..");
 const OUT: string = path.join(SITE, ".next-workspace");
 
-/** Workspace entries bundled for Next's webpack build. */
-const ENTRIES: readonly {
-  readonly specifier: string;
-  readonly file: string;
-  readonly entry: string;
-}[] = [
-  {
-    specifier: "@automovie/interface",
-    file: "interface.mjs",
-    entry: "packages/interface/src/index.ts",
-  },
-  {
-    specifier: "@automovie/geometry",
-    file: "geometry.mjs",
-    entry: "packages/geometry/src/index.ts",
-  },
-  {
-    specifier: "@automovie/physics",
-    file: "physics.mjs",
-    entry: "packages/physics/src/index.ts",
-  },
-  {
-    specifier: "@automovie/kinematics",
-    file: "kinematics.mjs",
-    entry: "packages/kinematics/src/index.ts",
-  },
-  {
-    specifier: "@automovie/film",
-    file: "film.mjs",
-    entry: "packages/film/src/index.ts",
-  },
-  {
-    specifier: "@automovie/compiler",
-    file: "compiler.mjs",
-    entry: "packages/compiler/src/index.ts",
-  },
-  {
-    specifier: "@automovie/exchange",
-    file: "exchange.mjs",
-    entry: "packages/exchange/src/index.ts",
-  },
-  {
-    specifier: "@automovie/human",
-    file: "human.mjs",
-    entry: "packages/human/src/index.ts",
-  },
-  {
-    specifier: "@automovie/archetypes",
-    file: "archetypes.mjs",
-    entry: "packages/archetypes/src/index.ts",
-  },
-  {
-    specifier: "@automovie/motions",
-    file: "motions.mjs",
-    entry: "packages/motions/src/index.ts",
-  },
-  {
-    specifier: "@automovie/recovery",
-    file: "recovery.mjs",
-    entry: "packages/recovery/src/index.ts",
-  },
-  {
-    specifier: "@automovie/recovery/photo",
-    file: "recovery-photo.mjs",
-    entry: "packages/recovery/src/photo/index.ts",
-  },
-  {
-    specifier: "@automovie/render",
-    file: "render.mjs",
-    entry: "packages/render/src/index.ts",
-  },
-  {
-    specifier: "@automovie/viewer",
-    file: "viewer.mjs",
-    entry: "packages/viewer/src/index.ts",
-  },
-  {
-    specifier: "@automovie/gallery",
-    file: "gallery.mjs",
-    entry: "gallery/src/index.ts",
-  },
-  {
-    specifier: "@automovie/gallery/compute",
-    file: "gallery-compute.mjs",
-    entry: "gallery/src/compute.ts",
-  },
-];
+/** The workspace modules bundled for Next's webpack build. */
+const BUNDLES: readonly IWorkspaceBundle[] = workspaceBundles(SITE);
 
 const WORKSPACE_SPECIFIERS: ReadonlySet<string> = new Set(
-  ENTRIES.map((item) => item.specifier),
+  BUNDLES.map(({ specifier }: IWorkspaceBundle): string => specifier),
 );
 
-/** Runtime packages owned by `@automovie/website` that webpack shares once. */
-const SHARED_EXTERNALS: ReadonlySet<string> = new Set([
-  "lz-string",
-  "react",
-  "react-dom",
-  "three",
-]);
+/**
+ * The installed packages the site itself needs when it runs. Webpack bundles
+ * each once, for the site and for every workspace module that imports it.
+ */
+const SHARED_EXTERNALS: readonly string[] = Object.keys(
+  (
+    JSON.parse(fs.readFileSync(path.join(SITE, "package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    }
+  ).dependencies,
+).filter((name: string): boolean => !WORKSPACE_SPECIFIERS.has(name));
 
 function isSharedExternal(specifier: string): boolean {
   if (WORKSPACE_SPECIFIERS.has(specifier)) return true;
   if (specifier.startsWith("node:")) return true;
-  if (SHARED_EXTERNALS.has(specifier)) return true;
-  for (const root of SHARED_EXTERNALS)
-    if (specifier.startsWith(`${root}/`)) return true;
-  return false;
+  return SHARED_EXTERNALS.some(
+    (name: string): boolean =>
+      specifier === name || specifier.startsWith(`${name}/`),
+  );
 }
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
@@ -171,10 +94,10 @@ async function main(): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
   const plugin: esbuild.Plugin = workspacePlugin();
   await Promise.all(
-    ENTRIES.map(async (item): Promise<void> => {
+    BUNDLES.map(async ({ source, file }: IWorkspaceBundle): Promise<void> => {
       await esbuild.build({
-        entryPoints: [path.join(REPO, item.entry)],
-        outfile: path.join(OUT, item.file),
+        entryPoints: [source],
+        outfile: path.join(OUT, file),
         bundle: true,
         format: "esm",
         platform: "neutral",
@@ -187,7 +110,7 @@ async function main(): Promise<void> {
     }),
   );
   const seconds: string = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`prebundle: ${ENTRIES.length} workspace modules in ${seconds}s`);
+  console.log(`prebundle: ${BUNDLES.length} workspace modules in ${seconds}s`);
 }
 
 main().catch((error: unknown): never => {

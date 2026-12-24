@@ -91,7 +91,7 @@ export async function bundleProfile(
     write: false,
     format: "cjs",
     platform: "node",
-    target: "node22",
+    target: `node${process.versions.node}`,
   });
   return result.outputFiles![0]!.text;
 }

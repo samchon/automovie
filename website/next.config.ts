@@ -4,49 +4,19 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { SITE_BASE } from "./src/SITE_BASE";
+import {
+  type IWorkspaceBundle,
+  workspaceBundles,
+} from "./src/workspace/workspaceBundles";
 
 const withNextra = nextra({});
 
 /**
- * The workspace packages the site bundles. Each one's `exports` points at
- * its TypeScript source inside the workspace, so Next compiles them with the
- * site instead of reading a built `lib`.
+ * The workspace modules the site can import. Each name loads its TypeScript
+ * source inside the workspace, so Next compiles them with the site instead of
+ * reading a built `lib`. `pnpm run build:prebundle` writes one file for each.
  */
-const WORKSPACE_PACKAGES: string[] = [
-  "@automovie/archetypes",
-  "@automovie/geometry",
-  "@automovie/physics",
-  "@automovie/kinematics",
-  "@automovie/film",
-  "@automovie/compiler",
-  "@automovie/gallery",
-  "@automovie/human",
-  "@automovie/interface",
-  "@automovie/motions",
-  "@automovie/recovery",
-  "@automovie/render",
-  "@automovie/viewer",
-];
-
-/** Pre-bundled workspace modules emitted by `pnpm run build:prebundle`. */
-const PREBUNDLE_ALIASES: readonly [string, string][] = [
-  ["@automovie/interface", "interface.mjs"],
-  ["@automovie/geometry", "geometry.mjs"],
-  ["@automovie/physics", "physics.mjs"],
-  ["@automovie/kinematics", "kinematics.mjs"],
-  ["@automovie/film", "film.mjs"],
-  ["@automovie/compiler", "compiler.mjs"],
-  ["@automovie/exchange", "exchange.mjs"],
-  ["@automovie/human", "human.mjs"],
-  ["@automovie/archetypes", "archetypes.mjs"],
-  ["@automovie/motions", "motions.mjs"],
-  ["@automovie/recovery", "recovery.mjs"],
-  ["@automovie/recovery/photo", "recovery-photo.mjs"],
-  ["@automovie/render", "render.mjs"],
-  ["@automovie/viewer", "viewer.mjs"],
-  ["@automovie/gallery", "gallery.mjs"],
-  ["@automovie/gallery/compute", "gallery-compute.mjs"],
-];
+const BUNDLES: readonly IWorkspaceBundle[] = workspaceBundles(process.cwd());
 
 const config: NextConfig = {
   output: "export",
@@ -69,12 +39,14 @@ const config: NextConfig = {
   experimental: {
     webpackMemoryOptimizations: true,
   },
-  transpilePackages: WORKSPACE_PACKAGES,
+  transpilePackages: [
+    ...new Set(BUNDLES.map(({ name }: IWorkspaceBundle): string => name)),
+  ],
   webpack: (webpack, { dev }) => {
     const prebundleDir: string = path.resolve(process.cwd(), ".next-workspace");
     if (!dev && fs.existsSync(prebundleDir)) {
       const aliases: Record<string, string> = {};
-      for (const [specifier, file] of PREBUNDLE_ALIASES) {
+      for (const { specifier, file } of BUNDLES) {
         const target: string = path.join(prebundleDir, file);
         if (fs.existsSync(target)) aliases[`${specifier}$`] = target;
       }
