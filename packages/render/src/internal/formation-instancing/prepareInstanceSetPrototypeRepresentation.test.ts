@@ -13,7 +13,7 @@ import { createModel } from "../test/engine/createModel";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";
 import type { IRigidPrototype } from "./IRigidPrototype";
-import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 
 describe("prepareInstanceSetPrototypeRepresentation", (): void => {
@@ -39,7 +39,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
 
   test("equal rigid sources share only the matched buffers, also beside a tier without a model", (): void => {
     const adjacent: { current?: IRigidPrototype } = {};
-    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation> = new Map();
     function prepare(source: IAutoMovieModel, missing: boolean = false) {
       const prototype: IAutoMovieCompiledInstancePrototype = missing
         ? { ...base, lod: [...base.lod, { ...base.lod[0]!, tier: "far", runtimeModel: "missing" }] }
@@ -51,7 +51,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const source: IAutoMovieModel = vertexColourModel([vertexColourMesh()]);
     const initial: ReturnType<typeof prepare> = prepare(source);
     assert.ok(initial.success);
-    const first: IInstanceRepresentation = initial.value.get("full")!;
+    const first: IFormationTierRepresentation = initial.value.get("full")!;
     let released: number = 0;
     first.geometry.addEventListener("dispose", () => { ++released; });
     try {
@@ -132,7 +132,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
         { ...base.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0 },
       ],
     };
-    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation> = new Map();
     const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
       prepareInstanceSetPrototypeRepresentation({ instanceSet, models }, prototype, 0, prepared);
     if (!built.success) throw new Error(built.errors[0]!.reason);
@@ -148,11 +148,11 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
   test("draws a tier without a model by the nearest one, which another prototype draws too", (): void => {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const material: THREE.Material = new THREE.MeshStandardMaterial();
-    const shared: IInstanceRepresentation = { geometry, materials: [material] };
+    const shared: IFormationTierRepresentation = { geometry, materials: [material], cycle: null, shadows: null };
     let disposals: number = 0;
     geometry.addEventListener("dispose", (): void => void ++disposals);
     material.addEventListener("dispose", (): void => void ++disposals);
-    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map([[model, shared]]);
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation> = new Map([[model, shared]]);
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,
       lod: [

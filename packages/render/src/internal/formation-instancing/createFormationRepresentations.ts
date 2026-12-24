@@ -10,11 +10,11 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
+import { animateFormationTier } from "./animateFormationTier";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
-import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
+
 
 /**
  * Construct the tier resources and bind their declared repertoire once.
@@ -87,22 +87,14 @@ export function createFormationRepresentations(
       if (!flattened.success) errors.push(...flattened.errors);
       if (flattened.value === null) continue;
       const representation: IInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> = flattened.value;
-      const cycle: IAutoMovieRenderFormationCycle | null = representation.cycle;
+
       const tier: IFormationTierRepresentation = {
         ...representation,
         shadows: null,
       };
       representations.set(lod.tier, tier);
       if (flattened.success) prepared.set(model, tier);
-      if (cycle !== null)
-        tier.shadows =
-          createFormationCycleShadowMaterials(
-            cycle,
-            representation.materials,
-          );
-      if (cycle !== null)
-        for (const material of new Set(tier.materials))
-          readFormationCycleDeformation(cycle).install(material);
+      animateFormationTier(tier);
     }
     for (const [index, cue] of (input.motions ?? []).entries()) {
       const gait: string | undefined = cue.gait;

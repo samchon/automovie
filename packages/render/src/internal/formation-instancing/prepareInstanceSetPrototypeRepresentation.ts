@@ -9,13 +9,15 @@ import type {
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
+import type { IAutoMovieRenderFormationMotion } from "../../scene/formation/IAutoMovieRenderFormationMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
-import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IRigidPrototype } from "./IRigidPrototype";
+import { animateFormationTier } from "./animateFormationTier";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
@@ -38,14 +40,14 @@ export function prepareInstanceSetPrototypeRepresentation(
   input: IAutoMovieRenderBuildInstancedInstanceSetProps,
   prototype: IAutoMovieCompiledInstancePrototype,
   index: number,
-  prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation>,
+  prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation>,
   adjacent?: { current?: IRigidPrototype },
-): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> | null> {
+): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> | null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
-      IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> | null> => {
-      const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
-      const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
+      IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> | null> => {
+      const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> = new Map();
+      const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IFormationTierRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
       if (prototype.lod.length === 0)
         errors.push({
@@ -85,12 +87,21 @@ export function prepareInstanceSetPrototypeRepresentation(
             fix: "Prime an AutoMovieRenderTextureCache with the model's bindings and images and pass its resolve as resolveTexture.",
           });
         const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
-        const reused: IInstanceRepresentation | undefined = prepared.get(source) ?? created.get(source);
+        const reused: IFormationTierRepresentation | undefined = prepared.get(source) ?? created.get(source);
         if (reused !== undefined) {
           tiers.set(lod.tier, reused);
           continue;
         }
-        const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined
+        const motions: readonly IAutoMovieRenderFormationMotion[] | undefined =
+          input.cycles?.get(lod.runtimeModel);
+        if (loaded !== undefined && motions?.length)
+          errors.push({
+            domain: "constraint", kind: "coverage", severity: "error", path, value: lod.runtimeModel,
+            expected: "A built model for a prototype that repeats a motion",
+            reason: `${owner} repeats a motion, but its model is a loaded object, so it stands at rest.`,
+            fix: "Leave the object of this model out of `prototypeObjects`, or its motions out of `cycles`.",
+          });
+        const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined && !motions?.length
           ? readRigidPrototype(model) : undefined;
         if (values !== undefined && previous !== undefined &&
           values.length === previous.values.length &&
@@ -98,7 +109,7 @@ export function prepareInstanceSetPrototypeRepresentation(
           // Only the surrounding set owns the earlier geometry. A failure must
           // retire just the new material variants.
           const copies: Map<THREE.Material, THREE.Material> = new Map();
-          const tier: IInstanceRepresentation = {
+          const tier: IFormationTierRepresentation = {
             ...previous.representation,
             materials: previous.representation.materials.map((material) => {
               let copy: THREE.Material | undefined = copies.get(material);
@@ -114,7 +125,7 @@ export function prepareInstanceSetPrototypeRepresentation(
           continue;
         }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
-          ? flattenInstancedModel(model, owner, undefined, `${path}.parts`, input.resolveTexture)
+          ? flattenInstancedModel(model, owner, { motions }, `${path}.parts`, input.resolveTexture)
           : flattenInstancedObject(loaded, owner, `${path}.parts`);
         if (!shaped.success) errors.push(...shaped.errors);
         if (shaped.value === null) continue;
@@ -122,14 +133,19 @@ export function prepareInstanceSetPrototypeRepresentation(
         own(representation.geometry);
         if (loaded === undefined)
           for (const material of representation.materials) own(material);
-        const tier: IInstanceRepresentation = {
+        for (const { texture } of representation.cycle?.takes.values() ?? []) own(texture);
+        const tier: IFormationTierRepresentation = {
           geometry: representation.geometry,
           ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
             (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(
               material, loaded !== undefined, input.instanceSet.variation.tint === true)),
           ),
+          cycle: representation.cycle,
+          shadows: null,
         };
+        animateFormationTier(tier);
+        if (tier.shadows) own(tier.shadows);
         created.set(source, tier);
         tiers.set(lod.tier, tier);
         // Three's material clone drops custom shader closures.

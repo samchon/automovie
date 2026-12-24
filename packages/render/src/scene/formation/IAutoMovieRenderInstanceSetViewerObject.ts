@@ -17,6 +17,13 @@ export interface IAutoMovieRenderInstanceSetViewerObject {
    */
   dispose(): void;
 
-  /** Recompute chunk visibility for the current camera. */
-  update(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, viewportHeight: number): void;
+  /**
+   * Recompute chunk visibility for the current camera and show the repeated motions at a
+   * second, 0 when it is left out.
+   */
+  update(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    viewportHeight: number,
+    time?: number,
+  ): void;
 }

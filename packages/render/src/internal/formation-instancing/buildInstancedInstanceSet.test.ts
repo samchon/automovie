@@ -14,7 +14,11 @@ import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/format
 import { AutoMovieRenderInstanceSet } from "../../index";
 import type { IFramePicks } from "../draw-session/IFramePicks";
 import { readFramePicks } from "../draw-session/readFramePicks";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import { createModel } from "../test/engine/createModel";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
+import { readBoundFormationCycle } from "./readBoundFormationCycle";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
@@ -155,6 +159,30 @@ describe("buildInstancedInstanceSet", (): void => {
         assert.equal(traits.getX(index), Math.fround(slot.traits.sway!));
       }
       assert.deepEqual(set.stats, { visible: { full: 0 }, culled: 0, hidden: 0 });
+    } finally {
+      set.dispose();
+    }
+  });
+
+  test("lets the members of a set repeat a motion, each from a phase of its own", (): void => {
+    const { staged, motion } = foldStagedTube();
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
+      instanceSet: compiled,
+      models: new Map([[runtimeModel, { ...createSkinnedTubeModel(), id: runtimeModel }]]),
+      cycles: new Map([[runtimeModel, [{ ...motion, name: "sway", shown: staged }]]]),
+    });
+    try {
+      const mesh = set.object.children[0] as THREE.InstancedMesh;
+      const cycle: IAutoMovieRenderFormationCycle = readBoundFormationCycle(mesh)!;
+      assert.equal(cycle.active.gait, "sway");
+      const phases = mesh.geometry.getAttribute("automoviePhase");
+      assert.equal(new Set([0, 1, 2].map((member): number => phases.getX(member))).size, 3);
+      // The tube folds once in two seconds, so half a second is a quarter of the period.
+      set.update(camera(0), 720, 0.5);
+      assert.equal(cycle.uniforms.automovieCycleAdvance.value, 0.25);
+      assert.equal(mesh.customDepthMaterial !== undefined, true);
+      // A baked rest pose is no place of a surface.
+      assert.equal(INSTANCE_PICK_SOURCES.has(mesh), false);
     } finally {
       set.dispose();
     }

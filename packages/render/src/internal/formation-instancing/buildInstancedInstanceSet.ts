@@ -16,6 +16,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
 import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerStats";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
@@ -26,16 +27,19 @@ import { toThreeVector } from "../scene-assembly/toThreeVector";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IInstanceChunkObject } from "./IInstanceChunkObject";
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
-import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { MIRROR_X } from "./MIRROR_X";
+import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { boundsRadius } from "./boundsRadius";
+import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { noneVisible } from "./noneVisible";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 import { tellPopulationFaults } from "./tellPopulationFaults";
+import { writeFormationCycleCadence } from "./writeFormationCycleCadence";
 
 /**
  * Build one non-formation crowd, vegetation, prop, facade or ornament set.
@@ -54,6 +58,9 @@ import { tellPopulationFaults } from "./tellPopulationFaults";
  * an error. Generated prototype materials are owned and reused as white
  * instance-only variants; loaded prototype materials are borrowed and cloned
  * before whitening.
+ *
+ * A model with motions in `cycles` repeats the first of them. Each member begins it at a
+ * phase of its own, from the seed of the set and its slot.
  *
  * @param input The compact set, its portable prototype models and any
  *   host-loaded prototype objects.
@@ -80,7 +87,7 @@ export function buildInstancedInstanceSet(
       root.name = `${INSTANCE_SET_PREFIX}${input.instanceSet.id}`;
       root.position.copy(toThreeVector(input.instanceSet.anchor));
       const prototypes: IAutoMovieCompiledInstancePrototype[] = [];
-      const representations: Map<string, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>> = new Map();
+      const representations: Map<string, Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>> = new Map();
       // Prototypes and tiers naming the same supplied source flatten it once.
       const prepared: Parameters<typeof prepareInstanceSetPrototypeRepresentation>[3] = new Map();
       const adjacent: Parameters<typeof prepareInstanceSetPrototypeRepresentation>[4] =
@@ -96,6 +103,8 @@ export function buildInstancedInstanceSet(
         for (const representation of built.value.values()) {
           own(representation.geometry);
           for (const material of representation.materials) own(material);
+          for (const { texture } of representation.cycle?.takes.values() ?? []) own(texture);
+          if (representation.shadows) own(representation.shadows);
         }
         prototypes.push(prototype);
         representations.set(prototype.id, built.value);
@@ -212,10 +221,10 @@ export function buildInstancedInstanceSet(
                 >();
                 const tierRepresentations: Map<
                   IAutoMovieCompiledFormationLod["tier"],
-                  IInstanceRepresentation
+                  IFormationTierRepresentation
                 > = representations.get(prototype.id)!;
                 for (const lod of prototype.lod) {
-                  const representation: IInstanceRepresentation =
+                  const representation: IFormationTierRepresentation =
                     tierRepresentations.get(lod.tier)!;
                   const geometry: THREE.BufferGeometry<
                     THREE.NormalBufferAttributes,
@@ -245,7 +254,17 @@ export function buildInstancedInstanceSet(
                   );
                   mesh.name = `${input.instanceSet.id}:${chunk.index}:${prototype.id}:${lod.tier}${assigned === mirrored ? ":mirrored" : ""}`;
                   if (assigned === mirrored) mesh.scale.x = -1;
-                  if (representation.parts !== undefined)
+                  if (representation.cycle !== null)
+                    geometry.setAttribute(
+                      "automoviePhase",
+                      new THREE.InstancedBufferAttribute(
+                        Float32Array.from(slotIndices, (slot): number =>
+                          AutoMovieGeometryMath.seededValue(input.instanceSet.seed, slot, 0x70686173)),
+                        1,
+                      ),
+                    );
+                  bindFormationTierCycle(mesh, representation);
+                  if (representation.cycle === null && representation.parts !== undefined)
                     INSTANCE_PICK_SOURCES.set(mesh, {
                       root,
                       geometry,
@@ -369,6 +388,10 @@ export function buildInstancedInstanceSet(
         culled: 0,
         hidden: input.instanceSet.count - drawn,
       };
+      const cycles: ReadonlySet<IAutoMovieRenderFormationCycle> = new Set(
+        [...representations.values()].flatMap((tiers) =>
+          [...tiers.values()].flatMap(({ cycle }) => cycle === null ? [] : [cycle])),
+      );
       let disposed: boolean = false;
       let disposalFailure: IPrimaryFailure | undefined;
       // Per-chunk scratch for `update`, which visits every chunk every frame.
@@ -386,7 +409,6 @@ export function buildInstancedInstanceSet(
           disposed = true;
           const geometries: Set<THREE.BufferGeometry> =
             new Set<THREE.BufferGeometry>();
-          const materials: Set<THREE.Material> = new Set<THREE.Material>();
           const meshes: Set<THREE.InstancedMesh> =
             new Set<THREE.InstancedMesh>();
           for (const chunk of chunks)
@@ -397,12 +419,8 @@ export function buildInstancedInstanceSet(
                 // A released batch no longer certifies an instance identity.
                 INSTANCE_PICK_SOURCES.delete(mesh);
               }
-          for (const tiers of representations.values())
-            for (const representation of tiers.values()) {
-              geometries.add(representation.geometry);
-              for (const material of representation.materials)
-                materials.add(material);
-            }
+          const owned: readonly IFormationTierRepresentation[] =
+            [...representations.values()].flatMap((tiers) => [...tiers.values()]);
           const retirements: (() => void)[] = [
             (): void => {
               root.removeFromParent();
@@ -417,11 +435,7 @@ export function buildInstancedInstanceSet(
                 (): void =>
                   mesh.dispose(),
             ),
-            ...[...materials].map(
-              (material: THREE.Material): (() => void) =>
-                (): void =>
-                  material.dispose(),
-            ),
+            (): void => disposeFormationRepresentations(owned),
             (): void => {
               root.clear();
             },
@@ -436,11 +450,20 @@ export function buildInstancedInstanceSet(
             throw error;
           }
         },
-        update(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, viewportHeight: number): void {
+        update(
+          camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+          viewportHeight: number,
+          time: number = 0,
+        ): void {
           if (disposed)
             throw new Error(
               `Instance set "${input.instanceSet.id}" is disposed.`,
             );
+          // The set goes nowhere, so each cycle turns over on its own period.
+          for (const cycle of cycles)
+            writeFormationCycleCadence(cycle, {
+              take: cycle.fallback, advance: time / cycle.fallback.periodSeconds, turn: 0,
+            });
           for (const tier of Object.keys(stats.visible))
             stats.visible[tier] = 0;
           stats.culled = 0;

@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderFormationMotion } from "./IAutoMovieRenderFormationMotion";
 
 /**
  * A compiled instance set and its prototype sources. Source objects remain
@@ -20,6 +21,13 @@ export interface IAutoMovieRenderBuildInstancedInstanceSetProps {
    * refuses before that prototype's representation is built.
    */
   models: ReadonlyMap<string, IAutoMovieModel>;
+
+  /**
+   * Compiled motions that the members repeat in their places, by the id of the runtime
+   * model, such as a lamp that sways. The first of a model is played. A model that is not
+   * listed stands at rest.
+   */
+  cycles?: ReadonlyMap<string, readonly IAutoMovieRenderFormationMotion[]>;
 
   /**
    * Already-loaded prototype objects keyed by runtime model id. Omission or a
