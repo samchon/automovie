@@ -10,7 +10,7 @@ description: Compiles motion declarations for any rig, from binding and scheduli
 Every combination the authoring types allow compiles, unless it needs a physical law that is missing. Test each pass, constant and table you add or change:
 
 - Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
-- Trace each number to a declared value, the rig, a cited law or a [pose tolerance](../solving/tolerances.md). A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design-and-implementation).
+- Trace each number to a declared value, the rig, a cited law or a [pose tolerance](../solving/tolerances.md). A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
 
 ## Add an operation
 

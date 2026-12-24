@@ -16,7 +16,7 @@ Choose cases on both sides of each decision that can fail. Run code that reads a
 
 - For a [ported algorithm](../foreign-source.md), cover the cases in the upstream tests that its contract admits.
 - Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including refusals and the operation's own overflow.
-- For a [reused buffer](../implementation.md#design-and-implementation), repeat a call after a larger, a smaller and a failed one, and nest a call where a callback permits it. Require the results of calls run alone.
+- For a [reused buffer](../../optimization/reuse.md#decide), repeat a call after a larger, a smaller and a failed one, and nest a call where a callback permits it. Require the results of calls run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
 
 ## Work-count guards
@@ -30,7 +30,7 @@ For each optimization, pair a correctness check with a bound on the work perform
 
 ## Suites
 
-Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and shared pure helpers from `@automovie/config`. Assert the result of a comparison helper, because calling it alone cannot fail a test. Declare test-only imports in `devDependencies`.
+Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and shared pure helpers from `@automovie/config`. Assert the result of a comparison helper, because calling it alone cannot fail a test. Declare test-only imports in `devDependencies`, and keep fixture choices and test instrumentation out of public interfaces.
 
 Build inputs in memory from typed declarations. When a Node operation depends on filesystem semantics, use an isolated file tree outside the checkout and remove it in `finally`. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`.
 

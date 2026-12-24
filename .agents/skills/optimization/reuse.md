@@ -6,6 +6,8 @@ Pass a result directly to its consumers where one caller reaches them all. Store
 
 Keep a store across requests and edits only in the `@automovie/compiler` session, with one owner, a size limit and a release. Keep a prepared state, such as a simulation checkpoint, only as explicit data that its compiler service holds and passes to its readers. Never hold a result anywhere else, such as a module-level cache, a `WeakMap` memo, a property attached to an input or a cache passed through parameters.
 
+Keep a preallocated scratch buffer across calls only if no call reads a value another left in it, no reference to it escapes and a nested call gets its own.
+
 ## Key
 
 - Include every input that can change the result or its findings, with the version of the code and each live value the calculation reads, including a lookup that finds nothing. Leave out fields it does not read. Raise a version number kept by hand in the change that alters the output.
