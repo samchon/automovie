@@ -85,6 +85,9 @@ describe("environmentWay", () => {
     assert.deepEqual(faults.map(({ segments }) => segments), [at("bare", "width"), at("lost", "points", 1)]);
     assert.deepEqual(state.links.map(({ connectorId, length }) => [connectorId, length]),
       ["over", "over", "lost", "lost"].map((id) => ["yard/bridge/" + id, 4]));
+    // What a way leads over bears who walks it, once for each site.
+    assert.deepEqual(state.patches.filter(({ support }) => support.entryId === "yard/bridge").map(({ support }) => support.surfaceId),
+      ["yard/bridge/heel", "yard/bridge/toe"]);
     for (const [i, width] of [1.4, 1.4, 1.6, 1.6].entries())
       assert.ok(Math.abs(state.portals[i]!.width - width) <= 1e-12, String(state.portals[i]!.width));
   });

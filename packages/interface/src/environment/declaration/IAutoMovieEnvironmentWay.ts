@@ -18,7 +18,7 @@ export interface IAutoMovieEnvironmentWay {
   /**
    * Its middle line on the ground of the way, from `from` to `to`: places in metres in
    * the model's space, or names of the object's own anchors, such as a site of the
-   * model at rest.
+   * model at rest. A site with an area is ground that a body walks on.
    */
   points: readonly [
     IAutoMovieVector3 | string,

@@ -28,8 +28,8 @@ export interface IAutoMovieEnvironmentObject {
 
   /**
    * Sites of the model with an area on which a body walks, such as a deck, a ramp or the
-   * treads of a stair, as they stand in the model at rest. Each is one patch of ground
-   * beside those of `space`. None when absent.
+   * treads of a stair. Each is one patch of ground beside those of `space`. The sites
+   * that a way names are ground already. None when absent.
    *
    * @uniqueItems
    */

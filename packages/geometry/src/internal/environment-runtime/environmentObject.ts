@@ -1,4 +1,4 @@
-import type { IAutoMovieEnvironmentObject, IAutoMovieSpace } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieEnvironmentObject, IAutoMovieSpace } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -18,7 +18,16 @@ export function environmentObject(
   const model = builder.lookup(id, body.model);
   const owner: string = qualify([id]);
   const spaceId: string = body.space ? qualify([id, body.space.id]) : owner;
-  const grounds: readonly string[] = body.grounds ?? [];
+  const siteOf = (name: string): IAutoMovieAffordance | undefined =>
+    model.scene.affordances?.find((one) => one.id === name);
+  // A way leads over the sites that it names, so those with an area are ground like the stated ones.
+  const crossed: readonly string[] = (body.ways ?? []).flatMap(({ points }) => points.flatMap((point) => {
+    if (typeof point !== "string" || body.anchors?.[point]) return [];
+    const site = siteOf(point);
+    return site && supportArea(site) ? [point] : [];
+  }));
+  const stated: readonly string[] = body.grounds ?? [];
+  const grounds: readonly string[] = [...stated, ...new Set(crossed.filter((name) => !stated.includes(name)))];
   if (body.space || grounds.length) builder.landings.set(owner, spaceId);
   for (const name of grounds) builder.landings.set(qualify([id, name]), spaceId);
   return () => {
@@ -33,7 +42,7 @@ export function environmentObject(
       ...surfaces.flatMap((surface) => attempt([...at, "space", "surfaces", surface.id], () =>
         [environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id))]) ?? []),
       ...grounds.flatMap((name, i) => attempt([...at, "grounds", i], () => {
-        const site = model.scene.affordances?.find((one) => one.id === name);
+        const site = siteOf(name);
         const area = site ? supportArea(site) : null;
         if (!area) throw new EnvironmentFault([], (site ? "The site has no area: " : "Missing site ") + name);
         if (taken.size === taken.add(name).size) throw new EnvironmentFault([], "Duplicate ground " + name);
