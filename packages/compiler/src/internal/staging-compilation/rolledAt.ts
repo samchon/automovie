@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsSurfaceRolling,
@@ -47,19 +48,19 @@ export function rolledAt(
         stated: [],
       });
       if (rolling === null) return [];
-      const { value: places } = AutoMovieKinematicsSurfaceRolling.follow({
-        staging,
-        seconds,
-        pieces,
-        statement: number,
-        at: Float64Array.of(second),
-        side,
-      });
-      const there: AutoMovieKinematicsStatementMeasuring.IRolled | null | undefined = places?.[0];
+      const there: IAutoMovieRigidTransform | null =
+        AutoMovieKinematicsSurfaceRolling.place({
+          staging,
+          pieces,
+          statement: number,
+          second,
+          side: second >= end ? "left" : side,
+        });
       return there
         ? [
             {
-              ...there,
+              statement: number,
+              at: there,
               slip: [0, 0],
               kept: Array.from(moments, (moment) => ({ moment, slip: [0, 0] })),
             },

@@ -18,7 +18,14 @@ import { prepareTouchSide } from "./prepareTouchSide";
  * moves, then the one that does not say that it rolls, and at last the first one.
  */
 export function pairSurfaces(
-  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  {
+    bodies,
+  }: {
+    readonly bodies: readonly Pick<
+      IAutoMovieResolvedStaging["bodies"][number],
+      "rig" | "fixed"
+    >[];
+  },
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
 ): ISurfacePair | IFlatPair | IGroundPair | IUnpaired {

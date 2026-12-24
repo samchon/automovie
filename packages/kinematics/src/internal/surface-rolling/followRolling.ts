@@ -53,18 +53,10 @@ export function followRolling(
   const times: readonly number[] = Array.from(at, (second: number): number =>
     Math.min(Math.max(second, begin), end),
   );
-  // The share of the error is that of the whole relation, so that no answer depends on the other seconds.
-  const whole: number = Math.min(end, Math.max(...pieces.map((
-    { interval },
-  ): number => interval.end))) -
-    begin;
-  const read = prepareRolling(
-    staging,
-    pieces,
-    pair,
-    { start: begin, end: Math.max(begin, ...times) },
-    whole,
-  );
+  const read = prepareRolling(staging, pieces, pair, {
+    start: begin,
+    end: Math.max(begin, ...times),
+  });
   const places: Places = times.map((
     second: number,
   ): AutoMovieKinematicsStatementMeasuring.IRolled | null => {

@@ -35,13 +35,7 @@ export function followRound(
       Math.max(...pieces.map(({ interval }): number => interval.end)),
     ),
   );
-  const read = prepareRolling(
-    staging,
-    pieces,
-    pair,
-    { start: begin, end },
-    end - begin,
-  );
+  const read = prepareRolling(staging, pieces, pair, { start: begin, end });
   // Before the begin nothing has slipped, and what comes after the known movement is not known.
   const kept: readonly AutoMovieKinematicsStatementMeasuring.ISlipped[] = typeof read === "string"
     ? []

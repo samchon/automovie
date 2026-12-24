@@ -1,14 +1,20 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedSample,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { followRolling } from "../internal/surface-rolling/followRolling";
+import { placeRolling } from "../internal/surface-rolling/placeRolling";
 import { readRolling } from "../internal/surface-rolling/readRolling";
+import { readTouching } from "../internal/surface-rolling/readTouching";
 import { rollBody } from "../internal/surface-rolling/rollBody";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
@@ -127,6 +133,60 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     readonly corrections: readonly IAutoMovieResolvedPieces[];
   }
 
+  /** A round side at one second. */
+  export interface IPlace {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The movement of both sides and of what holds them. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** Number of a relation with `meet: "surfaces"`, one side of which is round. */
+    readonly statement: number;
+
+    /** The second. */
+    readonly second: number;
+
+    /** From which side a change at that second is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /** Two sides of a played motion that touch at one second. */
+  export interface ITouch {
+    /** The bodies of the motion. */
+    readonly bodies: readonly Pick<IAutoMovieStagedBody, "rig">[];
+
+    /** Their state at the second, read with rates. */
+    readonly sample: IAutoMovieStagedSample;
+
+    /** The first frame of the relation. */
+    readonly a: IAutoMovieResolvedFrame;
+
+    /** Its second frame. */
+    readonly b: IAutoMovieResolvedFrame;
+
+    /** Speed below which nothing is heard to move, metres per second. */
+    readonly still: number;
+  }
+
+  /** How two sides that touch pass each other. */
+  export interface ITouching {
+    /**
+     * `holds` where nothing moves at the touch, `rolls` where the place of touch travels over
+     * both sides without a slip, and `slides` where one passes the other.
+     */
+    readonly state: "holds" | "rolls" | "slides";
+
+    /** The place of touch in the world, metres. */
+    readonly point: IAutoMovieVector3;
+
+    /** How fast the sides pass each other there, metres per second. */
+    readonly slip: number;
+
+    /** How fast the place of touch travels over each side, metres per second. */
+    readonly along: readonly [a: number, b: number];
+  }
+
   /** What is asked of one relation. */
   export interface IProps {
     /** The staging that was read. */
@@ -161,22 +221,43 @@ export namespace AutoMovieKinematicsSurfaceRolling {
   }
 
   /**
-   * Move one body so that what rolls on it slips as little as it can.
+   * Move one body with what rolls on it.
    *
-   * At each second all its touches are taken together, and everything that nothing states
-   * moves so that the squares of their slips are least. A wheel that is led turns by its way
-   * with whole turns, one that is turned leads its axle, a wheel that a gear ties to others
-   * turns them along, a ball turns about the axis square to its way, a trailer takes the
-   * heading of its wheels, and an axle that can steer heads along its way. On a curved way the
-   * movement that is right depends on the whole way before it, so it is added up over time.
+   * Each round side turns by its way over its radius, with whole turns. One whose turn is
+   * stated leads its axle, a wheel that a gear ties to others turns them along, and a ball
+   * turns about the axis square to its way. A trailer is drawn by its hitch and a caster by its
+   * axis, both by the way over the length that trails, and an axle over its touch heads along
+   * its way. Nothing is searched, and no system of equations is solved.
    *
-   * It names no kind of body: they differ in their surfaces and joints alone. What two touches
-   * exclude is left as slip. Behind its last touch a turn goes on with the rate that it had
-   * until a statement takes it over. The cost is some sweeps of the body for each knot of its
-   * curves, and more where its way bends.
+   * It names no kind of body: they differ in their surfaces and joints alone. Where one turn
+   * serves several touches each counts by its lever, and what they exclude is left as slip.
+   * Behind its last touch a turn goes on with the rate that it had until a statement takes it
+   * over. The cost is two sweeps of the body for each thirtieth of a second.
    */
   export function roll(props: ILed): IAutoMovieStagingResult<IRolled, IRolled> {
     return rollBody(props);
+  }
+
+  /**
+   * Place the round side of a relation from its other side at one second, or give `null` where
+   * the movement is not known or nothing in the relation rolls. Its slip is not added up.
+   */
+  export function place(props: IPlace): IAutoMovieRigidTransform | null {
+    return placeRolling(props);
+  }
+
+  /**
+   * Tell whether two sides that touch hold, roll or slide at one second of a played motion, and
+   * how fast, as a sound needs it.
+   *
+   * It costs one or two readings of the touch and is asked only where something is to be heard.
+   * The force between both is that of the relation in the motion. There is no value where a body
+   * does not exist, the sample has no rates, or no link and no loose part carries a side.
+   */
+  export function touch(
+    props: ITouch,
+  ): IAutoMovieStagingResult<ITouching, null> {
+    return readTouching(props);
   }
 
   /**
