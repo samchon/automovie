@@ -7,6 +7,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/A
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
@@ -198,8 +199,10 @@ export function createEquidArchetype(
     joints,
     sites: touching(sites),
     lines: forms.flatMap(({ lines }) => lines ?? []),
-    entity: stateLeggedRig({
+    entity: animal.entity,
+    rig: stateLeggedRig({
       entity: animal.entity,
+      own: { sites: QUADRUPED_RESTS },
       joints,
       sites,
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS,

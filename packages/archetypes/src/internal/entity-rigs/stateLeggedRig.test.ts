@@ -15,7 +15,7 @@ const animals: Readonly<Record<string, IAutoMovieModelDeclaration>> = {
 };
 
 describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) => {
-  const { rig } = animal.entity!;
+  const { rig } = animal;
   const mirror = rig!.symmetries![0]!;
 
   test("stands on its four feet, the trunk before the hindquarters", (): void => {
@@ -61,12 +61,12 @@ describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) =
 });
 
 test("a body in the middle turns the other way on the hinge that is named, and no foot need hang", (): void => {
-  const { rig } = stateLeggedRig({
+  const rig = stateLeggedRig({
     entity: { effectors: [{ id: "Foot", kind: "foot", at: { part: null }, chain: ["knee"] }] },
     joints: [{ id: "tail", kind: "hinge", rides: null }, { id: "knee", kind: "hinge", rides: null }],
     sites: [], feet: ["Foot"], paired: [["leftFoot", "rightFoot"]], hangs: false, turned: ["tail"],
   });
-  assert.deepEqual(rig!.ends, [{ id: "Foot", from: "root", site: "Foot" }]);
-  assert.deepEqual(rig!.symmetries![0]!.values, [{ coordinate: { of: "tail" }, factor: -1, offset: 0 }]);
-  assert.deepEqual(rig!.symmetries![0]!.parts, []);
+  assert.deepEqual(rig.ends, [{ id: "Foot", from: "root", site: "Foot" }]);
+  assert.deepEqual(rig.symmetries![0]!.values, [{ coordinate: { of: "tail" }, factor: -1, offset: 0 }]);
+  assert.deepEqual(rig.symmetries![0]!.parts, []);
 });

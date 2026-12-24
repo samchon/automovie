@@ -359,7 +359,8 @@ export function declareBird(
     parts,
     connections,
     joints,
-    entity: stateLeggedRig<Dim>({
+    entity: { effectors },
+    rig: stateLeggedRig<Dim>({
       entity: { effectors },
       joints,
       sites: [],

@@ -9,6 +9,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/A
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
 import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
@@ -175,8 +176,9 @@ export function createDogArchetype(
     parts: variants.flatMap(({ parts }) => parts),
     connections: variants.flatMap(({ connections }) => connections),
     joints: rig.joints,
-    entity: stateLeggedRig({
-      entity: rig.entity, joints: rig.joints, sites: rig.sites ?? [],
+    entity: rig.entity,
+    rig: stateLeggedRig({
+      entity: rig.entity, own: { sites: QUADRUPED_RESTS }, joints: rig.joints, sites: rig.sites ?? [],
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS, paired: QUADRUPED_PAIRS, hangs: true,
     }),
     sites: touching(rig.sites ?? []),

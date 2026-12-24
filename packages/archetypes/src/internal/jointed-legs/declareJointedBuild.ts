@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelEntity,
   IAutoMovieModelJoint,
+  IAutoMovieModelRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,6 +42,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
   connections: Node<IAutoMovieModelConnection, D>[];
   joints: Node<IAutoMovieModelJoint<Id>, D>[];
   entity: Node<IAutoMovieModelEntity, D>;
+  rig: IAutoMovieModelRig;
 } {
   const share = (factor: number) => scaled<D>(factor, size);
   const offset = ([x, y, z]: IJointedBuild.Point, sign: number) => ({
@@ -205,16 +207,16 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
+  const entity = { root: build.root, effectors };
   return {
     parts,
     connections,
     // The build names its joints, and the animal's own type says which it has.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
+    entity,
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
-    entity: stateLeggedRig<D>({
-      entity: { root: build.root, effectors }, joints, sites: [], feet: effectors.map((
-        { id },
-      ) => id), hangs: false,
+    rig: stateLeggedRig<D>({
+      entity, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: false,
       paired: pairsOf(build),
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),

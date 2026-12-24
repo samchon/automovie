@@ -18,6 +18,7 @@ import { mirrorSides } from "./mirrorSides";
  * What the animal's own rig states stays beside these.
  *
  * @param entity The animal's links and contacts.
+ * @param own What the animal states of its rig by itself, such as where it rests.
  * @param joints Every joint of the model.
  * @param sites Every site of the model that all its variants have.
  * @param feet Ids of the effectors that bear it.
@@ -29,16 +30,17 @@ import { mirrorSides } from "./mirrorSides";
  *   a mirror.
  */
 export function stateLeggedRig<Dimension extends string>({
-  entity, joints, sites, feet, paired, hangs, turned,
+  entity, own, joints, sites, feet, paired, hangs, turned,
 }: {
   readonly entity: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
+  readonly own?: IAutoMovieModelRig;
   readonly joints: readonly ISidedJoint[];
   readonly sites: readonly Readonly<Record<"id", string>>[];
   readonly feet: readonly string[];
   readonly paired: readonly (readonly [left: string, right: string])[];
   readonly hangs: boolean;
   readonly turned?: readonly string[];
-}): IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension> {
+}): IAutoMovieModelRig {
   const ends: readonly IAutoMovieModelRig.IEnd[] = entity.effectors
     .filter(({ id }) => feet.includes(id))
     .map(({ id, chain }): IAutoMovieModelRig.IEnd => ({
@@ -48,24 +50,19 @@ export function stateLeggedRig<Dimension extends string>({
       ...(hangs ? { hangs } : {}),
     }));
   return {
-    ...entity,
-    rig: {
-      ...entity.rig,
-      ends,
-      carriers: [...new Set(ends.map(({ from }) => from))].map((link) => ({
-        link,
-        ends: ends.filter(({ from }) => from === link).map(({ id }) => id),
-      })),
-      symmetries: [
-        mirrorSides(
-          joints,
-          [...sites, ...entity.effectors, ...(entity.rig?.sites ?? [])].map(
-            ({ id }) => id,
-          ),
-          paired,
-          turned ?? [],
-        ),
-      ],
-    },
+    ...own,
+    ends,
+    carriers: [...new Set(ends.map(({ from }) => from))].map((link) => ({
+      link,
+      ends: ends.filter(({ from }) => from === link).map(({ id }) => id),
+    })),
+    symmetries: [
+      mirrorSides(
+        joints,
+        [...sites, ...entity.effectors, ...(own?.sites ?? [])].map(({ id }) => id),
+        paired,
+        turned ?? [],
+      ),
+    ],
   };
 }
