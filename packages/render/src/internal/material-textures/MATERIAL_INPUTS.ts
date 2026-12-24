@@ -8,6 +8,7 @@ import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspect
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
+import { applyFibreShading } from "../surface-shaders/applyFibreShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import type { IMaterialInput } from "./IMaterialInput";
@@ -215,9 +216,9 @@ export const MATERIAL_INPUTS: {
       applyAnisotropyFrameShading(target);
     },
   },
-  // @todo The light through a fibre is not drawn yet: the stretched highlight of the
-  // row above shows in its place.
-  fibre: {},
+  fibre: {
+    write: (target, fibre) => applyFibreShading(target, fibre, target.ior),
+  },
   overlays: {
     textures: (overlays) =>
       overlays.flatMap((overlay) => [
