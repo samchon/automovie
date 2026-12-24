@@ -7,7 +7,7 @@ import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFR
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
-/** Public operations for Auto Movie Archetype Refrigerator. */
+/** A fridge with a freezer, each behind a door with a handle. */
 export namespace AutoMovieArchetypeRefrigerator {
   /**
    * A wall-backed fridge-freezer with right-hinged doors, attached handles and

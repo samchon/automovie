@@ -13,7 +13,7 @@ import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRA
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
 
-/** Constructs the handhold archetype from its recipe. */
+/** What a standing rider holds: a pole, or a strap on an overhead rail. */
 export namespace AutoMovieArchetypeHandhold {
   /**
    * The kinds of handhold:

@@ -6,7 +6,7 @@ import type {
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
-/** Public operations for Auto Movie Archetype Bathtub. */
+/** A bath built in between walls, with an apron and a well to sit in. */
 export namespace AutoMovieArchetypeBathtub {
   /**
    * A wall-backed bathtub with a front rim and a well floor.

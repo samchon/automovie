@@ -7,7 +7,7 @@ import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUI
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
-/** Public operations for Auto Movie Archetype Washing Machine. */
+/** A front-loading washing machine, whose drum turns behind a round door. */
 export namespace AutoMovieArchetypeWashingMachine {
   /**
    * A front-loading washing machine with a hinged round door, a hollow drum and a

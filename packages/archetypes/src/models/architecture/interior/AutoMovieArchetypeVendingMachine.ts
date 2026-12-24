@@ -7,7 +7,7 @@ import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/V
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
-/** Public operations for Auto Movie Archetype Vending Machine. */
+/** A snack vending machine with trays behind glass, keys, slots and a bin. */
 export namespace AutoMovieArchetypeVendingMachine {
   /**
    * A snack vending machine: trays of packets behind a window, the controls

@@ -9,7 +9,7 @@ import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BAN
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";
 
-/** Public operations for Auto Movie Archetype Beer Tap. */
+/** A beer faucet, whose handle a hand pulls to pour. */
 export namespace AutoMovieArchetypeBeerTap {
   /**
    * A two-faucet beer tower on a bar counter: a column on a round base under a

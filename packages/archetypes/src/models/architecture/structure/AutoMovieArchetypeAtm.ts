@@ -6,7 +6,7 @@ import type {
 import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
-/** Public operations for Auto Movie Archetype Atm. */
+/** A cash machine that stands on its own, with its screen, keys and slots. */
 export namespace AutoMovieArchetypeAtm {
   /**
    * A cash machine with a shelf, a keypad, card, cash and receipt slots and a

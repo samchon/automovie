@@ -8,7 +8,7 @@ import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
 import { createValve } from "../../../internal/plumbing-fixtures/createValve";
 
-/** Public operations for Auto Movie Archetype Valve. */
+/** A gate valve on a pipe, whose handwheel lifts the gate. */
 export namespace AutoMovieArchetypeValve {
   /**
    * A gate valve on a pipe, opened and closed by its handwheel.

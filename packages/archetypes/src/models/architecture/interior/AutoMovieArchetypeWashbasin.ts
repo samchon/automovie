@@ -6,7 +6,7 @@ import type {
 import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
-/** Public operations for Auto Movie Archetype Washbasin. */
+/** A washbasin on a wall with a mixer tap. */
 export namespace AutoMovieArchetypeWashbasin {
   /**
    * A wall-backed washbasin with a rim, tap lever and spout contact.

@@ -7,7 +7,7 @@ import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
-/** Public operations for Auto Movie Archetype Range. */
+/** A freestanding range: a hob with its knobs over an oven with a drop-down door. */
 export namespace AutoMovieArchetypeRange {
   /**
    * A freestanding range with a cooktop of pan landing surfaces, a knob for each

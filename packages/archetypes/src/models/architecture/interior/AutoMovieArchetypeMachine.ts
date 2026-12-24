@@ -14,7 +14,7 @@ import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
-/** Constructs the machine archetype from its recipe. */
+/** The machines that sell or pay out, by their kind: vending machine, pay station and cash machine. */
 export namespace AutoMovieArchetypeMachine {
   /**
    * Read a saved machine recipe and call the corresponding fixed producer.

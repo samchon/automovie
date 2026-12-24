@@ -6,7 +6,7 @@ import type {
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
-/** Public operations for Auto Movie Archetype Shower. */
+/** A shower stall with a low threshold, a wall seat, a valve and a shower head. */
 export namespace AutoMovieArchetypeShower {
   /**
    * A front-entry transfer shower with a threshold, floor, wall seat and

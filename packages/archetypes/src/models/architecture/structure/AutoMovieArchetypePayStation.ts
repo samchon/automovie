@@ -6,7 +6,7 @@ import type {
 import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
 import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 
-/** Public operations for Auto Movie Archetype Pay Station. */
+/** A parking pay station with its screen, buttons and slots. */
 export namespace AutoMovieArchetypePayStation {
   /**
    * A parking pay station whose raised head has a display, buttons, slots for

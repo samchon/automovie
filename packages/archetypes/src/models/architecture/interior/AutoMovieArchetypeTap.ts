@@ -9,7 +9,7 @@ import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
 
-/** Constructs the tap archetype from its recipe. */
+/** A single-lever mixer tap, which turns for heat and lifts for flow. */
 export namespace AutoMovieArchetypeTap {
   /**
    * A single-lever mixer tap of a sink or a basin.
