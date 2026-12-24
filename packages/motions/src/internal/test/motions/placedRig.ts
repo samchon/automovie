@@ -9,7 +9,7 @@ import { movementRig } from "./movementRig";
 
 /** Hold an independently submitted test rig at its entry frame for a fixed interval. */
 export function placedRig(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string,
   model: IMovementModel,
   seconds: number,

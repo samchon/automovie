@@ -4,19 +4,21 @@ import type { DeclarationKinds } from "./DeclarationKinds";
 import type { IDeclarationRows } from "./IDeclarationRows";
 import { rowsOf } from "./rowsOf";
 
-/** Tell which owner a nested record is, by what the declaration around it states of the field that holds it. */
+/**
+ * Tell which owner a nested record is: a declaration by its own kind, a row by what the
+ * declaration around it states of the field that holds it.
+ */
 export function inlineOwner(
   kinds: DeclarationKinds,
   data: Readonly<Record<string, unknown>>,
-  { scope, field, located }: {
+  { scope, field }: {
     readonly scope: readonly IAutoMovieCompilerOwner[];
     readonly field: string;
-    readonly located: boolean;
   },
 ): IAutoMovieCompilerOwner | undefined {
   if (!Object.hasOwn(data, "id") || data.type === "reference") return;
   const id: string = data.id as string;
-  if (located && kinds.has(data.type as string))
+  if (kinds.has(data.type as string))
     return { type: data.type as string, id };
   const around: IAutoMovieCompilerOwner | undefined = [...scope].reverse().find(
     ({ type }) => kinds.has(type),

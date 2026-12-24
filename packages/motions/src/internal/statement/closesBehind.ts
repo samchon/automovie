@@ -14,7 +14,7 @@ import { at } from "./at";
  * @param holds How long the new grip holds. `null`, to the end of the staging.
  */
 export function closesBehind(
-  location: IAutoMovieCompilerLocation, takes: string, from: IAutoMovieInstantReference, closes: AutoMovieMotionClosing.IGrasp | null, holds: AutoMovieMotionWhen | null,
+  location: IAutoMovieCompilerLocation | undefined, takes: string, from: IAutoMovieInstantReference, closes: AutoMovieMotionClosing.IGrasp | null, holds: AutoMovieMotionWhen | null,
 ): readonly StatementDraft[] {
   return closes === null ? [] : [AutoMovieMotionClosing.close({
     ...closes, id: "closes", location, from, arrives: at(`${takes}/contact`), closes: at(`${takes}/parts`), lasts: holds === null ? null : at(`${takes}/end`),

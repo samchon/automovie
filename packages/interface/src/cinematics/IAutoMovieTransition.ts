@@ -13,7 +13,7 @@ import type { IAutoMovieTransitionKey } from "./IAutoMovieTransitionKey";
  * pictures before it as its outgoing picture.
  */
 export interface IAutoMovieTransition {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   readonly kind: "crossDissolve" | "fade";
 
   /**

@@ -38,9 +38,10 @@ export function locateReport(
       staging.statements,
       entry.statement.path,
     );
-    if (declared !== null)
-      statements.push({ ...entry, location: declared.location });
-    else {
+    if (declared !== null) {
+      const { location: _former, ...told } = entry;
+      statements.push(declared.location === undefined ? told : { ...told, location: declared.location });
+    } else {
       statements.push(entry);
       const name: string = entry.statement.path.join("/");
       errors.push(judgeFinding(PRODUCER, {

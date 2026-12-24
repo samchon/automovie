@@ -13,7 +13,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
  * @param seat What bears the seat.
  * @param floor What bears the feet, the ground when absent.
  */
-export function sitsStill(person: string, location: IAutoMovieCompilerLocation, seat: IAutoMovieFrameReference, floor: IAutoMovieFrameReference = onPart("ground", "top")): IAutoMovieStagingGroup {
+export function sitsStill(person: string, location: IAutoMovieCompilerLocation | undefined, seat: IAutoMovieFrameReference, floor: IAutoMovieFrameReference = onPart("ground", "top")): IAutoMovieStagingGroup {
   const bears = (end: string) => ({ a: floor, b: onPart(person, end), hold: keptFrom(STAGE_START) });
   return AutoMovieMotionContact.bear({
     id: `${person} sits`, location, from: STAGE_START, lasts: null, balanced: [person], pose: UNSTATED,

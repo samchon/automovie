@@ -7,5 +7,5 @@ export interface IAutoMovieShotCue extends Pick<
   "track" | "event" | "index" | "offset"
 > {
   readonly type: "cue";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
 }

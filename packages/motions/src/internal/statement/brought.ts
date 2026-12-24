@@ -16,7 +16,7 @@ import { stated } from "./stated";
  */
 export function brought(
   id: string,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   from: IAutoMovieInstantReference,
   { stance, ...place }: AutoMovieMotionReach.IThrough.IPlace,
   stays?: AutoMovieMotionWhen | null,

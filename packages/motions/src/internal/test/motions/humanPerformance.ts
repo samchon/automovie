@@ -58,7 +58,7 @@ export function heldPose(name: string, seconds: number): IAutoMovieMotionHumanPl
 
 /** An independent subject with one occurrence for each named play. */
 export function humanPerformer(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string,
   plays: readonly IAutoMovieMotionHumanPlay[],
   frame: IAutoMovieRigidTransform = movementRig.ORIGIN,

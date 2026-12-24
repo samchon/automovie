@@ -7,7 +7,7 @@ import type { IAutoMovieShotTarget } from "./IAutoMovieShotTarget";
 /** Target tracking. Blender a9adc6870907 constraint.cc:1310–1348,4548–4629. */
 export interface IAutoMovieShotAim {
   readonly type: "aim";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   readonly origin: IAutoMovieShotFixed | IAutoMovieShotPath;
   readonly target: IAutoMovieShotTarget;
   /** Origin-local unit direction to align with the target. */

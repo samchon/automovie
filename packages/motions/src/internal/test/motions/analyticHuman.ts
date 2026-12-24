@@ -68,7 +68,7 @@ export namespace analyticHuman {
   /** Options controlling the attributed analytic human fixture. */
   export interface IOptions {
     readonly id: string;
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly person?: IMotionHumanPerson;
     readonly leftAnkleY?: number;
     readonly rightAnkleY?: number;

@@ -26,7 +26,7 @@ import { playHumanOperand } from "./playHumanOperand";
  * @returns The ways to play and judge one operation.
  */
 export function humanBaseFilm(
-  family: string, location: IAutoMovieCompilerLocation, session: () => AutoMovieCompiler,
+  family: string, location: IAutoMovieCompilerLocation | undefined, session: () => AutoMovieCompiler,
 ) {
   function stage(
     name: string,

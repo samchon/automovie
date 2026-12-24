@@ -13,7 +13,7 @@ import { brought } from "./brought";
 /** A frame that stands at a place, or a site that is laid on another one, from one moment of an act to another. */
 export function presented(
   id: string,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   from: IAutoMovieInstantReference,
   shows: IPresented,
   arrives: IAutoMovieInstantNamed,

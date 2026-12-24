@@ -7,7 +7,7 @@ import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 /** Keep each actor's original registration paired with its own measurements. */
 export function captureBody(
   body: IMotionFeatureCase.IPerformer["body"],
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
 ): IAutoMovieHumanInput {
   if (typeof body !== "string") return body;
   const end = HumanPopulationEnds.ENDS.find((person) => person.name === body);

@@ -17,7 +17,7 @@ import type {
  */
 export function onRails(
   model: IAutoMovieModelDeclaration,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   frame: IAutoMovieRigidTransform,
   course: IAutoMovieMotionMovementEntity["course"],
 ): onRails.IStage {

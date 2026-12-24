@@ -345,8 +345,8 @@ describe("The rig of a declaration", (): void => {
     const first = reading.read("model", "crate", 3);
     const second = reading.read("model", "crate", 8);
     assert.ok(first.success && second.success);
-    assert.equal(first.value.location.line, 3);
-    assert.equal(second.value.location.line, 8);
+    assert.equal(first.value.location?.line, 3);
+    assert.equal(second.value.location?.line, 8);
     assert.deepEqual({ ...second.value, location }, { ...first.value, location });
     assert.equal(reading.made.length, 1);
     const block = crate.parts[0]!;

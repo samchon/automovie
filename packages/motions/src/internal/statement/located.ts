@@ -8,7 +8,7 @@ import { stated } from "./stated";
 
 /** The statements at the source position of the act that they belong to. */
 export function located(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   drafts: readonly StatementDraft[],
 ): readonly IAutoMovieStagingStatement[] {
   return drafts.map(

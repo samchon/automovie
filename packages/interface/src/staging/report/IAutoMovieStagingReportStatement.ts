@@ -8,8 +8,8 @@ export interface IAutoMovieStagingReportStatement {
   /** The statement with its pass. */
   readonly statement: IAutoMovieStagingAddress;
 
-  /** Where the author wrote it. */
-  readonly location: IAutoMovieCompilerLocation;
+  /** Where the author wrote it. Absent for a declaration that states no position. */
+  readonly location?: IAutoMovieCompilerLocation;
 
   /**
    * Stands at a goal or a condition that is a wish, so that a miss of it is no fault. Absent

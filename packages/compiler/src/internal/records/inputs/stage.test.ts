@@ -107,6 +107,28 @@ test("what is wrong with one declaration is told and takes nothing from the othe
   assert.deepEqual([...mixed.value.roots.values()].map(({ node }) => node.id), ["box"]);
 });
 
+test("a declaration without a source position is kept with all that is declared in it, and what is wrong names it by its path", (): void => {
+  const inner: IAutoMovieScene = {
+    type: "scene", id: "yard", name: null,
+    performance: { type: "performance", id: "act", performers: [] },
+  };
+  const user: IAutoMovieScene = {
+    type: "scene", id: "copy", name: null,
+    performance: { type: "reference", id: "act", target: "performance", scope: [{ type: "scene", id: "yard" }] },
+  };
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, user], 2);
+  assert.ok(taken.success);
+  const [yard, copy]: readonly IRoot[] = [...taken.value.roots.values()];
+  assert.deepEqual(yard!.node.sources, []);
+  assert.deepEqual(yard!.children.map(({ type, id }) => [type, id]), [["performance", "act"]]);
+  // The owners that a reference names are no declarations.
+  assert.deepEqual(copy!.children, []);
+
+  const twice: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, inner], 2);
+  assert.ok(!twice.success);
+  assert.deepEqual(twice.errors.map(({ kind, path, sources }) => [kind, path, sources]), [["duplicate", "$[1].id", []]]);
+});
+
 test("a moved line is an edit, and the fields keep their objects", (): void => {
   const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
   assert.ok(first.success);

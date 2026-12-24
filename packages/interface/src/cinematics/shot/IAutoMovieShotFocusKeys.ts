@@ -13,7 +13,7 @@ import type { IAutoMovieShotTarget } from "./IAutoMovieShotTarget";
  */
 export interface IAutoMovieShotFocusKeys {
   readonly type: "keys";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Marks in increasing shot seconds.
    *
@@ -29,7 +29,7 @@ export interface IAutoMovieShotFocusKeys {
 
 export namespace IAutoMovieShotFocusKeys {
   export interface IKey {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /**
      * Shot-local seconds.
      *

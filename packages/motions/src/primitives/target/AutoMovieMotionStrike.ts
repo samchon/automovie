@@ -258,7 +258,7 @@ export namespace AutoMovieMotionStrike {
     readonly id: string;
 
     /** Where the author calls it. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Nothing before this moment counts. */
     readonly after: IAutoMovieInstantReference;

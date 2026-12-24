@@ -23,13 +23,13 @@ describe("The place of a statement in the source", (): void => {
   test("a moved line reaches the report and changes nothing else", (): void => {
     const moved: IAutoMovieStaging = {
       ...EXCAVATOR_DIGS_STAGING,
-      statements: statements.map((one) => ({ ...one, location: { ...one.location, line: one.location.line + 7 } })),
+      statements: statements.map((one) => ({ ...one, location: { ...one.location!, line: one.location!.line + 7 } })),
     };
     const before: IAutoMovieStagingReport = report(statements.map((one) => one.id));
     const after: IAutoMovieStagingReport = acceptStaged(AutoMovieKinematicsReportLocating.locate({ report: before, staging: moved }));
     assert.deepEqual(after.statements.map((one) => one.location), moved.statements.map((one) => one.location));
     assert.deepEqual({ ...after, statements: [] }, { ...before, statements: [] });
-    assert.equal(before.statements[0]?.location.file, "old.ts");
+    assert.equal(before.statements[0]?.location?.file, "old.ts");
   });
 
   test("a statement that is gone is named, and its entry keeps its place", (): void => {
@@ -79,7 +79,7 @@ describe("The place of a statement in the source", (): void => {
       statements: rows.map(([path, passes]) => ({ ...report(["meet"]).statements[0]!, statement: { path, passes } })),
     };
     const after: IAutoMovieStagingReport = acceptStaged(AutoMovieKinematicsReportLocating.locate({ report: before, staging }));
-    assert.deepEqual(after.statements.map((one) => one.location.line), rows.map(([, , line]) => line));
+    assert.deepEqual(after.statements.map((one) => one.location?.line), rows.map(([, , line]) => line));
     assert.deepEqual(after.statements.map((one) => one.statement), before.statements.map((one) => one.statement));
     for (const path of [["first", "near"], ["rounds", "meet"], ["meet", "meet"], ["either", "one", "other"]])
       assert.match(

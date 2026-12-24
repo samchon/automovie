@@ -27,7 +27,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 export interface IMotionFeatureCase
   extends Omit<IAutoMovieMotionPerformance, "type" | "id" | "performers"> {
   /** The declaration that owns the performance. */
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
 
   /** One track per participant, in any order; absent only where `fitted` gives it. */
   composition?: AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[];

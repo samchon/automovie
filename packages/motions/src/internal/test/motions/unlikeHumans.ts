@@ -14,7 +14,7 @@ import { movementRig } from "./movementRig";
 /** Two bodies that differ in size and in the ratio of their limbs, for one suite to run on both. */
 export namespace unlikeHumans {
   /** One body, spawned under an id at a call site. */
-  export type IBody = (id: string, location: IAutoMovieCompilerLocation) => IAutoMovieHumanInput;
+  export type IBody = (id: string, location: IAutoMovieCompilerLocation | undefined) => IAutoMovieHumanInput;
 
   /** The height of the ankle, the hip and the shoulder of the average fixture, metres. */
   const ANKLE: number = 0.09;

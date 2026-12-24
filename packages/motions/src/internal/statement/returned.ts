@@ -11,7 +11,7 @@ import { comesLast } from "./comesLast";
 
 /** Ends that go back after an act, and the `end` that comes with the last of them. */
 export function returned(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   from: IAutoMovieInstantReference,
   returns: readonly AutoMovieMotionReach.IThrough.IPlace[],
 ): { readonly end: StatementDraft; readonly way: readonly StatementDraft[] } {

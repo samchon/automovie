@@ -14,7 +14,7 @@ export interface IAutoMovieMotionStart {
   readonly id: string;
 
   /** Where the author calls it. */
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
 
   /** The moment at which the act begins. */
   readonly from: IAutoMovieInstantReference;

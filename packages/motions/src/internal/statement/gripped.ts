@@ -11,7 +11,7 @@ import { at } from "./at";
 
 /** Several holders that take hold together, each with the members that close behind it. */
 export function gripped(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   grips: readonly AutoMovieMotionClosing.IGrip[],
   { contact, closed, until }: {
     readonly contact: IAutoMovieInstantReference;

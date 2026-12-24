@@ -19,7 +19,7 @@ import { returned } from "./returned";
  * @returns The parts of an act with the moments `turn`, `contact`, `finish` and `end`.
  */
 export function delivered(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<IDelivered, "id" | "location">,
 ): Required<IActParts> {
   const back = returned(location, at("finish"), returns);

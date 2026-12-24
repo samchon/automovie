@@ -7,7 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 
 /** A person stands in balance on the places that both feet have at the begin, to the end of the staging. */
-export function standsStill(person: string, location: IAutoMovieCompilerLocation): IAutoMovieStagingGroup {
+export function standsStill(person: string, location: IAutoMovieCompilerLocation | undefined): IAutoMovieStagingGroup {
   const bears = (end: string) => ({ a: onPart("ground", "top"), b: onPart(person, end), hold: keptFrom(STAGE_START) });
   return AutoMovieMotionContact.bear({
     id: `${person} stands`, location, from: STAGE_START, lasts: null, balanced: [person], pose: UNSTATED,

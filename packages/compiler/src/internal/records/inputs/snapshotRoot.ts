@@ -44,13 +44,15 @@ export function snapshotRoot(
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
   const children: IMember[] = [];
   const positions: unknown[] = [];
-  const seen: Map<string, IAutoMovieCompilerLocation> = new Map();
+  const seen: Map<string, Place> = new Map();
   const active: Set<object> = new Set();
   const path: (string | number)[] = [];
   const sources: IAutoMovieCompilerLocation[] = [];
   const scope: IAutoMovieCompilerOwner[] = [];
   let bytes: number = 0;
   let root: IMember | undefined;
+  // Inside a reference stand only names, the owners of its scope among them.
+  let naming: boolean = false;
 
   function refuse(
     kind: AutoMovieCompilerFindingKind, value: unknown, expected: string, reason: string, fix: string,
@@ -72,7 +74,7 @@ export function snapshotRoot(
   function visit(
     value: unknown,
     field: string,
-    siblings?: Map<string, IAutoMovieCompilerLocation>,
+    siblings?: Map<string, Place>,
   ): unknown {
     if (typeof value === "function")
       return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
@@ -122,15 +124,15 @@ export function snapshotRoot(
   }
 
   function copyList(
-    value: readonly unknown[], field: string, siblings: Map<string, IAutoMovieCompilerLocation> | undefined,
+    value: readonly unknown[], field: string, siblings: Map<string, Place> | undefined,
   ): unknown[] {
-    let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
+    let ids: Map<string, Place> | undefined = siblings;
     const holder: string | undefined = scope.at(-1)?.type;
     const choice: string | undefined = holder === undefined
       ? undefined
       : rowsOf(kinds, holder, field)?.choice;
     // Only one option of an axis can contribute a given row.
-    let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
+    let variants: Map<string, { axis: string; options: Map<string, Place> }> | undefined;
     const result: unknown[] = new Array(value.length);
     for (let index: number = 0; index < value.length; ++index) {
       if (!Object.hasOwn(value, index)) continue;
@@ -140,11 +142,9 @@ export function snapshotRoot(
           && scopes.has(copy) && !("type" in copy &&
             kinds.has(copy.type as string))) {
         ids ??= new Map();
-        const location: IAutoMovieCompilerLocation = locations.has(copy)
-          ? locations.get(copy)!
-          : sources[sources.length - 1]!;
-        const known: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
-        let first: IAutoMovieCompilerLocation | undefined = known;
+        const place: Place = placeOf(copy);
+        const known: Place | undefined = ids.get(copy.id);
+        let first: Place | undefined = known;
         const chosen: unknown = choice !== undefined && Object.hasOwn(copy, choice)
           ? (copy as Readonly<Record<string, unknown>>)[choice]
           : undefined;
@@ -156,20 +156,20 @@ export function snapshotRoot(
             variants ??= new Map();
             variants.set(copy.id, {
               axis,
-              options: new Map([[option, location]]),
+              options: new Map([[option, place]]),
             });
           } else {
             const group = variants?.get(copy.id);
             if (group?.axis === axis) {
               first = group.options.get(option);
-              if (!first) group.options.set(option, location);
+              if (!first) group.options.set(option, place);
             }
           }
         }
         if (first !== undefined)
-          errors.push(finding("duplicate", [...segments, ...path, "id"], [first, location], copy.id,
+          errors.push(finding("duplicate", [...segments, ...path, "id"], [...first, ...place], copy.id,
             "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
-        else if (!known) ids.set(copy.id, location);
+        else if (!known) ids.set(copy.id, place);
       }
       path.pop();
       result[index] = copy;
@@ -227,12 +227,13 @@ export function snapshotRoot(
     const located: boolean = source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
     const data: Record<string, unknown> = Object.create(null);
-    const owner: IAutoMovieCompilerOwner | undefined = path.length
-      ? inlineOwner(kinds, record, { scope, field, located })
-      : { type: node.type, id: node.id };
-    if (!path.length && !located)
+    const owner: IAutoMovieCompilerOwner | undefined = !path.length
+      ? { type: node.type, id: node.id }
+      : naming ? undefined : inlineOwner(kinds, record, { scope, field });
+    if (!path.length && !located && source !== undefined)
       errors.push(finding("range", [...segments, "location"], [], null,
-        "An authored file, line and column", "The root has no source position.", "Supply the declaration location."));
+        "A file with one-based integer line and column", "The source position is invalid.",
+        "Use the declaration's file and its one-based position, or state none."));
     if (located) {
       const { file, line, column } = source as IAutoMovieCompilerLocation;
       const location: IAutoMovieCompilerLocation = { file, line, column };
@@ -252,23 +253,25 @@ export function snapshotRoot(
       scopes.set(data, [...scope]);
     }
     // Rows of several fields of one declaration that may not share an id.
-    let shared: Map<string, Map<string, IAutoMovieCompilerLocation>> | undefined;
+    let shared: Map<string, Map<string, Place>> | undefined;
+    const named: boolean = naming;
+    naming ||= record.type === "reference";
     for (const name of Object.keys(record).sort(compareKeys)) {
       if (name === "location" && (located || source === undefined)) continue;
       path.push(name);
       const ids: string | undefined = owner &&
         rowsOf(kinds, owner.type, name)?.ids;
-      let siblings: Map<string, IAutoMovieCompilerLocation> | undefined;
+      let siblings: Map<string, Place> | undefined;
       if (ids !== undefined) {
         shared ??= new Map();
-        const known: Map<string, IAutoMovieCompilerLocation> = shared.get(ids) ??
-          new Map();
+        const known: Map<string, Place> = shared.get(ids) ?? new Map();
         shared.set(ids, known);
         siblings = known;
       }
       data[name] = visit(record[name], name, siblings);
       path.pop();
     }
+    naming = named;
     if (owner !== undefined) {
       scope.pop();
       if (kinds.has(owner.type))
@@ -278,16 +281,22 @@ export function snapshotRoot(
     return data;
   }
 
+  /** Its own position, or that of the nearest record around it which states one. */
+  function placeOf(data: object): Place {
+    const own: IAutoMovieCompilerLocation | undefined = locations.get(data);
+    return own ? [own] : sources.slice(-1);
+  }
+
   function publish(
     owner: Pick<IMember, "type" | "id">,
     data: Readonly<Record<string, unknown>>,
   ): void {
     const collection: string = collectionKey(owner.type, scope);
     const address: string = JSON.stringify([scope, rootKey(kinds, owner)]);
-    const here: IAutoMovieCompilerLocation = sources[sources.length - 1]!;
-    const first: IAutoMovieCompilerLocation | undefined = seen.get(address);
+    const here: Place = placeOf(data);
+    const first: Place | undefined = seen.get(address);
     if (first !== undefined)
-      errors.push(finding("duplicate", [...segments, ...path, "id"], [first, here], owner.id,
+      errors.push(finding("duplicate", [...segments, ...path, "id"], [...first, ...here], owner.id,
         "One declaration per scoped id", "A sibling owns this id.", "Rename one declaration."));
     else seen.set(address, here);
     const digests: Map<string, string> = new Map();
@@ -338,6 +347,9 @@ export function snapshotRoot(
     ]),
   };
 }
+
+/** Where a declaration stands: one position, or none when neither it nor what holds it states one. */
+type Place = readonly IAutoMovieCompilerLocation[];
 
 function comparable(key: unknown): boolean {
   if (Array.isArray(key)) return key.every(comparable);

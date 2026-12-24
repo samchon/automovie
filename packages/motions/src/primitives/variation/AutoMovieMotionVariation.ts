@@ -58,7 +58,7 @@ export namespace AutoMovieMotionVariation {
     readonly id: string;
 
     /** Where the author calls it. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** When it is meant to be. */
     readonly planned: IAutoMovieInstantReference;

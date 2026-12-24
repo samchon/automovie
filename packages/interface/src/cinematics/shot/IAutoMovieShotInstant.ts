@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 /** A named instant or event on one occurrence of a performance action. */
 export interface IAutoMovieShotInstant {
   readonly type: "instant";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   readonly performer: string;
   /** Authored call ids from outermost to innermost, empty at the root. */
   readonly calls: readonly string[];
