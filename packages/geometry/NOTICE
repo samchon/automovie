@@ -46,8 +46,9 @@ SOFTWARE.
 
   File: internal/mesh-reduction/reduceMesh
   From: src/simplifier.cpp, meshopt_simplify
-  Changes: double precision, a mesh welded by its caller, and no collapse that
-  would put two sheets on one edge.
+  Changes: only the quadrics and the bound on a face's turn remain, in double
+  precision. A queue takes one collapse at a time, and the distance from the
+  source admits it instead of the quadric error.
 
 MIT License
 

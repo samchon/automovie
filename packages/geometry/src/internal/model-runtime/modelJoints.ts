@@ -115,6 +115,7 @@ export function modelJoints(
       const index = bendIndex(bar, joint.at.part, frame.translation);
       parent = index < bar.bend.forms.length - 1 ? bar.bend.spec.id + (index + 1) : null;
     }
+    if (parent === id) throw new RangeError(`Joint ${id} is placed on ${part}, which it carries, so it must state what it rides`);
     const mount: IAutoMovieTransform | undefined = parent === null ? undefined : visit(parent);
     const rest: IAutoMovieTransform = mount ? compose(invertFrame(mount), frame) : frame;
     const parts: string[] = pieces.filter((piece: IModelPiece): boolean => owners.get(piece.element.id) === id)

@@ -191,7 +191,7 @@ test("a placement cycle appears once alongside an independent bad dimension", ()
   ]);
 });
 
-test("wall and gap constraints report independent paths before resolving model dimensions", (): void => {
+test("wall, neighbour and gap constraints report independent paths before resolving model dimensions", (): void => {
   const result = environmentAttempt("environment.layout", () => layout([
     { type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 0, depth: 4 },
       pieces: [{ id: "desk", model: { type: "reference", target: "model", id: "desk" },
@@ -199,7 +199,8 @@ test("wall and gap constraints report independent paths before resolving model d
   ]));
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => error.segments.slice(3)), [
-    ["room", "width"], ["pieces", "desk", "relation", "gap"],
+    // No cabinet stands in the room, and the gap is below its minimum.
+    ["room", "width"], ["pieces", "desk", "relation", "piece"], ["pieces", "desk", "relation", "gap"],
   ]);
 });
 

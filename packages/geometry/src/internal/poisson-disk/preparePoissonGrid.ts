@@ -15,8 +15,15 @@ export function preparePoissonGrid(props: {
   distance: number;
   dense: boolean;
 }): {
+  /** Side of a cell. */
+  readonly cell: number;
+  readonly columns: number;
+  readonly rows: number;
   add(point: IAutoMovieVector2, index: number): void;
+  /** Whether a place keeps the distance from every point. */
   free(point: IAutoMovieVector2, points: readonly IAutoMovieVector2[]): boolean;
+  /** Whether one point stands nearer than the distance to all of a rectangle inside one cell. */
+  covers(middle: IAutoMovieVector2, halfX: number, halfY: number, points: readonly IAutoMovieVector2[]): boolean;
 } {
   const { min, max, distance } = props;
   const cell: number = distance / Math.SQRT2;
@@ -27,6 +34,9 @@ export function preparePoissonGrid(props: {
   const taken: Map<number, number> = new Map();
   const read = (at: number): number => all === null ? (taken.get(at) ?? 0) : all[at]!;
   return {
+    cell,
+    columns,
+    rows,
     add: (point, index) => {
       const at: number = Math.floor((point.y - min.y) / cell) * columns + Math.floor((point.x - min.x) / cell);
       if (all === null) taken.set(at, index + 1);
@@ -35,14 +45,21 @@ export function preparePoissonGrid(props: {
     free: ({ x, y }, points) => {
       const column: number = Math.floor((x - min.x) / cell);
       const row: number = Math.floor((y - min.y) / cell);
-      if (read(row * columns + column) !== 0) return false;
-      for (let j: number = Math.max(0, row - 2); j <= Math.min(rows - 1, row + 2); ++j)
-        for (let i: number = Math.max(0, column - 2); i <= Math.min(columns - 1, column + 2); ++i) {
-          const other: number = read(j * columns + i);
-          if (other !== 0 && Math.hypot(points[other - 1]!.x - x, points[other - 1]!.y - y) < distance)
-            return false;
-        }
-      return true;
+      return read(row * columns + column) === 0 && !meets(x, y, 0, 0, points);
     },
+    covers: ({ x, y }, halfX, halfY, points) => meets(x, y, halfX, halfY, points),
   };
+
+  /** Whether a point stands nearer than the distance to the farthest corner of a rectangle about a place. */
+  function meets(x: number, y: number, halfX: number, halfY: number, points: readonly IAutoMovieVector2[]): boolean {
+    const column: number = Math.floor((x - min.x) / cell);
+    const row: number = Math.floor((y - min.y) / cell);
+    for (let j: number = Math.max(0, row - 2); j <= Math.min(rows - 1, row + 2); ++j)
+      for (let i: number = Math.max(0, column - 2); i <= Math.min(columns - 1, column + 2); ++i) {
+        const other: number = read(j * columns + i);
+        if (other !== 0 && Math.hypot(
+          Math.abs(points[other - 1]!.x - x) + halfX, Math.abs(points[other - 1]!.y - y) + halfY) < distance) return true;
+      }
+    return false;
+  }
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieModelRelation, IAutoMoviePhysicalShape, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -12,6 +13,7 @@ import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore
 import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
 import type { IRelationBody } from "./IRelationBody";
 import type { IRelationThing } from "./IRelationThing";
+import { findFlatNormal } from "./findFlatNormal";
 import { relationEnd } from "./relationEnd";
 
 /** Find the solids of a named part, its end, or the face of a named site, at rest. */
@@ -39,7 +41,13 @@ export function relationThing(record: IModelRecord, thing: IAutoMovieModelRelati
     const joints: readonly string[] = chain(record.links[part.id]);
     for (const shape of solids(part)) {
       const { points, radius } = modelSolidCore(shape);
-      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, core: () => prepareSeparationCore(shape) });
+      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, core: () => {
+        if (shape.kind !== "hull") return prepareSeparationCore(shape);
+        const hull = readPhysicalShapeHull(shape);
+        // A painted mark is a face without thickness.
+        return hull.faces.length === 0 ? prepareSeparationFace(points, findFlatNormal(points), 0)
+          : prepareSeparationCore({ ...shape, hull });
+      } });
     }
   }
   if (!bodies.length) throw new RangeError(`A relation names a missing part ${thing}`);

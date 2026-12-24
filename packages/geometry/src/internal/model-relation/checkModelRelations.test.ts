@@ -99,6 +99,25 @@ describe("checkModelRelations", () => {
     refused(findings(post(0.1, 0.003), [{ type: "on", things: ["post"], of: "plate" }]), 0.003, "stands 0.003 m off");
   });
 
+  it("keeps a mark without thickness on its carrier and off its neighbours", () => {
+    // A mark of 100 by 60 mm on a tilted deck, whose right edge lies 20 mm from a cap flush with the deck's top.
+    const marked: Layout = {
+      parts: [
+        box("deck", 0.4, 0.02, 0.3),
+        { id: "mark", shape: { type: "sheet", outline: [{ x: -0.05, y: -0.03 }, { x: 0.05, y: -0.03 }, { x: 0.05, y: 0.03 }, { x: -0.05, y: 0.03 }] } },
+        box("cap", 0.04, 0.02, 0.04),
+      ],
+      connections: [
+        { parent: { part: null, turn: { x: 17, z: 31 } }, child: { part: "deck" } },
+        { parent: { part: "deck", align: { y: "max" }, turn: { x: -90 } }, child: { part: "mark" } },
+        { parent: { part: "deck", offset: { x: 0.09 } }, child: { part: "cap" } },
+      ],
+    };
+    const apart = (distance: number): IAutoMovieModelRelation => ({ type: "apart", things: ["mark"], from: ["cap"], distance });
+    assert.deepEqual(findings(marked, [{ type: "on", things: ["mark"], of: "deck" }, apart(0.02 - 1e-9)]), []);
+    refused(findings(marked, [apart(0.025)]), 0.005, "mark", "cap");
+  });
+
   it("compares two things at the end of the joint between them", () => {
     // At 90 degrees the leaf's end stands at 300 mm, 40 mm before the wall.
     const apart = (distance: number): readonly IAutoMovieModelRelation[] => [{ type: "apart", things: ["leaf"], from: ["wall"], distance }];
