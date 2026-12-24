@@ -2,7 +2,7 @@
 
 ## Motion compiler boundary
 
-The primitive states one reusable outcome under [Write a primitive](../action-design/primitives.md) and the [owners table](../action-design/principle.md#owners).
+The primitive states one reusable outcome under [Write a primitive](../action-design/primitives.md) and leaves all [computation](../action-design/principle.md) to the compiler.
 
 ## No hidden calculation
 
@@ -10,4 +10,4 @@ Its entire call path passes the [hidden calculation test](../action-design/princ
 
 ## Feature promise test
 
-Test each function through the public SDK. Check its observable outcome, the effect of each input and option, every body and prop it accepts, the finding that names an impossible request beside the nearest motion and determinism under a repeated request. Derive expectations independently from the intended behavior and its evidence.
+Test through the public SDK its observable outcome, the effect of each input and option, every body and prop it accepts, and the finding that names an impossible request beside the nearest motion. Derive expectations independently from the intended behavior.
