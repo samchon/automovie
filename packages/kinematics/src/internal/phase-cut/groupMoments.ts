@@ -9,7 +9,7 @@ import type { IMomentGroups } from "./IMomentGroups";
  *
  * @reference IHMC open-robotics-software 4d2cfccb, BipedContactSequenceTools.java, `collapseTransitionEvents`: transitions within an epsilon become one, and one phase lies between two neighbours. Departure: measured from the first member of a group.
  *
- * @param seconds The second of each moment, from the begin to the end of the staging. Not a number for one that never comes.
+ * @param seconds The second of each moment. Not a number for one that never comes. One that lies behind the end of the staging is in no group.
  * @param nearest Seconds from which on two moments are two cuts.
  */
 export function groupMoments(seconds: Float64Array, nearest: number): IMomentGroups {
@@ -20,7 +20,7 @@ export function groupMoments(seconds: Float64Array, nearest: number): IMomentGro
   // What rounding puts just outside the staging belongs to its nearer end.
   const placed: Float64Array = seconds.map((second: number): number => Math.min(end, Math.max(begin, second)));
   const order: Int32Array = Int32Array.from(seconds.keys())
-    .filter((moment: number): boolean => !Number.isNaN(seconds[moment]))
+    .filter((moment: number): boolean => seconds[moment] - end < nearest)
     .sort((a: number, b: number): number => placed[a] - placed[b] || a - b);
   for (const moment of order) {
     const last: number = groups.length - 1;

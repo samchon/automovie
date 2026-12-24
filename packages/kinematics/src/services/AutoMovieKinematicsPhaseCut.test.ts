@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
@@ -259,6 +260,22 @@ describe("Phases between changes", (): void => {
       assert.equal(error.kind, "conflict");
       assert.ok(error.reason.includes(`${second} s`));
     }
+  });
+
+  test("the pass that only measures the last one of a cycle may lie behind the end", (): void => {
+    const staging = acceptStaged(readStaged({ ...HORSE_TROTS_STAGING, statements: HORSE_TROTS_STAGING.statements.filter(({ type }) => type === "instant" || type === "cycle") }));
+    const times = Float64Array.from(staging.moments, ({ second, statement, side }, moment) => {
+      const [name, pass] = [statement?.path.at(-1) ?? "", statement?.passes[0] ?? 0];
+      if (moment === 0 || name === "start") return 0;
+      if (moment === 1 || name === "stop") return 3.5;
+      const late: number = name.startsWith("fore-right") || name.startsWith("hind-left") ? 0.35 : 0;
+      return second ?? 0.7 * pass + (side === "begin" ? 0 : late + (name.endsWith("-up") ? 0.3 : 0));
+    });
+    const behind = [...times.keys()].filter((moment) => (times[moment] ?? 0) > 3.6);
+    assert.equal(behind.length, 1);
+    const { phases, seconds } = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: times, missed: [] }));
+    assert.equal(phases.at(-1)?.interval.end, 3.5);
+    assert.ok(Math.abs((seconds[behind[0] ?? 0] ?? 0) - 4.2) < 1e-9);
   });
 
   test("stated shares that change are 1 together at every second", (): void => {

@@ -23,13 +23,13 @@ export function cutPhases({
   missed,
 }: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
-  const outside = checkSeconds(staging.moments, seconds, nearest);
+  const outside = checkSeconds(staging, seconds, nearest);
   if (outside.length > 0) return { success: false, value: null, errors: outside };
   const groups: IMomentGroups = groupMoments(seconds, nearest);
   const disordered = checkIntervals(staging, groups, seconds);
   if (disordered.length > 0) return { success: false, value: null, errors: disordered };
-  const joined: Float64Array = seconds.map((_, moment: number): number =>
-    groups.of[moment] < 0 ? Number.NaN : groups.seconds[groups.of[moment]]);
+  const joined: Float64Array = seconds.map((second: number, moment: number): number =>
+    groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]]);
   const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(staging, groups);
   const errors = [...checkLifetimes(staging, groups), ...checkLoads(staging, phases, joined), ...checkHolders(staging, groups)];
   if (errors.length > 0) return { success: false, value: null, errors };
