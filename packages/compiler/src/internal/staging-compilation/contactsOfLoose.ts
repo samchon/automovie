@@ -85,7 +85,8 @@ export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, 
         if (answers !== "b") pass(led[0]!, loose[1]!);
         if (answers === "none") pass(loose[0]!, loose[1]!);
         else if (loose[0]!.length > 0 && loose[1]!.length > 0)
-          // @todo A touch of two loose things that moves one of them alone.
+          // @todo It waits for a touch in the simulation that names the side that answers. Then `answers` is
+          // handed over with the pair.
           tell(
             placeFinding(
               staging,
@@ -102,7 +103,8 @@ export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, 
           );
       }
     if (singles)
-      // @todo Contacts of single solids. The simulation names links and loose parts.
+      // @todo It waits for parts in the simulation that name single solids. Then those of the statement are
+      // handed over with their link.
       tell(
         placeFinding(
           staging,

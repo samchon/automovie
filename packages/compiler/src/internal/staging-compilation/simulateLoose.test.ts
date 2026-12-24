@@ -3,13 +3,16 @@ import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagingBody, IA
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
@@ -74,6 +77,44 @@ describe("Loose things over a time", (): void => {
       assert.deepEqual([first.interval, second.interval], [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
       for (const [one, seconds] of [[whole, 0.5], [first, 0.5], [whole, 1], [second, 1]] as const)
         near(heightAt(one, seconds), 5 - (G * seconds * seconds) / 2, distance, `the height at ${seconds} s`);
+    });
+  });
+
+  test("two bodies that hold a third one between them bear it by their weights", (): void => {
+    const [left, right]: readonly [number, number] = [1, 3];
+    const places = [[-1, 0, 0], [1, 0, 0], [(right - left) / (left + right), 0, 0]] as const;
+    const bodies = ["left", "right", "stone"].map((id, index) => {
+      const [x, y, z] = places[index]!;
+      return placeBody(id, BLOCK, { place: { position: { x, y, z }, rotation: TRIAL_ORIGIN.rotation } }, index < 2);
+    });
+    const staging = {
+      ...TRIAL_SETTING, id: "borne", end: atMoment("end"), bodies,
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          type: "relation", id: "holds", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), meet: "frames",
+          a: { type: "between", members: [{ frame: onBody("left"), weight: left }, { frame: onBody("right"), weight: right }] }, b: onBody("stone"),
+        } as const,
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const { from, to } = timed.staging.bodies[2]!;
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body) => ({
+        body, interval: LIFE, holder: -1, place: standCurve("place", places[body]!, LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), coordinates: [], still: new Float64Array(0),
+      }));
+      const { loads } = valueOf(simulateLoose(timed, { pieces }, {
+        members: [{ part: { body: 2, link: null, loose: null }, from, to }], leaders: Int32Array.of(0, 1), readers: new Int32Array(0), from, to,
+      }, 1, null));
+      for (const [body, share] of [[0, left / (left + right)], [1, right / (left + right)]] as const) {
+        const pull: Float64Array = new Float64Array(3);
+        for (const load of loads.filter((one) => one.body === body)) {
+          const own: Float64Array = new Float64Array(3);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(load.force, 0.5, "left", own);
+          own.forEach((value, axis) => (pull[axis] = pull[axis]! + value));
+        }
+        // What a step may leave open lets a push be known to a 300th of the weight.
+        near(pull[1]!, -2 * G * share, (2 * G) / 300, `the pull on body ${body}`);
+      }
     });
   });
 

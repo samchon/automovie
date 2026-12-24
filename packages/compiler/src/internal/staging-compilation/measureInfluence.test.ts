@@ -122,6 +122,37 @@ describe("Influences on bodies whose movement is known", (): void => {
     readAt(at(6)[0]!.moment, 2).forEach((value, axis) => near(value, axis === 2 ? 0.5 : 0, most, `moment ${axis}`));
   });
 
+  for (const [table, box] of [[1, 1], [1, 3], [5, 2]] as const)
+    test(`a push between two bodies goes to each by its weight, ${table} to ${box}, and turns nothing more than itself`, (): void => {
+      const force = { x: 200, y: 500, z: -300 };
+      const between = { type: "between", members: [{ frame: onBody("table", "top"), weight: table }, { frame: onBody("box", "side"), weight: box }] } as const;
+      const { timed, pieces } = stage([act("push", { type: "force", at: between, in: TRIAL_WORLD, force }, "1", "3")]);
+      const answer = measureInfluence(timed, pieces, [0, 1], LIFE);
+      assert.ok(answer.success);
+      const weight: number = 20 * 9.80665;
+      const most: number = weight * distance;
+      const { applied } = answer.value;
+      const sumOf = (body: number, of: "force" | "moment", second: number): readonly number[] =>
+        applied.filter((one) => one.body === body).reduce<readonly number[]>((sum, one) => readAt(one[of], second).map((value, axis) => value + sum[axis]!), [0, 0, 0]);
+      for (const second of [1.25, 2, 2.75])
+        for (const body of [0, 1]) {
+          const share: number = (body === 0 ? table : box) / (table + box);
+          // Each site stands beside the origin of its link, the top above it and the side along X.
+          const wanted: readonly number[] = body === 0 ? [0.1 * force.z, 0, -0.1 * force.x] : [0, -0.1 * force.z, 0.1 * force.y];
+          sumOf(body, "force", second).forEach((value, axis) => near(value, share * [force.x, force.y, force.z][axis]!, most, `force ${axis} on ${body} at ${second} s`));
+          sumOf(body, "moment", second).forEach((value, axis) => near(value, share * wanted[axis]!, most, `moment ${axis} on ${body} at ${second} s`));
+        }
+    });
+
+  test("an impulse between two bodies is divided too, and one body alone gets its own part", (): void => {
+    const between = { type: "between", members: [{ frame: onBody("table"), weight: 1 }, { frame: onBody("box"), weight: 3 }] } as const;
+    const read = laws([act("hit", { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } }, "2", "3")], (body) => body === 1);
+    assert.deepEqual(read.findings, []);
+    const [law] = read.laws;
+    assert.ok(read.laws.length === 1 && law?.type === "impulse" && law.at.type === "link" && law.at.body === 1);
+    near(law.impulse.y, 6, 1e-9, "push on the box");
+  });
+
   test("bodies that nothing reaches are not looked at", (): void => {
     const { timed } = stage([]);
     const answer = measureInfluence(timed, [], [0, 1], LIFE);

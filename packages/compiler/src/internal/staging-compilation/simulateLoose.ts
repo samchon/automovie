@@ -1,12 +1,13 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagedLoose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import type { AutoMoviePhysicsInfluenceMeasuring, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
@@ -18,17 +19,20 @@ import { answerWith } from "./answerWith";
 import { beginStates } from "./beginStates";
 import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
+import { divideLoad } from "./divideLoad";
 import { findingsOf } from "./findingsOf";
 import { holdOf } from "./holdOf";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { joinCoordinates } from "./joinCoordinates";
 import { joinKnots } from "./joinKnots";
 import { ledOfLoose } from "./ledOfLoose";
+import { linkFrame } from "./linkFrame";
 import { locksOfLoose } from "./locksOfLoose";
 import { looseLinks } from "./looseLinks";
 import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
+import { placeFinding } from "./placeFinding";
 import { readLaws } from "./readLaws";
 import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
@@ -150,7 +154,8 @@ export function simulateLoose(
     const led: IProps["led"] = [...leading.led, ...held.led];
     const names = {
       parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
-      solids: led.map(({ body, link, solid }) => `${body}/${link}/${solid?.id ?? ""}`),
+      // A made frame is named by its place among them, whatever the staging counts.
+      solids: led.map(({ body, link, solid }) => `${held.made.has(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
     };
     const fitsOf = (holds: typeof held.holds): string => JSON.stringify({ ...names, holds: holds.map(({ key }) => key) } satisfies IFits);
     // A memory knows itself which of its holds have let go. Without it they are left out.
@@ -175,7 +180,9 @@ export function simulateLoose(
     // In a staging without a length everything that holds at its second holds as long as it is run.
     const last = (during: IAutoMovieMotionInterval): IAutoMovieMotionInterval => (isStill ? asked : during);
 
-    // @todo A lone free body by its flight, as long as nothing but a plain touch comes.
+    // @todo A lone free body by its flight, as long as nothing but a plain touch comes. This waits for a
+    // run that a flight can end and small steps can go on from. Until then the steps keep the tolerance
+    // for each second, and only a body that turns too fast for the finest of them misses it, which is told.
     const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
     const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(asked.start === stage.start ? unit : `${unit}/on/${behind}`, {
       bodies,
@@ -207,10 +214,31 @@ export function simulateLoose(
       const resolved = statement === -1 ? undefined : staging.statements[statement];
       return kind === "parted" && resolved?.statement.type === "relation" ? [addressKey(resolved.address)] : [];
     });
+    const loads = (isStill ? [] : value.loads).flatMap((load): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] => {
+      const frame: IAutoMovieResolvedFrame | undefined = held.made.get(load.body);
+      if (frame === undefined) return [load];
+      const { statement, force, moment } = load;
+      const here = (finding: IPasses.IFinding): void => tell(placeFinding(staging, statement, { ...finding, segments: [] }));
+      const divided: ReturnType<typeof divideLoad> = divideLoad({
+        timed: heard, pieces, frame, axes: linkFrame(-1, -1), tell: here, name: "A pull that several links share",
+        interval: { start: force.times[0]!, end: force.times.at(-1)! },
+        bends: [...force.times, ...moment.times],
+        wrenchOf: (second, side) =>
+          [force, moment].flatMap((curve) => {
+            const values: Float64Array = new Float64Array(3);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values);
+            return Array.from(values);
+          }),
+      });
+      if (!divided.success) divided.errors.forEach(here);
+      return divided.success ? divided.value.map((one) => ({ statement, ...one })) : [];
+    });
+    // What stands for a made frame is no body outside of the simulation.
+    const nameOf = (part: IPart): IPart => (held.made.has(part.body) ? { ...part, body: -1 } : part);
     run = {
       ...run,
-      loads: [...run.loads, ...(isStill ? [] : value.loads)],
-      events: [...run.events, ...(isStill ? [] : value.events)],
+      loads: [...run.loads, ...loads],
+      events: [...run.events, ...(isStill ? [] : value.events.map((event) => ({ ...event, a: nameOf(event.a), b: event.b && nameOf(event.b) })))],
       end: value.end,
       fits: fitsOf(holds),
       parted: [...new Set([...run.parted, ...parted])],

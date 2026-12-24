@@ -37,8 +37,8 @@ type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
 type ILed = AutoMoviePhysicsLooseSimulation.ILed;
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 
-/** The link number of the world, and the first one of the frames that belong to no link. They stand under body -1. */
-const [GROUND, FIRST]: readonly [number, number] = [-2, -3];
+/** The link number of the world. It stands under body -1. */
+const GROUND: number = -2;
 
 /** What holds loose things over some seconds. */
 interface IHolds {
@@ -47,6 +47,12 @@ interface IHolds {
 
   /** The world and frames that no link carries, as far as a hold needs them. */
   readonly led: readonly ILed[];
+
+  /**
+   * The frames that no single link carries, by the number of a body that stands for each among `led`. These
+   * numbers follow those of the staging. What such a body receives belongs to the links that make its frame.
+   */
+  readonly made: ReadonlyMap<number, IAutoMovieResolvedFrame>;
 
   /** What the relations keep that began so far. */
   readonly kept: readonly ILooseRun.IKept[];
@@ -79,6 +85,7 @@ export function holdsOfLoose(props: {
   const { staging, schedule: { seconds } } = timed;
   const holds: { readonly key: string; readonly hold: IHold }[] = [];
   const led: ILed[] = [];
+  const made: Map<number, IAutoMovieResolvedFrame> = new Map();
   const kept: ILooseRun.IKept[] = [...props.kept];
 
   for (const [statement, resolved] of staging.statements.entries()) {
@@ -118,7 +125,8 @@ export function holdsOfLoose(props: {
     for (const { axis, still, least, most } of asked) {
       if (still !== null) six[axis] = still;
       else if (looseA && least !== null && least === most) {
-        // @todo The axes of a place on a loose part.
+        // @todo It waits for an end on points in the simulation that has the axes of its site. Then
+        // turns, bounds and changing values are handed over as for a link, and these findings go.
         const first: Float64Array = new Float64Array(1);
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(least, during.start, "right", first);
         six[axis] = first[0]!;
@@ -161,7 +169,8 @@ export function holdsOfLoose(props: {
         return { type: "link", body: -1, link: GROUND, at };
       }
       if (isOnLoose(frame) || bodiesOfFrame(frame).some((body) => moves({ body, link: null, loose: null }))) {
-        // @todo A frame that is made of places on loose things.
+        // @todo It waits for an end in the simulation that is made of places on what it moves. Then the
+        // frame is handed over with its rule.
         miss("during", relation.meet, "One of its frames is made of places on something that moves by itself, and the engine does not follow such a frame yet. It holds nothing.", "Name a link or a site.");
         return null;
       }
@@ -175,11 +184,10 @@ export function holdsOfLoose(props: {
         track.errors.forEach((error) => props.tell(placeFinding(staging, statement, { ...error, segments: [] })));
         return null;
       }
-      // @todo The pull on a frame that several links carry, divided among these.
-      miss("load", relation.meet, "What holds is made of several places, and the engine does not divide the pull among their links yet. They feel nothing of it.", "Name a link or a site.");
-      const link: number = FIRST - led.length;
-      led.push({ body: -1, link, solid: null, material: null, move: track.value[0]! });
-      return { type: "link", body: -1, link, at: inside };
+      const body: number = staging.bodies.length + made.size;
+      made.set(body, frame);
+      led.push({ body, link: 0, solid: null, material: null, move: track.value[0]! });
+      return { type: "link", body, link: 0, at: inside };
     };
     /** Write a site on the points of a loose part. */
     const gather = (frame: IAutoMovieResolvedFrame): IEnd | null => {
@@ -189,7 +197,8 @@ export function holdsOfLoose(props: {
       if (on.type !== "loose") return null;
       const { position } = frame.transform;
       if (position.x !== 0 || position.y !== 0 || position.z !== 0)
-        // @todo A place beside the matter, which goes with its attitude.
+        // @todo It waits for an end on points in the simulation that has a place in the axes of its site.
+        // Then that place is handed over with the points.
         miss("during", relation.meet, "One of its frames lies beside the points that carry it, and the engine holds the points themselves yet. The hold is off by that distance.", "Name the site itself.");
       return {
         type: "points", body: frame.body, part: rig.sites[frame.site]!.loose,
@@ -233,5 +242,5 @@ export function holdsOfLoose(props: {
       },
     });
   }
-  return { holds, led, kept };
+  return { holds, led, made, kept };
 }
