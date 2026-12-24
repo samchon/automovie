@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import { CART_BETWEEN_HUBS } from "./CART_BETWEEN_HUBS";
+import { CART_HARNESS_CONSTRAINTS } from "./CART_HARNESS_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";
 import { addCartTerms } from "./addCartTerms";
 import { declareCart } from "./declareCart";
@@ -37,6 +38,7 @@ export function createHorseCartArchetype(
         [declareCartHarnessShafts(body.floor)],
         { track: 1 },
         params.spokes ?? 12,
+        CART_HARNESS_CONSTRAINTS,
       ),
       params,
       true,

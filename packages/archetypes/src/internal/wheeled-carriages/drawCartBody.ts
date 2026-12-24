@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { quantity } from "../authored-measures/quantity";
+import { CART_HARNESS_CONSTRAINTS } from "./CART_HARNESS_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";
 import type { ICartBuild } from "./ICartBuild";
 import { addCartTerms } from "./addCartTerms";
@@ -20,6 +21,7 @@ export function drawCartBody(
       return {
         forms: [declareCartHarnessShafts(body.floor)],
         constraints: [
+          ...CART_HARNESS_CONSTRAINTS,
           {
             terms: addCartTerms([1, { singleTreeAhead: 1 }], [-1, body.front]),
             minimum: 0,
