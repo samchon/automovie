@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanInput, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
 import { test } from "vitest";
 
-import { STATIONS } from "./STATIONS";
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
+import type { HumanMeasureOf } from "./HumanMeasureOf";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
+import { humanMeasurePlaces } from "./humanMeasurePlaces";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanBindPaths } from "./humanBindPaths";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
@@ -111,10 +113,14 @@ test("T landmarks preserve units, parent order and coincident control identities
     assert.deepEqual(both.warnings?.map(({ path, severity }) => [path, severity]), Array.from({ length: told }, () => ["$.massKg", "warning"]));
   }
   assert.ok(measured.success);
-  for (const name of Object.keys(STATIONS) as (keyof typeof STATIONS)[]) {
-    const stations = STATIONS[name].map((joint) => {
+  const spans = (Object.keys(HUMAN_MEASURES) as (keyof typeof HUMAN_MEASURES)[]).filter(
+    (name): name is HumanMeasureOf<"joint"> => HUMAN_MEASURES[name].type === "joint",
+  );
+  assert.ok(spans.length);
+  for (const name of spans) {
+    const stations = humanMeasurePlaces(HUMAN_MEASURES[name]).map(({ joint, tip }) => {
       const row = observations.find((item) => item.joint === joint)!;
-      const point = joint.endsWith("MiddleDistal") ? row.toward : row.center;
+      const point = tip ? row.toward : row.center;
       return { joint, frame: row.frame, source: row.source, point };
     });
     const selected = humanBodyMeasure({ type: "joint", name, stations });

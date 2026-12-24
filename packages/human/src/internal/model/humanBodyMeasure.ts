@@ -14,31 +14,35 @@ import type { IHumanParameterRange } from "../parameter-resolution/IHumanParamet
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
 import { humanParameterDomain } from "../parameter-resolution/humanParameterDomain";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
-import { STATIONS } from "./STATIONS";
-import { TAPES } from "./TAPES";
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
+import type { HumanMeasureOf } from "./HumanMeasureOf";
+import type { IHumanMeasure } from "./IHumanMeasure";
+import type { IHumanStandingPositions } from "./IHumanStandingPositions";
 import type { humanMeasureInput } from "./humanMeasureInput";
+import { humanMeasurePlaces } from "./humanMeasurePlaces";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { withHumanWarnings } from "./withHumanWarnings";
 
+/** Read one measure of a person, in metres or kilograms, by its row in `HUMAN_MEASURES`. */
 export function humanBodyMeasure(
   input: ReturnType<typeof humanMeasureInput> | IStanding,
 ): Result<number> {
   const errors: Errors = [];
   switch (input.type) {
     case "standing":
-      return checked(input.name, standing(input.name, input.positions), errors);
+      return checked(input.name, standing(HUMAN_MEASURES[input.name], input.positions), errors);
     case "joint": {
-      const positions: Map<Joint, Point> = new Map();
-      for (const joint of STATIONS[input.name]) {
+      const measure: IHumanMeasure.IJoint = HUMAN_MEASURES[input.name];
+      const centres: Map<Joint, Point> = new Map();
+      const tips: Map<Joint, Point> = new Map();
+      for (const { joint, tip } of humanMeasurePlaces(measure)) {
         const rows = input.stations.filter((row) => row.joint === joint);
         const item = rows[0];
         const frame = item && humanObservationFrame(item.frame);
         const point = item?.point;
         if (rows.length !== 1 || !item?.source.trim() || !frame || !point ||
             !Number.isFinite(Math.hypot(point.x, point.y, point.z))) {
-          const datum: string = joint.endsWith("Distal")
-            ? "endpoint"
-            : "centre";
+          const datum: string = tip ? "endpoint" : "centre";
           errors.push(
             humanParameterError(
               "constraint",
@@ -47,13 +51,13 @@ export function humanBodyMeasure(
               `Missing, ambiguous or invalid ${joint} ${datum}.`,
             ),
           );
-        } else positions.set(joint, frame.point(point));
+        } else (tip ? tips : centres).set(joint, frame.point(point));
       }
       if (errors.length) return { success: false, value: null, errors };
-      return checked(input.name, standing(input.name, positions), errors);
+      return checked(input.name, standing(measure, { centres, tips }), errors);
     }
     case "tape": {
-      const key = TAPES[input.name];
+      const { field: key, reading }: IHumanMeasure.ITape = HUMAN_MEASURES[input.name];
       const direct: number | undefined = input.anatomy[key];
       if (direct !== undefined) {
         admit(
@@ -62,7 +66,7 @@ export function humanBodyMeasure(
           "$.body.anatomy." + key,
           errors,
         );
-        return checked(input.name, dimension(input.name, direct), errors);
+        return checked(input.name, metres(reading, direct), errors);
       }
       let reason: string = "No survey prior.";
       if (input.prior) {
@@ -78,7 +82,7 @@ export function humanBodyMeasure(
         ): IAutoMovieHumanError => ({ ...error, severity: "warning" })));
         const prediction = result.value.inferred[0];
         if (prediction)
-          return withHumanWarnings(warnings, checked(input.name, dimension(input.name, prediction.value), errors));
+          return withHumanWarnings(warnings, checked(input.name, metres(reading, prediction.value), errors));
         if (!result.success)
           return { success: false, value: null, errors: [...errors, ...result.errors] };
         reason = result.value.missing[0]!.reason;
@@ -88,17 +92,16 @@ export function humanBodyMeasure(
       );
       return { success: false, value: null, errors };
     }
-    case "headRadius":
-      if (input.circumference === undefined)
-        return { success: false, value: null, errors: [humanParameterError("constraint",
-          "$.parameters.head.circumference", "circumference", "Missing measurement.")] };
-      admit(
-        input.circumference,
-        HUMAN_PARAMETER_FIELDS.head.fields.circumference,
-        "$.parameters.head.circumference",
-        errors,
-      );
-      return checked(input.type, radius(input.circumference), errors);
+    case "head": {
+      const { field, reading }: IHumanMeasure.IHead = HUMAN_MEASURES[input.name];
+      const path: string = "$.parameters.head." + field;
+      if (input.value === undefined)
+        return { success: false, value: null, errors: [
+          humanParameterError("constraint", path, field, "Missing measurement."),
+        ] };
+      admit(input.value, HUMAN_PARAMETER_FIELDS.head.fields[field], path, errors);
+      return checked(input.name, metres(reading, input.value), errors);
+    }
     case "mass": {
       if (input.stature !== undefined)
         admit(input.stature, HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature, "$.body.anatomy.stature", errors);
@@ -109,12 +112,9 @@ export function humanBodyMeasure(
       return withHumanWarnings(disagreement(input.massKg, input.prior), result);
     }
     case "pair": {
-      const mm = paired(input.name, input.left, input.right, errors);
-      return checked(
-        input.name,
-        (input.name === "heel" ? humanFootPlacesAnkle(mm) : mm) / 1000,
-        errors,
-      );
+      const row: IHumanMeasure.IPair = HUMAN_MEASURES[input.name];
+      const mm: number = paired(row, input, errors);
+      return checked(input.name, metres(row.reading, mm), errors);
     }
   }
 }
@@ -126,31 +126,32 @@ type Errors = IAutoMovieHumanError[];
 
 interface IStanding {
   readonly type: "standing";
-  readonly name: keyof typeof STATIONS;
-  readonly positions: ReadonlyMap<Joint, Point>;
+  readonly name: HumanMeasureOf<"joint">;
+  readonly positions: IHumanStandingPositions;
 }
 
-// Winter, Biomechanics and Motor Control of Human Movement, 4th ed., ch. 4.
-// Both requests use the same T stations. The middle distal datum is its tip.
+/** The mean over the paths of one measure. */
 function standing(
-  name: keyof typeof STATIONS,
-  positions: ReadonlyMap<Joint, Point>,
+  { paths, reading, tip }: IHumanMeasure.IJoint,
+  { centres, tips }: IHumanStandingPositions,
 ): number {
-  const joints: readonly Joint[] = STATIONS[name];
-  function point(index: number): Point {
-    return positions.get(joints[index]!)!;
+  let sum: number = 0;
+  for (const path of paths) {
+    const points: readonly Point[] = path.map((joint, index) =>
+      (tip && index === path.length - 1 ? tips : centres).get(joint)!);
+    if (reading === "height") {
+      sum += points[0]!.y;
+      continue;
+    }
+    let length: number = 0;
+    for (let i: number = 1; i < points.length; ++i) {
+      const a: Point = points[i - 1]!;
+      const b: Point = points[i]!;
+      length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    }
+    sum += reading === "half" ? length / 2 : length;
   }
-  function span(index: number): number {
-    const a: Point = point(index);
-    const b: Point = point(index + 1);
-    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-  }
-  if (joints.length === 1) return point(0).y;
-  if (joints.length === 4) return (span(0) + span(2)) / 2;
-  if (name === "hipHalfWidth" || name === "shoulderHalfWidth")
-    return span(0) /
-    2;
-  return (point(0).y + point(1).y) / 2;
+  return sum / paths.length;
 }
 
 function admit(
@@ -196,30 +197,30 @@ function bodyMass(
   return mass;
 }
 
-function radius(circumference: number): number {
-  return circumference / 1000 / (2 * Math.PI);
-}
-
-function dimension(name: keyof typeof TAPES, mm: number): number {
-  return name.endsWith("Radius") ? radius(mm) : mm / 1000;
+function metres(reading: IHumanMeasure.Reading, mm: number): number {
+  switch (reading) {
+    case "length": return mm / 1000;
+    case "radius": return mm / 1000 / (2 * Math.PI);
+    case "ankle": return humanFootPlacesAnkle(mm) / 1000;
+  }
 }
 
 function paired(
-  name: "handBreadth" | "footBreadth" | "footLength" | "heel",
-  left: number | undefined, right: number | undefined, errors: Errors,
+  row: IHumanMeasure.IPair,
+  value: { readonly left: number | undefined; readonly right: number | undefined },
+  errors: Errors,
 ): number {
-  const key = name === "heel" ? "footLength" : name;
-  const fields = HUMAN_PARAMETER_FIELDS.extremities.fields;
+  const { hands, feet } = HUMAN_PARAMETER_FIELDS.extremities.fields;
   for (const side of ["left", "right"] as const) {
-    const value: number | undefined = side === "left" ? left : right;
-    const path: string = `$.parameters.extremities.${key === "handBreadth" ? "hands" : "feet"}.${side}.${key}`;
-    if (value === undefined)
-      errors.push(humanParameterError("constraint", path, key, "Missing sided measurement."));
-    else admit(value, key === "handBreadth" ? fields.hands.fields[side].fields[key]
-      : fields.feet.fields[side].fields[key], path, errors);
+    const path: string = `$.parameters.extremities.${row.part}.${side}.${row.field}`;
+    const one: number | undefined = value[side];
+    if (one === undefined)
+      errors.push(humanParameterError("constraint", path, row.field, "Missing sided measurement."));
+    else admit(one, row.part === "hands" ? hands.fields[side].fields[row.field]
+      : feet.fields[side].fields[row.field], path, errors);
   }
-  if (left === undefined || right === undefined) return Number.NaN;
-  return (left + right) / 2;
+  if (value.left === undefined || value.right === undefined) return Number.NaN;
+  return (value.left + value.right) / 2;
 }
 
 function checked(

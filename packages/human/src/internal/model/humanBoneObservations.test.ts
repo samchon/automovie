@@ -44,7 +44,7 @@ test("a bare skeleton serves anatomical requests without surface work", () => {
     const read = () => {
       const result = compiler.model.product(subject, { type: "skeleton" });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      return humanStandingPositions(result.value);
+      return humanStandingPositions(result.value).centres;
     };
     const first = read();
     assert.equal(first.get("leftHand")!.y, 0.625);
@@ -112,7 +112,7 @@ test("an ankle-relative heel follows the leg through a length edit", () => {
       assert.deepEqual(result.value.point, heel);
       const rig = compiler.model.product(human, { type: "skeleton" });
       if (!rig.success) assert.fail(JSON.stringify(rig.errors));
-      assert.equal(humanStandingPositions(rig.value).get("leftFoot")!.y, length + 0.125);
+      assert.equal(humanStandingPositions(rig.value).centres.get("leftFoot")!.y, length + 0.125);
     }
   } finally {
     compiler.close();

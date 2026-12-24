@@ -15,7 +15,7 @@ import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 
-test("missing survey tapes report their own field without preparing a skeleton", () => {
+test("an unstated tape rests on every stated one without preparing a skeleton", () => {
   const work: string[] = [];
   const compiler = new AutoMovieCompiler({
     observe(event) {
@@ -32,11 +32,10 @@ test("missing survey tapes report their own field without preparing a skeleton",
       parameters, prior: { type: "mass", massKg: 78, ageYears: 30 },
     });
     if (!added.success) assert.fail(JSON.stringify(added.errors));
-    const missing = compiler.model.product(subject, { type: "bodyMeasure", name: "forearmRadius" });
-    assert.ok(!missing.success);
-    assert.ok(missing.errors.some(({ segments }) =>
-      segments.slice(-4).join(".") === "parameters.body.anatomy.forearmCircumference",
-    ), JSON.stringify(missing.errors));
+    const forearm = compiler.model.product(subject, { type: "bodyMeasure", name: "forearmRadius" });
+    const survey = compiler.model.product(subject, { type: "anthropometry" });
+    assert.ok(forearm.success && survey.success && survey.value.forearmCircumference.type === "estimated");
+    assert.ok(Math.abs(forearm.value - survey.value.forearmCircumference.value / 2000 / Math.PI) < 1e-12);
     const calf = compiler.model.product(subject, { type: "bodyMeasure", name: "shankRadius" });
     assert.ok(calf.success && Math.abs(calf.value - 0.36 / (2 * Math.PI)) < Number.EPSILON);
     assert.ok(!work.includes("human.parameterRig"));

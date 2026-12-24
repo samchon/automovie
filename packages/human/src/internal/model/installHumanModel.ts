@@ -34,11 +34,11 @@ import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { HUMAN_REFERENCE_SAMPLING } from "./HUMAN_REFERENCE_SAMPLING";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
-import { STATIONS } from "./STATIONS";
-import { TAPES } from "./TAPES";
+import type { HumanMeasureOf } from "./HumanMeasureOf";
 import { bindDressingFit } from "./bindDressingFit";
 import { bounds } from "./bounds";
 import { carryHuman } from "./carryHuman";
@@ -866,17 +866,17 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member || demand.type !== "bodyMeasure")
                 return unavailable("bodyMeasure", "a registered Human and dimension");
-              if (member.child("bones") && Object.hasOwn(STATIONS, demand.name)) {
+              if (member.child("bones") && HUMAN_MEASURES[demand.name].type === "joint") {
                 const rig = results.skeleton!();
                 if (!rig.success) return rig;
                 return humanResult("human.bodyMeasure", humanBodyMeasure({
-                  type: "standing", name: demand.name as keyof typeof STATIONS, positions: humanStandingPositions(rig.value),
+                  type: "standing", name: demand.name as HumanMeasureOf<"joint">, positions: humanStandingPositions(rig.value),
                 }));
               }
-              if (!member.child("parameters") && demand.name !== "mass")
+              if (!member.child("parameters") && HUMAN_MEASURES[demand.name].type !== "mass")
                 return unavailable("bodyMeasure", "body measurements");
               const input = humanMeasureInput(member, demand.name);
-              if ((input.type === "headRadius" && input.circumference === undefined) ||
+              if ((input.type === "head" && input.value === undefined) ||
                   (input.type === "pair" && (input.left === undefined || input.right === undefined))) {
                 const admitted = calibration.admit(context, member);
                 return admitted.success
@@ -885,11 +885,8 @@ export function installHumanModel(
               }
               // Keep direct reads narrow. Only generate an unobserved subject
               // for joint positions or missing tapes without a declared prior.
-              // A tape without a survey model omits the prior from its
-              // numerical key. Its absence there does not authorize replacing
-              // a measured subject with a generated body.
-              if ((input.type === "joint" || (input.type === "tape" && input.name !== "stature" &&
-                  input.anatomy[TAPES[input.name]] === undefined && !member.child("prior"))) &&
+              if ((input.type === "joint" || (input.type === "tape" && !member.child("prior") &&
+                  input.anatomy[HUMAN_MEASURES[input.name].field] === undefined)) &&
                   !member.child("bones") && !member.child("observations")?.child(0)) {
                 const result = generated(member);
                 if (!result.success) return result;
@@ -897,7 +894,7 @@ export function installHumanModel(
                   return humanResult("human.bodyMeasure", humanBodyMeasure({
                     type: "standing", name: input.name, positions: humanStandingPositions(result.value.skeleton),
                   }));
-                const key = TAPES[input.name];
+                const key = HUMAN_MEASURES[input.name].field;
                 return dimension(context, { type: "content", input: {
                   ...input, anatomy: { [key]: result.value.measures[key] },
                 } });
