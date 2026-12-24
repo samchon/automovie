@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, nrows, throwsError } from "@automovie/config";
+import { nclose, nrows, throwsError, ulps } from "@automovie/config";
 
 import type {
   IAutoMovieCaptureCell,
@@ -139,7 +139,7 @@ describe("motion trails", (): void => {
       ]);
       const unselected = await capture(undefined, false);
       const unsolicited = await capture([trail], false);
-      assert.ok(nrows([times], [[1.5, 1.5, 1.5, 1.5, 1.5]]),
+      assert.ok(nrows([times], [[1.5, 1.5, 1.5, 1.5, 1.5]], ulps(1, 4)),
       );
       assert.equal(unsolicited.bytes, unselected.bytes);
       assert.deepEqual(unsolicited.stills, unselected.stills);
@@ -1398,9 +1398,9 @@ describe("run order", (): void => {
       ],
       [8, 1, [1, 1]],
     );
-    assert.ok(nclose(audit.coverage[0]!.first.filmTime, 0.55) &&
+    assert.ok(nclose(audit.coverage[0]!.first.filmTime, 0.55, ulps(1, 4)) &&
         audit.coverage[0]!.first.outputFrame === undefined &&
-        nclose(audit.coverage[1]!.first.filmTime, 0.6) &&
+        nclose(audit.coverage[1]!.first.filmTime, 0.6, ulps(1, 4)) &&
         audit.coverage[1]!.first.outputFrame === 6 &&
         audit.expectedOutputFrames === undefined &&
         !audit.unresolvedRequiredCoverage,

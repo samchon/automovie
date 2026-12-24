@@ -1,7 +1,7 @@
 import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryMaterial, AutoMovieGeometryProceduralPattern } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 
 import type {
   AutoMovieTextureBinding,
@@ -239,7 +239,7 @@ describe("detail normal maps", (): void => {
       resolve,
     );
     assert.ok(alone.normalMap?.name === "fine" &&
-        nclose(alone.normalScale.x, 0.7) &&
+        nclose(alone.normalScale.x, 0.7, ulps(1, 2)) &&
         alone.userData.detailNormal === undefined,
     );
 

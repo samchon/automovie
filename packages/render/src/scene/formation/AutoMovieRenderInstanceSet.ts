@@ -25,10 +25,8 @@ export namespace AutoMovieRenderInstanceSet {
    * instance-only variants; loaded prototype materials are borrowed and cloned
    * before whitening.
    *
-   * The Medieval Manor's instance consumer calls this builder during
-   * scene assembly and supplies a camera-update route. Its website also bakes
-   * supported meshes before mounting; this source connection establishes
-   * neither an observed instanced frame nor compiled-shot capture integration.
+   * Call `update` with the camera of each picture, since the parts of the set that are
+   * drawn and their levels of detail follow from it.
    *
    * What cannot be drawn is left out, and the object of the set carries a fault for
    * each. `prepareInstancedInstanceSet` returns them too.
@@ -50,9 +48,7 @@ export namespace AutoMovieRenderInstanceSet {
   /**
    * Prepare the instance set and retain independently admitted prototypes.
    *
-   * Author each local scale as positive. A direct compact input bypassing
-   * authoring validation receives a range error for each visible slot with a
-   * reflected, singular or nonfinite scale. A partial result omits those
+   * A slot whose placement cannot be drawn gets a range error. A partial result omits those
    * slots and keeps the original slot indices of the remaining instances.
    * Dispose a returned viewer object even on partial failure.
    */

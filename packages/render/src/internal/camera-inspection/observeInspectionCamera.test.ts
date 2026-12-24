@@ -11,7 +11,7 @@ import {
   Scene,
 } from "three";
 
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 
 /**
  * A required box is checked against actual delivery projection and depth while
@@ -110,7 +110,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
       blocked.samples.blocked > 0 &&
       blocked.samples.clear === 0 &&
       blocked.samples.blocker !== undefined &&
-      nclose(blocked.samples.blocker.z, -2.95),
+      nclose(blocked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
   );
   assert.deepEqual(observe(23).occlusion.status,
     "unmeasured",
@@ -124,7 +124,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
   assert.ok(stacked.status === "witnesses" &&
       stacked.samples.blocked === 9 &&
       stacked.samples.blocker !== undefined &&
-      nclose(stacked.samples.blocker.z, -2.95),
+      nclose(stacked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
   );
   wall.layers.set(1);
   const onCameraLayer: IAutoMovieCameraInspection.IOcclusion =
@@ -132,7 +132,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
   assert.ok(onCameraLayer.status === "witnesses" &&
       onCameraLayer.samples.blocked === 9 &&
       onCameraLayer.samples.blocker !== undefined &&
-      nclose(onCameraLayer.samples.blocker.z, -3.95),
+      nclose(onCameraLayer.samples.blocker.z, -3.95, ulps(4, 2, "single")),
   );
   wall.layers.set(0);
   scene.remove(fartherWall);
@@ -169,7 +169,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
     "within-limit",
   );
   const exceeded: IAutoMovieCameraInspection.IOcclusion = exact(100, 75, 0.2);
-  assert.ok(exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25),
+  assert.ok(exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25, ulps(1, 4)),
   );
   assert.deepEqual(exact(0, 0, 0).status,
     "no-target-pixels",

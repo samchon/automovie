@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { vclose } from "@automovie/config";
+import { ulps, vclose } from "@automovie/config";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -106,8 +106,8 @@ describe("part skins", (): void => {
     stage.rotation.y = 1;
     stage.add(built.object);
     stage.updateMatrixWorld(true);
-    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST));
-    assert(vclose(vertex(tube, TOP), TOP_REST));
+    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST, ulps(2, 4, "single")));
+    assert(vclose(vertex(tube, TOP), TOP_REST, ulps(2, 4, "single")));
 
     // 3. a plain transform write re-poses on the next world update
     tube.computeBoundingSphere();
@@ -115,8 +115,8 @@ describe("part skins", (): void => {
     upper.quaternion.set(0, 0, Math.SQRT1_2, Math.SQRT1_2);
     stage.updateMatrixWorld(true);
     assert.equal(tube.boundingSphere, null);
-    assert(vclose(vertex(tube, TOP), TOP_TURNED));
-    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST));
+    assert(vclose(vertex(tube, TOP), TOP_TURNED, ulps(2, 4, "single")));
+    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST, ulps(2, 4, "single")));
     tube.computeBoundingBox();
     assert(tube.boundingBox.min.x <= -1);
     assert(tube.boundingBox.min.x > -1 - 1e-4);
@@ -140,13 +140,13 @@ describe("part skins", (): void => {
     const tube: AutoMovieRenderSkinnedMesh = tubeOf(built);
 
     // 1. drawn in the pose it was built at
-    assert(vclose(vertex(tube, TOP), TOP_TURNED));
-    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST));
+    assert(vclose(vertex(tube, TOP), TOP_TURNED, ulps(2, 4, "single")));
+    assert(vclose(vertex(tube, BOTTOM), BOTTOM_REST, ulps(2, 4, "single")));
 
     // 2. back at its bind, back at rest
     built.parts.get("upper")!.quaternion.identity();
     built.object.updateMatrixWorld(true);
-    assert(vclose(vertex(tube, TOP), TOP_REST));
+    assert(vclose(vertex(tube, TOP), TOP_REST, ulps(2, 4, "single")));
   });
 
   /**
@@ -185,8 +185,8 @@ describe("part skins", (): void => {
     assert.notEqual(sleeve.customDepthMaterial, tube.customDepthMaterial);
 
     // 3. a wholly bound vertex follows its joint rigidly
-    assert(vclose(vertex(tube, TOP), TOP_TURNED));
-    assert(vclose(vertex(sleeve, BOTTOM), BOTTOM_REST));
+    assert(vclose(vertex(tube, TOP), TOP_TURNED, ulps(2, 4, "single")));
+    assert(vclose(vertex(sleeve, BOTTOM), BOTTOM_REST, ulps(2, 4, "single")));
   });
 
   /**
@@ -244,15 +244,15 @@ describe("part skins", (): void => {
       // 1. shared geometry, separate skeletons, both posed
       assert.equal(tubeA.geometry, tubeB.geometry);
       assert.notEqual(tubeA.skeleton, tubeB.skeleton);
-      assert(vclose(vertex(tubeA, TOP), TOP_TURNED));
-      assert(vclose(vertex(tubeB, TOP), TOP_TURNED));
+      assert(vclose(vertex(tubeA, TOP), TOP_TURNED, ulps(2, 4, "single")));
+      assert(vclose(vertex(tubeB, TOP), TOP_TURNED, ulps(2, 4, "single")));
 
       // 2. one instance's write stays in that instance
       a.model.parts.get("upper")!.quaternion.identity();
       a.model.object.updateMatrixWorld(true);
       b.model.object.updateMatrixWorld(true);
-      assert(vclose(vertex(tubeA, TOP), TOP_REST));
-      assert(vclose(vertex(tubeB, TOP), TOP_TURNED));
+      assert(vclose(vertex(tubeA, TOP), TOP_REST, ulps(2, 4, "single")));
+      assert(vclose(vertex(tubeB, TOP), TOP_TURNED, ulps(2, 4, "single")));
     } finally {
       prepared.dispose(true);
     }

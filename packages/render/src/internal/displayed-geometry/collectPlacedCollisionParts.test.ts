@@ -11,7 +11,7 @@ import {
 } from "../../index";
 import * as THREE from "three";
 
-import { vclose } from "@automovie/config";
+import { ulps, vclose } from "@automovie/config";
 
 /**
  * `AutoMovieRenderInspectionGeometry.collectCollisionParts` reads the visible
@@ -194,10 +194,10 @@ test("collects placed collision parts and observes them in place and in motion",
     { posedVertices: vertices },
   ).surfaces.get("skin")?.read();
   assert(moved?.success);
-  assert(vclose(moved.surface.bounds.min, { x: 2.5, y: 0.5, z: -0.5 }));
-  assert(vclose(moved.surface.bounds.max, { x: 3.5, y: 1.5, z: 0.5 }));
-  assert(vclose(exactSurface.surface.bounds.min, initialBounds.min));
-  assert(vclose(exactSurface.surface.bounds.max, initialBounds.max));
+  assert(vclose(moved.surface.bounds.min, { x: 2.5, y: 0.5, z: -0.5 }, ulps(4, 2, "single")));
+  assert(vclose(moved.surface.bounds.max, { x: 3.5, y: 1.5, z: 0.5 }, ulps(4, 2, "single")));
+  assert(vclose(exactSurface.surface.bounds.min, initialBounds.min, ulps(4, 2, "single")));
+  assert(vclose(exactSurface.surface.bounds.max, initialBounds.max, ulps(4, 2, "single")));
 
   const narrowed: AutoMovieRenderSkinnedMesh = new NarrowedSkin(
     skinGeometry,
@@ -216,8 +216,8 @@ test("collects placed collision parts and observes them in place and in motion",
     { posedVertices: vertices },
   ).surfaces.get("narrowed")?.read();
   assert(custom?.success);
-  assert(vclose(custom.surface.bounds.min, { x: -0.25, y: -0.5, z: -0.5 }));
-  assert(vclose(custom.surface.bounds.max, { x: 0.25, y: 0.5, z: 0.5 }));
+  assert(vclose(custom.surface.bounds.min, { x: -0.25, y: -0.5, z: -0.5 }, ulps(4, 2, "single")));
+  assert(vclose(custom.surface.bounds.max, { x: 0.25, y: 0.5, z: 0.5 }, ulps(4, 2, "single")));
   skinGeometry.dispose();
   skinMaterial.dispose();
 
