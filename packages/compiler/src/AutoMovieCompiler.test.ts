@@ -132,10 +132,10 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
 test("inline placements share one source index across model demands and see edits", async () => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  let bindings = 0;
+  const bindings: string[] = [];
   const session: ISession = createSession({
     observe(event) {
-      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) ++bindings;
+      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) bindings.push(event.type);
     },
   }, productionServices);
   const db = session.database;
@@ -156,10 +156,11 @@ test("inline placements share one source index across model demands and see edit
     const bytes = root.bytes;
     let visits = 0;
     Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
-    for (const size of [1, 3]) {
+    // After the edit the test of the older publication binds anew, and the demand is then served from it.
+    for (const [size, expected] of [[1, ["execute"]], [3, ["execute", "reuse"]]] as const) {
       if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
       visits = 0;
-      bindings = 0;
+      bindings.length = 0;
       const result = view.environment.compile(scene);
       assert.ok(result.success);
       assert.equal(result.value.placements.length, scene.entries.length);
@@ -168,12 +169,12 @@ test("inline placements share one source index across model demands and see edit
         assert.equal(bounds.max.x - bounds.min.x, size);
       }
       assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
-      assert.equal(bindings, 1);
+      assert.deepEqual(bindings, expected);
     }
-    bindings = 0;
+    bindings.length = 0;
     const seeded = view.environment.compile({ ...scene, seed: 123 });
     assert.ok(seeded.success);
-    assert.equal(bindings, scene.entries.length);
+    assert.equal(bindings.length, scene.entries.length);
     const scoped = view.environment.compile({
       ...original,
       entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },
