@@ -24,6 +24,12 @@ const {
  */
 const CYLINDERS: readonly number[] = [0.002, 0.008, 0.03, 0.12, 0.5];
 
+/** Depths of the hole drilled into a plate, as shares of its radius: from a dimple to a canal. */
+const HOLES: readonly number[] = [0.5, 1, 2, 4];
+
+/** Radius of that hole, metres. Its deepest rim still lies where every hit counts in full. */
+const HOLE: number = 0.03;
+
 /** Step counts of the search, each twice the one before. */
 const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
 
@@ -41,6 +47,10 @@ const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
  *
  * A corner of two walls is compared with traced rays at three sizes. The
  * camera, the walls and the radius grow together, so the three must agree.
+ *
+ * The floor of a hole drilled into a plate is seen from in front, as an
+ * opening of a body or a barrel is, and compared with traced rays at every
+ * depth.
  */
 export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -296,9 +306,46 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
         error: sum / count,
       });
     }
+    occlusion.uniforms.uRadius!.value = RADIUS;
+    const holes: IFilmOcclusionReport.IHole[] = HOLES.map((share: number): IFilmOcclusionReport.IHole => {
+      const depth: number = share * HOLE;
+      const outline: THREE.Shape = new THREE.Shape().moveTo(-1, -1).lineTo(1, -1).lineTo(1, 1).lineTo(-1, 1);
+      outline.holes.push(new THREE.Path().absarc(0, 0, HOLE, 0, 2 * Math.PI, true));
+      const plate: THREE.ExtrudeGeometry = new THREE.ExtrudeGeometry(outline, {
+        depth,
+        bevelEnabled: false,
+        curveSegments: 128,
+      });
+      const drilled: THREE.Scene = new THREE.Scene();
+      drilled.add(new THREE.Mesh(floor.geometry), new THREE.Mesh(plate));
+      // Along the axis, from a height at which the hole fills most of the picture.
+      const height: number = 5 * HOLE + depth;
+      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+        30,
+        1,
+        HOLE,
+        10 * height,
+      );
+      eye.position.set(0, 0, height);
+      eye.lookAt(0, 0, 0);
+      const drawn: Float32Array = draw(drilled, eye);
+      plate.dispose();
+      const half: number = height * Math.tan(Math.PI / 12);
+      const errors: number[] = [];
+      const visible: number[] = [];
+      for (let column: number = 0; column < SIZE; ++column) {
+        const offset: number = Math.abs(((2 * column + 1) / SIZE - 1) * half);
+        // The blur mixes the last pixels of the floor with the wall.
+        if (offset > HOLE - (2 * BLUR * 2 * half) / SIZE) continue;
+        const value: number = drawn[4 * ((SIZE / 2) * SIZE + column)]!;
+        visible.push(value);
+        errors.push(Math.abs(value - traceHole(offset, HOLE, depth)));
+      }
+      return { depth: share, visible: mean(visible), error: mean(errors) };
+    });
     let glErrors: number = 0;
     while (gl.getError() !== gl.NO_ERROR) ++glErrors;
-    return { glErrors, planes, contact, corners };
+    return { glErrors, planes, contact, corners, holes };
   } finally {
     for (const resource of [normal, raw, visibility, occlusion, blur, normals,
       floor.geometry, cylinder.geometry, quad.geometry]) resource.dispose();
@@ -359,6 +406,26 @@ function traceCorner(other: number, radius: number): number {
       if (across <= 0) continue;
       const left: number = (radius - other / across) / (radius * FALLOFF);
       hidden += Math.min(1, Math.max(0, left));
+    }
+  return 1 - hidden / edge ** 2;
+}
+
+/**
+ * The cosine-weighted visibility on the floor of a round hole, `offset` metres
+ * from its axis: 4,096 stratified rays whose hits on the wall count by the
+ * falloff.
+ */
+function traceHole(offset: number, radius: number, depth: number): number {
+  const edge: number = 64;
+  let hidden: number = 0;
+  for (let i: number = 0; i < edge; ++i)
+    for (let j: number = 0; j < edge; ++j) {
+      const out: number = Math.sqrt((i + 0.5) / edge);
+      const along: number = offset * Math.cos((2 * Math.PI * (j + 0.5)) / edge);
+      // The way over the floor to the wall, and there the height of the ray.
+      const way: number = Math.sqrt(along * along + radius * radius - offset * offset) - along;
+      if ((way * Math.sqrt(1 - out * out)) / out > depth) continue;
+      hidden += Math.min(1, Math.max(0, (RADIUS - way / out) / (RADIUS * FALLOFF)));
     }
   return 1 - hidden / edge ** 2;
 }
