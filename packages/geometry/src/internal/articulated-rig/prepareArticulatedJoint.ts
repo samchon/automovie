@@ -40,7 +40,6 @@ export function prepareArticulatedJoint(
         RangeError,
       ),
       limit: rotationLimit(joint.limit),
-      locked: [...(joint.locked ?? [])],
     };
   const length: number = lengthVector3(joint.axis);
   if (length === 0)

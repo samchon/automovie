@@ -79,10 +79,9 @@ export function suppliedModel(
     const axes: IAutoMovieModelProducts.IAxis[] = [];
     if (joint.type === "spherical") {
       for (const channel of ["flexion", "abduction", "twist"] as const) {
-        const range = joint.limit.type === "clinical" &&
-          joint.limit.constraint[channel];
-        axes.push({ channel, direction: joint.axes[channel], unit: "deg", range:
-          joint.locked?.includes(channel) ? [0, 0] : range ? [range.min, range.max] : null });
+        // An axis without a range does not turn. A free joint has no range at all.
+        const range = joint.limit.type === "free" ? null : joint.limit.constraint[channel] ?? { min: 0, max: 0 };
+        axes.push({ channel, direction: joint.axes[channel], unit: "deg", range: range && [range.min, range.max] });
       }
     } else axes.push({
       channel: "travel", direction: joint.axis, unit: joint.type === "prismatic" ? "m" : "deg",

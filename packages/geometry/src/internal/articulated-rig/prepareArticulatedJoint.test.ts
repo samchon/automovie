@@ -32,14 +32,12 @@ describe("prepareArticulatedJoint", () => {
     assert.throws(() => prepareArticulatedJoint({ type: "continuous", axis: { x: 0, y: 0, z: 0 } }, "wheel"), /Articulated wheel needs a nonzero axis/);
   });
 
-  test("normalizes spherical axes, copies the limit and the locked axes", () => {
-    const locked: ("flexion" | "abduction" | "twist")[] = ["twist"];
+  test("normalizes spherical axes and copies the limit", () => {
     const joint = prepareArticulatedJoint(
       {
         type: "spherical",
         axes: { flexion: { x: 2, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 3 }, twist: { x: 0, y: 4, z: 0 }, twistPlacement: "distal" },
         limit: { type: "free" },
-        locked,
       },
       "ball",
     );
@@ -47,9 +45,7 @@ describe("prepareArticulatedJoint", () => {
       type: "spherical",
       axes: { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 0, y: 1, z: 0 }, twistPlacement: "distal" },
       limit: { type: "free" },
-      locked: ["twist"],
     });
-    assert.ok(joint.type === "spherical" && joint.locked !== locked);
   });
 
   test("refuses degenerate spherical axes as a range error under the label", () => {

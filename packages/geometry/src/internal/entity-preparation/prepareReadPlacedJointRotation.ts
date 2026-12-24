@@ -16,20 +16,11 @@ export function prepareReadPlacedJointRotation(
 ): (rotation: IAutoMovieQuaternion) => IJointRotation {
   const read: ReturnType<typeof prepareDecomposeJointRotation> =
     prepareDecomposeJointRotation(joint.axes);
-  const constraint: IAutoMovieJointLimitClinical["constraint"] | undefined =
-    joint.limit.type === "clinical" ? joint.limit.constraint : undefined;
-  const { locked }: IAutoMovieJointSpherical = joint;
-  if (constraint === undefined && (locked === undefined || locked.length === 0))
-    return read;
-  const flexion: (angle: number) => number = settle(
-    locked?.includes("flexion") ? null : constraint?.flexion,
-  );
-  const abduction: (angle: number) => number = settle(
-    locked?.includes("abduction") ? null : constraint?.abduction,
-  );
-  const twist: (angle: number) => number = settle(
-    locked?.includes("twist") ? null : constraint?.twist,
-  );
+  if (joint.limit.type === "free") return read;
+  const ranges: IAutoMovieJointLimitClinical.IRanges = joint.limit.constraint;
+  const flexion: (angle: number) => number = settle(ranges.flexion);
+  const abduction: (angle: number) => number = settle(ranges.abduction);
+  const twist: (angle: number) => number = settle(ranges.twist);
   return (rotation: IAutoMovieQuaternion): IJointRotation => {
     const angles: IAutoMovieResolvedJointAngles = read(rotation);
     return {
@@ -42,9 +33,8 @@ export function prepareReadPlacedJointRotation(
 
 /** Snap only rounding outside a quaternion-decoded endpoint. Whether an angle passes its range is judged elsewhere. */
 function settle(
-  range: IAutoMovieAngleRange | null | undefined,
+  range: IAutoMovieAngleRange | null,
 ): (angle: number) => number {
-  if (range === undefined) return (angle: number): number => angle;
   const minimum: number = range?.min ?? 0;
   const maximum: number = range?.max ?? 0;
   return (angle: number): number => {

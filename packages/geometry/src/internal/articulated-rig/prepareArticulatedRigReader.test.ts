@@ -280,11 +280,11 @@ describe("prepareArticulatedRigReader", () => {
     );
   });
 
-  test("distinguishes physical cone, twist and explicit lock refusals", () => {
-    const joint: IAutoMovieJointSpherical = {
-      ...spherical({ type: "cone", swing: 45, twist: { min: -10, max: 10 } }),
-      locked: ["abduction"],
-    };
+  test("distinguishes refusals of a swing, a twist and an immobile axis", () => {
+    const joint: IAutoMovieJointSpherical = spherical({
+      type: "clinical",
+      constraint: { flexion: { min: -45, max: 45 }, abduction: null, twist: { min: -10, max: 10 } },
+    });
     const demand = prepare(
       link("ball", null, joint),
       link("tip", "ball", undefined, frame(1, 1)),
@@ -308,7 +308,7 @@ describe("prepareArticulatedRigReader", () => {
     );
     assert.throws(
       () => demand.read([{ flexion: 0, abduction: 5, twist: 0 }]),
-      /ball\.abduction is locked/,
+      /ball\.abduction 5 violates its declared range \[0, 0\]/,
     );
     assert.throws(
       () => demand.read(undefined, undefined, [1], [0]),
@@ -374,7 +374,7 @@ describe("articulated rig coupling", () => {
     const reader = prepareArticulatedRigReader(prepareArticulatedRigBinding({ id: "links", bones: [
       link("lead", null, slide(X, -2, 2)),
       link("ratio", "lead", { ...slide(Y, -10, 10), coupling: { type: "ratio", leader: "lead", ratio: -2, offset: 0.5, reversible: true } }),
-      link("ball", "lead", { ...spherical({ type: "clinical", constraint: { flexion: { min: 0, max: 90 }, abduction: null, twist: null } }), locked: ["twist"] }),
+      link("ball", "lead", spherical({ type: "clinical", constraint: { flexion: { min: 0, max: 90 }, abduction: null, twist: null } })),
       link("tip", "ball", undefined, frame(0, 1)),
     ] }));
     const told: [string, string | number | null][] = [];
@@ -396,7 +396,7 @@ describe("articulated rig coupling", () => {
     position(place([], [], 180)[3], 0, -1, 0);
     assert.deepEqual(told, [["links.ball", 180]]);
     place([], [], 0, 5);
-    assert.deepEqual(told, [["links.ball", 5], ["links.ball", 5]]);
+    assert.deepEqual(told, [["links.ball", 5]]);
   });
 
   test("refuses invalid coupling dependencies and writes to one-way followers", () => {

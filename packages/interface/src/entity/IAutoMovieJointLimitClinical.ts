@@ -1,13 +1,23 @@
-import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConstraint";
+import type { IAutoMovieAngleRange } from "../skeleton/IAutoMovieAngleRange";
 
-/**
- * Clinical boxes on flexion, abduction and twist, read on the joint's own
- * axes (`IAutoMovieJointConstraint`).
- */
+/** A range of its own for each turn of a spherical joint. */
 export interface IAutoMovieJointLimitClinical {
   /** The variant. */
   type: "clinical";
 
-  /** The boxes, degrees. */
-  constraint: IAutoMovieJointConstraint;
+  /** The ranges, degrees. */
+  constraint: IAutoMovieJointLimitClinical.IRanges;
+}
+export namespace IAutoMovieJointLimitClinical {
+  /** The range of each axis, or `null` where the joint does not turn about it. */
+  export interface IRanges {
+    /** The first swing. */
+    flexion: IAutoMovieAngleRange | null;
+
+    /** The second swing. */
+    abduction: IAutoMovieAngleRange | null;
+
+    /** The turn about the link's own length. */
+    twist: IAutoMovieAngleRange | null;
+  }
 }

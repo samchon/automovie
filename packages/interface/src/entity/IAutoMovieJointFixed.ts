@@ -1,9 +1,4 @@
-/**
- * A rigid weld to the parent.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type.
- */
+/** A rigid weld to the parent. The matter of its link counts as the parent's. */
 export interface IAutoMovieJointFixed {
   /** The variant. */
   type: "fixed";

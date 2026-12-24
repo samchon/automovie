@@ -7,11 +7,10 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  *
  * Each link names its parent, its parent-local rest transform and the joint
  * that moves it from rest. Links are rigid with unit scales; the representation
- * describes no deforming skin.
+ * describes no deforming skin. A supplied model or rig states its links here, and
+ * the compiler makes the rig that a staging moves from them.
  *
  * @template Bone The owner's closed bone vocabulary.
- * @todo Waits for the engine to read every body and object as one tree of links
- *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMovieArticulatedRig<Bone extends string = string> {
   /** Stable rig identity, independent of a particular posed sample. */
@@ -42,8 +41,8 @@ export namespace IAutoMovieArticulatedRig {
     rest: IAutoMovieTransform;
 
     /**
-     * The joint moving the link from its rest. A `null` axis in a spherical
-     * joint's clinical limit is immobile; a `free` limit is unbounded.
+     * The joint moving the link from its rest. A `null` range of a spherical
+     * joint holds that axis; a `free` limit is unbounded.
      */
     joint: IAutoMovieJoint;
   }

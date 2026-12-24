@@ -21,5 +21,4 @@ export type IArticulatedJoint =
       type: "spherical";
       axes: IAutoMovieJointAxes;
       limit: IAutoMovieJointLimitRotation;
-      locked: readonly ("flexion" | "abduction" | "twist")[];
     };

@@ -19,8 +19,9 @@ import type { IAutoMovieJointSpherical } from "./IAutoMovieJointSpherical";
  * joint's value comes from its leader and is set directly only through a
  * reversible coupling.
  *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type.
+ * A link that moves in two ways, such as one that turns and slides, is two links
+ * in a row, and the first of them needs no matter. The rig that a staging moves
+ * reads each value as one coordinate with its axis, its range and its unit.
  */
 export type IAutoMovieJoint =
   | IAutoMovieJointFixed

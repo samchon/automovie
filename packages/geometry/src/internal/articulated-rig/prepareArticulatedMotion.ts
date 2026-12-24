@@ -18,7 +18,7 @@ const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Prepare a link's joint motion from its inputs, after checking a spherical
- * joint's limit and locks.
+ * joint's limit.
  */
 export function prepareArticulatedMotion<Bone extends string>(
   node: IPreparedArticulation<Bone>,
@@ -28,15 +28,8 @@ export function prepareArticulatedMotion<Bone extends string>(
   if (joint.type === "spherical") {
     const compose: IJointComposer =
       prepareJointToQuaternionOnBasis(joint.axes);
-    const admit: (
-      angles: ArticulatedRotation,
-      turn: IAutoMovieQuaternion,
-      tell?: TellPose,
-    ) => void = prepareAdmitArticulatedRotation(
-      node.bone,
-      joint.limit,
-      joint.axes,
-    );
+    const admit: (angles: ArticulatedRotation, tell?: TellPose) => void =
+      prepareAdmitArticulatedRotation(node.bone, joint.limit);
     return (
       rotation: ArticulatedRotation | undefined,
       _travel: number | undefined,
@@ -50,15 +43,8 @@ export function prepareArticulatedMotion<Bone extends string>(
               abduction: rotation.abduction,
               twist: rotation.twist,
             };
-      for (const axis of joint.locked)
-        if ((angles[axis] ?? 0) !== 0) {
-          const reason: string = `Articulated ${node.bone}.${axis} is locked`;
-          if (tell === undefined) throw new RangeError(reason);
-          tell(["links", node.bone], reason, angles[axis] ?? 0);
-        }
-      const turn: IAutoMovieQuaternion = compose(angles);
-      admit(angles, turn, tell);
-      return { translation: STILL_JOINT.translation, rotation: turn };
+      admit(angles, tell);
+      return { translation: STILL_JOINT.translation, rotation: compose(angles) };
     };
   }
   if (joint.type === "prismatic")

@@ -2,10 +2,11 @@ import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointLimitRotation } from "./IAutoMovieJointLimitRotation";
 
 /**
- * Three rotational degrees of freedom about the link's origin.
+ * Three turns about the link's origin, degrees, each with its own axis and range.
  *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type.
+ * Their names are readings of the three axes and no parts of a body: `flexion`
+ * is the first swing, `abduction` the second and `twist` the turn about the
+ * link's own length.
  */
 export interface IAutoMovieJointSpherical {
   /** The variant. */
@@ -17,11 +18,6 @@ export interface IAutoMovieJointSpherical {
    */
   axes: IAutoMovieJointAxes;
 
-  /** The rotational limit; `free` for none. */
+  /** The range of each turn; `free` for none. */
   limit: IAutoMovieJointLimitRotation;
-
-  /**
-   * Axes this joint may not turn about; none when absent.
-   */
-  locked?: ("flexion" | "abduction" | "twist")[];
 }
