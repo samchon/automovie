@@ -374,23 +374,42 @@ describe("Ways through many targets", (): void => {
     near(evaluateStagedCurve(curveOf(elsewhere.value), 1.2, 0)[0] ?? 0, 1.5, 1e-9);
   });
 
-  test("what cannot be added to a running movement yet sets off from its state with its speed", (): void => {
+  test("a movement that runs in several times or comes again goes on below the new one like one curve", (): void => {
     const first = lay(pose([0]), [target(1, pose([1]), 0)]);
     const running = first.pieces[0];
     assert.ok(running);
-    const over = [running, { ...running, interval: { start: running.interval.end, end: running.interval.end + 1 } }];
-    const [value = 0, rate = 0] = ([0, 1] as const).map((order) => evaluateStagedCurve(curveOf(first), 0.4, order)[0] ?? 0);
-    const answer = AutoMovieKinematicsApproachLaying.lay(ask(pose([value], [rate]), [target(1.2, pose([1.5]), 0.4)], { over, start: 0.4 }));
-    assert.deepEqual(answer.success ? [] : answer.errors.map((one) => one.kind), ["uncalculated"]);
-    near(evaluateStagedCurve(curveOf(answer.value), 0.4, 0)[0] ?? 0, value, 1e-12);
-    near(evaluateStagedCurve(curveOf(answer.value), 0.4, 1)[0] ?? 0, rate, 1e-12);
-    near(evaluateStagedCurve(curveOf(answer.value), 1.2, 0)[0] ?? 0, 1.5, 1e-9);
+    const curve = curveOf(first);
+    const again: IAutoMovieStagedCurve = { ...curve, repeats: { count: 2, rise: Float64Array.of(1) } };
+    const cases = [
+      // Cut where the new movement has begun already, and gone on with behind it.
+      [0.4, [{ ...running, interval: { start: 0, end: 0.7 } }, { ...running, interval: { start: 0.7, end: 1 } }]],
+      [1.4, [{ ...running, interval: { start: 0, end: 2 }, coordinates: [again] }]],
+    ] as const;
+    for (const [start, over] of cases) {
+      const [value = 0, rate = 0, bend = 0] = ([0, 1, 2] as const).map((order) => evaluateStagedCurve(over[0].coordinates[0] ?? null, start, order)[0] ?? 0);
+      const laid = lay(pose([value], [rate]), [target(start + 0.8, pose([2.5]), start)], { over, start });
+      near(evaluateStagedCurve(curveOf(laid), start, 0)[0] ?? 0, value, 1e-12);
+      near(evaluateStagedCurve(curveOf(laid), start, 1)[0] ?? 0, rate, 1e-9);
+      near(evaluateStagedCurve(curveOf(laid), start, 2)[0] ?? 0, bend, 1e-9);
+      near(evaluateStagedCurve(curveOf(laid), start + 0.8, 0)[0] ?? 0, 2.5, 1e-9);
+    }
   });
 
   const root = (position: IAutoMovieVector3, rotation: IAutoMovieQuaternion, linear: IAutoMovieVector3 | null = null): IAutoMovieResolvedPose => ({
     bodies: [{ body: 0, root: { position, rotation }, values: new Float64Array(0), velocity: linear && { linear, angular: PLACE }, rates: null }],
   });
   const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0), tolerances: new Float64Array(0) }] };
+
+  test("a root whose running curves are stated in a link sets off from its state with its speed", (): void => {
+    const speed: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
+    const first = lay(root(PLACE, UPRIGHT), [{ ...target(1, root({ x: 1, y: 0, z: 0 }, UPRIGHT), 0) }], free);
+    const over = first.pieces.map((one) => ({ ...one, holder: 0 }));
+    const answer = AutoMovieKinematicsApproachLaying.lay(ask(root(PLACE, UPRIGHT, speed), [target(1.5, root({ x: 2, y: 0, z: 0 }, UPRIGHT), 0.5)], { ...free, over, start: 0.5 }));
+    assert.deepEqual(answer.success ? [] : answer.errors.map((one) => [one.kind, one.segments]), [["conflict", ["over"]]]);
+    const place = answer.value.pieces[0]?.place ?? null;
+    near(evaluateStagedCurve(place, 0.5, 1)[0] ?? 0, speed.x, 1e-9);
+    near(evaluateStagedCurve(place, 1.5, 0)[0] ?? 0, 2, 1e-9);
+  });
 
   test("a place takes the same way in any axes", (): void => {
     const places = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0.5, z: 0 }, { x: -1, y: 1, z: 3 }];

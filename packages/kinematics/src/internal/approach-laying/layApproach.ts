@@ -7,13 +7,13 @@ import type {
 
 import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovieKinematicsApproachLaying";
 import { turnBetween } from "../path-laying/turnBetween";
-import { findPieces } from "../pose-joining/findPieces";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFurthest } from "./IFurthest";
 import type { INumberedTarget } from "./INumberedTarget";
 import type { IUnitStep } from "./IUnitStep";
 import { findBeyond } from "./findBeyond";
+import { joinRunning } from "./joinRunning";
 import { keepTargets } from "./keepTargets";
 import { layTrack } from "./layTrack";
 import { listOverTerms } from "./listOverTerms";
@@ -97,21 +97,16 @@ export function layApproach(
   const rank = ({ coordinate }: AutoMovieKinematicsApproachLaying.IBeyond): number => (coordinate === "place" ? -2 : coordinate === "attitude" ? -1 : coordinate);
   return answerWith({ pieces, beyond: beyond.sort((a, b) => a.body - b.body || rank(a) - rank(b) || a.target - b.target) }, findings);
 
-  /** The curves that still run below a body, or `null` where nothing runs or its movement cannot be added to them yet. */
+  /** The curves that still run below a body, or `null` where nothing runs. */
   function settleUnder(unknown: AutoMovieKinematicsApproachLaying.IUnknown): IAutoMovieResolvedPieces | null {
-    const under: IAutoMovieResolvedPieces | null = over && findPieces(over, unknown.body, start, "right");
-    const curves: readonly (IAutoMovieStagedCurve | null)[] = under ? [under.place, under.attitude, ...under.coordinates] : [];
-    if (
-      !over?.some((one) => one.body === unknown.body && one !== under && one.interval.end > start)
-      && !curves.some((curve) => curve?.repeats)
-      && !(unknown.root && under && under.holder !== -1)
-    )
-      return under;
+    const under: IAutoMovieResolvedPieces | null = over && joinRunning(over, unknown.body, start);
+    const isHeld: boolean = over?.some(({ body, holder, interval }) => body === unknown.body && holder !== -1 && interval.end > start) ?? false;
+    if (under === null || !unknown.root || !isHeld) return under;
     findings.push(tellApproach({
-      kind: "uncalculated", value: unknown.body, expected: "One running curve for each body, in the world and without passes",
-      reason: `What still runs below body ${unknown.body} has several times, comes again or is stated in a link of another body. The new movement sets off from the state at ${start} s with its speed, and its acceleration jumps there.`,
-      fix: "Cut the running movement at the begin and hand on one span in the world.",
+      kind: "conflict", value: unknown.body, expected: "The running curves of a root in the axes in which it moves on",
+      reason: `The root of body ${unknown.body} moves in the world, and what still runs below it is stated in a link of another body. The root sets off from its state at ${start} s with its speed, and its acceleration jumps there. Its coordinates go on as they run.`,
+      fix: "Hand on the running curves of this root in the world.",
     }, "over"));
-    return null;
+    return { ...under, holder: -1, place: null, attitude: null };
   }
 }
