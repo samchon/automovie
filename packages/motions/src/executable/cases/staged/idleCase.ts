@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
@@ -69,7 +69,7 @@ export namespace idleCase {
 
   /** Feet that leave the ground for the attitude and come back after it. */
   export interface ILegs {
-    readonly sides: readonly AutoMovieHumanSide[];
+    readonly sides: readonly AutoMovieBodySide[];
 
     /** Where they pass, on both ways. */
     readonly through: readonly IAutoMovieMotionPlacing[];

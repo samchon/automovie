@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeExerciseBike, AutoMovieArchetypeJumpRope, AutoMovieArchetypeRowingMachine } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -46,7 +46,7 @@ export function conditioningCases(): readonly IStagedCase[] {
 }
 
 /** One knee after the other drives up while the other leg hops, and the arms go against the legs. */
-function aSkip(lead: AutoMovieHumanSide): IStagedCase {
+function aSkip(lead: AutoMovieBodySide): IStagedCase {
   const turns = [lead, otherOf(lead)];
   return setCase(`conditioning-a-skip-${lead}`, {
     positions: turns.flatMap((side): readonly setCase.IPosition[] => {
@@ -60,7 +60,7 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
       ];
     }),
     contacts: turns.flatMap((side, index): readonly IContact[] => {
-      const [n, other, since]: readonly [string, AutoMovieHumanSide, string] = [named(side), otherOf(side), index === 0 ? "begin" : `down${named(lead)}`];
+      const [n, other, since]: readonly [string, AutoMovieBodySide, string] = [named(side), otherOf(side), index === 0 ? "begin" : `down${named(lead)}`];
       const until: string | null = index === 0 ? `down${n}` : null;
       return [
         ...(index === 0 ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: since, to: "still", sets: null })) : []),
@@ -71,7 +71,7 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
     }),
     balanced: [{ bodies: ["a"], from: `down${named(otherOf(lead))}`, to: null }],
     also: turns.flatMap((side) => {
-      const [n, other]: readonly [string, AutoMovieHumanSide] = [named(side), otherOf(side)];
+      const [n, other]: readonly [string, AutoMovieBodySide] = [named(side), otherOf(side)];
       return [
         ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, `set/apex${n}`, { least: limbs.leg(0.011) })), seen.moved("hips", `set/loaded${n}`, `set/apex${n}`, { least: limbs.leg(0.022) }, seen.UP),
         seen.past(`${side}Foot`, onPart("ground", "top"), seen.UP, `set/landed${n}`, { least: limbs.leg(0.108) }), seen.past(`${other}Palm`, `${side}Palm`, seen.AHEAD, `set/takeoff${n}`, { least: limbs.arm(0.345) }),
@@ -119,7 +119,7 @@ function rowing(): IStagedCase {
     ...(handle === null ? {} : { feet: [{ frame: shifted(onPart("machine", "leftGrip"), { x: -0.125 }), in: { type: "world" }, place: { x: 0, z: handle }, spread: { distance: 0.03, angle: 10 } }] }),
   });
   const [caught, driven, finished, away]: readonly [IPose, IPose, IPose, IPose] = [at(0.25, 0.13, 0.9), at(-0.17, 0.045, 0.36), at(-0.17, -0.065, -0.03), at(-0.17, 0.045, 0.34)];
-  const raised = (side: AutoMovieHumanSide): IPose => ({ hips: {}, arms: LOOSE, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
+  const raised = (side: AutoMovieBodySide): IPose => ({ hips: {}, arms: LOOSE, feet: [floorWay.raised(`${side}Foot`, { y: 0.48, z: 0.5 })] });
   const handle = onPart("machine", "leftGrip");
   return satCase("machine-rowing", { on: { x: 0, y: SEAT, z: ROWER } }, {
     positions: [
@@ -198,7 +198,7 @@ function saddle(site: string): IContact {
 }
 
 /** The side as the end of a name. */
-function named(side: AutoMovieHumanSide): string {
+function named(side: AutoMovieBodySide): string {
   return side === "left" ? "Left" : "Right";
 }
 

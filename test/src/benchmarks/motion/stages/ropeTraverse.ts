@@ -1,6 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
@@ -56,7 +56,7 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
     physics: null,
   };
 
-  const sole = (side: AutoMovieHumanSide): IContact =>
+  const sole = (side: AutoMovieBodySide): IContact =>
     ({
       a: on("floor", "top"),
       b: on(human.id, `${side}Sole`),

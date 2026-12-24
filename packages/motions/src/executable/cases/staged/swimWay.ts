@@ -1,5 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -100,7 +100,7 @@ export namespace swimWay {
   /** The act `swims` of the shipped template, and the way of the hips before it. */
   export function swims({ lying, marks: [stood, begun, next, ...others], begins, seconds, count, rows, later = 0, moves }: ISwims): readonly [IAutoMovieStagingPath, IAutoMovieStagingGroup] {
     const { course, pace } = goes(lying, [begun, next, ...others]);
-    const arm = (side: AutoMovieHumanSide): AutoMovieMotionPassage.IRepeat.IPart => ({
+    const arm = (side: AutoMovieBodySide): AutoMovieMotionPassage.IRepeat.IPart => ({
       id: `${side} arm`, phase: 0, joints: [], contacts: [],
       positions: sided(rows, side, later).map(({ place, share }, index) => ({
         name: `${side}${index}`, share, root: null, bends: [], named: [{ frame: onPart("a", `${side}Palm`), in: handAt(side, place), place: ORIGIN, spread: { distance: 0.03, angle: 30 } }],
@@ -130,7 +130,7 @@ export namespace swimWay {
     return [beat(0)(first), beat(0)(second), ...others.map(beat(0)), ...Array.from({ length: count - 1 }, (_, index) => [second, ...others].map(beat(index + 1))).flat()];
   }
 
-  function sided(rows: readonly IStroke[], side: AutoMovieHumanSide, later: number) {
+  function sided(rows: readonly IStroke[], side: AutoMovieBodySide, later: number) {
     return rows.map(({ share, ...place }) => ({ place, share: side === "left" ? share : share + later > 1 ? share + later - 1 : share + later })).sort((a, b) => a.share - b.share);
   }
 

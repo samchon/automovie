@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -74,11 +74,11 @@ function squat(): IStagedCase {
 }
 
 /** The weight goes over one foot, and the thigh of the other leg comes level with its shank hanging, twice. */
-function kneeRaise(side: AutoMovieHumanSide): IStagedCase {
+function kneeRaise(side: AutoMovieBodySide): IStagedCase {
   const [count, reach, hold] = [2, 1, 0.3];
   const over: number = side === "left" ? -0.086 : 0.086;
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const hangs = { hips: limbs.legs({ x: over }), arms: [0, 5] } as const;
   const raised = [footRaised(side, limbs.legs({ y: 0.462, z: 0.452 }))];
   return setCase(`drill-kneeRaise-${side}`, {
@@ -103,7 +103,7 @@ function kneeRaise(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** The heel is drawn to the buttock, and the fingers of the same side hook over the instep. */
-function quadStretch(side: AutoMovieHumanSide): IStagedCase {
+function quadStretch(side: AutoMovieBodySide): IStagedCase {
   const over: number = side === "left" ? -0.086 : 0.086;
   const [pad, instep] = [onPart("a", `${side}MiddlePad`), onPart("a", `${side}FootTop`)];
   return onOneLeg(`drill-quadStretch-${side}`, side, {
@@ -123,9 +123,9 @@ function quadStretch(side: AutoMovieHumanSide): IStagedCase {
  *
  * The knee folds by 140 degrees, so the sole comes to the thigh a little above the other knee.
  */
-function treePose(side: AutoMovieHumanSide): IStagedCase {
+function treePose(side: AutoMovieBodySide): IStagedCase {
   const out: number = outOf(side);
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const hip = onPart("a", `${side}UpperLeg`);
   return onOneLeg(`drill-treePose-${side}`, side, {
     hips: limbs.legs({ x: -0.086 * out }), arms: [0, 5], hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: UP, palm: { x: -1, y: 0, z: 0 } } }),
@@ -139,12 +139,12 @@ function treePose(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** One foot leaves the ground for a pose that is held for two seconds, and comes back to its place. */
-function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPosition, "name" | "arrives">, { stands, also }: {
+function onOneLeg(name: string, side: AutoMovieBodySide, pose: Omit<setCase.IPosition, "name" | "arrives">, { stands, also }: {
   /** What the foot stands on meanwhile. Absent, the pose places it. */
   readonly stands?: Pick<setCase.ISet["contacts"][number], "a" | "b" | "hold">;
   readonly also: setCase.ISet["also"];
 }): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const hangs = { hips: limbs.legs({ x: side === "left" ? -0.086 : 0.086 }), arms: [0, 5] } as const;
   return setCase(name, {
     positions: [
@@ -164,8 +164,8 @@ function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPo
 }
 
 /** The straight arm lies across the chest, and the other palm draws it there by the elbow. */
-function shoulderStretch(side: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(side);
+function shoulderStretch(side: AutoMovieBodySide): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(side);
   return handCase(`drill-shoulderStretch-${side}`, {
     back: 1,
     strokes: [{
@@ -180,7 +180,7 @@ function shoulderStretch(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** One arm goes over the head, and the trunk bends away from it over feet that stay. */
-function sideStretch(side: AutoMovieHumanSide): IStagedCase {
+function sideStretch(side: AutoMovieBodySide): IStagedCase {
   const [reach, hold, back] = [1, 2, 1];
   // A positive abduction bends to the right.
   const away: number = outOf(side);
@@ -196,7 +196,7 @@ function sideStretch(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** The ear goes toward one shoulder, which stays down. */
-function neckStretch(side: AutoMovieHumanSide): IStagedCase {
+function neckStretch(side: AutoMovieBodySide): IStagedCase {
   const [reach, hold, back] = [1, 2, 1];
   const toward: number = side === "right" ? 1 : -1;
   const bent: playRows.IShown = { "neck.abduction": 18 * toward, "head.abduction": 14 * toward };

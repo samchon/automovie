@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -39,7 +39,7 @@ export namespace weightHeld {
   }
 
   /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
-  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number, shaft: number = SHAFT): AutoMovieMotionPassage.ICourse.IContact {
+  export function onBarbell(side: AutoMovieBodySide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number, shaft: number = SHAFT): AutoMovieMotionPassage.ICourse.IContact {
     return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: shaft / 2, turn }, span);
   }
 
@@ -64,7 +64,7 @@ export namespace weightHeld {
   }
 
   /** A dumbbell without a place of its own. The hand that holds it places it. */
-  export function dumbbell(hand: AutoMovieHumanSide, mass: number): IPlacedModel {
+  export function dumbbell(hand: AutoMovieBodySide, mass: number): IPlacedModel {
     const { body: { id, location, rig }, ...placed } = placeModel({
       declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: { x: 0, y: 0, z: 0 },
     });
@@ -72,7 +72,7 @@ export namespace weightHeld {
   }
 
   /** A hand holds its dumbbell from the first second to the last one. */
-  export function inHand(hand: AutoMovieHumanSide): IAutoMovieStagingGroup {
+  export function inHand(hand: AutoMovieBodySide): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.hold({
       ...barGrip.join(hand, { on: onPart(hand, "grip"), radius: HANDLE / 2, hold: "firm" }), id: `${hand} weight held`, location: here(), from: STAGE_START, lasts: null, lead: 0, stance: UNSTATED,
     });

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -48,12 +48,12 @@ export function teamBallCases(): readonly IStagedCase[] {
   ];
 }
 
-function bounced(side: AutoMovieHumanSide): IStagedCase {
+function bounced(side: AutoMovieBodySide): IStagedCase {
   return companyCase(named("dribble", side), { seconds: dribbles.lasts(4), things: () => [ballAct.ball("basketball")], does: () => dribbles(side, 4) });
 }
 
 /** The other hand tosses the ball up, and the open palm drives it ahead from over the head. */
-function served(side: AutoMovieHumanSide): IStagedCase {
+function served(side: AutoMovieBodySide): IStagedCase {
   const { place, other } = sidedOf(side);
   const meets: IAutoMovieVector3 = place(0.2, 2.05, 0.38);
   return companyCase(named("volleyballServe", side), {
@@ -69,7 +69,7 @@ function served(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** Up in the air the palm drives the ball down over the net. */
-function spiked(side: AutoMovieHumanSide): IStagedCase {
+function spiked(side: AutoMovieBodySide): IStagedCase {
   const { place } = sidedOf(side);
   return companyCase(named("volleyballSpike", side), {
     seconds: 3.2, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("volleyball")],
@@ -82,7 +82,7 @@ function spiked(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** What a serve and a spike share: the elbow is high at the turn, and the chest comes round. */
-function overhead(side: AutoMovieHumanSide, { meets, toward, leaves, through, ...way }: Pick<hitAct.IHit, "meets" | "toward" | "leaves" | "through" | "waits" | "preparation" | "delivery">): readonly IAutoMovieStagingStatement[] {
+function overhead(side: AutoMovieBodySide, { meets, toward, leaves, through, ...way }: Pick<hitAct.IHit, "meets" | "toward" | "leaves" | "through" | "waits" | "preparation" | "delivery">): readonly IAutoMovieStagingStatement[] {
   const { place, turned, other } = sidedOf(side);
   const palm = `${side}Palm`;
   return [
@@ -96,7 +96,7 @@ function overhead(side: AutoMovieHumanSide, { meets, toward, leaves, through, ..
 }
 
 /** A step of the other foot, and the ball goes to a corner of the goal. */
-function thrownAtGoal(side: AutoMovieHumanSide): IStagedCase {
+function thrownAtGoal(side: AutoMovieBodySide): IStagedCase {
   const { place, turned, other } = sidedOf(side);
   const goal: IAutoMovieVector3 = place(-0.8, 1.6, 7);
   return companyCase(named("handballThrow", side), {
@@ -248,12 +248,12 @@ function middleOf(parts: readonly string[]): IAutoMovieFrameReference {
 }
 
 /** Numbers for one hand: `place` counts to its own side, and `turned` to the left for the right hand. */
-function sidedOf(side: AutoMovieHumanSide) {
+function sidedOf(side: AutoMovieBodySide) {
   const out: number = outOf(side);
   return { out, other: otherOf(side), place: (x: number, y: number, z: number): IAutoMovieVector3 => v(x * out, y, z), turned: (degrees: number): number => -out * degrees };
 }
 
-function named(kind: string, side: AutoMovieHumanSide): string {
+function named(kind: string, side: AutoMovieBodySide): string {
   return `sport-ball-${kind}${side === "left" ? "-left" : ""}`;
 }
 

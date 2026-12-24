@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -38,11 +38,11 @@ export function plyometricCases(): readonly IStagedCase[] {
 }
 
 /** Onto a box, up to a stand there, and down one foot after the other. */
-function boxJump(side: AutoMovieHumanSide): IStagedCase {
+function boxJump(side: AutoMovieBodySide): IStagedCase {
   const [out, last] = [outOf(side), otherOf(side)] as const;
-  const clears = (foot: AutoMovieHumanSide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
+  const clears = (foot: AutoMovieBodySide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
   const lowered = { hips: limbs.legs({ x: -0.043 * out, y: 0.022, z: 0.28 }), arms: HANGING } as const;
-  const on = (foot: AutoMovieHumanSide, n: number, to: string): IContact =>
+  const on = (foot: AutoMovieBodySide, n: number, to: string): IContact =>
     ({ a: shifted(onPart("box", "top"), { x: foot === "left" ? 0.09 : -0.09 }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
   return setCase(`plyometric-box-jump-${side}`, {
     positions: [
@@ -124,16 +124,16 @@ function jumped(n: number, { from, flight, dips, feet, lands }: { readonly from:
 }
 
 /** A foot that stood since some moments, whose heel comes up in the dip and whose ball gives the last push. */
-function leaving(foot: AutoMovieHumanSide, n: number, z: sized.ILength, since: ISince): readonly IContact[] {
+function leaving(foot: AutoMovieBodySide, n: number, z: sized.ILength, since: ISince): readonly IContact[] {
   return borne(foot, z, since, [`low${n}`, `takeoff${n}`]);
 }
 
 /** A foot that stands to the end. */
-function ends(foot: AutoMovieHumanSide, z: sized.ILength, since: ISince): readonly IContact[] {
+function ends(foot: AutoMovieBodySide, z: sized.ILength, since: ISince): readonly IContact[] {
   return borne(foot, z, since, [null, null]);
 }
 
-function borne(foot: AutoMovieHumanSide, z: sized.ILength, { heel, toes }: ISince, [heelTo, toesTo]: readonly [string | null, string | null]): readonly IContact[] {
+function borne(foot: AutoMovieBodySide, z: sized.ILength, { heel, toes }: ISince, [heelTo, toesTo]: readonly [string | null, string | null]): readonly IContact[] {
   // A heel that comes later than its toes goes down over them.
   return [footing(`${foot}Heel`, { z }, { from: heel, to: heelTo, sets: heel === toes ? null : toes }), footing(`${foot}ToePads`, { z }, { from: toes, to: toesTo, sets: null })];
 }

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -50,7 +50,7 @@ function on(end: string, site: string, shift: IAutoMovieFrameOffset.IShift = {})
 }
 
 /** A hand of `a` that closes on `b`. */
-function grabs(side: AutoMovieHumanSide, site: string): AutoMovieMotionClosing.IGrip {
+function grabs(side: AutoMovieBodySide, site: string): AutoMovieMotionClosing.IGrip {
   return { ...on(`${side}Palm`, site), closes: graspOf({ side, on: "b" }) };
 }
 
@@ -100,7 +100,7 @@ function headlocks(): readonly IStagedCase[] {
 
 /** The hand closes on the head and draws it, or lets go of it upward with a tuft. */
 function hairPulls(): readonly IStagedCase[] {
-  const pulled = (name: string, side: AutoMovieHumanSide, site: string, to: IAutoMovieFrameOffset.IShift): IStagedCase => {
+  const pulled = (name: string, side: AutoMovieBodySide, site: string, to: IAutoMovieFrameOffset.IShift): IStagedCase => {
     const head = onPart("b", "head");
     return companyCase(name, {
       seconds: 3, persons: apart(site === "headBack"),
@@ -175,8 +175,8 @@ function led(armed: boolean): IStagedCase {
 
 /** One hand has the wrist and the other the forearm. After the struggle the knife changes its holder, or it does not. */
 function disarmed(taken: boolean): IStagedCase {
-  const free: AutoMovieHumanSide = taken ? "right" : "left";
-  const other: AutoMovieHumanSide = taken ? "left" : "right";
+  const free: AutoMovieBodySide = taken ? "right" : "left";
+  const other: AutoMovieBodySide = taken ? "left" : "right";
   return companyCase(`grappling-hostage-disarm${taken ? "" : "-denied"}`, {
     seconds: 3.2, persons: apart(), things: () => [knife()],
     does: () => [

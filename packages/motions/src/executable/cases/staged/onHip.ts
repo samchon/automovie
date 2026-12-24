@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
@@ -12,7 +12,7 @@ import { outOf } from "../../../internal/whole-body/outOf";
  *
  * @param thumbs Where the thumb points. The fingers point the other way and a little down.
  */
-export function onHip(side: AutoMovieHumanSide, thumbs: "back" | "ahead" = "back"): readonly [end: string, target: IAutoMovieFrameReference, hold: IAutoMovieDirections] {
+export function onHip(side: AutoMovieBodySide, thumbs: "back" | "ahead" = "back"): readonly [end: string, target: IAutoMovieFrameReference, hold: IAutoMovieDirections] {
   // The hip looks to its side with its +Z up, so its +X points ahead on the left and back on the right.
   const degrees: number = 105 * outOf(side) * (thumbs === "back" ? 1 : -1);
   return [`${side}Palm`, facing(shifted(onPart("a", `${side}Hip`), undefined, turnedBy("y", degrees))), LAID];

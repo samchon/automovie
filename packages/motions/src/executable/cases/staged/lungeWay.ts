@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -40,7 +40,7 @@ export namespace lungeWay {
   /** One step or lunge. */
   export interface ILunge {
     /** The foot that goes. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** How far it goes, in metres as `limbs.metres` counts them. */
     readonly metres: number;

@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -143,13 +143,13 @@ function locked(): IStagedCase {
 
 /** Both feet go nearer to the other seat, both palms press, and the hips go over low. */
 function transferred(way: "out" | "in"): IStagedCase {
-  const [lead, other]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = way === "out" ? ["left", "right"] : ["right", "left"];
+  const [lead, other]: readonly [AutoMovieBodySide, AutoMovieBodySide] = way === "out" ? ["left", "right"] : ["right", "left"];
   const [leaves, comes] = way === "out" ? [CHAIR, DINING] : [DINING, CHAIR];
   /** Between both seats, where the feet stand for it. */
-  const stands = (side: AutoMovieHumanSide): IAutoMovieFrameReference => ({ type: "projected", from: shifted({ type: "world" }, { x: side === "left" ? 0.38 : 0.16, y: 0.1, z: 0.64 }), onto: ["ground"] });
-  const rests = (side: AutoMovieHumanSide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
-  const planted = (side: AutoMovieHumanSide, from: string): IContact => ({ a: stands(side), b: onPart("a", `${side}Sole`), hold: LEVEL, from, to: null, sets: null });
-  const raised = (side: AutoMovieHumanSide): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: stands(side), place: { x: way === "out" ? -0.1 : 0.1, y: 0.05, z: 0 }, spread: { distance: 0.06, angle: 25 } });
+  const stands = (side: AutoMovieBodySide): IAutoMovieFrameReference => ({ type: "projected", from: shifted({ type: "world" }, { x: side === "left" ? 0.38 : 0.16, y: 0.1, z: 0.64 }), onto: ["ground"] });
+  const rests = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const planted = (side: AutoMovieBodySide, from: string): IContact => ({ a: stands(side), b: onPart("a", `${side}Sole`), hold: LEVEL, from, to: null, sets: null });
+  const raised = (side: AutoMovieBodySide): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: stands(side), place: { x: way === "out" ? -0.1 : 0.1, y: 0.05, z: 0 }, spread: { distance: 0.06, angle: 25 } });
   return companyCase(`wheelchair-transfer-${way}`, {
     seconds: 5.8, persons: [],
     things: (person) => [
@@ -236,7 +236,7 @@ function sits(): IAutoMovieStagingGroup {
 }
 
 /** A palm on a rim, so many degrees ahead of its highest place when the chair stands as at the begin. The place turns with the wheel. */
-function rim(side: AutoMovieHumanSide, degrees: number, span: Parameters<typeof barGrip.touch>[2], hoop: number = AutoMovieArchetypeWheelchair.RIM): IContact {
+function rim(side: AutoMovieBodySide, degrees: number, span: Parameters<typeof barGrip.touch>[2], hoop: number = AutoMovieArchetypeWheelchair.RIM): IContact {
   // The rim of the left wheel has its +Z down and that of the right one up.
   const about: number = side === "left" ? 90 - degrees : degrees - 90;
   const on: IAutoMovieFrameReference = shifted(shifted(onPart("chair", `${side}Rim`), undefined, turnedBy("y", about)), { x: hoop / 2 }, OUTWARD);

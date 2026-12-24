@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -89,8 +89,8 @@ function rises(): IStagedCase {
  * Whole turns on the ball of one foot toward the other leg, whose toes are at the knee. The face
  * stays ahead as long as the neck allows and whips round when it no longer does.
  */
-function pirouette(name: string, side: AutoMovieHumanSide, turns: number): IStagedCase {
-  const [stands, sign, out]: readonly [AutoMovieHumanSide, number, number] = side === "right" ? ["left", -1, 1] : ["right", 1, -1];
+function pirouette(name: string, side: AutoMovieBodySide, turns: number): IStagedCase {
+  const [stands, sign, out]: readonly [AutoMovieBodySide, number, number] = side === "right" ? ["left", -1, 1] : ["right", 1, -1];
   const start = held(onPart("a"), STAGE_START);
   const [quarter, begin] = [0.13, 0.3] as const;
   /** The hips over the ball of the foot, so many degrees toward the working leg. */

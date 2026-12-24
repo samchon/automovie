@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -12,7 +12,7 @@ export namespace goesHome {
   /** Which hand goes, and in how many seconds. The right one of the person `a` in half a second when absent. */
   export interface IHand {
     readonly person?: string;
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
     readonly arrives?: number;
   }
 }

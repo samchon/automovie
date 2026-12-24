@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -143,7 +143,7 @@ function rubbed(count: number, seconds: number): IPat {
 
 /** Each lays one palm on the shoulder of the other one that is before it. */
 function clasps(): readonly IStagedCase[] {
-  const clasped = (side: AutoMovieHumanSide): IStagedCase => hugged(`social-shoulderClasp${side === "right" ? "" : "-left"}`, {
+  const clasped = (side: AutoMovieBodySide): IStagedCase => hugged(`social-shoulderClasp${side === "right" ? "" : "-left"}`, {
     apart: 0.5, arrives: 0.5, lasts: 0.8, holds: [on("a", `${side}Palm`, `${otherOf(side)}ShoulderTop`), on("b", `${side}Palm`, `${otherOf(side)}ShoulderTop`)],
   });
   return [clasped("right"), clasped("left")];
@@ -151,9 +151,9 @@ function clasps(): readonly IStagedCase[] {
 
 /** Side by side, the near hands lie in each other. */
 function handholds(): readonly IStagedCase[] {
-  type IHolds = { readonly side?: AutoMovieHumanSide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
+  type IHolds = { readonly side?: AutoMovieBodySide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
   const joined = (name: string, { side = "right", shift, closes = "at once", digits, also = () => [] }: IHolds): IStagedCase => {
-    const given: AutoMovieHumanSide = otherOf(side);
+    const given: AutoMovieBodySide = otherOf(side);
     const grip = palmsMeet(onPart("a", `${side}Palm`), shifted(onPart("b", `${given}Palm`), shift), "along", 35);
     const grasps = [graspOf({ side, on: "b", open: "eased", ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open: "eased", ...(digits === undefined ? {} : { digits }) })];
     return companyCase(name, {

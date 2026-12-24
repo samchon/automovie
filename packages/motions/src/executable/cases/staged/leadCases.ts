@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
@@ -27,7 +27,7 @@ export function leadCases(): readonly IStagedCase[] {
 }
 
 /** The hand closes in the first seconds of the act and opens in as many at its end. */
-function led(side: AutoMovieHumanSide, seconds: number, closes: number): IStagedCase {
+function led(side: AutoMovieBodySide, seconds: number, closes: number): IStagedCase {
   const right: boolean = side === "right";
   const [other, own] = [right ? "left" as const : "right" as const, right ? -1 : 1];
   const [ring, taken, end] = [onPart("dog", "lead"), onPart("cord", "taken"), onPart("cord", "end")];

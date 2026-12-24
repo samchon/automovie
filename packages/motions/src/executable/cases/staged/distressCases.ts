@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeTissue } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -78,7 +78,7 @@ function laughs(): readonly IStagedCase[] {
 /** Sobs lift or fold the chest, and hands may cover the face. */
 function cries(): readonly IStagedCase[] {
   const sob = (seconds: number, rise: number, chest: number): IBurst => [seconds, rise, heaved(chest)];
-  const cry = (name: string, face: playRows.IShown, [approach, recover]: readonly [number, number], list: readonly [IBurst, ...IBurst[]], sides: readonly AutoMovieHumanSide[]): IStagedCase => {
+  const cry = (name: string, face: playRows.IShown, [approach, recover]: readonly [number, number], list: readonly [IBurst, ...IBurst[]], sides: readonly AutoMovieBodySide[]): IStagedCase => {
     const [first, ...others] = sides.map((side) => [`${side}Palm`, `${side}Cheek`, 45] as const);
     return feltCase(`distress-cry-${name}`, {
       approach, lasts: sum(list), recover, wears: face, also: [bursts("sobs", feltCase.BEGIN + approach, list)],
@@ -256,7 +256,7 @@ function eyesDown(degrees: number): playRows.IShown {
 }
 
 /** The side of a leg beside a site on its front, metres down from it and out to that side. */
-function flank(site: string, side: AutoMovieHumanSide, down: number, out: number): IAutoMovieFrameOffset {
+function flank(site: string, side: AutoMovieBodySide, down: number, out: number): IAutoMovieFrameOffset {
   // The front looks ahead, so its +X goes to the right.
   const right: number = side === "right" ? 1 : -1;
   return { type: "offset", from: onPart("a", site), by: { position: { x: right * out, y: -0.05, z: down }, rotation: { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 } } };

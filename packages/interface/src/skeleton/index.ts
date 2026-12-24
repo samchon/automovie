@@ -1,4 +1,5 @@
 export type * from "./AutoMovieBodyHelperBone";
+export type * from "./AutoMovieBodySide";
 export type * from "./AutoMovieHumanoidBone";
 export type * from "./AutoMovieHumanoidRegion";
 export type * from "./AutoMovieHumanoidSocket";

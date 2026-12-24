@@ -4,7 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
@@ -185,7 +185,7 @@ function middle(die: string): IAutoMovieFrameReference {
 
 /** The thumb and two fingers take a die from above and lift it. */
 function takes(
-  side: AutoMovieHumanSide,
+  side: AutoMovieBodySide,
   die: string,
   from: ISpot,
   lift: number,

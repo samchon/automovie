@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -55,21 +55,21 @@ export function courtCases(): readonly IStagedCase[] {
   ];
 }
 
-function bounced(side: AutoMovieHumanSide): IStagedCase {
+function bounced(side: AutoMovieBodySide): IStagedCase {
   return companyCase(named("court-dribble", side), { seconds: dribbles.lasts(2), things: () => [ballAct.ball("basketball")], does: () => dribbles(side, 2) });
 }
 
 /** The ball leaves one hand at the top of a jump off both feet. */
-function jumpShot(side: AutoMovieHumanSide): IStagedCase {
+function jumpShot(side: AutoMovieBodySide): IStagedCase {
   return shot("court-jump-shot", side, { jump: { flight: 0.45 }, release: [0.1, 2.32, 0.34], rim: 4, flies: 0.85, follows: true });
 }
 
 /** The other foot steps ahead and leaves the ground, the knee goes up, and the ball is laid over the ring. */
-function layup(side: AutoMovieHumanSide): IStagedCase {
+function layup(side: AutoMovieBodySide): IStagedCase {
   return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.59, dips: 0.13, step: { free: side, z: 0.645 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
 }
 
-function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z], rim, flies, follows }: {
+function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z], rim, flies, follows }: {
   readonly jump: jumpWay.IJump;
 
   /** Metres to the own side, up and ahead of the ball as it leaves, metres ahead to the ring, and seconds until the ball is there. */
@@ -81,7 +81,7 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
   readonly follows: boolean;
 }): IStagedCase {
   const out: number = outOf(side);
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const [palm, guides] = [`${side}Palm`, `${other}Palm`];
   return companyCase(named(name, side), {
     seconds: 3.8, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("basketball")],
@@ -142,7 +142,7 @@ function stood(name: string, pose: stanceWay.IStance["pose"], also: readonly IAu
 }
 
 /** Two hands lie over a ring that hangs before the chest, at shares of a turn from its left side toward the person. */
-function ring(name: string, turns: Readonly<Record<AutoMovieHumanSide, number>>): IStagedCase {
+function ring(name: string, turns: Readonly<Record<AutoMovieBodySide, number>>): IStagedCase {
   return companyCase(name, {
     seconds: 2,
     // The rim is 3.05 m over the origin of the hoop, and here it is as high as a chest. The board is behind it.
@@ -178,7 +178,7 @@ function guard(): IStagedCase {
   });
 }
 
-function named(kind: string, side: AutoMovieHumanSide): string {
+function named(kind: string, side: AutoMovieBodySide): string {
   return `${kind}${side === "left" ? "-left" : ""}`;
 }
 

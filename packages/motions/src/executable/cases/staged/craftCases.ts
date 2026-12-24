@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypeHandSaw, AutoMovieArchetypePalette, AutoMovieArchetypePotteryWheel, AutoMovieArchetypeSculptingStand, AutoMovieArchetypeWoodStock,
   AutoMovieArchetypeWoodworkingTool,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -111,7 +111,7 @@ const [OUT, IN] = [0.06, 0.052] as const;
 /** The palms centre the clay, the thumbs open it, the fingers draw its wall up, and the palms stroke that wall. The elbows are on the thighs. */
 function thrown(): IStagedCase {
   /** A surface of each hand beside the axis, which it looks toward or away from. */
-  const both = (end: string, beside: number, up: number, arrives: number, looks: 1 | -1, fingers: { readonly y: number; readonly z: number }, sides: readonly AutoMovieHumanSide[] = SIDES) => sides.map((side) => {
+  const both = (end: string, beside: number, up: number, arrives: number, looks: 1 | -1, fingers: { readonly y: number; readonly z: number }, sides: readonly AutoMovieBodySide[] = SIDES) => sides.map((side) => {
     const out: number = outOf(side);
     return propAct.comes(onPart("a", `${side}${end}`), outAt({ x: out * beside, y: TOP + up, z: AXIS }, { x: looks * out, y: 0, z: 0 }, { x: 0, ...fingers }), arrives, propAct.nearly(30));
   });

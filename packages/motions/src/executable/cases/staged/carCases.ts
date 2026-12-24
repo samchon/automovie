@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -42,9 +42,9 @@ export function carCases(): readonly IStagedCase[] {
 
 /** Seat first through the open door, then one leg after the other as the body turns ahead. */
 function getIn(): IStagedCase {
-  const rest = (side: AutoMovieHumanSide): IAutoMovieFrameReference => shifted(onPart("car", "driverLeftRest"), { x: side === "left" ? 0 : -0.254, z: -0.1 });
-  const waits = (side: AutoMovieHumanSide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
-  const lands = (side: AutoMovieHumanSide, from: string, sets: string): IContact => ({ a: rest(side), b: onPart("a", `${side}Heel`), hold: propAct.nearly(25), from, to: null, sets });
+  const rest = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("car", "driverLeftRest"), { x: side === "left" ? 0 : -0.254, z: -0.1 });
+  const waits = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const lands = (side: AutoMovieBodySide, from: string, sets: string): IContact => ({ a: rest(side), b: onPart("a", `${side}Heel`), hold: propAct.nearly(25), from, to: null, sets });
   return companyCase("car-get-in", {
     seconds: 4.6, persons: [{ id: "a", at: { x: 0.75, y: 0, z: -0.2 }, facing: 90, moves: true }],
     things: () => [inCar.sedan("key", [{ of: "driverDoor", value: 50 }])],
@@ -72,13 +72,13 @@ function getIn(): IStagedCase {
 
 /** The latch, the door, one leg after the other, and up over both feet with a hand on the cushion. The driver shuts the door from outside. */
 function getOut(door: "driver" | "passenger"): IStagedCase {
-  const [lead, other, out]: readonly [AutoMovieHumanSide, AutoMovieHumanSide, 1 | -1] = door === "driver" ? ["left", "right", 1] : ["right", "left", -1];
+  const [lead, other, out]: readonly [AutoMovieBodySide, AutoMovieBodySide, 1 | -1] = door === "driver" ? ["left", "right", 1] : ["right", "left", -1];
   const shuts: boolean = door === "driver";
   const [seat, latch, hinge] = [`${door}Seat`, `${door}InteriorDoorLatch`, `${door}Door`];
-  const inside = (side: AutoMovieHumanSide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const inside = (side: AutoMovieBodySide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
   /** The ground beside the seat, metres out of the car and ahead, turned about the vertical. */
   const beside = (x: number, z: number, degrees: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(onPart("car", seat), { x: out * x, z }, turnedBy("y", degrees)), onto: ["ground"] });
-  const stands = (side: AutoMovieHumanSide, place: IAutoMovieFrameReference, from: string, sets: string, to: string | null): IContact => ({ a: place, b: onPart("a", `${side}Sole`), hold: LEVEL, from, to, sets });
+  const stands = (side: AutoMovieBodySide, place: IAutoMovieFrameReference, from: string, sets: string, to: string | null): IContact => ({ a: place, b: onPart("a", `${side}Sole`), hold: LEVEL, from, to, sets });
   const [first, second] = [beside(0.98, -0.12, 90 * out), beside(0.98, 0.12, 90 * out)];
   return inCar(`car-get-out-${door}`, {
     seconds: shuts ? 8.6 : 5.8, side: door, bears: null, does: () => [
@@ -148,12 +148,12 @@ function faces(place: IAutoMovieFrameReference, facing: number, x: number = 0): 
 }
 
 /** A sole over the sill of a door. */
-function overSill(door: "driver" | "passenger", side: AutoMovieHumanSide): IAutoMovieMotionPlacing {
+function overSill(door: "driver" | "passenger", side: AutoMovieBodySide): IAutoMovieMotionPlacing {
   return { frame: onPart("a", `${side}Sole`), in: onPart("car", `${door}Seat`), place: { x: door === "driver" ? 0.35 : -0.35, y: -0.03, z: 0.25 }, spread: { distance: 0.05, angle: 25 } };
 }
 
 /** A sole over the ground. */
-function raised(place: IAutoMovieFrameReference, side: AutoMovieHumanSide): IAutoMovieMotionPlacing {
+function raised(place: IAutoMovieFrameReference, side: AutoMovieBodySide): IAutoMovieMotionPlacing {
   return { frame: onPart("a", `${side}Sole`), in: place, place: { x: 0, y: 0.05, z: 0 }, spread: { distance: 0.05, angle: 20 } };
 }
 

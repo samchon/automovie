@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -36,7 +36,7 @@ export function restlessCases(): readonly IStagedCase[] {
 function snaps(): readonly IStagedCase[] {
   const pressed: fingerBends.IFingers = { Thumb: [25, 25, 15], Index: [20, 30, 15], Ring: [80, 90, 60], Little: [80, 90, 60] };
   const struck: fingerBends.IFingers = { ...pressed, Thumb: [10, 10, 5], Middle: [85, 85, 50] };
-  const snapped = (manner: string, side: AutoMovieHumanSide, place: Pick<handAt.IPlace, "out" | "up" | "ahead">, wears: playRows.IShown, [count, press, reload, rests]: readonly [number, number, number, number]): IStagedCase => {
+  const snapped = (manner: string, side: AutoMovieBodySide, place: Pick<handAt.IPlace, "out" | "up" | "ahead">, wears: playRows.IShown, [count, press, reload, rests]: readonly [number, number, number, number]): IStagedCase => {
     const [first, ...others] = Array.from({ length: count }, (_, index): readonly handCase.IStroke[] => [
       {
         arrives: index === 0 ? 0.35 : reload, lasts: press, meets: [[`${side}MiddleTip`, onPart("a", `${side}ThumbTip`)]],
@@ -60,7 +60,7 @@ function snaps(): readonly IStagedCase[] {
 }
 
 /** The weight goes over to one foot, and the other one taps with its ball over a heel that stays. */
-function taps(side: AutoMovieHumanSide): IStagedCase {
+function taps(side: AutoMovieBodySide): IStagedCase {
   const [count, cycle, loads] = [6, 0.5, 0.5];
   const lifts = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: UP };
   return standingCase("gesture-tap-foot-standing", 0.3 + loads + count * cycle + 0.8, () => [
@@ -87,7 +87,7 @@ function stretches(): readonly IStagedCase[] {
 
 /** The head hangs, goes over one side to the back and over the other side to the front again. Neck and head share each angle. */
 function rolls(): readonly IStagedCase[] {
-  const rolled = (name: string, way: AutoMovieHumanSide, [count, cycle]: readonly [number, number], [bow, back, tilt]: readonly [number, number, number], [arrives, returns]: readonly [number, number], wears: playRows.IShown = {}): IStagedCase => {
+  const rolled = (name: string, way: AutoMovieBodySide, [count, cycle]: readonly [number, number], [bow, back, tilt]: readonly [number, number, number], [arrives, returns]: readonly [number, number], wears: playRows.IShown = {}): IStagedCase => {
     const bent = (turn: number): playRows.IShown => {
       const flexion: number = (bow - back) / 2 + ((bow + back) / 2) * Math.cos(2 * Math.PI * turn);
       // A positive abduction lies over to the right.
@@ -116,7 +116,7 @@ function rolls(): readonly IStagedCase[] {
 
 /** The shoulders go ahead, up, back and down in a circle, both at once or one after the other. */
 function shoulderRolls(): readonly IStagedCase[] {
-  const rolled = (name: string, turns: readonly (readonly AutoMovieHumanSide[])[], cycle: number): IStagedCase => standingCase(`gesture-stretch-${name}`, 0.3 + turns.length * cycle + 0.4, () => turns.map((sides, index) =>
+  const rolled = (name: string, turns: readonly (readonly AutoMovieBodySide[])[], cycle: number): IStagedCase => standingCase(`gesture-stretch-${name}`, 0.3 + turns.length * cycle + 0.4, () => turns.map((sides, index) =>
     playRows(`rolls${index}`, 0.3 + index * cycle, [
       [0, shoulders({}, sides)],
       ...Array.from({ length: PARTS }, (_, part): playRows.IRow => {

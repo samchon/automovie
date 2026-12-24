@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { OPEN } from "../statement/OPEN";
@@ -32,11 +32,11 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
   const { footing, footRaised } = standsOn({ body, stood });
 
   /** Palms on the front of their thighs, so much nearer to the hip than the middle. */
-  const laid = (sides: readonly AutoMovieHumanSide[], higher: number): Pick<kneelWays.IPosition, "hands" | "meets"> => ({
+  const laid = (sides: readonly AutoMovieBodySide[], higher: number): Pick<kneelWays.IPosition, "hands" | "meets"> => ({
     hands: Object.fromEntries(sides.map((side) => [side, { fingers: FINGERS.eased }])),
     meets: sides.map((side) => [`${side}Palm`, facing(shifted(onPart(body, `${side}ThighFront`), { z: leg(higher) })), tilted(45)] as const),
   });
-  const foot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): readonly IContact[] => [footing(`${side}Heel`, {}, span), footing(`${side}ToePads`, {}, span)];
+  const foot = (side: AutoMovieBodySide, span: Pick<IContact, "from" | "to" | "sets">): readonly IContact[] => [footing(`${side}Heel`, {}, span), footing(`${side}ToePads`, {}, span)];
 
   /** The hips sink between bent knees, stay and come up again: `lowest`, `kept` and `stood`. */
   const crouch = ({ low, braced = true, seconds: { lowers, holds, rises } }: kneelWays.ICrouch): kneelWays.IWay => {
@@ -60,7 +60,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
    * until `kept`. When it rises, it stands again at `rest`.
    */
   const kneel = ({ side, on, leans = 0, braced = true, seconds, rises = false }: kneelWays.IKneel): kneelWays.IWay => {
-    const other: AutoMovieHumanSide = otherOf(side);
+    const other: AutoMovieBodySide = otherOf(side);
     const out: number = outOf(side);
     const arms = [leans, 5] as const;
     const above: IPose = { hips: legs({ x: -0.075 * out }), arms: HANGING };
@@ -77,7 +77,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     const shifting: IPose = { hips: legs({ x: 0.075 * out, y: -0.485, z: -0.505 }), arms };
     const { step, lower, settle, hold } = seconds;
     const ends: string = hold === 0 ? "settled" : "kept";
-    const knelt = (one: AutoMovieHumanSide, from: string, sets: string, toes: string): readonly IContact[] => [
+    const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string): readonly IContact[] => [
       { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: TUCKED },
       { a: shifted(ground, legs({ x: 0.1 * outOf(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
     ];
@@ -117,7 +117,7 @@ export namespace kneelWays {
   /** How the body is at a moment. */
   export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
     /** Shapes of the hands that lie somewhere. */
-    readonly hands?: Readonly<Partial<Record<AutoMovieHumanSide, { readonly fingers: IFingers }>>>;
+    readonly hands?: Readonly<Partial<Record<AutoMovieBodySide, { readonly fingers: IFingers }>>>;
 
     /** Sites of the body that come to a frame, such as a palm to a thigh. */
     readonly meets?: readonly (readonly [end: string, target: IAutoMovieFrameReference, hold?: IAutoMovieDirections])[];
@@ -143,7 +143,7 @@ export namespace kneelWays {
   /** A kneel. */
   export interface IKneel {
     /** The knee that comes down first. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** On one knee, upright on both, or back over the heels. */
     readonly on: "one" | "both" | "heels";

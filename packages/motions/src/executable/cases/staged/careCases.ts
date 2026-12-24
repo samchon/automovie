@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeInfant, AutoMovieArchetypeTable } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -106,7 +106,7 @@ function movesTable(): IStagedCase {
   const [height, depth, top] = [0.75, 0.7, 0.03];
   const gait = { step: 0.28, seconds: 0.55, steps: 4 } as const;
   const rests = { x: 0, y: 0, z: 0.7 } as const;
-  const under = (person: string, side: AutoMovieHumanSide): IAutoMovieMotionJoin => {
+  const under = (person: string, side: AutoMovieBodySide): IAutoMovieMotionJoin => {
     const across: number = person === "a" ? -1 : 1;
     return gripOf({
       person, side, on: onPart("table"), at: { x: (side === "left" ? -0.25 : 0.25) * across, y: height - top, z: (across * depth) / 2 }, out: AXES.down, fingers: { x: 0, y: 0, z: -across }, before: { z: 0.06 },

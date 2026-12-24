@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeatbeltTongue } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberLength, IAutoMovieStagingBody, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberLength, IAutoMovieStagingBody, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -180,7 +180,7 @@ function parkingBrakes(): readonly IStagedCase[] {
 
 /** Two thirds of a turn to the left. Each hand lets go below and takes the rim again above, and the foot brakes meanwhile. */
 function handOverHand(): IStagedCase {
-  const rim = (side: AutoMovieHumanSide, on: IAutoMovieFrameReference, turn: number, span: Parameters<typeof barGrip.touch>[2]) => barGrip.touch(side, { on, radius: RIM, turn }, span);
+  const rim = (side: AutoMovieBodySide, on: IAutoMovieFrameReference, turn: number, span: Parameters<typeof barGrip.touch>[2]) => barGrip.touch(side, { on, radius: RIM, turn }, span);
   return inCar("cabin-steer-hand-over-hand", {
     seconds: 4, does: () => [
       propAct.shapes("left closes", inCar.BEGIN, "left", FINGERS.gripped, 0.7, null), propAct.shapes("right closes", inCar.BEGIN, "right", FINGERS.gripped, 0.7, null),
@@ -231,7 +231,7 @@ function reverse(): IStagedCase {
 }
 
 /** A hand closes on its side of the wheel and stays there. */
-function wheelHeld(side: AutoMovieHumanSide): readonly IAutoMovieStagingGroup[] {
+function wheelHeld(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
   return [
     propAct.shapes(`${side} closes`, inCar.BEGIN, side, FINGERS.gripped, 0.6, null),
     AutoMovieMotionContact.hold({
@@ -246,7 +246,7 @@ function onRim(degrees: number): IAutoMovieFrameReference {
 }
 
 /** The pads round something that sticks out toward the driver, with the back of the hand up. */
-function pinched(side: AutoMovieHumanSide, on: IAutoMovieFrameReference): IAutoMovieMotionJoin {
+function pinched(side: AutoMovieBodySide, on: IAutoMovieFrameReference): IAutoMovieMotionJoin {
   const { a, b, ...join } = gripOf({ side, on, out: AXES.ahead, fingers: AXES.down });
   return { ...join, a: b, b: a };
 }

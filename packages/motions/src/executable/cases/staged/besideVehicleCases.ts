@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieRigidTransform, IAutoMovieStagingInfluence, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieRigidTransform, IAutoMovieStagingInfluence, IAutoMovieStagingInstant } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -126,7 +126,7 @@ function dodged(): IStagedCase {
   /** A place on the ground so many metres ahead of the person, who looks to the left of the car, and to their left. */
   const floor = (ahead: number, left: number = 0): IAutoMovieFrameReference => shifted(onPart("ground", "top"), { x: 0.6 + ahead, z: -left }, turnedBy("y", 90));
   const hips = (ahead: number, y: number) => ({ frame: onPart("a"), in: floor(ahead), place: { x: 0, y, z: 0 }, spread: { distance: 0.12, angle: 40 } });
-  const stands = (side: AutoMovieHumanSide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
+  const stands = (side: AutoMovieBodySide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
   const lies = (part: string, ahead: number, from: string): IContact => ({ a: floor(ahead), b: onPart("a", part), hold: LYING, from, to: null, sets: null });
   return companyCase("beside-car-dodged", {
     seconds: 3.4, persons: [{ id: "a", at: { x: 0.6, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],

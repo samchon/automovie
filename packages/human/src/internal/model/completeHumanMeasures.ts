@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
@@ -22,11 +22,11 @@ export function completeHumanMeasures(
   // The laws of the body and the head read each measure as one that may be absent.
   const stated: IAutoMovieHumanParameters = { body, head: head ?? {}, extremities: extremities ?? {} } as IAutoMovieHumanParameters;
   const definition: IHumanBodyDefinition = humanBodyAnatomyPrepare(stated);
-  const hand = (side: AutoMovieHumanSide): NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] => {
+  const hand = (side: AutoMovieBodySide): NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] => {
     const { length, palm, thumb, breadth }: IHumanHandMeasures = definition.hand(side);
     return { handLength: length, palmLength: palm, thumbLength: thumb, handBreadth: breadth };
   };
-  const foot = (side: AutoMovieHumanSide): NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] => {
+  const foot = (side: AutoMovieBodySide): NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] => {
     const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(side);
     return { footLength: length, footBreadth: breadth, ankleHeight: ankle };
   };

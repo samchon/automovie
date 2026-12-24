@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeKettlebell } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -110,7 +110,7 @@ function fromGround(kind: string, loaded: boolean): IStagedCase {
     ...FOOT_PARTS.map((part): IContact => stanceWay.stays(`${side}${part}`, { from: "begin", to: part === "Heel" ? "power" : "extended", sets: null })),
     stanceWay.placed(side, { x: side === "left" ? 0.05 : -0.05 }, { from: "received", to: null, sets: null }),
   ]);
-  const hand = (side: AutoMovieHumanSide): seen.IPart => (loaded ? gripOf(side) : `${side}Palm`);
+  const hand = (side: AutoMovieBodySide): seen.IPart => (loaded ? gripOf(side) : `${side}Palm`);
   const also: ISeen = SIDES.flatMap((side) => [
     seen.past(hand(side), `${side}LowerLeg`, seen.UP, "set/ready", { least: limbs.metre(-0.5), most: limbs.metre(-0.1) }), seen.past(hand(side), `${side}UpperLeg`, seen.UP, "set/power", { least: limbs.metre(-0.4), most: limbs.metre(0.1) }),
     ...(snatch ? ["set/caught", "set/top"].flatMap((when) => [seen.past(hand(side), "crown", seen.UP, when, { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, when, -2, 25)]) : ["set/caught", "set/top"].map((when) => seen.past(hand(side), `${side}UpperArm`, seen.UP, when, { least: limbs.metre(-0.18), most: limbs.metre(0.15) }))),
@@ -172,7 +172,7 @@ function bellAt(y: number, z: number): IAutoMovieMotionPlacing {
   return { frame: onPart("weight", "grip"), in: { type: "world" }, place: limbs.metres({ x: 0, y, z }), spread: { distance: 0.04, angle: 20 } };
 }
 
-function gripOf(side: AutoMovieHumanSide): seen.IPart {
+function gripOf(side: AutoMovieBodySide): seen.IPart {
   return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
 }
 

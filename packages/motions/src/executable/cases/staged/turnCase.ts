@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -71,14 +71,14 @@ export namespace turnCase {
     readonly also?: readonly IAutoMovieStagingStatement[];
   }
 
-  export type IStep = readonly [side: AutoMovieHumanSide, degrees: number, seconds: number];
+  export type IStep = readonly [side: AutoMovieBodySide, degrees: number, seconds: number];
 
   /** Seconds in which the weight leaves the first foot. */
   export const LOAD: number = 0.2;
 }
 
 /** Where a sole lies on the ground when the person faces so many degrees to the left. */
-function under(side: AutoMovieHumanSide, degrees: number): IAutoMovieFrameReference {
+function under(side: AutoMovieBodySide, degrees: number): IAutoMovieFrameReference {
   return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(side === "left" ? 0.5 : -0.5), z: limbs.leg(0.045) });
 }
 

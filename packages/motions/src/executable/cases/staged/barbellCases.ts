@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -106,8 +106,8 @@ function sumoDeadlift(): IStagedCase {
   const down = {
     hips: limbs.metres({ y: -0.46, z: -0.27 }), chest: limbs.metres({ z: -0.03 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, limbs.metres({ x: 0.33 * outOf(side), y: 0.47 })))],
   } as const;
-  const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * outOf(side), turn: turn * outOf(side) }, span);
-  const stepping = (side: AutoMovieHumanSide) => ({ hips: limbs.metres({ x: -0.06 * outOf(side), y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.metres({ x: 0.12 * outOf(side), y: 0.05 }))] }) as const;
+  const wideFoot = (side: AutoMovieBodySide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * outOf(side), turn: turn * outOf(side) }, span);
+  const stepping = (side: AutoMovieBodySide) => ({ hips: limbs.metres({ x: -0.06 * outOf(side), y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.metres({ x: 0.12 * outOf(side), y: 0.05 }))] }) as const;
   return setCase("barbell-sumo-deadlift", {
     positions: [
       { name: "loads", arrives: 0.4, hips: limbs.metres({ x: 0.07 }), arms: LOOSE }, { ...stepping("right"), name: "rightOut", arrives: 0.3 }, { name: "rightSet", arrives: 0.3, hips: limbs.metres({ x: -0.2, y: -0.03 }), arms: LOOSE },
@@ -135,7 +135,7 @@ function sumoDeadlift(): IStagedCase {
 }
 
 /** Dip and drive as in a push press, but the body goes down under the bar with one foot ahead and one behind, and then brings both together. */
-function jerk(side: AutoMovieHumanSide): IStagedCase {
+function jerk(side: AutoMovieBodySide): IStagedCase {
   return lift(`barbell-jerk-${side}`, "shoulders", TWICE.flatMap((n) => [
     ...jerked(n, side), { ...OVER, name: `held${n}`, arrives: 0.5 }, { ...RACK, name: `bottom${n}`, arrives: 1.4 }, { ...RACK, name: `rest${n}`, arrives: 0.3 },
   ]), {
@@ -146,7 +146,7 @@ function jerk(side: AutoMovieHumanSide): IStagedCase {
 
 /** The bar goes from the ground to the shoulders in one pull, over the head in a jerk, and back down to the ground. */
 function cleanAndJerk(): IStagedCase {
-  const side: AutoMovieHumanSide = "right";
+  const side: AutoMovieBodySide = "right";
   const caught = { ...SQUAT, hips: limbs.metres({ y: -0.32, z: -0.22 }), chest: limbs.metres({ z: -0.07 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(1.02), limbs.metre(0.17))] } as const;
   return lift("barbell-clean-and-jerk", null, TWICE.flatMap((n) => [
     { ...FLOOR, name: `pulls${n}`, arrives: 0.3 }, { hips: limbs.metres({ y: -0.25, z: -0.27 }), chest: limbs.metres({ z: 0.01 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.5), limbs.metre(0.11))], name: `knees${n}`, arrives: 0.5 },
@@ -172,10 +172,10 @@ function pressed(n: number, dips: number): readonly IPosition[] {
 }
 
 /** Dip, drive, the landing with the feet apart, and both steps in, the front foot first. */
-function jerked(n: number, lead: AutoMovieHumanSide): readonly IPosition[] {
+function jerked(n: number, lead: AutoMovieBodySide): readonly IPosition[] {
   const [dip, drive] = pressed(n, 0.17) as [IPosition, IPosition];
   const under = (y: number, z: number) => ({ hips: limbs.metres({ y, z }), arms: REACHED, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(OVERHEAD + y), limbs.metre(z + 0.01))] });
-  const steps = ({ feet, ...pose }: ReturnType<typeof under>, side: AutoMovieHumanSide, z: number) => ({ ...pose, feet: [...feet, footRaised(side, limbs.metres({ y: 0.06, z }))] });
+  const steps = ({ feet, ...pose }: ReturnType<typeof under>, side: AutoMovieBodySide, z: number) => ({ ...pose, feet: [...feet, footRaised(side, limbs.metres({ y: 0.06, z }))] });
   return [
     dip, drive, { ...under(-0.16, -0.02), name: `landed${n}`, arrives: 0.3, sets: `drive${n}` }, { ...under(-0.16, -0.02), name: `split${n}`, arrives: 0.4 },
     { ...steps(under(-0.13, -0.14), lead, FRONT / 2), name: `back${n}`, arrives: 0.3 }, { ...under(-0.1, -0.12), name: `backed${n}`, arrives: 0.3 }, { ...steps(under(-0.03, -0.02), otherOf(lead), REAR / 2), name: `in${n}`, arrives: 0.3 },
@@ -188,7 +188,7 @@ function jerked(n: number, lead: AutoMovieHumanSide): readonly IPosition[] {
  *
  * @param hops Further times in which both feet are off the ground: since when, until when, and since when the heels are up.
  */
-function splitFeet(lead: AutoMovieHumanSide, hops: readonly (readonly [leaves: string, comes: string, heels: string])[] = []): readonly IContact[] {
+function splitFeet(lead: AutoMovieBodySide, hops: readonly (readonly [leaves: string, comes: string, heels: string])[] = []): readonly IContact[] {
   return SIDES.flatMap((side) => {
     const ahead: boolean = side === lead;
     let from: string = "begin";
@@ -212,8 +212,8 @@ function splitFeet(lead: AutoMovieHumanSide, hops: readonly (readonly [leaves: s
   });
 }
 
-function splitSeen(n: number, lead: AutoMovieHumanSide): NonNullable<setCase.ISet["also"]> {
-  const rear: AutoMovieHumanSide = otherOf(lead);
+function splitSeen(n: number, lead: AutoMovieBodySide): NonNullable<setCase.ISet["also"]> {
+  const rear: AutoMovieBodySide = otherOf(lead);
   return [
     ...onShoulders(`set/dip${n}`), ...overhead(`set/split${n}`), ...overhead(`set/top${n}`), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/split${n}`, { least: limbs.leg(0.431) }), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/top${n}`, { least: limbs.leg(-0.064), most: limbs.leg(0.064) }),
     seen.bent(`${lead}LowerLeg`, `set/split${n}`, 45, 100), seen.bent(`${rear}LowerLeg`, `set/split${n}`, 10, 70), seen.leans("hips", "neck", seen.UP, `set/split${n}`, { most: 18 }),
@@ -235,7 +235,7 @@ function squatted(when: string): NonNullable<setCase.ISet["also"]> {
   return SIDES.map((side) => seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: limbs.leg(-0.322), most: limbs.leg(0.064) }));
 }
 
-function gripOf(side: AutoMovieHumanSide): seen.IPart {
+function gripOf(side: AutoMovieBodySide): seen.IPart {
   return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
 }
 

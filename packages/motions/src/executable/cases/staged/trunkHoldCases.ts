@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -36,7 +36,7 @@ export function trunkHoldCases(): readonly IStagedCase[] {
 function forearmPlank(): IStagedCase {
   const down: floorWay.IWay = floorWay.prone();
   const held: IPose = { hips: limbs.legs({ y: -0.758, z: 0.059 }), chest: limbs.legs({ z: 0.387 }), arms: LOOSE, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.29))] };
-  const onElbow = (side: AutoMovieHumanSide): IContact => ({
+  const onElbow = (side: AutoMovieBodySide): IContact => ({
     ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(onPart("ground", "top"), { x: 0.2 * outOf(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
   });
   return setCase("trunk-hold-forearm-plank", {
@@ -79,13 +79,13 @@ function hollowHold(): IStagedCase {
 }
 
 /** On the back with arms and thighs upright, one arm and the leg of the other side go down until they are just off the ground, and then the other two. */
-function deadBug(side: AutoMovieHumanSide): IStagedCase {
+function deadBug(side: AutoMovieBodySide): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
-  const other: AutoMovieHumanSide = otherOf(side);
-  const thighUp = (leg: AutoMovieHumanSide) => [floorWay.raised(`${leg}LowerLeg`, limbs.legs({ y: 0.581, z: -0.538 })), floorWay.raised(`${leg}Foot`, limbs.legs({ y: 0.581, z: -0.086 }))];
+  const other: AutoMovieBodySide = otherOf(side);
+  const thighUp = (leg: AutoMovieBodySide) => [floorWay.raised(`${leg}LowerLeg`, limbs.legs({ y: 0.581, z: -0.538 })), floorWay.raised(`${leg}Foot`, limbs.legs({ y: 0.581, z: -0.086 }))];
   const ready: IPose = { ...floorWay.lying(), arms: UPRIGHT, hands: onSides({ fingers: FINGERS.flat, at: AHEAD_OF }), feet: [floorWay.chestUp(limbs.leg(0.118)), ...SIDES.flatMap(thighUp)] };
-  const crossed = (arm: AutoMovieHumanSide): IPose => {
-    const leg: AutoMovieHumanSide = otherOf(arm);
+  const crossed = (arm: AutoMovieBodySide): IPose => {
+    const leg: AutoMovieBodySide = otherOf(arm);
     return { ...ready, hands: { ...ready.hands, [arm]: { fingers: FINGERS.flat, at: OVERHEAD } }, feet: [floorWay.chestUp(limbs.leg(0.118)), ...thighUp(arm), floorWay.raised(`${leg}Foot`, limbs.legs({ y: 0.161, z: 0.376 }))] };
   };
   const turns = [{ arm: side, n: 1 }, { arm: other, n: 2 }];
@@ -97,7 +97,7 @@ function deadBug(side: AutoMovieHumanSide): IStagedCase {
     contacts: [...down.contacts, ...BACK.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
     balanced: down.balanced,
     also: turns.flatMap(({ arm, n }) => {
-      const leg: AutoMovieHumanSide = otherOf(arm);
+      const leg: AutoMovieBodySide = otherOf(arm);
       return [
         seen.past(`${arm}Hand`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
         seen.bent(`${leg}LowerLeg`, `set/bottom${n}`, -2, 15), seen.bent(`${arm}LowerLeg`, `set/bottom${n}`, 75, 105),
@@ -133,7 +133,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
   const top: IPose = { hips: limbs.legs({ y: -0.473, z: -0.108 }), chest: limbs.legs({ z: -0.183 }), arms: LOOSE, hands: FLAT };
   const bottom: IPose = { ...top, hips: low, chest: limbs.legs({ z: chest }) };
   const stands: IPose = { ...top, hips: limbs.legs({ y: -0.43, z: -0.086 }), chest: limbs.legs({ z: -0.151 }) };
-  const step = (side: AutoMovieHumanSide): IPose => ({ ...stands, feet: [footRaised(side, limbs.legs({ y: 0.065, z: HEELS / 2 }))] });
+  const step = (side: AutoMovieBodySide): IPose => ({ ...stands, feet: [footRaised(side, limbs.legs({ y: 0.065, z: HEELS / 2 }))] });
   return setCase(`trunk-hold-bench-dip${variant}`, {
     positions: [
       { ...stands, name: "props", arrives: 0.9 }, { ...step("right"), name: "rightOut", arrives: 0.3 }, { ...stands, name: "rightAhead", arrives: 0.3 }, { ...step("left"), name: "leftOut", arrives: 0.3 }, { ...top, name: "ready", arrives: 0.4 },

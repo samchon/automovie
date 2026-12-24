@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBanknote, AutoMovieArchetypeBook, AutoMovieArchetypePen, AutoMovieArchetypePhone, AutoMovieArchetypePlayingCard } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -45,7 +45,7 @@ export function fingerCases(): readonly IStagedCase[] {
 }
 
 /** The leaf of a closed book is pinched at its edge and turned over the spine. */
-function turnsPage(side: AutoMovieHumanSide): IStagedCase {
+function turnsPage(side: AutoMovieBodySide): IStagedCase {
   const place: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.38 };
   return companyCase(`finger-turn-page-${side}`, {
     seconds: 3, boxes: [tableAt(place)],
@@ -127,7 +127,7 @@ function regrasps(): readonly IStagedCase[] {
 /** A short stick goes from the fingertips of the right hand to those of the left one. */
 function passes(): IStagedCase {
   // Each hand comes from its own side. The right one holds the lower part.
-  const by = (side: AutoMovieHumanSide): IAutoMovieMotionJoin =>
+  const by = (side: AutoMovieBodySide): IAutoMovieMotionJoin =>
     gripOf({ side, on: onPart("thing", "middle"), at: { x: 0, y: side === "right" ? -0.035 : 0.035, z: 0 }, out: side === "right" ? AXES.right : AXES.left, fingers: AXES.ahead });
   const { a, b } = by("right");
   return companyCase("finger-regrasp-pass", {
@@ -145,14 +145,14 @@ function passes(): IStagedCase {
 
 /** A phone that the hands hold up while thumbs tap three keys, each named in metres to the right of the middle of the screen and down. */
 function types(): readonly IStagedCase[] {
-  type IKey = readonly [thumb: AutoMovieHumanSide, right: number, down: number];
+  type IKey = readonly [thumb: AutoMovieBodySide, right: number, down: number];
   const one: readonly IKey[] = [["right", 0.016, 0.016], ["right", 0.001, 0.021], ["right", 0.013, 0.031]];
   const both: readonly IKey[] = [["left", -0.016, 0.016], ["right", 0.016, 0.021], ["left", -0.013, 0.031]];
   const typed = (name: string, keys: readonly IKey[], raised: number): IStagedCase => {
-    const holder: AutoMovieHumanSide = "left";
+    const holder: AutoMovieBodySide = "left";
     const { a, b } = behind("thing", holder);
-    const thumbs: readonly AutoMovieHumanSide[] = SIDES.filter((side) => keys.some(([thumb]) => thumb === side));
-    const voice = (side: AutoMovieHumanSide): AutoMovieMotionHandling.IPlay.IVoice => {
+    const thumbs: readonly AutoMovieBodySide[] = SIDES.filter((side) => keys.some(([thumb]) => thumb === side));
+    const voice = (side: AutoMovieBodySide): AutoMovieMotionHandling.IPlay.IVoice => {
       const [first, ...others] = keys.map(([thumb, x, z], index) => ({ thumb, index, on: shifted(onPart("thing", "face"), { x, z }) })).filter(({ thumb }) => thumb === side)
         .map(({ on, index }, order, own) => ({ on, when: order === 0 ? APPROACH + index * BEAT : (index - own[order - 1]!.index) * BEAT - DWELL, lasts: DWELL }));
       return { id: `${side} thumb`, end: onPart("a", `${side}ThumbPad`), sites: [first!, ...others], hold: tilted(60), force: null, clear: 0.012 };
@@ -177,7 +177,7 @@ function types(): readonly IStagedCase[] {
 }
 
 /** The hand comes before the chest with the palm across the body: the act `raises`. */
-function raises(side: AutoMovieHumanSide): IAutoMovieStagingGroup {
+function raises(side: AutoMovieBodySide): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.bring({
     id: "raises", location: here(), from: at(STAGE_START.id, BEGIN), stays: 0,
     brings: [{ end: onPart("a", `${side}Palm`), target: handAt(side, { ...limbs.reach(0.172, -0.086, 0.552), fingers: { x: -0.4, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.4 } }), arrives: 0.6, hold: tilted(20), stance: UNSTATED }],
@@ -190,7 +190,7 @@ function phone(): IPlacedModel {
 }
 
 /** A palm on the lower part of the back of the phone, with the fingers across it and a little up. */
-function behind(id: string, side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function behind(id: string, side: AutoMovieBodySide): IAutoMovieMotionJoin {
   // Who looks at the screen has the +X of the phone at the right hand.
   const across: number = side === "left" ? 0.8 : -0.8;
   return gripOf({ side, on: onPart(id), at: { x: 0, y: 0.045, z: -0.004 }, out: AXES.back, fingers: { x: across, y: 0.6, z: 0 }, before: { y: 0.004, z: 0.03 } });

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -79,7 +79,7 @@ function nods(seconds: number, count: number, degrees: number): IAutoMovieStagin
 }
 
 /** Steps on the beats, bar after bar. */
-function inBars(seconds: number, count: number, bar: readonly (readonly [side: AutoMovieHumanSide, x: number, z?: number])[]): danceWay.ISteps["steps"] {
+function inBars(seconds: number, count: number, bar: readonly (readonly [side: AutoMovieBodySide, x: number, z?: number])[]): danceWay.ISteps["steps"] {
   const [first, ...others] = Array.from({ length: count }, (_, index): danceWay.IStep => {
     const [side, x, z = 0] = bar[index % bar.length]!;
     return { name: `beat${index + 1}`, at: beatAt(seconds, index + 1), side, foot: { x, z } };
@@ -232,9 +232,9 @@ function chorus(): IStagedCase {
 }
 
 /** In each of two bars two hops with both fists over the head and once round on the ball of one foot. */
-function celebration(pivot: AutoMovieHumanSide): IStagedCase {
+function celebration(pivot: AutoMovieBodySide): IStagedCase {
   const [seconds, air] = [60 / 124, 0.5] as const;
-  const [out, other]: readonly [number, AutoMovieHumanSide] = pivot === "left" ? [1, "right"] : [-1, "left"];
+  const [out, other]: readonly [number, AutoMovieBodySide] = pivot === "left" ? [1, "right"] : [-1, "left"];
   const apex: number = (9.81 * (air * seconds) ** 2) / 8;
   const hips = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ x: 0, y, z: 0 }), facing: 0, spread: { distance: 0.04, angle: 8 } });
   /** Over the ball of the foot that turns, so many degrees toward its side. */
@@ -285,16 +285,16 @@ function charleston(): IStagedCase {
   const [seconds, count] = [60 / 200, 8] as const;
   const hips = (y: number, z: number = 0) => ({ root: setCase.hipsAt(limbs.metres({ y, z })) });
   /** The toes of a foot on the ground turn out, and in with a negative angle. */
-  const swivels = (side: AutoMovieHumanSide, degrees: number): IAutoMovieMotionPlacing =>
+  const swivels = (side: AutoMovieBodySide, degrees: number): IAutoMovieMotionPlacing =>
     ({ frame: onPart("a", `${side}Foot`), in: held(onPart("a", `${side}Foot`), STAGE_START), facing: side === "left" ? degrees : -degrees, spread: { distance: 0.05, angle: 5 } });
   const both = SIDES.map((side) => swivels(side, -14));
   const homes: IStroke = { hands: onSides({ at: armAt(5, 85, 0.448), fingers: FINGERS.flat }) };
-  const swung = (ahead: AutoMovieHumanSide): IStroke => ({ hands: { [ahead]: { at: armAt(60, 85, 0.379), fingers: FINGERS.flat }, [otherOf(ahead)]: { at: armAt(-35, 85, 0.379), fingers: FINGERS.flat } } });
+  const swung = (ahead: AutoMovieBodySide): IStroke => ({ hands: { [ahead]: { at: armAt(60, 85, 0.379), fingers: FINGERS.flat }, [otherOf(ahead)]: { at: armAt(-35, 85, 0.379), fingers: FINGERS.flat } } });
   const kicked = (n: number): readonly IAutoMovieMotionPlacing[] => n % 4 === 1
     ? [footRaised("right", limbs.legs({ y: 0.323, z: 0.591 })), swivels("left", 14)] : n % 4 === 3 ? [footRaised("left", limbs.legs({ y: 0.269, z: -0.538 })), swivels("right", 14)] : both;
   const beats: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
   const [firsts, thirds] = [beats.filter((n) => n % 4 === 1), beats.filter((n) => n % 4 === 3)];
-  const pads = (side: AutoMovieHumanSide, from: string, to: string | null) => {
+  const pads = (side: AutoMovieBodySide, from: string, to: string | null) => {
     const contact = footing(`${side}ToePads`, {}, { from, to, sets: null });
     return { ...contact, hold: { ...contact.hold, turnY: { type: "open" as const } } };
   };

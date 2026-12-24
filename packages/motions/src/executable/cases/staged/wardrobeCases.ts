@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeDressGlove, AutoMovieArchetypeStageFootwear } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -194,7 +194,7 @@ function band(way: "on" | "off") {
 /** The right hand brings the end of the belt from the hip behind the back, the left one brings it round to the buckle, and both close it. */
 function belt(way: "on" | "off"): IStagedCase {
   // The front of the trunk looks ahead with its first axis to the right, and the back has it to the left.
-  const on = (side: AutoMovieHumanSide, site: string, x: number) => [`${side}IndexPad`, facing(shifted(onPart("a", site), { x, y: 0.02 })), tilted(70)] as const;
+  const on = (side: AutoMovieBodySide, site: string, x: number) => [`${side}IndexPad`, facing(shifted(onPart("a", site), { x, y: 0.02 })), tilted(70)] as const;
   const front = (left: number, right: number) => [on("left", "abdomen", left), on("right", "abdomen", right)];
   const row = [
     [on("left", "abdomen", -0.06), on("right", "rightHip", 0)], [on("left", "lowerBack", 0.04), on("right", "lowerBack", -0.04)], front(-0.1, 0.05), front(-0.04, 0.12), front(-0.02, 0.03), front(-0.03, 0.14),
@@ -204,7 +204,7 @@ function belt(way: "on" | "off"): IStagedCase {
   const [behind, before] = way === "on" ? ["gesture/stroke1", "gesture/stroke2"] : ["gesture/stroke4", "gesture/stroke3"];
   const [tip, buckled] = [onPart("belt", "tip"), shifted(onPart("a", "abdomen"), { y: 0.02 })];
   const [changes, last] = [at(behind!, 0.05), at("gesture/stroke5")];
-  const has = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null, closes: number = 0.05) =>
+  const has = (side: AutoMovieBodySide, from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null, closes: number = 0.05) =>
     propAct.joins(`${side} hand has the end`, from, { a: tip, b: onPart("a", `${side}IndexPad`), hold: propAct.ANYHOW, closes }, until);
   const closed = (from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null) =>
     propAct.joins("belt is closed", from, { a: tip, b: shifted(buckled, { x: 0.1, y: 0.01 }), hold: propAct.ANYHOW, closes: 0.1 }, until);
@@ -235,7 +235,7 @@ const TILT = { type: "bounded", least: -45, most: 45 } as const;
 const THREADED: IAutoMovieDirections = { turnX: TILT, turnY: TILT, turnZ: { type: "open" } };
 
 /** The hand goes through a strap from the middle of the pack outward, or back in. */
-function arm(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, way: "in" | "out"): readonly IAutoMovieStagingGroup[] {
+function arm(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, way: "in" | "out"): readonly IAutoMovieStagingGroup[] {
   const opening = (metres: number) => shifted(onPart("pack", `${side}StrapOpening`), { z: metres });
   const [inside, outside] = [opening(-0.06), opening(0.14)];
   return [propAct.leads(id, from, onPart("a", `${side}Palm`), way === "in" ? [[inside, 0.5], [outside, 0.6]] : [[outside, 0.6], [inside, 0.6]], THREADED)];

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -23,7 +23,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
  */
 export function goesAlong({ person = "a", id, from, way = { z: 1 }, course = straight(way), step, steps, seconds, paces, first = "right", carries = [] }: goesAlong.IWalk): IAutoMovieStagingGroup {
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
-  const footed = (index: number): AutoMovieHumanSide => ((Math.abs(index) % 2 === 1) === (first === "left") ? "left" : "right");
+  const footed = (index: number): AutoMovieBodySide => ((Math.abs(index) % 2 === 1) === (first === "left") ? "left" : "right");
   const gone = (index: number): number => (index <= 0 ? 0 : Math.min(index, steps - 1) * step);
   /** The hips are between both feet at a landing. */
   const middle = (landing: number): number => (gone(landing - 1) + gone(landing)) / 2;
@@ -107,7 +107,7 @@ export namespace goesAlong {
     readonly paces?: readonly number[];
 
     /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
 
     /** Bodies that the person carries, whose weight counts for the balance. */
     readonly carries?: readonly string[];

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeJavelin, AutoMovieArchetypeStageGrenadeProp, AutoMovieArchetypeStageStoneProp } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { after } from "../../../internal/statement/after";
@@ -71,7 +71,7 @@ interface IMissile {
   readonly also: readonly IAutoMovieStagingStatement[];
 }
 
-function javelin(side: AutoMovieHumanSide): IStagedCase {
+function javelin(side: AutoMovieBodySide): IStagedCase {
   const [tip, held] = [onPart("missile", "tip"), onPart("missile", "grip")];
   // The point leaves the hand on the side of the little finger and looks up by a third of a right angle.
   const looks = (id: string, moment: string, from: string) =>
@@ -84,7 +84,7 @@ function javelin(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
-function stone(side: AutoMovieHumanSide): IStagedCase {
+function stone(side: AutoMovieBodySide): IStagedCase {
   const radius: number = 0.03;
   const mark: IAutoMovieVector3 = { x: 0, y: 1.2, z: 9 };
   return thrown(`missile-stone-${side}`, side, {
@@ -97,7 +97,7 @@ function stone(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
-function grenade(side: AutoMovieHumanSide): IStagedCase {
+function grenade(side: AutoMovieBodySide): IStagedCase {
   const radius: number = 0.03175;
   const place: IAutoMovieVector3 = { x: 0, y: radius, z: 9.4 };
   return thrown(`missile-grenade-${side}`, side, {
@@ -112,8 +112,8 @@ function grenade(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** The hand goes back over the rear foot, the other foot strides ahead, and trunk and arm follow it over the front leg. */
-function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, grip, fingers, release, back, leaves, stride, seconds, boxes = [], also }: IMissile): IStagedCase {
-  const front: AutoMovieHumanSide = otherOf(side);
+function thrown(name: string, side: AutoMovieBodySide, { declaration, held, grip, fingers, release, back, leaves, stride, seconds, boxes = [], also }: IMissile): IStagedCase {
+  const front: AutoMovieBodySide = otherOf(side);
   const own = ({ x, ...place }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, ...place });
   /** Shares of the stride over which the hips are, metres by which they sink, and degrees by which they turn to the throwing side. */
   const over = (share: number, sinks: number, turned: number) => ({
@@ -149,12 +149,12 @@ function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, gri
 }
 
 /** The middle of a round thing in the hollow of the hand, turned anyhow. */
-function inPalm(side: AutoMovieHumanSide, radius: number): IAutoMovieMotionJoin {
+function inPalm(side: AutoMovieBodySide, radius: number): IAutoMovieMotionJoin {
   return { a: BODY, b: facing(shifted(onPart("a", `${side}Palm`), { y: radius })), hold: { x: ZERO, y: ZERO, z: ZERO } };
 }
 
 /** Metres per second in the axes of the thrower. */
-function speed(side: AutoMovieHumanSide, { x, y, z }: IAutoMovieVector3): AutoMovieMotionStrike.ILaunch["leaves"] {
+function speed(side: AutoMovieBodySide, { x, y, z }: IAutoMovieVector3): AutoMovieMotionStrike.ILaunch["leaves"] {
   return { type: "speed", in: bodyWish.spot("a", { x: 0, y: 0, z: 0 }), velocity: { linear: { x: outOf(side) * x, y, z } }, speedTolerance: 1 };
 }
 

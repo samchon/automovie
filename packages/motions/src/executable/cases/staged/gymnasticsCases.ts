@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingInstant } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -44,7 +44,7 @@ const GROUND = onPart("ground", "top");
 function handstand(): IStagedCase {
   const [lead, other, hands, holds] = ["left", "right", 1.05, 2] as const;
   const middle = (z: number) => ({ x: 0, z });
-  const aside = (side: AutoMovieHumanSide, metres: number, z: number) => ({ x: outOf(side) * metres, z });
+  const aside = (side: AutoMovieBodySide, metres: number, z: number) => ({ x: outOf(side) * metres, z });
   const up = SIDES.map((side) => tumbleWay.foot(side, aside(side, 0.07, hands), 1.98));
   const stands = { root: tumbleWay.rootAt(middle(hands), 1.08, 0.04) } as const;
   const [first, ...others] = [

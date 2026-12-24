@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -32,7 +32,7 @@ export namespace oneFootWay {
   /** For how long which foot is up. */
   export interface IWay {
     /** The foot that leaves. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Seconds of standing and until the foot leaves. */
     readonly still?: number;

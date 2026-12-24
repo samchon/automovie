@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
@@ -42,7 +42,7 @@ export namespace inHand {
   }
 
   /** The hand is round a bar or a handle of the thing, whose radius is stated. */
-  export function round(side: AutoMovieHumanSide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "person" | "x" | "turn"> = {}, lasts?: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+  export function round(side: AutoMovieBodySide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "person" | "x" | "turn"> = {}, lasts?: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     return holds(thing, barGrip.join(side, { ...more, on: onPart(thing, site), radius }), lasts);
   }
 

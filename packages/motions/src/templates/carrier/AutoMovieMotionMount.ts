@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../internal/statement/ZERO";
 import { bodyOf } from "../../internal/statement/bodyOf";
@@ -37,7 +37,7 @@ export namespace AutoMovieMotionMount {
     readonly on: IAutoMovieFrameReference;
 
     /** The side of the seat on which the body stands. The leg of that side bears it while the other one goes over. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** What the hands hold, such as two grips, or a mane and a cantle. Both sites face each other. */
     readonly holds: readonly IAutoMovieMotionJoin[];
@@ -70,7 +70,7 @@ export namespace AutoMovieMotionMount {
     const { body, on, side, holds, step, rests, clears, seconds = step === null ? 2.8 : 4, ...start } = props;
     const { footing } = standsOn({ body, stood: start.from });
     const { raised, passes } = placesOf(props);
-    const stands = (which: AutoMovieHumanSide, to: string | null): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${which}${part}`, {}, { from: "begin", to, sets: null }));
+    const stands = (which: AutoMovieBodySide, to: string | null): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${which}${part}`, {}, { from: "begin", to, sets: null }));
     const share: number = step === null ? 0.61 * seconds : 0.4 * seconds;
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: step === null ? null : "holds" }],
@@ -109,10 +109,10 @@ export namespace AutoMovieMotionMount {
     const { footing } = standsOn({ body, stood: start.from });
     const { leg } = limbsOf(body);
     const { raised, passes } = placesOf(props);
-    const other: AutoMovieHumanSide = otherOf(side);
+    const other: AutoMovieBodySide = otherOf(side);
     /** The ground beside the seat, so many legs out and ahead of its middle. */
     const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(outOf(side) * out), z: leg(ahead) }), onto });
-    const lands = (which: AutoMovieHumanSide, ahead: number, from: string, sets: string | null): IContact => ({ a: beside(0.42, ahead), b: onPart(body, `${which}Sole`), hold: LEVEL, from, to: null, sets });
+    const lands = (which: AutoMovieBodySide, ahead: number, from: string, sets: string | null): IContact => ({ a: beside(0.42, ahead), b: onPart(body, `${which}Sole`), hold: LEVEL, from, to: null, sets });
     const last: string = step === null ? "down" : "lands";
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: last, to: null }],

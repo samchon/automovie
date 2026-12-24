@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -73,7 +73,7 @@ function shapes(): readonly IStagedCase[] {
 }
 
 function thoughts(): readonly IStagedCase[] {
-  const steps = (count: number, from: number, apart: number, move: number, rest: number, side: AutoMovieHumanSide): handCase.IShown["strokes"] => {
+  const steps = (count: number, from: number, apart: number, move: number, rest: number, side: AutoMovieBodySide): handCase.IShown["strokes"] => {
     const [first, ...others] = Array.from({ length: count }, (_, index): handCase.IStroke => ({
       arrives: index === 0 ? 0.5 : move, lasts: rest,
       hands: { [side]: { fingers: FINGERS.flat, at: { out: limbs.arm(from + index * apart), up: limbs.arm(-0.16), ahead: limbs.arm(0.47), fingers: { x: 0, y: 0.15, z: 1 }, palm: INWARD } } },
@@ -95,12 +95,12 @@ function thoughts(): readonly IStagedCase[] {
 function counting(): readonly IStagedCase[] {
   const FROM_THUMB = [FINGERS.thumbUp, FINGERS.gun, FINGERS.thumbAndTwo, FINGERS.thumbAndThree, FINGERS.five] as const;
   const up: handAt.IPlace = { ...limbs.reach(0.276, 0.155, 0.431), fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.6, y: 0, z: -1 } };
-  const counted = (side: AutoMovieHumanSide, shapesOf: readonly fingerBends.IFingers[]): readonly handCase.IStroke[] =>
+  const counted = (side: AutoMovieBodySide, shapesOf: readonly fingerBends.IFingers[]): readonly handCase.IStroke[] =>
     shapesOf.map((fingers) => ({ arrives: 0.2, lasts: 0.3, hands: { [side]: { fingers, at: up } } }));
   const begun = ([first, ...others]: readonly handCase.IStroke[]): handCase.IShown["strokes"] => [{ ...first!, arrives: 0.5 }, ...others];
   /** The index of the other hand comes to the tips of the counted one in turn. */
-  const tapped = (side: AutoMovieHumanSide, digits: readonly string[]): readonly handCase.IStroke[] => {
-    const other: AutoMovieHumanSide = otherOf(side);
+  const tapped = (side: AutoMovieBodySide, digits: readonly string[]): readonly handCase.IStroke[] => {
+    const other: AutoMovieBodySide = otherOf(side);
     return digits.map((digit) => ({
       arrives: 0.2, lasts: 0.3, meets: [[`${other}IndexTip`, onPart("a", `${side}${digit}Tip`)]],
       hands: {

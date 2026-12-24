@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieDirections,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -28,7 +28,7 @@ export function walks(props: IWalk): readonly IAutoMovieStagingGroup[] {
   const steps: number = places.length;
   const place = (index: number): ISpot =>
     places[Math.min(Math.max(index, 0), steps - 1)]!;
-  const side = (index: number): AutoMovieHumanSide =>
+  const side = (index: number): AutoMovieBodySide =>
     (index % 2 !== 0) === (first === "left") ? "left" : "right";
   // The hips are between both feet at a landing, and half way to there before it.
   const middle = (index: number): ISpot =>
@@ -150,7 +150,7 @@ export interface IWalk {
   readonly seconds: number;
 
   /** The foot that goes first. */
-  readonly first: AutoMovieHumanSide;
+  readonly first: AutoMovieBodySide;
 
   /** Degrees by which the arms swing to each side. `null`, further acts lead them. */
   readonly arms: number | null;

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -88,8 +88,8 @@ function pushUp(variant: string, { way = {}, low, spread, bench }: {
 }
 
 /** From the front support the body turns over one hand, the other hand points up, and it stays so for two seconds. */
-function sidePlank(side: AutoMovieHumanSide): IStagedCase {
-  const [out, other]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
+function sidePlank(side: AutoMovieBodySide): IStagedCase {
+  const [out, other]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   const down: floorWay.IWay = floorWay.plank();
   const pose: IPose = {
     hips: null, chest: limbs.legs({ x: 0.215 * out, z: 0.333 }), arms: [0, 5],
@@ -154,7 +154,7 @@ function plank(): IStagedCase {
 function mountainClimber(): IStagedCase {
   const down: floorWay.IWay = floorWay.plank();
   const top: IPose = floorWay.front();
-  const drawn = (side: AutoMovieHumanSide): IPose => ({ ...top, feet: [floorWay.chestUp(limbs.leg(0.559)), footRaised(side, limbs.legs({ y: 0.194, z: -0.323 }))] });
+  const drawn = (side: AutoMovieBodySide): IPose => ({ ...top, feet: [floorWay.chestUp(limbs.leg(0.559)), footRaised(side, limbs.legs({ y: 0.194, z: -0.323 }))] });
   const legs = TWICE.flatMap((n) => SIDES.map((side) => ({ side, in: `${side}${n}`, back: `${side}Back${n}` })));
   return setCase("mat-mountainClimber", {
     positions: [...down.positions, ...legs.flatMap(({ side, in: ahead, back }) => [{ ...drawn(side), name: ahead, arrives: 0.5 }, { ...top, name: back, arrives: 0.5 }])],
@@ -193,8 +193,8 @@ function sitUp(): IStagedCase {
 /** The shoulders to the knee of the other side while the other leg goes out, with both feet in the air. */
 function bicycleCrunch(): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
-  const turned = (side: AutoMovieHumanSide): IPose => {
-    const other: AutoMovieHumanSide = otherOf(side);
+  const turned = (side: AutoMovieBodySide): IPose => {
+    const other: AutoMovieBodySide = otherOf(side);
     return {
       hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.828 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: BEHIND_HEAD }),
       feet: [
@@ -209,7 +209,7 @@ function bicycleCrunch(): IStagedCase {
     contacts: [...down.contacts, ...["seat", "lowerBack"].map((part) => down.on(part, null)), ...["upperBack", "headBack", ...FEET].map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
     balanced: down.balanced,
     also: turns.flatMap(({ side, name }) => {
-      const other: AutoMovieHumanSide = otherOf(side);
+      const other: AutoMovieBodySide = otherOf(side);
       return [
         seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, `set/${name}`, { least: limbs.leg(0.108) }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) }),
         ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, seen.UP, `set/${name}`, { least: limbs.leg(0.13) })),
@@ -247,8 +247,8 @@ function gluteBridge(): IStagedCase {
 /** The trunk leans back on the seat and turns to one side and the other over still hips. */
 function russianTwist(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
-  const turned = (side: AutoMovieHumanSide): IPose => {
-    const other: AutoMovieHumanSide = otherOf(side);
+  const turned = (side: AutoMovieBodySide): IPose => {
+    const other: AutoMovieBodySide = otherOf(side);
     return {
       hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.699 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.069, 0, 0.603), fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }),
       feet: [floorWay.raised(`${other}UpperArm`, limbs.legs({ z: -0.656 })), floorWay.raised(`${side}UpperArm`, limbs.legs({ z: -0.925 }))],
@@ -272,7 +272,7 @@ function birdDog(): IStagedCase {
   const away = (part: string): readonly (readonly [string, string])[] => reaches.flatMap(({ hand, foot, back }, index) =>
     part === `${hand}Palm` || part.startsWith(foot) && !part.endsWith("Palm") ? [[index === 0 ? "fours" : reaches[index - 1]!.back, back] as const] : []);
   const placed = (part: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => {
-    const side: AutoMovieHumanSide = part.startsWith("left") ? "left" : "right";
+    const side: AutoMovieBodySide = part.startsWith("left") ? "left" : "right";
     return part.endsWith("Palm") ? floorWay.palm(side, limbs.legs({ x: 0.194, z: 0.538 }), span) : part.endsWith("Knee") ? floorWay.knee(side, limbs.leg(0.022), span) : floorWay.tucked(side, limbs.leg(-0.527), span);
   };
   return setCase("mat-birdDog", {
@@ -328,7 +328,7 @@ function onFloor(name: string, down: floorWay.IWay, bears: readonly string[], po
 }
 
 /** A place on the bench that lies across, some metres to one side, with its axes ahead. */
-function onBench(side: AutoMovieHumanSide, x: number): IAutoMovieFrameReference {
+function onBench(side: AutoMovieBodySide, x: number): IAutoMovieFrameReference {
   return shifted(onPart("bench", "top"), { z: side === "left" ? x : -x }, turnedBy("y", -90));
 }
 

@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
@@ -66,7 +66,7 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
     judge: (person: IParameters): string | null => refusal((): void => void sources(person)),
   },
   ...(["left", "right"] as const).flatMap((
-    side: AutoMovieHumanSide,
+    side: AutoMovieBodySide,
   ): IHumanMeasureLaw<IParameters>[] => [
     {
       fields: [

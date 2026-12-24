@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -129,7 +129,7 @@ function endOf(
   const part: string = partOf(end);
   const home = part === "head" ? onPart(who, part) : onPart(who, `${part}Palm`);
   const beside: AutoMovieMotionTouch.IBeside = {
-    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part as AutoMovieHumanSide, fingers), arrives },
+    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part as AutoMovieBodySide, fingers), arrives },
     returns: back === null || !leads ? null : { end: home, target: held(home, STAGE_START), arrives: back, stance: UNSTATED },
   };
   switch (moves?.type) {
@@ -150,7 +150,7 @@ function endOf(
 }
 
 /** The hand to which a site belongs, or the head. */
-function partOf(site: string): AutoMovieHumanSide | "head" {
+function partOf(site: string): AutoMovieBodySide | "head" {
   return /^left.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "left" : /^right.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "right" : "head";
 }
 

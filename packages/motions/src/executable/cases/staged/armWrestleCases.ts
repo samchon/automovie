@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -36,7 +36,7 @@ export function armWrestleCases(): readonly IStagedCase[] {
 }
 
 /** The first one is `a`. The palm of a right hand looks to the own left, and so the winner's hand goes there. */
-function wrestled(winner: "one" | "other", side: AutoMovieHumanSide): IStagedCase {
+function wrestled(winner: "one" | "other", side: AutoMovieBodySide): IStagedCase {
   const people = [{ id: "a", z: -SEAT, facing: 0 }, { id: "b", z: SEAT, facing: 180 }] as const;
   const ahead = (who: "one" | "other"): number => ((who === "one") === (side === "right") ? 1 : -1);
   const palm = onPart("a", `${side}Palm`);

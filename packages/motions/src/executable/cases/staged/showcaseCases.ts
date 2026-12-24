@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePhone, AutoMovieArchetypeSelfieStick } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -144,7 +144,7 @@ function jacket(): IPlacedModel {
 
 /** Two steps for each turn, with both arms a little out of the way. */
 function turned(name: string, degrees: readonly number[], also: readonly IAutoMovieStagingStatement[]): IStagedCase {
-  const [near, far]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = degrees[0]! > 0 ? ["left", "right"] : ["right", "left"];
+  const [near, far]: readonly [AutoMovieBodySide, AutoMovieBodySide] = degrees[0]! > 0 ? ["left", "right"] : ["right", "left"];
   const [first, ...others] = degrees.flatMap((to): readonly turnCase.IStep[] => [[near, to, 0.5], [far, to, 0.65]]);
   const open: handAt.IPlace = { ...limbs.reach(0.724, -0.552, 0.086), fingers: { x: 0.5, y: -0.85, z: 0 }, palm: { x: -0.85, y: -0.5, z: 0 } };
   return turnCase(`showcase-${name}`, { steps: [first!, ...others], hands: { left: { at: open }, right: { at: open } }, back: 0.6, also });
@@ -156,7 +156,7 @@ const WINK: playRows.IShown = { ...pair({ mouthSmile: 0.6 }), eyeBlinkRight: 1, 
 const VICTORY: handAt.IPlace = { from: "head", ...limbs.reach(0.293, 0.034, 0.207), fingers: { x: 0.1, y: 1, z: 0 }, palm: AXES.ahead };
 
 /** What the free hand and the face of a selfie do from 0.3 s on, for 0.7 s and two seconds. */
-function plays(side: AutoMovieHumanSide, place: handAt.IPlace, shape: keyof typeof FINGERS, wears: playRows.IShown): readonly IAutoMovieStagingStatement[] {
+function plays(side: AutoMovieBodySide, place: handAt.IPlace, shape: keyof typeof FINGERS, wears: playRows.IShown): readonly IAutoMovieStagingStatement[] {
   return [
     propAct.brings("shows", BEGIN, [propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), 0.7, tilted(15))], 2), propAct.home(at("shows/end"), side, 0.6),
     handShown({ side, shape, from: BEGIN, arrives: 0.5, lasts: 2.2 }), playRows("wears", 0.3, [[0, still(wears)], [0.7, wears], [2, wears], [0.6, still(wears)]]),

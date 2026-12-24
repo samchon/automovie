@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -46,14 +46,14 @@ type IStop = readonly [x: number, up: number, z: number, when: number];
 const { REACHES, CLOSES } = takesMatter;
 
 /** `takesMatter` over places above the bench. */
-function takesAlong(id: string, side: AutoMovieHumanSide, site: IAutoMovieFrameReference, from: IAutoMovieInstantReference, stops: readonly IStop[], until: IAutoMovieInstantReference | null, fingers: IAutoMovieVector3 = AXES.ahead): readonly IAutoMovieStagingStatement[] {
+function takesAlong(id: string, side: AutoMovieBodySide, site: IAutoMovieFrameReference, from: IAutoMovieInstantReference, stops: readonly IStop[], until: IAutoMovieInstantReference | null, fingers: IAutoMovieVector3 = AXES.ahead): readonly IAutoMovieStagingStatement[] {
   return takesMatter({ id, side, site, from, until, fingers, places: stops.map(([x, up, z, when]) => [worldAt({ x, y: TOP + up, z }), when]) });
 }
 
-const own = (side: AutoMovieHumanSide): 1 | -1 => outOf(side);
+const own = (side: AutoMovieBodySide): 1 | -1 => outOf(side);
 /** Ahead and to the middle, so that one hand leaves room for the other one. */
-const inward = (side: AutoMovieHumanSide): IAutoMovieVector3 => ({ x: -own(side) * Math.SQRT1_2, y: 0, z: Math.SQRT1_2 });
-const cornerOf = (thing: string, row: "near" | "far", side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart(thing, `${row}${side === "left" ? "Left" : "Right"}`);
+const inward = (side: AutoMovieBodySide): IAutoMovieVector3 => ({ x: -own(side) * Math.SQRT1_2, y: 0, z: Math.SQRT1_2 });
+const cornerOf = (thing: string, row: "near" | "far", side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(thing, `${row}${side === "left" ? "Left" : "Right"}`);
 
 /** Metres across and ahead of a cloth on the bench, and from the person to its middle. */
 const CLOTH = { width: 0.4, length: 0.36, middle: 0.5 } as const;

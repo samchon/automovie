@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingCondition } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingCondition } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -66,8 +66,8 @@ function joined(): readonly IStagedCase[] {
 function pads(): readonly IStagedCase[] {
   const { Thumb, Ring, Little } = FINGERS.one;
   // The pad of the middle finger lies on the back of the index, so both look the same way.
-  const behind = (side: AutoMovieHumanSide) => shifted(onPart("a", `${side}IndexPad`), { y: limbs.arm(-0.024) });
-  const hidden = (name: string, side: AutoMovieHumanSide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
+  const behind = (side: AutoMovieBodySide) => shifted(onPart("a", `${side}IndexPad`), { y: limbs.arm(-0.024) });
+  const hidden = (name: string, side: AutoMovieBodySide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
     touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -6], Ring, Little } } }], wears: SMILE,
   });
   return [
@@ -159,14 +159,14 @@ function walls(): readonly IStagedCase[] {
 }
 
 /** The thumb points up, or down for -1, by at least half of its length. */
-function over(side: AutoMovieHumanSide, way: 1 | -1): IAutoMovieStagingCondition {
+function over(side: AutoMovieBodySide, way: 1 | -1): IAutoMovieStagingCondition {
   return promised(`the ${side} thumb points ${way === 1 ? "up" : "down"}`, here(), at("gesture/shown"), {
     type: "angle", a: { type: "world" }, axisA: { x: 0, y: way, z: 0 }, b: onPart("a", `${side}ThumbTip`), axisB: UP,
   }, { most: 60 });
 }
 
 /** The two fingers make a V. */
-function spread(side: AutoMovieHumanSide): IAutoMovieStagingCondition {
+function spread(side: AutoMovieBodySide): IAutoMovieStagingCondition {
   return promised("the fingers are spread", here(), at("gesture/shown"), { type: "distance", from: onPart("a", `${side}IndexTip`), to: onPart("a", `${side}MiddleTip`) }, { least: limbs.arm(0.052) });
 }
 

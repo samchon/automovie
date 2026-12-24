@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -20,7 +20,7 @@ export function takesMatter({ id, side, site, from, places, until, fingers = AXE
 export namespace takesMatter {
   export interface IProps {
     readonly id: string;
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** A site of cloth or cord. Its `+Y` looks to the hand. */
     readonly site: IAutoMovieFrameReference;

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeElevator, AutoMovieArchetypeMovingWalkway, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -117,7 +117,7 @@ function lift(): IStagedCase {
       { side: "left", to: floorOf("lift", -0.3, 1.47, -90) }, { side: "right", to: floorOf("lift", -0.25, 1.35, 180) }, { side: "left", to: floorOf("lift", -0.45, 1.35, 180) },
     ],
   } as const satisfies Pick<stepsTo.IWay, "seconds" | "steps">;
-  const pressed = (id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, button: string): readonly IAutoMovieStagingGroup[] => [
+  const pressed = (id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, button: string): readonly IAutoMovieStagingGroup[] => [
     propAct.shapes(`${side} index points`, from, side, FINGERS.one, 0.5, 0.8), jointKept("lift", button, 0, { until: at(`${id}/contact`) }),
     propAct.drives({ id, from, joint: ["lift", button], arrives: 0.8, values: [[0.003, 0.1], [0.003, 0.15], [0, 0.1]], lasts: 0, join: { a: onPart("lift", `${button}#contact`), b: facing(onPart("a", `${side}IndexTip`)), hold: propAct.nearly(40) } }),
     propAct.passes(`${side} hand hangs`, at(`${id}/end`), [handHangs(side, 0.6)]),
@@ -148,7 +148,7 @@ function lift(): IStagedCase {
 
 /** One hand in a strap and one foot ahead. The bus rolls evenly and then stops hard. */
 function standing(): IStagedCase {
-  const rests = (side: AutoMovieHumanSide): IAutoMovieFrameReference => inBus(0.06 + (side === "left" ? 0.09 : -0.09), 0.95, 0);
+  const rests = (side: AutoMovieBodySide): IAutoMovieFrameReference => inBus(0.06 + (side === "left" ? 0.09 : -0.09), 0.95, 0);
   const way = { seconds: 0.55, rests, ground: onPart("bus", "aisle"), steps: [{ side: "left", to: inBus(0.24, 1.2, 0) }, { side: "right", to: inBus(-0.12, 0.8, -15) }] } as const satisfies Omit<stepsTo.IWay, "id" | "from">;
   const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z }, speed });
   return companyCase("transit-stand-in-bus", {
@@ -200,7 +200,7 @@ function floorOf(body: string, x: number, z: number, degrees: number = 0): IAuto
   return { type: "projected", from: shifted(worldAt({ x, y: 0.1, z }), undefined, turnedBy("y", degrees)), onto: [body] };
 }
 
-function stands(side: AutoMovieHumanSide): AutoMovieMotionContact.IBear["ends"][number] {
+function stands(side: AutoMovieBodySide): AutoMovieMotionContact.IBear["ends"][number] {
   return { a: facing(held(onPart("a", `${side}Sole`), STAGE_START)), b: onPart("a", `${side}Sole`), hold: {} };
 }
 

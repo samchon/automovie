@@ -6,7 +6,7 @@ import {
   AutoMovieArchetypePaper,
   AutoMovieArchetypePen,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -58,7 +58,7 @@ export function handlingCases(): readonly IStagedCase[] {
 }
 
 /** A carton that is lifted by its handle and set down beside its place. */
-function putDown(side: AutoMovieHumanSide, turned: number = 0): IStagedCase {
+function putDown(side: AutoMovieBodySide, turned: number = 0): IStagedCase {
   return companyCase(`handling-put-down-${turned === 0 ? side : "turned"}`, {
     seconds: 3.2, boxes: [TABLE], things: () => [carton()],
     does: () => [
@@ -136,10 +136,10 @@ function bottle(): IStagedCase {
 
 /** Two needles that are taken up one after the other, so that their tips cross. */
 function needles(): IStagedCase {
-  const crossing = (side: AutoMovieHumanSide) => side === "left"
+  const crossing = (side: AutoMovieBodySide) => side === "left"
     ? shifted(worldAt({ x: 0, y: 1.1, z: 0.45 }), undefined, turnedBy("y", -45))
     : shifted(worldAt({ x: 0.03, y: 1.13, z: 0.44 }), undefined, turnedBy("y", 45));
-  const takesUp = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference): IAutoMovieStagingGroup => {
+  const takesUp = (side: AutoMovieBodySide, from: IAutoMovieInstantReference): IAutoMovieStagingGroup => {
     const place = NEEDLE[side];
     return AutoMovieMotionHandling.pickUp({
       id: `takes ${side}`, location: here(), from, support: { a: worldAt(place), b: facing(onPart(`${side} needle`)), clear: 0.03 },
@@ -248,11 +248,11 @@ function carton(): IPlacedModel {
 }
 
 /** The fingers go down round the bar at that side of the carton. */
-function round(side: AutoMovieHumanSide) {
+function round(side: AutoMovieBodySide) {
   return barGrip.join(side, { on: onPart("load", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 });
 }
 
-function picks({ side, holds, carried }: { readonly side: AutoMovieHumanSide; readonly holds: IAutoMovieInstantReference | null; readonly carried: IAutoMovieVector3 | null }): IAutoMovieStagingGroup {
+function picks({ side, holds, carried }: { readonly side: AutoMovieBodySide; readonly holds: IAutoMovieInstantReference | null; readonly carried: IAutoMovieVector3 | null }): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.pickUp({
     id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.08 },
     grip: round(side), arrives: 0.4, loads: 0.2, closes: graspOf({ side, on: "load" }), holds,
@@ -260,7 +260,7 @@ function picks({ side, holds, carried }: { readonly side: AutoMovieHumanSide; re
   });
 }
 
-function puts(side: AutoMovieHumanSide, turned: number): IAutoMovieStagingGroup {
+function puts(side: AutoMovieBodySide, turned: number): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.putDown({
     id: "puts", location: here(), from: at("picks/end"), grip: null, place: { a: tableAt.spot(MARK, turned), b: facing(onPart("load")), clear: 0.05 },
     arrives: 0.45, releases: 0.2, opens: null, returns: goesHome({ side }), stays: null, stance: UNSTATED,
@@ -276,4 +276,4 @@ const MARK = { x: 0.2 } as const;
 const TABLE = tableAt(PLACE);
 
 /** Where the needles lie, side by side and pointing ahead. */
-const NEEDLE: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = { left: { x: 0.25, y: 1, z: 0.25 }, right: { x: -0.25, y: 1, z: 0.25 } };
+const NEEDLE: Readonly<Record<AutoMovieBodySide, IAutoMovieVector3>> = { left: { x: 0.25, y: 1, z: 0.25 }, right: { x: -0.25, y: 1, z: 0.25 } };

@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeProductionGear as Gear } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -95,7 +95,7 @@ function pole(at_: IAutoMovieVector3, turned: number = 0) {
 }
 
 /** The right hand has the end of the pole and the left one its middle. */
-function has(side: AutoMovieHumanSide) {
+function has(side: AutoMovieBodySide) {
   return barGrip.join(side, { on: onPart("boom", side === "right" ? "lowerGrip" : "upperGrip"), radius: POLE, turn: side === "right" ? 180 : 0 });
 }
 
@@ -122,7 +122,7 @@ function boomed(): IStagedCase {
   const lies: IAutoMovieVector3 = { x: 0.15, y: 0.9, z: 0.45 };
   const middle: IAutoMovieVector3 = { x: 0, y: 2, z: 0.24 };
   const boom = onPart("boom");
-  const grip = (side: AutoMovieHumanSide) => ({ grip: has(side), closes: graspOf({ side, on: "boom" }) });
+  const grip = (side: AutoMovieBodySide) => ({ grip: has(side), closes: graspOf({ side, on: "boom" }) });
   return companyCase("film-crew-boom-stand", {
     seconds: 7.6, boxes: [tableAt(lies, { x: 0.6, z: 0.12 })], things: () => [pole(lies)],
     does: () => [

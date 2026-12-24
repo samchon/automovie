@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -112,8 +112,8 @@ function chestFly(): IStagedCase {
 }
 
 /** With one hand and one knee on the bench and a level trunk, the other hand draws a dumbbell to the side of the trunk. */
-function supportedRow(side: AutoMovieHumanSide): IStagedCase {
-  const [o, other]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
+function supportedRow(side: AutoMovieBodySide): IStagedCase {
+  const [o, other]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   const hanging: handAt.IPlace = { out: 0.2, up: 0.2, ahead: 0.55, fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } };
   const body = { hips: { x: -0.08 * o, y: -0.05, z: 0.05 }, chest: { x: -0.08 * o, z: 0.35 }, arms: LOOSE } as const;
   const held = (place: handAt.IPlace): IPose => ({ ...body, hands: { [side]: { fingers: FINGERS.gripped, at: place }, [other]: { fingers: FINGERS.flat } }, feet: [floorWay.chestUp(0.92)] });
@@ -252,7 +252,7 @@ function flat(): IPlacedModel {
   return placeModel({ declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: 0.44, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: SEAT - 0.45 }, fixed: true });
 }
 
-function gripOf(side: AutoMovieHumanSide): seen.IPart {
+function gripOf(side: AutoMovieBodySide): seen.IPart {
   return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
 }
 

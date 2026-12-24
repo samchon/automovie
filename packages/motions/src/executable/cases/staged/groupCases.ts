@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { after } from "../../../internal/statement/after";
@@ -81,7 +81,7 @@ const REACTIONS: Readonly<Record<IPerson, IReaction>> = {
 function answers(person: IPerson, { waits, arrives, lasts, shows, palms, turnsAway = false, seen: shown }: IReaction): readonly IAutoMovieStagingStatement[] {
   const from: IAutoMovieInstantReference = at("cue", waits);
   const moved = `${person} shows`;
-  const hand = (side: AutoMovieHumanSide, [first, ...others]: NonNullable<IReaction["palms"]>): readonly IAutoMovieStagingStatement[] => {
+  const hand = (side: AutoMovieBodySide, [first, ...others]: NonNullable<IReaction["palms"]>): readonly IAutoMovieStagingStatement[] => {
     const goes = ({ x, y, z }: IAutoMovieVector3, seconds: number) => propAct.comes(onPart(person, `${side}Palm`), bodyWish.spot(person, { x: side === "left" ? x : -x, y, z }), seconds);
     return [
       propAct.passes(`${person} ${side} hand`, from, [goes(first, arrives), ...others.map((place) => goes(place, 0.2))]),

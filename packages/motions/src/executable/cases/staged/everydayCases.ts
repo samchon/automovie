@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard, AutoMovieArchetypeTablet } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -61,7 +61,7 @@ const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;
 
 /** The hips go over one foot, and back if asked. */
-function shifts(side: AutoMovieHumanSide, returns: boolean): IStagedCase {
+function shifts(side: AutoMovieBodySide, returns: boolean): IStagedCase {
   const over = { hips: limbs.legs({ x: side === "left" ? 0.11 : -0.11 }), arms: LOOSE } as const;
   return setCase(`everyday-shift-weight-${side}${returns ? "-and-return" : ""}`, {
     positions: [{ ...over, name: "shifted", arrives: 0.8 }, { ...over, name: "kept", arrives: 0.5 }, ...(returns ? [{ name: "returned", arrives: 0.8, hips: {}, arms: LOOSE } as const] : [])],
@@ -100,9 +100,9 @@ function turnsSeated(): IStagedCase {
 }
 
 /** One hand holds a tablet from behind before the breast. The pad of the other index is drawn over it from the left to the right. */
-function swipes(side: AutoMovieHumanSide): IStagedCase {
+function swipes(side: AutoMovieBodySide): IStagedCase {
   const [stroke, screen] = [0.04, onPart("tablet", "face")];
-  const [holds, across]: readonly [AutoMovieHumanSide, number] = side === "right" ? ["left", 0.5] : ["right", -0.5];
+  const [holds, across]: readonly [AutoMovieBodySide, number] = side === "right" ? ["left", 0.5] : ["right", -0.5];
   const pad = onPart("a", `${side}IndexPad`);
   return companyCase(`everyday-swipe-${side}`, {
     seconds: 2.6, things: () => [inHand.loose(AutoMovieArchetypeTablet.create({ location: here(), id: "tablet", model: "wifi" }))],
@@ -123,7 +123,7 @@ type IDigit = keyof fingerBends.IFingers;
  *
  * @reference Feit, Weir and Oulasvirta, How We Type, CHI 2016
  */
-const LINE: readonly (readonly [key: string, press: string, side: AutoMovieHumanSide, digit: IDigit])[] = [
+const LINE: readonly (readonly [key: string, press: string, side: AutoMovieBodySide, digit: IDigit])[] = [
   ["h", "hPress", "right", "Index"], ["e", "ePress", "left", "Middle"], ["l", "lPress", "right", "Ring"], ["l", "lPress", "right", "Ring"], ["o", "oPress", "right", "Ring"], [" ", "spacePress", "right", "Thumb"],
   ["w", "wPress", "left", "Ring"], ["o", "oPress", "right", "Ring"], ["r", "rPress", "left", "Index"], ["l", "lPress", "right", "Ring"], ["d", "dPress", "left", "Middle"],
 ];
@@ -178,7 +178,7 @@ function leansForearm(): IStagedCase {
 }
 
 /** The flat palm comes down on its place three times. */
-function pats(side: AutoMovieHumanSide): IStagedCase {
+function pats(side: AutoMovieBodySide): IStagedCase {
   const palm = onPart("a", `${side}Palm`);
   const spot = tableAt.spot({ x: side === "right" ? -0.2 : 0.2 });
   return companyCase(`everyday-pat-${side}`, {

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -135,7 +135,7 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
   const of = (person: "a" | "b"): ISteps => {
     const [first, ...others] = danced.map((place, index): danceWay.IStep => {
       const [to, before] = [place[person], danced[index - 1]?.[person] ?? { x: 0, z: 0, turn: 0 }];
-      const side: AutoMovieHumanSide = (index % 2 === 0) === (person === "a") ? "left" : "right";
+      const side: AutoMovieBodySide = (index % 2 === 0) === (person === "a") ? "left" : "right";
       const beatOfBar: number = ((place.n - 1) % meter) + 1;
       const turned: number = ((((to.turn - before.turn) % 360) + 540) % 360) - 180;
       const up: boolean = rises.includes(beatOfBar);
@@ -276,7 +276,7 @@ function swaying(): IStagedCase {
 }
 
 /** Cheek to cheek, with joined hands. */
-function cheeks(side: AutoMovieHumanSide): IStagedCase {
+function cheeks(side: AutoMovieBodySide): IStagedCase {
   const cheek: AutoMovieMotionClosing.IGrip = { grip: { ...laidOn(["a", `${side}Cheek`], ["b", `${side}Cheek`]), hold: ANYHOW }, closes: null };
   return danced(`slow-${side === "left" ? "left-" : ""}cheek`, {
     style: { ...SLOW, figures: [rocking(4, 0)] }, offers: { ...NEARER, up: limbs.arm(0), ahead: limbs.arm(0.31) }, holds: [["holds", [...CLOSED, cheek]]],

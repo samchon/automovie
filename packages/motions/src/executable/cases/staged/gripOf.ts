@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
@@ -10,13 +10,13 @@ export function gripOf({ person = "a", side = "right", ...grip }: gripOf.IHand):
 export namespace gripOf {
   export interface IHand extends Omit<AutoMovieMotionGrip.IThin, "body" | "side"> {
     readonly person?: string;
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
   }
 
   /** Nothing gives way. */
   export const FIRM: IAutoMovieDirections = {};
 
-  export function pinch(person: string, side: AutoMovieHumanSide): IAutoMovieFrameOffset.IShift {
+  export function pinch(person: string, side: AutoMovieBodySide): IAutoMovieFrameOffset.IShift {
     return AutoMovieMotionGrip.pads({ body: person, side });
   }
 

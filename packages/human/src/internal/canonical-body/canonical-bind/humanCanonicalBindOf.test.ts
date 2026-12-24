@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
@@ -18,7 +18,7 @@ import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
 
 type Bones = ReadonlyMap<string, IAutoMovieHumanCalibrationBone>;
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const SIDES: readonly AutoMovieBodySide[] = ["left", "right"];
 
 /** One nanometre, in millimetres. */
 const TOLERANCE: number = 1e-6;

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -64,8 +64,8 @@ function wheels(): IStagedCase {
 }
 
 /** One foot bears the landing, and the other one stays up. */
-function lands(side: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(side);
+function lands(side: AutoMovieBodySide): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(side);
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
     seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),

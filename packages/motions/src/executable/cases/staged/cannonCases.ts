@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -271,7 +271,7 @@ function pricks({ id, from }: IDuty): IDoes {
 }
 
 /** The tip of an index finger lies on the vent. */
-function covers({ person, id, from }: IDuty, side: AutoMovieHumanSide, lasts: AutoMovieMotionWhen): IDoes {
+function covers({ person, id, from }: IDuty, side: AutoMovieBodySide, lasts: AutoMovieMotionWhen): IDoes {
   return [
     AutoMovieMotionContact.press({ id, location: here(), from, end: onPart(person, `${side}IndexTip`), sites: [{ on: VENT, when: 0.6, lasts }], hold: propAct.nearly(50), force: null, clear: 0.03 }),
     goesBack(person, side, at(`${id}/end`)),
@@ -314,12 +314,12 @@ function follows(id: string, from: IAutoMovieInstantReference, join: IAutoMovieM
 }
 
 /** The digits of a hand of anybody take a shape for a time, with `null` to the end. */
-function closes(id: string, person: string, side: AutoMovieHumanSide, shape: keyof typeof FINGERS, from: IAutoMovieInstantReference, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+function closes(id: string, person: string, side: AutoMovieBodySide, shape: keyof typeof FINGERS, from: IAutoMovieInstantReference, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
   return AutoMovieMotionPosture.show({ id, location: here(), from, bends: digitBends(person, side, shape), arrives: 0.4, lasts });
 }
 
 /** A hand of anybody goes back to where it hung. */
-function goesBack(person: string, side: AutoMovieHumanSide, from: IAutoMovieInstantReference): IAutoMovieStagingGroup {
+function goesBack(person: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference): IAutoMovieStagingGroup {
   return AutoMovieMotionReach.through({ id: `${person} ${side} goes home`, location: here(), from, targets: [goesHome({ person, side })] });
 }
 

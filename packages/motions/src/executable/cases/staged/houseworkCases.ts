@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeBed, AutoMovieArchetypeCleaning, AutoMovieArchetypeGarmentStorage, AutoMovieArchetypeIroningSet, AutoMovieArchetypeMattress, AutoMovieArchetypeMirror, AutoMovieArchetypePillow,
   AutoMovieArchetypeTableware, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -62,7 +62,7 @@ const { ANYHOW, nearly, steadies, within, worked } = propAct;
 const { TOP } = workBench;
 const { loose, lying } = inHand;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const grips = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null): IAutoMovieStagingStatement =>
+const grips = (side: AutoMovieBodySide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null): IAutoMovieStagingStatement =>
   propAct.shapes(`${side} grips`, from, side, FINGERS.gripped, 0.3, until === null ? null : at(until));
 
 /** The chest as it was at the begin. The person faces ahead, so its axes are those of the world. */
@@ -144,7 +144,7 @@ function makesBed(): IStagedCase {
   /** It lies with its corners to the person, and hangs from them with its broad side to them. */
   const lies = (z: number): IAutoMovieFrameReference => outAt({ x: 0, y: BED + 0.002, z }, AXES.up, AXES.back);
   const hangs = (y: number): IAutoMovieFrameReference => outAt({ x: 0, y: BED + y, z: 0.5 }, AXES.ahead, AXES.up);
-  const corner = (side: AutoMovieHumanSide): IAutoMovieMotionJoin => worked(gripOf({ side, on: onPart("pillow", side === "left" ? "rightCornerGrip" : "leftCornerGrip"), hold: nearly(50) }));
+  const corner = (side: AutoMovieBodySide): IAutoMovieMotionJoin => worked(gripOf({ side, on: onPart("pillow", side === "left" ? "rightCornerGrip" : "leftCornerGrip"), hold: nearly(50) }));
   return companyCase("housework-bed", {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
     boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
@@ -325,7 +325,7 @@ const covering = (kind: "curtain" | "blinds", x: number, joint: string): IPlaced
 
 /** One hand takes a part of a thing that stands in the room, moves its joint through values after a fifth of a second, lets go and goes home. */
 function operates(name: string, { side = "right", join, joint: [thing, of], values, things, also = [], sees = [] }: {
-  readonly side?: AutoMovieHumanSide;
+  readonly side?: AutoMovieBodySide;
   readonly join: IAutoMovieMotionJoin;
   readonly joint: readonly [thing: string, of: string];
   readonly values: readonly [propAct.IWorked, ...propAct.IWorked[]];
@@ -347,7 +347,7 @@ function drawsCurtains(): IStagedCase {
   const [way, right, left] = [0.42, onPart("curtain", "leftDrawEdge"), onPart("curtain", "rightDrawEdge")];
   const give = { type: "bounded", least: -40, most: 40 } as const;
   /** The palm looks ahead at the edge from before it, with the fingers up. */
-  const edge = (side: AutoMovieHumanSide): IAutoMovieMotionJoin =>
+  const edge = (side: AutoMovieBodySide): IAutoMovieMotionJoin =>
     worked(gripOf({ side, on: side === "right" ? right : left, out: side === "right" ? AXES.ahead : AXES.back, fingers: AXES.left, hold: { turnX: give, turnY: give, turnZ: give } }));
   return operates("housework-curtains", {
     join: edge("right"), joint: ["curtain", "track"], values: [[way, 1.2]], things: () => [covering("curtain", 0, "track")],
@@ -444,7 +444,7 @@ const [STROKE, STEP] = [0.3, 0.3] as const;
 /** The left foot goes ahead with the first stroke out and the right one with the second, while the feet stand for the strokes back. */
 function goesOut(from: IAutoMovieInstantReference, out: number, back: number): readonly IAutoMovieStagingStatement[] {
   const [seconds, swings] = [0.5, 0.39];
-  const ahead = (side: AutoMovieHumanSide): IAutoMovieFrameReference => facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), { z: STEP }));
+  const ahead = (side: AutoMovieBodySide): IAutoMovieFrameReference => facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), { z: STEP }));
   const waits: number = 0.35;
   return [
     standsUntil("a", at("strides/begin")), stepsTo({ id: "strides", from, seconds, steps: [{ side: "left", to: ahead("left"), waits }, { side: "right", to: ahead("right"), waits: out + back - swings }] }),

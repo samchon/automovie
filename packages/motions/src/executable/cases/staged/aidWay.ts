@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -12,7 +12,7 @@ import { walkWay } from "./walkWay";
 export namespace aidWay {
   /** A handle of a thing whose length runs ahead, which the hand closes on from above. */
   export interface IHandle {
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
     readonly thing: string;
     readonly site: string;
 

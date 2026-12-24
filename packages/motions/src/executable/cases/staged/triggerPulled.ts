@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingNumber } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
@@ -27,7 +27,7 @@ export namespace triggerPulled {
     readonly person?: string;
 
     /** The right hand when absent. */
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
 
     /** Seconds until the finger is there. A tenth of a second when absent. */
     readonly meets?: number;

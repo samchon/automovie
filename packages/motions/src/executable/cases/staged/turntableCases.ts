@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDjDeck, AutoMovieArchetypeHeadphones } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -37,7 +37,7 @@ function deck(): IPlacedModel {
 }
 
 /** A fingertip works a control of the deck from a second on. */
-function works(side: AutoMovieHumanSide, control: string, from: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
+function works(side: AutoMovieBodySide, control: string, from: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
   return propAct.drives({ id: `${side} works ${control}`, from: at(STAGE_START.id, from - 0.4), join: { a: onPart("deck", control), b: facing(onPart("a", `${side}IndexPad`)), hold: propAct.nearly(50) }, joint: ["deck", control], arrives: 0.4, values, lasts: 0.05 });
 }
 

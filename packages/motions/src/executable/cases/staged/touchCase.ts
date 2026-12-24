@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -27,7 +27,7 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
   const shown: number = touches.reduce((sum, { arrives, lasts }) => sum + arrives + lasts, 0);
   const acts = (): readonly IAutoMovieStagingStatement[] => touches.map(({ arrives, lasts, ends, fingers = {} }, index) => {
     const [first, ...others] = ends.map(([end, on, tilt = 35], order): AutoMovieMotionTouch.IEnd => {
-      const side: AutoMovieHumanSide = sideOf(end);
+      const side: AutoMovieBodySide = sideOf(end);
       // One end of a hand brings its fingers along and takes the hand back.
       const leads: boolean = ends.findIndex(([other]) => sideOf(other) === side) === order;
       const [bend, ...bends] = leads ? fingerBends(side, fingers[side] ?? {}) : [];
@@ -44,7 +44,7 @@ export function touchCase(name: string, { touches, wears, back = 0.5, also = [],
       ends: [first!, ...others], arrives, lasts, stance: UNSTATED,
     });
   });
-  const rests: readonly AutoMovieHumanSide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOf(end) === side)));
+  const rests: readonly AutoMovieBodySide[] = SIDES.filter((side) => stands === undefined && !touches.some(({ ends }) => ends.some(([end]) => sideOf(end) === side)));
   return standingCase(name, BEGIN + shown + back + 0.3, () => [
     ...acts(),
     ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [comes, wears], [shown - comes, wears], [back, still(wears)]])]),
@@ -93,13 +93,13 @@ export namespace touchCase {
     readonly ends: readonly [IEnd, ...IEnd[]];
 
     /** The fingers of each hand where they change. A digit that is led by a touch of its own is not named. */
-    readonly fingers?: Readonly<Partial<Record<AutoMovieHumanSide, fingerBends.IFingers>>>;
+    readonly fingers?: Readonly<Partial<Record<AutoMovieBodySide, fingerBends.IFingers>>>;
   }
 
-  export type IEnd = readonly [end: `${AutoMovieHumanSide}${string}`, on: string | IAutoMovieFrameReference, tilt?: number];
+  export type IEnd = readonly [end: `${AutoMovieBodySide}${string}`, on: string | IAutoMovieFrameReference, tilt?: number];
 }
 
-function sideOf(end: string): AutoMovieHumanSide {
+function sideOf(end: string): AutoMovieBodySide {
   return end.startsWith("left") ? "left" : "right";
 }
 

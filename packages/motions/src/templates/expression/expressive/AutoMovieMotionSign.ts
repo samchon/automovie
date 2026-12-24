@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { IShown } from "../../../internal/expression/IShown";
 import { still } from "../../../internal/expression/still";
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionSign {
     readonly sign: Name | ISign;
 
     /** The hand that leads, or the side to which the head goes first. Where both hands do the same, either one says it. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Whether the other hand does the same. As the sign has it when absent. */
     readonly both?: boolean;
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionSign {
     readonly toward: IAutoMovieFrameReference;
 
     /** The hand that points. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** With what. The index when absent. */
     readonly with?: "index" | "palm" | "gun" | "thumb";
@@ -275,7 +275,7 @@ type Role = "lead" | "other";
 const ROLES = ["lead", "other"] as const;
 
 /** A hand at its place, by lengths of the arm. */
-function placed(body: IAutoMovieMotionBody, side: AutoMovieHumanSide, role: Role, place: Sign.IPlace | undefined): AutoMovieMotionGesture.IStroke["places"] {
+function placed(body: IAutoMovieMotionBody, side: AutoMovieBodySide, role: Role, place: Sign.IPlace | undefined): AutoMovieMotionGesture.IStroke["places"] {
   if (place === undefined) return [];
   const { from = "chest", surface = "Palm", rolls = false, out, up, ahead, ...directions } = place;
   const { arm } = limbsOf(body);
@@ -292,14 +292,14 @@ function besideTemple(body: IAutoMovieMotionBody, site: string): IAutoMovieFrame
 }
 
 /** Where a site of a hand lies, as a frame that looks out of the skin: on it, beside it or off it. */
-function skin(body: IAutoMovieMotionBody, side: AutoMovieHumanSide, { on, clear, up, alike = false }: Omit<Sign.IMeet, "end" | "hold">): IAutoMovieFrameReference {
+function skin(body: IAutoMovieMotionBody, side: AutoMovieBodySide, { on, clear, up, alike = false }: Omit<Sign.IMeet, "end" | "hold">): IAutoMovieFrameReference {
   const site: IAutoMovieFrameReference = onPart(body, Sign.named(on, side));
   const { arm } = limbsOf(body);
   const beside: IAutoMovieFrameReference = clear === undefined && up === undefined ? site : shifted(site, { ...(clear === undefined ? {} : { y: arm(clear) }), ...(up === undefined ? {} : { z: arm(up) }) });
   return alike ? facing(beside) : beside;
 }
 
-function sideOf(role: Role, side: AutoMovieHumanSide): AutoMovieHumanSide {
+function sideOf(role: Role, side: AutoMovieBodySide): AutoMovieBodySide {
   return role === "lead" ? side : otherOf(side);
 }
 
@@ -324,7 +324,7 @@ function bent({ location, body, side, said, back, shows, left }: IBent): readonl
 
 interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
   readonly body: IAutoMovieMotionBody;
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
   readonly said: readonly ISaid[];
   readonly back: number | null;
   readonly shows: (index: number) => IAutoMovieInstantNamed;
@@ -332,7 +332,7 @@ interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
 }
 
 /** Bends for the side that leads. What the trunk and the head turn or lean is mirrored for a right one. */
-function bends(shows: IShown, side: AutoMovieHumanSide, share: number): IShown {
+function bends(shows: IShown, side: AutoMovieBodySide, share: number): IShown {
   return Object.fromEntries(Object.entries(shows).map(([key, degrees]) => {
     const sided: boolean = /^(lead|other)[A-Z]/.test(key) || !/\.(twist|abduction)$/.test(key);
     return [Sign.named(key, side), degrees * share * (sided ? 1 : outOf(side))];

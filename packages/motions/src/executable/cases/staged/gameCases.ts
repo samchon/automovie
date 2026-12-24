@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard, AutoMovieArchetypeTabletopSocialProps as Tabletop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -124,8 +124,8 @@ function riffled(): IStagedCase {
   const cut: number = 0.07;
   const halves = { left: "leftHalf", right: "rightHalf" } as const;
   /** A place at the near inner corner of a half, some metres over the table. The `+X` of a half looks ahead, and its `+Z` to the right. */
-  const corner = (side: AutoMovieHumanSide, up: number) => shifted(onPart("deck", halves[side]), { x: 0.01 - DECK.cardLength / 2, y: up, z: (outOf(side) * DECK.cardWidth) / 2 });
-  const over = (side: AutoMovieHumanSide) => gripOf({ side, on: onPart("deck", halves[side]), at: { x: 0.01, y: 0, z: 0 }, fingers: { x: 1, y: 0, z: 0 }, hold: propAct.within(15) });
+  const corner = (side: AutoMovieBodySide, up: number) => shifted(onPart("deck", halves[side]), { x: 0.01 - DECK.cardLength / 2, y: up, z: (outOf(side) * DECK.cardWidth) / 2 });
+  const over = (side: AutoMovieBodySide) => gripOf({ side, on: onPart("deck", halves[side]), at: { x: 0.01, y: 0, z: 0 }, fingers: { x: 1, y: 0, z: 0 }, hold: propAct.within(15) });
   const [riffles, opens, closes] = [0.7, 0.5, 0.5] as const;
   const seconds: number = 2 * (opens + riffles + closes);
   return companyCase("game-riffle-shuffle", {
@@ -165,7 +165,7 @@ function overhand(): IStagedCase {
 function squared(): IStagedCase {
   /** The deck upright with its backs to the player, some metres over the table. */
   const upright = (metres: number) => shifted(worldAt({ x: 0, y: TOP + DECK.cardLength / 2 + metres, z: 0.45 }), undefined, turnedBy("x", -90));
-  const beside = (side: AutoMovieHumanSide) => {
+  const beside = (side: AutoMovieBodySide) => {
     const out: number = outOf(side);
     return gripOf({ side, on: onPart("deck"), at: { x: (out * DECK.cardWidth) / 2, y: 0.008, z: 0 }, out: { x: out, y: 0, z: 0 } });
   };

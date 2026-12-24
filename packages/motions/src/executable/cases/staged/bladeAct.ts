@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeClub, AutoMovieArchetypeSword } from "@automovie/archetypes";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -58,7 +58,7 @@ export namespace bladeAct {
     readonly thing: string;
 
     /** The right hand when absent. */
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
 
     /** The person `a` when absent. */
     readonly person?: string;
@@ -115,7 +115,7 @@ export namespace bladeAct {
 
     /** Its id, where it is not its kind. */
     readonly thing?: string;
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
     readonly reverse?: boolean;
 
     /** The site that meets, and where. */
@@ -155,7 +155,7 @@ export namespace bladeAct {
    * @param from Unit direction from which it comes: to the left of the person and up.
    * @param mark Where it meets.
    */
-  export function line(kind: IKind, from: { readonly x: number; readonly y: number }, mark: IAutoMovieVector3, side: AutoMovieHumanSide = "right"): Pick<IBlow, "back" | "along" | "stands" | "chest"> {
+  export function line(kind: IKind, from: { readonly x: number; readonly y: number }, mark: IAutoMovieVector3, side: AutoMovieBodySide = "right"): Pick<IBlow, "back" | "along" | "stands" | "chest"> {
     const { cuts } = REACH[kind];
     const own: number = outOf(side);
     const grip: IAutoMovieVector3 = { x: 0.2 * own + 0.12 * from.x, y: 1.28 + 0.3 * from.y, z: 0.3 };

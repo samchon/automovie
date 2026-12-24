@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -44,7 +44,7 @@ export function ownTouchCases(): readonly IStagedCase[] {
 }
 
 /** Two fingertips on the lips, and then the open hand before the chest, its palm up. */
-function blown(side: AutoMovieHumanSide): IStagedCase {
+function blown(side: AutoMovieBodySide): IStagedCase {
   return standingCase(side === "right" ? "touch-blown-kiss" : "touch-blown-kiss-left", BEGIN + 0.4 + 0.25 + 0.35 + 0.25 + 0.4 + 0.3, () => [
     AutoMovieMotionTouch.blownKiss({
       id: "blows", location: here(), from: at(STAGE_START.id, BEGIN), touch: { a: onPart("a", "mouth"), b: onPart("a", `${side}IndexPad`), hold: tilted(60) }, arrives: 0.4, dwell: 0.25,

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -87,12 +87,12 @@ const PARRIES = {
 const [GRIP, POINT] = [onPart("sword", "grip"), onPart("sword", "tip")];
 
 /** For the hand of one side. All is stated for the right one. */
-function mirrored<T extends IGuard>({ grip, blade, edge }: T, side: AutoMovieHumanSide): IGuard {
+function mirrored<T extends IGuard>({ grip, blade, edge }: T, side: AutoMovieBodySide): IGuard {
   const of = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(side === "left" ? -x : x, y, z);
   return { grip: of(grip), blade: of(blade), edge: of(edge) };
 }
 
-function guard(name: string, stated: IGuard, side: AutoMovieHumanSide, quick: boolean = false): IStagedCase {
+function guard(name: string, stated: IGuard, side: AutoMovieBodySide, quick: boolean = false): IStagedCase {
   const stands = mirrored(stated, side);
   return companyCase(name, {
     seconds: 2, things: () => [bladeAct.thing("sword")],
@@ -148,7 +148,7 @@ function enGarde(): IStagedCase {
 
 interface ICut {
   readonly kind?: bladeAct.IKind;
-  readonly side?: AutoMovieHumanSide;
+  readonly side?: AutoMovieBodySide;
 
   /** Where it meets, for the right hand. */
   readonly mark?: IAutoMovieVector3;
@@ -196,7 +196,7 @@ function partner(): IStagedCase {
 
 interface IThrust {
   readonly kind?: "sword" | "knife";
-  readonly side?: AutoMovieHumanSide;
+  readonly side?: AutoMovieBodySide;
 
   /** Where the point comes to, for the right hand. */
   readonly on: IAutoMovieVector3;

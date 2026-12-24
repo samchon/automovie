@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEarbuds, AutoMovieArchetypeHeadphones, AutoMovieArchetypePhone } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -127,10 +127,10 @@ const DEEP: number = 0.02925;
 /** The left hand holds the case and its thumb the lid, while the right one brings one bud after the other. */
 function earbuds(way: "on" | "off"): IStagedCase {
   const { earbud, chargingCase } = AutoMovieArchetypeEarbuds.REFERENCE;
-  const order: readonly AutoMovieHumanSide[] = ["right", "left"];
-  const slot = (side: AutoMovieHumanSide): IAutoMovieFrameReference => shifted(onPart("case", `${side}Slot`), { y: -DEEP });
-  const worn = (side: AutoMovieHumanSide) => ({ a: onPart(`${side} bud`, "wear"), b: facing(onPart("a", `${side}Ear`)) });
-  const goes = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => {
+  const order: readonly AutoMovieBodySide[] = ["right", "left"];
+  const slot = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("case", `${side}Slot`), { y: -DEEP });
+  const worn = (side: AutoMovieBodySide) => ({ a: onPart(`${side} bud`, "wear"), b: facing(onPart("a", `${side}Ear`)) });
+  const goes = (side: AutoMovieBodySide, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => {
     const thing: string = `${side} bud`;
     const put = { id: `puts ${side}`, from: at(`takes ${side}/end`), thing, arrives: 0.6, releases: 0.35, returns: null } as const;
     return [
@@ -176,7 +176,7 @@ const { overEar } = AutoMovieArchetypeHeadphones.REFERENCE;
 
 /** Both hands, or the right one alone, hold the cups between two moments. */
 function onCups(lies: IAutoMovieFrameReference | null, until: IAutoMovieInstantReference, alone: boolean = false): readonly IAutoMovieStagingStatement[] {
-  const cup = (side: AutoMovieHumanSide) => barGrip.join(side, { on: onPart("headphones", `${side}Cup`), radius: 0.02 });
+  const cup = (side: AutoMovieBodySide) => barGrip.join(side, { on: onPart("headphones", `${side}Cup`), radius: 0.02 });
   return [
     propAct.takes({ id: "takes", from: BEGIN, thing: "headphones", grip: cup("right"), lies, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: until }),
     ...(alone ? [] : [propAct.shapes("closes too", BEGIN, "left", FINGERS.cupped, 0.7, until), ...steadies("holds too", "left", BEGIN, cup("left"), 0.7, until)]),

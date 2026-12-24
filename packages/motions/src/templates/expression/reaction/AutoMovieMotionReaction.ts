@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { IShown } from "../../../internal/expression/IShown";
 import { still } from "../../../internal/expression/still";
@@ -119,7 +119,7 @@ export namespace AutoMovieMotionReaction {
 
   /** One step after the weight. */
   export interface IStep {
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Legs along the way from where that foot stood at first. */
     readonly goes: number;
@@ -156,7 +156,7 @@ export namespace AutoMovieMotionReaction {
     const { placed } = stanceWays(who);
     const along = (far: number, y?: number): sized.IShift => legs({ x: way.x * far, z: way.z * far, ...(y === undefined ? {} : { y }) });
     /** Legs along the way of a foot after so many steps, and of the middle between both. */
-    const gone = (side: AutoMovieHumanSide, count: number): number => steps.slice(0, count).filter((step) => step.side === side).at(-1)?.goes ?? 0;
+    const gone = (side: AutoMovieBodySide, count: number): number => steps.slice(0, count).filter((step) => step.side === side).at(-1)?.goes ?? 0;
     const middle = (count: number): number => (gone("left", count) + gone("right", count)) / 2;
     const leaving = (index: number): string => (index === 0 ? "tipped" : `caught${index - 1}`);
     return AutoMovieMotionPassage.course({

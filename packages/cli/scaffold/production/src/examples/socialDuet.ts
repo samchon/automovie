@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
@@ -187,7 +187,7 @@ export function socialDuet(): IStaged {
 type IStatement = IAutoMovieStagingStatement;
 
 /** Whose hands hold each other on the walk. */
-const HOLDERS: readonly (readonly [string, AutoMovieHumanSide])[] = [
+const HOLDERS: readonly (readonly [string, AutoMovieBodySide])[] = [
   ["ana", "right"],
   ["ben", "left"],
 ];
@@ -195,7 +195,7 @@ const HOLDERS: readonly (readonly [string, AutoMovieHumanSide])[] = [
 /** A palm that lies on the back of the other one, some metres above the site. */
 function palmOn(
   person: string,
-  side: AutoMovieHumanSide,
+  side: AutoMovieBodySide,
   partner: string,
   site: string,
   above: number,
@@ -211,7 +211,7 @@ function palmOn(
 }
 
 /** A hand goes back to where it hung before the embrace. */
-function goesHome(person: string, side: AutoMovieHumanSide) {
+function goesHome(person: string, side: AutoMovieBodySide) {
   const palm = frame(person, `${side}Palm`);
   return {
     end: palm,
@@ -222,7 +222,7 @@ function goesHome(person: string, side: AutoMovieHumanSide) {
 }
 
 /** Fingers that lie round the hand of the other one. */
-function curled(side: AutoMovieHumanSide): IWears {
+function curled(side: AutoMovieBodySide): IWears {
   return Object.fromEntries(
     ["Index", "Middle", "Ring", "Little"].flatMap((digit) => [
       [`${side}${digit}Proximal.flexion`, 35],

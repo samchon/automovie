@@ -1,10 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import type { sized } from "../../../internal/whole-body/sized";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
 
 /** `AutoMovieMotionGrip.placeFor` for one hand of the person `a`, who faces +Z in the world. */
-export function handAt(side: AutoMovieHumanSide, { from = "chest", ...place }: handAt.IPlace): IAutoMovieFrameOffset {
+export function handAt(side: AutoMovieBodySide, { from = "chest", ...place }: handAt.IPlace): IAutoMovieFrameOffset {
   return AutoMovieMotionGrip.placeFor({ ...place, body: "a", side, from: from === "world" ? { type: "world" } : from });
 }
 export namespace handAt {

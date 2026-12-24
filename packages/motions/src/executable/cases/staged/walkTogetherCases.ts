@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -44,7 +44,7 @@ export function walkTogetherCases(): readonly IStagedCase[] {
     ...(["right", "left"] as const).flatMap((side) => {
       const suffix: string = side === "right" ? "" : "-left";
       // The far hand of the helper takes the near forearm, and the near one lies on the back.
-      const [near, far]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = side === "right" ? ["left", "right"] : ["right", "left"];
+      const [near, far]: readonly [AutoMovieBodySide, AutoMovieBodySide] = side === "right" ? ["left", "right"] : ["right", "left"];
       return [
         walked(`social-act-walk-alone${suffix}`, { others: [{ id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }], holds: [takes("b", far, "a", `${side}Forearm`), lies(["b", `${near}Palm`], ["a", "lowerBack"], 60)] }),
         escorted(`collaboration-escort${suffix}`, side, [takes("b", far, "a", `${side}Elbow`), lies(["b", `${near}Palm`], ["a", "upperBack"], 60)]),
@@ -59,7 +59,7 @@ type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
 function lies(end: laidOn.ISkin, on: laidOn.ISkin, tilt: number): AutoMovieMotionClosing.IGrip {
   return { grip: laidOn(end, on, { tilt }), closes: null };
 }
-function takes(person: string, side: AutoMovieHumanSide, whom: string, site: string): AutoMovieMotionClosing.IGrip {
+function takes(person: string, side: AutoMovieBodySide, whom: string, site: string): AutoMovieMotionClosing.IGrip {
   return { grip: laidOn([person, `${side}Palm`], [whom, site], { tilt: 60 }), closes: graspOf({ person, side, on: whom }) };
 }
 
@@ -94,7 +94,7 @@ function walked(name: string, { others, holds, step = 0.36, steps = 6, inStep = 
 }
 
 /** One leads the other one by the elbow, with a palm between the shoulders. */
-function escorted(name: string, side: AutoMovieHumanSide, holds: IHolds): IStagedCase {
+function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStagedCase {
   const gait = { step: 0.3, seconds: 0.5, steps: 6 } as const;
   return companyCase(name, {
     seconds: 0.3 + 0.7 + 0.1 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 }, moves: true }],

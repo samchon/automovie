@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -53,7 +53,7 @@ interface IQuarrel {
 
 /** The right hand of `a` lands on `b`, who gives way. */
 function quarrel(name: string, blows: readonly IBlow[], { together = false, shape = "flat", gives }: IQuarrel): IStagedCase {
-  const sides: readonly AutoMovieHumanSide[] = together ? SIDES : ["right"];
+  const sides: readonly AutoMovieBodySide[] = together ? SIDES : ["right"];
   return companyCase(`stagefight-${name}`, {
     seconds: 3, persons: partners(NEAR),
     does: () => [
@@ -98,7 +98,7 @@ function partners(distance: number): readonly companyCase.IPerson[] {
   return [{ id: "a" }, { id: "b", at: v(0, 0, distance), facing: 180 }];
 }
 
-function shaped(side: AutoMovieHumanSide, shape: keyof typeof FINGERS): IAutoMovieStagingStatement {
+function shaped(side: AutoMovieBodySide, shape: keyof typeof FINGERS): IAutoMovieStagingStatement {
   return AutoMovieMotionPosture.show({ id: `${side} hand`, location: here(), from: STAGE_START, bends: digitBends("a", side, shape), arrives: 0.4, lasts: null });
 }
 
@@ -116,7 +116,7 @@ function leansBack(metres: number): readonly IAutoMovieStagingStatement[] {
   ];
 }
 
-function hand(part: string, side: AutoMovieHumanSide = "right"): IAutoMovieFrameReference {
+function hand(part: string, side: AutoMovieBodySide = "right"): IAutoMovieFrameReference {
   return onPart("a", `${side}${part}`);
 }
 

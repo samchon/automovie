@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -32,7 +32,7 @@ export function guardCases(): readonly IStagedCase[] {
 
 interface ISteps {
   /** The foot ahead. The left one when absent. */
-  readonly lead?: AutoMovieHumanSide;
+  readonly lead?: AutoMovieBodySide;
 
   /** How often both feet go so many metres one way. */
   readonly steps: number;
@@ -44,20 +44,20 @@ interface ISteps {
 }
 
 function going(name: string, { lead = "left", steps, along, metres, hands = true }: ISteps): IStagedCase {
-  const rear: AutoMovieHumanSide = otherOf(lead);
+  const rear: AutoMovieBodySide = otherOf(lead);
   const way = { forward: { x: 0, z: 1 }, back: { x: 0, z: -1 }, left: { x: 1, z: 0 }, right: { x: -1, z: 0 } }[along];
   // The foot on the side of the way goes first, so the feet never cross.
-  const first: AutoMovieHumanSide = along === "forward" ? lead : along === "back" ? rear : along;
-  const second: AutoMovieHumanSide = otherOf(first);
-  const placed = (side: AutoMovieHumanSide, times: number): stanceWay.IFoot => ({ x: way.x * metres * times, z: way.z * metres * times + (side === lead ? STANCE : 0) });
-  const between = (side: AutoMovieHumanSide, times: number) => {
+  const first: AutoMovieBodySide = along === "forward" ? lead : along === "back" ? rear : along;
+  const second: AutoMovieBodySide = otherOf(first);
+  const placed = (side: AutoMovieBodySide, times: number): stanceWay.IFoot => ({ x: way.x * metres * times, z: way.z * metres * times + (side === lead ? STANCE : 0) });
+  const between = (side: AutoMovieBodySide, times: number) => {
     const { x = 0, z = 0 } = placed(side, times - 0.5);
     return footRaised(side, limbs.metres({ x, y: 0.04, z }));
   };
   const root = (times: number, y: number = -0.06) => setCase.hipsAt(limbs.metres({ x: way.x * metres * times, y, z: way.z * metres * times + STANCE / 2 }));
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
   const out: number = outOf(rear);
-  const leaves = (side: AutoMovieHumanSide, after: number): string | null => (after >= steps ? null : `${side === first ? "leaves" : "follows"}${after + 1}`);
+  const leaves = (side: AutoMovieBodySide, after: number): string | null => (after >= steps ? null : `${side === first ? "leaves" : "follows"}${after + 1}`);
   return companyCase(name, {
     seconds: 1.8 + 1.2 * steps, persons: [{ id: "a", moves: true }],
     does: () => [

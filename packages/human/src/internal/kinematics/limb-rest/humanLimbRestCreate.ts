@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieBodySide, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanArmBones } from "../../arm/IHumanArmBones";
 import type { IHumanArmPrior } from "../../arm/IHumanArmPrior";
@@ -21,12 +21,12 @@ import type { IHumanLimbRest } from "../IHumanLimbRest";
 export function humanLimbRestCreate(
   input: IHumanLimbRest.IInput,
 ): IHumanLimbRest.IOutput {
-  const arms: Map<AutoMovieHumanSide, IHumanLimbRest.IArm> =
+  const arms: Map<AutoMovieBodySide, IHumanLimbRest.IArm> =
     new Map();
-  const legs: Map<AutoMovieHumanSide, IHumanLimbRest.ILeg> =
+  const legs: Map<AutoMovieBodySide, IHumanLimbRest.ILeg> =
     new Map();
   return {
-    arm(side: AutoMovieHumanSide): IHumanLimbRest.IArm {
+    arm(side: AutoMovieBodySide): IHumanLimbRest.IArm {
       const previous: IHumanLimbRest.IArm | undefined =
         arms.get(side);
       if (previous !== undefined) return previous;
@@ -71,7 +71,7 @@ export function humanLimbRestCreate(
       arms.set(side, actual);
       return actual;
     },
-    leg(side: AutoMovieHumanSide): IHumanLimbRest.ILeg {
+    leg(side: AutoMovieBodySide): IHumanLimbRest.ILeg {
       const previous: IHumanLimbRest.ILeg | undefined =
         legs.get(side);
       if (previous !== undefined) return previous;

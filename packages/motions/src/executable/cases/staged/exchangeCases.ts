@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -46,7 +46,7 @@ export function exchangeCases(): readonly IStagedCase[] {
 
 /** Two persons who face each other clasp hands, shake them and let go. */
 function shaken(name: string, { one, other, side = "right", pumps = 2, seconds = PUMP, amplitude = 0.03 }: {
-  readonly one?: IName | undefined; readonly other?: IName | undefined; readonly side?: AutoMovieHumanSide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
+  readonly one?: IName | undefined; readonly other?: IName | undefined; readonly side?: AutoMovieBodySide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
 }): IStagedCase {
   const palms = (["a", "b"] as const).map((person) => onPart(person, `${side}Palm`));
   return companyCase(`exchange-handshake-${name}`, {

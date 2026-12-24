@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -128,8 +128,8 @@ function meditations(): readonly IStagedCase[] {
 }
 
 /** A long stance over one bent knee, with the arms overhead or level, and back again. */
-function warrior(kind: "one" | "two", front: AutoMovieHumanSide): IStagedCase {
-  const rear: AutoMovieHumanSide = otherOf(front);
+function warrior(kind: "one" | "two", front: AutoMovieBodySide): IStagedCase {
+  const rear: AutoMovieBodySide = otherOf(front);
   const out: number = outOf(front);
   const [stride, turn] = kind === "one" ? [0.99, 45] : [1.04, 80];
   // Over a front knee of 85 degrees and a straight rear leg.
@@ -142,13 +142,13 @@ function warrior(kind: "one" | "two", front: AutoMovieHumanSide): IStagedCase {
     ? { hips: limbs.legs(sunk), arms: LOOSE, hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(0.26), up: limbs.arm(1.32), ahead: limbs.arm(0.09), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } } }) }
     // The trunk turns to the side, so that one arm lies over the front leg and the other one behind.
     : { hips: null, arms: LOOSE, feet: [hips, floorWay.raised("chest", limbs.legs({ x: 0, z: sunk.z }))], hands: onSides({ fingers: FINGERS.flat, at: { out: limbs.arm(1.29), up: limbs.arm(0.35), ahead: 0, fingers: { x: 1, y: 0, z: 0 }, palm: AXES.down } }) };
-  const back = (side: AutoMovieHumanSide, z: number): readonly setCase.IPosition[] => {
+  const back = (side: AutoMovieBodySide, z: number): readonly setCase.IPosition[] => {
     const over: number = side === "left" ? -0.08 : 0.08;
     return [
       { name: `${side}Loads`, arrives: 0.35, hips: limbs.legs({ x: over }), arms: LOOSE }, { name: `${side}Lifts`, arrives: 0.3, hips: limbs.legs({ x: over, y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.legs({ y: 0.05, z: z / 2 }))] }, { name: `${side}Home`, arrives: 0.3, hips: limbs.legs({ x: over / 2 }), arms: LOOSE },
     ];
   };
-  const home = (side: AutoMovieHumanSide): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `${side}Home`, to: null, sets: null }));
+  const home = (side: AutoMovieBodySide): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `${side}Home`, to: null, sets: null }));
   const spent: number = setCase.BEGIN + way.positions.reduce((sum, { arrives }) => sum + arrives, 0);
   const HELD = ["set/posed", "set/kept"] as const;
   return setCase(`ritual-warrior-${kind}`, {
@@ -195,7 +195,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
   const FLOOR: IAutoMovieFrameReference = mat ? onPart("mat", "top") : onPart("ground", "top");
   const pose = (y: number, z: number, chest: { readonly y: number; readonly z: number }) => ({ root: setCase.hipsAt(limbs.legs({ y, z })), named: [floorWay.raised("chest", limbs.legs(chest))] });
   const [propped, folded] = mat ? [pose(-0.55, -0.55, { y: 0.6, z: -0.3 }), pose(-0.66, -0.75, { y: 0.37, z: -0.42 })] : [pose(-0.55, -0.57, { y: 0.57, z: -0.3 }), pose(-0.73, -0.84, { y: 0.34, z: -0.51 })];
-  const palm = (side: AutoMovieHumanSide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: shifted(FLOOR, undefined), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } } : {}) });
+  const palm = (side: AutoMovieBodySide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: shifted(FLOOR, undefined), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } } : {}) });
   const does = (from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     AutoMovieMotionPassage.course({
       id: "folds", location: here(), from, balanced: [],

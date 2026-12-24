@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieVector3 } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -32,10 +32,10 @@ type ISeen = NonNullable<setCase.ISet["also"]>;
 
 /** Which side works, and what the case adds to the exercise. */
 interface IWork {
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
 
   /** Hands with a dumbbell from the first second on. */
-  readonly weights?: readonly AutoMovieHumanSide[];
+  readonly weights?: readonly AutoMovieBodySide[];
 }
 
 /**
@@ -50,7 +50,7 @@ export function standingSetCases(): readonly IStagedCase[] {
     ...Object.keys(ROWS).flatMap((kind) => (ONE_SIDED.includes(kind) ? SIDES : ["right" as const]).map((side) =>
       standingSet(`exercise-row-${kind}${ONE_SIDED.includes(kind) ? `-${side}` : ""}`, kind, { side }))),
     ...["bentOverRow", "curl", "frontRaise", "lateralRaise", "shrug", "tricepsExtension", "kettlebellSwing"].map((kind, index) => {
-      const side: AutoMovieHumanSide = index % 2 === 0 ? "right" : "left";
+      const side: AutoMovieBodySide = index % 2 === 0 ? "right" : "left";
       return standingSet(`exercise-load-${kind}`, kind, { side, weights: [side] });
     }),
     ...["calfRaise", "curl", "deadlift", "lateralRaise", "overheadPress", "romanianDeadlift", "shrug"].map((kind) => standingSet(`exercise-pair-${kind}`, kind, { side: "right", weights: SIDES })),
@@ -138,7 +138,7 @@ function hands(at: handAt.IPlace, fingers: Parameters<typeof onSides>[0]["finger
 }
 
 /** An elbow, or another joint, at a place that the chest carries, to the own side, up and ahead. */
-function onChest(part: string, side: AutoMovieHumanSide, own: number, up: number, ahead: number): IAutoMovieMotionPlacing {
+function onChest(part: string, side: AutoMovieBodySide, own: number, up: number, ahead: number): IAutoMovieMotionPlacing {
   return { frame: onPart("a", part), in: onPart("a", "chest"), place: { x: own * outOf(side), y: up, z: ahead }, spread: { distance: 0.04, angle: 15 } };
 }
 
@@ -148,7 +148,7 @@ function twisted(degrees: number): IAutoMovieMotionPlacing {
 }
 
 /** An arm goes from hanging to level along a direction, and stays straight. */
-function levelled(side: AutoMovieHumanSide, along: IAutoMovieVector3, { start, effort, back }: { readonly start: string; readonly effort: string; readonly back: string }): ISeen {
+function levelled(side: AutoMovieBodySide, along: IAutoMovieVector3, { start, effort, back }: { readonly start: string; readonly effort: string; readonly back: string }): ISeen {
   return [
     seen.past(`${side}Hand`, `${side}UpperArm`, UP, effort, { least: limbs.arm(-0.206), most: limbs.arm(0.206) }), seen.past(`${side}Palm`, `${side}UpperArm`, along, effort, { least: limbs.arm(0.69) }), seen.bent(`${side}LowerArm`, effort, -2, 20),
     seen.moved(`${side}Palm`, start, effort, { least: limbs.arm(0.69) }, UP), seen.moved(`${side}Palm`, effort, back, { most: limbs.arm(-0.69) }, UP),
@@ -174,7 +174,7 @@ const PRESS: handAt.IPlace = { ...limbs.reach(0.517, 0.466, 0.172), fingers: UP,
 const AT_HIP: handAt.IPlace = { ...limbs.reach(0.379, -0.345, 0.034), fingers: AHEAD, palm: UP };
 const FIST = FINGERS.fist;
 
-const ROWS: Readonly<Record<string, (side: AutoMovieHumanSide) => IRow>> = {
+const ROWS: Readonly<Record<string, (side: AutoMovieBodySide) => IRow>> = {
   arabesque: (side) => {
     const [o, stands] = [outOf(side), otherOf(side)];
     return {
@@ -228,7 +228,7 @@ const ROWS: Readonly<Record<string, (side: AutoMovieHumanSide) => IRow>> = {
     shows: ({ start, effort }) => [seen.past("leftKnee", "sternum", AHEAD, effort, { least: limbs.leg(0.054) }), seen.moved("hips", start, effort, { most: limbs.leg(-0.022) }, UP), seen.apart("leftElbow", "rightElbow", effort, { least: limbs.arm(1.035) })],
   }),
   closedHold: (side) => {
-    const offered: AutoMovieHumanSide = otherOf(side);
+    const offered: AutoMovieBodySide = otherOf(side);
     return {
       tempo: [0.8, 1.5, 0.8], start: STANDS,
       effort: {

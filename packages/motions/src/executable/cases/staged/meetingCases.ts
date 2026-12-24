@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -98,7 +98,7 @@ function offerOf(kind: IKind, person: string, { x, y, z }: IAutoMovieVector3): O
 }
 
 /** Each holds a wine glass round its body from the begin, and the two rims touch between the hips and the shoulders. */
-function toast(name: string, other: AutoMovieHumanSide): IStagedCase {
+function toast(name: string, other: AutoMovieBodySide): IStagedCase {
   const glasses = [["a", "right"], ["b", other]] as const;
   const rim = (person: string): IAutoMovieFrameReference => onPart(`glass ${person}`, "lip");
   const holds = ([person, side]: (typeof glasses)[number]): IAutoMovieStagingStatement =>

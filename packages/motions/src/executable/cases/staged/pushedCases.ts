@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrinkware, AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -48,7 +48,7 @@ export function pushedCases(): readonly IStagedCase[] {
 
 /** Straight on and round to the left, with each foot beside the way of the trolley. */
 function bent(): IStagedCase {
-  const sides: readonly AutoMovieHumanSide[] = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "left" : "right"));
+  const sides: readonly AutoMovieBodySide[] = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "left" : "right"));
   /** A place behind the bar, where the trolley is when the foot lands. */
   const steps = sides.map((side, index): stepsTo.IStep => ({
     side, to: shifted(held(onPart("trolley"), at(`walks/land${index + 1}`)), { x: side === "left" ? 0.1 : -0.1, z: index < sides.length - 2 ? -0.7 : -TROLLEY_AT }),
@@ -164,12 +164,12 @@ function bears(part: string): IAutoMovieMotionJoin {
 }
 
 /** A hand comes to the bar of the pram and keeps it to the end. */
-function grips(side: AutoMovieHumanSide, x: number, arrives: number): IAutoMovieStagingGroup {
+function grips(side: AutoMovieBodySide, x: number, arrives: number): IAutoMovieStagingGroup {
   return AutoMovieMotionContact.hold({ ...barGrip.join(side, { on: onPart("pram", "grip"), radius: 0.015, x }), id: `${side} hand holds the bar`, location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
 }
 
 /** A palm on its half of the bar of the trolley, face to face. */
-function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   const { a, b, ...join } = barGrip.join(side, { on: onPart("trolley", `${side}Handle`), radius: 0.015 });
   return { ...join, a, b: facing(b) };
 }

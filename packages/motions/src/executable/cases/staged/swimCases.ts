@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingBound, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingBound, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -49,10 +49,10 @@ function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
   const total: number = cycles.begins + count * cycles.seconds;
   const [deep, roll] = [0.12, 28] as const;
   const z = (share: number): number => (inPlace ? 0 : share * stride);
-  const kick = (hip: number, knee: number, side: AutoMovieHumanSide): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -35 });
-  const beat = (side: AutoMovieHumanSide): grooves.IVoice => (side === "left" ? [[0, kick(14, 6, side)], [0.5, kick(-8, 22, side)], [1, kick(14, 6, side)]] : [[0, kick(-8, 22, side)], [0.5, kick(14, 6, side)], [1, kick(-8, 22, side)]]);
+  const kick = (hip: number, knee: number, side: AutoMovieBodySide): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -35 });
+  const beat = (side: AutoMovieBodySide): grooves.IVoice => (side === "left" ? [[0, kick(14, 6, side)], [0.5, kick(-8, 22, side)], [1, kick(14, 6, side)]] : [[0, kick(-8, 22, side)], [0.5, kick(14, 6, side)], [1, kick(-8, 22, side)]]);
   const looks = (degrees: number): playRows.IShown => ({ "head.twist": 0.6 * degrees, "neck.twist": 0.4 * degrees });
-  const palmAt = (side: AutoMovieHumanSide, share: number, within: IAutoMovieStagingBound): readonly IAutoMovieStagingStatement[] =>
+  const palmAt = (side: AutoMovieBodySide, share: number, within: IAutoMovieStagingBound): readonly IAutoMovieStagingStatement[] =>
     Array.from({ length: count - 1 }, (_, cycle) => promised(`the ${side} palm at ${share} of cycle ${cycle + 1}`, here(), swimWay.moment(cycles, cycle, share), { type: "distance", from: SURFACE, to: onPart("a", `${side}Palm`), along: AXES.up }, within));
   const [turns, ...others] = Array.from({ length: count }, (_, cycle) => [[0.2, -roll], [0.7, roll], [1, -0.5 * roll]].map(([share, degrees]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, z: z(cycle + share!), deep, roll: degrees! }))).flat();
   const way: swimWay.ISwims = {
@@ -109,7 +109,7 @@ function flies(): IStagedCase {
 function treads(name: string, count: number): IStagedCase {
   const [deep, seconds, begins] = [0.5, 0.51, 0] as const;
   const { hipFlexion, hipAbduction, hipTwist, kneeFlexion, ankleFlexion } = AutoMovieMotionAquatic.KICK;
-  const leg = (side: AutoMovieHumanSide): AutoMovieMotionAquatic.ITreadWater.ILimb => {
+  const leg = (side: AutoMovieBodySide): AutoMovieMotionAquatic.ITreadWater.ILimb => {
     const joint = (of: string, axis: string, curve: AutoMovieMotionAquatic.ICurve): AutoMovieMotionAquatic.ITreadWater.IJoint => ({ of: `${side}${of}`, axis, sign: 1, curve });
     return { id: `${side} leg`, phase: side === "left" ? 0 : 0.5, joints: [joint("UpperLeg", "flexion", hipFlexion), joint("UpperLeg", "abduction", hipAbduction), joint("UpperLeg", "twist", hipTwist), joint("LowerLeg", "flexion", kneeFlexion), joint("Foot", "flexion", ankleFlexion)] };
   };
@@ -118,7 +118,7 @@ function treads(name: string, count: number): IStagedCase {
   const total: number = begins + cycles.count * seconds;
   const palm = (share: number, out: number, tilt: number): swimWay.IStroke => ({ share, out, up: 0.02, ahead: 0.36, fingers: { x: 0.5, y: 0, z: 1 }, palm: { x: tilt, y: -1, z: 0 } });
   /** One knee is straightest while the other one is most bent. */
-  const knee = (side: AutoMovieHumanSide, share: number, within: { readonly least?: number; readonly most?: number }) =>
+  const knee = (side: AutoMovieBodySide, share: number, within: { readonly least?: number; readonly most?: number }) =>
     promised(`the ${side} knee at ${share} of the kick`, here(), swimWay.moment(cycles, 2, share), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerLeg`, axis: "flexion" } }, within);
   return companyCase(name, {
     seconds: total, persons: [], things: (person) => [swimWay.placed(person, "upright", deep)],
@@ -153,7 +153,7 @@ function floats(): IStagedCase {
 function falters(): IStagedCase {
   const cycles: swimWay.ICycles = { begins: 0.3, seconds: 1.6, count: 2 };
   const total: number = cycles.begins + cycles.count * cycles.seconds;
-  const kick = (side: AutoMovieHumanSide, hip: number, knee: number): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -20 });
+  const kick = (side: AutoMovieBodySide, hip: number, knee: number): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -20 });
   const mouth = (share: number, within: IAutoMovieStagingBound) => promised(`the mouth at ${share} of a cycle`, here(), swimWay.moment(cycles, 1, share), { type: "distance", from: SURFACE, to: onPart("a", "mouth"), along: AXES.up }, within);
   const [sinks, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.35, 0.8, 12], [0.7, 0.54, 4], [1, 0.62, 6]].map(([share, deep, pitch]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, deep: deep!, pitch: pitch!, roll: share === 0.35 ? 6 : -4 }))).flat();
   const way: swimWay.ISwims = {
@@ -220,7 +220,7 @@ function below(seconds: number): readonly IAutoMovieStagingStatement[] {
   return ["headBack", "upperBack", "seat"].map((part) => promised(`${part} stays below the surface`, here(), { type: "interval", from: STAGE_START, to: at(STAGE_START.id, seconds) }, { type: "distance", from: SURFACE, to: onPart("a", part), along: AXES.up }, { most: -0.1 }));
 }
 
-function both<T>(of: (side: AutoMovieHumanSide) => T): readonly [T, T] {
+function both<T>(of: (side: AutoMovieBodySide) => T): readonly [T, T] {
   return [of("left"), of("right")];
 }
 

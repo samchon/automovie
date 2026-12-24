@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -52,7 +52,7 @@ export function rifleCases(): readonly IStagedCase[] {
 interface ISoldier {
   readonly person: string;
   readonly rifle: string;
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
   readonly x: number;
 }
 const ALONE: ISoldier = { person: "a", rifle: "rifle", side: "right", x: 0 };
@@ -80,7 +80,7 @@ function madeReady(): IStagedCase {
 }
 
 /** The butt comes to one shoulder or the other, the head to the stock, and the rifle points at the mark. */
-function presented(name: string, side: AutoMovieHumanSide): IStagedCase {
+function presented(name: string, side: AutoMovieBodySide): IStagedCase {
   const soldier: ISoldier = { ...ALONE, side };
   return companyCase(name, {
     seconds: 2.6, persons: [placed(soldier)], things: () => [rifle(soldier, COCKED)],
@@ -174,7 +174,7 @@ function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, 
 
 /** The hand of the firing side has the wrist of the stock from the begin on, and the other one closes for the fore-end. */
 function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovieStagingGroup[] {
-  const closes = (hand: AutoMovieHumanSide, free: readonly string[]): IAutoMovieStagingGroup => {
+  const closes = (hand: AutoMovieBodySide, free: readonly string[]): IAutoMovieStagingGroup => {
     const [first, ...others] = digitBends(person, hand, "gripped").filter(({ coordinate: { of } }) => !free.some((digit) => of.includes(digit)));
     return AutoMovieMotionPosture.show({ id: `${person} ${hand} holds`, location: here(), from: STAGE_START, bends: [first!, ...others], arrives: 0.3, lasts: null });
   };
@@ -187,7 +187,7 @@ function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovie
 
 /** The other hand under the fore-end, the thumb toward the muzzle. */
 function supports({ person, rifle: thing, side }: ISoldier): AutoMovieMotionFace.IPresent["helps"][number] {
-  const hand: AutoMovieHumanSide = otherOf(side);
+  const hand: AutoMovieBodySide = otherOf(side);
   return { ...barGrip.join(hand, { person, on: onPart(thing, "foreEnd"), radius: 0.02, turn: hand === "left" ? 180 : 0 }), lead: 1 };
 }
 

@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeHandFan, AutoMovieArchetypeLighter, AutoMovieArchetypeMakeupItem, AutoMovieArchetypePhone,
   AutoMovieArchetypeTabletopSocialProps, AutoMovieArchetypeTissue,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -54,7 +54,7 @@ export function faceCases(): readonly IStagedCase[] {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const RIGHT: readonly AutoMovieHumanSide[] = ["right"];
+const RIGHT: readonly AutoMovieBodySide[] = ["right"];
 
 /** All turns as those of the target. */
 const SQUARE: IAutoMovieDirections = { turnX: ZERO, turnY: ZERO, turnZ: ZERO };
@@ -64,7 +64,7 @@ const [COMES, STAYS, BACK] = [0.45, 0.4, 0.45];
 
 /** Fingers and palms on the skin. */
 function skin(): readonly IStagedCase[] {
-  const rubs = (name: string, eye: AutoMovieHumanSide): IStagedCase => {
+  const rubs = (name: string, eye: AutoMovieBodySide): IStagedCase => {
     /** On the lid, some metres to the left of its middle. Its `+Y` looks ahead. */
     const lid = (x: number): IAutoMovieFrameReference => facing(shifted(onPart("a", `${eye}Eye`), { x, z: 0.012 }, turnedBy("x", 90)));
     // From the inner corner to the outer one.
@@ -94,7 +94,7 @@ function skin(): readonly IStagedCase[] {
 
 /** Hands that show a flame, a watch, a phone, a camera and a fan that are not there. */
 function mimed(): readonly IStagedCase[] {
-  const shown = (name: string, side: AutoMovieHumanSide, places: readonly [readonly [handAt.IPlace, number], ...(readonly [handAt.IPlace, number])[]], fingers: fingerBends.IFingers, wears?: playRows.IShown): IStagedCase => {
+  const shown = (name: string, side: AutoMovieBodySide, places: readonly [readonly [handAt.IPlace, number], ...(readonly [handAt.IPlace, number])[]], fingers: fingerBends.IFingers, wears?: playRows.IShown): IStagedCase => {
     const [first, ...others] = places.map(([place, arrives], index): handCase.IStroke => ({ arrives, ...(index === places.length - 1 ? { lasts: STAYS } : {}), hands: { [side]: { fingers, at: place } } }));
     return handCase(name, { strokes: [first!, ...others], back: BACK, ...(wears === undefined ? {} : { wears }), also: [seen.moved(`${side}Palm`, "gesture/begin", "gesture/stroke0", { least: limbs.arm(0.26) }, seen.UP)] });
   };
@@ -143,15 +143,15 @@ function helds(): readonly IStagedCase[] {
 const BLOWS: playRows.IShown = { "head.flexion": 20, ...BREATH_FACES.sniffle };
 
 /** The fingers of a hand about what it holds, from the first second to the end. */
-function pinches(fingers: fingerBends.IFingers = FINGERS.pinched, side: AutoMovieHumanSide = "right") {
+function pinches(fingers: fingerBends.IFingers = FINGERS.pinched, side: AutoMovieBodySide = "right") {
   return propAct.shapes(`${side} fingers`, STAGE_START, side, fingers, 0.2, null);
 }
 
 /** The wrist comes up, the eyes and the head go to it, and the face shows what the time means. */
 function watches(): readonly IStagedCase[] {
-  const read = (mood: string, wears: AutoMovieHumanSide, hold: number, shows: readonly [seconds: number, hold: number, shown: playRows.IShown] | null): IStagedCase => {
+  const read = (mood: string, wears: AutoMovieBodySide, hold: number, shows: readonly [seconds: number, hold: number, shown: playRows.IShown] | null): IStagedCase => {
     const reacts: number = shows === null ? 0 : shows[0] + shows[1];
-    const other: AutoMovieHumanSide = otherOf(wears);
+    const other: AutoMovieBodySide = otherOf(wears);
     const cuff = (toElbow: number, arrives: number): handCase.IStroke => ({
       arrives, hands: { [wears]: { fingers: FINGERS.eased, at: WRIST }, [other]: { fingers: FINGERS.pinched } },
       // The `+X` of a wrist runs to the left of a body whose arms are stretched out.

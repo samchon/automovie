@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -30,10 +30,10 @@ import { still } from "../../../internal/expression/still";
 export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
   const { step, seconds, steps = 5, wears = {}, hands, meets, also = [] } = style;
   const last: number = walkCase.landsAt(style, steps) + SETTLE;
-  const footed = (index: number): AutoMovieHumanSide => ((index % 2 === 1) === ((style.first ?? "left") === "left") ? "left" : "right");
+  const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === ((style.first ?? "left") === "left") ? "left" : "right");
   // Hands go with the feet of the other side and hang at the end.
   const strokes = Array.from({ length: steps }, (_, index): handCase.IStroke => {
-    const landed: AutoMovieHumanSide = footed(index + 1);
+    const landed: AutoMovieBodySide = footed(index + 1);
     return { arrives: index === 0 ? LOAD + seconds : seconds, hands: Object.fromEntries(SIDES.map((side) => [side, hands(side !== landed)])), ...(meets === undefined ? {} : { meets }) };
   });
   return handCase(`walking-style-${name}`, {
@@ -63,7 +63,7 @@ export namespace walkCase {
     readonly steps?: number;
 
     /** The foot that goes first. The left one when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
 
     /**
      * Where the person goes, who faces ahead all the way. Sideways the first foot, which is the
@@ -119,7 +119,7 @@ export namespace walkCase {
 }
 
 /** Steps through the contacts of both feet, and the hips with them. */
-function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHumanSide): IAutoMovieStagingGroup {
+function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieBodySide): IAutoMovieStagingGroup {
   const { step, seconds, steps = 5, way = "ahead", shared = 0.22, lift = 0.05, wide = 0, passes = 0, balls = false, toes = 0, rises = 0, bobs = 0.025, strays = [] } = style;
   const along = directed(style);
   // Feet that go sideways do not cross, so the second one of a pair closes up to the first.
@@ -139,7 +139,7 @@ function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHuma
   const [both, half] = [shared * seconds, ((1 - shared) * seconds) / 2];
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
   const passing = (index: number): IAutoMovieMotionPlacing => {
-    const side: AutoMovieHumanSide = footed(index);
+    const side: AutoMovieBodySide = footed(index);
     const [from, to] = [placed(index - 2), placed(index)];
     return footRaised(side, { x: (from.x + to.x) / 2 + outOf(side) * passes, y: lift, z: (from.z + to.z) / 2 });
   };

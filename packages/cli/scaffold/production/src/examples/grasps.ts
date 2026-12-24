@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieDirections,
 } from "@automovie/interface";
 import type {
@@ -16,7 +16,7 @@ import type {
  */
 export function grasps(
   person: string,
-  side: AutoMovieHumanSide,
+  side: AutoMovieBodySide,
   thing: string,
   digits: readonly [IDigit, ...IDigit[]],
 ): AutoMovieMotionClosing.IGrasp {

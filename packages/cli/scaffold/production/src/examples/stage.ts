@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieDeclaration,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
@@ -60,7 +60,7 @@ export const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
 /** Where one foot stands when the body is at a place: a hand's breadth aside. */
 export function footprint(
   { x, z, facing: turned }: ISpot,
-  side: AutoMovieHumanSide,
+  side: AutoMovieBodySide,
 ): IAutoMovieFrameReference {
   return beside(beside(FLOOR, { x, z, turn: turned }), {
     x: side === "left" ? 0.1 : -0.1,

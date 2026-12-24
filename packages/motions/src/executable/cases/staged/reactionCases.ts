@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -84,7 +84,7 @@ function gives(name: string, how: AutoMovieMotionReaction.Name, way: IAutoMovieV
 }
 
 /** The face goes to one side, and the crown with it, over a trunk that stays. */
-function turnsHead(name: string, side: AutoMovieHumanSide, hurts: boolean = false): IStagedCase {
+function turnsHead(name: string, side: AutoMovieBodySide, hurts: boolean = false): IStagedCase {
   const sign: number = outOf(side);
   return signCase(name, "struckAside", { side, ...(hurts ? { face: BREATH_FACES.pain } : {}), also: [
     seen.turned("head", { type: "world" }, "gesture/begin", { least: -3, most: 3 }), seen.turned("head", { type: "world" }, "gesture/shown", { least: 24 * sign - 5, most: 24 * sign + 5 }), seen.turned("head", { type: "world" }, "gesture/end", { least: -3, most: 3 }),

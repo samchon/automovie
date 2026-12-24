@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -80,7 +80,7 @@ function pumps(): readonly IStagedCase[] {
 /** The palms stay on each other while one slides along the other one. */
 function rubs(): readonly IStagedCase[] {
   const { near, far, ...rub } = SIGNS.rubHands;
-  const rubbed = (name: string, side: AutoMovieHumanSide, place: Partial<AutoMovieMotionSign.ISign.IPlace>, count: number, cycle: number, face: playRows.IShown): IStagedCase => {
+  const rubbed = (name: string, side: AutoMovieBodySide, place: Partial<AutoMovieMotionSign.ISign.IPlace>, count: number, cycle: number, face: playRows.IShown): IStagedCase => {
     const at_ = (pose: AutoMovieMotionSign.ISign.IPose): AutoMovieMotionSign.ISign.IPose => ({ ...pose, other: { ...pose.other, at: { ...near.other!.at!, ...place } } });
     return signCase(`gesture-rub-hands-${name}`, { ...rub, near: at_(near), far: at_(far), times: { ...rub.times, count, cycle }, face }, {
       side, also: [promised("the palms stay together", here(), during(at("gesture/shown"), at("gesture/leaves")), { type: "distance", from: onPart("a", "leftPalm"), to: onPart("a", "rightPalm"), along: UP }, { least: limbs.arm(-0.034), most: limbs.arm(0.034) })],

@@ -1,6 +1,6 @@
 import type {
+  AutoMovieBodySide,
   AutoMovieHumanSex,
-  AutoMovieHumanSide,
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
@@ -37,10 +37,10 @@ export namespace IHumanLimbRest {
    */
   export interface IOutput {
     /** Resolve only this arm and hand from their direct attachment definition. */
-    arm(side: AutoMovieHumanSide): IArm;
+    arm(side: AutoMovieBodySide): IArm;
 
     /** Resolve only this leg and foot from the shared lower-body datum. */
-    leg(side: AutoMovieHumanSide): ILeg;
+    leg(side: AutoMovieBodySide): ILeg;
   }
 
   /** Actual side-qualified arm and hand, before any source curve. */

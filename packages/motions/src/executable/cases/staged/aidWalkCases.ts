@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCane, AutoMovieArchetypeCrutch, AutoMovieArchetypeWalker } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -46,8 +46,8 @@ export function aidWalkCases(): readonly IStagedCase[] {
 }
 
 /** Pairs of steps, the second foot beside the first, each of which waits until the aid stands. */
-function paired(count: number, first: AutoMovieHumanSide): readonly walkWay.IStep[] {
-  const other: AutoMovieHumanSide = otherOf(first);
+function paired(count: number, first: AutoMovieBodySide): readonly walkWay.IStep[] {
+  const other: AutoMovieBodySide = otherOf(first);
   return Array.from({ length: count }, (_, index) => index + 1).flatMap((n) => [{ side: first, z: n * STEP, waits: MOVES }, { side: other, z: n * STEP }]);
 }
 
@@ -88,7 +88,7 @@ function framed(): IStagedCase {
 /** One crutch, the foot of the other side, the other crutch and the other foot, twice. */
 function fourPoint(): IStagedCase {
   const walk = { steps: [1, 2, 3, 4].map((n) => ({ side: n % 2 === 1 ? "left" as const : "right" as const, z: Math.ceil(n / 2) * STEP, waits: MOVES })), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["leftCrutch", "rightCrutch"] } as const;
-  const sets = (side: AutoMovieHumanSide, before: number) => aidWay.sets({
+  const sets = (side: AutoMovieBodySide, before: number) => aidWay.sets({
     id: `${side} sets`, thing: `${side}Crutch`, walk, stops: [0, 1].map((n) => [before + 2 * n, crutchAt(side, 0.12 + (n + 1) * STEP)]), moves: 0.5, rest: 0.6,
   });
   return wayCase("locomotion-crutches-fourPoint", {
@@ -120,7 +120,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
       beat(`footDown${n}`, 0.35, { root: setCase.hipsAt({ x: -0.04, y: -0.03, z: lands - 0.06 }), named: [spared(lands)] }), beat(`stood${n}`, 0.35, { root: setCase.hipsAt({ x: -0.06, y: -0.02, z: lands }), named: [spared(lands)] }),
     ];
   });
-  const planted = (side: AutoMovieHumanSide): readonly IContact[] => rounds.map((n) => ({
+  const planted = (side: AutoMovieBodySide): readonly IContact[] => rounds.map((n) => ({
     a: worldAt(crutchAt(side, tipsAt(n))), b: onPart(`${side}Crutch`, "tip"), hold: { ...tilted(35), x: ZERO, y: ZERO, z: ZERO }, from: `tipsDown${n}`, to: n === 1 ? "tipsUp2" : null, sets: `tipsUp${n}`,
   }));
   return companyCase(`locomotion-crutches-${mode}`, {
@@ -139,15 +139,15 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
   });
 }
 
-function crutch(side: AutoMovieHumanSide): IPlacedModel {
+function crutch(side: AutoMovieBodySide): IPlacedModel {
   return inHand.lying(AutoMovieArchetypeCrutch.create({ location: here(), id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06, handleDiameter: 0.038 }, 1), { at: crutchAt(side, 0.12) });
 }
 
-function taken(side: AutoMovieHumanSide): IAutoMovieStagingStatement {
+function taken(side: AutoMovieBodySide): IAutoMovieStagingStatement {
   return aidWay.takes({ side, thing: `${side}Crutch`, site: "grip", radius: 0.019 }, crutchAt(side, 0.12));
 }
 
-function crutchAt(side: AutoMovieHumanSide, z: number): IAutoMovieVector3 {
+function crutchAt(side: AutoMovieBodySide, z: number): IAutoMovieVector3 {
   return { x: side === "left" ? 0.28 : -0.28, y: 0, z };
 }
 

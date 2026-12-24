@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -17,7 +17,7 @@ export namespace handShown {
     readonly person?: string;
 
     /** The right hand when absent. */
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
     readonly shape: keyof typeof FINGERS;
     readonly id?: string;
 

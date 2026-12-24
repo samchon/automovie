@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -66,10 +66,10 @@ function partnerCoat(): IStagedCase {
 
 /** Both hands hold it up by the seams of the shoulders, lay it on, let go and pat the shoulders twice. */
 function drapes(): IStagedCase {
-  const seam = (side: AutoMovieHumanSide): gripOf.IHand => ({ side, on: onPart("jacket", side === "left" ? "shoulderSeamLeft" : "shoulderSeamRight"), fingers: AXES[side === "left" ? "ahead" : "back"] });
+  const seam = (side: AutoMovieBodySide): gripOf.IHand => ({ side, on: onPart("jacket", side === "left" ? "shoulderSeamLeft" : "shoulderSeamRight"), fingers: AXES[side === "left" ? "ahead" : "back"] });
   const { on: _, side: __, ...right } = seam("right");
   const joins: number = 0.7;
-  const pats = (side: AutoMovieHumanSide): IAutoMovieStagingStatement => {
+  const pats = (side: AutoMovieBodySide): IAutoMovieStagingStatement => {
     const top = onPart("b", `${side}ShoulderTop`);
     return propAct.presses(`${side} pats`, at("puts/end"), `${side}Palm`, [[top, 0.4, 0.1], [top, 0.25, 0.1]], { clear: 0.05 });
   };
@@ -118,7 +118,7 @@ function pinched(name: string, left: number): IStagedCase {
 }
 
 /** The hand goes from above its opening down through the sleeve, or back out of it, with the fingers down the sleeve. */
-function threads(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, way: "in" | "out"): IAutoMovieStagingGroup {
+function threads(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, way: "in" | "out"): IAutoMovieStagingGroup {
   // The last axis of the opening runs down the sleeve.
   const along = (metres: number): IAutoMovieFrameOffset => shifted(onPart("jacket", `${side}SleeveOpening`), { z: metres });
   const [above, below] = [along(-0.12), along(0.3)];
@@ -159,7 +159,7 @@ function sleeveOut(): IStagedCase {
 /** A small thing that a thread or a track holds until a hand pinches it and draws it straight to another place, where it stays. */
 interface IDrawn {
   readonly thing: string;
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
   readonly from: IAutoMovieInstantReference;
 
   /** Where it is at first, and the way. */

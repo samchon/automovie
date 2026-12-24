@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDart, AutoMovieArchetypeTarget } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -33,7 +33,7 @@ export function dartCases(): readonly IStagedCase[] {
 }
 
 /** The hand turns before the face, and the forearm swings ahead over an elbow that stays up. */
-function thrown(side: AutoMovieHumanSide): IStagedCase {
+function thrown(side: AutoMovieBodySide): IStagedCase {
   const out: number = outOf(side);
   return dart(side, side, {
     windup: { type: "place", release: bodyWish.spot("a", { ...RELEASE, x: RELEASE.x * out }), turn: limbs.metres({ x: -0.02 * out, y: 0.03, z: -0.28 }) },
@@ -53,7 +53,7 @@ function authored(): IStagedCase {
   });
 }
 
-function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { readonly windup: AutoMovieMotionStrike.ILaunch["windup"]; readonly shows: readonly IAutoMovieStagingStatement[] }): IStagedCase {
+function dart(name: string, side: AutoMovieBodySide, { windup, shows }: { readonly windup: AutoMovieMotionStrike.ILaunch["windup"]; readonly shows: readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = digitBends("a", side, "eased");
   const out: number = outOf(side);
   return companyCase(`darts-throw-${name}`, {

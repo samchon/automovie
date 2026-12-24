@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -66,8 +66,8 @@ interface IBlow extends Pick<fightAct.IBlow, "end" | "back" | "along" | "chest">
   readonly faces: readonly [number, number];
 
   /** The hand that leaves the guard, or the foot that leaves the ground. */
-  readonly hand?: AutoMovieHumanSide;
-  readonly kicks?: AutoMovieHumanSide;
+  readonly hand?: AutoMovieBodySide;
+  readonly kicks?: AutoMovieBodySide;
 }
 
 const JAB: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 1.02, back: v(0.08, -0.06, -0.45), along: v(0, 0.05, 1), speed: 6, drives: 0.14, chest: [-12, -35], faces: [-5, -14] };
@@ -82,7 +82,7 @@ interface IDefence {
   readonly on: string;
 
   /** The hands that leave the guard for the answer, and the shape of both. */
-  readonly hands: readonly AutoMovieHumanSide[];
+  readonly hands: readonly AutoMovieBodySide[];
   readonly shape?: "fist" | "flat";
   readonly answers: readonly IAnswer[];
 
@@ -90,7 +90,7 @@ interface IDefence {
   readonly evades?: boolean;
 
   /** A foot that leaves the ground. */
-  readonly lifts?: AutoMovieHumanSide;
+  readonly lifts?: AutoMovieBodySide;
 
   /** Seconds until the answer sets out and from there until it is there. */
   readonly times?: readonly [reads: number, arrives: number];
@@ -123,8 +123,8 @@ function defence(name: string, { blow, on, hands, shape = "fist", answers: [firs
 }
 
 /** One foot leaves the ground with the answer and is down again behind it, while the other one bears the person `b`. */
-function bearsOn(lifts: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] {
-  const stands = (id: string, side: AutoMovieHumanSide, from: ReturnType<typeof at>, lasts: ReturnType<typeof at> | null) => {
+function bearsOn(lifts: AutoMovieBodySide): readonly IAutoMovieStagingStatement[] {
+  const stands = (id: string, side: AutoMovieBodySide, from: ReturnType<typeof at>, lasts: ReturnType<typeof at> | null) => {
     const [heel, toes] = FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: own(`${side}${part}`), hold: keptFrom(STAGE_START) }));
     return AutoMovieMotionContact.bear({ id, location: here(), from, lasts, balanced: [], pose: UNSTATED, ends: [heel!, toes!] });
   };
@@ -135,7 +135,7 @@ function bearsOn(lifts: AutoMovieHumanSide): readonly IAutoMovieStagingStatement
   ];
 }
 
-function toCheek(side: AutoMovieHumanSide): IAnswer {
+function toCheek(side: AutoMovieBodySide): IAnswer {
   return { end: own(`${side}HandBack`), target: facing(own(`${side}Cheek`)), hold: tilted(50), stance: UNSTATED };
 }
 

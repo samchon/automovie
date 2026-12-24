@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeExerciseMat } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -125,7 +125,7 @@ function goesDown(): IStagedCase {
   const over = { hips: limbs.legs({ x: -0.075 }), arms: LOOSE } as const;
   const fours: IPose = { hips: limbs.legs({ y: -0.473, z: knee }), chest: limbs.legs({ z: knee + 0.323 }), arms: LOOSE, hands: FREE };
   const lying: IPose = { hips: limbs.legs({ x: side, y: -0.892, z: -0.484 }), chest: limbs.legs({ x: side, z: -0.806 }), arms: LOOSE, feet: [floorWay.chestUp(limbs.leg(0.118))] };
-  const tucked = (which: AutoMovieHumanSide, from: string): readonly IContact[] => [floorWay.tucked(which, limbs.leg(back), { from, to: "hip", sets: null }), floorWay.knee(which, limbs.leg(knee), { from: from === "back" ? "knee" : from, to: "hip", sets: from === "back" ? "back" : null })];
+  const tucked = (which: AutoMovieBodySide, from: string): readonly IContact[] => [floorWay.tucked(which, limbs.leg(back), { from, to: "hip", sets: null }), floorWay.knee(which, limbs.leg(knee), { from: from === "back" ? "knee" : from, to: "hip", sets: from === "back" ? "back" : null })];
   return setCase("floor-go-down", {
     positions: [
       { ...over, name: "loads", arrives: 0.3 }, { hips: limbs.legs({ x: -0.075, y: -0.032, z: -0.054 }), arms: LOOSE, name: "out", arrives: 0.25, feet: [footRaised("left", limbs.legs({ y: 0.065, z: back / 2 }))] }, { hips: limbs.legs({ y: -0.129, z: -0.387 }), arms: LOOSE, name: "back", arrives: 0.25 },

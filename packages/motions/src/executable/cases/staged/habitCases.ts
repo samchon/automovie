@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHairTie, AutoMovieArchetypeHandkerchief, AutoMovieArchetypeScarf } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -51,7 +51,7 @@ export function habitCases(): readonly IStagedCase[] {
 
 /** The index goes from the temple over the ear and down behind it. The head tilts away from one hand. */
 function tucks(): readonly IStagedCase[] {
-  const tuck = (mood: string, sides: readonly AutoMovieHumanSide[], tilts: number, [sweep, finish, hold]: readonly [number, number, number], face: playRows.IShown): IStagedCase => handCase(`habit-tuck-hair-${mood}`, {
+  const tuck = (mood: string, sides: readonly AutoMovieBodySide[], tilts: number, [sweep, finish, hold]: readonly [number, number, number], face: playRows.IShown): IStagedCase => handCase(`habit-tuck-hair-${mood}`, {
     strokes: skinWay.through({ sides, end: "IndexPad", fingers: SWEEPING }, [
       { on: "Temple", arrives: 0.4 }, { on: "Ear", arrives: sweep, shift: { y: 0.01, z: 0.035 } }, { on: "Neck", arrives: finish, ...(hold === 0 ? {} : { lasts: hold }) },
     ]),
@@ -72,7 +72,7 @@ function flips(): readonly IStagedCase[] {
 
 /** Bent fingers comb from the brow over the crown to the nape, or two hands beside each other. */
 function brushes(): readonly IStagedCase[] {
-  const brush = (mood: string, sides: readonly AutoMovieHumanSide[], nod: number, [comb, rest, finish, hold]: readonly [number, number, number, number], face: playRows.IShown): IStagedCase => {
+  const brush = (mood: string, sides: readonly AutoMovieBodySide[], nod: number, [comb, rest, finish, hold]: readonly [number, number, number, number], face: playRows.IShown): IStagedCase => {
     const one: boolean = sides.length === 1;
     return handCase(`habit-brush-hair-${mood}`, {
       strokes: skinWay.through({ sides, end: "MiddlePad", fingers: COMBING, tilt: 60 }, [
@@ -107,7 +107,7 @@ function ties(): readonly IStagedCase[] {
   };
   const { create, REFERENCE } = AutoMovieArchetypeHairTie;
   const lies = { x: -0.2, y: 0.92, z: 0.45 } as const;
-  const palm = (side: AutoMovieHumanSide, place: handAt.IPlace, arrives: number) => comesTo(onPart("a", `${side}Palm`), handAt(side, place), arrives);
+  const palm = (side: AutoMovieBodySide, place: handAt.IPlace, arrives: number) => comesTo(onPart("a", `${side}Palm`), handAt(side, place), arrives);
   const [first, ...others] = wound("mid", 3).map(([place, arrives], index) => palm("right", place, index === 0 ? 0.5 : arrives));
   return [mimed("low"), mimed("high"), companyCase("habit-tie-hair", {
     seconds: 6.3, boxes: [tableAt({ x: -0.2, y: lies.y, z: 0.5 })], things: () => [placeModel({ declaration: create({ location: here(), id: "tie", kind: "scrunchie", ...REFERENCE.scrunchie }), at: lies })],
@@ -193,7 +193,7 @@ function necklace(): IStagedCase {
 /** Each sleeve is folded twice from the wrist toward the elbow by the other hand. */
 function sleeves(): IStagedCase {
   const shown: handAt.IPlace = { out: limbs.arm(0.12), up: limbs.arm(-0.14), ahead: limbs.arm(0.57), fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } };
-  const folds = (arm: AutoMovieHumanSide): readonly handCase.IStroke[] => {
+  const folds = (arm: AutoMovieBodySide): readonly handCase.IStroke[] => {
     // Arms from the wrist toward the elbow, and the seconds of the way there.
     const on = ([up, arrives]: readonly [number, number]): handCase.IStroke => ({
       arrives, hands: { [arm]: { fingers: FINGERS.eased, at: shown }, [otherOf(arm)]: { fingers: FINGERS.pinched } },
@@ -204,7 +204,7 @@ function sleeves(): IStagedCase {
   const [first, ...others] = [...folds("left"), ...folds("right")];
   return handCase("habit-roll-sleeves", {
     strokes: [first!, ...others], wears: { "head.flexion": 14, ...FACES.determined },
-    also: [["left", 3], ["right", 7]].map(([arm, n]) => seen.apart(`${otherOf(arm as AutoMovieHumanSide)}IndexPad`, `${arm}Wrist`, `gesture/stroke${n}`, { least: limbs.arm(0.21) })),
+    also: [["left", 3], ["right", 7]].map(([arm, n]) => seen.apart(`${otherOf(arm as AutoMovieBodySide)}IndexPad`, `${arm}Wrist`, `gesture/stroke${n}`, { least: limbs.arm(0.21) })),
   });
 }
 
@@ -267,7 +267,7 @@ function pockets(): readonly IStagedCase[] {
     coat: [{ ...downIn, out: limbs.arm(0.42), up: limbs.arm(-0.35), ahead: limbs.arm(0.17) }, { ...downIn, out: limbs.arm(0.38), up: limbs.arm(-0.56), ahead: limbs.arm(0.16) }],
     hoodieKangaroo: [{ ...across, out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.3) }, { ...across, out: limbs.arm(0.17), up: limbs.arm(-0.33), ahead: limbs.arm(0.3) }],
   } as const satisfies Record<string, readonly [handAt.IPlace, handAt.IPlace]>;
-  const pocketed = (name: string, kind: keyof typeof places, sides: readonly AutoMovieHumanSide[], inside: readonly Pick<handCase.IStroke, "arrives" | "lasts">[], more: Partial<handCase.IShown> = {}, rummages: handAt.IPlace["up"] | null = null): IStagedCase => {
+  const pocketed = (name: string, kind: keyof typeof places, sides: readonly AutoMovieBodySide[], inside: readonly Pick<handCase.IStroke, "arrives" | "lasts">[], more: Partial<handCase.IShown> = {}, rummages: handAt.IPlace["up"] | null = null): IStagedCase => {
     const [over, within]: readonly [handAt.IPlace, handAt.IPlace] = places[kind];
     const fingers = kind === "coat" ? thumbsOut : FINGERS.eased;
     return handCase(name, {

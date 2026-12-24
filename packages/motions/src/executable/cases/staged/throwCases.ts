@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -52,7 +52,7 @@ const STYLES = {
 } as const satisfies Record<string, IStyle>;
 
 /** One man throws to another one, who takes the ball with both hands before the chest. */
-function styled(style: keyof typeof STYLES, distance: number, side: AutoMovieHumanSide): IStagedCase {
+function styled(style: keyof typeof STYLES, distance: number, side: AutoMovieBodySide): IStagedCase {
   return companyCase(`throw-${style}${side === "left" ? "-left" : ""}`, {
     seconds: 3.4, persons: [{ id: "a" }, partner(distance)], things: () => [ballAct.ball("handball")],
     does: () => [
@@ -64,7 +64,7 @@ function styled(style: keyof typeof STYLES, distance: number, side: AutoMovieHum
 }
 
 /** The ball goes round the shoulder: ahead, over the head, behind and past the hips, with a step of the other foot. */
-function windmill(side: AutoMovieHumanSide): IStagedCase {
+function windmill(side: AutoMovieBodySide): IStagedCase {
   const out: number = outOf(side);
   const palm = onPart("a", `${side}Palm`);
   const passed = ({ x, y, z }: IAutoMovieVector3, arrives: number) => propAct.comes(palm, bodyWish.spot("a", { x: x * out, y, z }), arrives);
@@ -88,7 +88,7 @@ function windmill(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** A throw to nobody, that leaves twenty degrees over the level. */
-function alone(name: string, style: "overarm" | "underarm", side: AutoMovieHumanSide, delivery: number): IStagedCase {
+function alone(name: string, style: "overarm" | "underarm", side: AutoMovieBodySide, delivery: number): IStagedCase {
   return companyCase(name, {
     // The longer the arm comes, the slower the ball.
     seconds: 3, things: () => [ballAct.ball("handball")],
@@ -99,7 +99,7 @@ function alone(name: string, style: "overarm" | "underarm", side: AutoMovieHuman
 }
 
 /** The other foot steps ahead, and the arm comes when it stands. */
-function strided(side: AutoMovieHumanSide, stride: number): IStagedCase {
+function strided(side: AutoMovieBodySide, stride: number): IStagedCase {
   const { release, back, ...way } = thrown("overarm", side);
   const foot = otherOf(side);
   return companyCase(`throw-stride${side === "left" ? "-left" : ""}`, {
@@ -163,7 +163,7 @@ function fielded(): IStagedCase {
 }
 
 /** Both hands push the ball from the chest, and the partner takes it with one hand or with two. */
-function paired(name: string, takes: readonly AutoMovieHumanSide[]): IStagedCase {
+function paired(name: string, takes: readonly AutoMovieBodySide[]): IStagedCase {
   const distance = 2.5;
   const aside: number = takes.length === 1 ? 0.15 : 0;
   const [first, ...others] = takes.length === 1 ? [{ side: "right" as const, lies: FRONT }] : BOTH;
@@ -180,7 +180,7 @@ function paired(name: string, takes: readonly AutoMovieHumanSide[]): IStagedCase
 }
 
 /** The numbers of a style for one hand. */
-function thrown(style: keyof typeof STYLES, side: AutoMovieHumanSide): Pick<ballAct.IThrow, "hands" | "release" | "back" | "delivery" | "chest"> {
+function thrown(style: keyof typeof STYLES, side: AutoMovieBodySide): Pick<ballAct.IThrow, "hands" | "release" | "back" | "delivery" | "chest"> {
   const { release, back, delivery, lies, chest }: IStyle = STYLES[style];
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, y, z });
   const [winds, comes] = (chest ?? [0, 0]).map((degrees) => (side === "left" ? -degrees : degrees)) as [number, number];
@@ -188,7 +188,7 @@ function thrown(style: keyof typeof STYLES, side: AutoMovieHumanSide): Pick<ball
 }
 
 /** The palm goes from behind the shoulder to before it, over it or under it. */
-function swung(style: keyof typeof STYLES, side: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] {
+function swung(style: keyof typeof STYLES, side: AutoMovieBodySide): readonly IAutoMovieStagingStatement[] {
   const [palm, shoulder] = [`${side}Palm`, `${side}UpperArm`];
   const past = (along: IAutoMovieVector3, when: string, within: IAutoMovieStagingBound) => seen.past(palm, shoulder, along, when, within);
   switch (style) {

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { bodyOf } from "../../../internal/statement/bodyOf";
@@ -99,7 +99,7 @@ export namespace AutoMovieMotionStance {
     readonly body: IAutoMovieMotionBody;
 
     /** The foot that beats. The weight goes over to the other one. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** The toes over a heel that stays, as in impatience, or the whole foot, as in rage and in a cold. */
     readonly with: "toes" | "sole";
@@ -131,7 +131,7 @@ export namespace AutoMovieMotionStance {
     const { hipsAt, footRaised, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
     const toes: boolean = by === "toes";
-    const other: AutoMovieHumanSide = otherOf(side);
+    const other: AutoMovieBodySide = otherOf(side);
     const over = hipsAt(legs({ x: outOf(other) * (toes ? 0.05 : 0.1) }));
     const each: readonly number[] = Array.from({ length: count }, (_, index) => index);
     const last: string = `${toes ? "tap" : "rested"}${count - 1}`;

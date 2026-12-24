@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
@@ -43,14 +43,14 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
   };
 
   /** A palm with its fingers ahead on the ground, or beside another level site. */
-  const palm = (side: AutoMovieHumanSide, { x = 0, z = 0 }: sized.IShift, span: ISpan, on: IAutoMovieFrameReference = ground): IContact =>
+  const palm = (side: AutoMovieBodySide, { x = 0, z = 0 }: sized.IShift, span: ISpan, on: IAutoMovieFrameReference = ground): IContact =>
     ({ a: shifted(on, { x: sized.times(x, outOf(side)), z }), b: onPart(body, `${side}Palm`), hold: PALM, ...span });
 
   /** The ball of a foot on the ground with the heel up over it, so far ahead of where it stood at the begin. */
-  const tucked = (side: AutoMovieHumanSide, z: sized.ILength, span: ISpan): IContact => ({ ...footing(`${side}ToePads`, { z }, span), hold: TUCKED });
+  const tucked = (side: AutoMovieBodySide, z: sized.ILength, span: ISpan): IContact => ({ ...footing(`${side}ToePads`, { z }, span), hold: TUCKED });
 
   /** A knee on the ground, so far ahead of where the body stood. */
-  const knee = (side: AutoMovieHumanSide, z: sized.ILength, span: ISpan): IContact =>
+  const knee = (side: AutoMovieBodySide, z: sized.ILength, span: ISpan): IContact =>
     ({ a: shifted(ground, { x: leg(side === "left" ? 0.1 : -0.1), z }), b: onPart(body, `${side}Knee`), hold: tilted(40), ...span });
 
   /** Both feet stand until the heels come up, and then the right and the left foot leave one after the other. */
@@ -91,7 +91,7 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
       ],
       contacts: lifts("folds", "stepped"),
       on: (part, to) => {
-        const side: AutoMovieHumanSide = sideOf(part);
+        const side: AutoMovieBodySide = sideOf(part);
         if (part.endsWith("Palm")) {
           const span: ISpan = { from: "folds", to, sets: "still" };
           return palms?.(side, span) ?? palm(side, legs({ x: PALMS, z: REACH }), span);
@@ -114,7 +114,7 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
       ],
       contacts: lifts("tips", "stepped"),
       on: (part, to) => {
-        const side: AutoMovieHumanSide = sideOf(part);
+        const side: AutoMovieBodySide = sideOf(part);
         const came: string = side === "right" ? "stepped" : "fours";
         if (part.endsWith("Palm")) return palm(side, legs({ x: 0.19, z: REACH }), { from: "folds", to, sets: "still" });
         return part.endsWith("Knee") ? knee(side, leg(KNEES), { from: came, to, sets: null }) : tucked(side, leg(SHANK), { from: came, to, sets: null });
@@ -203,7 +203,7 @@ export namespace floorWays {
     readonly arms: readonly [swing: number, elbow: number];
 
     /** Hands that go to what they touch, and of which nothing more is said. */
-    readonly hands?: Readonly<Partial<Record<AutoMovieHumanSide, object>>>;
+    readonly hands?: Readonly<Partial<Record<AutoMovieBodySide, object>>>;
   }
   export type IPose = Omit<IPosition, "name" | "arrives">;
 
@@ -238,12 +238,12 @@ export namespace floorWays {
     readonly lift?: sized.ILength;
 
     /** Where the palms and the balls of the feet go. */
-    readonly palms?: (side: AutoMovieHumanSide, span: ISpan) => IContact;
-    readonly toes?: (side: AutoMovieHumanSide, span: ISpan) => IContact;
+    readonly palms?: (side: AutoMovieBodySide, span: ISpan) => IContact;
+    readonly toes?: (side: AutoMovieBodySide, span: ISpan) => IContact;
   }
 }
 
-function sideOf(part: string): AutoMovieHumanSide {
+function sideOf(part: string): AutoMovieBodySide {
   return part.startsWith("left") ? "left" : "right";
 }
 

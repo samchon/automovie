@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { FACES } from "../../../internal/expression/FACES";
 import { held } from "../../../internal/statement/held";
@@ -43,7 +43,7 @@ export function slipCases(): readonly IStagedCase[] {
 
 /** How it goes on after the foot has slid. */
 interface ISlip {
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
   readonly walks: boolean;
 
   /** Legs that the foot slides, how far the hips then are down and back, and how far the chest is behind them. */
@@ -95,7 +95,7 @@ function slip(name: string, { side, walks, slides, sinks, back, behind, beats, c
 }
 
 /** The trunk goes forward over both feet, which bear it wide apart, and the person rises. */
-function caught(side: AutoMovieHumanSide, walks: boolean): IStagedCase {
+function caught(side: AutoMovieBodySide, walks: boolean): IStagedCase {
   const slides: number = 0.34;
   return slip("caught", {
     side, walks, slides, sinks: 0.15, back: 0.02, behind: 0.17, leaves: null, after: 1.75,
@@ -114,9 +114,9 @@ function caught(side: AutoMovieHumanSide, walks: boolean): IStagedCase {
 }
 
 /** Both feet lose the ground under the body, which comes down on the seat and on both arms behind it. */
-function falls(side: AutoMovieHumanSide, walks: boolean, brace: "palms" | "forearms"): IStagedCase {
+function falls(side: AutoMovieBodySide, walks: boolean, brace: "palms" | "forearms"): IStagedCase {
   const slides: number = 0.54;
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const seat: number = -0.45;
   const behind: number = brace === "palms" ? 0.09 : 0.26;
   const down = (stood: number) => ({ root: hipsAt(-0.88, stood + seat), named: [trunk(stood + seat - behind)] });

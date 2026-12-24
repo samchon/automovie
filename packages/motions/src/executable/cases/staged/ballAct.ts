@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -62,7 +62,7 @@ export namespace ballAct {
 
   /** A hand on a ball. */
   export interface IHand {
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Direction from the middle of the ball to the palm. */
     readonly lies: IAutoMovieVector3;
@@ -213,7 +213,7 @@ export namespace ballAct {
   }
 
   /** A palm hangs beside the hips again, where the person now is. */
-  export function hangs(person: string, side: AutoMovieHumanSide, ahead: number, arrives: number = 0.6): AutoMovieMotionReach.IThrough.IPlace {
+  export function hangs(person: string, side: AutoMovieBodySide, ahead: number, arrives: number = 0.6): AutoMovieMotionReach.IThrough.IPlace {
     return ahead === 0 ? goesHome({ person, side, arrives })
       : { end: onPart(person, `${side}Palm`), target: bodyWish.spot(person, { x: side === "left" ? 0.24 : -0.24, y: 0.82, z: ahead + 0.05 }), arrives, stance: UNSTATED };
   }

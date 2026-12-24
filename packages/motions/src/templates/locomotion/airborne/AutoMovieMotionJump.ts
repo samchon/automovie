@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
@@ -37,10 +37,10 @@ export namespace AutoMovieMotionJump {
     readonly turns?: number;
 
     /** A step of the other foot, off which it jumps, and the legs of it. Off both feet when absent. */
-    readonly step?: { readonly free: AutoMovieHumanSide; readonly z: number };
+    readonly step?: { readonly free: AutoMovieBodySide; readonly z: number };
 
     /** A foot that another act leads until `air`. */
-    readonly kicks?: AutoMovieHumanSide;
+    readonly kicks?: AutoMovieBodySide;
   }
 
   /**

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCymbal, AutoMovieArchetypeDrumKit, AutoMovieArchetypeInstrument, AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -72,7 +72,7 @@ function rock(): IStagedCase {
 }
 
 /** A sole comes from above onto the plate of a pedal and rests on it to the end. */
-function onPedal(side: AutoMovieHumanSide, plate: string): readonly IAutoMovieStagingGroup[] {
+function onPedal(side: AutoMovieBodySide, plate: string): readonly IAutoMovieStagingGroup[] {
   const [sole, pedal] = [facing(onPart("a", `${side}Sole`)), onPart("kit", plate)];
   const hold = propAct.nearly(20);
   return [
@@ -85,7 +85,7 @@ function onPedal(side: AutoMovieHumanSide, plate: string): readonly IAutoMovieSt
 type INote = readonly [on: IAutoMovieFrameReference, when: number];
 
 /** The bead stands over each surface, falls on it, and springs back over it. */
-function strokes(side: AutoMovieHumanSide, notes: readonly INote[], raised: number): readonly IAutoMovieStagingGroup[] {
+function strokes(side: AutoMovieBodySide, notes: readonly INote[], raised: number): readonly IAutoMovieStagingGroup[] {
   const bead = onPart(side, "face");
   const over = (on: IAutoMovieFrameReference, height: number, arrives: AutoMovieMotionReach.IThrough.IPlace["arrives"]): AutoMovieMotionReach.IThrough.IPlace => ({ end: bead, target: facing(shifted(on, { y: height })), hold: propAct.nearly(45), arrives, stance: UNSTATED });
   return notes.flatMap(([on, when], index) => {
@@ -99,12 +99,12 @@ function strokes(side: AutoMovieHumanSide, notes: readonly INote[], raised: numb
   });
 }
 
-function held(side: AutoMovieHumanSide): readonly IAutoMovieStagingGroup[] {
+function held(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
   return [inHand.round(side, side, "grip", 0.007), handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })];
 }
 
 /** A stick whose id is the side of the hand that has it. */
-function stick(side: AutoMovieHumanSide): IPlacedModel {
+function stick(side: AutoMovieBodySide): IPlacedModel {
   return inHand.placed(placeModel({
     declaration: AutoMovieArchetypeInstrument.createDrumstick({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }), at: { x: 0, y: 0, z: 0 },
   }));

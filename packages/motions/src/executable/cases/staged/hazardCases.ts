@@ -1,7 +1,7 @@
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -89,7 +89,7 @@ function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingS
 function hopped(name: string, { x, z, turn }: IRetreat, sees: boolean = false): IStagedCase {
   const hips = (share: number, y: number, ahead: number = 0): IAutoMovieMotionPlacing =>
     ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ x: share * x, y, z: share * z + ahead }), facing: share * turn, spread: { distance: 0.05, angle: 10 } });
-  const landed = (side: AutoMovieHumanSide) => walkWay.foothold(side, { x, z, turn }, { from: "landed", to: null, sets: "leap" }, { by: "leg" });
+  const landed = (side: AutoMovieBodySide) => walkWay.foothold(side, { x, z, turn }, { from: "landed", to: null, sets: "leap" }, { by: "leg" });
   const place: IAutoMovieFrameReference = worldAt(FRIGHT);
   return companyCase(name, {
     seconds: 3.1, persons: [{ id: "a", moves: true }],
@@ -111,7 +111,7 @@ function hopped(name: string, { x, z, turn }: IRetreat, sees: boolean = false): 
 }
 
 /** One foot after the other steps back from what is seen. */
-function steppedBack(lead: AutoMovieHumanSide): IStagedCase {
+function steppedBack(lead: AutoMovieBodySide): IStagedCase {
   const place = { x: -0.26, z: -0.34, turn: TURN };
   const toward: IAutoMovieFrameReference = worldAt(FRIGHT);
   return wayCase(`hazard-startled-step-${lead}`, {
@@ -130,7 +130,7 @@ function confused(asks: boolean): IStagedCase {
   const rows = [["left", 50, 0.4], ["right", -50, 1.9], ["behind", -105, 3.5]] as const;
   const [turned, straight] = [{ "spine.twist": -18, "chest.twist": -30 }, { "spine.twist": 0, "chest.twist": 0 }];
   const puzzled: playRows.IShown = { browDownLeft: 0.45, browDownRight: 0.1, browInnerUp: 0.4, mouthPressLeft: 0.25, mouthPressRight: 0.25 };
-  const opens = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { ...limbs.reach(0.72, -0.17, 0.47), fingers: { x: 0.6, y: 0, z: 0.8 }, palm: AXES.up }), 0.5, propAct.within(30));
+  const opens = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, { ...limbs.reach(0.72, -0.17, 0.47), fingers: { x: 0.6, y: 0, z: 0.8 }, palm: AXES.up }), 0.5, propAct.within(30));
   return companyCase(`hazard-confused-${asks ? "asking" : "plain"}`, {
     seconds: asks ? 7.6 : 6,
     does: () => [
@@ -152,8 +152,8 @@ function puddle(z: number, half: number, along: number): IPlacedModel {
 }
 
 /** One long stride over half a metre of water, from two short steps or out of a walk, and on. */
-function strides(lead: AutoMovieHumanSide, walks: boolean): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(lead);
+function strides(lead: AutoMovieBodySide, walks: boolean): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(lead);
   const [middle, half] = [walks ? 3.1 : 1.1, 0.25];
   const near: readonly number[] = walks ? [0.45, 1, 1.55, 2.1, middle - 0.5] : [0.28, middle - 0.5];
   const far: readonly number[] = [middle + 0.48, middle + 1, middle + 1.55, middle + 2.05, middle + 2.5, middle + 2.5];
@@ -174,7 +174,7 @@ function strides(lead: AutoMovieHumanSide, walks: boolean): IStagedCase {
 }
 
 /** Round the water on one side. The way is the author's. */
-function sidesteps(side: AutoMovieHumanSide): IStagedCase {
+function sidesteps(side: AutoMovieBodySide): IStagedCase {
   const out: number = side === "left" ? 0.55 : -0.55;
   const steps = walkWay.along({ points: [{ x: out, z: 1.2 }, { x: out, z: 2.4 }, { z: 3.6 }], step: 0.5, first: side, ends: 0 });
   const water: IAutoMovieFrameReference = onPart("puddle", "center");
@@ -197,7 +197,7 @@ function onStairs(): readonly IStagedCase[] {
       goes: wayCase.walks({ ...climb, still: 0.8, arms: null, carries, ...(leans === undefined ? {} : { leans }) }),
     });
   };
-  const rails = (hand: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => [...stairWay.rails(hand, at(STAGE_START.id, 0.2), null), seen.moved(`${hand}Palm`, "goes/land1", "goes/land4", { least: limbs.arm(1.035) })];
+  const rails = (hand: AutoMovieBodySide): readonly IAutoMovieStagingStatement[] => [...stairWay.rails(hand, at(STAGE_START.id, 0.2), null), seen.moved(`${hand}Palm`, "goes/land1", "goes/land4", { least: limbs.arm(1.035) })];
   const boxed = (down: boolean) => ({ leans: down ? -0.055 : 0.045, carries: ["box"], persons: [], things: () => [box()], also: () => bears() });
   const reads = (railed: boolean) => ({
     things: () => [inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }))], also: () => [...phoned(), ...(railed ? rails("left") : [])],

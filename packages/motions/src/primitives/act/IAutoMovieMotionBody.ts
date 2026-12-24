@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { PERSON_PARTS } from "./PERSON_PARTS";
 
@@ -14,9 +14,9 @@ export namespace IAutoMovieMotionBody {
   /** The parts by the names that a person has for them. */
   export type Part =
     | (typeof PERSON_PARTS.middle)[number]
-    | `${AutoMovieHumanSide}${(typeof PERSON_PARTS.sided)[number]}`
-    | `${AutoMovieHumanSide}Thumb${(typeof PERSON_PARTS.thumb)[number]}`
-    | `${AutoMovieHumanSide}${(typeof PERSON_PARTS.digits)[number]}${(typeof PERSON_PARTS.segments)[number]}`;
+    | `${AutoMovieBodySide}${(typeof PERSON_PARTS.sided)[number]}`
+    | `${AutoMovieBodySide}Thumb${(typeof PERSON_PARTS.thumb)[number]}`
+    | `${AutoMovieBodySide}${(typeof PERSON_PARTS.digits)[number]}${(typeof PERSON_PARTS.segments)[number]}`;
 
   /** A body with other names. */
   export interface INamed {

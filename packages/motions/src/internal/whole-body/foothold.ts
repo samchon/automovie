@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
@@ -19,7 +19,7 @@ import { sized } from "./sized";
  */
 export function foothold({ body, stood, part, goes: { x = 0, y = 0, z = 0, turn = 0 } = {}, about = "foot", rolls = false, span }: foothold.IFoothold): AutoMovieMotionPassage.ICourse.IContact {
   const site = onPart(body, part);
-  const side: AutoMovieHumanSide = part.startsWith("left") ? "left" : "right";
+  const side: AutoMovieBodySide = part.startsWith("left") ? "left" : "right";
   const end = part.slice(side.length) as foothold.End;
   // The outward normal of a sole looks down, so its axes run and turn the other way round.
   const gone: IAutoMovieFrameReference = shifted(held(site, stood), { x: sized.times(x, -1), y: sized.times(y, -1), z });
@@ -62,7 +62,7 @@ export namespace foothold {
 }
 
 /** The frame gone round the point that the foot turns about. */
-function turned(gone: IAutoMovieFrameReference, { body, side, end, turn, about }: { readonly body: IAutoMovieMotionBody; readonly side: AutoMovieHumanSide; readonly end: foothold.End; readonly turn: number; readonly about: "foot" | "body" }): IAutoMovieFrameReference {
+function turned(gone: IAutoMovieFrameReference, { body, side, end, turn, about }: { readonly body: IAutoMovieMotionBody; readonly side: AutoMovieBodySide; readonly end: foothold.End; readonly turn: number; readonly about: "foot" | "body" }): IAutoMovieFrameReference {
   const [cosine, sine] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
   /** So many times the way ahead from the middle of the sole to the part. */
   const ahead = (share: number): sized.ILength => (end === "Sole" ? 0 : sized.of({ body, from: `${side}Sole`, to: `${side}${end}` }, end === "Heel" ? -share : share));

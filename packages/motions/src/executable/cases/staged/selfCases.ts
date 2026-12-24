@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -74,7 +74,7 @@ function neckRoll(): IStagedCase {
 
 /** The arms go over the head and stay there, or a fist goes up as often as asked. */
 function raises(): readonly IStagedCase[] {
-  const over = (side: AutoMovieHumanSide, moment: string) =>
+  const over = (side: AutoMovieBodySide, moment: string) =>
     promised(`the ${side} palm is over the crown`, here(), at(moment), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: UP }, { least: 0 });
   const pumped = (up: number): handCase.IHand => ({ fingers: FINGERS.fist, at: { out: limbs.arm(0.38), up: limbs.arm(up), ahead: limbs.arm(0.42), fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } } });
   return [

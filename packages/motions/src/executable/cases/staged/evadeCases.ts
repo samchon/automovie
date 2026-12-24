@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { held } from "../../../internal/statement/held";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -46,7 +46,7 @@ function leaned(since: string) {
 }
 
 /** Both feet go a third of a leg to one side, one after the other. */
-function dodge(name: string, side: AutoMovieHumanSide, { turn = 0, guarded = false, before = [] }: { readonly turn?: number; readonly guarded?: boolean; readonly before?: readonly setCase.IPosition[] } = {}): IStagedCase {
+function dodge(name: string, side: AutoMovieBodySide, { turn = 0, guarded = false, before = [] }: { readonly turn?: number; readonly guarded?: boolean; readonly before?: readonly setCase.IPosition[] } = {}): IStagedCase {
   const x: number = side === "left" ? FAR : -FAR;
   const hands = guarded ? GUARD : undefined;
   const way = stanceWay.into({

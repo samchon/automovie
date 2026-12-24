@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeParallelBars, AutoMovieArchetypePullUpBar, AutoMovieArchetypeStillRings } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -144,12 +144,12 @@ function invertedRow(): IStagedCase {
 
 /** What the hands hold, and what stands there. */
 interface IHold {
-  readonly on: (side: AutoMovieHumanSide) => barGrip.IPlace;
+  readonly on: (side: AutoMovieBodySide) => barGrip.IPlace;
   readonly beside: () => readonly IPlacedModel[];
 }
 
 /** Up on the toes, grip and hang, some moves, and back down on the feet unless the person stays there. */
-function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosition[], { stays = false, also }: { readonly stays?: boolean; readonly also: (bar: (side: AutoMovieHumanSide) => seen.IPart) => NonNullable<setCase.ISet["also"]> }): IStagedCase {
+function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosition[], { stays = false, also }: { readonly stays?: boolean; readonly also: (bar: (side: AutoMovieBodySide) => seen.IPart) => NonNullable<setCase.ISet["also"]> }): IStagedCase {
   const last: string = moves.at(-1)!.name;
   return setCase(name, {
     positions: [
@@ -212,7 +212,7 @@ function hanging(y: number, z: number): readonly IAutoMovieMotionPlacing[] {
   return SIDES.map((side) => footRaised(side, { y, z }));
 }
 
-function sided(name: string, side: AutoMovieHumanSide): string {
+function sided(name: string, side: AutoMovieBodySide): string {
   return `${name}${side === "left" ? "Left" : "Right"}`;
 }
 

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -46,7 +46,7 @@ export namespace tumbleWay {
     readonly tag?: string;
 
     /** The foot and the hand that go first. */
-    readonly lead: AutoMovieHumanSide;
+    readonly lead: AutoMovieBodySide;
   }
 
   /** A skill. */
@@ -57,13 +57,13 @@ export namespace tumbleWay {
     readonly contacts: readonly IContact[];
 
     /** The beats at which the feet leave the place where they stood at the begin. */
-    readonly leaves: Readonly<Record<AutoMovieHumanSide, string>>;
+    readonly leaves: Readonly<Record<AutoMovieBodySide, string>>;
 
     /** Where it ends, in legs, and where the body looks, in degrees to the left. */
     readonly ends: Pick<IStart, "x" | "z"> & { readonly turn: number };
 
     /** A foot at the end, until a beat or to the end of the staging. */
-    readonly stands: (side: AutoMovieHumanSide, to: string | null) => IContact;
+    readonly stands: (side: AutoMovieBodySide, to: string | null) => IContact;
   }
 
   /** One skill after the other, and a quiet stand of `rests` seconds, which ends in the beat `stood`. */
@@ -89,7 +89,7 @@ export namespace tumbleWay {
 
   /** Over the side of the lead: hand, hand, foot, foot. It ends as it began, `ASIDE` legs aside. */
   export function cartwheel({ x, z, lead, tag = "" }: IStart): ISkill {
-    const other: AutoMovieHumanSide = otherOf(lead);
+    const other: AutoMovieBodySide = otherOf(lead);
     const gone = (far: number) => ({ x: x + outOf(lead) * far, z });
     const beside = (far: number): IPlace => inLegs(gone(far));
     const over = (name: string, seconds: number, far: number, high: number, degrees: number, before: string, feet: readonly IAutoMovieMotionPlacing[] = []): IBeat =>
@@ -116,7 +116,7 @@ export namespace tumbleWay {
 
   /** Ahead over both hands and off them again. A round-off turns half round over the hands and looks back at the end, and a handspring looks on. */
   export function springs(kind: "roundOff" | "frontHandspring", { x, z, lead, tag = "" }: IStart): ISkill {
-    const other: AutoMovieHumanSide = otherOf(lead);
+    const other: AutoMovieBodySide = otherOf(lead);
     const turned: boolean = kind === "roundOff";
     const gone = (far: number, aside: number = 0) => ({ x: x + aside, z: z + far });
     const ahead = (far: number, aside: number = 0): IPlace => inLegs(gone(far, aside));
@@ -168,7 +168,7 @@ export namespace tumbleWay {
   }
 
   /** A sole in the air. */
-  export function foot(side: AutoMovieHumanSide, { x, z }: IPlace, y: sized.ILength): IAutoMovieMotionPlacing {
+  export function foot(side: AutoMovieBodySide, { x, z }: IPlace, y: sized.ILength): IAutoMovieMotionPlacing {
     return { frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { x, y, z }, spread: { distance: 0.12, angle: 45 } };
   }
 
@@ -190,12 +190,12 @@ export namespace tumbleWay {
   }
 
   /** A palm that bears on the ground, or on another level site, with the fingers some degrees to the left of ahead, or anywhere when absent. */
-  export function palm(side: AutoMovieHumanSide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
+  export function palm(side: AutoMovieBodySide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
     return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? { type: "open" } : bounded(35), turnZ: bounded(25) }, ...span };
   }
 
   /** A sole on the ground, or on another level site, with the toes some degrees to the left of ahead. */
-  export function sole(side: AutoMovieHumanSide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
+  export function sole(side: AutoMovieBodySide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
     return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: bounded(30), turnY: bounded(35), turnZ: bounded(15) }, ...span };
   }
 

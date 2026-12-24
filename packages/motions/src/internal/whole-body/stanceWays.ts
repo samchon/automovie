@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { bodyOf } from "../statement/bodyOf";
@@ -20,15 +20,15 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
   const { footing, footRaised } = standsOn({ body, stood });
 
   /** The whole sole at a place, turned about its middle. */
-  const placed = (side: AutoMovieHumanSide, goes: foothold.IGoes, span: ISpan): IContact => foothold({ body, stood, part: `${side}Sole`, goes, span });
+  const placed = (side: AutoMovieBodySide, goes: foothold.IGoes, span: ISpan): IContact => foothold({ body, stood, part: `${side}Sole`, goes, span });
 
   /** Steps into a stance. The last position is `stance`. */
   const into = (stance: stanceWays.IStance): stanceWays.IWay => {
     const { first = "right", pose } = stance;
     const kept: Pick<stanceWays.IPose, "arms" | "hands"> = { arms: pose.arms, ...(pose.hands === undefined ? {} : { hands: pose.hands }) };
-    const moving: readonly AutoMovieHumanSide[] = [first, otherOf(first)].filter((side) => stance[side] !== undefined);
+    const moving: readonly AutoMovieBodySide[] = [first, otherOf(first)].filter((side) => stance[side] !== undefined);
     /** The hips over a foot, which stands where it did or where it went. */
-    const over = (side: AutoMovieHumanSide, went: boolean) => {
+    const over = (side: AutoMovieBodySide, went: boolean) => {
       const { x = 0, z = 0 }: foothold.IGoes = went ? stance[side] ?? {} : {};
       return { over: { x, z }, hips: legs({ x: side === "left" ? 0.075 : -0.075, y: -0.022 }) };
     };
@@ -89,7 +89,7 @@ export namespace stanceWays {
     readonly right?: foothold.IGoes;
 
     /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
 
     /** Hips, chest and arms in the stance. */
     readonly pose: IPose;
@@ -104,7 +104,7 @@ export namespace stanceWays {
     readonly contacts: readonly IContact[];
 
     /** The feet in the stance, until a position or to the end. */
-    readonly on: (to: string | null, sides?: readonly AutoMovieHumanSide[]) => readonly IContact[];
+    readonly on: (to: string | null, sides?: readonly AutoMovieBodySide[]) => readonly IContact[];
 
     /** Where the weight is kept on the way. */
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
@@ -113,7 +113,7 @@ export namespace stanceWays {
   /** One step. */
   export interface IStep {
     /** The foot that steps. */
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** To the left and ahead of where it stood, and degrees by which its toes turn to the left. */
     readonly to: foothold.IGoes;

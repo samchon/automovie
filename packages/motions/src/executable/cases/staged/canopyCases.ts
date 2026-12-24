@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -82,7 +82,7 @@ const LINES = SIDES.flatMap((side) => HOLDS.map(([across, along], index): ILine 
 
 interface ILine {
   readonly id: string;
-  readonly side: AutoMovieHumanSide;
+  readonly side: AutoMovieBodySide;
 
   /** Its site on the sheet, and the eighths at which that lies. */
   readonly rim: string;

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -59,7 +59,7 @@ function squat(depth: string, hips: footing.IShift, chest: number, [least, most]
 }
 
 /** One foot steps far ahead, both knees bend, and the front leg pushes the body back up to the stand. */
-function lunge(name: string, sides: readonly AutoMovieHumanSide[], twists: boolean = false): IStagedCase {
+function lunge(name: string, sides: readonly AutoMovieBodySide[], twists: boolean = false): IStagedCase {
   return setCase(name, {
     positions: [
       ...sides.flatMap((side, index): readonly setCase.IPosition[] => {
@@ -103,7 +103,7 @@ function lunge(name: string, sides: readonly AutoMovieHumanSide[], twists: boole
 
 /** One step ahead, and then the hips go down and up between feet that stay. */
 function splitSquat(): IStagedCase {
-  const side: AutoMovieHumanSide = "left";
+  const side: AutoMovieBodySide = "left";
   const over = limbs.legs({ x: -0.075, y: -0.011 });
   const [low, high]: readonly [IPose, IPose] = [{ hips: limbs.legs({ y: -0.43, z: 0.409 }), chest: limbs.legs({ z: 0.43 }), arms: [5, 10] }, { hips: limbs.legs({ y: -0.14, z: 0.366 }), arms: HANGS }];
   const swing: IPose = { hips: { ...over, ...limbs.legs({ z: 0.054 }) }, arms: HANGS, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
@@ -123,14 +123,14 @@ function splitSquat(): IStagedCase {
 }
 
 /** The legs come up in turn, `side` first, and the arm of the other side goes ahead with each. */
-function marching(name: string, side: AutoMovieHumanSide, foot: footing.IShift, shows: (raised: AutoMovieHumanSide, when: string) => ISeen): IStagedCase {
-  const raised = (n: number): AutoMovieHumanSide => ((n % 2 === 1) === (side === "left") ? "left" : "right");
+function marching(name: string, side: AutoMovieBodySide, foot: footing.IShift, shows: (raised: AutoMovieBodySide, when: string) => ISeen): IStagedCase {
+  const raised = (n: number): AutoMovieBodySide => ((n % 2 === 1) === (side === "left") ? "left" : "right");
   const over = (n: number): footing.IShift => limbs.legs({ x: -0.065 * outOf(raised(n)), y: -0.011 });
   return setCase(name, {
     positions: [
       { hips: over(1), arms: HANGS, name: "load", arrives: 0.4 },
       ...THRICE.flatMap((n): readonly setCase.IPosition[] => {
-        const leg: AutoMovieHumanSide = raised(n);
+        const leg: AutoMovieBodySide = raised(n);
         return [
           { hips: over(n), arms: HANGS, feet: [floorWay.raised(`${leg}Foot`, foot)], hands: { [otherOf(leg)]: { at: armAt(35, 85) }, [leg]: { at: armAt(-25, 75) } }, name: `top${n}`, arrives: 0.35 }, { hips: n === 3 ? {} : limbs.legs({ y: -0.011 }), arms: [0, 60], name: `bottom${n}`, arrives: 0.35 },
           ...(n === 3 ? [] : [{ hips: over(n + 1), arms: [0, 60] as const, name: `rest${n}`, arrives: 0.1 }]),
@@ -213,16 +213,16 @@ function mountainPose(name: string, enters: number, opened: boolean): IStagedCas
   });
 }
 
-function stood(side: AutoMovieHumanSide, from: string, to: string | null): readonly IContact[] {
+function stood(side: AutoMovieBodySide, from: string, to: string | null): readonly IContact[] {
   return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from, to, sets: null }));
 }
 
-function levelled(side: AutoMovieHumanSide, when: seen.IWhen): ISeen {
+function levelled(side: AutoMovieBodySide, when: seen.IWhen): ISeen {
   return [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: limbs.leg(-0.129), most: limbs.leg(0.107) })];
 }
 
 /** The front thigh is level, both knees are bent, and the feet are far apart. */
-function lunged(lead: AutoMovieHumanSide, when: string): ISeen {
+function lunged(lead: AutoMovieBodySide, when: string): ISeen {
   return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${otherOf(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, seen.AHEAD, when, { least: limbs.leg(0.431) })];
 }
 

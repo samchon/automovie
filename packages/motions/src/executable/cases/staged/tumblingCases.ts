@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeExerciseMat, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -37,9 +37,9 @@ export function tumblingCases(): readonly IStagedCase[] {
 const MOVES = [{ id: "a", moves: true }] as const;
 const GROUND = onPart("ground", "top");
 
-function wheels(lead: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCase {
+function wheels(lead: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.cartwheel({ x: 0, z: 0, lead });
-  const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const other: AutoMovieBodySide = lead === "left" ? "right" : "left";
   return companyCase(`tumbling-cartwheel-${lead}-${person}`, {
     seconds: tumbleWay.lasts([skill]), persons: [{ id: "a", person, moves: true }],
     does: () => [
@@ -50,7 +50,7 @@ function wheels(lead: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStaged
   });
 }
 
-function springs(kind: "roundOff" | "frontHandspring", lead: AutoMovieHumanSide): IStagedCase {
+function springs(kind: "roundOff" | "frontHandspring", lead: AutoMovieBodySide): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.springs(kind, { x: 0, z: 0, lead });
   return companyCase(`tumbling-${kind === "roundOff" ? "round-off" : "front-handspring"}-${lead}`, {
     seconds: tumbleWay.lasts([skill]), persons: MOVES,
@@ -92,7 +92,7 @@ function vaults(): IStagedCase {
     beat("stood", 0.5, upright(mat, 0, 0.99)),
   ];
   const seconds: number = runWay.lasts({ steps }) + after.reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
-  const aside = (side: AutoMovieHumanSide, legs: number): sized.ILength => limbs.leg(outOf(side) * legs);
+  const aside = (side: AutoMovieBodySide, legs: number): sized.ILength => limbs.leg(outOf(side) * legs);
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,
     things: () => [

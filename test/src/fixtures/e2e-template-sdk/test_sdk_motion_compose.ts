@@ -1,7 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieInstantReference,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -48,7 +48,7 @@ export function test_sdk_motion_compose(): void {
     position: { x: -0.12, y: 1.1, z: 0.9 },
     rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
   };
-  const hangs = (side: AutoMovieHumanSide) => ({
+  const hangs = (side: AutoMovieBodySide) => ({
     end: on("a", `${side}Palm`),
     target: stood(on("a", `${side}Palm`), moment("closes/end")),
     arrives: 0.5,
@@ -165,7 +165,7 @@ export function test_sdk_motion_compose(): void {
     );
     const palm = (
       person: string,
-      side: AutoMovieHumanSide,
+      side: AutoMovieBodySide,
       id: string,
     ): IAutoMovieVector3 =>
       played.place(person, `${side}Palm`, played.second(id)).position;

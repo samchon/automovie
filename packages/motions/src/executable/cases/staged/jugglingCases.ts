@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -64,22 +64,22 @@ function on(ball: string): ballGrip.IPlace {
 }
 
 /** The same as two sites that face each other. */
-function lying(side: AutoMovieHumanSide, ball: string): IAutoMovieMotionJoin {
+function lying(side: AutoMovieBodySide, ball: string): IAutoMovieMotionJoin {
   const { a, b, hold } = ballGrip.touch(side, on(ball), { from: "begin", to: null, sets: null });
   return { a, b, ...(hold === undefined ? {} : { hold }) };
 }
 
 /** A hand holds a ball between two seconds of the pass, from the catch to the throw. */
-function touched(side: AutoMovieHumanSide, ball: string, from: number, to: number): ITouch {
+function touched(side: AutoMovieBodySide, ball: string, from: number, to: number): ITouch {
   return { ...lying(side, ball), from: from / PASS, to: to / PASS, sets: null };
 }
 
 /** A palm passes a place at a second of the pass. */
-function placed(side: AutoMovieHumanSide, second: number, place: handAt.IPlace): IPlace {
+function placed(side: AutoMovieBodySide, second: number, place: handAt.IPlace): IPlace {
   return { end: onPart("a", `${side}Palm`), target: handAt(side, place), hold: LEVEL, share: second / PASS, sets: null };
 }
 
-function ballOf(side: AutoMovieHumanSide): string {
+function ballOf(side: AutoMovieBodySide): string {
   return side === "left" ? "ballLeft" : "ballRight";
 }
 

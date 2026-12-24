@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieCoordinateReference,
   IAutoMovieDirections,
   IAutoMovieFrameOffset,
@@ -43,7 +43,7 @@ export namespace AutoMovieMotionGrip {
   /** Whose hand. */
   export interface IHand {
     readonly body: IAutoMovieMotionBody;
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
   }
 
   /** A hand round a bar, a handle or a rail, whose length runs along the `+X` of its site. */

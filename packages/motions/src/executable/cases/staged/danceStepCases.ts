@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -40,16 +40,16 @@ export function danceStepCases(): readonly IStagedCase[] {
 }
 
 /** The foot, and how many legs to the left and ahead of where the body stood it comes down. */
-type IStep = readonly [side: AutoMovieHumanSide, left: number, ahead: number];
+type IStep = readonly [side: AutoMovieBodySide, left: number, ahead: number];
 
 /** One foot after the other comes down at its place, each on a beat. */
 function stepped(name: string, steps: readonly IStep[]): IStagedCase {
   /** Where a foot stands after so many steps. */
-  const placed = (side: AutoMovieHumanSide, count: number): sized.IPlace => {
+  const placed = (side: AutoMovieBodySide, count: number): sized.IPlace => {
     const last = steps.slice(0, count).filter(([foot]) => foot === side).at(-1);
     return last === undefined ? {} : { x: last[1], z: last[2] };
   };
-  const over = (side: AutoMovieHumanSide, count: number) => {
+  const over = (side: AutoMovieBodySide, count: number) => {
     const { x = 0, z = 0 } = placed(side, count);
     return limbs.legs({ x: x + 0.065 * outOf(side), y: -0.022, z });
   };
@@ -58,7 +58,7 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
       { name: "loads", arrives: 0.3, hips: over(otherOf(steps[0]![0]), 0), arms: SOFT },
       ...steps.flatMap(([side, x, z], index): readonly setCase.IPosition[] => {
         const [n, from] = [index + 1, placed(side, index)];
-        const next: AutoMovieHumanSide = steps[index + 1]?.[0] ?? side;
+        const next: AutoMovieBodySide = steps[index + 1]?.[0] ?? side;
         const swings = { [side]: { at: armAt(-12, 45) }, [otherOf(side)]: { at: armAt(22, 55) } };
         return [
           { name: `passes${n}`, arrives: BEAT * 0.55, hips: over(otherOf(side), index), arms: SOFT, feet: [footRaised(side, limbs.legs({ x: ((from.x ?? 0) + x) / 2, y: 0.054, z: ((from.z ?? 0) + z) / 2 }))] },

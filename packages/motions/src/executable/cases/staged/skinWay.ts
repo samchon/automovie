@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
@@ -11,7 +11,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 export namespace skinWay {
   /** Which hands go, and with what. */
   export interface IHands {
-    readonly sides: readonly AutoMovieHumanSide[];
+    readonly sides: readonly AutoMovieBodySide[];
 
     /** Site of a hand without its side, such as `MiddlePad`. */
     readonly end: string;
@@ -46,7 +46,7 @@ export namespace skinWay {
     return Array.from({ length: count }).flatMap(() => [{ ...to, arrives: cycle / 2 }, { ...from, arrives: cycle / 2 }]);
   }
 
-  function siteOf(side: AutoMovieHumanSide, on: string): string {
+  function siteOf(side: AutoMovieBodySide, on: string): string {
     return /^[A-Z]/.test(on) ? `${side}${on}` : on;
   }
 }

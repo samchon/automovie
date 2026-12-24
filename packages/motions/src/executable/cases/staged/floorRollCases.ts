@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -40,7 +40,7 @@ export function floorRollCases(): readonly IStagedCase[] {
   ];
 }
 
-type IArms = Partial<Record<AutoMovieHumanSide, handAt.IPlace>>;
+type IArms = Partial<Record<AutoMovieBodySide, handAt.IPlace>>;
 
 /** From the back, with the arms somewhere, and a rest at the end. */
 function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x" | "seconds"> & { readonly arms: IArms }, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
@@ -57,7 +57,7 @@ function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x
 }
 
 /** Over one side onto the front, or only onto that side. The lower arm goes over the head and out of the way. */
-function turnsOver(name: string, via: AutoMovieHumanSide, degrees: 90 | 180): IStagedCase {
+function turnsOver(name: string, via: AutoMovieBodySide, degrees: 90 | 180): IStagedCase {
   const [sign, other] = via === "left" ? [1, "right"] as const : [-1, "left"] as const;
   const rested = "rolls/rested";
   return lying(`floor-turn-over-${name}`, { turns: [0, sign * degrees], x: [0, sign * (degrees === 90 ? 0.2 : 0.42)], seconds: degrees === 90 ? 1.2 : 2, arms: { [via]: OVER, ...(degrees === 90 ? { [other]: armAt(70, 40) } : {}) } }, [

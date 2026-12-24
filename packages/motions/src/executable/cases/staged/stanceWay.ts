@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -34,7 +34,7 @@ export namespace stanceWay {
     readonly right?: IFoot;
 
     /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
 
     /** Hips, chest and arms in the stance. */
     readonly pose: Omit<setCase.IPosition, "name" | "arrives">;
@@ -53,7 +53,7 @@ export namespace stanceWay {
   }
 
   /** The whole sole at a place, turned. The place counts in metres of the scene or in a length of the body. */
-  export function placed(side: AutoMovieHumanSide, { turn, ...place }: IFoot, span: ISpan, by: sized.ISpan | null = null): IContact {
+  export function placed(side: AutoMovieBodySide, { turn, ...place }: IFoot, span: ISpan, by: sized.ISpan | null = null): IContact {
     return WAYS.placed(side, { ...sized.place(by, place), ...(turn === undefined ? {} : { turn }) }, span);
   }
 

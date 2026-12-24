@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -21,7 +21,7 @@ export namespace danceWay {
   }
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */
-  export function footAt(side: AutoMovieHumanSide, { x = 0, z = 0, turn = 0 }: IPlace): IPlace {
+  export function footAt(side: AutoMovieBodySide, { x = 0, z = 0, turn = 0 }: IPlace): IPlace {
     const rests = { x: side === "left" ? 0.1 : -0.1, z: 0.04 };
     const turned = roundOf(rests, turn);
     return { x: x + turned.x - rests.x, z: z + turned.z - rests.z, turn };

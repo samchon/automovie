@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -58,7 +58,7 @@ export namespace inCar {
     /** Joints of the car that do not begin at rest. */
     readonly car?: readonly IAutoMovieStagingValue[];
     /** The feet that stay on the floor to the end, the left one when absent. `null`, the acts say what bears the person. */
-    readonly bears?: readonly AutoMovieHumanSide[] | null;
+    readonly bears?: readonly AutoMovieBodySide[] | null;
     /** Further models. */
     readonly things?: (person: IStagedCase.PersonName) => readonly IPlacedModel[];
     /** The acts and the promises. */
@@ -104,7 +104,7 @@ function seat(side: "driver" | "passenger") {
   // The pelvis tips over the seat bones as the trunk leans.
   return { a: inCar.cushion(side), b: onPart("a", "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } } as const;
 }
-function sole(side: AutoMovieHumanSide) {
+function sole(side: AutoMovieBodySide) {
   return FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
 }
 function borne(id: string, lasts: IAutoMovieInstantReference | null, balanced: readonly string[], [first, ...others]: readonly AutoMovieMotionContact.IBear["ends"][number][]): IAutoMovieStagingGroup {

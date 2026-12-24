@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHammerThrow } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -37,8 +37,8 @@ export function hammerCases(): readonly IStagedCase[] {
   return [turns("sport-hammer-turn", "left", 2), turns("sport-hammer-turn-right", "right", 1), turns("sport-hammer-throw", "left", 3, true)];
 }
 
-function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: boolean = false): IStagedCase {
-  const free: AutoMovieHumanSide = otherOf(pivot);
+function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: boolean = false): IStagedCase {
+  const free: AutoMovieBodySide = otherOf(pivot);
   const way: number = outOf(pivot);
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
   /** Metres that the feet have gone after some turns: what the heel and then the ball leave behind. */

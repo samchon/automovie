@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -95,7 +95,7 @@ function joys(): readonly IStagedCase[] {
  * head ahead while the face stays level.
  */
 function rages(): readonly IStagedCase[] {
-  const raged = (manner: string, side: AutoMovieHumanSide, { near, far, shakes, arrives, stamps, lift, load, stamp, rest, thrust, leans, hold, back }: IRage): IStagedCase => {
+  const raged = (manner: string, side: AutoMovieBodySide, { near, far, shakes, arrives, stamps, lift, load, stamp, rest, thrust, leans, hold, back }: IRage): IStagedCase => {
     const [count, cycle] = shakes;
     const each: readonly number[] = Array.from({ length: stamps }, (_, index) => index);
     // The head leans back as far as the trunk leans forward, so the face looks ahead.

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -50,7 +50,7 @@ const FACING: readonly companyCase.IPerson[] = [{ id: "a" }, { id: "b", at: { x:
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The hands of both that go home. */
-function homes(sides: readonly AutoMovieHumanSide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {
+function homes(sides: readonly AutoMovieBodySide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {
   return PEOPLE.flatMap((person) => sides.map((side) => goesHome({ person, side, arrives })));
 }
 
@@ -59,21 +59,21 @@ function beaten(grip: IAutoMovieMotionJoin, arrives: number, stays: number = 0.1
   return { meets: [{ grip, closes }], arrives, loads: 0, stays, draws: [], pose: UNSTATED, ...timed };
 }
 
-function palms(side: AutoMovieHumanSide, fingers: "against" | "along"): IAutoMovieMotionJoin {
+function palms(side: AutoMovieBodySide, fingers: "against" | "along"): IAutoMovieMotionJoin {
   return palmsMeet(onPart("a", `${side}Palm`), onPart("b", `${side}Palm`), fingers);
 }
 
-function fists(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function fists(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   return { a: knucklesOf("a", side), b: facing(knucklesOf("b", side)), hold: tilted(20) };
 }
 
 /** Each hand takes a shape as soon as the beat before is over. */
-function shapes(side: AutoMovieHumanSide, shown: readonly (readonly [from: string, shape: handShown.IHand["shape"], arrives: number, lasts: number])[]): readonly IAutoMovieStagingStatement[] {
+function shapes(side: AutoMovieBodySide, shown: readonly (readonly [from: string, shape: handShown.IHand["shape"], arrives: number, lasts: number])[]): readonly IAutoMovieStagingStatement[] {
   return PEOPLE.flatMap((person) => shown.map(([from, shape, arrives, lasts], index) => handShown({ person, side, shape, id: `${person} shape${index}`, from: at(from), arrives, lasts })));
 }
 
 /** Beat after beat with the same hand. The left hands also spread their fingers and snap them, which touches nobody. */
-function secret(side: AutoMovieHumanSide): IStagedCase {
+function secret(side: AutoMovieBodySide): IStagedCase {
   const right: boolean = side === "right";
   const first: readonly [IBeat, ...IBeat[]] = right ? [
     beaten(palms(side, "along"), 0.6), beaten(laidOn(["a", "rightHandBack"], ["b", "rightHandBack"]), 0.25), beaten(fists(side), 0.25),
@@ -94,9 +94,9 @@ function secret(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** A slap, a clasp that draws both together, and two pats with the free hands. */
-function dapped(side: AutoMovieHumanSide): IStagedCase {
+function dapped(side: AutoMovieBodySide): IStagedCase {
   const [grasp, pull, count, cycle] = [0.3, 0.3, 2, 0.4];
-  const free: AutoMovieHumanSide = otherOf(side);
+  const free: AutoMovieBodySide = otherOf(side);
   const drawn = PEOPLE.map((person): AutoMovieMotionReach.IThrough.IPlace => {
     const chest = onPart(person, "chest");
     return { end: chest, target: shifted(held(chest, STAGE_START), { y: -0.01, z: 0.09 }), arrives: grasp + pull, stance: UNSTATED };
@@ -162,7 +162,7 @@ function handKissed(): IStagedCase {
 }
 
 /** The fingers lock, the clasp beats five times, the thumbs press each other, and one lies under the other. */
-function thumbs(side: AutoMovieHumanSide): IStagedCase {
+function thumbs(side: AutoMovieBodySide): IStagedCase {
   const [beats, beat] = [5, 1 / 2.43];
   const digits = ["Index", "Middle", "Ring", "Little"] as const;
   return companyCase(`social-thumb-wrestle${side === "right" ? "" : "-left"}`, {

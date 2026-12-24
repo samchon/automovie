@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
@@ -34,7 +34,7 @@ export function strikeCases(): readonly IStagedCase[] {
 interface IBlow {
   /** Whether the end of the side ahead strikes or that of the side behind. */
   readonly own: "lead" | "rear";
-  readonly end: (side: AutoMovieHumanSide) => IAutoMovieFrameReference;
+  readonly end: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
 
   /** Where the partner is met, named for a fighter with the left foot ahead, and metres to the partner. */
   readonly on: string;
@@ -66,7 +66,7 @@ interface IBlow {
 }
 
 const STRAIGHT = v(0, 0.05, 1);
-const site = (name: string) => (side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart("a", `${side}${name}`);
+const site = (name: string) => (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart("a", `${side}${name}`);
 
 const BLOWS = {
   jab: { own: "lead", end: fightAct.knuckles, on: "chin", distance: 1.02, back: v(0.08, -0.06, -0.45), along: STRAIGHT, speed: 6, drives: 0.14, chest: [-12, -35], elbow: [16, 0, 35] },
@@ -105,12 +105,12 @@ const BLOWS = {
 } as const satisfies Record<string, IBlow>;
 
 /** One blow of `a` out of the guard on `b`. */
-function struck(name: string, stated: IBlow, lead: AutoMovieHumanSide): IStagedCase {
+function struck(name: string, stated: IBlow, lead: AutoMovieBodySide): IStagedCase {
   const { distance, speed, drives, chest = [0, 0], elbow, kicks = false, switches = false, push, sinks, spins = false } = stated;
   const { faces = [0.4 * chest[0], 0.4 * chest[1]] } = stated;
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(lead === "left" ? x : -x, y, z);
   const degrees = ([a, b]: readonly [number, number]): readonly [number, number] => (lead === "left" ? [a, b] : [-a, -b]);
-  const side: AutoMovieHumanSide = stated.own === "lead" ? lead : otherOf(lead);
+  const side: AutoMovieBodySide = stated.own === "lead" ? lead : otherOf(lead);
   const on: string = lead === "left" ? stated.on : stated.on.startsWith("left") ? stated.on.replace("left", "right") : stated.on.replace("right", "left");
   const end = stated.end(side);
   // A head, a knee and a foot leave the chest and both fists where they are.
@@ -132,7 +132,7 @@ function struck(name: string, stated: IBlow, lead: AutoMovieHumanSide): IStagedC
   });
 }
 
-function liftedAt(side: AutoMovieHumanSide, when: string): IAutoMovieStagingStatement {
+function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingStatement {
   return seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: limbs.leg(0.054) });
 }
 
@@ -159,7 +159,7 @@ function chain(): IStagedCase {
     does: () => [
       fightWay({ lead: "left", winds: first, drives: each, faces: [0, 0] }), ...fightAct.guards({ arrives: at("goes/guard"), shape: "fist", lasts: { left: at("chain1/begin"), right: at("chain2/begin") } }),
       ...[1, 2, 3, 4].flatMap((n) => {
-        const side: AutoMovieHumanSide = n % 2 === 1 ? "left" : "right";
+        const side: AutoMovieBodySide = n % 2 === 1 ? "left" : "right";
         return fightAct.blows({
           // A hand sets out again as the other one lands.
           id: `chain${n}`, from: n === 1 ? at("goes/guard") : n === 2 ? at("chain1/turn") : at(`chain${n - 1}/turn`, 0.02), end: fightAct.knuckles(side), on: onPart("b", "sternum"), back: v(0, -0.06, -0.3), along: v(0, 0, 1), speed: 4.5,

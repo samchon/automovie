@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -33,7 +33,7 @@ export namespace placeOnSeat {
    * @param seat What bears the seat.
    * @param floors What bears each sole. A side that is not named is free.
    */
-  export function stays(seat: IAutoMovieFrameReference, floors: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>>, lasts: IAutoMovieInstantReference | null = null): IAutoMovieStagingGroup {
+  export function stays(seat: IAutoMovieFrameReference, floors: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>, lasts: IAutoMovieInstantReference | null = null): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.bear({
       id: "a sits", location: here(), from: STAGE_START, lasts, balanced: ["a"], pose: UNSTATED,
       ends: [{ a: seat, b: onPart("a", "seat"), hold: LEANS }, ...soles(floors)],
@@ -41,7 +41,7 @@ export namespace placeOnSeat {
   }
 
   /** Both parts of each sole where they are at the begin. */
-  export function soles(floors: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
+  export function soles(floors: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
     return SIDES.flatMap((side) => {
       const floor: IAutoMovieFrameReference | undefined = floors[side];
       return floor === undefined ? [] : FOOT_PARTS.map((part) => ({ a: floor, b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFood, AutoMovieArchetypeFoodPortion, AutoMovieArchetypeFryingPan, AutoMovieArchetypeKitchenUtensil, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -167,7 +167,7 @@ function pressed(site: string, when: IAutoMovieInstantReference, height: number)
 
 /** Both palms push the dough away, fold it back and turn it, with the weight of the trunk behind. */
 function kneads(): IStagedCase {
-  const palm = (side: AutoMovieHumanSide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: side === "left" ? spread : -spread, y: TOP + y, z }, AXES.down, AXES.ahead);
+  const palm = (side: AutoMovieBodySide, y: number, z: number, spread: number): IAutoMovieFrameReference => outAt({ x: side === "left" ? spread : -spread, y: TOP + y, z }, AXES.down, AXES.ahead);
   const [seconds, leans] = [1.3, { "chest.flexion": 25 }];
   return companyCase("kitchen-knead", {
     seconds: 0.3 + 0.6 + 2 * seconds + 0.9, boxes: [workBench(), dough(0.5, { width: 0.2, height: 0.06, depth: 0.2, sites: { "under left": [3, 3] } })],
@@ -190,7 +190,7 @@ function rollsDough(): IStagedCase {
   const [thick, thin] = [0.02, 0.01];
   const on = (z: number): IAutoMovieFrameReference => shifted(workBench.spot(0, z), { y: thin });
   const leans = { "chest.flexion": 15 };
-  const grip = (side: AutoMovieHumanSide) => barGrip.join(side, { on: onPart("pin", `${side}Grip`), radius: 0.0125 });
+  const grip = (side: AutoMovieBodySide) => barGrip.join(side, { on: onPart("pin", `${side}Grip`), radius: 0.0125 });
   return companyCase("kitchen-roll-dough", {
     seconds: 4, boxes: [workBench(), dough(0.52, { width: 0.2, height: thick, depth: 0.24, sites: { middle: [2, 2] } })],
     things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],

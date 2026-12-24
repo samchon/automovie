@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieCoordinateReference,
 } from "@automovie/interface";
 import type {
@@ -51,7 +51,7 @@ export declare namespace sdkGrasp {
   /** Which hand closes on what. */
   export interface IProps {
     readonly person: string;
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** The body that is grasped. */
     readonly on: string;

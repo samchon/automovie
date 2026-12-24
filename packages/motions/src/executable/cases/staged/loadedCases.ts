@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeExerciseBall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -102,8 +102,8 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
  * the time: onto the free hand, the hips up, the free leg under the body to its knee, the hand away,
  * and up on both feet.
  */
-function turkishGetUp(side: AutoMovieHumanSide): IStagedCase {
-  const [o, free]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
+function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
+  const [o, free]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   const down = floorWay.supine();
   /** The weight over the shoulder, which is at a place of the world, and the free hand. */
   const under = (own: number, y: number, ahead: number, other?: handAt.IPlace): Pick<IPose, "arms" | "hands"> => ({

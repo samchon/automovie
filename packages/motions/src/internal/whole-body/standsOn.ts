@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
@@ -27,7 +27,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
       ({ frame: onPart(body, "chest"), in: from("chest", over), place: { x, z }, spread: SPREADS.chest }),
 
     /** The sole of a foot in the air. An axis that is not stated is open. */
-    footRaised: (side: AutoMovieHumanSide, place: sized.IShift): IAutoMovieMotionPlacing => {
+    footRaised: (side: AutoMovieBodySide, place: sized.IShift): IAutoMovieMotionPlacing => {
       const sole = onPart(body, `${side}Sole`);
       return { frame: sole, in: facing(held(sole, stood)), place, spread: SPREADS.sole };
     },

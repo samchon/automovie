@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -58,7 +58,7 @@ function round(name: string, { signs, reacts = false, onPalm = false }: IRound):
   const cycle: number = 0.5;
   /** A palm before the own chest, metres to the left, up from the chest and ahead, whose thumb looks up. */
   const before = (person: string, up: number) => outAt({ x: -0.1, y: up, z: 0.36 }, AXES.left, AXES.ahead, held(onPart(person, "chest"), STAGE_START));
-  const palm = (person: string, side: AutoMovieHumanSide = "right") => onPart(person, `${side}Palm`);
+  const palm = (person: string, side: AutoMovieBodySide = "right") => onPart(person, `${side}Palm`);
   const [first, second] = PEOPLE.map((person) => propAct.comes(palm(person), before(person, UP), raises, STEADY));
   const [low, ...others] = [[DOWN, 0.5], [UP, 1]].flatMap(([up, share]) => PEOPLE.map((person): AutoMovieMotionReach.IRepeat["places"][number] => ({ end: palm(person), target: before(person, up!), hold: STEADY, share: share!, sets: share === 1 ? null : 1 })));
   const [bend, ...bends] = PEOPLE.flatMap((person, index) => digitBends(person, "right", SIGNS[signs[index]!].shape));

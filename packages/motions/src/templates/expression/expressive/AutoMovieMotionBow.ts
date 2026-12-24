@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -61,7 +61,7 @@ export namespace AutoMovieMotionBow {
   /** A foot that goes behind the other one while the hips sink. */
   export interface ICurtsy extends IWho {
     /** The foot that goes behind. */
-    readonly behind: AutoMovieHumanSide;
+    readonly behind: AutoMovieBodySide;
 
     /** Legs by which the hips sink. */
     readonly sinks: number;
@@ -83,7 +83,7 @@ export namespace AutoMovieMotionBow {
     const stood = stoodAt ?? start.from;
     const { hipsAt, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
-    const front: AutoMovieHumanSide = otherOf(behind);
+    const front: AutoMovieBodySide = otherOf(behind);
     const low = hipsAt(legs({ y: -sinks }));
     // The outward normal of a sole looks down, so its +X goes to the right.
     const toes = onPart(body, `${behind}ToePads`);

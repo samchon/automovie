@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
@@ -49,7 +49,7 @@ export namespace AutoMovieMotionDance {
 
     /** Seconds from the begin of the act. */
     readonly at: number;
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Where the foot comes to. */
     readonly foot: IPlace;
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionDance {
   }
 
   /** Where a foot is after so many footfalls. */
-  export function footAfter(steps: readonly IStep[], side: AutoMovieHumanSide, count: number): IPlace {
+  export function footAfter(steps: readonly IStep[], side: AutoMovieBodySide, count: number): IPlace {
     return steps.slice(0, count).filter((step) => step.side === side).at(-1)?.foot ?? {};
   }
 
@@ -187,13 +187,13 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
     leg, wayFrom,
 
     /** The hips a little over one foot, or over neither. */
-    over: (side: AutoMovieHumanSide | null, { x = 0, z = 0, turn = 0, rises }: AutoMovieMotionDance.IPlace & { readonly rises: number }): IAutoMovieMotionPlacing => {
+    over: (side: AutoMovieBodySide | null, { x = 0, z = 0, turn = 0, rises }: AutoMovieMotionDance.IPlace & { readonly rises: number }): IAutoMovieMotionPlacing => {
       const beside = AutoMovieMotionDance.roundOf({ x: side === null ? 0 : side === "left" ? 0.054 : -0.054 }, turn);
       return { frame: onPart(body), in: wayFrom(held(onPart(body), stood), { x, z }), place: { x: leg(beside.x), y: leg(rises), z: leg(beside.z) }, facing: turn, spread: SPREADS.going };
     },
 
     /** A part of a sole on the ground where it is when the whole sole has gone to a place. */
-    touches: (side: AutoMovieHumanSide, part: foothold.End, { turn, ...place }: AutoMovieMotionDance.IPlace, span: foothold.IFoothold["span"]): IContact =>
+    touches: (side: AutoMovieBodySide, part: foothold.End, { turn, ...place }: AutoMovieMotionDance.IPlace, span: foothold.IFoothold["span"]): IContact =>
       foothold({ body, stood, part: `${side}${part}`, goes: { ...ways(by, place), turn }, span }),
   };
 }

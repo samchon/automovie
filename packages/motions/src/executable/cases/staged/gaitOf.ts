@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -23,13 +23,13 @@ export function gaitOf({ person = "a", step, seconds, steps, way = 1 }: gaitOf.I
   const root = held(onPart(person), STAGE_START);
   const count: number = steps / 2;
   /** One part of a sole on the ground, some steps ahead of where it stood. */
-  const on = (side: AutoMovieHumanSide, part: string, gone: number) => {
+  const on = (side: AutoMovieBodySide, part: string, gone: number) => {
     const sole = onPart(person, `${side}${part}`);
     return { a: facing(shifted(held(sole, STAGE_START), { x: 0, y: 0, z: way * gone * step })), b: sole, hold: LEVEL };
   };
-  const beside = (side: AutoMovieHumanSide, gone: number, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference | null): readonly AutoMovieMotionPassage.IContact[] =>
+  const beside = (side: AutoMovieBodySide, gone: number, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference | null): readonly AutoMovieMotionPassage.IContact[] =>
     FOOT_PARTS.map((part) => ({ ...on(side, part, gone), from, to }));
-  const foot = (side: AutoMovieHumanSide, phase: number, gone: number): AutoMovieMotionPassage.ISteps.IEnd => {
+  const foot = (side: AutoMovieBodySide, phase: number, gone: number): AutoMovieMotionPassage.ISteps.IEnd => {
     // Both parts of the sole come down and leave together.
     const stand = (part: string): AutoMovieMotionPassage.ISteps.IStand => ({ ...on(side, part, gone), from: 1 - STANDS, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } });
     return { id: side, phase, contacts: [stand("Heel"), stand("ToePads")], hangs: false, limb: null };

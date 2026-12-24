@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -76,14 +76,14 @@ interface IAttitude {
   readonly nod?: readonly [degrees: number, count: number];
 
   /** Degrees and number of beats of the forearms, and which ones. */
-  readonly beat?: readonly [degrees: number, count: number, sides: readonly AutoMovieHumanSide[]];
+  readonly beat?: readonly [degrees: number, count: number, sides: readonly AutoMovieBodySide[]];
   readonly face?: playRows.IShown;
 
   /** Whether it says a line meanwhile. */
   readonly speaks?: boolean;
 
   /** The hand that shields the mouth. */
-  readonly hand?: AutoMovieHumanSide;
+  readonly hand?: AutoMovieBodySide;
 }
 
 /** The face and the trunk take on the attitude, nods and beats come as long as it lasts, and the eyes stay on the partner. */
@@ -100,7 +100,7 @@ function attitude(name: string, how: IAttitude, from: number = 0.3): IStagedCase
 function moves({ ease, lasts = 3, lean, tilt, nod, beat, face = {} }: IAttitude, from: number): readonly IAutoMovieStagingGroup[] {
   const bearing: playRows.IShown = { "chest.flexion": lean, ...(tilt === undefined ? {} : { "head.abduction": tilt }), ...face };
   const nodded = (degrees: number): playRows.IShown => ({ "head.flexion": degrees });
-  const beaten = (degrees: number, sides: readonly AutoMovieHumanSide[]): playRows.IShown => Object.fromEntries(sides.map((side) => [`${side}LowerArm.flexion`, degrees]));
+  const beaten = (degrees: number, sides: readonly AutoMovieBodySide[]): playRows.IShown => Object.fromEntries(sides.map((side) => [`${side}LowerArm.flexion`, degrees]));
   return [
     playRows("bearing", from, [[0, still(bearing)], [ease, bearing], [lasts, bearing], [ease, still(bearing)]]),
     ...(nod === undefined ? [] : [playRows("nods", from + ease, pulsed(nodded(0), [nodded(nod[0])], { count: nod[1], seconds: lasts / nod[1] }))]),
@@ -109,7 +109,7 @@ function moves({ ease, lasts = 3, lean, tilt, nod, beat, face = {} }: IAttitude,
 }
 
 /** The chin lies on a hand, and the head goes over to it. */
-function propped(name: string, side: AutoMovieHumanSide): IStagedCase {
+function propped(name: string, side: AutoMovieBodySide): IStagedCase {
   return touchCase(`talk-${name}`, {
     touches: [{ arrives: 1, lasts: 3, ends: [[`${side}Palm`, "chin", 50]], fingers: { [side]: FINGERS.eased } }], back: 1,
     wears: { "chest.flexion": 14, "head.abduction": side === "right" ? 10 : -10, ...LISTLESS },
@@ -117,7 +117,7 @@ function propped(name: string, side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** The eyes drift up and aside while a fingertip lies on the face, and the answer lifts brows and chin. */
-function ponder(name: string, { looks, on, from = 0.3 }: { readonly looks: AutoMovieHumanSide; readonly on?: string; readonly from?: number }): IStagedCase {
+function ponder(name: string, { looks, on, from = 0.3 }: { readonly looks: AutoMovieBodySide; readonly on?: string; readonly from?: number }): IStagedCase {
   const [seeks, thinks, finds, rests] = [0.4, 2.5, 0.4, 0.4];
   const aside: number = looks === "left" ? 15 : -15;
   const thought: playRows.IShown = { ...pair({ browDown: 0.25 }), "leftEye.twist": aside, "rightEye.twist": aside, "leftEye.flexion": -12, "rightEye.flexion": -12 };

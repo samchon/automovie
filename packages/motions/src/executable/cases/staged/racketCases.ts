@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeRacket, AutoMovieArchetypeShuttlecock } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -65,11 +65,11 @@ interface IStroke {
 
   /** Whether the other hand tosses the ball before. */
   readonly serves?: boolean;
-  readonly shows: (side: AutoMovieHumanSide) => readonly IAutoMovieStagingStatement[];
+  readonly shows: (side: AutoMovieBodySide) => readonly IAutoMovieStagingStatement[];
 }
 
 const [FACE, GRIP] = [onPart("racket", "face"), onPart("racket", "grip")];
-const sideward = (side: AutoMovieHumanSide): IAutoMovieVector3 => v(outOf(side), 0, 0);
+const sideward = (side: AutoMovieBodySide): IAutoMovieVector3 => v(outOf(side), 0, 0);
 
 /** The racket drops behind the back, meets the ball over the head and ends low across the body. */
 const overhead: IStroke["shows"] = (side) => [
@@ -85,7 +85,7 @@ const beside: IStroke["shows"] = (side) => [
 
 /** One foot stands ahead of the other one as the ball is met. */
 const stepped = (own: boolean, least: number): IStroke["shows"] => (side) => {
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   return [seen.past(`${own ? side : other}Sole`, `${own ? other : side}Sole`, seen.AHEAD, "hit/contact", { least })];
 };
 
@@ -151,11 +151,11 @@ const STROKES = {
   },
 } as const satisfies Record<string, IStroke>;
 
-function stroke(name: string, stated: IStroke, side: AutoMovieHumanSide): IStagedCase {
+function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStagedCase {
   const { racket, speed, step, delivery, serves = false, backhand = false, shows } = stated;
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(side === "left" ? -x : x, y, z);
   const degrees = (value: number): number => (side === "left" ? -value : value);
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const [meets, toward] = [mirrored(stated.meets), AutoMovieGeometryVector3.normalize(mirrored(stated.toward))];
   const [kind, size] = [RACKETS[racket].ball, RACKETS[racket].thickness];
   const stood = (index: 0 | 1 | 2) => hitAct.gripTurn(AutoMovieGeometryVector3.normalize(mirrored(stated.faces[index])), AutoMovieGeometryVector3.normalize(mirrored(stated.heads[index])));

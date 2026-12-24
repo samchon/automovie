@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePullUpBar, AutoMovieArchetypeTree, AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
@@ -92,7 +92,7 @@ function stood(): readonly IContact[] {
   return SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null })]);
 }
 
-function holds(rim: IRim, side: AutoMovieHumanSide, span: ISpan, x: number = 0): IContact {
+function holds(rim: IRim, side: AutoMovieBodySide, span: ISpan, x: number = 0): IContact {
   return barGrip.touch(side, { on: rim.on, radius: rim.radius, x: x + WIDE * outOf(side) }, span);
 }
 
@@ -107,7 +107,7 @@ function hangs(): IStagedCase {
 }
 
 /** One hand goes along the rim, the body after it, and the other hand after both. */
-function shimmies(lead: AutoMovieHumanSide): IStagedCase {
+function shimmies(lead: AutoMovieBodySide): IStagedCase {
   const [other, goes] = [otherOf(lead), 0.2 * outOf(lead)] as const;
   return setCase(`climb-ledge-shimmy-${lead}`, {
     beside: () => [PIPE.thing()], balanced: BALANCED,
@@ -142,15 +142,15 @@ function drops(name: string, rim: IRim): IStagedCase {
 const SLAB = { thick: 0.2, deep: 1.2, gap: 0.06 } as const;
 
 /** Up over the rim onto straight arms, one foot and the other one onto the slab behind it, and only then the hands let go. */
-function climbsOver(name: string, lead: AutoMovieHumanSide, crouches: boolean): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(lead);
+function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(lead);
   const [feet, top] = [AHEAD + SLAB.gap + 0.28, HIGH - 0.0155] as const;
   // The hips stay behind the hands until both feet are up there.
   const folded: IPose = { hips: { y: 1.37, z: -0.05 }, chest: { z: 0.16 }, arms: LOOSE, hands: GRIPPED };
   const low: IPose = { hips: { y: top - 0.47, z: feet - 0.1 }, chest: { z: feet + 0.1 }, arms: [40, 10] };
   const last: IPose = crouches ? low : { hips: { y: top, z: feet - 0.04 }, arms: LOOSE };
   // The edge looks at who hangs there, so its axes run the other way.
-  const steps = (side: AutoMovieHumanSide, from: string, sets: string): IContact => tumbleWay.sole(side, { x: -0.14 * outOf(side), z: -0.28 }, 180, { from, to: null, sets }, onPart("landing", "top"));
+  const steps = (side: AutoMovieBodySide, from: string, sets: string): IContact => tumbleWay.sole(side, { x: -0.14 * outOf(side), z: -0.28 }, 180, { from, to: null, sets }, onPart("landing", "top"));
   return setCase(name, {
     beside: () => [
       PIPE.thing(), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "landing", kind: "low", height: SLAB.thick, length: 2, thickness: SLAB.deep, mass: 1150 }), at: { x: 0, y: top - SLAB.thick, z: AHEAD + SLAB.gap + SLAB.deep / 2 }, facing: 180, fixed: true }),
@@ -169,13 +169,13 @@ function climbsOver(name: string, lead: AutoMovieHumanSide, crouches: boolean): 
 }
 
 /** Both palms and a knee go onto a knee-high wall, the other foot between them, and the body stands up on it. */
-function scrambles(name: string, knee: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(knee);
+function scrambles(name: string, knee: AutoMovieBodySide): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(knee);
   const [height, away, deep] = [0.5, 0.4, 1] as const;
   const top: IAutoMovieFrameReference = onPart("ledge", "top");
   /** A place on the wall, metres to the left and in from its edge, which looks at the person. */
-  const on = (side: AutoMovieHumanSide, x: number, inward: number) => ({ x: -x * outOf(side), z: -inward });
-  const raised = (side: AutoMovieHumanSide): IAutoMovieMotionPlacing => footRaised(side, { y: height + 0.12, z: away - 0.05 });
+  const on = (side: AutoMovieBodySide, x: number, inward: number) => ({ x: -x * outOf(side), z: -inward });
+  const raised = (side: AutoMovieBodySide): IAutoMovieMotionPlacing => footRaised(side, { y: height + 0.12, z: away - 0.05 });
   const low: IPose = { hips: { y: height - 0.46, z: 0.54 }, chest: { z: 0.72 }, arms: LOOSE, hands: FREE };
   return setCase(name, {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height, length: 1.4, thickness: deep, mass: 1600 }), at: { x: 0, y: 0, z: away + deep / 2 }, facing: 180, fixed: true })],

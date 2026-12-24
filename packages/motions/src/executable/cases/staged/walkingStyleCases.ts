@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -147,7 +147,7 @@ function weary(): readonly IStagedCase[] {
 function unsteady(): readonly IStagedCase[] {
   const drunk = { step: 0.49, seconds: 0.6, steps: 7 };
   const [begins, lasts] = [walkCase.BEGIN + 0.5, walkCase.landsAt(drunk, 7) - walkCase.BEGIN - 0.5];
-  const limp = (injured: AutoMovieHumanSide, where: string, step: number, seconds: number, wears: playRows.IShown): IStagedCase => {
+  const limp = (injured: AutoMovieBodySide, where: string, step: number, seconds: number, wears: playRows.IShown): IStagedCase => {
     const walk = { step, seconds, first: injured };
     const stabbed: playRows.IShown = { mouthStretchLeft: 0.4, mouthStretchRight: 0.4, noseSneerLeft: 0.3, noseSneerRight: 0.3 };
     return walkCase(`limp-${where}-${injured}`, {

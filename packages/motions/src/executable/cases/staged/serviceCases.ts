@@ -1,7 +1,7 @@
 import {
   AutoMovieArchetypeBag, AutoMovieArchetypeBarHospitality, AutoMovieArchetypeDrinkware, AutoMovieArchetypePaper, AutoMovieArchetypePaymentHardware, AutoMovieArchetypeRetailCheckout, AutoMovieArchetypeServingTray,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -54,7 +54,7 @@ const { loose, lying } = inHand;
 const { SQUARE, nearly, steadies, within } = propAct;
 
 /** A hand round an upright body, some metres over its foot. */
-function roundBody(thing: string, side: AutoMovieHumanSide, up: number, radius: number): IAutoMovieMotionJoin {
+function roundBody(thing: string, side: AutoMovieBodySide, up: number, radius: number): IAutoMovieMotionJoin {
   return barGrip.join(side, { on: upright(shifted(onPart(thing), { y: up }), side), radius, hold: "firm" });
 }
 
@@ -182,7 +182,7 @@ function tears(): IStagedCase {
 const CARRY = { high: { x: 0.32, y: 0.12, z: 0.2 }, low: { x: 0.24, y: 0.28, z: -0.2 } } as const;
 
 /** A tray is carried level to a table, and the other hand puts its glass there or an empty glass on it. */
-function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CARRY): IStagedCase {
+function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARRY): IStagedCase {
   const [out, other, high] = [outOf(side), otherOf(side), 0.74];
   const gait = { step: 0.5, steps: 5, seconds: 0.55 } as const;
   const { x, y, z } = CARRY[height];

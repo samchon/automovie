@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
@@ -10,6 +10,6 @@ export function graspOf({ person = "a", side = "right", ...grasp }: graspOf.IHan
 export namespace graspOf {
   export interface IHand extends Omit<AutoMovieMotionGrip.ICloses, "body" | "side"> {
     readonly person?: string;
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
   }
 }

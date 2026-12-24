@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -11,6 +11,6 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
  *
  * @param frame Middle of the thing, whose `+Y` is up.
  */
-export function upright(frame: IAutoMovieFrameReference, side: AutoMovieHumanSide = "right"): IAutoMovieFrameOffset {
+export function upright(frame: IAutoMovieFrameReference, side: AutoMovieBodySide = "right"): IAutoMovieFrameOffset {
   return shifted(frame, undefined, turnedBy("z", side === "right" ? 90 : -90));
 }

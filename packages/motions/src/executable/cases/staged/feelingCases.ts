@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -49,7 +49,7 @@ function bearings(): readonly IStagedCase[] {
 }
 
 /** The fingers of an arm at ease point to the ground. */
-function hangs(side: AutoMovieHumanSide, arrives: number, lasts: number): IAutoMovieStagingGroup {
+function hangs(side: AutoMovieBodySide, arrives: number, lasts: number): IAutoMovieStagingGroup {
   return AutoMovieMotionReach.look({
     id: `${side} hangs`, location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", `${side}Palm`), axis: AHEAD, toward: worldAt({ x: 0, y: -1000, z: 0 }), within: 15, arrives, lasts,
   });

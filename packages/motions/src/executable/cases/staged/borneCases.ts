@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
@@ -57,7 +57,7 @@ type IGrip = AutoMovieMotionClosing.IGrip;
 const BEGIN = at(STAGE_START.id, 0.3);
 const SOLES: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
-function palm(side: AutoMovieHumanSide, site: string, person: string = "a"): IGrip {
+function palm(side: AutoMovieBodySide, site: string, person: string = "a"): IGrip {
   return { grip: laidOn([person, `${side}Palm`], ["b", site], { tilt: 60 }), closes: graspOf({ person, side, on: "b" }) };
 }
 
@@ -73,8 +73,8 @@ function legs(thighs: number, shanks: number): readonly [IAutoMovieMotionBend, .
 }
 
 /** Astride one hip of the bearer, whose arm on that side goes round the back and whose other hand holds a thigh. */
-function onHip(side: AutoMovieHumanSide): IBorne {
-  const [out, other]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
+function onHip(side: AutoMovieBodySide): IBorne {
+  const [out, other]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   return { holds: [palm(side, "lowerBack"), palm(other, `${side}ThighOuter`)], at: before({ x: out * 0.24, y: 0.12, z: 0.06 }, out * -90), bends: legs(50, 60) };
 }
 

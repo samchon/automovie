@@ -1,5 +1,5 @@
 import { SIGNS } from "../../../internal/sign/SIGNS";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -138,7 +138,7 @@ function calls(): readonly IStagedCase[] {
 }
 
 /** One foot goes behind the other, and the hands spread beside a skirt. */
-function curtsy(depth: "light" | "formal", behind: AutoMovieHumanSide): IStagedCase {
+function curtsy(depth: "light" | "formal", behind: AutoMovieBodySide): IStagedCase {
   const { nods, ...sinks } = depth === "light" ? { sinks: 0.09, nods: 8, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.6 } : { sinks: 0.215, nods: 16, steps: 0.5, lowers: 0.9, stays: 0.8, rises: 1.1 };
   return handCase(`gesture-curtsy-${depth}`, {
     stands: () => [AutoMovieMotionBow.curtsy({ ...sinks, id: "curtsy", location: here(), from: STAGE_START, body: "a", behind })],

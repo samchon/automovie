@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieBodySet, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieBodySet, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -25,12 +25,12 @@ import { limbs } from "./limbs";
 /** Blows and guards of persons. Directions are those of the world, in which the person `a` faces +Z and has the left at +X. */
 export namespace fightAct {
   /** The knuckles of a fist. Their `+Y` runs the way the fist goes. */
-  export function knuckles(side: AutoMovieHumanSide, person: string = "a"): IAutoMovieFrameOffset {
+  export function knuckles(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameOffset {
     return shifted(onPart(person, `${side}Palm`), limbs.metres({ y: -0.01, z: 0.05 }, person), turnedBy("x", 90));
   }
 
   /** The little finger's side of a fist. */
-  export function bottomOf(side: AutoMovieHumanSide, person: string = "a"): IAutoMovieFrameOffset {
+  export function bottomOf(side: AutoMovieBodySide, person: string = "a"): IAutoMovieFrameOffset {
     return shifted(onPart(person, `${side}Palm`), limbs.metres({ x: side === "left" ? -0.045 : 0.045, y: -0.01 }, person));
   }
 
@@ -103,7 +103,7 @@ export namespace fightAct {
   }
 
   /** Where the fist of a guard is, before the chest of its own person. */
-  export function raised(side: AutoMovieHumanSide, { person = "a", out = 0.11, up = 0.27, ahead = 0.3, arrives = 0.35 }: IRaised = {}): AutoMovieMotionReach.IThrough.IPlace {
+  export function raised(side: AutoMovieBodySide, { person = "a", out = 0.11, up = 0.27, ahead = 0.3, arrives = 0.35 }: IRaised = {}): AutoMovieMotionReach.IThrough.IPlace {
     const sign: number = outOf(side);
     return {
       end: onPart(person, `${side}Palm`), arrives, stance: UNSTATED,
@@ -130,14 +130,14 @@ export namespace fightAct {
     readonly person?: string;
 
     /** The hands that are raised. Both when absent. */
-    readonly sides?: readonly AutoMovieHumanSide[];
+    readonly sides?: readonly AutoMovieBodySide[];
 
     /** Shape of both hands. Fists when absent. */
     readonly shape?: keyof typeof FINGERS;
     readonly arrives: AutoMovieMotionWhen;
 
     /** Until when each hand stays. To the end when absent. */
-    readonly lasts?: Partial<Readonly<Record<AutoMovieHumanSide, AutoMovieMotionWhen>>>;
+    readonly lasts?: Partial<Readonly<Record<AutoMovieBodySide, AutoMovieMotionWhen>>>;
   }
 }
 

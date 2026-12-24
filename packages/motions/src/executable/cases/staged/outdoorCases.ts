@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeGardenTool, AutoMovieArchetypeLure, AutoMovieArchetypeShovel, AutoMovieArchetypeSpinningRod } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -119,7 +119,7 @@ function plants(): IStagedCase {
   const scoop = (x: number, y: number, z: number, out: IAutoMovieVector3, tip: IAutoMovieVector3): IAutoMovieFrameReference => outAt({ x, y, z: bed + z }, out, tip);
   const hold = nearly(20);
   const scooped = 0.0002;
-  const drawn = (side: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => {
+  const drawn = (side: AutoMovieBodySide): readonly IAutoMovieStagingStatement[] => {
     const out: number = outOf(side);
     const palm = (x: number, y: number): IAutoMovieFrameReference => outAt({ x: out * x, y, z: bed }, { x: -out * 0.5, y: -0.87, z: 0 }, AXES.ahead);
     return [

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypeKettlebell, AutoMovieArchetypeServingTray } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -56,7 +56,7 @@ export function carryingCases(): readonly IStagedCase[] {
 /** A load on the table before the person, and how each hand holds it. */
 interface ILoad {
   readonly thing: () => { readonly model?: IPlacedModel; readonly box?: IAutoMovieStagingBody };
-  readonly grip: (side: AutoMovieHumanSide) => IAutoMovieMotionJoin;
+  readonly grip: (side: AutoMovieBodySide) => IAutoMovieMotionJoin;
 
   /** Metres from the origin of the load down to what it stands on. */
   readonly sinks?: number;
@@ -87,7 +87,7 @@ const TRAY: ILoad = {
 };
 
 /** Both hands take the load off the table: the act `lifts`. */
-function lifts({ grip, sinks = 0 }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieHumanSide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): IAutoMovieStagingGroup {
+function lifts({ grip, sinks = 0 }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieBodySide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): IAutoMovieStagingGroup {
   const [first, other] = [lead, otherOf(lead)];
   return AutoMovieMotionCarrying.lift({
     id: "lifts", location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot(), b: facing(shifted(onPart("load"), { y: -sinks })), clear: 0.05 },
@@ -128,7 +128,7 @@ function raised(): IStagedCase {
 }
 
 /** The load is lifted and put back a little to the left. The hand that leads takes hold first and leaves first. */
-function lowered(lead: AutoMovieHumanSide): IStagedCase {
+function lowered(lead: AutoMovieBodySide): IStagedCase {
   return loaded(`carry-set-down-two-hand${lead === "right" ? "" : "-left-lead"}`, CARTON, {
     seconds: 3.6,
     does: () => [
@@ -181,9 +181,9 @@ function turned(): IStagedCase {
 /** Two kettlebells are taken off low stands beside the body and hang from the hands, standing or over some steps. */
 function hangs(walks: boolean): IStagedCase {
   const gait = { step: 0.3, seconds: 0.5, steps: 4 } as const;
-  const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const place = (side: AutoMovieHumanSide): IAutoMovieVector3 => ({ x: side === "left" ? 0.34 : -0.34, y: 0.42, z: 0.05 });
-  const load = (side: AutoMovieHumanSide): AutoMovieMotionCarrying.ICarryHang.ILoad => ({
+  const sides: readonly AutoMovieBodySide[] = ["left", "right"];
+  const place = (side: AutoMovieBodySide): IAutoMovieVector3 => ({ x: side === "left" ? 0.34 : -0.34, y: 0.42, z: 0.05 });
+  const load = (side: AutoMovieBodySide): AutoMovieMotionCarrying.ICarryHang.ILoad => ({
     grip: null, limb: null, place: { end: onPart(`${side} bell`), target: shifted(onPart("a"), { x: side === "left" ? 0.36 : -0.36 }), hold: SIDEWAYS, arrives: 0.4, stance: UNSTATED },
   });
   return companyCase(walks ? "carry-walk-with-load-hung" : "carry-hang-kettlebells", {
@@ -264,7 +264,7 @@ function stays(until: string | null): ReturnType<IStagedCase["stage"]>["statemen
 }
 
 /** A palm round a bar of the crate, face to face as this act asks for it. */
-function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   const { a, b, ...join } = barGrip.join(side, { on: onPart("sled", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 });
   return { ...join, a, b: facing(b) };
 }

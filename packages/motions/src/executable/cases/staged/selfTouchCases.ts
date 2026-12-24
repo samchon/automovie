@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -75,12 +75,12 @@ function taps(): readonly IStagedCase[] {
 }
 
 /** Gathered fingertips are kissed and thrown open. */
-function kiss(name: string, side: AutoMovieHumanSide, to: Pick<handAt.IPlace, "out" | "up" | "ahead">): IStagedCase {
+function kiss(name: string, side: AutoMovieBodySide, to: Pick<handAt.IPlace, "out" | "up" | "ahead">): IStagedCase {
   const palm = onPart("a", `${side}Palm`);
   const [arrives, dwell, moves, stays, back] = [0.4, 0.25, 0.25, 0.6, 0.5];
   const [kissing, delighted] = [FACES.kiss, { "head.flexion": -6, ...FACES.grin }];
   const [none, first, second] = [{ ...still(kissing), ...still(delighted) }, { ...still(delighted), ...kissing }, { ...still(kissing), ...delighted }];
-  const other: AutoMovieHumanSide = otherOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   return standingCase(`gesture-${name}`, 0.3 + arrives + dwell + moves + stays + back + 0.3, () => {
     const [open, ...opened] = fingerBends(side, FINGERS.five);
     const [shut, ...gathered] = fingerBends(side, GATHERED);
@@ -168,7 +168,7 @@ function beside(site: string, position: IAutoMovieVector3, rotation: IAutoMovieQ
 }
 
 /** The skin beside the bridge of the nose, which looks to that side. The bridge looks ahead, so its +X goes to the right. */
-function flank(side: AutoMovieHumanSide): IAutoMovieFrameOffset {
+function flank(side: AutoMovieBodySide): IAutoMovieFrameOffset {
   const right: number = side === "right" ? 1 : -1;
   return beside("noseBridge", { x: right * 0.009, y: -0.004, z: 0 }, { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 });
 }

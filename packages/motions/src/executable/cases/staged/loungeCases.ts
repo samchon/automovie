@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePillow, AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -175,8 +175,8 @@ function sprawls(legs: "stretched" | "crossed"): IStagedCase {
 /** Both feet come up on the seat to the left, and both hands draw a cushion to the breast. The left one had it from the begin. */
 function curls(): IStagedCase {
   const [settles, lasts] = [0.9, 6.7];
-  const onSofa = (side: AutoMovieHumanSide, x: number): IContact => ({ a: shifted(onPart(SEAT, "top"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
-  const corner = (side: AutoMovieHumanSide) => ({ side, on: onPart("cushion", `${side}CornerGrip`), out: AXES.ahead, fingers: AXES.down });
+  const onSofa = (side: AutoMovieBodySide, x: number): IContact => ({ a: shifted(onPart(SEAT, "top"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
+  const corner = (side: AutoMovieBodySide) => ({ side, on: onPart("cushion", `${side}CornerGrip`), out: AXES.ahead, fingers: AXES.down });
   const { a, b, hold } = gripOf(corner("right"));
   const shown = sits("idle-curl-up-with-pillow", SOFA, {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
@@ -196,7 +196,7 @@ function curls(): IStagedCase {
 
 /** From a seat on the ground with bent knees: the feet come in, each palm goes round the other shin, and the chin may come to a knee. */
 function hugsKnees(chin: boolean): IStagedCase {
-  const inward = (side: AutoMovieHumanSide) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
+  const inward = (side: AutoMovieBodySide) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
   return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: { x: 0, y: 0, z: 0 }, ahead: 48 }, idleCase.setOf({
     settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart("ground", "top"))],
     pose: {
@@ -262,15 +262,15 @@ function lounges(): IStagedCase {
 }
 
 /** The palms side by side on the back of the head. Its +X goes to the left. */
-function behind(side: AutoMovieHumanSide) {
+function behind(side: AutoMovieBodySide) {
   return facing(shifted(onPart("a", "headBack"), limbs.arms({ x: side === "left" ? 0.09 : -0.09 })));
 }
 
 /** The seat of an office chair turns with its sitter while the balls of the feet stay, and its back gives way by some degrees. */
 function turnsOn(name: string, seconds: number, { swivel, recline, does }: { readonly swivel: readonly (readonly [when: number, degrees: number])[]; readonly recline: number; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = swivel.map(([when, value]) => ({ when, values: [{ of: "swivel", value }] as const }));
-  const toes = ([side, ...rest]: readonly [AutoMovieHumanSide, ...AutoMovieHumanSide[]]) => {
-    const ball = (one: AutoMovieHumanSide) => ({ a: onPart("ground", "top"), b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnY: OPEN, turnZ: OPEN } });
+  const toes = ([side, ...rest]: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]]) => {
+    const ball = (one: AutoMovieBodySide) => ({ a: onPart("ground", "top"), b: onPart("a", `${one}ToePads`), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnY: OPEN, turnZ: OPEN } });
     return [ball(side), ...rest.map(ball)] as const;
   };
   return companyCase(name, {

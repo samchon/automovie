@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -168,12 +168,12 @@ export namespace propAct {
   }
 
   /** A hand goes back to where it hung at the begin: the act `<side> hand goes home`. */
-  export function home(from: IAutoMovieInstantReference, side: AutoMovieHumanSide = "right", arrives: number = 0.5): IAutoMovieStagingGroup {
+  export function home(from: IAutoMovieInstantReference, side: AutoMovieBodySide = "right", arrives: number = 0.5): IAutoMovieStagingGroup {
     return passes(`${side} hand goes home`, from, [goesHome({ side, arrives })]);
   }
 
   /** The digits of a hand take a shape and keep it, with `null` to the end. */
-  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     const [first, ...others] = fingerBends(side, fingers);
     return AutoMovieMotionPosture.show({ id, location: here(), from, bends: [first!, ...others], arrives, lasts });
   }
@@ -232,7 +232,7 @@ export namespace propAct {
   }
 
   /** A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end. */
-  export function steadies(id: string, side: AutoMovieHumanSide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
+  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
     return [
       AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null ? [] : [home(at(`${id}/end`), side)]),
     ];

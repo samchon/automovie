@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -26,7 +26,7 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
     { length: steps },
     (_, index) => index + 1,
   );
-  const side = (step: number): AutoMovieHumanSide => (step % 2 === 0
+  const side = (step: number): AutoMovieBodySide => (step % 2 === 0
     ? "right"
     : "left");
   const stride: number = metres / (steps - 1);

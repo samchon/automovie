@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCableMachine, AutoMovieArchetypeLegPress, AutoMovieArchetypeLeverMachine } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
@@ -136,8 +136,8 @@ function legPress(): IStagedCase {
   const lain: IPose = { hips: {}, chest: leant(40), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(0.7)] };
   // The rails rise by 45 degrees.
   const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.837, z: 0.411 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
-  const raised = (side: AutoMovieHumanSide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.55, z: 0.33 })] });
-  const plated = (side: AutoMovieHumanSide, from: string): IContact => ({ a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from, to: null, sets: null });
+  const raised = (side: AutoMovieBodySide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.55, z: 0.33 })] });
+  const plated = (side: AutoMovieBodySide, from: string): IContact => ({ a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from, to: null, sets: null });
   return satCase("machine-set-leg-press", { on: { x: 0, y: 0.35, z: 0 } }, {
     positions: [
       { ...lain, name: "leans", arrives: 1 }, { ...raised("right"), name: "rightUp", arrives: 0.5 }, { ...lain, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { ...lain, name: "leftOn", arrives: 0.4 },
@@ -228,7 +228,7 @@ function curl([y, z]: IPlace, way: 1 | -1, bends: readonly [number, number], pos
 }
 
 /** The back of a shank against the roller of the lever, over the heel. The limb slides along it a little, as both turn about axes of their own. */
-function rolled(side: AutoMovieHumanSide, seated: boolean): IContact {
+function rolled(side: AutoMovieBodySide, seated: boolean): IContact {
   const out: number = side === "left" ? 0.09 : -0.09;
   return {
     a: shifted(onPart("machine", "roller"), { x: seated ? out : -out, y: ROLLER / 2 }, turnedBy("y", seated ? 180 : 0)),
@@ -277,7 +277,7 @@ function gripped(from: string, sets: string): readonly IContact[] {
   return both((side) => [barGrip.touch(side, { on: gripOf(side), radius: SHAFT / 2 }, { from, to: null, sets })]);
 }
 
-function gripOf(side: AutoMovieHumanSide): ReturnType<typeof onPart> {
+function gripOf(side: AutoMovieBodySide): ReturnType<typeof onPart> {
   return onPart("machine", `${side}Grip`);
 }
 
@@ -316,11 +316,11 @@ function placed(declaration: IAutoMovieModelDeclaration, ahead: number, facing: 
   return placeModel({ declaration, at: { x: 0, y: 0, z: ahead }, facing, fixed: true });
 }
 
-function both<T>(of: (side: AutoMovieHumanSide) => readonly T[]): readonly T[] {
+function both<T>(of: (side: AutoMovieBodySide) => readonly T[]): readonly T[] {
   return SIDES.flatMap(of);
 }
 
-function outward(side: AutoMovieHumanSide) {
+function outward(side: AutoMovieBodySide) {
   return { x: outOf(side), y: 0, z: 0 };
 }
 

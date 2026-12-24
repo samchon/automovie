@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -22,7 +22,7 @@ export namespace walkWay {
   }
 
   export function foothold(
-    side: AutoMovieHumanSide, place: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, { person = "a", ...walk }: Pick<IWalk, "by" | "person" | "on">,
+    side: AutoMovieBodySide, place: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, { person = "a", ...walk }: Pick<IWalk, "by" | "person" | "on">,
   ): AutoMovieMotionPassage.ICourse.IContact {
     return AutoMovieMotionWalk.foothold(side, place, span, { ...walk, body: person, stood: STAGE_START });
   }

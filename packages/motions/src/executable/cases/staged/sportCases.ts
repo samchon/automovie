@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBench, AutoMovieArchetypeStartingBlock } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { facing } from "../../../internal/statement/facing";
@@ -44,7 +44,7 @@ export function sportCases(): readonly IStagedCase[] {
 }
 
 /** Off both feet to one side, with both hands ahead, and down on that side of the body. */
-function dives(side: AutoMovieHumanSide): IStagedCase {
+function dives(side: AutoMovieBodySide): IStagedCase {
   const [o, other] = [outOf(side), otherOf(side)];
   const hands = (x: number, low: number, high: number) => ([[side, low], [other, high]] as const).map(([hand, y]) => ({ frame: onPart("a", `${hand}Palm`), in: { type: "world" }, place: limbs.metres({ x: x * o, y, z: 0.18 }), spread: { distance: 0.08, angle: 60 } }) as const);
   const lies = { root: tumbleWay.rootAt(limbs.metres({ x: 1.42 * o, z: 0 }), limbs.metre(0.17)), named: hands(2.4, 0.12, 0.28), turns: tumbleWay.tips("takeoff", "z", -85 * o) };
@@ -100,11 +100,11 @@ function tackles(): IStagedCase {
 function starts(): IStagedCase {
   const LINE: number = 0.22;
   const set = { hips: { y: -0.1, z: -0.24 }, chest: { z: 0.06 }, arms: LOOSE, hands: FREE };
-  const tips = (side: AutoMovieHumanSide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
+  const tips = (side: AutoMovieBodySide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
     a: shifted(onPart("ground", "top"), { x: outOf(side) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
   }));
   // The ball of the foot presses the lower half of its plate, with the toes down the plate and the heel free behind.
-  const presses = (side: AutoMovieHumanSide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
+  const presses = (side: AutoMovieBodySide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
     ({ a: shifted(facing(onPart("blocks", plate)), { z: 0.05 }), b: onPart("a", `${side}ToePads`), hold: foothold.WALKED, ...span });
   return setCase("sport-sprint-start", {
     positions: [

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHolster, AutoMovieArchetypeSword } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -145,7 +145,7 @@ function threaded(): IStagedCase {
 }
 
 /** The first block goes under the outer digits, and the free ones carry the second one to its mark. */
-function selected(side: AutoMovieHumanSide, digits: NonNullable<graspOf.IHand["digits"]>): IStagedCase {
+function selected(side: AutoMovieBodySide, digits: NonNullable<graspOf.IHand["digits"]>): IStagedCase {
   const [out, top] = [outOf(side), 0.75];
   const half: IAutoMovieVector3 = { x: 0.015, y: 0.01, z: 0.015 };
   const lies = (x: number): IAutoMovieVector3 => ({ x: x * out, y: top, z: 0.45 });

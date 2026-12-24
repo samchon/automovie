@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { held } from "../../../internal/statement/held";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -46,7 +46,7 @@ interface IForm {
   readonly also: readonly IAutoMovieStagingStatement[];
 
   /** A foot that leaves the ground at a position, sets out at a second one and is down again at a third one. */
-  readonly lifts?: readonly [side: AutoMovieHumanSide, leaves: string, sets: string, lands: string];
+  readonly lifts?: readonly [side: AutoMovieBodySide, leaves: string, sets: string, lands: string];
 }
 
 /** The stance, and what is done in it. Both feet stay to the end unless one is lifted. */
@@ -65,7 +65,7 @@ function form(name: string, { stance, positions, also, lifts }: IForm): IStagedC
 }
 
 /** Four straight punches in turn, while the other fist goes back to the ribs. */
-function chokuZuki(name: string, first: AutoMovieHumanSide, [extends_, pause]: readonly [punch: number, pause: number]): IStagedCase {
+function chokuZuki(name: string, first: AutoMovieBodySide, [extends_, pause]: readonly [punch: number, pause: number]): IStagedCase {
   const punches = [1, 2, 3, 4].map((n) => ({ n, side: n % 2 === 1 ? first : otherOf(first) }));
   return form(name, {
     stance: HORSE,
@@ -158,8 +158,8 @@ function muayThai(): IStagedCase {
 }
 
 /** One foot swings back, the hand of its side guards the face, and the body sinks and rises between the feet. */
-function ginga(lead: AutoMovieHumanSide): IStagedCase {
-  const front: AutoMovieHumanSide = otherOf(lead);
+function ginga(lead: AutoMovieBodySide): IStagedCase {
+  const front: AutoMovieBodySide = otherOf(lead);
   const pose: IPose = {
     hips: limbs.legs({ y: -0.215, z: -0.258 }), chest: limbs.legs({ z: -0.129 }), arms: LOOSE,
     hands: { [lead]: { fingers: FINGERS.flat, at: { ...limbs.reach(-0.069, 0.517, 0.552), fingers: { x: -0.4, y: 0.9, z: 0 }, palm: { x: 0, y: 0, z: 1 } } }, [front]: { fingers: FINGERS.eased, at: { ...limbs.reach(0.655, -0.241, -0.345), fingers: { x: 0.3, y: -0.8, z: -0.5 }, palm: { x: 0, y: 0, z: -1 } } } },
@@ -174,9 +174,9 @@ function ginga(lead: AutoMovieHumanSide): IStagedCase {
 }
 
 /** From a wide squat one leg goes up to the side over the other foot, comes down, and the hips sink deep. */
-function shiko(lead: AutoMovieHumanSide): IStagedCase {
+function shiko(lead: AutoMovieBodySide): IStagedCase {
   const wider = 0.441;
-  const other: AutoMovieHumanSide = otherOf(lead);
+  const other: AutoMovieBodySide = otherOf(lead);
   const over: number = outOf(other) * (wider + 0.075);
   const pose: IPose = { hips: limbs.legs({ y: -0.323, z: -0.086 }), chest: limbs.legs({ z: 0.065 }), arms: LOOSE, hands: onThighs() };
   return form(`martial-shiko-${lead}`, {
@@ -203,7 +203,7 @@ function linked(): IStagedCase {
 }
 
 /** One foot is as far ahead of the other one as stated, from the stance to the end. */
-function ahead(front: AutoMovieHumanSide, legs: number): readonly IAutoMovieStagingStatement[] {
+function ahead(front: AutoMovieBodySide, legs: number): readonly IAutoMovieStagingStatement[] {
   return [seen.past(`${front}Sole`, `${otherOf(front)}Sole`, seen.AHEAD, "set/stance", { least: limbs.leg(legs - 0.043), most: limbs.leg(legs + 0.043) })];
 }
 
@@ -219,16 +219,16 @@ function shifts(): readonly IAutoMovieStagingStatement[] {
   ];
 }
 
-function chambered(side: AutoMovieHumanSide, when: string): readonly IAutoMovieStagingStatement[] {
+function chambered(side: AutoMovieBodySide, when: string): readonly IAutoMovieStagingStatement[] {
   return [seen.past(`${side}UpperArm`, `${side}Palm`, seen.UP, when, { least: 0 }), seen.bent(`${side}LowerArm`, when, 70, 148)];
 }
 
-function extended(side: AutoMovieHumanSide, when: string): readonly IAutoMovieStagingStatement[] {
+function extended(side: AutoMovieBodySide, when: string): readonly IAutoMovieStagingStatement[] {
   return [seen.past(`${side}Palm`, `${side}UpperArm`, seen.AHEAD, when, { least: limbs.arm(0.794) })];
 }
 
 /** One fist straight out before the chest and the other one at the ribs. */
-function punched(side: AutoMovieHumanSide): IHands {
+function punched(side: AutoMovieBodySide): IHands {
   return { [side]: fist({ ...limbs.reach(0.103, 0.293, 0.931) }, { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } }), [otherOf(side)]: CHAMBERED };
 }
 

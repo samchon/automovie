@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
@@ -32,7 +32,7 @@ export namespace feltCase {
     readonly touches?: touchCase.ITouch["ends"];
 
     /** The fingers of these hands. */
-    readonly fingers?: Readonly<Partial<Record<AutoMovieHumanSide, fingerBends.IFingers>>>;
+    readonly fingers?: Readonly<Partial<Record<AutoMovieBodySide, fingerBends.IFingers>>>;
 
     /** Further acts and promises. */
     readonly also?: readonly IAutoMovieStagingStatement[];

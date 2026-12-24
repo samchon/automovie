@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeLadder, AutoMovieArchetypePlyoBox, AutoMovieArchetypeTree } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -51,22 +51,22 @@ function ladder(rungs: number): IPlacedModel {
 }
 
 /** Whoever faces the ladder has the own left at `-X`. */
-function across(side: AutoMovieHumanSide, metres: number): number {
+function across(side: AutoMovieBodySide, metres: number): number {
   return side === "left" ? -metres : metres;
 }
 
 /** A hand round a rung, and the ball of a foot on one. */
-function gripped(side: AutoMovieHumanSide, rung: number): gripWay.IHold {
+function gripped(side: AutoMovieBodySide, rung: number): gripWay.IHold {
   return [barGrip.touch(side, { on: onPart("ladder", `rung${rung}`), radius: ROUND, x: across(side, 0.13), turn: 180 }, SPAN)];
 }
 
-function stepped(side: AutoMovieHumanSide, rung: number): gripWay.IHold {
+function stepped(side: AutoMovieBodySide, rung: number): gripWay.IHold {
   // A rung looks at the climber, with its `+Z` down.
   return rung === 0 ? stood(side) : [{ a: outAt({ x: across(side, 0.1), y: 0, z: -ROUND }, AXES.back, AXES.down, onPart("ladder", `rung${rung}`)), b: onPart("a", `${side}ToePads`), hold: { ...tilted(35), x: ZERO, y: ZERO, z: ZERO, turnY: bounded(20) }, ...SPAN }];
 }
 
 /** The foot where it stood at the begin. */
-function stood(side: AutoMovieHumanSide): gripWay.IHold {
+function stood(side: AutoMovieBodySide): gripWay.IHold {
   return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, SPAN));
 }
 
@@ -118,7 +118,7 @@ function ladderCase(name: string, moves: readonly IMove[]): IStagedCase {
 }
 
 /** A hand round a rail at a height. The rail to the left of the ladder is at the right hand of who climbs it. */
-function railed(side: AutoMovieHumanSide, height: number): gripWay.IHold {
+function railed(side: AutoMovieBodySide, height: number): gripWay.IHold {
   return [barGrip.touch(side, { on: onPart("ladder", side === "left" ? "rightRail" : "leftRail"), radius: ROUND, x: height - 2.5 * SPACING, turn: side === "left" ? 180 : 0 }, SPAN)];
 }
 
@@ -129,7 +129,7 @@ function deck(): IPlacedModel {
   return placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "deck", height: DECK.thick, width: 1, depth: DECK.deep, mass: 60 }), at: { x: 0, y: DECK.top - DECK.thick, z: -DECK.behind - DECK.deep / 2 }, fixed: true });
 }
 
-function landed(side: AutoMovieHumanSide): gripWay.IHold {
+function landed(side: AutoMovieBodySide): gripWay.IHold {
   return [tumbleWay.sole(side, { x: across(side, 0.1), z: LANDS + DECK.behind + DECK.deep / 2 }, 180, SPAN, onPart("deck", "top"))];
 }
 
@@ -146,7 +146,7 @@ function ontoLanding(): IStagedCase {
 
 /** Backward off the landing onto the third rung, and down to the ground. */
 function offLanding(): IStagedCase {
-  const ground = (side: AutoMovieHumanSide): gripWay.IHold => [tumbleWay.sole(side, { x: across(side, 0.1), z: AWAY }, 180, SPAN)];
+  const ground = (side: AutoMovieBodySide): gripWay.IHold => [tumbleWay.sole(side, { x: across(side, 0.1), z: AWAY }, 180, SPAN)];
   const low: gripWay.IHips = over({ x: 0, y: 2.3 * SPACING, z: LANDS + 0.04 });
   return climbCase("climb-ladder-access-down", { x: 0, y: DECK.top, z: LANDS }, 180, () => [ladder(4), deck()], [
     ["leftHand", railed("left", 1.48), 0.9, low], ["rightHand", railed("right", 1.48), 0.6, low], ["rightFoot", stepped("right", 3), 1.2, hips(2.3, 0.02)], ["leftFoot", stepped("left", 3), 1, hips(2.1, 0.3)],
@@ -171,11 +171,11 @@ function tree(): IPlacedModel {
 const MIDDLE: number = TREE.trunk + TREE.long / 2;
 
 /** A hand round the branch, and a foot across it. Who looks at the branch has the trunk to the right. */
-function branched(side: AutoMovieHumanSide, out: number): gripWay.IHold {
+function branched(side: AutoMovieBodySide, out: number): gripWay.IHold {
   return [barGrip.touch(side, { on: onPart("tree", "branch1"), radius: TREE.half, x: out - MIDDLE }, SPAN)];
 }
 
-function perched(side: AutoMovieHumanSide, out: number): gripWay.IHold {
+function perched(side: AutoMovieBodySide, out: number): gripWay.IHold {
   return [{ a: outAt({ x: 0, y: TOP, z: out }, AXES.up, AXES.right), b: onPart("a", `${side}Sole`), hold: { ...tilted(30), x: ZERO, y: ZERO, z: ZERO, turnY: bounded(40) }, ...SPAN }];
 }
 

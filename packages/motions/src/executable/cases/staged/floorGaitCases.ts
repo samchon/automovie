@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -173,7 +173,7 @@ function passes({ from, count, stride = STRIDE, bearers, leaves, hips }: IGait):
   });
 }
 
-function onHandsAndFeet(back: number, phase: (side: AutoMovieHumanSide, hand: boolean) => 0 | 0.5): readonly ILimb[] {
+function onHandsAndFeet(back: number, phase: (side: AutoMovieBodySide, hand: boolean) => 0 | 0.5): readonly ILimb[] {
   return SIDES.flatMap((side): readonly ILimb[] => [
     { id: `${side} hand`, phase: phase(side, true), stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 + z }), SPAN)] }, { id: `${side} foot`, phase: phase(side, false), stands: (z) => [floorWay.tucked(side, limbs.leg(back + z), SPAN)] },
   ]);

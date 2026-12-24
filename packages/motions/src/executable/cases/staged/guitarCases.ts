@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeGuitar, AutoMovieArchetypeInstrumentAccessory } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
@@ -48,16 +48,16 @@ type INotes = Readonly<Partial<Record<string, readonly voiceOf.INote[]>>>;
 const APART: number = 0.0075;
 
 /** A place on a string behind a fret. The frets run along the +X of their sites, with the highest string there. */
-function stop(fret: number, string: number, handed: AutoMovieHumanSide = "right"): IAutoMovieFrameOffset {
+function stop(fret: number, string: number, handed: AutoMovieBodySide = "right"): IAutoMovieFrameOffset {
   return shifted(onPart("guitar", `fret${fret}`), { x: (handed === "right" ? 1 : -1) * (3.5 - string) * APART });
 }
 
 /** One digit after another as voices of a passage. */
-function fingers(side: AutoMovieHumanSide, notes: INotes, hold?: voiceOf.IHow["hold"]): readonly AutoMovieMotionHandling.IPlay.IVoice[] {
+function fingers(side: AutoMovieBodySide, notes: INotes, hold?: voiceOf.IHow["hold"]): readonly AutoMovieMotionHandling.IPlay.IVoice[] {
   return Object.entries(notes).map(([digit, played]) => voiceOf(`${side} ${digit}`, onPart("a", `${side}${digit}Pad`), played!, { ...(hold === undefined ? {} : { hold }), clear: 0.01 }));
 }
 
-function guitar(handed: AutoMovieHumanSide = "right"): IPlacedModel {
+function guitar(handed: AutoMovieBodySide = "right"): IPlacedModel {
   return inHand.placed(placeModel({
     at: { x: 0, y: 0, z: 0 },
     declaration: AutoMovieArchetypeGuitar.create({ location: here(), id: "guitar", handed, bodyLength: 0.508, bodyWidth: 0.397, bodyDepth: 0.124, mass: 1.93, neckThickness: 0.022, head: 0.19, headWidthRatio: 1.6 }, 1),
@@ -90,8 +90,8 @@ function chord(on: "lap" | "strap"): IStagedCase {
 }
 
 /** Two bars, an open chord and then a bar chord at the fifth fret. */
-function song(name: string, style: "strum" | "fingerpick", { playing = "right", stands = false }: { readonly playing?: AutoMovieHumanSide; readonly stands?: boolean } = {}): IStagedCase {
-  const frets: AutoMovieHumanSide = otherOf(playing);
+function song(name: string, style: "strum" | "fingerpick", { playing = "right", stands = false }: { readonly playing?: AutoMovieBodySide; readonly stands?: boolean } = {}): IStagedCase {
+  const frets: AutoMovieBodySide = otherOf(playing);
   const beat: number = 60 / 90;
   const [open, barred, change] = [LEAD, LEAD + 4 * beat, 0.25];
   const chords: INotes = Object.fromEntries(([
@@ -124,17 +124,17 @@ function song(name: string, style: "strum" | "fingerpick", { playing = "right", 
 }
 
 /** The pad of the index over the strings: -1 before the low ones and 1 past the high ones. */
-function beside(end: number, playing: AutoMovieHumanSide): Pick<AutoMovieMotionReach.IThrough.IPlace, "end" | "target" | "hold"> {
+function beside(end: number, playing: AutoMovieBodySide): Pick<AutoMovieMotionReach.IThrough.IPlace, "end" | "target" | "hold"> {
   return { end: onPart("a", `${playing}IndexPad`), target: facing(shifted(onPart("guitar", "body"), { y: 0.004, z: (playing === "right" ? 1 : -1) * end * 0.045 })), hold: propAct.nearly(60) };
 }
 
-function stroke(end: number, share: number, playing: AutoMovieHumanSide): AutoMovieMotionReach.IRepeat.IPlace {
+function stroke(end: number, share: number, playing: AutoMovieBodySide): AutoMovieMotionReach.IRepeat.IPlace {
   // The first stroke of a beat sets out where the beat before it ended.
   return { ...beside(end, playing), share, sets: share === 1 ? null : 1 };
 }
 
 /** The hand goes over the strings from side to side, with the seconds of each way. */
-function strokes(id: string, from: Parameters<typeof propAct.passes>[1], [first, ...others]: readonly [readonly [end: number, seconds: number], ...(readonly [end: number, seconds: number])[]], playing: AutoMovieHumanSide): IAutoMovieStagingGroup {
+function strokes(id: string, from: Parameters<typeof propAct.passes>[1], [first, ...others]: readonly [readonly [end: number, seconds: number], ...(readonly [end: number, seconds: number])[]], playing: AutoMovieBodySide): IAutoMovieStagingGroup {
   const goes = ([end, arrives]: readonly [end: number, seconds: number]): AutoMovieMotionReach.IThrough.IPlace => ({ ...beside(end, playing), arrives, stance: UNSTATED });
   return propAct.passes(id, from, [goes(first), ...others.map(goes)]);
 }

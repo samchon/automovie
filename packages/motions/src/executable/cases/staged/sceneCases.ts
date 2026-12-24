@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeDog, AutoMovieArchetypePlyoBox, AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -167,9 +167,9 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
   const [call, gap, pats] = [0.5, 0.5, 2] as const;
   const lead = onPart("dog", "lead");
   // The lead runs level to the right of whoever comes, and its site looks up. Its +Z then comes toward them.
-  const sole = (side: AutoMovieHumanSide): IAutoMovieFrameReference => ({ type: "projected", from: shifted(lead, { x: side === "left" ? -0.1 : 0.1, z: gap + 0.06 }, turnedBy("y", 180)), onto: ["ground"] });
+  const sole = (side: AutoMovieBodySide): IAutoMovieFrameReference => ({ type: "projected", from: shifted(lead, { x: side === "left" ? -0.1 : 0.1, z: gap + 0.06 }, turnedBy("y", 180)), onto: ["ground"] });
   /** A share of the way there. */
-  const step = (side: AutoMovieHumanSide, share: number): stepsTo.IStep => ({ side, to: { type: "between", members: [{ frame: facing(held(onPart("a", `${side}Sole`), STAGE_START)), weight: 1 - share }, { frame: sole(side), weight: share }] } });
+  const step = (side: AutoMovieBodySide, share: number): stepsTo.IStep => ({ side, to: { type: "between", members: [{ frame: facing(held(onPart("a", `${side}Sole`), STAGE_START)), weight: 1 - share }, { frame: sole(side), weight: share }] } });
   const way: Pick<stepsTo.IWay, "steps" | "seconds"> = { steps: [step("right", 0.33), step("left", 0.67), { side: "right", to: sole("right") }, { side: "left", to: sole("left") }], seconds: 0.6 };
   const across = (part: string) => seen.past(part, lead, AXES.back, "comes/land4", { least: gap - 0.1, most: gap + 0.1 });
   const patted: IAutoMovieFrameReference = shifted(lead, { y: 0.005 });

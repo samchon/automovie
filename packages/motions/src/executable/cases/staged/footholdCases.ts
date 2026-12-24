@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -39,12 +39,12 @@ function braces(kind: "push" | "impact"): IStagedCase {
 }
 
 /** One foot and then the other goes over the kerb without touching it, and one of them always bears. */
-function stepsOver(lead: AutoMovieHumanSide): IStagedCase {
-  const trail: AutoMovieHumanSide = otherOf(lead);
+function stepsOver(lead: AutoMovieBodySide): IStagedCase {
+  const trail: AutoMovieBodySide = otherOf(lead);
   const [height, near, far, over] = [0.1, 0.3, 0.55, 0.18];
-  const to = (side: AutoMovieHumanSide, z: number) => ({ x: limbs.leg(side === "left" ? 0.08 : -0.08), y: limbs.leg(-0.03), z });
-  const raised = (side: AutoMovieHumanSide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
-  const stood = (side: AutoMovieHumanSide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
+  const to = (side: AutoMovieBodySide, z: number) => ({ x: limbs.leg(side === "left" ? 0.08 : -0.08), y: limbs.leg(-0.03), z });
+  const raised = (side: AutoMovieBodySide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
+  const stood = (side: AutoMovieBodySide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
   return setCase(`standing-step-over-${lead}`, {
     // The front of the kerb looks at the person.
     beside: () => [placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "kerb", height }), at: { x: 0, y: 0, z: near + 0.125 }, facing: 180, fixed: true })],

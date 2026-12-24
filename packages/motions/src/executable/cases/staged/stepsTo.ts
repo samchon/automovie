@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
@@ -32,7 +32,7 @@ export namespace stepsTo {
     readonly ground?: IAutoMovieFrameReference;
 
     /** Where a sole is at the begin, on something that moves. Where it was in the world when absent. */
-    readonly rests?: (side: AutoMovieHumanSide) => IAutoMovieFrameReference;
+    readonly rests?: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
   }
   export type IStep = AutoMovieMotionWalk.IMark;
 

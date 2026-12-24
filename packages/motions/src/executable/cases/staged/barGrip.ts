@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -10,11 +10,11 @@ export namespace barGrip {
     readonly person?: string;
   }
 
-  export function touch(side: AutoMovieHumanSide, { person = "a", ...bar }: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">): AutoMovieMotionPassage.ICourse.IContact {
+  export function touch(side: AutoMovieBodySide, { person = "a", ...bar }: IPlace, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">): AutoMovieMotionPassage.ICourse.IContact {
     return AutoMovieMotionGrip.barTouch({ ...bar, body: person, side }, span);
   }
 
-  export function join(side: AutoMovieHumanSide, { person = "a", ...bar }: IPlace): IAutoMovieMotionJoin {
+  export function join(side: AutoMovieBodySide, { person = "a", ...bar }: IPlace): IAutoMovieMotionJoin {
     return AutoMovieMotionGrip.bar({ ...bar, body: person, side });
   }
 }

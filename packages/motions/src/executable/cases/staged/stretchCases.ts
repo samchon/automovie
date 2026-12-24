@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -117,14 +117,14 @@ function seatedFold(): IStagedCase {
 }
 
 /** One leg lies long, the sole of the other one lies at its thigh with the knee out, and the trunk folds over the long one. */
-function hurdler(side: AutoMovieHumanSide): IStagedCase {
-  const [other, out]: readonly [AutoMovieHumanSide, 1 | -1] = side === "left" ? ["right", -1] : ["left", 1];
+function hurdler(side: AutoMovieBodySide): IStagedCase {
+  const [other, out]: readonly [AutoMovieBodySide, 1 | -1] = side === "left" ? ["right", -1] : ["left", 1];
   return folded(`floor-stretch-hurdler-${side}`, [side], { feet: [floorWay.raised(`${other}LowerLeg`, limbs.legs({ x: 0.452 * out, y: 0.108, z: -0.247 }))] }, [
     seen.bent(`${other}LowerLeg`, HELD, 60, 145), seen.past(`${other}LowerLeg`, `${other}UpperLeg`, { x: out, y: 0, z: 0 }, HELD, { least: limbs.leg(0.162) }),
   ], [{ a: onPart("a", `${side}ThighInner`), b: onPart("a", `${other}Sole`), hold: { ...tilted(50), x: ALONG, y: ZERO, z: ALONG }, from: "long", to: null, sets: "seated" }]);
 }
 
-function folded(name: string, straight: readonly AutoMovieHumanSide[], more: Pick<IPose, "feet">, also: ISeen, contacts: readonly IContact[] = []): IStagedCase {
+function folded(name: string, straight: readonly AutoMovieBodySide[], more: Pick<IPose, "feet">, also: ISeen, contacts: readonly IContact[] = []): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
   const sits: IPose = { ...floorWay.sitting(), ...more };
   const over: IPose = {
@@ -143,7 +143,7 @@ function folded(name: string, straight: readonly AutoMovieHumanSide[], more: Pic
 }
 
 /** On the back, a straight leg goes up, presses for a second against its hold, and then gives way farther. */
-function pnfHamstring(side: AutoMovieHumanSide): IStagedCase {
+function pnfHamstring(side: AutoMovieBodySide): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
   const raised = (degrees: number): IPose => {
     const angle: number = (degrees * Math.PI) / 180;

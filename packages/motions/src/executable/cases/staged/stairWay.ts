@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeStairs } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -39,7 +39,7 @@ export namespace stairWay {
     readonly each?: boolean;
 
     /** The right foot when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread. */
@@ -48,7 +48,7 @@ export namespace stairWay {
   }
 
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */
-  export function rails(hand: AutoMovieHumanSide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
+  export function rails(hand: AutoMovieBodySide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
     // The rail of the left side of the flight is on the right of somebody who comes down.
     const { a, b, hold } = barGrip.join(hand, { on: onPart("stairs", "leftRail"), radius: RAIL, turn: 180 });
     return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: { type: "open" } } }, 0.5, until);

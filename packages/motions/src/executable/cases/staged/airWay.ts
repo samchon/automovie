@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -44,10 +44,10 @@ export namespace airWay {
     readonly up?: number;
 
     /** Where a sole lands. The ground when absent. */
-    readonly on?: (side: AutoMovieHumanSide) => IAutoMovieFrameReference;
+    readonly on?: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
 
     /** The feet that land. Both when absent. */
-    readonly feet?: readonly [AutoMovieHumanSide, ...AutoMovieHumanSide[]];
+    readonly feet?: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
     /** Degrees at the shoulder and at the elbow as `armAt` counts them, in the dip, as the feet leave, in the air and as they land. `null`, the arms hang. */
     readonly arms?: readonly [IArm, IArm, IArm, IArm] | null;

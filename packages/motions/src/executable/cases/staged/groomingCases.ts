@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeCleaning, AutoMovieArchetypeComb, AutoMovieArchetypeCompactMirror, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeMirror, AutoMovieArchetypeShavingRazor, AutoMovieArchetypeShower, AutoMovieArchetypeToothbrush,
   AutoMovieArchetypeWashbasin,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingLayer, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingLayer, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -86,12 +86,12 @@ function rubs({ id, from, end, on, way, count, seconds, arrives = COMES, hold = 
 }
 
 /** The fingers of a hand about what it holds, to the end. */
-function pinches(side: AutoMovieHumanSide = "right", shape: keyof typeof FINGERS = "pinched"): IAutoMovieStagingGroup {
+function pinches(side: AutoMovieBodySide = "right", shape: keyof typeof FINGERS = "pinched"): IAutoMovieStagingGroup {
   return propAct.shapes(`${side} fingers`, STAGE_START, side, FINGERS[shape], 0.2, null);
 }
 
 /** From the temple along the side of the head to the ear with the tip of the index. */
-function tucks(side: AutoMovieHumanSide): IStagedCase {
+function tucks(side: AutoMovieBodySide): IStagedCase {
   return handCase(side === "left" ? "grooming-hair-tuck-left" : "grooming-hair-tuck", {
     back: 0.4,
     strokes: skinWay.through({ sides: [side], end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [
@@ -149,13 +149,13 @@ function teeth(): IStagedCase {
 }
 
 /** A palm that looks up below the spout, some metres to its side. The second axis of the spout looks down, and its first one to the right. */
-function underSpout(side: AutoMovieHumanSide): IAutoMovieFrameOffset {
+function underSpout(side: AutoMovieBodySide): IAutoMovieFrameOffset {
   return outAt({ x: side === "left" ? -0.05 : 0.05, y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "mouth"));
 }
 
 /** Both palms come under the water and stay there. */
 function wets(id: string, from: IAutoMovieInstantReference, stays: number = 0.8, arrives: number = COMES): IAutoMovieStagingGroup {
-  const palm = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), underSpout(side), arrives, propAct.within(20));
+  const palm = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), underSpout(side), arrives, propAct.within(20));
   return propAct.brings(id, from, [palm("left"), palm("right")], stays);
 }
 
@@ -179,14 +179,14 @@ function washesHands(): IStagedCase {
 }
 
 /** Both palms on a pair of places of the own body, rubbed up and down. */
-function rubsBoth(from: IAutoMovieInstantReference, on: (side: AutoMovieHumanSide) => IAutoMovieFrameReference, more: Pick<IRubs, "way" | "count" | "seconds" | "arrives">): readonly IAutoMovieStagingGroup[] {
+function rubsBoth(from: IAutoMovieInstantReference, on: (side: AutoMovieBodySide) => IAutoMovieFrameReference, more: Pick<IRubs, "way" | "count" | "seconds" | "arrives">): readonly IAutoMovieStagingGroup[] {
   return SIDES.flatMap((side) => rubs({ ...more, id: `${side} rubs`, from, end: onPart("a", `${side}Palm`), on: on(side), hold: propAct.nearly(50) }));
 }
 
 /** Over the bowl the wet palms rub the cheeks, and bring water back to them after the rinse. */
 function washesFace(): IStagedCase {
-  const cheek = (side: AutoMovieHumanSide) => onPart("a", `${side}Cheek`);
-  const splash = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), facing(cheek(side)), 0.5, propAct.nearly(50));
+  const cheek = (side: AutoMovieBodySide) => onPart("a", `${side}Cheek`);
+  const splash = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), facing(cheek(side)), 0.5, propAct.nearly(50));
   return companyCase("grooming-wash-face", {
     seconds: 8.2, things: () => [basin()],
     does: () => [
@@ -200,9 +200,9 @@ function washesFace(): IStagedCase {
 /** The shoulders-wide ends of a towel are taken from a table and drawn to and fro over the hair five times. */
 function towels(): IStagedCase {
   const [width, length, height, near] = [0.5, 0.3, 0.752, 0.3];
-  const back = (side: AutoMovieHumanSide) => worldAt({ x: (outOf(side) * width) / 2, y: height + 0.01, z: near });
+  const back = (side: AutoMovieBodySide) => worldAt({ x: (outOf(side) * width) / 2, y: height + 0.01, z: near });
   // The higher hand is the one that draws. The palm looks to the head and the fingers point up.
-  const drawn = (side: AutoMovieHumanSide, way: number): IAutoMovieFrameOffset => {
+  const drawn = (side: AutoMovieBodySide, way: number): IAutoMovieFrameOffset => {
     const far: boolean = way % 2 === (side === "left" ? 0 : 1);
     return outAt({ x: outOf(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outOf(side), y: 0.4, z: 0 }, AXES.up);
   };
@@ -439,7 +439,7 @@ function washesBody(): IStagedCase {
 /** The head is tipped back under the water with the palms before the cheeks. */
 function rinses(): IStagedCase {
   const tips: playRows.IShown = { "head.flexion": -15 };
-  const before = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), facing(shifted(onPart("a", `${side}Cheek`), { y: 0.04 })), COMES, propAct.nearly(35));
+  const before = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), facing(shifted(onPart("a", `${side}Cheek`), { y: 0.04 })), COMES, propAct.nearly(35));
   return companyCase("grooming-shower-rinseface", {
     seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower()],
     does: () => [
@@ -460,7 +460,7 @@ function washesHood(): IStagedCase {
 
 /** Wetted at the basin, both palms rub the fronts of the thighs. */
 function washesLegs(): IStagedCase {
-  const thigh = (side: AutoMovieHumanSide) => onPart("a", `${side}ThighFront`);
+  const thigh = (side: AutoMovieBodySide) => onPart("a", `${side}ThighFront`);
   return companyCase("grooming-wash-legs", {
     seconds: 6.6, things: () => [basin()],
     does: () => [

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -26,18 +26,18 @@ import { stanceWay } from "./stanceWay";
  * `winds`, and behind `drives` come `draws`, `lands` and `stands` instead.
  */
 export function fightWay({ lead, kicks = null, switches = false, winds = 0.35, drives, faces, push = 0.1, sinks = 0.07 }: fightWay.IWay): IAutoMovieStagingGroup {
-  const rear: AutoMovieHumanSide = otherOf(lead);
-  const [front, behind]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = switches ? [rear, lead] : [lead, rear];
+  const rear: AutoMovieBodySide = otherOf(lead);
+  const [front, behind]: readonly [AutoMovieBodySide, AutoMovieBodySide] = switches ? [rear, lead] : [lead, rear];
   const root = (x: number, y: number, z: number, degrees: number): IAutoMovieMotionPlacing => ({ ...setCase.hipsAt(limbs.metres({ x, y, z })), facing: Math.atan2(Math.sin(degrees * RADIANS), Math.cos(degrees * RADIANS)) / RADIANS });
-  const pivots = (side: AutoMovieHumanSide, from: string, to: string | null): AutoMovieMotionPassage.ICourse.IContact => ({
+  const pivots = (side: AutoMovieBodySide, from: string, to: string | null): AutoMovieMotionPassage.ICourse.IContact => ({
     a: onPart("ground", "top"), b: onPart("a", `${side}ToePads`), hold: { ...keptFrom(from === "begin" ? STAGE_START : at(`goes/${from}`)), turnX: { type: "open" }, turnY: { type: "open" } }, from, to, sets: null,
   });
   const middle = STANCE / 2;
-  const support: AutoMovieHumanSide | null = kicks === null ? null : kicks === front ? behind : front;
+  const support: AutoMovieBodySide | null = kicks === null ? null : kicks === front ? behind : front;
   const over = support === null ? { x: 0, z: middle } : { x: 0.07 * outOf(support), z: (support === front ? STANCE : 0) + 0.04 };
   const leaves: string = switches ? "hops" : support === null ? "" : "bears";
   /** Where a foot stands from the guard on. */
-  const at0 = (side: AutoMovieHumanSide): stanceWay.IFoot => (side === front ? { z: limbs.inLegs(STANCE) } : { z: 0 });
+  const at0 = (side: AutoMovieBodySide): stanceWay.IFoot => (side === front ? { z: limbs.inLegs(STANCE) } : { z: 0 });
   return AutoMovieMotionPassage.course({
     id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }],
     beats: [
@@ -64,10 +64,10 @@ export namespace fightWay {
   /** How the body goes with a blow. */
   export interface IWay {
     /** The foot that is ahead in the stance. */
-    readonly lead: AutoMovieHumanSide;
+    readonly lead: AutoMovieBodySide;
 
     /** The foot that strikes. `null` where another end does, and both feet stay on the ground. */
-    readonly kicks?: AutoMovieHumanSide | null;
+    readonly kicks?: AutoMovieBodySide | null;
 
     /** Whether the feet change their places in a hop before. */
     readonly switches?: boolean;

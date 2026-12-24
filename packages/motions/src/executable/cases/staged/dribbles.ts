@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -30,7 +30,7 @@ import { propAct } from "./propAct";
  *
  * One bounce takes 0.8 s, of which the ball is a quarter of a second in the hand.
  */
-export function dribbles(side: AutoMovieHumanSide, count: number): readonly IAutoMovieStagingStatement[] {
+export function dribbles(side: AutoMovieBodySide, count: number): readonly IAutoMovieStagingStatement[] {
   const out: number = outOf(side);
   const [ball, palm] = [onPart("ball", "grip"), onPart("a", `${side}Palm`)];
   const on: ballGrip.IPlace = { on: ball, radius: ballAct.RADIUS.basketball, up: 90 };

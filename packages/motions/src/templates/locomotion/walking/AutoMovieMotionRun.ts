@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -51,7 +51,7 @@ export namespace AutoMovieMotionRun {
     readonly by: AutoMovieMotionWalk.IBy;
 
     /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
 
     /** Seconds until the first foot leaves. */
     readonly leans?: number;
@@ -60,7 +60,7 @@ export namespace AutoMovieMotionRun {
     readonly lifts?: number;
 
     /** Whether a hand swings along with a step. Both do when absent. */
-    readonly swings?: (side: AutoMovieHumanSide, step: number) => boolean;
+    readonly swings?: (side: AutoMovieBodySide, step: number) => boolean;
 
     /** Whether the heels come down too. They do when absent, and stay up in a sprint. */
     readonly heels?: boolean;
@@ -75,7 +75,7 @@ export namespace AutoMovieMotionRun {
     readonly contacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
 
     /** The foot that lands last, and its contact from then until a beat. */
-    readonly last: AutoMovieHumanSide;
+    readonly last: AutoMovieBodySide;
     readonly on: (to: string | null) => readonly AutoMovieMotionPassage.ICourse.IContact[];
 
     /** The foot behind closes up to the last one: `slows`, `closes` and `stands`, for a run whose last steps are slow. */
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionRun {
     const limbs = limbsOf(person);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
-    const footed = (index: number): AutoMovieHumanSide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
+    const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
     const placeOf = (index: number): Required<Pick<IStep, "x" | "z" | "turn">> => {
       const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
       return { x, z, turn };
@@ -113,7 +113,7 @@ export namespace AutoMovieMotionRun {
       const { x, z } = placeOf(index);
       return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: SPREADS.swinging };
     };
-    const on = (index: number, side: AutoMovieHumanSide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
+    const on = (index: number, side: AutoMovieBodySide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
       return FOOT_PARTS.filter((part) => heels || part !== "Heel").map((part) =>
         foothold({ body: person, stood, part: `${side}${part}`, goes: { ...limbs.ways(by, { x, z }), turn }, about: "body", span: { from, to: part === "Heel" ? middle : to, sets: null } }));

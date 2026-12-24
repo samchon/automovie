@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -100,7 +100,7 @@ function blanket(): IAutoMovieStagingBody {
 }
 
 /** Both hands take the hem, draw it over the body and leave it there. Fingers and places are stated in the axes of the mattress. */
-function draws(from: IAutoMovieInstantReference, hem: Readonly<Record<AutoMovieHumanSide, IHeld>>): readonly IAutoMovieStagingStatement[] {
+function draws(from: IAutoMovieInstantReference, hem: Readonly<Record<AutoMovieBodySide, IHeld>>): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => {
     const [id, { site, high, fingers }] = [`${side} draws`, hem[side]];
     const [taken, leaves] = [onPart("blanket", site), at(`${side} draws/arrival3`)];
@@ -119,7 +119,7 @@ interface IHeld {
 
 /** From the hips to the breast of the own body. */
 function pullsUp(): IStagedCase {
-  const held = (side: AutoMovieHumanSide, own: 1 | -1): IHeld => ({ site: `${side}Hem`, high: limbs.arms({ x: 0.31 * own, y: 0.45, z: -0.43 }), fingers: { x: -0.8 * own, y: 0, z: 0.6 } });
+  const held = (side: AutoMovieBodySide, own: 1 | -1): IHeld => ({ site: `${side}Hem`, high: limbs.arms({ x: 0.31 * own, y: 0.45, z: -0.43 }), fingers: { x: -0.8 * own, y: 0, z: 0.6 } });
   return companyCase("bed-pull-blanket-self", {
     seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })], boxes: [blanket()],
     does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), { left: held("left", 1), right: held("right", -1) })],

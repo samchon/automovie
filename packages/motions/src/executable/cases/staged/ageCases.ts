@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -91,8 +91,8 @@ function sits(): IStagedCase {
 }
 
 /** Three hops on one foot while the other shank is folded behind. */
-function hops(foot: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCase {
-  const other: AutoMovieHumanSide = otherOf(foot);
+function hops(foot: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(foot);
   const middle: number = foot === "left" ? 0.09 : -0.09;
   const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
   const folded = (z: number) => footRaised(other, limbs.legs({ y: 0.38, z: z - 0.33 }));

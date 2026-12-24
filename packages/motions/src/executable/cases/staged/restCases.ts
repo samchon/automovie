@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingInterval, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingInterval, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
@@ -98,8 +98,8 @@ function placing(): readonly IStagedCase[] {
 
 /** One hand is in before the other arm closes over it, and goes last. */
 function folding(): readonly IStagedCase[] {
-  const folded = (manner: string, top: AutoMovieHumanSide, [underOn, topOn]: readonly [string, string], [tuck, close, uncross, back]: readonly [number, number, number, number], wears: playRows.IShown, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => {
-    const under: AutoMovieHumanSide = otherOf(top);
+  const folded = (manner: string, top: AutoMovieBodySide, [underOn, topOn]: readonly [string, string], [tuck, close, uncross, back]: readonly [number, number, number, number], wears: playRows.IShown, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => {
+    const under: AutoMovieBodySide = otherOf(top);
     const tucked: IMeet = lies(`${under}Palm`, `${top}${underOn}`);
     const hands = (more: handCase.IHand = {}): handCase.IStroke["hands"] => ({ [under]: { fingers: FINGERS.eased }, [top]: { fingers: FINGERS.eased, ...more } });
     return handCase(`rest-crossed-arms-${manner}`, {
@@ -181,8 +181,8 @@ function behind(): readonly IStagedCase[] {
 
 /** The upper palm lies on the back of the lower hand. */
 function clasping(): readonly IStagedCase[] {
-  const clasped = (name: string, over: AutoMovieHumanSide, place: handAt.IPlace, fingers: fingerBends.IFingers, [arrives, back]: readonly [number, number], wears: playRows.IShown, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => {
-    const under: AutoMovieHumanSide = otherOf(over);
+  const clasped = (name: string, over: AutoMovieBodySide, place: handAt.IPlace, fingers: fingerBends.IFingers, [arrives, back]: readonly [number, number], wears: playRows.IShown, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => {
+    const under: AutoMovieBodySide = otherOf(over);
     return handCase(`rest-clasped-hands-front-${name}`, {
       back, wears, also, strokes: [{ arrives, lasts: 3, hands: { [under]: { fingers: FINGERS.clasped, at: place }, [over]: { fingers } }, meets: [lies(`${over}Palm`, `${under}HandBack`)] }],
     });
@@ -242,7 +242,7 @@ function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement
   ]);
 }
 
-function elbowOut(side: AutoMovieHumanSide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
+function elbowOut(side: AutoMovieBodySide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
   return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: { x: outOf(side), y: 0, z: 0 } }, { least });
 }
 

@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeHandgun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -154,7 +154,7 @@ function cycles(): readonly IAutoMovieStagingStatement[] {
 
 /** Both open hands go up, stay there and come down again. Places and directions are those of the left hand, and the right one mirrors them. */
 function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3, fingers: IAutoMovieVector3, shows: readonly IAutoMovieStagingStatement[]): IStagedCase {
-  const raised = (side: AutoMovieHumanSide) => {
+  const raised = (side: AutoMovieBodySide) => {
     const own = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? x : -x, y, z });
     return propAct.comes(onPart("a", `${side}Palm`), bodyWish.aimed("a", own(place), own(palm), own(fingers)), 0.6, propAct.within(25));
   };
@@ -176,7 +176,7 @@ function brought({ at: place, rise }: ICarriage, lasts: AutoMovieMotionWhen): IA
 }
 
 /** The hand round the grip: the right one from behind and its own side, the left one over the fingers of the right one. */
-function held(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function held(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   return side === "right"
     ? barGrip.join(side, { on: shifted(GRIP, undefined, turnedBy("x", 65)), radius: 0.019, hold: "firm" })
     : barGrip.join(side, { on: shifted(GRIP, undefined, turnedBy("x", -100)), radius: 0.036, x: -0.012, turn: 180 });

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCar, AutoMovieArchetypeCraftTool, AutoMovieArchetypeKerb, AutoMovieArchetypeRake, AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWall, AutoMovieArchetypeWoodStock } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -100,7 +100,7 @@ const HOE: number = 0.1;
 function hoes(): IStagedCase {
   const [length, blade, radius] = [1.55, onPart("hoe", "face"), 0.014];
   /** Round the handle so many metres above the edge of the blade, the thumb up. */
-  const round = (side: AutoMovieHumanSide, up: number) => barGrip.join(side, { on: onPart("hoe", "grip"), x: up - (HOE + length) / 2, turn: side === "right" ? 0 : 180, radius });
+  const round = (side: AutoMovieBodySide, up: number) => barGrip.join(side, { on: onPart("hoe", "grip"), x: up - (HOE + length) / 2, turn: side === "right" ? 0 : 180, radius });
   // The handle runs down and ahead, and the blade looks down and back at the worker.
   const place = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.1, y, z: 0.8 + z }, { x: 0, y: -0.66, z: -0.75 }, AXES.right);
   return lined("task-hoe-bed", {

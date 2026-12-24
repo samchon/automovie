@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -47,7 +47,7 @@ export function tradeCases(): readonly IStagedCase[] {
 }
 
 /** A straight blow. Where nobody states its speed, something in its way may stop it. */
-function strikes(person: "a" | "b", side: AutoMovieHumanSide, on: string, speed: number | null): ITurn["blow"] {
+function strikes(person: "a" | "b", side: AutoMovieBodySide, on: string, speed: number | null): ITurn["blow"] {
   const [other, ahead] = person === "a" ? ["b", 1] : ["a", -1];
   // Where the partner would be without the exchange.
   const target: IAutoMovieFrameReference = { type: "base", frame: onPart(other, on), without: ["trade"] };

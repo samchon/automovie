@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -49,7 +49,7 @@ function rises(push: "thighs" | "armrests"): IStagedCase {
 }
 
 /** The hips come off the seat, go a little way along it and sit down again. */
-function shifts(side: AutoMovieHumanSide): IStagedCase {
+function shifts(side: AutoMovieBodySide): IStagedCase {
   const x: number = side === "left" ? 0.055 : -0.055;
   return seated(setCase(`seated-shift-${side}`, {
     positions: [
@@ -66,7 +66,7 @@ function mounts(): IStagedCase {
   /** The stool says where the hips are. */
   const over: IAutoMovieMotionPlacing = { frame: onPart("a"), in: onPart("stool", "seat"), place: { x: 0, z: 0 }, spread: { distance: 0.06, angle: 15 } };
   const on = { hips: null, chest: { z }, feet: [over], arms: HANGING } as const;
-  const raised = (side: AutoMovieHumanSide) => footRaised(side, { y: seat - drop + 0.06, z: 0 });
+  const raised = (side: AutoMovieBodySide) => footRaised(side, { y: seat - drop + 0.06, z: 0 });
   return setCase("seated-mount-stool", {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "stool", kind: "barStool", mass: 6, seatHeight: seat, seatWidth: width, footrestDrop: drop }), at: { x: 0, y: 0, z: z - 0.04 }, fixed: true })],
     positions: [

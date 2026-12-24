@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,7 +33,7 @@ export declare namespace gripMiss {
   /** Which hand holds what. */
   export interface IGrip {
     readonly person: string;
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Metres out of the palm to what it holds. */
     readonly before: number;

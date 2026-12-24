@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -26,9 +26,9 @@ import { still } from "../../../internal/expression/still";
 export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [], stands, beside }: handCase.IShown): IStagedCase {
   const [{ arrives }] = strokes;
   const shown: number = strokes.reduce((sum, stroke) => sum + stroke.arrives + (stroke.lasts ?? 0), 0);
-  const used: readonly AutoMovieHumanSide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
+  const used: readonly AutoMovieBodySide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
   // A hand keeps its fingers from one stroke to the next until a stroke changes them.
-  const fingers = (side: AutoMovieHumanSide, index: number): fingerBends.IFingers =>
+  const fingers = (side: AutoMovieBodySide, index: number): fingerBends.IFingers =>
     strokes.slice(0, index + 1).reduce<fingerBends.IFingers>((kept, { hands }) => hands[side]?.fingers ?? kept, {});
   const [first, ...others] = strokes.map(({ arrives: comes, lasts = 0, hands, meets = [] }, index): AutoMovieMotionGesture.IStroke => ({
     arrives: comes, lasts, shakes: [],
@@ -92,7 +92,7 @@ export namespace handCase {
     readonly lasts?: number;
 
     /** Where each hand is, and its fingers where they change. */
-    readonly hands: Readonly<Partial<Record<AutoMovieHumanSide, IHand>>>;
+    readonly hands: Readonly<Partial<Record<AutoMovieBodySide, IHand>>>;
 
     /** Sites of the person that come to a frame. Their turns are open unless a hold states them. */
     readonly meets?: readonly (readonly [end: string, target: IAutoMovieFrameReference, hold?: IAutoMovieDirections])[];
@@ -107,7 +107,7 @@ export namespace handCase {
   }
 }
 
-function palmOf(side: AutoMovieHumanSide): IAutoMovieFrameReference {
+function palmOf(side: AutoMovieBodySide): IAutoMovieFrameReference {
   return onPart("a", `${side}Palm`);
 }
 

@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -68,7 +68,7 @@ const HANDLE: number = 0.008;
 function passedAlong(): IStagedCase {
   const [first, last] = [-0.2, -1.25];
   const near = 0.4;
-  const takes = (person: string, side: AutoMovieHumanSide, handle: string): { readonly grip: IAutoMovieMotionJoin; readonly closes: AutoMovieMotionClosing.IGrasp } => {
+  const takes = (person: string, side: AutoMovieBodySide, handle: string): { readonly grip: IAutoMovieMotionJoin; readonly closes: AutoMovieMotionClosing.IGrasp } => {
     const { a, b, hold } = barGrip.join(side, { on: onPart("pail", handle), radius: HANDLE, person, hold: "firm" });
     return { grip: { a: b, b: a, hold }, closes: graspOf({ person, side, on: "pail" }) };
   };
@@ -104,7 +104,7 @@ function throughDoor(): IStagedCase {
   const [door, clear, wall, tilt] = [1.5, 0.95, 1, 15];
   const gait = { step: 0.34, seconds: 0.55, steps: 8 } as const;
   const far: number = (gait.steps - 0.5) * gait.step;
-  const under = (person: string, side: AutoMovieHumanSide): AutoMovieMotionClosing.IGrip => {
+  const under = (person: string, side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => {
     const end: number = person === "a" ? 1 : -1;
     // Whoever looks toward -X has the left hand on +Z.
     const across: number = end * (side === "left" ? 0.2 : -0.2);
@@ -154,7 +154,7 @@ function drawnBack(): IStagedCase {
   const [ahead, comes, lunge, yank] = [0.9, 0.35, 0.4, 0.8];
   const back = { step: comes / 2, seconds: yank / 3, steps: 2, way: -1, person: "b" } as const;
   const toe = (part: string, z: number, from: string, to: string | null, sets: string | null) => footing(part, { z }, { from, to, sets });
-  const foot = (side: AutoMovieHumanSide) => FOOT_PARTS.map((part) => `${side}${part}`);
+  const foot = (side: AutoMovieBodySide) => FOOT_PARTS.map((part) => `${side}${part}`);
   const hips = onPart("b");
   return companyCase("collaboration-pull-back", {
     seconds: 4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: ahead }, moves: true }],
@@ -195,7 +195,7 @@ const LANDING: string = "landing";
 /** Who hangs from the edge gets a hand at the wrist, is drawn up over it in two heaves, and stands on top. */
 function hauledUp(): IStagedCase {
   const HANGING = [150, 10] as const;
-  const bar = (side: AutoMovieHumanSide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: side === "left" ? 0.3 : -0.3 });
+  const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: side === "left" ? 0.3 : -0.3 });
   const hung = { arms: HANGING, hands: { left: {}, right: {} } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({
     a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: { type: "open" }, turnY: { type: "bounded", least: -30, most: 30 } }, from, to: null, sets,
@@ -250,7 +250,7 @@ function tugged(): IStagedCase {
   const [middle, hips, { radius }] = [onPart("rope", "middle"), onPart("a"), softMatter.CORDS.hawser];
   const gait = { step: 0.2, seconds: 0.5, steps: 2 } as const;
   const lost: number = (gait.steps - 0.5) * gait.step;
-  const holds = (person: string, side: AutoMovieHumanSide): AutoMovieMotionClosing.IGrip => {
+  const holds = (person: string, side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => {
     // The `+X` of a place on the rope is turned to its own puller. Both thumbs lie toward the other one.
     const on = shifted(onPart("rope", `${person} ${side}`), undefined, turnedBy("y", person === "a" ? 90 : -90));
     const { a, b } = barGrip.join(side, { person, on, radius, turn: side === "left" ? 0 : 180, hold: "firm" });
@@ -283,7 +283,7 @@ function tugged(): IStagedCase {
 function shielded(crouch: number): IStagedCase {
   const threat: IAutoMovieVector3 = { x: 0, y: 1.4, z: -2 };
   const gait = { step: 0.2, seconds: 0.45, steps: 2, person: "b" } as const;
-  const keeps = (side: AutoMovieHumanSide): AutoMovieMotionClosing.IGrip => ({ grip: laidOn(["a", `${side}Palm`], ["b", `${side}Hip`], { tilt: 70 }), closes: null });
+  const keeps = (side: AutoMovieBodySide): AutoMovieMotionClosing.IGrip => ({ grip: laidOn(["a", `${side}Palm`], ["b", `${side}Hip`], { tilt: 70 }), closes: null });
   return companyCase(crouch > 0 ? "collaboration-shield" : "collaboration-shield-calm", {
     seconds: 5.2, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 0.75 }, facing: 180, moves: true }],
     does: () => [
