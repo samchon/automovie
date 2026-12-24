@@ -84,7 +84,9 @@ export function prepareHumanSkin(
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
   const skeletonId: string = registered?.skeleton.id ?? options.skeletonId ?? "human-realistic";
-  const method = "linear" as const;
+  // A place between two bones keeps its distance from their joint at every bend. A sum of
+  // matrices would pull it in by the cosine of half the angle: to a quarter in a deep knee bend.
+  const method = "dual-quaternion" as const;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
   function lap(stage: AutoMovieHumanSkinPreparationStageName): void {

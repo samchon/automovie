@@ -661,7 +661,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(ran.length, 3);
   });
 
-  test.each([false, true])("the body rig uses 8-slot linear twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
+  test.each([false, true])("the body rig uses 8 slots, a rigid blend and twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
       ...createHumanSkinTubeFace(),
@@ -698,7 +698,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
     assert.equal(skin.rollHelpers, undefined);
-    assert.equal(skin.method, "linear");
+    assert.equal(skin.method, "dual-quaternion");
     assert.equal(skin.influences, 8);
     assert.equal(skin.strain, undefined);
     if (!contact) assert.equal(prepared.bodyMesh.contact, undefined);
@@ -716,7 +716,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       maximumBytes,
     );
     assert.deepEqual(restored.skeleton.helpers, prepared.skeleton.helpers);
-    assert.equal(restored.bodyMesh.skin?.method, "linear");
+    assert.equal(restored.bodyMesh.skin?.method, "dual-quaternion");
     assert.equal(restored.bodyMesh.skin?.influences, 8);
     assert.equal(restored.bodyMesh.skin?.strain, undefined);
     const stages: string[] = prepared.stages.map(
