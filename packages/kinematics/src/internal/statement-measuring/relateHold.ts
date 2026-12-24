@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { addWarnings } from "../staged-answers/addWarnings";
 import type { IAskedRange } from "./IAskedRange";
 import type { IComparison } from "./IComparison";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -30,7 +31,7 @@ export function relateHold(
   if (!first.success) return first;
   const second: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(scene, b);
   if (!second.success) return second;
-  if (surfaces === null) return { success: true, value: compareFrames(first.value, second.value, asked) };
+  if (surfaces === null) return addWarnings({ success: true, value: compareFrames(first.value, second.value, asked) }, [first, second]);
 
   const seen: IComparison = compareFrames(first.value, offsetMoved(second.value, ORIGIN, { x: 1, y: 0, z: 0, w: 0 }), asked);
   const { height, rolls } = surfaces;
@@ -46,5 +47,5 @@ export function relateHold(
     [value[0], value[2]] = [slip.value[0]!, slip.value[1]!];
     [change[0], change[2]] = [slip.change[0]!, slip.change[1]!];
   }
-  return { success: true, value: { ...seen, value, change } };
+  return addWarnings({ success: true, value: { ...seen, value, change } }, [first, second]);
 }

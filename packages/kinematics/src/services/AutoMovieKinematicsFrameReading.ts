@@ -106,9 +106,13 @@ export namespace AutoMovieKinematicsFrameReading {
    * surface, kept from another moment, or where a base alone would have it. The
    * solve, the measures, the player and the judge all read it here.
    *
-   * A frame without a place is refused with its reason: a line that meets no
-   * surface, or an aim at its own origin. It changes nothing. The cost is a few
-   * steps for each frame, and one search for each frame on a surface.
+   * Where a rule names no single attitude, one is assumed and a warning tells
+   * which: an aim at its own origin keeps the attitude from which it is aimed, one
+   * straight backwards turns about the frame's own `+Y`, one along its upright
+   * direction takes the least turn, and a mean without a nearest rotation takes that
+   * of the greatest weight. A frame without a place, such as one on a body that is
+   * absent, is told with its reason. The cost is a few steps for each frame, and one
+   * search for each frame on a surface.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
     return placeFrames(props);

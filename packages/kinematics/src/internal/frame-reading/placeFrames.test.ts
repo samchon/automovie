@@ -154,15 +154,36 @@ describe("Frames of every kind", (): void => {
     assert.ok(length(subtract(beside!.at.position, scale(add(at.position, now.at.position), 0.5))) < 1e-12);
   });
 
-  test("a frame without a place is refused by its number", (): void => {
-    const opposite: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0, w: 0 });
+  test("a rule that names no single attitude is drawn with the assumed one, and told", (): void => {
+    const back: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 1, z: 0, w: 0 };
+    const opposite: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 0, z: 0 }, back);
     const origin: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 0, z: 0 });
+    const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const above: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 5, z: 0 });
+    const [hand] = acceptStaged(place([HAND]));
+    const cases: readonly (readonly [frame: IAutoMovieResolvedFrame, expected: IAutoMovieRigidTransform["rotation"]])[] = [
+      [aim(HAND, HAND, Z), hand!.at.rotation],
+      // Half a turn about +Y, or about +X where +Y itself is aimed.
+      [aim(origin, fixed(-1, -1, { x: 0, y: 0, z: -2 }), Z), { x: 0, y: 1, z: 0, w: 0 }],
+      [aim(origin, fixed(-1, -1, { x: 0, y: -2, z: 0 }), Y), { x: 1, y: 0, z: 0, w: 0 }],
+      // The least turn that brings +Z to +Y is a quarter turn about -X.
+      [aim(origin, above, Z, { axis: Y, toward: Y }), normalize({ x: -1, y: 0, z: 0, w: 1 })],
+      [aim(origin, above, Z, { axis: Z, toward: Z }), normalize({ x: -1, y: 0, z: 0, w: 1 })],
+      [between([origin, opposite], [1, 1]), STILL],
+      [between([origin, opposite, opposite], [2, 1, 1]), STILL],
+    ];
+    for (const [frame, expected] of cases)
+      for (const [asked, outer] of [[frame, STILL], [derive({ type: "offset", from: NAME, by: { position: { x: 0, y: 0, z: 1 }, rotation: back } }, [frame]), back]] as const) {
+        const answer = place([POST, asked]);
+        const [, placed] = acceptStaged(answer);
+        assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(placed!.at.rotation, multiply(expected, outer))) < 1e-12, JSON.stringify(asked));
+        assert.ok(placed!.velocity && [placed!.velocity.linear, placed!.velocity.angular].every((one) => Number.isFinite(length(one))));
+        assert.deepEqual((answer.warnings ?? []).map(({ kind, severity, segments }) => [kind, severity, segments]), [["missing", "warning", ["frames", 1]]]);
+      }
+  });
+
+  test("a frame without a place is told by its number", (): void => {
     const cases: readonly (readonly [frame: IAutoMovieResolvedFrame, change: Partial<AutoMovieKinematicsFrameReading.IProps>])[] = [
-      [aim(HAND, HAND, Z), {}],
-      [aim(origin, fixed(-1, -1, { x: 0, y: 0, z: -2 }), Z), {}],
-      [aim(origin, fixed(-1, -1, { x: 0, y: 5, z: 0 }), Z, { axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 1, z: 0 } }), {}],
-      [aim(origin, HAND, Z, { axis: Z, toward: { x: 0, y: 1, z: 0 } }), {}],
-      [between([origin, opposite], [1, 1]), {}],
       [HAND, { links: [null, null, null] }],
       [derive({ type: "mass", bodies: ["a"] }, [], [0]), { links: sweepAt(0).map((one) => ({ ...one, mass: null })) }],
       [derive({ type: "held", frame: NAME, at: { type: "edge", statement: "a", side: "end" } }, [HAND]), {}],

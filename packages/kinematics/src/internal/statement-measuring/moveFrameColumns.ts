@@ -50,5 +50,5 @@ export function moveFrameColumns(scene: IMeasuringScene, frame: IAutoMovieResolv
       if (rate !== 0 && !free.has(freedom)) add(freedom, rate, scene.width);
     });
   }
-  return { success: true, value: { at, columns, drifts } };
+  return { ...placed, value: { at, columns, drifts } };
 }

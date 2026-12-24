@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFramePlace } from "./IFramePlace";
 import type { IFrameScene } from "./IFrameScene";
 import { moveFrame } from "./moveFrame";
@@ -21,7 +22,7 @@ import { sameContent } from "./sameContent";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/** Place one frame and tell what moves it. Frames that it names are placed first. */
+/** Place one frame and tell what moves it. Frames that it names are placed first, and what was assumed for them is told with it. */
 export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): IAutoMovieStagingResult<IFramePlace> {
   const { rotateVector, multiply, normalize } = AutoMovieGeometryQuaternion;
   const { add, cross } = AutoMovieGeometryVector3;
@@ -74,21 +75,23 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
       return refuseFrame("missing", null, "The bodies where only their bases place them", "A frame asks where its body would be without any correction, and that movement is not given.", "Lay the bases first.");
     const based: IAutoMovieStagingResult<IFramePlace> = placeFrame({ ...scene, links: scene.bases }, frame.of[0]!);
     if (!based.success) return based;
-    return { success: true, value: { at: based.value.at, sources: [], given: give(moveFrame(scene.bodies, scene.bases, based.value)) } };
+    return { ...based, value: { at: based.value.at, sources: [], given: give(moveFrame(scene.bodies, scene.bases, based.value)) } };
   }
   if (rule.type === "mass") return placeMass(scene, frame.bodies);
   if (rule.type === "projected")
     return refuseFrame("unsupported", null, "A frame that is fixed, beside, between, aimed or on a mass", "A frame is laid onto a surface along a line, and the search for that surface is not implemented yet.", "Name a site or a place in the world on that surface.");
 
   const of: IFramePlace[] = [];
+  const named: IAutoMovieStagingResult<IFramePlace>[] = [];
   for (const inner of frame.of) {
     const placed: IAutoMovieStagingResult<IFramePlace> = placeFrame(scene, inner);
     if (!placed.success) return placed;
     of.push(placed.value);
+    named.push(placed);
   }
-  if (rule.type === "between") return placeBetween(of, rule.members.map(({ weight }) => weight));
-  if (rule.type === "aimed") return placeAimed(of[0]!, of[1]!, rule.axis, rule.upright ?? null);
+  if (rule.type === "between") return addWarnings(placeBetween(of, rule.members.map(({ weight }) => weight)), named);
+  if (rule.type === "aimed") return addWarnings(placeAimed(of[0]!, of[1]!, rule.axis, rule.upright ?? null), named);
   const shift: IAutoMovieVector3 = { x: rule.shift?.x ?? 0, y: rule.shift?.y ?? 0, z: rule.shift?.z ?? 0 };
   const rotation: IAutoMovieQuaternion = rule.by.rotation;
-  return { success: true, value: fix(of[0]!, { position: add(rule.by.position, shift), rotation }) };
+  return addWarnings({ success: true, value: fix(of[0]!, { position: add(rule.by.position, shift), rotation }) }, named);
 }

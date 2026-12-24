@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { addWarnings } from "../staged-answers/addWarnings";
 import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IAskedRange } from "./IAskedRange";
 import type { IComparedRow } from "./IComparedRow";
@@ -33,12 +34,12 @@ export function measurePlace(
   const rates: readonly number[] = velocity === null ? [0, 0, 0, 0, 0, 0] : [
     velocity.linear.x, velocity.linear.y, velocity.linear.z, velocity.angular.x, velocity.angular.y, velocity.angular.z,
   ];
-  return {
+  return addWarnings({
     success: true,
     value: DIRECTION_NAMES.flatMap((part, axis: number): readonly IComparedRow[] => (axis < 3 ? shift : turn) ? [{
       part, pair: -1, value: value[axis]!, unit: axis < 3 ? "m" : "deg", change: change[axis]!, drifts,
       asked: { least: place[axis]!, most: place[axis]!, leastRate: rates[axis]!, mostRate: rates[axis]! },
       tolerance: axis < 3 ? tolerance.distance : tolerance.angle,
     }] : []),
-  };
+  }, [moved, outer]);
 }
