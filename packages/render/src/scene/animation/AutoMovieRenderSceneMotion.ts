@@ -1,7 +1,5 @@
 import type {
   IAutoMovieClip,
-  IAutoMovieExpression,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieRigLocalTransform,
   IAutoMovieRigidTransform,
   IAutoMovieShotLightingInput,
@@ -11,18 +9,16 @@ import type {
 import type * as THREE from "three";
 
 import { readOccludedPoints } from "../../internal/raster-processing/readOccludedPoints";
-import { applySceneExpression } from "../../internal/skeletal-pose/applySceneExpression";
 import { applySceneLightMotion } from "../../internal/skeletal-pose/applySceneLightMotion";
 import { applySceneObjectTransform } from "../../internal/skeletal-pose/applySceneObjectTransform";
 import { applySceneRigLocals } from "../../internal/skeletal-pose/applySceneRigLocals";
+import { applyTargetWeights } from "../../internal/skeletal-pose/applyTargetWeights";
 import { createScenePhysicalPoseAdapter } from "../../internal/skeletal-pose/createScenePhysicalPoseAdapter";
 import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../../internal/skeletal-pose/invalidateSkinnedPose";
 import { isObjectInSceneFrame } from "../../internal/skeletal-pose/isObjectInSceneFrame";
 import { prepareSceneObjectMotion } from "../../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../../internal/skeletal-pose/prepareSceneObjectMotions";
-import { readSceneExpressionChannels } from "../../internal/skeletal-pose/readSceneExpressionChannels";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderExpressionReadiness } from "../skeletal/IAutoMovieRenderExpressionReadiness";
 
 /** Public operations for Auto Movie Render Scene Motion. */
 export namespace AutoMovieRenderSceneMotion {
@@ -77,40 +73,20 @@ export namespace AutoMovieRenderSceneMotion {
   }
 
   /**
-   * Apply a sampled expression and invalidate skin caches.
+   * Weigh the morph targets below a root by their names and invalidate skin caches.
    *
-   * Match imported morph targets by exact or case-insensitive name. As far as
-   * the visemes speak they take the jaw and the tongue from the expression, and
-   * their lips join it.
-   * Set these weights before applying the pose so dynamic contact reads the
-   * same surface as the renderer.
+   * A target that has no weight here goes to rest, and a pose keeps the targets
+   * that it drives. Set these weights before applying the pose, so that dynamic
+   * contact reads the same surface as the renderer.
    *
-   * @param voiceEffort How far the jaw opens in the visemes, against a voice at
-   *   conversation level. Omitted: 1.
+   * @param root A built model's root, or any subtree with morph targets.
+   * @param weights The weight of each target by its name.
    */
-  export function applyExpression(
-    target: IAutoMovieRenderModelObject,
-    expression: IAutoMovieExpression | null,
-    visemes?: IAutoMovieHumanVisemeWeights,
-    voiceEffort?: number,
+  export function applyWeights(
+    root: THREE.Object3D,
+    weights: ReadonlyMap<string, number>,
   ): void {
-    applySceneExpression(target, expression, visemes, voiceEffort);
-  }
-
-  /**
-   * Report carried and missing channels in request order.
-   *
-   * Use the same morph-target and expression-sink names as `applyExpression`.
-   *
-   * @param target The built model.
-   * @param channels The channels the performance needs.
-   * @returns The carried and missing channels, in the order asked.
-   */
-  export function expressionChannels(
-    target: IAutoMovieRenderModelObject,
-    channels: readonly string[],
-  ): IAutoMovieRenderExpressionReadiness.IChannels {
-    return readSceneExpressionChannels(target, channels);
+    applyTargetWeights(root, weights);
   }
 
   /**

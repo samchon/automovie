@@ -151,63 +151,6 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.throws(() => template.instantiate(), /disposed/);
   });
 
-  test("a sample moves the joints its visemes, its expression and its gaze are bound to, and a pose only its own", (): void => {
-    const rest: IAutoMovieTransform = { ...IDENTITY, translation: { x: 0, y: 0.1, z: 0 } };
-    const { model, skeleton } = fixtureModel();
-    const template = prepareSceneModel({
-      ...model,
-      skeleton: {
-        ...skeleton,
-        bones: [
-          ...skeleton.bones,
-          { bone: "jaw", parent: "hips", constraint: null, rest },
-          { bone: "leftEye", parent: "hips", constraint: null, rest },
-        ],
-      },
-      visemeJoints: [{ viseme: "aa", joint: "jaw", flexion: 20, abduction: 0, twist: 0 }],
-      expressionJoints: [{ channel: "jawLeft", joint: "jaw", flexion: 0, abduction: 0, twist: 4 }],
-      lookAt: { type: "bone", horizontalInner: 30, horizontalOuter: 30, verticalDown: 30, verticalUp: 30 },
-    });
-    const instance = template.instantiate();
-    const pose: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [{ bone: "leftUpperArm", flexion: 45, abduction: 0, twist: 0 }],
-    };
-    function turn(bone: "jaw" | "leftEye" | "leftUpperArm"): number {
-      return 2 * Math.acos(Math.min(1, Math.abs(instance.model.bones.get(bone)!.quaternion.w))) * 180 / Math.PI;
-    }
-    const near = (value: number, expected: number): void => assert.ok(Math.abs(value - expected) < 1e-4, `${value}`);
-
-    instance.applySample({ pose, expression: null, visemes: { aa: 1 } });
-    near(turn("jaw"), 20);
-    near(turn("leftUpperArm"), 45);
-    near(turn("leftEye"), 0);
-
-    // A soft voice opens the jaw less, and a gaze turns the eye.
-    instance.applySample({
-      pose,
-      expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "eyeLookDownLeft", weight: 1 }] },
-      visemes: { aa: 1 },
-      voiceEffort: 0.5,
-    });
-    near(turn("jaw"), 10);
-    near(turn("leftEye"), 30);
-
-    instance.applySample({
-      pose, expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "jawLeft", weight: 1 }] },
-    });
-    near(turn("jaw"), 4);
-    near(turn("leftEye"), 0);
-
-    instance.applyPose(pose);
-    near(turn("jaw"), 0);
-    near(turn("leftUpperArm"), 45);
-    instance.dispose();
-    assert.throws(() => instance.applySample({ pose, expression: null }), /disposed/);
-    template.dispose();
-  });
-
   test("draws a model placed once as one placed many times", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const template = prepareSceneModel(model);

@@ -7,7 +7,6 @@ import { readRenderRig } from "./readRenderRig";
 import assert from "node:assert/strict";
 
 import type {
-  IAutoMovieExpression,
   IAutoMovieGeometry,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -27,7 +26,7 @@ import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { applySceneExpression } from "./applySceneExpression";
+import { applyTargetWeights } from "./applyTargetWeights";
 import { prepareApplyPose } from "./prepareApplyPose";
 
 test("a template reconstructs a driven skin even without contact regions", (): void => {
@@ -170,13 +169,9 @@ test("a folded polygon skin projects its driven rings independently and clears o
     direct,
     skeleton,
   );
-  const expression: IAutoMovieExpression = {
-    preset: "neutral",
-    intensity: 0,
-    blendshapes: [{ channel: "mouthSmileLeft", weight: 0.5 }],
-  };
+  const face: ReadonlyMap<string, number> = new Map([["mouthSmileLeft", 0.5], ["viseme_aa", 1]]);
   try {
-    applySceneExpression(first.model, expression, { aa: 1 });
+    applyTargetWeights(first.model.object, face);
     let updates: number = 0;
     first.applyPose(
       bent,
@@ -189,20 +184,20 @@ test("a folded polygon skin projects its driven rings independently and clears o
     assert.equal(updates, 1);
     compare(first.model, expected);
     compare(other.model, mesh.positions);
-    applySceneExpression(direct, expression, { aa: 1 });
+    applyTargetWeights(direct.object, face);
     apply(bent);
     compare(direct, expected);
-    applySceneExpression(other.model, expression, { aa: 1 });
+    applyTargetWeights(other.model.object, face);
     other.applyPose(bent);
-    applySceneExpression(first.model, null);
+    applyTargetWeights(first.model.object, new Map());
     first.applyPose(neutral);
     compare(first.model, mesh.positions);
     first.dispose();
     compare(other.model, expected);
-    applySceneExpression(other.model, null);
+    applyTargetWeights(other.model.object, new Map());
     other.applyPose(neutral);
     compare(other.model, mesh.positions);
-    applySceneExpression(direct, null);
+    applyTargetWeights(direct.object, new Map());
     apply(neutral);
     compare(direct, mesh.positions);
   } finally {
@@ -378,11 +373,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     ...neutral,
     joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
   };
-  const expression: IAutoMovieExpression = {
-    preset: "neutral",
-    intensity: 0,
-    blendshapes: [{ channel: "mouthSmileLeft", weight: 0.5 }],
-  };
+  const face: ReadonlyMap<string, number> = new Map([["mouthSmileLeft", 0.5], ["viseme_aa", 1]]);
 
   try {
     // 1. Contact mesh after sparse morphDeltas update + scratch clobbering.
@@ -424,8 +415,8 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     smileScratch.fill(999);
     visemeScratch.fill(-999);
 
-    applySceneExpression(liveMorph.model, expression, { aa: 1 });
-    applySceneExpression(morphRef.model, expression, { aa: 1 });
+    applyTargetWeights(liveMorph.model.object, face);
+    applyTargetWeights(morphRef.model.object, face);
     liveMorph.applyPose(bent);
     morphRef.applyPose(bent);
     compareInstances(liveMorph, morphRef, 1e-6, "contact-morph-deltas");
@@ -691,24 +682,19 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
       root: null,
       joints: [],
     };
-    const expression: IAutoMovieExpression = {
-      preset: "neutral",
-      intensity: 0,
-      blendshapes: [{ channel: "mouthSmileLeft", weight: 1 }],
-    };
     try {
       assert.deepEqual(observePose(instance, neutral), {
         regions: 0,
         vertices: 0,
       });
-      applySceneExpression(instance.model, expression);
+      applyTargetWeights(instance.model.object, new Map([["mouthSmileLeft", 1]]));
       const expressed: { regions: number; vertices: number } = observePose(
         instance,
         neutral,
       );
       assert.equal(expressed.regions, 2);
       assert.ok(expressed.vertices > 0);
-      applySceneExpression(instance.model, null);
+      applyTargetWeights(instance.model.object, new Map());
       assert.deepEqual(observePose(instance, neutral), {
         regions: 0,
         vertices: 0,

@@ -15,6 +15,7 @@ import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionPlan } from "./IHumanCaptureActionPlan";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import type { IHumanCaptureSamples } from "./IHumanCaptureSamples";
 import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import { humanMouthFraming } from "./humanMouthFraming";
@@ -50,7 +51,6 @@ export function buildHumanCaptureActionMatrix(
   let fps: number = 1;
   let actions: IHumanCaptureAction[];
   let mouth: IHumanCaptureFraming | undefined;
-  const shapes: Map<string, Array<(weight: number) => void>> = new Map();
   let plan: IHumanCaptureActionPlan | undefined;
   if (kind === "report") {
     plan = listHumanReportFrames(prepared);
@@ -82,28 +82,11 @@ export function buildHumanCaptureActionMatrix(
             extra.add(target.name);
     actions =
       listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);
-    for (const action of actions)
-      if (action.target !== undefined) shapes.set(action.target, []);
-    if (shapes.size !== 0)
-      instance.model.object.traverse((object: THREE.Object3D): void => {
-        if (!(object instanceof THREE.Mesh)) return;
-        const mesh: THREE.Mesh = object;
-        const weights: number[] | undefined = mesh.morphTargetInfluences;
-        if (mesh.morphTargetDictionary === undefined || weights === undefined)
-          return;
-        for (const [name, write] of shapes) {
-          const index: number | undefined = mesh.morphTargetDictionary[name];
-          if (index !== undefined)
-            write.push((weight: number): void => {
-              weights[index] = weight;
-            });
-        }
-      });
   }
   const { frames, sweep }: IHumanCaptureActionPlan = kind === "report"
     ? plan!
     : listHumanCaptureActionFrames(actions, kind === "blink-matrix" ? "expression-matrix" : kind);
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
+  const { samples, weights }: IHumanCaptureSamples = prepareHumanCaptureSamples(
     prepared,
     actions,
   );
@@ -154,14 +137,8 @@ export function buildHumanCaptureActionMatrix(
       const { action, focus, view }: IHumanCaptureActionFrame = frames[index]!;
       if (placed !== action) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
-        // A preset may own the same morph as an isolated shape. Release
-        // the previous override before the player writes this expression.
-        if (placed?.target !== undefined)
-          for (const write of shapes.get(placed.target)!) write(0);
         placed = undefined;
-        AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, action.visemes);
-        if (action.target !== undefined)
-          for (const write of shapes.get(action.target)!) write(1);
+        AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weights.get(action)!);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
         onPlaced?.();

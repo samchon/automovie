@@ -2,7 +2,7 @@
  * Closed VRM 1.0 preset names for emotions, visemes and eye controls.
  *
  * A preset gives coarse intent and ARKit channels fine coefficients.
- * `applyExpression` writes a non-neutral preset's name and expands its
+ * A non-neutral preset weighs the target of its name and expands its
  * illustrative ARKit table at clamped intensity; explicit blendshape weights
  * then replace expanded values. Neutral adds no weights, and absent morph
  * targets stay absent. `validateExpression` refuses unknown preset names.

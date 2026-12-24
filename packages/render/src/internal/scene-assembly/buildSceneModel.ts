@@ -14,9 +14,9 @@ import { mountModelTemplate } from "./mountModelTemplate";
  * geometry and materials and {@link mountModelTemplate} the bones and meshes,
  * exactly as for a model that is placed many times.
  *
- * The returned `bones` map is what {@link applyPose} drives, and the model's
- * `lookAt` rides along for the gaze of its eye bones. A mesh's morph targets reach `morphTargetDictionary` by name, so
- * {@link applyExpression} drives them.
+ * The returned `bones` map is what {@link applyPose} drives. A mesh's morph
+ * targets reach `morphTargetDictionary` by name, so {@link applyTargetWeights}
+ * weighs them.
  *
  * `resolveTexture` is how a declared finish gets its pixels, and it is the
  * host's to supply because this package performs no I/O: the caller decodes

@@ -14,7 +14,7 @@ import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
  * corresponding channels from the same vector. A regional draw names its
  * source indices, in any order. Leave missing trailing channels
  * at their previous values and ignore extra samples on a shorter host.
- * Named expressions use applyExpressionMorphTargets separately.
+ * Weights by name go through applyTargetWeights.
  */
 export function applyMorphWeights(
   object: THREE.Object3D,

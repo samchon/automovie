@@ -4,7 +4,7 @@ import type { AutoMovieFacialControlChannel } from "./AutoMovieFacialControlChan
  * One facial channel set to a weight.
  *
  * The weight is a coefficient, not a mesh target or proof of visible
- * deformation. `applyExpression` replaces the expanded preset weight for the
+ * deformation. It replaces the expanded preset weight for the
  * same channel; unmatched morph names have no effect.
  */
 export interface IAutoMovieBlendshapeChannel {

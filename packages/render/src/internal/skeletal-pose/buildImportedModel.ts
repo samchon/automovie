@@ -3,8 +3,6 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderImportedModelOptions } from "../../scene/mesh/IAutoMovieRenderImportedModelOptions";
 import type { IAutoMovieRenderImportedNode } from "../../scene/mesh/IAutoMovieRenderImportedNode";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { isMesh } from "../three-kinds/isMesh";
-import { listFacialChannels } from "./listFacialChannels";
 import { listImportedNodes } from "./listImportedNodes";
 import { wrapImportedObject } from "./wrapImportedObject";
 
@@ -24,11 +22,6 @@ import { wrapImportedObject } from "./wrapImportedObject";
 export function buildImportedModel(
   options: IAutoMovieRenderImportedModelOptions,
 ): IAutoMovieRenderModelObject {
-  const targets: string[] = [];
-  options.object.traverse((object: THREE.Object3D): void => {
-    if (isMesh(object))
-      targets.push(...Object.keys(object.morphTargetDictionary ?? {}));
-  });
   const nodes: Map<string, IAutoMovieRenderImportedNode> =
     listImportedNodes(options.object, options.nodeOf);
   return {
@@ -49,6 +42,5 @@ export function buildImportedModel(
     ),
     importedNodes: nodes,
     expressionTargets: options.expressionTargets,
-    facialChannels: listFacialChannels(targets),
   };
 }

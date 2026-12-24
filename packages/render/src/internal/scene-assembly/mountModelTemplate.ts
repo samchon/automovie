@@ -35,10 +35,8 @@ import { bindPartSkins } from "./bindPartSkins";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
-import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { createRigBone } from "./createRigBone";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
-import { readModelFacialChannels } from "./readModelFacialChannels";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 /**
@@ -319,15 +317,6 @@ export function mountModelTemplate(
         ? {}
         : { geometryFindings: template.geometryFindings }),
       ...(rollHelpers.length === 0 ? {} : { rollHelpers }),
-      ...(model.lookAt === undefined ? {} : { lookAt: model.lookAt }),
-      ...((model.expressionJoints?.length ?? 0) === 0
-        ? {}
-        : { expressionJoints: model.expressionJoints }),
-      ...((model.visemeJoints?.length ?? 0) === 0
-        ? {}
-        : { visemeJoints: model.visemeJoints }),
-      ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
-      facialChannels: readModelFacialChannels(model),
     },
     bones,
     skeletonHelpers,

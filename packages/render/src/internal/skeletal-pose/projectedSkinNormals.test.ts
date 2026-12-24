@@ -9,7 +9,7 @@ import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { applySceneExpression } from "./applySceneExpression";
+import { applyTargetWeights } from "./applyTargetWeights";
 import { evaluateSparseMorphNormal } from "./evaluateSparseMorphNormal";
 
 for (const method of ["linear", "dual-quaternion"] as const)
@@ -48,9 +48,7 @@ for (const method of ["linear", "dual-quaternion"] as const)
       full.setIndex(Array.from(source.indices!));
       full.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       try {
-        applySceneExpression(instance.model, {
-          preset: "happy", intensity: 1, blendshapes: null,
-        });
+        applyTargetWeights(instance.model.object, new Map([["mouthSmileLeft", 1]]));
         instance.applyPose({
           ...neutral,
           helpers: scaled ? [{
@@ -74,7 +72,7 @@ for (const method of ["linear", "dual-quaternion"] as const)
         }
         collect(other, true);
         assert.deepEqual(normals, Float32Array.from(source.normals!));
-        applySceneExpression(instance.model, null);
+        applyTargetWeights(instance.model.object, new Map());
         instance.applyPose(neutral);
         collect(instance, true);
         assert.deepEqual(normals, Float32Array.from(source.normals!));

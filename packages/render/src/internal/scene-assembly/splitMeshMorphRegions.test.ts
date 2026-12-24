@@ -7,8 +7,8 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { applyExpressionMorphTargets } from "../skeletal-pose/applyExpressionMorphTargets";
 import { applyMorphWeights } from "../skeletal-pose/applyMorphWeights";
+import { applyTargetWeights } from "../skeletal-pose/applyTargetWeights";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
@@ -247,7 +247,7 @@ describe("splitMeshMorphRegions", (): void => {
           check(0.5, 0.25);
           applyMorphWeights(drawn, [0, 0.25]);
           check(0.25, 0.5);
-          applyExpressionMorphTargets(drawn, new Map([["ends", 1], ["far", 0]]));
+          applyTargetWeights(drawn, new Map([["ends", 1], ["far", 0]]));
           check(1, -1);
           const layout = readSparseMorphLayout(geometry)!;
           assert.equal(layout.targetCount, 2);

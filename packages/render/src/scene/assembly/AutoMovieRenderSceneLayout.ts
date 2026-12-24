@@ -342,11 +342,10 @@ export namespace AutoMovieRenderSceneLayout {
    * own independent skeletons and pose state.
    *
    * A mesh's morph targets reach `morphTargetDictionary` by name, so
-   * {@link applyExpression} drives them, and its driven targets are recorded on
+   * {@link applyWeights} weighs them, and its driven targets are recorded on
    * the mesh for {@link applyPose}.
    *
-   * The returned `bones` map is what {@link applyPose} drives, and the model's
-   * `lookAt` rides along for the gaze of its eye bones.
+   * The returned `bones` map is what {@link applyPose} drives.
    *
    * `resolveTexture` is how a declared PBR finish gets its pixels, and it is
    * the host's to supply because this package performs no I/O: the caller

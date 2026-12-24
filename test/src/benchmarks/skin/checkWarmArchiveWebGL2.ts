@@ -1,9 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanPreparedSkin } from "@automovie/human";
 import type {
-  IAutoMovieExpression,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
@@ -130,17 +128,12 @@ export async function checkWarmArchiveWebGL2(
     keyLight.position.set(1.5, 3, 2.5);
     scene.add(keyLight, keyLight.target, rootGroup);
 
-    const activeExpression: IAutoMovieExpression = {
-      preset: "neutral",
-      intensity: 0,
-      blendshapes: [
-        { channel: "jawOpen", weight: 0.4 },
-        { channel: "mouthSmileLeft", weight: 0.5 },
-        { channel: "mouthSmileRight", weight: 0.45 },
-        { channel: "browInnerUp", weight: 0.3 },
-      ],
-    };
-    const activeVisemes: IAutoMovieHumanVisemeWeights = { aa: 0.5 };
+    const activeWeights: ReadonlyMap<string, number> = new Map([
+      ["jawOpen", 0.4],
+      ["mouthSmileLeft", 0.5],
+      ["mouthSmileRight", 0.45],
+      ["browInnerUp", 0.3],
+    ]);
     const activePose: IAutoMoviePose = {
       skeleton: preparedSkin.skeleton.id,
       root: null,
@@ -150,11 +143,7 @@ export async function checkWarmArchiveWebGL2(
       ],
     };
 
-    AutoMovieRenderSceneMotion.applyExpression(
-      instance.model,
-      activeExpression,
-      activeVisemes,
-    );
+    AutoMovieRenderSceneMotion.applyWeights(instance.model.object, activeWeights);
     instance.applyPose(activePose);
     rootGroup.updateMatrixWorld(true);
 
@@ -249,20 +238,12 @@ export async function checkWarmArchiveWebGL2(
     for (let frame: number = 0; frame < APPLY_POSE_FRAMES; ++frame) {
       const t: number = frame / (APPLY_POSE_FRAMES - 1);
       const frameStart: number = performance.now();
-      AutoMovieRenderSceneMotion.applyExpression(
-        instance.model,
-        {
-          preset: "neutral",
-          intensity: 0,
-          blendshapes: [
-            { channel: "jawOpen", weight: 0.25 + 0.35 * t },
-            { channel: "mouthSmileLeft", weight: 0.3 + 0.4 * t },
-            { channel: "mouthSmileRight", weight: 0.3 + 0.35 * t },
-            { channel: "browInnerUp", weight: 0.2 + 0.25 * t },
-          ],
-        },
-        { aa: 0.3 + 0.4 * t },
-      );
+      AutoMovieRenderSceneMotion.applyWeights(instance.model.object, new Map([
+        ["jawOpen", 0.25 + 0.35 * t],
+        ["mouthSmileLeft", 0.3 + 0.4 * t],
+        ["mouthSmileRight", 0.3 + 0.35 * t],
+        ["browInnerUp", 0.2 + 0.25 * t],
+      ]));
       instance.applyPose({
         skeleton: preparedSkin.skeleton.id,
         root: null,

@@ -11,6 +11,7 @@ import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOu
 import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureSamples } from "../IHumanCaptureSamples";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
@@ -51,7 +52,7 @@ export function buildHumanCaptureLashMatrix(
     camera,
   );
   const frames: IHumanLashFrame[] = listHumanLashFrames(prepared.skeleton.id);
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
+  const { samples, weights }: IHumanCaptureSamples = prepareHumanCaptureSamples(
     prepared,
     [
       ...new Set(frames.map((frame: IHumanLashFrame): IHumanCaptureAction => frame.action)),
@@ -107,7 +108,7 @@ export function buildHumanCaptureLashMatrix(
       }
       if (placed !== action) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
-        AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression);
+        AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weights.get(action)!);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
         placed = action;

@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import type {
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -12,11 +11,6 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
  * topology, traversing the scene graph or re-instantiating contact projectors.
  */
 export interface IRebindableApplyPose {
-  /** Write one resolved expression, pose and helper sample together. */
-  readonly play: (
-    input: IAutoMovieCompilerMotion.IRigPose,
-  ) => IAutoMovieCompilerMotion.IRigSample;
-
   /** Apply a pose to the bound model instance. */
   readonly apply: IAutoMovieRenderModelInstance["applyPose"];
 

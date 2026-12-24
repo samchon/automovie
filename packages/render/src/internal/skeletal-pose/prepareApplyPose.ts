@@ -30,7 +30,7 @@ import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
  *
  * Morph targets that `buildModel` recorded as pose-driven take the weights
  * `resolveMorphTargetWeights` computes from the same followed pose, so a
- * corrective follows every applied pose; expression-written targets are left
+ * corrective follows every applied pose; every other target is left
  * alone. Every skinned mesh then starts a new pose revision
  * (invalidateSkinnedPose), so its bounds and vertex queries follow the pose
  * the shader draws.

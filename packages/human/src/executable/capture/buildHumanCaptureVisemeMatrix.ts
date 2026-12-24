@@ -17,6 +17,7 @@ import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import type { IHumanCaptureSamples } from "./IHumanCaptureSamples";
 import { humanMouthFraming } from "./humanMouthFraming";
 import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
@@ -111,7 +112,7 @@ export function buildHumanCaptureVisemeMatrix(
       for (const action of actions)
         frames.push({ action, view, framing: body, label: `body | ${action.name} | ${view.name}` });
   }
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> =
+  const { samples, weights }: IHumanCaptureSamples =
     prepareHumanCaptureSamples(prepared, actions);
   let inspection: ReturnType<typeof prepareHumanVisemeInspection> | undefined;
   let shown: number = 0;
@@ -162,11 +163,7 @@ export function buildHumanCaptureVisemeMatrix(
       const { action, view, framing: { centre, distance } }: IHumanVisemeFrame = frames[shown]!;
       if (placed !== action) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
-        AutoMovieRenderSceneMotion.applyExpression(
-          instance.model,
-          sample.expression,
-          action.visemes,
-        );
+        AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weights.get(action)!);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
         placed = action;

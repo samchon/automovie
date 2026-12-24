@@ -21,7 +21,6 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
-import type { ICompiledMorphDictionary } from "./ICompiledMorphDictionary";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
@@ -35,7 +34,6 @@ import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
 import { readHelperSkinBone } from "./readHelperSkinBone";
 import { readRenderRig } from "./readRenderRig";
-import { writeExpressionWeights } from "./writeExpressionWeights";
 
 /**
  * Prepare a bound pose writer whose invariant topology, scene bindings,
@@ -51,7 +49,6 @@ export function prepareRebindableApplyPose(
   restFrames?: Readonly<
     Partial<Record<string, IAutoMovieRestFrame>>
   >,
-  playback?: Pick<IAutoMovieCompilerMotion.IRig, "clampToRom" | "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels" | "lookAt">,
 ): IRebindableApplyPose {
   let activeRestFrames:
     | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
@@ -63,7 +60,6 @@ export function prepareRebindableApplyPose(
       skeleton: source,
       ...(jointAxes === undefined ? {} : { jointAxes }),
       ...(activeRestFrames === undefined ? {} : { restFrames: activeRestFrames }),
-      ...playback,
     });
   }
   let reader: IAutoMovieCompilerMotion.IRigReader = bind(skeleton);
@@ -126,8 +122,6 @@ export function prepareRebindableApplyPose(
       skin: frame === undefined ? undefined : readHelperSkinBone(frame),
     };
   });
-  const expressionMeshes: THREE.Mesh[] = [];
-  const expressionNames: Map<THREE.Mesh, ICompiledMorphDictionary> = new Map();
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: IContactPoser[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
@@ -142,11 +136,10 @@ export function prepareRebindableApplyPose(
     scale: POSE_UNIT_SCALE,
   };
 
-  /** The meshes that carry each target name, whose weights expressions write alike. */
+  /** The meshes that carry each target name, whose undriven weights are written alike. */
   const carriers: Map<string, THREE.Mesh> = new Map();
 
   target.object.traverse((object: IContactMesh): void => {
-    if (playback && isMesh(object)) expressionMeshes.push(object);
     if (isMesh(object))
       for (const name of Object.keys(object.morphTargetDictionary ?? {}))
         if (!carriers.has(name)) carriers.set(name, object);
@@ -175,7 +168,7 @@ export function prepareRebindableApplyPose(
     });
   });
 
-  /** The weight that expressions have written on an undriven target. */
+  /** The weight that an undriven target has now. */
   function weightOf(name: string): number | undefined {
     const mesh: THREE.Mesh | undefined = carriers.get(name);
     const index: number | undefined = mesh?.morphTargetDictionary?.[name];
@@ -190,23 +183,6 @@ export function prepareRebindableApplyPose(
   ): string[] {
     write(readRenderRig(reader, { pose: applied }), onContact);
     return [...skipped];
-  }
-
-  function play(
-    input: IAutoMovieCompilerMotion.IRigPose,
-  ): IAutoMovieCompilerMotion.IRigSample {
-    const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(
-      reader,
-      input,
-    );
-    writeExpressionWeights(
-      target,
-      expressionMeshes,
-      sample.weights,
-      expressionNames,
-    );
-    write(sample);
-    return sample;
   }
 
   function write(
@@ -304,5 +280,5 @@ export function prepareRebindableApplyPose(
     }
   }
 
-  return { apply, play, rebind };
+  return { apply, rebind };
 }

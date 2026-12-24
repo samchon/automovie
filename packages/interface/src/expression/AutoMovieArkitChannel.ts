@@ -1,8 +1,8 @@
 /**
  * The closed set of ARKit's 52 facial blendshape channels.
  *
- * Names follow `ARFaceAnchor.BlendShapeLocation`. `applyExpression` matches an
- * existing morph name exactly, then case-insensitively. The set carries no
+ * Names follow `ARFaceAnchor.BlendShapeLocation`. A channel moves the
+ * morph target of its name, exactly or else by ignoring case. The set carries no
  * anatomical guarantee; the runtime erases the union, so the validate and apply
  * name lists must both gain any new channel, as subset typing does not prove
  * completeness.

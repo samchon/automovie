@@ -1,12 +1,8 @@
 import type {
-  AutoMovieFacialControlChannel,
-  IAutoMovieExpressionJoint,
   IAutoMovieGeometryError,
   IAutoMovieLight,
-  IAutoMovieLookAt,
   IAutoMovieMaterial,
   IAutoMovieModelOutput,
-  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -66,43 +62,6 @@ export interface IAutoMovieRenderModelObject {
 
   /** Optional expression sinks: morph managers, VRM expression managers, etc. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
-
-  /**
-   * The model's gaze declaration, {@link IAutoMovieModel.lookAt}; `buildModel`
-   * copies it. When it is `"bone"`, a pose turns the eye bones
-   * for the gaze channels instead of writing them to morphs and sinks; omitted,
-   * gaze stays on morphs and sinks.
-   */
-  lookAt?: IAutoMovieLookAt;
-
-  /**
-   * The joints the model's expression channels move,
-   * {@link IAutoMovieModel.expressionJoints}; `buildModel` copies them.
-   * A pose has them added before gaze.
-   */
-  expressionJoints?: readonly IAutoMovieExpressionJoint[];
-
-  /**
-   * The joints the model's visemes move, {@link IAutoMovieModel.visemeJoints};
-   * `buildModel` copies them. While the model speaks,
-   * its visemes move them in place of their
-   * expression channels.
-   */
-  visemeJoints?: readonly IAutoMovieVisemeJoint[];
-
-  /**
-   * Whether the model carries `viseme_<name>` morph targets, which its
-   * visemes weigh in place of the expression presets `compiler.motion.author.visemes`
-   * maps them to; `buildModel` reads it from the parts' targets.
-   */
-  visemeTargets?: boolean;
-
-  /**
-   * The channels past ARKit's 52 the model has morph targets of its own for;
-   * the builder reads them from the targets' names. A channel outside this list
-   * plays on its neighbours, as {@link AutoMovieFacialControlChannel} states.
-   */
-  facialChannels?: readonly AutoMovieFacialControlChannel[];
 
   /** Optional VRM-style roll-constrained helper bones driven from bones. */
   rollHelpers?: readonly IAutoMovieRenderRollHelper[];

@@ -42,6 +42,7 @@ import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import type { IHumanCaptureSamples } from "./IHumanCaptureSamples";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -125,7 +126,7 @@ export function buildHumanCaptureContactMatrix(input: {
       };
     },
   );
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> =
+  const { samples, weights }: IHumanCaptureSamples =
     prepareHumanCaptureSamples(prepared, actions);
   interface IFrame {
     action: IHumanCaptureAction;
@@ -426,10 +427,9 @@ export function buildHumanCaptureContactMatrix(input: {
         projection = 0;
         regions = 0;
         moved = 0;
-        AutoMovieRenderSceneMotion.applyExpression(
-          instance.model,
-          sample.expression,
-          frame.action.visemes,
+        AutoMovieRenderSceneMotion.applyWeights(
+          instance.model.object,
+          weights.get(frame.action)!,
         );
         instance.applyPose(
           sample.pose,

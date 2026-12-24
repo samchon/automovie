@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -58,7 +57,7 @@ export interface IAutoMovieRenderModelInstance {
    * Apply a pose directly onto this instance's bones, roll helpers and driven
    * morph targets without regenerating geometry or rebinding.
    *
-   * For expression-dependent contact, set the expression before this call.
+   * For contact that depends on morph weights, set the weights before this call.
    *
    * @param onContact Optional measurement of each part's dynamic projection
    *   and sparse upload preparation. Zero regions means the bounds gate skipped
@@ -72,17 +71,6 @@ export interface IAutoMovieRenderModelInstance {
       vertices: number,
     ) => void,
   ): string[];
-
-  /**
-   * Apply the pose, expression and visemes of one sample together.
-   *
-   * The expression and the visemes move the joints the model binds to them, such
-   * as the jaw, the tongue and the lids, and a gaze moves the eyes. `applyPose`
-   * moves only what the pose names. Contact projection reads the finished face.
-   *
-   * @param sample A performer's sample, as a performance or a clip gives it.
-   */
-  applySample(sample: IAutoMovieMotionSample): void;
 
   /**
    * Bind this instance to the body of a staging that it shows.

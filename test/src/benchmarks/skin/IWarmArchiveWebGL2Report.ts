@@ -56,13 +56,13 @@ export interface IWarmArchiveWebGL2Report {
   /** Wall-clock milliseconds spent in initial float32 GPU readback (`AutoMovieRenderSkinReadback`). */
   readonly initialReadbackMs: number;
 
-  /** Maximum GPU-vs-CPU vertex error in metres across all pieces in initial posed + expressed state. */
+  /** Maximum GPU-vs-CPU vertex error in metres across all pieces in initial posed + weighted state. */
   readonly maxInitialGpuError: number;
 
-  /** Average wall-clock milliseconds per warm `applyExpression + applyPose` frame (10 frames). */
+  /** Average wall-clock milliseconds per warm `applyWeights + applyPose` frame (10 frames). */
   readonly applyPoseAvgMs: number;
 
-  /** Worst single-frame milliseconds per warm `applyExpression + applyPose` frame (10 frames). */
+  /** Worst single-frame milliseconds per warm `applyWeights + applyPose` frame (10 frames). */
   readonly applyPoseMaxMs: number;
 
   /** Average CPU milliseconds (`applyShape + applyPose`) across steady-state standalone drag steps (`step >= 1`). */

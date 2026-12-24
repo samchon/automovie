@@ -18,7 +18,7 @@ import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IA
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { applySceneExpression } from "./applySceneExpression";
+import { applyTargetWeights } from "./applyTargetWeights";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
@@ -532,19 +532,10 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.equal(getCarriersReads(), 1);
       assert.equal(getRegionSnapshots(), 0);
 
-      // Drive live expression + viseme channels and a separated pose.
-      applySceneExpression(
-        instance.model,
-        {
-          preset: "neutral",
-          intensity: 1,
-          blendshapes: [
-            { channel: "jawOpen", weight: 0.6 },
-            { channel: "mouthSmileLeft", weight: 0.45 },
-            { channel: "browInnerUp", weight: 0.35 },
-          ],
-        },
-        { aa: 0.5, sil: 0.5 },
+      // Weigh live targets under a separated pose.
+      applyTargetWeights(
+        instance.model.object,
+        new Map([["jawOpen", 0.3], ["mouthSmileLeft", 0.45], ["browInnerUp", 0.35], ["viseme_aa", 0.5]]),
       );
       instance.applyPose(slightBend);
       instance.model.object.updateMatrixWorld(true);
