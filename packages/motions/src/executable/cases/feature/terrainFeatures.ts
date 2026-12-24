@@ -58,7 +58,6 @@ export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeat
             b: { type: "world", point: AHEAD },
             during: { type: "at", instants: ["arrived"] },
             on: "floor",
-            within: 0.02,
           },
           (medium === undefined ? gaitPromises.cruises : gaitPromises.lags)(
             { at: (event) => event === "arrive" ? "arrived" : event, along: { x: 0, y: 0, z: 1 } }, gaitPromises.SPEED.normal, 0.5,
@@ -162,7 +161,7 @@ export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeat
               step("right", 0.8, 0.6),
               { ...step("left", 1.2, 0.6), slide },
             ],
-            lift: 0.06,
+            lift: LIFT,
             settle: 0.5,
           }),
         }),
@@ -180,7 +179,7 @@ export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeat
             along: { x: 0, y: 0, z: 1 },
             minimum: 0.4,
           },
-          // A sliding foot bears all the way, and a stepping one is lifted halfway.
+          // A sliding foot bears all the way, and a stepping one is at its lift halfway.
           ...(slide ? [
             {
               type: "height", bones: ["leftFoot"], maximum: Tolerance.FILM_SITE,
@@ -190,7 +189,7 @@ export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeat
               type: "contact", part: "leftFoot", open: true, during: { type: "between", from: "footfall2", to: "arrived" },
             },
           ] as const : [{
-            type: "height", bones: ["leftFoot"], minimum: 0.03,
+            type: "height", bones: ["leftFoot"], minimum: LIFT - Tolerance.FILM_SITE, maximum: LIFT + Tolerance.FILM_SITE,
             during: { type: "at", instants: [{ type: "share", from: "footfall2", to: "arrived", share: 0.5 }] },
           }] as const),
           ...(["leftFoot", "rightFoot"] as const).map(
@@ -297,6 +296,9 @@ const TREAD: number = 0.28;
 const FLIGHT = socialActCase.fixture("stairs", AutoMovieArchetypeStairs.create({
   location: here(), id: "stairs", steps: TREADS, tread: TREAD, riser: RISER, mass: 40, rail: "both", occupancy: "under50",
 }, 1), socialActCase.at(0, 0, 0.2));
+
+/** Metres a foot is lifted in a step of the traverse. */
+const LIFT = 0.06;
 
 /** The floor point the medium walks go to, 4 m ahead of the origin. */
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };

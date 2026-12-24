@@ -15,6 +15,8 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanCrossbow } from "../../../templates/siege/AutoMovieMotionHumanCrossbow";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
+import { fliesOff } from "../internal/fliesOff";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { siteAt, UP } from "./workCase";
@@ -49,7 +51,8 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
         ...gripped("aim", "aimed"),
         onMark({ type: "between", from: at("aim", "aimed"), to: { type: "film", bound: "end" } }),
         {
-          type: "apart", a: siteAt("crossbow", "butt"), b: { type: "joint", bone: "rightUpperArm" }, maximum: 0.1,
+          type: "apart", a: siteAt("crossbow", "butt"), b: { type: "joint", bone: "rightUpperArm" },
+          maximum: 1.1, per: HAND_BREADTHS,
           during: { type: "at", instants: [at("aim", "aimed")] },
         },
       ],
@@ -77,7 +80,7 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
               ...SHOOTING,
               crossbow: "crossbow",
               bolt: "bolt",
-              speed: 45,
+              speed: BOLT_SPEED,
             }),
           });
       },
@@ -97,16 +100,17 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
           type: "meet", on: "surface", a: { type: "region", region: "indexPadRight" }, b: siteAt("crossbow", "trigger"),
           during: { type: "at", instants: [at("shoot", "break")] },
         },
-        // The string flies home by the top of the kick, faster than the stock comes back.
+        // The string is home by the top of the kick, and with the stock back on the mark it has gone all its draw.
         {
-          type: "travel", point: siteAt("crossbow", "nock"), from: at("shoot", "break"), to: at("shoot", "risen"),
-          along: AHEAD, minimum: 0.75 * DRAW,
+          type: "stays", point: siteAt("crossbow", "nock"), on: siteAt("crossbow", "butt"),
+          during: { type: "between", from: at("shoot", "risen"), to: { type: "film", bound: "end" } },
+        },
+        {
+          type: "travel", point: siteAt("crossbow", "nock"), from: at("shoot", "break"), to: { type: "film", bound: "end" },
+          along: AHEAD, minimum: DRAW - SITE, maximum: DRAW + SITE,
         },
         // The bolt leaves for the mark.
-        {
-          type: "travel", point: { type: "root", subject: "bolt" }, from: at("shoot", "break"), to: at("shoot", "risen"),
-          along: AHEAD, minimum: 2,
-        },
+        fliesOff("bolt", at("shoot", "break"), AHEAD, BOLT_SPEED, SHOOTING.rise),
         onMark({ type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
@@ -142,9 +146,10 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
           open: true,
           during: { type: "at", instants: [at("span", "spanned")] },
         },
-        // The second hand draws beside the first.
+        // The second hand draws a hand's breadth beside the first.
         ...(both ? [{
-          type: "apart", a: { type: "socket", socket: "gripLeft" }, b: { type: "socket", socket: "gripRight" }, maximum: 0.15,
+          type: "apart", a: { type: "socket", socket: "gripLeft" }, b: { type: "socket", socket: "gripRight" },
+          minimum: 0.95, maximum: 1.05, per: HAND_BREADTHS,
           during: { type: "between", from: at("span", "draw"), to: at("span", "spanned") },
         }] as const : []),
         drawn("span", DRAW),
@@ -231,7 +236,7 @@ function drawn(action: string, travel: number): IMotionFeaturePromise {
 
 /** The stock points straight ahead. */
 function onMark(during: IMotionFeatureCase.Span): IMotionFeaturePromise {
-  return { type: "faces", point: siteAt("crossbow", "rail"), toward: AHEAD, maximum: 2, during };
+  return { type: "faces", point: siteAt("crossbow", "rail"), toward: AHEAD, maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE, during };
 }
 
 /**
@@ -333,6 +338,9 @@ const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 /** Metres the trigger is drawn. */
 const TRIGGER = 0.012;
+
+/** Metres a second at which the string sends the bolt. */
+const BOLT_SPEED = 45;
 
 /** Metres the string of the staged crossbow is drawn. */
 const DRAW = 0.1397;

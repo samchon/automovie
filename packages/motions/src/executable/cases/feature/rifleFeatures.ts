@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
+import { fliesOff } from "../internal/fliesOff";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { siteAt, UP } from "./workCase";
@@ -51,7 +53,8 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
         // The butt has come below the shoulder and the muzzle is up.
         {
           type: "past", point: siteAt("rifle", "butt"), of: { type: "joint", bone: "rightUpperArm" }, along: UP,
-          maximum: -0.1, during: { type: "between", from: at("a", "makeReady", "ready"), to: { type: "film", bound: "end" } },
+          maximum: -1.15, per: HAND_BREADTHS,
+          during: { type: "between", from: at("a", "makeReady", "ready"), to: { type: "film", bound: "end" } },
         },
         bore("rifle", SHOULDERS.ready.rise, { type: "between", from: at("a", "makeReady", "ready"), to: { type: "film", bound: "end" } }),
       ],
@@ -168,7 +171,7 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
             id: "fireRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.fireRifle({
-              ...FIRING, rifle: "rifle", shot: { prop: "ball", speed: 290, lock: 0.02 },
+              ...FIRING, rifle: "rifle", shot: { prop: "ball", speed: BALL_SPEED, lock: 0.02 },
             }),
           });
       },
@@ -178,10 +181,7 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
           type: "order",
           instants: [at("a", "fireRifle", "break"), at("a", "fireRifle", "launch"), at("a", "fireRifle", "risen")],
         },
-        {
-          type: "travel", point: { type: "root", subject: "ball" },
-          from: at("a", "fireRifle", "launch"), to: at("a", "fireRifle", "risen"), along: AHEAD, minimum: 10,
-        },
+        fliesOff("ball", at("a", "fireRifle", "launch"), AHEAD, BALL_SPEED, 0.04),
       ],
     },
     {
@@ -349,13 +349,15 @@ function presented(hand: AutoMovieHumanSide): readonly IMotionFeaturePromise[] {
     },
     {
       type: "apart", a: siteAt("rifle", "butt"),
-      b: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" }, maximum: 0.1, during,
+      b: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" },
+      maximum: 1.1, per: HAND_BREADTHS, during,
     },
     bore("rifle", 0, during),
     // The shoulder of the supporting hand is ahead of the one that takes the butt.
     {
       type: "past", point: { type: "joint", bone: hand === "right" ? "leftUpperArm" : "rightUpperArm" },
-      of: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" }, along: AHEAD, minimum: 0.05, during,
+      of: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" }, along: AHEAD,
+      minimum: 0.6, per: HAND_BREADTHS, during,
     },
   ];
 }
@@ -393,7 +395,8 @@ function shot(subject: string, prop: string): readonly IMotionFeaturePromise[] {
 function bore(prop: string, degrees: number, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
   const angle: number = (degrees * Math.PI) / 180;
   return {
-    type: "faces", point: siteAt(prop, "muzzle"), toward: { x: 0, y: Math.sin(angle), z: Math.cos(angle) }, maximum: 2, during,
+    type: "faces", point: siteAt(prop, "muzzle"), toward: { x: 0, y: Math.sin(angle), z: Math.cos(angle) }, during,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
   };
 }
 
@@ -447,6 +450,9 @@ const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 const { SHOULDERS } = AutoMovieMotionHumanRifle;
+
+/** Metres a second at which the ball leaves the muzzle. */
+const BALL_SPEED = 290;
 
 /** Metres the trigger is drawn, the travel of the rifle's own trigger. */
 const TRIGGER = 0.006;

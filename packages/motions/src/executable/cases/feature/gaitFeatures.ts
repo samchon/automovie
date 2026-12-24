@@ -48,7 +48,6 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       to: BENT, via: [VIA], face: 90, stride: 0.9, armSwing: 1.5, elbows: 10,
     }), BENT, [
       gaitPromises.keepsFloor(),
-      // The straight way leaves the bend more than 0.8 m aside.
       passes(VIA),
       // It turns to the stated heading at the end, which is not that of its last length.
       faces({ x: 1, y: 0, z: 0 }),
@@ -96,7 +95,6 @@ function gait(
         b: { type: "world", point: to },
         during: { type: "at", instants: ["arrive"] },
         on: "floor",
-        within: 0.02,
       },
       ...promises,
       { type: "end", base: "standing" },
@@ -119,10 +117,10 @@ function sprints(): readonly IMotionFeaturePromise[] {
   return [gaitPromises.leavesFloor(), gaitPromises.outruns({ along: AHEAD }, gaitPromises.SPEED.run * 16 / 15, 0.3)];
 }
 
-/** Once on the way the hips come within half a metre of the hip's height over a point of the floor. */
+/** Once on the way the body goes through a point of the floor, which the straight way leaves more than 0.8 m aside. */
 function passes(point: IAutoMovieVector3): IMotionFeaturePromise {
   return {
-    type: "touches", a: { type: "joint", bone: "hips" }, b: { type: "world", point: { ...point, y: 0.93 } }, count: 1, within: 0.5,
+    type: "touches", a: { type: "root", subject: "a" }, b: { type: "world", point }, count: 1,
     during: { type: "between", from: { type: "film", bound: "start" }, to: "arrive" },
   };
 }
@@ -131,7 +129,7 @@ function passes(point: IAutoMovieVector3): IMotionFeaturePromise {
 function faces(along: IAutoMovieVector3): IMotionFeaturePromise {
   return {
     type: "aim", bone: "chest", at: { type: "world", point: { x: along.x * 1_000_000, y: 0, z: along.z * 1_000_000 } },
-    during: { type: "at", instants: [{ type: "film", bound: "end" }] }, maximum: 20,
+    during: { type: "at", instants: [{ type: "film", bound: "end" }] }, maximum: Tolerance.FILM_SITE_ATTITUDE,
   };
 }
 
@@ -209,7 +207,8 @@ const CHESTS = {
 /** The two chests end this far apart across the floor. */
 function stops(gap: number): IMotionFeaturePromise {
   return {
-    type: "apart", ...CHESTS, during: { type: "at", instants: ["arrive"] }, on: "floor", minimum: gap - 0.02, maximum: gap + 0.02,
+    type: "apart", ...CHESTS, during: { type: "at", instants: ["arrive"] }, on: "floor",
+    minimum: gap - Tolerance.FILM_SITE, maximum: gap + Tolerance.FILM_SITE,
   };
 }
 

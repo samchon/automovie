@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanGestureTemplates } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTemplates";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
 import { actPromises as See } from "../internal/actPromises";
+import { gaitPromises } from "../internal/gaitPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -178,9 +179,12 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
       },
       promises: [
         ...facing({ type: "world", point: BESIDE }, answered("look")),
+        // In the second half of the look, past the first step, the body goes on at its pace within a fifteenth.
         {
           type: "travel", point: { type: "joint", subject: "a", bone: "hips" }, along: { x: 0, y: 0, z: 1 },
-          from: on("look", "start"), to: on("look", "end"), minimum: 0.5,
+          from: { type: "share", from: on("look", "start"), to: on("look", "end"), share: 0.5 }, to: on("look", "end"),
+          minimum: GLANCED * gaitPromises.SPEED[kind === "walk" ? "normal" : "jog"] * 14 / 15,
+          maximum: GLANCED * gaitPromises.SPEED[kind === "walk" ? "normal" : "jog"] * 16 / 15,
         },
         {
           type: "meet", on: "floor", a: { type: "root", subject: "a" }, b: { type: "world", point: AWAY },
@@ -237,6 +241,9 @@ function cup(): IAutoMovieMotionPerformance.IProp {
 
 /** The seconds in which the eyes go to a target, stay on it and come back. */
 const LOOK = { rise: 0.35, hold: 0.6, fall: 0.35 };
+
+/** Seconds of half that look. */
+const GLANCED = (LOOK.rise + LOOK.hold + LOOK.fall) / 2;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 

@@ -83,7 +83,6 @@ function leap(
         b: { type: "world", point: MARK },
         during: { type: "at", instants: ["settled"] },
         on: "floor",
-        within: 0.02,
       },
       { type: "end", base: "standing" },
     ],

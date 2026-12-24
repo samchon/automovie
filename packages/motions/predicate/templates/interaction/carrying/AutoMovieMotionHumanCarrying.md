@@ -154,7 +154,7 @@ A hung load states how far the arm is stretched, as a share of its length, and h
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `carry-hang-kettlebells` plays it over a walk. It asks from `arrive` to the end for elbows bent 30 degrees or less and for hands below and outside the hips, for each hand's grip and for a body that has walked. The test beside the file asks for a hand at the stated share of the arm. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `carry-hang-kettlebells` plays it over a walk. It asks from `arrive` to the end for elbows bent no more than an arm stretched as far as stated allows and for hands below and outside the hips, for each hand's grip and for a body that has walked. The test beside the file asks for a hand at the stated share of the arm. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

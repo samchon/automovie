@@ -5,6 +5,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStrike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
 import { strikeStage } from "../stage/strikeStage";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -31,7 +32,8 @@ export function evadeFeatures(): readonly IMotionFeatureCase[] {
       },
       // The gloves the guard raised stay before the chin all the way.
       ...(["palmLeft", "palmRight"] as const).map((palm): IMotionFeaturePromise => ({
-        type: "apart", a: { type: "region", region: palm }, b: { type: "region", region: "chin" }, maximum: 0.35,
+        type: "apart", a: { type: "region", region: palm }, b: { type: "region", region: "chin" },
+        maximum: 3.85, per: HAND_BREADTHS,
         during: { type: "between", from: at("dodge", "start"), to: at("dodge", "end") },
       })),
       { type: "end", base: "standing" },
@@ -86,7 +88,8 @@ function faced(turn: number): IMotionFeaturePromise {
   const bearing: number = turn * Math.PI / 180;
   return {
     type: "aim", bone: "chest", at: { type: "world", point: { x: 1e6 * Math.sin(bearing), y: 0, z: 1e6 * Math.cos(bearing) } },
-    during: { type: "at", instants: [at("dodge", "end")] }, maximum: 12,
+    during: { type: "at", instants: [at("dodge", "end")] },
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
   };
 }
 

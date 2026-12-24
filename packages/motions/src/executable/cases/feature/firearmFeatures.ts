@@ -11,6 +11,8 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFirearm } from "../../../templates/firearm/AutoMovieMotionHumanFirearm";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
+import { fliesOff } from "../internal/fliesOff";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { siteAt, UP } from "./workCase";
@@ -83,7 +85,8 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
           during: { type: "between", from: at("holster", "release"), to: { type: "film", bound: "end" } },
         },
         {
-          type: "apart", a: siteAt("gun", "grip"), b: { type: "region", region: "hipRight" }, maximum: 0.2,
+          type: "apart", a: siteAt("gun", "grip"), b: { type: "region", region: "hipRight" },
+          maximum: 2.2, per: HAND_BREADTHS,
           during: { type: "at", instants: [{ type: "film", bound: "end" }] },
         },
       ],
@@ -132,14 +135,11 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [heldGun(), round()]; },
-      get composition() { return aimed({ ...FIRING, shot: { prop: "round", speed: 365.2, lock: 0.01 } }); },
+      get composition() { return aimed({ ...FIRING, shot: { prop: "round", speed: ROUND_SPEED, lock: 0.01 } }); },
       promises: [
         ...shot(),
         { type: "order", instants: [at("fire", "break"), at("fire", "launch"), at("fire", "risen")] },
-        {
-          type: "travel", point: { type: "root", subject: "round" }, from: at("fire", "launch"), to: at("fire", "risen"),
-          along: AHEAD, minimum: 10,
-        },
+        fliesOff("round", at("fire", "launch"), AHEAD, ROUND_SPEED, 0.03),
       ],
     },
     {
@@ -183,7 +183,7 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
       promises: (["palmLeft", "palmRight"] as const).flatMap((region): IMotionFeaturePromise[] => {
         const during = { type: "between", from: at("surrender", "surrendered"), to: { type: "film", bound: "end" } } as const;
         return [
-          { type: "faces", point: { type: "region", region }, toward: AHEAD, maximum: 15, during },
+          { type: "faces", point: { type: "region", region }, toward: AHEAD, maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE, during },
           { type: "past", point: { type: "region", region }, of: { type: "region", region: "mouth" }, along: UP, minimum: 0, during },
         ];
       }),
@@ -225,14 +225,17 @@ function shot(): readonly IMotionFeaturePromise[] {
 
 /** The muzzle looks along a direction of the world. */
 function bore(toward: IAutoMovieVector3, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
-  return { type: "faces", point: siteAt("gun", "muzzle"), toward, maximum: 2, during };
+  return {
+    type: "faces", point: siteAt("gun", "muzzle"), toward, during,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+  };
 }
 
 /** The front sight is as high as the eyes that look over it. */
 function levelWithEyes(instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
   return {
     type: "past", point: siteAt("gun", "frontSight"), of: { type: "joint", bone: "rightEye" }, along: UP,
-    minimum: -0.02, maximum: 0.02, during: { type: "at", instants: [instant] },
+    minimum: -SITE, maximum: SITE, during: { type: "at", instants: [instant] },
   };
 }
 
@@ -301,6 +304,9 @@ const AT_HIP = { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } as cons
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
+
+/** Metres a second at which the bullet leaves the muzzle. */
+const ROUND_SPEED = 365.2;
 
 /** Metres the trigger is drawn. */
 const TRIGGER = 0.012;

@@ -58,7 +58,7 @@ The gaze, the travel, the turn, the later look and the trigger are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `scene-look-back-planted` asks for both eyes on the point behind and for planted feet once the look has settled. `-walk` and `-run` ask for both eyes on a point beside the way, for hips that go on ahead during the look and for the end of the way. `-turn` asks for the eyes on the point behind, for a body turned round afterwards and for the eyes on the same point again.
+The case `scene-look-back-planted` asks for both eyes on the point behind and for planted feet once the look has settled. `-walk` and `-run` ask for both eyes on a point beside the way, for hips that go on at the stated pace during the look and for the end of the way. `-turn` asks for the eyes on the point behind, for a body turned round afterwards and for the eyes on the same point again.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 

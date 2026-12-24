@@ -96,7 +96,7 @@ Each step with its side, place and seconds, the lift, the surface and the settle
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `terrain-traverse-level` and `terrain-traverse-glide` ask for every sole on its place at its footfall, for hips that go on with the last step, for both feet planted at `arrived` and for a standing end. In the last step the first asks for a lifted foot, the second for one that bears and stays on the floor all the way. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `terrain-traverse-level` and `terrain-traverse-glide` ask for every sole on its place at its footfall, for hips that go on with the last step, for both feet planted at `arrived` and for a standing end. In the last step the first asks for a foot at the stated lift halfway, the second for one that bears and stays on the floor all the way. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

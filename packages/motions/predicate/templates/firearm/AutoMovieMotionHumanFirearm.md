@@ -74,7 +74,7 @@ The goal is a frame of the author, such as one of `carried`, with the raise and 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Three cases, `firearm-present-aim`, `firearm-present-highReady` and `firearm-present-lowReady`, check `presented` before the end, the grip then, and the direction of the bore within two degrees through the hold. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Three cases, `firearm-present-aim`, `firearm-present-highReady` and `firearm-present-lowReady`, check `presented` before the end, the grip then, and the direction of the bore within half a degree through the hold. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ Press, lock time, speed and trigger are given, and a gun without a shot breaks a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `firearm-fire` checks that the finger lies on the trigger and draws it 12 mm by `break` while the bore keeps to the mark, that the muzzle is thrown up by `risen`, and that the bore is back at the end. The case `firearm-fire-round` also checks `break`, `launch` and `risen` in order and a bullet that flies toward the mark. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `firearm-fire` checks that the finger lies on the trigger and draws it 12 mm by `break` while the bore keeps to the mark, that the muzzle is thrown up by `risen`, and that the bore is back at the end. The case `firearm-fire-round` also checks `break`, `launch` and `risen` in order and a bullet that flies toward the mark at its stated speed. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

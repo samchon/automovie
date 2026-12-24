@@ -14,7 +14,7 @@ String travel, lean, knees and the three durations are given. Without a named fo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `crossbow-span-stirrup` checks `draw` before `spanned`, the left foot on the crossbow between them with the stirrup still under it, the right hand on it at `spanned` and a string nock that has come the whole 0.1397 m, less the film tolerance. The case `crossbow-span-stirrup-both` also checks the second hand within 0.15 m of the first through the pull. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `crossbow-span-stirrup` checks `draw` before `spanned`, the left foot on the crossbow between them with the stirrup still under it, the right hand on it at `spanned` and a string nock that has come the whole 0.1397 m, less the film tolerance. The case `crossbow-span-stirrup-both` also checks the second hand one breadth of the hand from the first through the pull. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The goal frame, the part it is for, the support, the raise and the hold are the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `crossbow-aim` checks both hands gripping at `aimed`, the butt within 0.1 m of the shoulder joint then, and the stock on the mark through the hold. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `crossbow-aim` checks both hands gripping at `aimed`, the butt within 1.1 breadths of the hand of the shoulder joint then, and the stock on the mark through the hold. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -94,6 +94,6 @@ Aim frame, press, trigger and the bolt's speed are given, and the bolt's flight 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `crossbow-shoot` starts spanned with a bolt on the string and checks `aimed`, `break` and `risen` in that order and both grips at `risen`. The finger draws the trigger 12 mm by `break` while the stock keeps to the mark, the nock goes home and the bolt flies toward the mark by `risen`, and the stock is on the mark at the end. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `crossbow-shoot` starts spanned with a bolt on the string and checks `aimed`, `break` and `risen` in that order and both grips at `risen`. The finger draws the trigger 12 mm by `break` while the stock keeps to the mark, the string is home by `risen` and has gone all its draw once the stock is back, the bolt flies toward the mark at its stated speed, and the stock is on the mark at the end. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false

@@ -267,7 +267,8 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
         },
         // The body ends facing the stated quarter turn to its left.
         {
-          type: "aim", bone: "hips", at: { type: "world", point: { x: 1e6, y: 0, z: 0 } }, maximum: 10,
+          type: "aim", bone: "hips", at: { type: "world", point: { x: 1e6, y: 0, z: 0 } },
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
           during: { type: "at", instants: [own("turn", "arrive")] },
         },
       ],
@@ -297,7 +298,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
         promises: [
           {
             type: "meet", a: { type: "joint", subject: "a", bone: "hips" }, b: { type: "world", point: WALK },
-            on: "floor", within: 0.02, during: { type: "at", instants: [own("walkWithLoad", "arrive")] },
+            on: "floor", during: { type: "at", instants: [own("walkWithLoad", "arrive")] },
           },
           // A weight before the belly brings the trunk back over the feet.
           ...(load === 0 ? [] : [{
@@ -451,7 +452,7 @@ function hangs(side: "left" | "right", during: IMotionFeatureCase.Span): IMotion
   const palm: IMotionFeaturePoint = { type: "region", region: side === "left" ? "palmLeft" : "palmRight" };
   const hip: IMotionFeaturePoint = { type: "region", region: side === "left" ? "hipLeft" : "hipRight" };
   return [
-    { type: "bend", bone: side === "left" ? "leftLowerArm" : "rightLowerArm", axis: "flexion", maximum: 30, during },
+    { type: "bend", bone: side === "left" ? "leftLowerArm" : "rightLowerArm", axis: "flexion", maximum: HUNG_ELBOW, during },
     { type: "past", point: palm, of: hip, along: { x: 0, y: -1, z: 0 }, minimum: 0, during },
     { type: "past", point: palm, of: hip, along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0, during },
   ];
@@ -491,7 +492,7 @@ function hungWalk(): IMotionFeatureCase {
     promises: [
       {
         type: "meet", a: { type: "joint", subject: "a", bone: "hips" }, b: { type: "world", point: WALK },
-        on: "floor", within: 0.02, during: { type: "at", instants: [own("walkWithLoad", "arrive")] },
+        on: "floor", during: { type: "at", instants: [own("walkWithLoad", "arrive")] },
       },
       { type: "contact", part: "leftHand", kind: "grip", with: "bellL", open: true, during },
       ...hangs("left", during),
@@ -666,3 +667,11 @@ const OFF_FLOOR = { lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lif
 
 /** Under the weight of a bell the arm is almost straight, let out by the breadth of the bell. */
 const HANG = { stretch: 0.98, aside: 12 };
+
+/**
+ * Degrees an elbow bends at most in an arm stretched that far. Two equal lengths that
+ * reach a share of their sum meet at twice the arccosine of the share, and the lengths
+ * of an arm are near enough to equal that the attitude tolerance covers the rest.
+ */
+const HUNG_ELBOW: number = 2 * Math.acos(HANG.stretch) * 180 / Math.PI
+  + AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE;

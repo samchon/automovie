@@ -494,7 +494,7 @@ The gap is the author's distance and the target a live one. The stopping point i
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gait-approach` asks for one metre between the two chests at the arrival, within 2 cm. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gait-approach` asks for one metre between the two chests at the arrival, within the film's tolerance of a site. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -574,6 +574,6 @@ Left-out members stay left out, so the compiler takes the body's own preferred w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gait-walk-slow`, `gait-walk-normal` and `gait-walk-fast` ask three paces for their own speed in the middle of the way, a foot always down and the arrival. `gait-walk-path` asks a bent route to pass within half a metre of its bend, which the straight way does not, and to end at the stated heading. The test beside the file asks that the route, the heading and the clock of the travel are the author's. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `gait-walk-slow`, `gait-walk-normal` and `gait-walk-fast` ask three paces for their own speed in the middle of the way, a foot always down and the arrival. `gait-walk-path` asks a bent route to go through its bend, which the straight way does not, and to end at the stated heading. The test beside the file asks that the route, the heading and the clock of the travel are the author's. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

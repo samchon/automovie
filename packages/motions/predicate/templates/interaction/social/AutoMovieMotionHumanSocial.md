@@ -636,7 +636,7 @@ The cast, the route, the sites and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-support-walk` asks for a walk before its release, for hips at least half a metre further on, and, all the way between the two, for a forearm of the helped person on each helper, a hand of each helper around a wrist and the other one on the back. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach.
+The case `social-support-walk` asks for a walk before its release, for a helped person at the end of the route at that release, and, all the way between the two, for a forearm of the helped person on each helper, a hand of each helper around a wrist and the other one on the back. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach.
 
 Unproven: the case is written, not run. Repair: run it when the engine is finished.
 

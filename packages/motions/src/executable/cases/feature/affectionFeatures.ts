@@ -60,7 +60,7 @@ export function affectionFeatures(): readonly IMotionFeatureCase[] {
     }), [
       { type: "order", instants: [first, last] },
       {
-        type: "meet", a: spot("a", "palmRight"), b: spot("b", "upperBack"), on: "surface", within: 0.01,
+        type: "meet", a: spot("a", "palmRight"), b: spot("b", "upperBack"), on: "surface",
         during: during("ready", "strokeEnd"),
       },
       {

@@ -34,7 +34,7 @@ Butt frame, trunk turn, raise and hold are given. The turn is stated for the sho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `rifle-make-ready` checks both hands on the rifle at `ready`, and through the hold a butt at least 0.1 m below the shoulder joint and a muzzle raised by the stated angle. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `rifle-make-ready` checks both hands on the rifle at `ready`, and through the hold a butt at least 1.15 breadths of the hand below the shoulder joint and a muzzle raised by the stated angle. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ What is a presented rifle and what is a ready one is the author's frame. The tem
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `rifle-present` and `rifle-present-left` check both hands gripping the rifle at `presented`, the supporting one with its grip on the fore end site, and through the hold the butt within 0.1 m of the shoulder joint, the bore on the mark and the supporting shoulder ahead. `rifle-present-butt` checks the same and a stock that does not enter the body. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `rifle-present` and `rifle-present-left` check both hands gripping the rifle at `presented`, the supporting one with its grip on the fore end site, and through the hold the butt within 1.1 breadths of the hand of the shoulder joint, the bore on the mark and the supporting shoulder ahead. `rifle-present-butt` checks the same and a stock that does not enter the body. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Frames, seconds, lock time, speed and trigger are given, and so is the chance; w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `rifle-fire` checks `presented` before `break`, both hands on the rifle at `risen`, a finger that draws the trigger while the bore keeps to the mark, a muzzle thrown up and a butt driven back by `risen`, and the bore on the mark at the end. The case `rifle-fire-round` adds a ball that leaves at `launch` toward the mark. The case `rifle-volley` gives two soldiers one draw and expects a misfire of one, whose muzzle sinks, and a shot of the other, whose muzzle rises. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `rifle-fire` checks `presented` before `break`, both hands on the rifle at `risen`, a finger that draws the trigger while the bore keeps to the mark, a muzzle thrown up and a butt driven back by `risen`, and the bore on the mark at the end. The case `rifle-fire-round` adds a ball that leaves at `launch` toward the mark at its stated speed. The case `rifle-volley` gives two soldiers one draw and expects a misfire of one, whose muzzle sinks, and a shot of the other, whose muzzle rises. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

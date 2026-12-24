@@ -383,10 +383,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             },
           ];
         }),
-        {
-          type: "travel", point: { type: "joint", subject: "a", bone: "hips" }, measure: "floor", minimum: 0.5,
-          from: walking("a", "supportedWalk", "walk"), to: walking("a", "supportedWalk", "release"),
-        },
+        // The helped person has come from the origin to the end of the route.
+        See.arrives("a", 0, SUPPORTED_WAY, { type: "at", instants: [walking("a", "supportedWalk", "release")] }),
       ],
     },
     ...MEETINGS.map(
@@ -626,6 +624,9 @@ function beside(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 /** The seconds in which two hands or fists come together, stay and part, and the metres across them. */
 const MEETING = { approach: 0.4, hold: 0.2, withdraw: 0.3, width: 0.08 };
 
+/** Metres the helped person walks. */
+const SUPPORTED_WAY = 1.2;
+
 /** The seconds of a supported walk, its way ahead, and where each of the two helpers holds. */
 const SUPPORTED: Timing & Pick<AutoMovieMotionHumanSocial.IWalk, "route" | "sites"> = {
   approach: 0.5,
@@ -634,7 +635,7 @@ const SUPPORTED: Timing & Pick<AutoMovieMotionHumanSocial.IWalk, "route" | "site
   route: {
     target: {
       type: "world",
-      transform: { position: { x: 0, y: 0, z: 1.2 }, rotation: IDENTITY },
+      transform: { position: { x: 0, y: 0, z: SUPPORTED_WAY }, rotation: IDENTITY },
     },
     steps: { lead: "left", length: 0.4, period: 0.5, swing: 0.8, lift: 0.04 },
   },

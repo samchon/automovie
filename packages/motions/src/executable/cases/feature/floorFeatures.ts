@@ -208,7 +208,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
       promises: [
         ...sitsOnFloor("sitOnFloor"),
         // Both legs lie stretched out ahead.
-        ...bearsOn(settledBy("sitOnFloor"), ["leftLowerLeg", "rightLowerLeg"], LYING),
+        ...bearsOn(settledBy("sitOnFloor"), ["leftLowerLeg", "rightLowerLeg"]),
         ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
           points(See.joint("a", `${side}LowerLeg`), See.joint("a", `${side}UpperLeg`), AHEAD, 30, settledBy("sitOnFloor")),
           points(See.joint("a", `${side}Foot`), See.joint("a", `${side}LowerLeg`), AHEAD, 30, settledBy("sitOnFloor")),
@@ -477,7 +477,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
       }),
       promises: [
         { type: "order", instants: ["kneeContact", "handsDown", settledBy("lieDown")] },
-        { type: "height", bones: TRUNK, during: atSettled("lieDown"), minimum: MAT - Tolerance.FILM_SITE, maximum: MAT + LYING },
+        { type: "height", bones: TRUNK, during: atSettled("lieDown"), minimum: MAT - Tolerance.FILM_SITE, maximum: MAT + Tolerance.FILM_SITE },
         lengthways("lieDown"),
         chestFaces("down", settledBy("lieDown")),
         { type: "end", base: "lying" },
@@ -567,10 +567,10 @@ function lengthways(action: string): IMotionFeaturePromise {
 
 /** Each of these bones reaches down to the floor. */
 function bearsOn(
-  instant: IMotionFeatureCase.Instant, bones: readonly AutoMovieHumanoidBone[], within: number = Tolerance.FILM_SITE,
+  instant: IMotionFeatureCase.Instant, bones: readonly AutoMovieHumanoidBone[],
 ): readonly IMotionFeaturePromise[] {
   return bones.map((bone) => ({
-    type: "height", bones: [bone], during: { type: "at", instants: [instant] }, maximum: within,
+    type: "height", bones: [bone], during: { type: "at", instants: [instant] }, maximum: Tolerance.FILM_SITE,
   }));
 }
 
@@ -619,7 +619,7 @@ function cycles(
 function sitsOnFloor(action: string): readonly IMotionFeaturePromise[] {
   return [
     { type: "order", instants: ["kneeContact", settledBy(action), { type: "event", subject: "a", event: "standing", action: "getUp" }] },
-    { type: "height", bones: ["hips"], during: atSettled(action), minimum: -0.01, maximum: LYING },
+    { type: "height", bones: ["hips"], during: atSettled(action), minimum: -Tolerance.FILM_SITE, maximum: Tolerance.FILM_SITE },
     upright(settledBy(action)),
   ];
 }
@@ -641,7 +641,7 @@ function rolls(action: string, direction: "forward" | "backward"): readonly IMot
     See.past(See.joint("a", "hips"), See.joint("a", "head"), See.UP, See.at({ type: "event", subject: "a", action, event: "over" })),
     chestFaces("down", onFeet),
     chestFaces("up", onBack),
-    { type: "height", bones: TRUNK, during: { type: "at", instants: [onBack] }, minimum: -0.01, maximum: LYING },
+    { type: "height", bones: TRUNK, during: { type: "at", instants: [onBack] }, minimum: -Tolerance.FILM_SITE, maximum: Tolerance.FILM_SITE },
     {
       type: "travel", point: See.joint("a", "hips"), along: forward ? AHEAD : BEHIND,
       from: { type: "event", subject: "a", action, event: "start" }, to: "risen", per: { measures: ["thigh"] }, minimum: 1,
@@ -724,7 +724,7 @@ function lieOnSurface(input: IFloorStage["bed"], rest: "supine" | "lateral" | "t
         ],
       },
       // The body lies along the mattress, between the two edges and with its head at the head end.
-      { type: "height", bones: TRUNK, during: { type: "at", instants: [lain] }, minimum: top - 0.01, maximum: top + LYING },
+      { type: "height", bones: TRUNK, during: { type: "at", instants: [lain] }, minimum: top - Tolerance.FILM_SITE, maximum: top + Tolerance.FILM_SITE },
       points(See.joint("a", "neck"), See.joint("a", "hips"), BEHIND, 30, lain),
       See.past(See.joint("a", "hips"), See.siteOf("bed", "rightSide"), LEFT, { type: "at", instants: [lain] }),
       See.past(See.siteOf("bed", "leftSide"), See.joint("a", "hips"), LEFT, { type: "at", instants: [lain] }),
@@ -781,11 +781,8 @@ const TRUNK: ["hips", "spine", "chest"] = ["hips", "spine", "chest"];
 
 /** The trunk lies on the floor once the body settles, as `lieDown` promises. */
 function trunkOnFloor(action: string): IMotionFeaturePromise {
-  return { type: "height", bones: TRUNK, during: atSettled(action), minimum: -0.01, maximum: LYING };
+  return { type: "height", bones: TRUNK, during: atSettled(action), minimum: -Tolerance.FILM_SITE, maximum: Tolerance.FILM_SITE };
 }
-
-/** Metres that a lying part may stand over the floor. */
-const LYING: number = 0.015;
 
 /** Metres of a mat's top above the floor. */
 const MAT: number = 0.05;
