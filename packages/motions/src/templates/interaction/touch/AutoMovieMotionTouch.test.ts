@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { facing } from "../../../internal/statement/facing";
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -12,6 +13,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionTouch } from "./AutoMovieMotionTouch";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -64,6 +66,34 @@ describe("Ends that touch and leave again", (): void => {
       assertNear(distanceOf(played.frame("taps", "tip", pass + 0.3).position, { x: 0.3, y: 0.6, z: 0.65 }), 0, `tap in the pass from ${pass}`);
       assertNear(distanceOf(played.frame("taps", "tip", pass + 0.57).position, lifted), 0, `lifted in the pass from ${pass}`);
     }
+  });
+
+  test("a held thing is drawn over a surface, touches it all the way, and its grip lasts on", (): void => {
+    const back: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
+    const grip = [onPart("arm", "tip"), onPart("cube", "top")] as const;
+    const played = playActs({
+      seconds: 3, bodies: [arm("arm", 0), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: -0.2, y: 0.64, z: 0.65 } }), table],
+      statements: [
+        AutoMovieMotionContact.hold({ id: "lies", location, from: STAGE_START, a: onPart("cube", "bottom"), b: facing(onTable(-0.2)), lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "takes", location, from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, lead: 1, arrives: 0.8, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionTouch.touch({
+          id: "wipes", location, from: { type: "instant", id: "takes/contact" }, arrives: 0.8, lasts: 0.6, stance: UNSTATED,
+          ends: [{
+            type: "slides", shape: null, returns: { end: onPart("cube", "top"), target: worldAt(back), arrives: 0.5, stance: UNSTATED },
+            slides: {
+              a: onPart("table", "top"), b: onPart("cube", "bottom"), hold: { x: { type: "open" }, z: { type: "open" } }, begin: { over: 0, clear: 0.03 },
+              way: { points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0.15, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+            },
+          }],
+        })],
+    });
+    for (const [name, second] of [["contact", 1.6], ["leaves", 2.2], ["end", 2.7]] as const) assertNear(played.second(`wipes/${name}`), second, name);
+    for (const [second, x] of [[1.6, 0], [2.2, 0.15]] as const) assertNear(distanceOf(played.frame("cube", "bottom", second, "left").position, { x, y: 0.6, z: 0.65 }), 0, `place at ${second}`);
+    for (const second of [1.7, 1.9, 2.1]) assertNear(played.frame("cube", "bottom", second).position.y, 0.6, `it touches at ${second}`);
+    for (const second of [0.8, 1.6, 1.9, 2.2, 2.7, 3]) {
+      assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("cube", "top", second).position), 0, `grip at ${second}`);
+    }
+    assertNear(distanceOf(played.frame("cube", "top", 2.7).position, back), 0, "back");
   });
 
   test("two ends meet at their place, stay for their time and part", (): void => {

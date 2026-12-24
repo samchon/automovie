@@ -9,6 +9,7 @@ import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
+import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { leading } from "../../../internal/statement/leading";
 import { returned } from "../../../internal/statement/returned";
@@ -53,6 +54,19 @@ export namespace AutoMovieMotionTouch {
     readonly strokes: Pick<AutoMovieMotionPosture.ILayOver, "on" | "law" | "ramp"> | null;
   }
 
+  /** The end is drawn over its place once and touches it all the way, or turns there. */
+  export interface ISlides extends IBeside {
+    /** The variant. */
+    readonly type: "slides";
+
+    /**
+     * What is touched, `a`, the end `b`, and the way of the end in the axes of `a`. Both sites
+     * face each other, and `hold` leaves open what the way changes. A cup that is tipped at
+     * the lips has a way that stays at one place and turns.
+     */
+    readonly slides: Omit<AutoMovieMotionContact.ISlide, keyof IAutoMovieMotionStart | "arrives" | "lasts" | "stance">;
+  }
+
   /** The end taps: it leaves the place and comes back in every pass. */
   export interface ITaps extends IBeside {
     /** The variant. */
@@ -71,6 +85,9 @@ export namespace AutoMovieMotionTouch {
     readonly place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">;
   }
 
+  /** What an end does at its place. */
+  export type IEnd = IRests | ISlides | ITaps | IMisses;
+
   /** Ends that touch. */
   export interface ITouch extends IAutoMovieMotionStart {
     /**
@@ -78,7 +95,7 @@ export namespace AutoMovieMotionTouch {
      *
      * @minItems 1
      */
-    readonly ends: readonly [IRests | ITaps | IMisses, ...(IRests | ITaps | IMisses)[]];
+    readonly ends: readonly [IEnd, ...IEnd[]];
 
     /** When they are there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
@@ -96,6 +113,11 @@ export namespace AutoMovieMotionTouch {
    * A hand on the heart, a kiss, a whisper, a pat on a shoulder, a head that is laid on one,
    * the burping of an infant and a nose at a hand are this act with other sites.
    *
+   * An end may come to the face of its own body: a finger on the nose, a palm over the mouth,
+   * a tissue drawn over the lips, a brush at the teeth, a comb in the hair, the rim of a cup at
+   * the lips, a phone at the ear, a cigarette that is smoked. The end is then a site of the hand
+   * or of the thing. The grip of the thing is an act of its own and lasts on.
+   *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`, which comes
    *   when the last end has returned.
    */
@@ -104,12 +126,12 @@ export namespace AutoMovieMotionTouch {
     return act(props, ({ ends, arrives, lasts, stance }) => ({
       moments: [
         comes("contact", at("begin"), arrives), comes("leaves", at("contact"), lasts),
-        comesLast("end", [at("leaves"), ...ends.flatMap(({ type, returns }: IRests | ITaps | IMisses, index: number) =>
+        comesLast("end", [at("leaves"), ...ends.flatMap(({ type, returns }: IEnd, index: number) =>
           (returns !== null ? [at(`way/returns${index}/arrival`)] : type === "taps" ? [at(`way/taps${index}/end`)] : []))]),
       ],
       lasting: borne(stance, at("end")),
       way: [
-        ...ends.flatMap((end: IRests | ITaps | IMisses, index: number): readonly StatementDraft[] => {
+        ...ends.flatMap((end: IEnd, index: number): readonly StatementDraft[] => {
           const left = at(end.type === "taps" ? `taps${index}/end` : "leaves");
           return [
             ...touching(props, end, index),
@@ -222,13 +244,17 @@ export namespace AutoMovieMotionTouch {
   }
 
   /** What an end does at its place. */
-  function touching({ location }: IAutoMovieMotionStart, end: IRests | ITaps | IMisses, index: number): readonly StatementDraft[] {
+  function touching({ location }: IAutoMovieMotionStart, end: IEnd, index: number): readonly StatementDraft[] {
     switch (end.type) {
       case "rests":
         return [
           AutoMovieMotionContact.rest({ ...end.touch, id: `rests${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: UNSTATED }),
           ...(end.strokes === null ? [] : [AutoMovieMotionPosture.layOver({ ...end.strokes, id: `strokes${index}`, location, from: at("contact"), lasts: at("leaves") })]),
         ];
+      case "slides":
+        return [AutoMovieMotionContact.slide({
+          ...end.slides, b: facing(end.slides.b), id: `slides${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: UNSTATED,
+        })];
       case "taps":
         return [AutoMovieMotionReach.repeat({ ...end.taps, id: `taps${index}`, location, from: at("begin") })];
       case "misses":

@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-`Contact.rest` lays an end on its place, `Posture.layOver` strokes there, `Reach.repeat` taps, and `Reach.bring` leads an end beside its place and back. `Posture.show` states how its members stand.
+`Contact.rest` lays an end on its place, `Posture.layOver` strokes there, `Contact.slide` draws an end over it, `Reach.repeat` taps, and `Reach.bring` leads an end beside its place and back. `Posture.show` states how its members stand.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The ends, their places, strokes, passes and shapes, the seconds and the stance are parameters. Whether an end touches or misses is the author's choice.
+The ends, their places, strokes, ways, passes and shapes, the seconds and the stance are parameters. Whether an end touches or misses is the author's choice.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-One end strokes the place that it lies on, one taps twice and one stays beside its place with a shown posture, and the act ends when the last one is back. The stance is not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+One end strokes the place that it lies on, one taps twice and one stays beside its place with a shown posture, and the act ends when the last one is back. In a second test a held box is drawn over a surface, touches it all the way, and its grip lasts on. The stance and a way that turns at one place are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 
