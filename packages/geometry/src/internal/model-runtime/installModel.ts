@@ -49,6 +49,12 @@ export function installModel(
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null>;
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
   const publications: WeakMap<IAutoMovieModelPublication, IModelRecord> = new WeakMap();
+  // Models that differ in their id alone share one key, so the first living record of a
+  // key answers what is computed from them.
+  const shared: Map<string, WeakRef<IModelRecord>> = new Map();
+  const dropped: FinalizationRegistry<string> = new FinalizationRegistry((key: string): void => {
+    if (!shared.get(key)?.deref()) shared.delete(key);
+  });
   const cut = installCut(registry);
   type Lookup = {
     tag: "model" | "supplied-model"; id: string; scope: readonly IAutoMovieCompilerOwner[];
@@ -272,12 +278,22 @@ export function installModel(
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so copy its plain tables directly and
         // keep only what is computed from them.
-        if (!("record" in target) || demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
+        if (!("record" in target)) return projection(context, { type: "content", input: { target, demand } });
+        if (demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
           demand.type === "jointMoment" || demand.type === "jointResistance" ||
           demand.type === "drivenParts" || demand.type === "runningGear")
-          return projection(context, { type: "content", input: { target, demand } });
+          return projection(context, { type: "content", input: { target: { record: sharedRecord(target.record) }, demand } });
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });
+    }
+
+    /** The record that stands for the content of a publication. None of its ids may be read. */
+    function sharedRecord(record: IModelRecord): IModelRecord {
+      const first: IModelRecord | undefined = shared.get(record.key)?.deref();
+      if (first) return first;
+      shared.set(record.key, new WeakRef(record));
+      dropped.register(record, record.key);
+      return record;
     }
 
     function resolve(
