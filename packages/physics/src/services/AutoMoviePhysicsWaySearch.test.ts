@@ -1,3 +1,4 @@
+import type { IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -56,5 +57,150 @@ describe("A way past an obstacle", (): void => {
     const found = search(0, 0.1);
     assert.equal(found.type, "none");
     assert.ok(found.missing > 0.19 && found.missing < 0.22);
+  });
+
+  type Point = readonly [x: number, y: number, z: number];
+  const read = (curves: readonly IAutoMovieStagedCurve[], second: number): readonly number[] => curves.map(({ times, coefficients }) => {
+    let piece = 0;
+    while (piece + 2 < times.length && (times[piece + 1] ?? Infinity) <= second) piece += 1;
+    const u: number = second - (times[piece] ?? 0);
+    const [k0 = 0, k1 = 0, k2 = 0, k3 = 0] = coefficients.subarray(4 * piece, 4 * piece + 4);
+    return k0 + u * (k1 + u * (k2 + u * k3));
+  });
+  const at = (solid: IAutoMovieRigSolid): AutoMoviePhysicsClearancePreparing.ILink => ({ parent: -1, line: null, solids: [solid] });
+  const solid = { id: "thing", material: "stone", transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } };
+  const prepare = (links: readonly AutoMoviePhysicsClearancePreparing.ILink[]): AutoMoviePhysicsClearancePreparing.IPrepared => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+    assert.ok(prepared.success);
+    return prepared.value;
+  };
+  /** Things that only shift. The first `free.length` of them may leave their way, each along the given axes. */
+  const drift = (
+    links: readonly AutoMoviePhysicsClearancePreparing.ILink[], ways: readonly ((second: number) => Point)[], free: readonly (readonly { readonly axis: Point; readonly cost: number }[])[],
+    more: Partial<AutoMoviePhysicsWaySearch.IProps> = {},
+  ): AutoMoviePhysicsWaySearch.IFound => {
+    const axes = free.flatMap((list, link) => list.map((one) => ({ ...one, link })));
+    const found = AutoMoviePhysicsWaySearch.find({
+      bodies: prepare(links), interval: { start: 0, end: 2 }, freedoms: axes.map(({ cost }) => ({ cost })), slack: 0.002, extra: [], most: 100000,
+      stages: [{ until: 2, pairs: links.slice(1).map((_, k) => ({ type: "apart", a: 0, b: k + 1, gap: 0 })) }],
+      pose: (second, departures, out) => {
+        for (const [link, way] of ways.entries()) {
+          const place: number[] = [...way(second)];
+          for (const [k, { axis, link: owner }] of axes.entries()) if (owner === link) for (const [i, part] of axis.entries()) place[i] = (place[i] ?? 0) + part * (departures[k] ?? 0);
+          out.set([...place, 0, 0, 0, 1], 7 * link);
+        }
+        return true;
+      },
+      lean: (_second, _departures, link, _point, out) => out.set(axes.flatMap(({ axis, link: owner }) => owner === link ? axis : [0, 0, 0])),
+      room: (_second, out) => out.set(axes.flatMap(() => [-1, 1])), ...more,
+    });
+    assert.ok(found.success);
+    return found.value;
+  };
+  const curves = (found: AutoMoviePhysicsWaySearch.IFound): readonly IAutoMovieStagedCurve[] => {
+    assert.equal(found.type, "found");
+    return found.type === "found" ? found.departures : [];
+  };
+  const X: Point = [1, 0, 0], Y: Point = [0, 1, 0], Z: Point = [0, 0, 1];
+  const line = (second: number): Point => [2 * second - 2, 0, 0];
+
+  test("two freedoms share a departure against their costs, and the cheaper one goes further", (): void => {
+    // It stands on the diagonal beside the way, so both directions lead out.
+    const [first, second] = curves(drift([ball(0.1), ball(0.2)], [line, () => [0, -0.1, -0.1]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 4 }]])).map((curve) => read([curve], 1)[0] ?? 0) as [number, number];
+    assert.ok(first > 3 * Math.abs(second) && second >= -1e-9);
+  });
+
+  test("where the nearer side is closed it takes the other one", (): void => {
+    const beside = (room: number): number => read(curves(drift([ball(0.1), ball(0.2)], [line, () => [0, -0.05, 0]], [[{ axis: Y, cost: 1 }]], { room: (_second, out) => out.set([-1, room]) })), 1)[0] ?? 0;
+    assert.ok(Math.abs(beside(1) - 0.25) < 0.05);
+    assert.ok(Math.abs(beside(0.1) + 0.35) < 0.05);
+  });
+
+  test("a thing that crosses the way is passed where it is at each second", (): void => {
+    const cross = (second: number): Point => [0, 0.6 * (second - 1), 0];
+    const found = drift([ball(0.1), ball(0.2)], [line, cross], [[{ axis: Y, cost: 1 }]]);
+    const way = curves(found);
+    for (let k = 0; k <= 400; ++k) {
+      const [x, y] = line(k / 200), [there, over] = cross(k / 200);
+      assert.ok(Math.hypot(x - there, y + (read(way, k / 200)[0] ?? 0) - over) >= 0.3 - 1e-3);
+    }
+  });
+
+  test("two that meet each give way by half", (): void => {
+    const free = [{ axis: Y, cost: 1 }];
+    const [first = 0, second = 0] = read(curves(drift([ball(0.1), ball(0.2)], [line, (time) => [2 - 2 * time, -0.02, 0]], [free, free])), 1);
+    assert.ok(Math.abs(first + second) < 1e-9 && Math.abs(first - 0.14) < 0.02);
+  });
+
+  test("a wall on both sides of the way is passed over", (): void => {
+    const wall = at({ ...solid, kind: "box", halfExtents: { x: 0.02, y: 0.2, z: 5 } });
+    const [up = 0, side = 0] = read(curves(drift([ball(0.1), wall], [line, () => [0, 0, 0]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 1 }]])), 1);
+    assert.ok(Math.abs(Math.abs(up) - 0.3) < 0.06 && Math.abs(side) < 0.1);
+  });
+
+  test("a pair counts until its second alone", (): void => {
+    const until = (second: number): AutoMoviePhysicsWaySearch.IFound => drift([ball(0.1), ball(0.2)], [line, () => [0, 0, 0]], [[{ axis: Y, cost: 1 }]],
+      { stages: [{ until: second, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }, { until: 2, pairs: [] }] });
+    assert.ok(read(curves(until(0.8)), 1).every((value) => value === 0));
+    assert.ok(read(curves(until(1.2)), 1).every((value) => Math.abs(value) > 0.29));
+  });
+
+  /** Goes from rest to rest. */
+  const ease = (share: number): number => share ** 2 * share * (10 - 15 * share + 6 * share ** 2);
+  /** A finger goes to the far side of a cup on a table and touches it there at the end. */
+  const reach = (scale: number, height: number): { readonly found: AutoMoviePhysicsWaySearch.IFound; readonly path: (second: number, way: readonly IAutoMovieStagedCurve[]) => Point } => {
+    const start: Point = [-0.4 * scale, height * scale, 0.02 * scale], end: Point = [0.05 * scale, 0.05 * scale, 0];
+    const base = (second: number): Point => [0, 1, 2].map((k) => (start[k] ?? 0) + ((end[k] ?? 0) - (start[k] ?? 0)) * ease(second / 2)) as unknown as Point;
+    const finger: IAutoMovieRigSolid = { ...solid, kind: "sphere", radius: 0.01 * scale };
+    const cup: IAutoMovieRigSolid = { ...solid, kind: "cylinder", radius: 0.04 * scale, halfLength: 0.05 * scale };
+    const table: IAutoMovieRigSolid = { ...solid, kind: "box", halfExtents: { x: scale, y: 0.02 * scale, z: scale } };
+    const found = drift([at(finger), at(cup), at(table)], [base, () => [0, 0.05 * scale, 0], () => [0, -0.02 * scale, 0]], [[X, Y, Z].map((axis) => ({ axis, cost: 1 }))], {
+      slack: 0.002 * scale, room: (_second, out) => out.set([-scale, scale, -scale, scale, -scale, scale]),
+      // The prism of a cylinder stands out a little, so the touch is a hair within it.
+      stages: [{ until: 2, pairs: [{ type: "apart", a: 0, b: 1, gap: -0.0001 * scale }, { type: "apart", a: 0, b: 2, gap: 0 }] }],
+    });
+    return { found, path: (second, way) => base(second).map((value, k) => value + (read(way, second)[k] ?? 0)) as unknown as Point };
+  };
+
+  test("a finger that has to touch the far side of a cup goes around the cup and not through it", (): void => {
+    for (const scale of [1, 100, 0.01])
+      for (const height of [0.05, 0.12]) {
+        const { found, path } = reach(scale, height);
+        const way = curves(found);
+        for (let k = 0; k <= 1000; ++k) {
+          const [x, y, z] = path(k / 500, way);
+          // Above the rim the nearest point is on its edge.
+          const side: number = Math.hypot(x, z) - 0.04 * scale, over: number = y - 0.1 * scale;
+          assert.ok((over <= 0 ? side : Math.hypot(Math.max(side, 0), over)) >= 0.0095 * scale);
+          assert.ok(y >= 0.0098 * scale);
+        }
+        const [x, y, z] = path(2, way);
+        assert.ok(Math.hypot(x - 0.05 * scale, y - 0.05 * scale, z) < 1e-9 * scale);
+      }
+  });
+
+  test("the same request gives the same bits, and too few poses are said", (): void => {
+    const ask = (most: number): AutoMoviePhysicsWaySearch.IFound => drift([ball(0.1), ball(0.2)], [line, () => [0, 0.03, 0.02]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 1 }]], { most });
+    assert.deepEqual(ask(100000), ask(100000));
+    assert.equal(ask(210).type, "undecided");
+  });
+
+  test("what is no request is refused with its place", (): void => {
+    const refuse = (more: Partial<AutoMoviePhysicsWaySearch.IProps>, segment: string): void => {
+      const found = AutoMoviePhysicsWaySearch.find({
+        bodies: prepare([ball(0.1), ball(0.2)]), interval: { start: 0, end: 1 }, stages: [{ until: 1, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }] }], freedoms: [{ cost: 1 }], slack: 0, extra: [], most: 1000,
+        pose: () => false, lean: () => {}, room: () => {}, ...more,
+      });
+      assert.ok(!found.success);
+      assert.equal(found.errors[0]?.segments[0], segment);
+    };
+    refuse({ interval: { start: 1, end: 1 } }, "interval");
+    refuse({ freedoms: [] }, "freedoms");
+    refuse({ freedoms: [{ cost: 0 }] }, "freedoms");
+    refuse({ stages: [{ until: 0.5, pairs: [] }] }, "stages");
+    refuse({ stages: [{ until: 1, pairs: [{ type: "apart", a: 0, b: 5, gap: 0 }] }] }, "stages");
+    refuse({ slack: -1 }, "slack");
+    refuse({}, "pose");
+    refuse({ most: 1, pose: () => true }, "most");
   });
 });

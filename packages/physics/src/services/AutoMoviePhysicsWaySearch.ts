@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { findWay } from "../internal/way-search/findWay";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceProof } from "./AutoMoviePhysicsClearanceProof";
 
@@ -148,16 +148,17 @@ export namespace AutoMoviePhysicsWaySearch {
    * Among the ways that were found, the one with the least squared acceleration of
    * the departures by their costs is taken, and of two equal ones the one that was
    * tried first. What moves meanwhile is where it is at each second, so a way behind
-   * something that passes is found too. The found way is read at poses and not proven: a proof follows
-   * it, and what that proof misses comes back as a larger gap.
+   * something that passes is found too. The found way is read at poses and not proven: a
+   * proof follows it, and what that proof misses comes back as a larger gap.
+   *
+   * At an end nothing can leave its way. Where the declared way keeps its gap there and
+   * less than the slack beside it, as in a touch, the slack is asked in growing measure
+   * from that end on.
    *
    * It looks at a fixed number of sides and is no search over all states, so the cost
    * is bounded by `most` and grows with the freedoms times the sides.
    */
   export function find(props: IProps): IAutoMovieStagingResult<IFound> {
-    // @todo Lay the smooth departure that keeps each gap at its worst second, try a
-    // pose on each side of the obstacle, and take the cheapest that reads clear. Ways
-    // around obstacles that move, and limbs that would pass through a body, need it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsWaySearch.find", props);
+    return findWay(props);
   }
 }
