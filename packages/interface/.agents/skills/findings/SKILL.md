@@ -9,15 +9,15 @@ Type an operation's value as the nearest one it can give beside its findings, an
 
 ## Corrections
 
-A finding tells an author what to change. Give it the input path the author can edit, the authored value or measurement, the condition the operation requires, the reason the value missed it and a correction, such as a range with its unit. Add the subject, action occurrence, time and witness point where known.
+A finding tells an author what to change: the input path the author can edit, the authored value or measurement, the condition the operation requires and a correction, such as a range with its unit. Add the subject, action occurrence, time and witness point where known.
 
 Tell each finding once, by the operation that found it. Mark it as a warning only when the requested result is still usable. Keep execution counters and store diagnostics separate.
 
 ## Causes
 
-Carry an upstream finding as typed data instead of copying its text. When an action fails through a declared hard dependency on another action, name that other action.
-
-Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is [missing](../../../../../.agents/skills/development/foreign-source.md#method), name the unsupported request and the service that owns it. An alternative the author declares for that case belongs in the contract, where the compiler evaluates it.
+- Carry an upstream finding as typed data instead of copying its text. When an action fails through a declared hard dependency on another action, name that other action.
+- Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
+- When a required law is [missing](../../../../../.agents/skills/development/foreign-source.md#method), name the unsupported request and the service that owns it. An alternative the author declares for that case belongs in the contract, where the compiler evaluates it.
 
 ## Verdicts
 

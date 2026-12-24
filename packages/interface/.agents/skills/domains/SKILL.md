@@ -8,19 +8,16 @@ description: Gives values their units, frames, clocks, missing-value meanings an
 - State the unit, reference frame, sign convention and clock of every field, such as film seconds, local seconds, a local phase or a sample index. State which clock each side of a rate belongs to, and what a rotation carries into what.
 - Where a value can differ on the two sides of an instant, let the reader name the side.
 - Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
+- Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores. State which effects still run when a result is not requested.
 
 ## Identity
 
-A reference resolves by a declared identifier that two siblings cannot share, never by display text or place in a list. Reordering independent siblings changes no reference and no result.
-
-Carry the authored source location on each authored node, so that a diagnostic can point at it. Address each occurrence of a definition by its path and its iteration at every enclosing repeat.
-
-## Operations
-
-Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores. State when the compiler reads an external observation, and which effects still run when a result is not requested.
+- Resolve a reference by a declared identifier that two siblings cannot share, never by display text or place in a list. Reordering independent siblings changes no reference and no result.
+- Carry the authored source location on each authored node, so that a diagnostic can point at it.
+- Address each occurrence of a definition by its path and its iteration at every enclosing repeat.
 
 ## Prepared readers
 
-Declare the interval a reader covers, what it returns outside it, its response to an infinite bound, and which snapshot it holds after an edit or a failed preparation.
-
-Add a member that saves a consumer work only when a consumer uses it, and state its equivalence to the plain read. A member that certifies a property over an interval, such as a prop staying at rest, must supply the reads it requires where it has no proof, so that the consumer never guesses a sampling schedule.
+- Declare the interval a reader covers, what it returns outside it, its response to an infinite bound, and which snapshot it holds after an edit or a failed preparation.
+- Add a member that saves a consumer work only when a consumer uses it, and state its equivalence to the plain read.
+- Let a member that certifies a property over an interval, such as a prop staying at rest, supply the reads it requires where it has no proof. The consumer never guesses a sampling schedule.
