@@ -20,7 +20,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
       const drop = ranges["ergo3-410-7"]!.footDrop!;
       assert.ok(Math.abs(drop.minimum - 0.385) <= 1e-12, kind);
       assert.ok(Math.abs(drop.maximum - 0.46) <= 1e-12, kind);
-      const faulty = compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 21, column: 46 },
+      const faulty = compiler.model.compile(AutoMovieArchetypeWheelchair.create({
         kind,
         model: "ergo3-410-7",
         footDrop: -1,
@@ -35,7 +35,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
 
   test("turns its two rear wheels about one axle and gives the self-propelled one handrims", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 32, column: 30 },  kind: "selfPropelled" }, 1)),
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }, 1)),
     );
     const chair = publication.model;
     for (const id of ["leftSpin", "rightSpin"]) {
@@ -47,14 +47,14 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
     const rim = chair.affordances.find(({ id }) => id === "leftRim");
     assert.equal(rim?.radius, 0.26);
     const transport = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 49, column: 30 },  kind: "transport" }, 1)),
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
     ).model;
     assert.ok(!transport.affordances.some(({ id }) => id === "leftRim"));
   });
 
   test("leaves the handrims and the colors to its author", (): void => {
     const chair = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 60, column: 30 }, kind: "selfPropelled", handrims: false, colors: { frame: "#aa0000" } }, 1)),
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", handrims: false, colors: { frame: "#aa0000" } }, 1)),
     ).model;
     assert.ok(!chair.affordances.some(({ id }) => id === "leftRim"));
     const declared = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", colors: { frame: "#aa0000" } }, 1);
@@ -66,7 +66,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
   test("its axles turn freely, except the wheels a lock can hold", (): void => {
     const free = (wheelLocks: boolean): readonly string[] =>
       requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 68, column: 32 }, kind: "selfPropelled", wheelLocks }, 1)),
+        compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", wheelLocks }, 1)),
       ).model.affordances.flatMap(({ id, strength }) =>
         strength?.raising.most === 0 && strength.lowering.most === 0 ? [id] : [],
       );

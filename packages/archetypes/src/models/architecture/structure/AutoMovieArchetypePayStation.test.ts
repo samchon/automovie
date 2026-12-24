@@ -7,12 +7,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 
-const location = {
-  file: "src/models/architecture/structure/AutoMovieArchetypePayStation.test.ts",
-  line: 10,
-  column: 18,
-} as const;
-
 function near(got: number, wanted: number, label: string): void {
   assert.ok(
     Math.abs(got - wanted) <= 1e-9,
@@ -24,7 +18,7 @@ function build() {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypePayStation.create(
-        { location, mass: MACHINE_INPUTS.payStation.mass },
+        { mass: MACHINE_INPUTS.payStation.mass },
         5,
       ),
     ),

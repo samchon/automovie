@@ -8,19 +8,12 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeFireExtinguisher.test.ts",
-  line: 10,
-  column: 1,
-} as const;
-
 /** Buckeye's 5 lb ABC spec sheet: 16 3/8 in tall on a 4 1/4 in cylinder. */
 const HEIGHT: number = 0.416;
 const CYLINDER: number = 0.108;
 
 /** An authored unit of sizes no maker's row has. */
 const AUTHORED = {
-  location: LOCATION,
   kind: "authored",
   height: 0.6,
   width: 0.2,
@@ -39,14 +32,14 @@ const read = (params: AutoMovieArchetypeFireExtinguisher.IParams) => {
 };
 
 const units = AutoMovieArchetypeFireExtinguisher.KINDS.map((kind) =>
-  kind === "authored" ? AUTHORED : { location: LOCATION, kind },
+  kind === "authored" ? AUTHORED : { kind },
 );
 
 describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   test("closes the hand on the carry handle's free run, from the valve's back face to the handle's end", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
+        AutoMovieArchetypeFireExtinguisher.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -80,7 +73,6 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
 
   test("stands the cylinder on the floor within the height and sprays from the horn ahead of the cylinder along +Z", (): void => {
     const declaration = AutoMovieArchetypeFireExtinguisher.create({
-      location: LOCATION,
       id: "unit",
     });
     const publication = requireArchetypeFixture(
@@ -183,7 +175,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
 
   test("reports a size beside a maker's unit, and an authored unit without one or with a horn over its cylinder", (): void => {
     for (const [params, name] of [
-      [{ location: LOCATION, kind: "lb5", height: 0.5 }, "height"],
+      [{ kind: "lb5", height: 0.5 }, "height"],
       [{ ...AUTHORED, height: undefined }, "height"],
       [{ ...AUTHORED, height: 0.08 }, "height"],
       [{ ...AUTHORED, width: 0.15 }, "width"],
@@ -204,7 +196,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   test("pulls the pin out sideways by its ring, and presses the lever by its tip behind the valve", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
+        AutoMovieArchetypeFireExtinguisher.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

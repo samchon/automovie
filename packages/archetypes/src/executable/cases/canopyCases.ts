@@ -39,7 +39,6 @@ function container(
   return {
     create: () => AutoMovieArchetypeScenicContainer.create({
       kind,
-      location: { file: "src/executable/cases/canopyCases.ts", line: 39, column: 19 },
       ...(kind === "moldedCrate" ? {} : { width: 0.5, height: 0.4, depth: 0.3, mass: 1 }),
     }, 1),
     promises: [
@@ -77,11 +76,6 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
   "canopy-umbrella-closed": {
     create: () =>
       AutoMovieArchetypeUmbrella.create({
-        location: {
-          file: "src/executable/cases/canopyCases.ts",
-          line: 79,
-          column: 7,
-        },
         open: false,
         model: "classic",
         ...ACCESSORY_INPUTS.umbrella,
@@ -91,11 +85,6 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
   "canopy-umbrella-open": {
     create: () =>
       AutoMovieArchetypeUmbrella.create({
-        location: {
-          file: "src/executable/cases/canopyCases.ts",
-          line: 88,
-          column: 7,
-        },
         open: true,
         model: "classic",
         build: { ferrule: 0.05 },

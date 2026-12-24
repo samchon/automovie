@@ -9,12 +9,6 @@ import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
-const location = {
-  file: "src/executable/cases/boatModel.test.ts",
-  line: 9,
-  column: 18,
-} as const;
-
 const HULLS = {
   rowboat: ["thamesSkiff", "whitehallSkiff", "whitehall17"],
   canoe: ["prospector16", "discovery169", "spiritII", "minnesotaII"],
@@ -27,7 +21,7 @@ describe("a boat's catalogue hulls", (): void => {
   ] as const) {
     test(`reports a ${kind} of the ${model} hull, listing its own`, (): void => {
       const result = compiler.model.compile(
-        AutoMovieArchetypeBoat.create({ location, kind, model }, 1),
+        AutoMovieArchetypeBoat.create({ kind, model }, 1),
       );
       const faults = requireStatedFaults(result);
       const [finding, ...rest] = faults;
@@ -44,7 +38,6 @@ describe("a boat's catalogue hulls", (): void => {
   test("reports a length and a beam of nothing together", (): void => {
     const result = compiler.model.compile(
       AutoMovieArchetypeBoat.create({
-        location,
         kind: "rowboat",
         model: "whitehall17",
         draft: 0.15,
@@ -72,7 +65,6 @@ describe("a boat's catalogue hulls", (): void => {
     test(`stands a ${kind} at its cited draft and reports one that sinks deeper`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
       const params = {
-        location,
         kind,
         ...(kind === "rowboat" && { model: "thamesSkiff" as const }),
         ...(kind === "canoe" && {
@@ -109,7 +101,6 @@ describe("a boat's catalogue hulls", (): void => {
 
   test("builds the author's own hull and reports one with a size left out", (): void => {
     const own = {
-      location,
       model: "specimen",
       length: 3.2,
       beam: 1.35,
@@ -139,7 +130,7 @@ describe("a boat's catalogue hulls", (): void => {
   });
 
   test("builds a boat that has no name from what it has", (): void => {
-    const own = { location, kind: "own", length: 6, beam: 1.6, depth: 0.6, draft: 0.2, mass: 180 } as const;
+    const own = { kind: "own", length: 6, beam: 1.6, depth: 0.6, draft: 0.2, mass: 180 } as const;
     for (const [params, seats, rowers] of [
       [{ ...own, name: "faering", form: { stern: "sharp", rowing: "sculls" }, endHeight: 0.8 }, 3, 1],
       [{ ...own, name: "square canoe", form: { stern: "transom", rowing: "paddles" }, seatHeight: 0.25 }, 2, undefined],
@@ -165,7 +156,7 @@ describe("a boat's catalogue hulls", (): void => {
       { kind: "canoe", model: "spiritII", layup: "flexCore", oars: "fitted" },
     ] as const)
       requireDrawnFaults(
-        compiler.model.compile(AutoMovieArchetypeBoat.create({ location, ...params }, 1)),
+        compiler.model.compile(AutoMovieArchetypeBoat.create({ ...params }, 1)),
         JSON.stringify(params),
       );
   });
@@ -178,7 +169,7 @@ describe("a boat's catalogue hulls", (): void => {
     ] as const) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeBoat.create({ location, kind: "launch", thwarts, oars }),
+          AutoMovieArchetypeBoat.create({ kind: "launch", thwarts, oars }),
         ),
       );
       assert.equal(
@@ -198,7 +189,6 @@ describe("a boat's catalogue hulls", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeBoat.create(
             {
-              location,
               measurements: WATERCRAFT_INPUTS.boatMeasurements,
               ...params,
             },
@@ -220,7 +210,6 @@ describe("a boat's catalogue hulls", (): void => {
           compiler.model.compile(
             AutoMovieArchetypeBoat.create(
               {
-                location,
                 kind,
                 measurements: WATERCRAFT_INPUTS.boatMeasurements,
               },
@@ -241,7 +230,6 @@ describe("a boat's catalogue hulls", (): void => {
             requireArchetypeFixture(
               compiler.model.compile(
                 AutoMovieArchetypeBoat.create({
-                  location,
                   kind,
                   model,
                   measurements: WATERCRAFT_INPUTS.boatMeasurements,
@@ -271,7 +259,6 @@ describe("a boat's catalogue hulls", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeBoat.create(
             {
-              location,
               kind,
               measurements: WATERCRAFT_INPUTS.boatMeasurements,
             },

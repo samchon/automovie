@@ -14,7 +14,6 @@ function publish(length: IAutoMovieModelBand | IAutoMovieModelFigures<"length">)
   return compiler.model.compile({
     type: "model",
     id: "block",
-    location: { file: "src/models/core/AutoMovieArchetypeBand.test.ts", line: 13, column: 10 },
     name: "block",
     draw: { family: "block", seed: 1, units: { length: "m" }, bands: { length } },
     parts: [{
@@ -40,7 +39,6 @@ test("a band keeps the unit its author names", () => {
   const { model } = requireArchetypeFixture(compiler.model.compile({
     type: "model",
     id: "block",
-    location: { file: "src/models/core/AutoMovieArchetypeBand.test.ts", line: 38, column: 10 },
     name: "block",
     draw: {
       family: "block", seed: 1, units: { mass: "kg" },

@@ -14,7 +14,7 @@ afterAll((): void => compiler.close());
 function assemble(params: Partial<AutoMovieArchetypeSwing.IParams>) {
   const measurements = { ...SWING_INPUTS, ...params };
   const { affordances, masses, properties } = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeSwing.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 16, column: 5 },  ...measurements }),
+    AutoMovieArchetypeSwing.create({ ...measurements }),
   )).model;
   assert.ok(Math.abs(properties!.mass - measurements.mass) <= 1e-9);
   const hanging: number = ["seat", "leftChainLink", "rightChainLink"].reduce((sum, id) => sum + masses[id]!, 0);
@@ -82,14 +82,13 @@ describe("AutoMovieArchetypeSwing", (): void => {
   });
 
   it("reports a seat on the ground, over its pivot or too wide for its posts", (): void => {
-    const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 75, column: 5 };
     for (const [change, reason] of [
       [{ clearance: 0.02 }, /clear of the ground/],
       [{ clearance: 2.5 }, /below its pivot/],
       [{ sideAllowance: 0.04 }, /between the posts/],
     ] as const) {
       const result = compiler.model.compile(
-        AutoMovieArchetypeSwing.create({ location, ...SWING_INPUTS, ...change }),
+        AutoMovieArchetypeSwing.create({ ...SWING_INPUTS, ...change }),
       );
       const faults = requireDrawnFaults(result);
       assert.match(JSON.stringify(faults), reason);
@@ -100,7 +99,7 @@ describe("AutoMovieArchetypeSwing", (): void => {
     for (const grip of [1.2, 1, 0.05]) {
       const inputs = { ...SWING_INPUTS, pivot: 1.5, clearance: 0.45, grip };
       const result = compiler.model.compile(
-        AutoMovieArchetypeSwing.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 86, column: 9 },  ...inputs }),
+        AutoMovieArchetypeSwing.create({ ...inputs }),
       );
       const faults = requireDrawnFaults(result);
       assert.match(JSON.stringify(faults), /grip must/);

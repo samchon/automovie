@@ -26,7 +26,6 @@ const hammock = (
   changes: Partial<Record<AutoMovieArchetypeHammock.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeHammock.create({
-    location: { file: "src/executable/cases/hammockCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

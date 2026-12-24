@@ -7,7 +7,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/earbudsCases.ts";
 const REFERENCE = AutoMovieArchetypeEarbuds.REFERENCE;
 
 const bud = (
@@ -15,7 +14,6 @@ const bud = (
   changes: Partial<typeof REFERENCE.earbud> = {},
 ) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "earbud",
     side,
     ...REFERENCE.earbud,
@@ -28,7 +26,6 @@ const charging = (
   > = {},
 ) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "chargingCase",
     ...REFERENCE.chargingCase,
     ...changes,
@@ -111,7 +108,6 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-large": {
     create: () =>
       AutoMovieArchetypeEarbuds.create({
-        location: { file: FILE, line: 117, column: 7 },
         kind: "earbud",
         side: "left",
         headDiameter: 0.02,
@@ -136,7 +132,6 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-chargingCase-large": {
     create: () =>
       AutoMovieArchetypeEarbuds.create({
-        location: { file: FILE, line: 142, column: 7 },
         kind: "chargingCase",
         caseWidth: 0.09,
         caseHeight: 0.06,

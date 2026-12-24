@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,17 +8,10 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeHandgun.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("weighs a full G17 its magazine's 237 g more than an empty one", (): void => {
   const empty = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandgun.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
         sights: "polymer",
       }),
@@ -28,7 +20,6 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
   const loaded = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandgun.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
         sights: "polymer",
         loaded: true,
@@ -43,7 +34,7 @@ test("draws a pistol's slide and sights back and leaves its muzzle", (): void =>
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandgun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.handgun.compact },
+        { ...FIREARM_SIEGE_INPUTS.handgun.compact },
         4,
       ),
     ),
@@ -78,7 +69,7 @@ test("brings the next chamber to the place of the last as the hammer reaches ful
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandgun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.handgun.revolver },
+        { ...FIREARM_SIEGE_INPUTS.handgun.revolver },
         2,
       ),
     ),

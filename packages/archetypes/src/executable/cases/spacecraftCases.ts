@@ -12,7 +12,6 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSpacecraft.create(
         {
-          location: { file: "src/executable/cases/spacecraftCases.ts", line: 11, column: 7 },
           id: "civilian-transport",
           length: 8,
           width: 4,
@@ -63,7 +62,6 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSpacecraft.create(
         {
-          location: { file: "src/executable/cases/spacecraftCases.ts", line: 62, column: 7 },
           width: 3.4,
           length: 6,
           cabinHeight: 2.45,
@@ -88,7 +86,6 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
   "spacecraft-of-an-author": {
     create: () =>
       AutoMovieArchetypeSpacecraft.create({
-        location: { file: "src/executable/cases/spacecraftCases.ts", line: 91, column: 7 },
         sizes: "specimen",
         length: 12,
         width: 6,
@@ -147,7 +144,6 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSpacecraft.create(
         {
-          location: { file: "src/executable/cases/spacecraftCases.ts", line: 151, column: 7 },
           sizes: "specimen",
           length: 8,
           width: 4,

@@ -5,7 +5,6 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 
-const FILE = "src/executable/cases/floorHazardPatchCases.ts";
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
 
 const water = (
@@ -13,7 +12,6 @@ const water = (
   change: Partial<AutoMovieArchetypeFloorHazardPatch.IWater> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeFloorHazardPatch.create({
-    location: { file: FILE, line: 13, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...change,
@@ -23,7 +21,6 @@ const sign = (
   change: Partial<AutoMovieArchetypeFloorHazardPatch.ISign & Pick<AutoMovieArchetypeFloorHazardPatch.ISignParams, "build">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeFloorHazardPatch.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "wetFloorSign",
     ...REFERENCE.wetFloorSign,
     ...change,

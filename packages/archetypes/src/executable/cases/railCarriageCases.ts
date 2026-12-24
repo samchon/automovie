@@ -4,12 +4,9 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/railCarriageCases.ts";
-
 /** A shorter and narrower car with a low floor and two rows a bay. */
 const tram = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeRailCarriage.create({
-    location: { file: FILE, line: 11, column: 3 },
     sizes: "specimen",
     seatHeight: 0.4,
     build: {
@@ -51,7 +48,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-seat-height": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create(
-        { location: { file: FILE, line: 51, column: 7 }, seatHeight: 0.44 },
+        { seatHeight: 0.44 },
         31,
       ),
     promises: [
@@ -71,7 +68,6 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-turned-trucks": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create({
-        location: { file: FILE, line: 71, column: 7 },
         seatHeight: 0.44,
       }),
     state: travelEndState({ frontTruck: "travel", rearTruck: "reverse" }),
@@ -159,7 +155,6 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-platform-of-an-author": {
     create: () =>
       AutoMovieArchetypeRailPlatform.create({
-        location: { file: FILE, line: 156, column: 7 },
         build: {
           vehicleWidth: 2.65,
           gap: 0.05,
@@ -207,7 +202,6 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-specimen-without-a-seat-height": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create({
-        location: { file: FILE, line: 207, column: 7 },
         sizes: "specimen",
       }),
     faults: "The specimen has a seatHeight.",

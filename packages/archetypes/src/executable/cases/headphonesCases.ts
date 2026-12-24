@@ -14,11 +14,6 @@ const headphones = (
   changes: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeHeadphones.create({
-    location: {
-      file: "src/executable/cases/headphonesCases.ts",
-      line: 14,
-      column: 3,
-    },
     kind,
     ...AutoMovieArchetypeHeadphones.REFERENCE[kind],
     ...changes,

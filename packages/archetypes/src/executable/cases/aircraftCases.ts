@@ -11,7 +11,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
           ...AIR_INPUTS.aircraft,
         },
         1,
@@ -47,7 +46,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
           ...AIR_INPUTS.aircraft,
         },
         1,
@@ -92,7 +90,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
           ...AIR_INPUTS.aircraft,
         },
         1,
@@ -155,7 +152,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   "aircraft-specimen": {
     create: () =>
       AutoMovieArchetypeAircraft.create({
-        location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
         ...AIR_INPUTS.aircraft,
         sizes: "specimen",
         length: 7.2,
@@ -195,7 +191,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
           ...AIR_INPUTS.aircraft,
           build: { door: { ...AutoMovieArchetypeAircraft.BUILD.door, swing: 120 } },
         },
@@ -207,7 +202,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 12, column: 7 },
           ...AIR_INPUTS.aircraft,
           build: { seat: { ...AutoMovieArchetypeAircraft.BUILD.seat, depth: 0.9 } },
         },
@@ -219,7 +213,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAircraft.create(
         {
-          location: { file: "src/executable/cases/aircraftCases.ts", line: 48, column: 7 },
           ...AIR_INPUTS.aircraft,
           wingThicknessRatio: 0,
         },

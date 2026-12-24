@@ -21,8 +21,6 @@ const INCH: number = 0.0254;
 /** One foot, metres. */
 const FOOT: number = 12 * INCH;
 
-const FILE: string = "src/executable/cases/courtCases.ts";
-
 /**
  * Every pin spot of a triangle, by its row and its place to the bowler's left of
  * the lane's middle in spacings.
@@ -46,7 +44,6 @@ const bowlingLane = (
   changes: Partial<AutoMovieArchetypeBowlingLane.IParams> = {},
 ) =>
   AutoMovieArchetypeBowlingLane.create({
-    location: { file: FILE, line: 50, column: 3 },
     mass: 700,
     width: 1.05,
     spacing: 0.25,
@@ -65,7 +62,6 @@ const bowlingLane = (
 /** A pool table at the rules' other ends, with an author's own deep bags. */
 const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IParams> = {}) =>
   AutoMovieArchetypeCueTable.create({
-    location: { file: FILE, line: 68, column: 3 },
     mass: 420,
     width: 1.272,
     length: 2.542,
@@ -87,7 +83,6 @@ const tableTennisTable = (
   changes: Partial<AutoMovieArchetypeTableTennisTable.IParams> = {},
 ) =>
   AutoMovieArchetypeTableTennisTable.create({
-    location: { file: FILE, line: 70, column: 3 },
     mass: 45,
     length: 1.8,
     width: 1,
@@ -114,7 +109,6 @@ const padelCourt = (
   changes: Partial<AutoMovieArchetypePadelCourt.IParams> = {},
 ) =>
   AutoMovieArchetypePadelCourt.create({
-    location: { file: FILE, line: 92, column: 3 },
     mass: 5000,
     width: 6,
     fence: 4,
@@ -132,7 +126,6 @@ const squashCourt = (
   changes: Partial<AutoMovieArchetypeSquashCourt.IParams> = {},
 ) =>
   AutoMovieArchetypeSquashCourt.create({
-    location: { file: FILE, line: 110, column: 3 },
     mass: 15000,
     length: 8,
     width: 5,
@@ -148,7 +141,7 @@ const squashCourt = (
 /** The lanes, tables and courts the games are played on. */
 export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   "court-bowling-lane": {
-    create: () => AutoMovieArchetypeBowlingLane.create({ ...SPORT_INPUTS.bowlingLane, location: { file: "src/executable/cases/courtCases.ts", line: 19, column: 87 } }, 3),
+    create: () => AutoMovieArchetypeBowlingLane.create({ ...SPORT_INPUTS.bowlingLane }, 3),
     promises: [
       {
         name: "the lane runs from the foul line to the pit at the USBC length",
@@ -218,7 +211,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-cue-table": {
-    create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable, location: { file: "src/executable/cases/courtCases.ts", line: 57, column: 81 } }, 3),
+    create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable }, 3),
     promises: [
       {
         name: "the cabinet stands on the floor",
@@ -301,7 +294,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-table-tennis": {
-    create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable, location: { file: "src/executable/cases/courtCases.ts", line: 95, column: 97 } }, 1),
+    create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable }, 1),
     promises: [
       {
         name: "the playing surface stands the ITTF's 76 cm above the floor",
@@ -405,7 +398,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-volleyball-net": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/courtCases.ts", line: 138, column: 91 },  net: "men" }, 1),
+    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, net: "men" }, 1),
     promises: [
       {
         name: "the men's net top stands the FIVB's 2.43 m above the floor",
@@ -439,7 +432,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-padel": {
-    create: () => AutoMovieArchetypePadelCourt.create({ ...SPORT_INPUTS.padelCourt, location: { file: "src/executable/cases/courtCases.ts", line: 172, column: 85 } }, 1),
+    create: () => AutoMovieArchetypePadelCourt.create({ ...SPORT_INPUTS.padelCourt }, 1),
     promises: [
       {
         name: "the play area is 20 m between the back walls' inner faces",
@@ -564,7 +557,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-squash": {
-    create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt, location: { file: "src/executable/cases/courtCases.ts", line: 210, column: 87 } }, 1),
+    create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt }, 1),
     promises: [
       {
         name: "the floor is 9.75 m between the walls' inner faces",

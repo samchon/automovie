@@ -15,14 +15,13 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 const barrel: (kind: "steelDrum" | "keg", seed: number) => Barrel = archetypeDrawOnce(
-  (kind: "steelDrum" | "keg", seed: number): Barrel => prepareStationery(AutoMovieArchetypeBarrel.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBarrel.test.ts", line: 18, column: 74 },  ...LOAD_INPUTS[kind] }, seed)),
+  (kind: "steelDrum" | "keg", seed: number): Barrel => prepareStationery(AutoMovieArchetypeBarrel.create({ ...LOAD_INPUTS[kind] }, seed)),
 );
 
 describe("AutoMovieArchetypeBarrel", (): void => {
   test("keeps the weight of an empty drum in its wall and a full one's inside it", (): void => {
     const drum = (contents?: AutoMovieArchetypeBarrel.IContents) =>
       prepareStationery(AutoMovieArchetypeBarrel.create({
-        location: { file: "src/models/furniture/AutoMovieArchetypeBarrel.test.ts", line: 25, column: 25 },
         kind: "steelDrum", sizes: "specimen", diameter: 0.58, height: 0.88, mass: 18, wall: 0.001, contents,
       })).model.properties!;
     // A thin cylinder with two heads about its axis: wall m r^2, each head m r^2 / 2.

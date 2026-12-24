@@ -9,12 +9,7 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const location = {
-  file: "src/executable/cases/vesselCases.ts",
-  line: 1,
-  column: 1,
-};
-const OWN = { location, sizes: "specimen" } as const;
+const OWN = { sizes: "specimen" } as const;
 const BODY: readonly string[] = ["floor", "wall"];
 
 /** A length the author gave, met exactly. */
@@ -86,7 +81,6 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   "vessel-ashtray-notched": {
     create: () =>
       AutoMovieArchetypeVessel.create({
-        location,
         kind: "ashtray",
         model: "nachtmann",
       }),

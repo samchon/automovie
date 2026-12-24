@@ -25,11 +25,6 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           ): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeSiegeEngine.create(
               {
-                location: {
-                  file: "src/executable/internal/archetypeCaptureExtendedArmoury.ts",
-                  line: 24,
-                  column: 13,
-                },
                 ...FIREARM_SIEGE_INPUTS.siege[kind],
               },
               1,
@@ -44,11 +39,6 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           (kind: AutoMovieArchetypeArmour.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeArmour.create(
               {
-                location: {
-                  file: "src/executable/internal/archetypeCaptureExtendedArmoury.ts",
-                  line: 45,
-                  column: 13,
-                },
                 id: kind,
                 ...ARMOUR_INPUTS[kind],
               },

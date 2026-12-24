@@ -9,11 +9,6 @@ const compiles = (
 ): boolean =>
   compiler.model.compile(
     AutoMovieArchetypeDjDeck.create({
-      location: {
-        file: "src/models/music/AutoMovieArchetypeDjDeck.test.ts",
-        line: 11,
-        column: 5,
-      },
       ...AutoMovieArchetypeDjDeck.REFERENCE,
       ...changes,
     }),

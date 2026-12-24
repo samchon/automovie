@@ -11,7 +11,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   "breakage-beer-bottle-empty": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 13, column: 7 },  ...impactBottle(0) }),
+      AutoMovieArchetypeDrinkware.create({ ...impactBottle(0) }),
     promises: [
       {
         name: "an empty bottle holds at 39 J",
@@ -27,7 +27,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-full": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 29, column: 7 },  ...impactBottle(1) }),
+      AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
     promises: [
       {
         name: "a full bottle holds at 29 J",
@@ -43,7 +43,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-undeclared-fill": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 45, column: 7 },  ...impactBottle(0.5) }),
+      AutoMovieArchetypeDrinkware.create({ ...impactBottle(0.5) }),
     promises: [
       {
         name: "a fill with no calibrated energy never breaks",
@@ -53,7 +53,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-mug": {
-    create: () => AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 55, column: 19 },  ...MUG_INPUTS }),
+    create: () => AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),
     promises: [
       {
         name: "a mug declares no break and never breaks",
@@ -63,7 +63,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-door-hinged": {
-    create: () => AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 64, column: 19 },  hinge: "right", hardware: "lever", kind: "hinged" }, 31),
+    create: () => AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 31),
     promises: [
       {
         name: "the hinged door holds at 79 J",

@@ -22,21 +22,21 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  hammer: (seed) => AutoMovieArchetypeHammer.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 25, column: 21 },  ...TOOL_INPUTS.hammer }, seed),
-  saw: (seed) => AutoMovieArchetypeHandSaw.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 26, column: 18 },  ...TOOL_INPUTS.saw }, seed),
-  screwdriver: (seed) => AutoMovieArchetypeScrewdriver.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 27, column: 26 },  ...TOOL_INPUTS.screwdriver }, seed),
-  spoon: (seed) => AutoMovieArchetypeSpoon.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 28, column: 20 },  ...TOOL_INPUTS.spoon }, seed),
-  fork: (seed) => AutoMovieArchetypeFork.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 29, column: 19 },  ...TOOL_INPUTS.fork }, seed),
-  ladle: (seed) => AutoMovieArchetypeLadle.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 30, column: 20 },  ...TOOL_INPUTS.ladle }, seed),
-  knife: (seed) => AutoMovieArchetypeTableKnife.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 31, column: 20 },  ...TOOL_INPUTS.knife }, seed),
-  primingWire: (seed) => AutoMovieArchetypeStagePrimingWire.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 32, column: 26 },  ...TOOL_INPUTS.primingWire }, seed),
+  hammer: (seed) => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer }, seed),
+  saw: (seed) => AutoMovieArchetypeHandSaw.create({ ...TOOL_INPUTS.saw }, seed),
+  screwdriver: (seed) => AutoMovieArchetypeScrewdriver.create({ ...TOOL_INPUTS.screwdriver }, seed),
+  spoon: (seed) => AutoMovieArchetypeSpoon.create({ ...TOOL_INPUTS.spoon }, seed),
+  fork: (seed) => AutoMovieArchetypeFork.create({ ...TOOL_INPUTS.fork }, seed),
+  ladle: (seed) => AutoMovieArchetypeLadle.create({ ...TOOL_INPUTS.ladle }, seed),
+  knife: (seed) => AutoMovieArchetypeTableKnife.create({ ...TOOL_INPUTS.knife }, seed),
+  primingWire: (seed) => AutoMovieArchetypeStagePrimingWire.create({ ...TOOL_INPUTS.primingWire }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeTool.KINDS,
-      (kind, seed) => AutoMovieArchetypeTool.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 39, column: 23 },  ...TOOL_INPUTS[kind] }, seed),
+      (kind, seed) => AutoMovieArchetypeTool.create({ ...TOOL_INPUTS[kind] }, seed),
       OWN,
     ),
     [],
@@ -46,7 +46,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindFaults(AutoMovieArchetypeTool.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeTool.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeTool.test.ts", line: 49, column: 7 },  ...TOOL_INPUTS[kind], ...dimensions },
+      AutoMovieArchetypeTool.create({ ...TOOL_INPUTS[kind], ...dimensions },
         1,
       ),
     ),

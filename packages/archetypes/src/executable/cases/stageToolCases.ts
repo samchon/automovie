@@ -253,15 +253,15 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stage-sponge-rammer": {
-    create: () => AutoMovieArchetypeStageSpongeRammer.create(LONG_TOOL_INPUTS.spongeRammer, 1),
+    create: () => AutoMovieArchetypeStageSpongeRammer.create({}, 1),
     promises: staffPromises(77, 4.5, true),
   },
   "stage-worm": {
-    create: () => AutoMovieArchetypeStageWorm.create(LONG_TOOL_INPUTS.worm, 1),
+    create: () => AutoMovieArchetypeStageWorm.create({}, 1),
     promises: staffPromises(72, 3.6, true),
   },
   "stage-trail-handspike": {
-    create: () => AutoMovieArchetypeStageTrailHandspike.create(LONG_TOOL_INPUTS.trailHandspike, 1),
+    create: () => AutoMovieArchetypeStageTrailHandspike.create({}, 1),
     promises: staffPromises(53, 7.25, false),
   },
   "stage-sponge-rammer-of-an-authors-sizes": {
@@ -345,7 +345,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "stage-priming-wire": {
-    create: () => AutoMovieArchetypeStagePrimingWire.create({ location: { file: "src/executable/cases/stageToolCases.ts", line: 108, column: 19 },  ...TOOL_INPUTS.primingWire }, 1),
+    create: () => AutoMovieArchetypeStagePrimingWire.create({ ...TOOL_INPUTS.primingWire }, 1),
     promises: [
       {
         name: "the ring stands on the ground",

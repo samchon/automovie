@@ -1,6 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,12 +15,6 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeWeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
 
 const WALLS: string[] = ["wallFront", "wallBack", "wallLeft", "wallRight"];
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeWeaponLoop.test.ts",
-  line: 20,
-  column: 18,
-};
-
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
   const { model } = publication;
@@ -71,7 +64,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     ] as const) {
       const built = build(
         AutoMovieArchetypeWeaponLoop.create(
-          { location, kind: "belt", ...sizes, ...COSTUME_INPUTS.beltLoop },
+          { kind: "belt", ...sizes, ...COSTUME_INPUTS.beltLoop },
           3,
         ),
       );
@@ -89,7 +82,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     // Rothco's two-ring baton holder: a 1.5 in ring.
     const built = build(
       AutoMovieArchetypeWeaponLoop.create(
-        { location, kind: "belt", model: "rothco", section: "square", ...COSTUME_INPUTS.beltLoop },
+        { kind: "belt", model: "rothco", section: "square", ...COSTUME_INPUTS.beltLoop },
         3,
       ),
     );
@@ -127,7 +120,6 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
   test("leads the strap of a back sleeve up to the belt when its author says so", (): void => {
     const built = build(
       AutoMovieArchetypeWeaponLoop.create({
-        location,
         kind: "back",
         strapAt: "above",
         ...COSTUME_INPUTS.backLoop,
@@ -150,7 +142,6 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     ] as const) {
       const built = build(
         AutoMovieArchetypeWeaponLoop.create({
-          location,
           kind: "back",
           ...COSTUME_INPUTS.backLoop,
           aperture,
@@ -174,7 +165,6 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponLoop.create({
-          location,
           kind: "back",
           ...COSTUME_INPUTS.backLoop,
           aperture: 0.06,
@@ -186,7 +176,6 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponLoop.create({
-          location,
           kind: "back",
           ...COSTUME_INPUTS.backLoop,
           strap: COSTUME_INPUTS.backLoop.length + 0.02,
@@ -196,7 +185,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     );
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeWeaponLoop.create({ location, kind: "belt" }, 1),
+        AutoMovieArchetypeWeaponLoop.create({ kind: "belt" }, 1),
       ).success,
       "omitted unmeasured belt loop dimensions are reported",
     );

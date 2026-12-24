@@ -7,10 +7,8 @@ import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieAr
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { stateLeggedRig } from "./stateLeggedRig";
 
-const FILE = "src/internal/entity-rigs/stateLeggedRig.test.ts";
-
 const animals: Readonly<Record<string, IAutoMovieModelDeclaration>> = {
-  dog: AutoMovieArchetypeDog.create({ location: { file: FILE, line: 13, column: 8 }, mass: 22, cohort: "pet" }, 43),
+  dog: AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43),
   horse: AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, 1),
 };
 

@@ -12,12 +12,6 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeNecklace } from "./AutoMovieArchetypeNecklace";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeNecklace.test.ts",
-  line: 14,
-  column: 1,
-} as const;
-
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 function compileNecklace(
@@ -27,7 +21,7 @@ function compileNecklace(
   return requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeNecklace.create(
-        { location: LOCATION, ...params },
+        { ...params },
         seed,
       ),
     ),

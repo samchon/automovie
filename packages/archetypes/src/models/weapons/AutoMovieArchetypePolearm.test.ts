@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,19 +10,12 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypePolearm.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head length is authored", (): void => {
   for (const headLength of [0.207, 0.24, 0.277]) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePolearm.create(
           {
-            location: LOCATION,
             ...BLADE_PROP_INPUTS.polearm.lance,
             headLength,
           },
@@ -43,7 +35,6 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypePolearm.create({
-        location: LOCATION,
         ...BLADE_PROP_INPUTS.polearm.lance,
       }),
     ),
@@ -59,7 +50,7 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePolearm.create(
-          { location: LOCATION, ...BLADE_PROP_INPUTS.polearm.spear },
+          { ...BLADE_PROP_INPUTS.polearm.spear },
           seed,
         ),
       ),

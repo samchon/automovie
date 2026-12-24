@@ -14,7 +14,6 @@ function ownStandard(
   change: Partial<Record<AutoMovieArchetypeScenicStandard.StatedDimension, number>>,
 ) {
   return AutoMovieArchetypeScenicStandard.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 17, column: 10 },
     kind: "banner",
     length: 2.4,
     shaftDiameter: 0.05,
@@ -30,7 +29,6 @@ function ownParadeBanner(
   change: Partial<AutoMovieArchetypeScenicParadeBanner.IParams>,
 ) {
   return AutoMovieArchetypeScenicParadeBanner.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 34, column: 10 },
     width: 4,
     panelHeight: 1.1,
     depth: 0.003,
@@ -85,7 +83,7 @@ function at(
 /** A towel or sheet laid flat, pinched at its four corners. */
 function flat(model: "towel" | "sheet"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 55, column: 19 },  ...TEXTILE_INPUTS.cloth[model] }),
+    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth[model] }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -102,7 +100,7 @@ function flat(model: "towel" | "sheet"): IArchetypeCase {
 /** A line laid straight along X with a hold at each end. */
 function line(model: "rope" | "lace"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCord.create({ location: { file: "src/executable/cases/textileCases.ts", line: 72, column: 19 },  ...TEXTILE_INPUTS.cord[model] }),
+    create: () => AutoMovieArchetypeCord.create({ ...TEXTILE_INPUTS.cord[model] }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -116,7 +114,6 @@ function line(model: "rope" | "lace"): IArchetypeCase {
 /** A thick mooring rope of an author's sizes. */
 function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
   return AutoMovieArchetypeCord.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 118, column: 10 },
     id: "mooring-rope",
     model: "rope",
     name: "mooring rope",
@@ -133,7 +130,6 @@ function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
   create: IArchetypeCase["create"] = () =>
     AutoMovieArchetypeScenicStandard.create({
-      location: { file: "src/executable/cases/textileCases.ts", line: 87, column: 5 },
       kind,
       ...TEXTILE_INPUTS.standard,
     }),
@@ -261,7 +257,6 @@ function standard(
 function paradeBanner(
   create: IArchetypeCase["create"] = () =>
     AutoMovieArchetypeScenicParadeBanner.create({
-      location: { file: "src/executable/cases/textileCases.ts", line: 217, column: 5 },
       ...TEXTILE_INPUTS.parade,
     }, 1),
 ): IArchetypeCase {
@@ -429,7 +424,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-towel": flat("towel"),
   "textile-sheet": flat("sheet"),
   "textile-flag": {
-    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 350, column: 19 },  ...TEXTILE_INPUTS.cloth.flag }),
+    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth.flag }),
     promises: [
       RESTING,
       measures("y", "staffLength"),
@@ -505,7 +500,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "textile-table-knife": {
-    create: () => AutoMovieArchetypeTableKnife.create({ location: { file: "src/executable/cases/textileCases.ts", line: 358, column: 19 },  ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
+    create: () => AutoMovieArchetypeTableKnife.create({ ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
     promises: [
       RESTING,
       measures("y", "length"),

@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeParallelBars } from "./AutoMovieArchetypeParallelBars";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeParallelBars.test.ts", line: 12, column: 18 };
 const { parallelBars, dipStation } = GYM_INPUTS.parallel;
 /** An author's own low bars for children. */
 const low = {
@@ -24,7 +23,7 @@ const dips = {
 describe("AutoMovieArchetypeParallelBars", (): void => {
   test("draws gymnastics' rails within the norm's tolerances and ties their girders", (): void => {
     for (const [params, seed] of [[parallelBars, 1], [parallelBars, 7], [low, undefined]] as const) {
-      const { model, reader } = prepareArchetype(AutoMovieArchetypeParallelBars.create({ location, ...params }, seed));
+      const { model, reader } = prepareArchetype(AutoMovieArchetypeParallelBars.create({ ...params }, seed));
       const size = model.dimensions as Record<string, number>;
       for (const side of ["left", "right"]) {
         const rail = archetypeExtent(reader, "y", [`bar-${side}`]);
@@ -56,7 +55,7 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
   test("stands a dip station on feet outward and leaves the way in open", (): void => {
     for (const params of [dipStation, dips]) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeParallelBars.create({ location, ...params }, 1),
+        AutoMovieArchetypeParallelBars.create({ ...params }, 1),
       );
       assert.ok(!model.parts.some(({ id }) => id.startsWith("crossbar")));
       assertNear(site("barLeft").y, params.height, "bar height");
@@ -77,11 +76,11 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
 
   test("reports girders that would meet and posts outside their rail", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeParallelBars.create({ location, ...dipStation, spacing: 0.05 }, 1),
+      AutoMovieArchetypeParallelBars.create({ ...dipStation, spacing: 0.05 }, 1),
       /girder-left enters .* into girder-right/,
     );
     assertArchetypeFault(
-      AutoMovieArchetypeParallelBars.create({ location, ...low, posts: 2.2 }),
+      AutoMovieArchetypeParallelBars.create({ ...low, posts: 2.2 }),
       /Columns must fit under the rail/,
     );
   });

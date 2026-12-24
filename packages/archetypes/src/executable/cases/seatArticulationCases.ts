@@ -103,7 +103,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 93, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -147,7 +146,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 137, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -195,7 +193,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 185, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -237,7 +234,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 227, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -266,7 +262,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 256, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -279,7 +274,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 269, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -292,7 +286,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 282, column: 7 },
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
         },
@@ -304,7 +297,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 294, column: 7 },
           kind: "armchair",
           ...FURNITURE_INPUTS.seat.armchair,
         },

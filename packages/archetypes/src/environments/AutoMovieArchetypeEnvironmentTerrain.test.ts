@@ -51,7 +51,7 @@ function polygon(
 function trees(seed: number, varied: boolean = true): IAutoMovieEnvironmentSpecies[] {
   return (["whiteOak", "douglasFir"] as const).map((kind) =>
     AutoMovieArchetypeEnvironment.tree(
-      { tree: { location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 55, column: 15 }, kind }, varied },
+      { tree: { kind }, varied },
       seed,
     ),
   );
@@ -104,9 +104,9 @@ function terrainHeight(
   };
 }
 function compile(input: Input, seed: number = 5): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 82, column: 18 },
+  const result = compileEnvironment({
     id: "yard",
-    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 84, column: 29 }, content: AutoMovieArchetypeEnvironment.terrain(input) }],
+    entries: [{ id: "land", type: "place", content: AutoMovieArchetypeEnvironment.terrain(input) }],
     ...(seed === undefined ? {} : { seed }),
   });
   if (!result.success)
@@ -115,9 +115,9 @@ function compile(input: Input, seed: number = 5): IAutoMovieCompiledEnvironment 
 }
 
 function faultsOf(input: Input): readonly IAutoMovieError[] {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
+  const result = compileEnvironment({
     id: "yard", seed: 5,
-    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: AutoMovieArchetypeEnvironment.terrain(input) }],
+    entries: [{ id: "land", type: "place", content: AutoMovieArchetypeEnvironment.terrain(input) }],
   });
   return requireDrawnFaults(result);
 }

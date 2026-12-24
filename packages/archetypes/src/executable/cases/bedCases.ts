@@ -140,12 +140,6 @@ const GURNEY: readonly IArchetypePromise[] = [
 ];
 
 /** The two crib sides and ends within the interior limits of 16 CFR 1508. */
-const location = {
-  file: "src/executable/cases/bedCases.ts",
-  line: 98,
-  column: 1,
-} as const;
-
 function crib(
   width: number,
   length: number,
@@ -155,7 +149,7 @@ function crib(
     [name]: {
       create: () =>
         AutoMovieArchetypeCrib.create(
-          { location, ...FURNITURE_INPUTS.bed.crib, width: width * INCH, length: length * INCH },
+          { ...FURNITURE_INPUTS.bed.crib, width: width * INCH, length: length * INCH },
           2,
         ),
       promises: [
@@ -208,7 +202,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-dispatch-single": {
     create: () =>
       AutoMovieArchetypeBed.create(
-        { location, kind: "single", ...FURNITURE_INPUTS.bed.single },
+        { kind: "single", ...FURNITURE_INPUTS.bed.single },
         1,
       ),
     promises: [
@@ -230,7 +224,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-bunk": {
     create: () =>
       AutoMovieArchetypeBunkBed.create(
-        { location, ...FURNITURE_INPUTS.bed.bunk, thickness: 0.15 },
+        { ...FURNITURE_INPUTS.bed.bunk, thickness: 0.15 },
         4,
       ),
     promises: [
@@ -334,7 +328,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-bunk-specimen": {
     create: () =>
       AutoMovieArchetypeBunkBed.create({
-        location,
         sizes: "specimen",
         width: 0.8,
         length: 1.9,
@@ -378,7 +371,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-crib-specimen": {
     create: () =>
       AutoMovieArchetypeCrib.create({
-        location,
         sizes: "specimen",
         width: 0.6,
         length: 1.2,
@@ -401,7 +393,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-mattress-specimen": {
     create: () =>
       AutoMovieArchetypeMattress.create({
-        location,
         sizes: "specimen",
         width: 1.6,
         length: 2,
@@ -421,7 +412,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-mattress-specimen-of-a-catalogue-size": {
     create: () =>
       AutoMovieArchetypeMattress.create({
-        location,
         sizes: "specimen",
         size: "double",
         width: 1.6,
@@ -434,7 +424,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-lifted": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.527 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.527 },
         5,
       ),
     state: { lift: 0.864 - 0.527 },
@@ -448,7 +438,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-lifted-too-far": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
         5,
       ),
     state: { lift: 0.3 },
@@ -457,7 +447,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-specimen": {
     create: () =>
       AutoMovieArchetypeGurney.create({
-        location,
         sizes: "specimen",
         width: 0.6,
         length: 1.9,
@@ -483,7 +472,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
         5,
       ),
     promises: GURNEY,
@@ -491,7 +480,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-raised": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.8 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.8 },
         5,
       ),
     promises: GURNEY,
@@ -499,7 +488,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-platform-double": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { location, kind: "double", ...FURNITURE_INPUTS.bed.double, height: 0.5, thickness: 0.2 },
+        { kind: "double", ...FURNITURE_INPUTS.bed.double, height: 0.5, thickness: 0.2 },
         6,
       ),
     promises: [
@@ -554,7 +543,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-platform-specimen": {
     create: () =>
       AutoMovieArchetypePlatformBed.create({
-        location,
         kind: "double",
         sizes: "specimen",
         width: 1.8,
@@ -580,7 +568,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-sat-up": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     state: { backrestTurn: 60 },
@@ -602,7 +590,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-turned-too-far": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     state: { backrestTurn: 61 },
@@ -611,7 +599,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-single-low": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { location, kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
+        { kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
         6,
       ),
     promises: [
@@ -627,7 +615,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-lowered-rails-down": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.737 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.737 },
         3,
       ),
     state: { lift: 0.368 - 0.737, leftRailDrop: 0.22, rightRailDrop: 0.22 },
@@ -663,7 +651,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-specimen": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create({
-        location,
         sizes: "specimen",
         width: 0.85,
         length: 2,
@@ -704,7 +691,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-below-its-lift": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create({
-        location,
         ...FURNITURE_INPUTS.bed.hospital,
         width: 0.91,
         length: 2.13,
@@ -719,7 +705,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     promises: [

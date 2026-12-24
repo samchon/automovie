@@ -15,14 +15,14 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const SAVED: Readonly<
   Record<AutoMovieArchetypeKeyboard.Kind, (seed: number) => IAutoMovieModelDeclaration>
 > = {
-  keyboard: (seed) => AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 17, column: 23 }, ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, seed),
-  laptop: (seed) => AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 18, column: 21 }, ...KEYBOARD_INPUTS.laptop, kind: "laptop" }, seed),
+  keyboard: (seed) => AutoMovieArchetypeKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, seed),
+  laptop: (seed) => AutoMovieArchetypeKeyboard.create({ ...KEYBOARD_INPUTS.laptop, kind: "laptop" }, seed),
 };
 
 /** The producer the table names for each kind. */
 const OWN: typeof SAVED = {
-  keyboard: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.keyboard({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 23, column: 23 }, ...KEYBOARD_INPUTS.keyboard }, seed),
-  laptop: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.laptop({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 24, column: 21 }, ...KEYBOARD_INPUTS.laptop }, seed),
+  keyboard: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.keyboard({ ...KEYBOARD_INPUTS.keyboard }, seed),
+  laptop: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.laptop({ ...KEYBOARD_INPUTS.laptop }, seed),
 };
 
 test("builds each kind as its named producer builds it from the same seed", (): void => {
@@ -47,10 +47,10 @@ test("opens a saved laptop by the hinge of its own family", (): void => {
 
 test("reports a conflicting case width on each hardware row", () => {
   for (const declaration of [
-    AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 52, column: 5 }, ...KEYBOARD_INPUTS.keyboard, model: "numericKeypad" }),
-    AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 53, column: 5 }, ...KEYBOARD_INPUTS.keyboard, model: "touchId" }),
-    AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 54, column: 5 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
-    AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 55, column: 5 }, ...KEYBOARD_INPUTS.laptop, model: "air15" }),
+    AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model: "numericKeypad" }),
+    AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model: "touchId" }),
+    AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air15" }),
   ]) {
     const built = compiler.model.compile({
       ...declaration,

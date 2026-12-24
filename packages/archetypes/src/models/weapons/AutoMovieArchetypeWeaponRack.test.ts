@@ -1,6 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,12 +12,6 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeWeaponRack } from "./AutoMovieArchetypeWeaponRack";
-
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeWeaponRack.test.ts",
-  line: 18,
-  column: 18,
-};
 
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -60,7 +53,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       ["gladney", 0.695, 0.22, 0.66, COSTUME_INPUTS.weaponRackGladney],
     ] as const) {
       const built = build(
-        AutoMovieArchetypeWeaponRack.create({ location, model, ...inputs }, 2),
+        AutoMovieArchetypeWeaponRack.create({ model, ...inputs }, 2),
       );
       near(archetypeExtent(built.reader, "x").size, width, `${model} width`);
       near(archetypeExtent(built.reader, "z").size, depth, `${model} depth`);
@@ -77,7 +70,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       ["gladney", COSTUME_INPUTS.weaponRackGladney],
     ] as const) {
       const built = build(
-        AutoMovieArchetypeWeaponRack.create({ location, model, ...inputs }, 4),
+        AutoMovieArchetypeWeaponRack.create({ model, ...inputs }, 4),
       );
       const left: number = archetypeExtent(built.reader, "x", ["leftPost"]).high;
       const pitch: number =
@@ -129,7 +122,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
   test("stands as many slots as its author states, and reports more than fit", (): void => {
     const rack = (slots: number): IAutoMovieModelDeclaration =>
       AutoMovieArchetypeWeaponRack.create({
-        location, sizes: "specimen", width: 1.08, depth: 0.25, height: 0.9, base: 0.04,
+        sizes: "specimen", width: 1.08, depth: 0.25, height: 0.9, base: 0.04,
         ...COSTUME_INPUTS.weaponRack, slots,
       });
     const { model } = build(rack(10));
@@ -147,7 +140,6 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponRack.create({
-          location,
           model: "gladney",
           ...COSTUME_INPUTS.weaponRack,
         }),
@@ -157,7 +149,6 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponRack.create({
-          location,
           model: "medievalExtreme",
         }),
       ).success,
@@ -166,7 +157,6 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeWeaponRack.create({
-          location,
           model: "gladney",
           base: 0.66,
           post: 0.04,

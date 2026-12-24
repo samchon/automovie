@@ -13,7 +13,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 describe("AutoMovieArchetypeRemote", (): void => {
   test("preserves Siri Remote measurements over 200 seeds", () => {
     for (let seed = 0; seed < 200; ++seed) {
-      const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 15, column: 51 }, }, seed));
+      const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ }, seed));
       assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.035) <= 1e-12);
       assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.136) <= 1e-12);
       assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.00925) <= 1e-12);
@@ -23,16 +23,16 @@ describe("AutoMovieArchetypeRemote", (): void => {
   });
 
   test("builds the recorded Siri Remote without a seed and reports overriding its fixed width", () => {
-    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 24, column: 37 }, model: "siri" }));
+    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ model: "siri" }));
     assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - 0.035) <= 1e-12);
     for (const width of [0.035, 0.043]) {
-      const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 26, column: 44 }, model: "siri", width }));
+      const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ model: "siri", width }));
       assert.ok(requireDrawnFaults(invalid).some(({ segments }) => segments.includes("width")), `${width}`);
     }
   });
   test("presses the button out of the front and holds the case by its back and a pinch across its width", (): void => {
     for (const seed of [0, 1, 2]) {
-      const remote = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 31, column: 40 }, }, seed));
+      const remote = prepareStationery(AutoMovieArchetypeRemote.create({ }, seed));
       const x = archetypeExtent(remote.reader, "x");
       const z = archetypeExtent(remote.reader, "z");
       const button = stationerySite(remote.model, "button");

@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,18 +9,11 @@ import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStageBayonet.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("slides its socket over the musket's barrel with half a millimetre to spare all round", (): void => {
   for (const barrelRadius of [undefined, 0.013]) {
     const musket = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create({
-          location: LOCATION,
           ...FIREARM_SIEGE_INPUTS.longGun.musket,
           model: "shortLand",
           ...(barrelRadius === undefined ? {} : { build: { barrelRadius } }),
@@ -37,7 +29,6 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     const bayonet = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageBayonet.create({
-          location: LOCATION,
           ...(barrelRadius === undefined ? {} : { barrelRadius }),
         }),
       ),
@@ -67,7 +58,6 @@ test("takes the musket's stud into its slot with the socket's front end at the m
   const musket = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.longGun.musket,
         model: "shortLand",
       }),
@@ -95,7 +85,7 @@ test("takes the musket's stud into its slot with the socket's front end at the m
 test("opens the socket at the crank's rear end, hung from the crank's top, and holds it at its middle", (): void => {
   const bayonet = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeStageBayonet.create({ location: LOCATION }),
+      AutoMovieArchetypeStageBayonet.create({}),
     ),
   );
   const reader = requireArchetypeFixture(

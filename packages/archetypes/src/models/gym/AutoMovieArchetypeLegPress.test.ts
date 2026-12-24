@@ -8,13 +8,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeLegPress } from "./AutoMovieArchetypeLegPress";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeLegPress.test.ts", line: 11, column: 18 };
 const machine = GYM_INPUTS.legPress;
 const discs = { load: 60, stack: 0.15, disc: 0.45 };
 
 describe("AutoMovieArchetypeLegPress", (): void => {
   test("stands on the floor with a seat behind a plate for both feet", (): void => {
-    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ location, ...machine }));
+    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine }));
     assertNear(archetypeExtent(reader, "y").low, 0, "floor");
     assertNear(site("seat").y, machine.seat.height, "seat");
     assertNear(site("seat").z, 0, "seat edge");
@@ -28,7 +27,7 @@ describe("AutoMovieArchetypeLegPress", (): void => {
 
   test("runs the sled up the slope and leaves the seat and the handles", (): void => {
     for (const incline of [machine.incline, 30]) {
-      const { reader, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ location, ...machine, incline }));
+      const { reader, site } = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine, incline }));
       const state = { press: [machine.travel] };
       const rest = site("leftFoot");
       const far = site("leftFoot", state);
@@ -41,8 +40,8 @@ describe("AutoMovieArchetypeLegPress", (): void => {
   });
 
   test("weighs its discs on the sled and seats the next plate outside them", (): void => {
-    const bare = prepareArchetype(AutoMovieArchetypeLegPress.create({ location, ...machine }));
-    const loaded = prepareArchetype(AutoMovieArchetypeLegPress.create({ location, ...machine, discs }));
+    const bare = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine }));
+    const loaded = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine, discs }));
     assertNear(loaded.model.properties!.mass, machine.mass + 2 * discs.load, "loaded");
     assertNear(bare.site("pegLeft").x, machine.plate.width / 2, "bare");
     assertNear(loaded.site("pegRight").x, -(machine.plate.width / 2 + discs.stack), "loaded");
@@ -58,6 +57,6 @@ describe("AutoMovieArchetypeLegPress", (): void => {
       [{ holds: { ...machine.holds, spacing: 0.2 } }, /beside the seat/],
       [{ gauge: 1.2 }, /on both rails/],
     ] as const)
-      assertArchetypeFault(AutoMovieArchetypeLegPress.create({ location, ...machine, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeLegPress.create({ ...machine, ...change }), reason);
   });
 });

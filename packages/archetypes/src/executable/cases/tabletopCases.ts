@@ -17,7 +17,6 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 /** A broad and thick chip of an author's own sizes. */
 function gamingChip(change: Partial<AutoMovieArchetypeGamingChip.IChip>) {
   return AutoMovieArchetypeGamingChip.create({
-    location: { file: "src/executable/cases/tabletopCases.ts", line: 19, column: 10 },
     diameter: 0.055,
     thickness: 0.0048,
     mass: 0.021,
@@ -88,7 +87,6 @@ function piece(
   fixed?: AutoMovieArchetypeChessPiece.IParams["fixed"],
 ) {
   return AutoMovieArchetypeChessPiece.create({
-    location: { file: "src/executable/cases/tabletopCases.ts", line: 92, column: 10 },
     mass: TABLETOP_INPUTS.pieces[kind],
     kind,
     side: "white",
@@ -130,7 +128,6 @@ type DishSizes = Partial<
 /** A deep plate of an author's own sizes. */
 const ownPlate = (change: DishSizes = {}) =>
   AutoMovieArchetypeTableware.create({
-    location: { file: "src/executable/cases/tabletopCases.ts", line: 120, column: 3 },
     kind: "plate",
     model: "specimen",
     diameter: 0.24,
@@ -144,7 +141,6 @@ const ownPlate = (change: DishSizes = {}) =>
 /** A long platter of an author's own sizes. */
 const ownPlatter = (change: DishSizes = {}) =>
   AutoMovieArchetypeTableware.create({
-    location: { file: "src/executable/cases/tabletopCases.ts", line: 134, column: 3 },
     kind: "platter",
     model: "specimen",
     length: 0.4,
@@ -164,7 +160,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTableware.create(
         {
-          location: { file: "src/executable/cases/tabletopCases.ts", line: 51, column: 7 },
           kind: "plate",
           model: "sidePlate",
         },
@@ -215,7 +210,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     // No kind names it: a flat stone board with a low lip.
     create: () =>
       AutoMovieArchetypeTableware.create({
-        location: { file: "src/executable/cases/tabletopCases.ts", line: 212, column: 7 },
         form: {
           name: "slate board",
           outline: "rectangular",
@@ -240,7 +234,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-saucer-of-an-own-size": {
     create: () =>
       AutoMovieArchetypeTableware.create({
-        location: { file: "src/executable/cases/tabletopCases.ts", line: 195, column: 7 },
         kind: "saucer",
         diameter: 0.155,
         height: 0.02,
@@ -277,7 +270,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTableware.create(
         {
-          location: { file: "src/executable/cases/tabletopCases.ts", line: 63, column: 7 },
           kind: "platter",
           model: "serving27",
         },
@@ -295,7 +287,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-saucer": {
     create: () =>
       AutoMovieArchetypeTableware.create({
-        location: { file: "src/executable/cases/tabletopCases.ts", line: 84, column: 7 },
         kind: "saucer",
       }),
     promises: DISH,
@@ -303,11 +294,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-bread": {
     create: () =>
       AutoMovieArchetypeFood.create({
-        location: {
-          file: "src/executable/cases/tabletopCases.ts",
-          line: 92,
-          column: 7,
-        },
         ...ACCESSORY_INPUTS.food.bread,
       }),
     promises: [RESTING],
@@ -315,11 +301,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-apple": {
     create: () =>
       AutoMovieArchetypeFood.create({
-        location: {
-          file: "src/executable/cases/tabletopCases.ts",
-          line: 104,
-          column: 7,
-        },
         kind: "apple",
         model: "extraSmall",
       }),
@@ -328,17 +309,12 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-drumstick": {
     create: () =>
       AutoMovieArchetypeFood.create({
-        location: {
-          file: "src/executable/cases/tabletopCases.ts",
-          line: 116,
-          column: 7,
-        },
         ...ACCESSORY_INPUTS.food.drumstick,
       }),
     promises: [RESTING],
   },
   "tabletop-pen": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 81, column: 19 },  ...STATIONERY_INPUTS.pen }),
+    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
     promises: [
       measures("z", "length"),
       {
@@ -355,7 +331,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-gaming-chip": {
-    create: () => AutoMovieArchetypeGamingChip.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 99, column: 19 }, ...TABLETOP_INPUTS.chip }),
+    create: () => AutoMovieArchetypeGamingChip.create({ ...TABLETOP_INPUTS.chip }),
     promises: [
       RESTING,
       measures("x", "diameter"),
@@ -390,7 +366,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "tabletop-banknote": {
-    create: () => AutoMovieArchetypeBanknote.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 107, column: 19 } }),
+    create: () => AutoMovieArchetypeBanknote.create({ }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -401,7 +377,6 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-banknote-of-an-own-size": {
     create: () =>
       AutoMovieArchetypeBanknote.create({
-        location: { file: "src/executable/cases/tabletopCases.ts", line: 230, column: 7 },
         fixed: { length: 0.133, width: 0.072, thickness: 0.0001, mass: 0.0009 },
       }),
     promises: [
@@ -419,13 +394,12 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-banknote-without-width-faulty": {
     create: () =>
       AutoMovieArchetypeBanknote.create({
-        location: { file: "src/executable/cases/tabletopCases.ts", line: 248, column: 7 },
         fixed: { width: 0 },
       }),
     faults: "Value outside The object has a width.",
   },
   "tabletop-chess-king": {
-    create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 116, column: 19 }, mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
+    create: () => AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
     promises: [
       RESTING,
       measures("y", "height"),
@@ -521,7 +495,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   ),
   "tabletop-chess-pawn": {
-    create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 120, column: 19 }, mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
+    create: () => AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
     promises: [RESTING, measures("y", "height")],
   },
 };

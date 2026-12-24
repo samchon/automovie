@@ -9,12 +9,10 @@ import { faultyCases } from "./internal/faultyCases";
 
 const R = AutoMovieArchetypeBarHospitality.REFERENCE;
 
-const AT = { file: "src/executable/cases/barHospitalityCases.ts", line: 13, column: 12 };
-
 /** A wide machine of an author's own sizes and build, without a tamper. */
 function largeMachine() {
   return AutoMovieArchetypeBarHospitality.create({
-    location: AT, kind: "espressoMachine",
+    kind: "espressoMachine",
     width: 0.6, depth: 0.5, height: 0.5, plinthHeight: 0.08, columnDepth: 0.2, headHeight: 0.14,
     groupDiameter: 0.09, groupDrop: 0.04, basketHeight: 0.04, handleLength: 0.19, handleDiameter: 0.03,
     trayDepth: 0.25, trayHeight: 0.025, wandDiameter: 0.014, wandLength: 0.18,
@@ -26,7 +24,7 @@ function largeMachine() {
 /** What a bartender and a barista need of their tools. */
 export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   "bar-hospitality-shaker": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 15, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...R.cocktailShaker }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]), facingPromise("mouth", "y", 0), facingPromise("strainerTop", "y", 0),
       { name: "the tin is closed at its foot", read: { type: "crossings", from: { site: "tinGrip" }, to: { at: { y: -0.01 } } }, least: 1 },
@@ -35,7 +33,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-shaker-cap": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 24, column: 19 }, kind: "shakerCap", ...R.shakerCap }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "shakerCap", ...R.shakerCap }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "capHeight", ["wall"]), facingPromise("seat", "y", 0), facingPromise("grip", "z", 0),
       { name: "the neck fits in the cap", read: { type: "crossings", from: { site: "seat", offset: { y: -0.001 } }, to: { site: "seat", offset: { y: R.shakerCap.neckHeight } } }, equals: 0 },
@@ -43,7 +41,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-espresso": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 32, column: 19 }, kind: "espressoMachine", ...R.espressoMachine }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"), spanPromise("z", "depth", ["head"]),
       facingPromise("cupTray", "y", 0), facingPromise("groupHead", "y", 180), facingPromise("portafilterGrip", "y", 0), facingPromise("brewButton", "z", 0),
@@ -54,7 +52,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-espresso-unlocked": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 43, column: 19 }, kind: "espressoMachine", ...R.espressoMachine }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine }, 1),
     state: { portafilter: 45, steamWand: 60, brewButton: R.espressoMachine.buttonTravel, tamperLift: R.espressoMachine.tamperHeight },
     promises: [
       travelPromise("portafilter"), travelPromise("steamWand"), travelPromise("brewButton"), travelPromise("tamperLift"),
@@ -63,7 +61,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-tamper": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "tamper", ...R.tamper }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "tamper", ...R.tamper }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tamperHeight"), spanPromise("x", "tamperDiameter", ["tamperFace"]),
       facingPromise("seat", "y", 180), facingPromise("tamper", "z", 0),
@@ -71,7 +69,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-tamper-of-its-own-sizes": {
     create: () => AutoMovieArchetypeBarHospitality.create({
-      location: AT, kind: "tamper", tamperDiameter: 0.0535, tamperHeight: 0.095, mass: 0.35,
+      kind: "tamper", tamperDiameter: 0.0535, tamperHeight: 0.095, mass: 0.35,
       build: { tamperFace: 0.4, tamperKnob: [[0, 0.5], [0.6, 0.5], [1, 0.8]] },
     }, 1),
     promises: [
@@ -81,7 +79,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-shaker-of-its-own-sizes": {
     create: () => AutoMovieArchetypeBarHospitality.create({
-      location: AT, kind: "cocktailShaker",
+      kind: "cocktailShaker",
       baseDiameter: 0.08, tinDiameter: 0.095, tinHeight: 0.17, wallThickness: 0.0012, neckDiameter: 0.05,
       shoulderHeight: 0.05, neckHeight: 0.025, mass: 0.35,
       build: { shoulderTurn: 0.4, holeRows: [-0.6, -0.2, 0.2, 0.6], hole: 0.08 },
@@ -94,7 +92,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-shaker-cap-of-its-own-sizes": {
     create: () => AutoMovieArchetypeBarHospitality.create({
-      location: AT, kind: "shakerCap", wallThickness: 0.0012, neckDiameter: 0.05, neckHeight: 0.025, capHeight: 0.05, mass: 0.06,
+      kind: "shakerCap", wallThickness: 0.0012, neckDiameter: 0.05, neckHeight: 0.025, capHeight: 0.05, mass: 0.06,
       build: { straight: 0.6, crown: 0.5 },
     }, 1),
     promises: [
@@ -121,40 +119,40 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-cap-shorter-than-neck": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 53, column: 19 }, kind: "shakerCap", ...R.shakerCap, capHeight: 0.01 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "shakerCap", ...R.shakerCap, capHeight: 0.01 }, 1),
     faults: "The cap's straight wall covers the neck.",
   },
   "bar-hospitality-neck-wider-than-tin": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 56, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, neckDiameter: 0.1 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...R.cocktailShaker, neckDiameter: 0.1 }, 1),
     faults: "The strainer narrows to its neck.",
   },
   "bar-hospitality-no-room-for-a-cup": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 60, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),
     faults: true,
   },
   "bar-hospitality-tray-into-column": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, trayDepth: 0.3 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, trayDepth: 0.3 }, 1),
     faults: true,
   },
   "bar-hospitality-wand-into-tray": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, wandLength: 0.3 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, wandLength: 0.3 }, 1),
     faults: true,
   },
   "bar-hospitality-wand-inside-group": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, build: { wandPlace: 0.1 } }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, build: { wandPlace: 0.1 } }, 1),
     faults: true,
   },
   "bar-hospitality-handle-too-short": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 64, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
     faults: "A whole hand fits on the handle in front of the group.",
   },
   ...faultyCases((change: Partial<typeof R.cocktailShaker>) =>
-    AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 68, column: 5 }, kind: "cocktailShaker", ...R.cocktailShaker, ...change }, 1), {
+    AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...R.cocktailShaker, ...change }, 1), {
     "bar-hospitality-tin-without-hollow": [{ baseDiameter: 0.003 }, "The tin is hollow down to its floor."],
     "bar-hospitality-neck-without-mouth": [{ neckDiameter: 0.003 }, "The drink pours through the neck."],
   }),
   ...faultyCases((change: Partial<typeof R.espressoMachine>) =>
-    AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 73, column: 5 }, kind: "espressoMachine", ...R.espressoMachine, ...change }, 1), {
+    AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, ...change }, 1), {
     "bar-hospitality-button-taller-than-head": [{ buttonDiameter: 0.12 }, "The button lies on the head's front."],
   }),
 };

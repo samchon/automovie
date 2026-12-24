@@ -13,7 +13,6 @@ const mask = (
   changes: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>> = {},
 ) =>
   AutoMovieArchetypeFaceMask.create({
-    location: { file: "src/executable/cases/faceMaskCases.ts", line: 14, column: 3 },
     kind,
     ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
     ...changes,
@@ -96,7 +95,6 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "faceMask-with-its-own-cords-and-pleats": {
     create: () => AutoMovieArchetypeFaceMask.create({
-      location: { file: "src/executable/cases/faceMaskCases.ts", line: 96, column: 19 },
       kind: "pleatedSurgical",
       ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical,
       build: {

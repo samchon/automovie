@@ -15,10 +15,8 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeShuttlecock } from "./AutoMovieArchetypeShuttlecock";
 
-const LOCATION = { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 1, column: 1 } as const;
-
 function declare(params: Partial<AutoMovieArchetypeShuttlecock.IParams>, seed: number) {
-  return AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, ...params, location: LOCATION }, seed);
+  return AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, ...params }, seed);
 }
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {

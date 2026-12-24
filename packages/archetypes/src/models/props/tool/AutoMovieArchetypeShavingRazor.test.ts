@@ -16,7 +16,7 @@ const RAZORS = [
 describe("AutoMovieArchetypeShavingRazor", (): void => {
   test("builds each read razor whole, ending in a head wider than it is long", (): void => {
     for (const [model, length, mass] of RAZORS) {
-      const razor = prepareStationery(AutoMovieArchetypeShavingRazor.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeShavingRazor.test.ts", line: 19, column: 39 }, ...CARE_INPUTS.razor, model }, 1));
+      const razor = prepareStationery(AutoMovieArchetypeShavingRazor.create({ ...CARE_INPUTS.razor, model }, 1));
       assert.ok(Math.abs(archetypeExtent(razor.reader, "z").size - length) <= 1e-12, `${model} length`);
       // The weight is the sum of the parts' shares, rounded at each of them.
       assert.ok(Math.abs(razor.model.properties!.mass - mass) <= 1e-12, `${model} mass`);

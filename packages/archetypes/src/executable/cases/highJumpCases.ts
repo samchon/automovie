@@ -24,7 +24,6 @@ const schoolJump = (
   changes: Partial<AutoMovieArchetypeHighJump.IParams> = {},
 ) =>
   AutoMovieArchetypeHighJump.create({
-    location: { file: "src/executable/cases/highJumpCases.ts", line: 28, column: 3 },
     height: 1.1,
     length: 3,
     diameter: 0.025,
@@ -60,7 +59,7 @@ const BOX = {
 export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   "high-jump-2-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 9, column: 7 },  kind: "highJump", ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
+      AutoMovieArchetypeHighJump.create({ kind: "highJump", ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
         3,
       ),
     promises: [
@@ -160,7 +159,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pole-vault-4-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 79, column: 7 },  ...SPORT_INPUTS.poleVault, kind: "poleVault",
+      AutoMovieArchetypeHighJump.create({ ...SPORT_INPUTS.poleVault, kind: "poleVault",
           height: 4,
           length: 4.5,
           span: 4.3,
@@ -313,7 +312,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 230, column: 7 },
           ...SPORT_INPUTS.poleVault,
           kind: "poleVault",
         },
@@ -341,7 +339,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 258, column: 7 },
           ...SPORT_INPUTS.poleVault,
           kind: "poleVault",
           boxEnd: 0.375,
@@ -354,7 +351,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 271, column: 7 },
           ...SPORT_INPUTS.highJump,
           kind: "highJump",
           boxDepth: BOX.boxDepth,

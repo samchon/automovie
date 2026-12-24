@@ -36,7 +36,6 @@ const OWN = {
 
 const gamepad = (changes: Changes = {}) =>
   AutoMovieArchetypeGamepad.create({
-    location: { file: "src/executable/cases/gamepadCases.ts", line: 15, column: 3 },
     ...G,
     ...changes,
   });
@@ -173,7 +172,6 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
   "gamepad-own-build": {
     create: () =>
       AutoMovieArchetypeGamepad.create({
-        location: { file: "src/executable/cases/gamepadCases.ts", line: 186, column: 7 },
         ...G,
         build: { key: 0.2, armGap: 0.03, cap: 0.5, buttonSpread: 1 },
       }),

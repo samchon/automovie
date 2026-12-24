@@ -29,7 +29,7 @@ function top(bar: "lowBar" | "highBar", equals: number): IArchetypePromise {
 function bars(low: number, high: number, diagonal: number): IArchetypeCase {
   return {
     create: () =>
-      AutoMovieArchetypeUnevenBars.create({ location: { file: "src/executable/cases/unevenBarsCases.ts", line: 32, column: 7 },
+      AutoMovieArchetypeUnevenBars.create({
         ...GYM_INPUTS.unevenBars, length: 2.4,
         lowHeight: low,
         highHeight: high,

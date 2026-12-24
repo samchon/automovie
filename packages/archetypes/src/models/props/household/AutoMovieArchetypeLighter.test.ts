@@ -6,12 +6,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeLighter.test.ts",
-  line: 9,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypeLighter", (): void => {
   test("stands BIC's lighter to its read height with the wheel on top of the body", (): void => {
     for (const [model, height, width] of [
@@ -20,7 +14,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
     ] satisfies ["J26" | "J25", number, number][]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeLighter.create({ location: LOCATION, model }),
+          AutoMovieArchetypeLighter.create({ model }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -61,7 +55,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
   test("grips the body over its height and thumbs the wheel a quarter turn", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeLighter.create({ location: LOCATION, model: "J26" }),
+        AutoMovieArchetypeLighter.create({ model: "J26" }),
       ),
     );
     const reader = requireArchetypeFixture(

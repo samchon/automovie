@@ -7,16 +7,12 @@ import { AutoMovieArchetypeTabletopSocialProps } from "./AutoMovieArchetypeTable
 
 const { cardDeck, matchbox, matchStick, chessClock } =
   AutoMovieArchetypeTabletopSocialProps.REFERENCE;
-const FILE =
-  "src/models/props/household/AutoMovieArchetypeTabletopSocialProps.test.ts";
-
 type Changes = Partial<
   Record<AutoMovieArchetypeTabletopSocialProps.Dimension, number>
 >;
 
 const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 18, column: 3 },
     kind: "cardDeck",
     ...cardDeck,
     ...changes,
@@ -24,7 +20,6 @@ const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "matchbox",
     ...matchbox,
     ...changes,
@@ -32,7 +27,6 @@ const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 34, column: 3 },
     kind: "matchStick",
     ...matchStick,
     ...changes,
@@ -40,7 +34,6 @@ const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 42, column: 3 },
     kind: "chessClock",
     ...chessClock,
     ...changes,
@@ -55,7 +48,6 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
     assert.ok(
       compiles(
         AutoMovieArchetypeTabletopSocialProps.create({
-          location: { file: FILE, line: 56, column: 9 },
           kind: "cardHand",
           ...AutoMovieArchetypeTabletopSocialProps.REFERENCE.cardHand,
         }),
@@ -75,7 +67,6 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
 
   test("declares a deck of single cards, each with an id of its own", (): void => {
     const cards = AutoMovieArchetypeTabletopSocialProps.createDeckOfCards({
-      location: { file: FILE, line: 76, column: 19 },
       ...AutoMovieArchetypeTabletopSocialProps.REFERENCE.singleCard,
       cards: 3,
       id: "tarot",
@@ -88,7 +79,6 @@ describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
     // A deck of none is an empty list and no error.
     assert.deepEqual(
       AutoMovieArchetypeTabletopSocialProps.createDeckOfCards({
-        location: { file: FILE, line: 88, column: 7 },
         ...AutoMovieArchetypeTabletopSocialProps.REFERENCE.singleCard,
         cards: 0,
       }),

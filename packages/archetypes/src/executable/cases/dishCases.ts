@@ -77,11 +77,6 @@ function portion(
   return {
     create: () =>
       AutoMovieArchetypeFoodPortion.create({
-        location: {
-          file: "src/executable/cases/dishCases.ts",
-          line: 74,
-          column: 7,
-        },
         kind,
         fixed,
       }),
@@ -105,11 +100,6 @@ function dish(
   return {
     create: () =>
       AutoMovieArchetypeVessel.create({
-        location: {
-          file: "src/executable/cases/dishCases.ts",
-          line: 92,
-          column: 7,
-        },
         ...recipe,
       }),
     promises: [
@@ -142,15 +132,9 @@ function stationery(
 /** The facts of wipes, portions, dishes and saved stationery. */
 export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-cleaning-cloth": wiper({
-    location: {
-      file: "src/executable/cases/dishCases.ts",
-      line: 132,
-      column: 26,
-    },
     kind: "cloth",
   }),
   "dish-cleaning-cloth-of-an-own-size": wiper({
-    location: { file: "src/executable/cases/dishCases.ts", line: 153, column: 48 },
     kind: "cloth",
     width: 0.3,
     length: 0.2,
@@ -158,7 +142,6 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     mass: 0.03,
   }),
   "dish-cleaning-sponge-of-an-own-size": wiper({
-    location: { file: "src/executable/cases/dishCases.ts", line: 161, column: 49 },
     kind: "sponge",
     width: 0.1,
     length: 0.16,
@@ -168,18 +151,12 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-cleaning-cloth-without-width-faulty": {
     create: () =>
       AutoMovieArchetypeCleaning.create({
-        location: { file: "src/executable/cases/dishCases.ts", line: 171, column: 7 },
         kind: "cloth",
         width: 0,
       }),
     faults: "Value outside The object has a width.",
   },
   "dish-cleaning-sponge": wiper({
-    location: {
-      file: "src/executable/cases/dishCases.ts",
-      line: 140,
-      column: 27,
-    },
     ...ACCESSORY_INPUTS.cleaning.sponge,
     thickness: 0.017,
   }),
@@ -200,9 +177,9 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     { kind: "bowl", model: "sunnyDay18" },
     AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
   ),
-  "dish-stationery-paper": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 135, column: 28 },  ...STATIONERY_INPUTS.paper }, [
+  "dish-stationery-paper": stationery({ ...STATIONERY_INPUTS.paper }, [
     measures("x", "width"),
     measures("z", "length"),
   ]),
-  "dish-stationery-pen": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 139, column: 26 },  ...STATIONERY_INPUTS.pen }, [measures("z", "length")]),
+  "dish-stationery-pen": stationery({ ...STATIONERY_INPUTS.pen }, [measures("z", "length")]),
 };

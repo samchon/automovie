@@ -31,7 +31,6 @@ test("holds the raised rails and, once braked, the casters of a hospital bed", (
   assert.ok(compiler.model.compile(OWN.gurney(1)).success);
 });
 
-const FILE = "src/models/furniture/AutoMovieArchetypeBed.test.ts";
 const { bed } = FURNITURE_INPUTS;
 
 /** The family that builds each kind on its own. */
@@ -43,37 +42,37 @@ const OWN: Readonly<
 > = {
   single: (seed) =>
     AutoMovieArchetypePlatformBed.create(
-      { location: { file: FILE, line: 32, column: 5 }, kind: "single", ...bed.single },
+      { kind: "single", ...bed.single },
       seed,
     ),
   double: (seed) =>
     AutoMovieArchetypePlatformBed.create(
-      { location: { file: FILE, line: 37, column: 5 }, kind: "double", ...bed.double },
+      { kind: "double", ...bed.double },
       seed,
     ),
   mattress: (seed) =>
     AutoMovieArchetypeMattress.create(
-      { location: { file: FILE, line: 42, column: 5 }, ...bed.mattress },
+      { ...bed.mattress },
       seed,
     ),
   hospital: (seed) =>
     AutoMovieArchetypeHospitalBed.create(
-      { location: { file: FILE, line: 47, column: 5 }, ...bed.hospital },
+      { ...bed.hospital },
       seed,
     ),
   gurney: (seed) =>
     AutoMovieArchetypeGurney.create(
-      { location: { file: FILE, line: 52, column: 5 }, ...bed.gurney },
+      { ...bed.gurney },
       seed,
     ),
   crib: (seed) =>
     AutoMovieArchetypeCrib.create(
-      { location: { file: FILE, line: 57, column: 5 }, ...bed.crib },
+      { ...bed.crib },
       seed,
     ),
   bunk: (seed) =>
     AutoMovieArchetypeBunkBed.create(
-      { location: { file: FILE, line: 62, column: 5 }, ...bed.bunk },
+      { ...bed.bunk },
       seed,
     ),
 };
@@ -84,7 +83,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
       AutoMovieArchetypeBed.KINDS,
       (kind, seed) =>
         AutoMovieArchetypeBed.create(
-          { location: { file: FILE, line: 73, column: 9 }, kind, ...bed[kind] },
+          { kind, ...bed[kind] },
           seed,
         ),
       OWN,
@@ -112,7 +111,6 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
       compiler.model.compile(
         AutoMovieArchetypeBed.create(
           {
-            location: { file: FILE, line: 89, column: 9 },
             kind: "double",
             ...bed.double,
             height: 0.5,
@@ -143,7 +141,6 @@ test("reports every kind's banded dimension at twice its maximum, naming it", ()
     inspectArchetypeKindFaults(AutoMovieArchetypeBed.BANDS, (kind, dimensions) =>
       AutoMovieArchetypeBed.create(
         {
-          location: { file: FILE, line: 118, column: 7 },
           kind,
           ...bed[kind],
           ...dimensions,

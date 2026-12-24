@@ -29,7 +29,7 @@ function trousers(
     passage: scale * 0.33,
     inseam: 0.72,
   };
-  return AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/garmentWear.test.ts", line: 32, column: 10 }, {
+  return AutoMovieArchetypeTrousers.draft(undefined, {
     pockets: { front: true, back: true },
     density: 0.22658,
     waist: even((scale * 0.76) / 4),
@@ -59,7 +59,7 @@ function skirt(scale: number, spacing: number): IAutoMovieGarmentDeclaration {
     centre: scale * 0.07,
     depth: 0.09,
   };
-  return AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/garmentWear.test.ts", line: 61, column: 10 }, {
+  return AutoMovieArchetypeSkirt.draft(undefined, {
     frontLeft: quarter,
     frontRight: quarter,
     backLeft: quarter,

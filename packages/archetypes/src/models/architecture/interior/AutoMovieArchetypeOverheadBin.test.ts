@@ -6,7 +6,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeOverheadBin } from "./AutoMovieArchetypeOverheadBin";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/architecture/interior/AutoMovieArchetypeOverheadBin.test.ts";
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
 
 describe("AutoMovieArchetypeOverheadBin", (): void => {
@@ -14,7 +13,6 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
     const { model } = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeOverheadBin.create({
-          location: { file: FILE, line: 15, column: 9 },
           ...REFERENCE,
         }),
       ),
@@ -32,7 +30,6 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
     ): boolean =>
       compiler.model.compile(
         AutoMovieArchetypeOverheadBin.create({
-          location: { file: FILE, line: 33, column: 9 },
           ...REFERENCE,
           ...change,
         }),
@@ -44,7 +41,6 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
   test("names the measurement that is not positive", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeOverheadBin.create({
-        location: { file: FILE, line: 28, column: 7 },
         ...REFERENCE,
         wall: 0,
       }),

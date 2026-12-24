@@ -22,7 +22,7 @@ const FILM_VOLUME: number =
 /** What an animal and its keeper need of the bowl, the scoop and the bag. */
 export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   "pet-bowl-bowl-resting": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 12, column: 19 }, kind: "bowl", ...BOWL }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL }, 1),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "baseDiameter", ["floor"]),
@@ -113,7 +113,7 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-scoop-resting": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 103, column: 19 }, kind: "foodScoop", ...SCOOP }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP }, 1),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "cupDiameter", ["floor", "wall"]),
@@ -175,11 +175,11 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-rim-wider-than-base": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 165, column: 19 }, kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
     faults: "The base is wider than the outer rim of the bowl.",
   },
   "pet-bowl-food-bag": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodBag", ...BAG }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG }, 1),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "bagWidth"),
@@ -225,7 +225,7 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-food-bag-of-dense-food": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 215, column: 19 }, kind: "foodBag", ...BAG, foodDensity: 0.9 }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG, foodDensity: 0.9 }, 1),
     promises: [
       {
         name: "the food takes its share of the bag's mass by its stated density",
@@ -236,19 +236,19 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-food-bag-overfilled": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 208, column: 19 }, kind: "foodBag", ...BAG, fill: 0.3 }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG, fill: 0.3 }, 1),
     faults: "The food lies below the open top.",
   },
   "pet-bowl-scoop-shallower-than-wall": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
     faults: "The wall rises above the cup's solid floor.",
   },
   "pet-bowl-scoop-narrows-to-its-rim": {
-    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 173, column: 19 }, kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }, 1),
+    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }, 1),
     faults: "The cup wall widens from its floor to its open rim.",
   },
   ...faultyCases((change: Partial<typeof BOWL>) =>
-    AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 177, column: 5 }, kind: "bowl", ...BOWL, ...change }, 1), {
+    AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, ...change }, 1), {
     "pet-bowl-foot-ring-without-a-middle": [
       { footHeight: 0.13, height: 0.2 },
       "The rubber foot ring is open in its middle.",

@@ -6,12 +6,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeFoodPortion.test.ts",
-  line: 9,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypeFoodPortion", (): void => {
   test("rests each portion on its base and picks it from the top face's centre", (): void => {
     for (const kind of ["steak", "piece", "morsel"] satisfies (
@@ -21,7 +15,7 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     )[]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeFoodPortion.create({ location: LOCATION, kind }),
+          AutoMovieArchetypeFoodPortion.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -64,7 +58,6 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     } as const;
     for (const given of [undefined, squeeze]) {
       const steak = AutoMovieArchetypeFoodPortion.create({
-        location: LOCATION,
         kind: "steak",
         fixed: { width: 0.2, height: 0.035, depth: 0.12, mass: 0.6 },
         squeeze: given,
@@ -87,7 +80,6 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeFoodPortion.create({
-          location: LOCATION,
           kind: "steak",
         }),
       ),

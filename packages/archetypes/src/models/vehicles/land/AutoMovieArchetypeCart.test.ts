@@ -28,12 +28,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts",
-  line: 30,
-  column: 18,
-};
-
 function near(actual: number, expected: number, label: string, tolerance: number = 1e-9): void {
   assert.ok(
     Math.abs(actual - expected) <= tolerance,
@@ -77,15 +71,15 @@ describe("AutoMovieArchetypeCart forms", (): void => {
         measurements: CART_SPECIMENS,
       };
       const direct = compiler.model.compile(
-        AutoMovieArchetypeCart.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 49, column: 9 },  kind: form.kind, ...params }, 7),
+        AutoMovieArchetypeCart.create({ kind: form.kind, ...params }, 7),
       );
-      const wrapped = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 51, column: 46 },  ...params }, 7));      assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
+      const wrapped = compiler.model.compile(form.create({ ...params }, 7));      assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
       assert.equal(wrapped.value.model.id, "vehicle");
       assert.deepEqual(wrapped.value.model.parts, direct.value.model.parts);
       assert.deepEqual(wrapped.value.model.dimensions, direct.value.model.dimensions);
       assert.deepEqual(wrapped.value.model.affordances, direct.value.model.affordances);
       assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
-      const faulty = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 57, column: 46 },  ...params, mass: -1 }, 7));
+      const faulty = compiler.model.compile(form.create({ ...params, mass: -1 }, 7));
       const faults = requireDrawnFaults(faulty, `${form.name}`);
       assert.ok(
         faults.some(
@@ -100,7 +94,6 @@ describe("AutoMovieArchetypeCart forms", (): void => {
 
 describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
   const handcart: AutoMovieArchetypeCart.IOwnParams = {
-    location: LOCATION,
     kind: "own",
     name: "handcart",
     carrier: { axles: 1, body: "bed", draught: "hands" },
@@ -130,7 +123,6 @@ describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
     const { model } = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCart.create({
-          location: LOCATION,
           kind: "own",
           name: "wagonette",
           carrier: { axles: 2, body: "bench", back: true, dash: true },
@@ -216,7 +208,6 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
           compiler.model.compile(
             AutoMovieArchetypeHorseCart.create(
               {
-                location: LOCATION,
                 ...CART_INPUTS.cart,
                 model,
                 measurements: CART_SPECIMENS,
@@ -361,7 +352,7 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     const carriage = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCarriage.create(
-          { location: LOCATION, ...CART_INPUTS.carriage, measurements: CART_SPECIMENS },
+          { ...CART_INPUTS.carriage, measurements: CART_SPECIMENS },
           7,
         ),
       ),
@@ -387,7 +378,6 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     const compileCart = (overrides: Partial<AutoMovieArchetypeHorseCart.IParams>) => {
       const declaration = AutoMovieArchetypeHorseCart.create(
         {
-          location: LOCATION,
           ...CART_INPUTS.cart,
           model: "dennettGig",
           measurements: CART_SPECIMENS,

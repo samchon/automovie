@@ -123,7 +123,6 @@ const ownKeyboard = (
   build: Partial<AutoMovieArchetypeDesktopKeyboard.IBuild> = {},
 ) =>
   AutoMovieArchetypeDesktopKeyboard.create({
-    location: { file: "src/executable/cases/keyboardCases.ts", line: 125, column: 3 },
     sizes: "specimen",
     width: 0.36,
     depth: 0.13,
@@ -185,15 +184,15 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "keyboard-dispatch-desktop": {
-    create: () => AutoMovieArchetypeKeyboard.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 117, column: 19 }, ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, 3),
+    create: () => AutoMovieArchetypeKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, 3),
     promises,
   },
   "keyboard-desktop-keys": {
-    create: () => AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 121, column: 19 }, ...KEYBOARD_INPUTS.keyboard }, 3),
+    create: () => AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard }, 3),
     promises,
   },
   "keyboard-laptop-keys": {
-    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 125, column: 19 }, ...KEYBOARD_INPUTS.laptop }, 3),
+    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop }, 3),
     promises,
   },
 };

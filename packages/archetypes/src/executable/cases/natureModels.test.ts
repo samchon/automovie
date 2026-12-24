@@ -51,18 +51,11 @@ function closedVolume(
 describe("a plant drawn within its species' bands", (): void => {
   const compiler = new AutoMovieCompiler();
   afterAll(() => compiler.close());
-  const location = {
-    file: "src/executable/cases/natureModels.test.ts",
-    line: 25,
-    column: 18,
-  } as const;
-
   // NC State's extension pages, Stutz et al. and Go Botany give the bands.
   test("admits its species' band middles and hinges each stem a quarter turn either way", (): void => {
     for (const [declaration, dimensions, hinges] of [
       [
         AutoMovieArchetypeFlower.create({
-          location,
           height: 0.6096,
           bloom: 0.0381,
           leaf: 0.1143,
@@ -83,7 +76,6 @@ describe("a plant drawn within its species' bands", (): void => {
       ],
       [
         AutoMovieArchetypeGrass.create({
-          location,
           height: 0.9144,
           width: 0.6858,
           blade: 0.27,
@@ -101,7 +93,6 @@ describe("a plant drawn within its species' bands", (): void => {
       ],
       [
         AutoMovieArchetypeShrub.create({
-          location,
           height: 3.81,
           width: 3.048,
           mass: 7.4,
@@ -150,7 +141,6 @@ describe("a cobble and a boulder", (): void => {
       test(`${kind} ${form} keeps shape and mass when concrete friction is unknown`, (): void => {
         const diameter = kind === "cobble" ? 0.125 : 0.5;
         const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
-          location: { file: "src/executable/cases/natureModels.test.ts", line: 72, column: 67 },
           kind, diameter, gravity: 2.65, ground: "concrete",
           ...(form === "ball" ? { form } : { form, outline: "0000000000000001" }),
         }, 1)));
@@ -201,7 +191,6 @@ describe("a cobble and a boulder", (): void => {
       ["published", 0.5, 0.65, "gravity"],
     ] as const) {
       const rock = compiler.model.compile(AutoMovieArchetypeRock.create({
-        location: { file: "src/executable/cases/natureModels.test.ts", line: 181, column: 43 },
         kind: "boulder", form: "ball", source, diameter, gravity, color: "#c9c2b4",
       }));
       assert.ok(rock.success, `${source} ${diameter} ${gravity}`);
@@ -218,7 +207,6 @@ describe("a cobble and a boulder", (): void => {
   test("draws an irregular stone as high and as broad as its author states", (): void => {
     for (const corners of [undefined, 24]) {
       const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
-        location: { file: "src/executable/cases/natureModels.test.ts", line: 217, column: 63 },
         kind: "cobble", form: "irregular", outline: "0123456789abcdef",
         diameter: 0.2, gravity: 2.65, height: 0.03, breadth: 0.12, corners,
       })));
@@ -237,7 +225,6 @@ describe("a cobble and a boulder", (): void => {
   test("a concrete slab against stone also lacks a measured pair", (): void => {
     const slab = requireArchetypeFixture(compiler.model.compile({
       type: "model", name: "test slab", id: "slab",
-      location: { file: "src/executable/cases/natureModels.test.ts", line: 109, column: 63 },
       draw: { family: "slab", units: {} },
       parts: [{
         id: "slab", surface: "concrete",
@@ -292,7 +279,7 @@ describe("a tree", (): void => {
       for (let seed: number = 0; seed < 8; ++seed) {
         const read = SPECIES[kind];
         const publication = requireArchetypeFixture(compiler.model.compile(
-          AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 110, column: 11 } }, seed),
+          AutoMovieArchetypeTree.create({ kind }, seed),
         ));
         const tree = publication.model;
         assert.ok(tree.parts.some(({ id }) => id === "wood"));
@@ -357,7 +344,7 @@ describe("a tree", (): void => {
   test("rates each branch by the load its root ruptures under, and grows none unasked", (): void => {
     for (const kind of ["whiteOak", "douglasFir"] as const) {
       const bare = requireArchetypeFixture(compiler.model.product(
-        AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 166, column: 9 } }, 2),
+        AutoMovieArchetypeTree.create({ kind }, 2),
         { type: "affordances" },
       ));
       assert.ok(!bare.some(({ id }) => id.startsWith("branch")));
@@ -365,7 +352,6 @@ describe("a tree", (): void => {
       const rupture = kind === "whiteOak" ? 57e6 : 53e6;
       const tree = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeTree.create({
-          location: { file: "src/executable/cases/natureModels.test.ts", line: 173, column: 9 },
           kind,
           branches: 2,
           branchHeight: 2,

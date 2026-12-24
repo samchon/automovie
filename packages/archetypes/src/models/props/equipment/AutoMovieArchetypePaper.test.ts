@@ -20,7 +20,7 @@ describe("AutoMovieArchetypePaper", (): void => {
   test("retains the Michelin footprint and each supplied stack mass over 200 seeds, lying flat with its pinch on the far edge", (): void => {
     for (const mass of [0.089, 0.09]) {
       type Map = ReturnType<typeof map>;
-      const map = (seed: number) => prepareStationery(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 23, column: 55 },  ...STATIONERY_INPUTS.map, format: "foldedMap", mass }, seed));
+      const map = (seed: number) => prepareStationery(AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", mass }, seed));
       assert.deepEqual(
         archetypeBandSweep.measure(
           [
@@ -48,11 +48,11 @@ describe("AutoMovieArchetypePaper", (): void => {
 
   test("lays a sheet's face flat on the sheet, its top toward model -Z", (): void => {
     for (const seed of [1, 2, 3])
-      assertArchetypeSurface(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 51, column: 30 },  ...STATIONERY_INPUTS.paper, format: "sheet" }, seed), "face", { x: 0, y: 0, z: -1 });
+      assertArchetypeSurface(AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }, seed), "face", { x: 0, y: 0, z: -1 });
   });
 
   test("folds a map of an author's own size to and fro in as many layers as stated, its face on the last", (): void => {
-    const map = prepareStationery(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 54, column: 35 }, format: "foldedMap", panels: 4, width: 0.09, length: 0.2, thickness: 0.004, mass: 0.05 }), true);
+    const map = prepareStationery(AutoMovieArchetypePaper.create({ format: "foldedMap", panels: 4, width: 0.09, length: 0.2, thickness: 0.004, mass: 0.05 }), true);
     assert.ok(Math.abs(archetypeExtent(map.reader, "x").size - 0.09) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(map.reader, "z").size - 0.2) <= 1e-12);
     const creases = ["fold", "fold-2", "fold-3"].map((id) => stationerySite(map.model, id));
@@ -70,7 +70,7 @@ describe("AutoMovieArchetypePaper", (): void => {
   });
 
   test("prints a folded map's face on the panel its fold turns, keeping its place on the panel at any fold", (): void => {
-    const map = prepareStationery(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 55, column: 35 },  ...STATIONERY_INPUTS.map, format: "foldedMap" }, 1), true);
+    const map = prepareStationery(AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap" }, 1), true);
     const fold = stationerySite(map.model, "fold");
     assert.equal(fold.kind, "hinge");
     assert.deepEqual(fold.parts, ["panel"]);

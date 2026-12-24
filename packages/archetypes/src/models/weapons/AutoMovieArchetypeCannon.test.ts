@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -14,12 +13,6 @@ import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeCannon.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const POUND: number = 0.45359237;
 const INCH: number = 0.0254;
 
@@ -38,7 +31,6 @@ test("weighs each mortar as its piece and its bed", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           kind: "mortar",
           model,
         }),
@@ -53,7 +45,6 @@ test("runs a naval gun and its carriage back together by the authored recoil", (
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeCannon.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.cannon.navalGun,
       }, 1),
     ),
@@ -81,7 +72,6 @@ test("stands every naval truck on the deck and rolls it back without slipping, a
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           ...reference,
           frontWheelDiameter: fore,
           wheelDiameter: hind,
@@ -124,7 +114,7 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
   ] as const) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCannon.create({ location: LOCATION, ...params }, 1),
+        AutoMovieArchetypeCannon.create({ ...params }, 1),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -165,7 +155,6 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
         }),
       ),

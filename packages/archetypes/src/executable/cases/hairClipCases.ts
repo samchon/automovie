@@ -8,7 +8,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise }from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/hairClipCases.ts";
 const REFERENCE = AutoMovieArchetypeHairClip.REFERENCE;
 
 /** Sizes of an author's own: a large clip, a long pin and a wide band. */
@@ -41,7 +40,6 @@ const ACROSS = {
 
 const claw = (changes: Partial<typeof REFERENCE.clawClip> = {}) =>
   AutoMovieArchetypeHairClip.create({
-    location: { file: FILE, line: 19, column: 3 },
     kind: "clawClip",
     ...REFERENCE.clawClip,
     ...changes,
@@ -49,7 +47,6 @@ const claw = (changes: Partial<typeof REFERENCE.clawClip> = {}) =>
 
 const bobby = (changes: Partial<typeof REFERENCE.bobbyPin> = {}) =>
   AutoMovieArchetypeHairClip.create({
-    location: { file: FILE, line: 27, column: 3 },
     kind: "bobbyPin",
     ...REFERENCE.bobbyPin,
     ...changes,
@@ -117,7 +114,6 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-headband": {
     create: () =>
       AutoMovieArchetypeHairClip.create({
-        location: { file: FILE, line: 90, column: 7 },
         kind: "headband",
         ...REFERENCE.headband,
       }),
@@ -179,7 +175,6 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-headband-own-sizes": {
     create: () =>
       AutoMovieArchetypeHairClip.create({
-        location: { file: FILE, line: 160, column: 7 },
         kind: "headband",
         ...OWN.headband,
       }),

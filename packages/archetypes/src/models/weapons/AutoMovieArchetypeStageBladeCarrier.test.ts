@@ -1,6 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,12 +13,6 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStageBladeCarrier.test.ts",
-  line: 18,
-  column: 18,
-};
 
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -61,7 +54,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
       for (const seed of [0, 7]) {
         const built = build(
           AutoMovieArchetypeStageBladeCarrier.create(
-            { location, kind, ...inputs },
+            { kind, ...inputs },
             seed,
           ),
         );
@@ -120,7 +113,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
 
   test("the mouth and belt are independent of mass while a supplied mass must be positive", () => {
     const create = (mass?: number) => AutoMovieArchetypeStageBladeCarrier.create({
-      location, kind: "scabbard", blade: "knight", ...COSTUME_INPUTS.scabbard, mass,
+      kind: "scabbard", blade: "knight", ...COSTUME_INPUTS.scabbard, mass,
     }, 7);
     const outline = build(create()).model;
     assert.equal(outline.properties, null);
@@ -132,7 +125,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     const dimensions = (
       params: Omit<AutoMovieArchetypeStageBladeCarrier.IParams, "location">,
     ) =>
-      build(AutoMovieArchetypeStageBladeCarrier.create({ location, ...params }, 1))
+      build(AutoMovieArchetypeStageBladeCarrier.create({ ...params }, 1))
         .model.dimensions;
     const { width, length: own, ...sheath } = COSTUME_INPUTS.sheath;
     const dagger = dimensions({ kind: "sheath", blade: "dagger", width, ...sheath });
@@ -156,7 +149,6 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageBladeCarrier.create({
-          location,
           kind: "scabbard",
           blade: "crecy",
           ...COSTUME_INPUTS.scabbard,
@@ -168,7 +160,6 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageBladeCarrier.create({
-          location,
           kind: "scabbard",
           blade: "sabre",
           ...COSTUME_INPUTS.scabbard,
@@ -179,7 +170,6 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageBladeCarrier.create({
-          location,
           kind: "sheath",
           blade: "dagger",
           thickness: 0.016,

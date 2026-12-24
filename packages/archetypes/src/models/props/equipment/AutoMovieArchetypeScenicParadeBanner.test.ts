@@ -21,7 +21,7 @@ function close(actual: number, expected: number, label: string): void {
 test("lays its upright face on the panel's outer face", (): void => {
   for (const seed of [1, 2, 3])
     assertArchetypeSurface(
-      AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicParadeBanner.test.ts", line: 24, column: 7 },  ...TEXTILE_INPUTS.parade, width: 1.2 + seed * 0.3 }, seed),
+      AutoMovieArchetypeScenicParadeBanner.create({ ...TEXTILE_INPUTS.parade, width: 1.2 + seed * 0.3 }, seed),
       "face",
       "upright",
     );
@@ -29,7 +29,7 @@ test("lays its upright face on the panel's outer face", (): void => {
 
 test("grounds a pole on each panel edge, topping the panel, and grips each pole's bare length below it", (): void => {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicParadeBanner.test.ts", line: 32, column: 5 },  ...TEXTILE_INPUTS.parade }),
+    AutoMovieArchetypeScenicParadeBanner.create({ ...TEXTILE_INPUTS.parade }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["extent"], sites: [],

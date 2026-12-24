@@ -5,7 +5,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   "dragged-plough": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 8, column: 7 },
+      AutoMovieArchetypeDragged.create({
         kind: "plough", width: 0.25, mass: 60,
         length: 2,
         height: 0.5,
@@ -67,7 +67,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-log": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 70, column: 7 },  kind: "log", mass: 300, length: 4, width: 0.4 }),
+      AutoMovieArchetypeDragged.create({ kind: "log", mass: 300, length: 4, width: 0.4 }),
     promises: [
       {
         name: "the chain hooks at the log's axis, half its diameter up",
@@ -83,7 +83,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-sledge": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 86, column: 7 },
+      AutoMovieArchetypeDragged.create({
         kind: "sledge", bedLength: 1.8, mass: 80,
         length: 2,
         width: 0.8,
@@ -120,7 +120,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-sledge-of-stout-runners": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },
+      AutoMovieArchetypeDragged.create({
         kind: "sledge", bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.3,
         runnerWidth: 0.12, runnerHeight: 0.15,
       }),
@@ -135,14 +135,14 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-sledge-lower-than-its-runners": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 138, column: 7 },
+      AutoMovieArchetypeDragged.create({
         kind: "sledge", bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.1,
       }),
     faults: "The bed stands over the runners.",
   },
   "dragged-harrow": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 145, column: 7 },
+      AutoMovieArchetypeDragged.create({
         kind: "harrow", mass: 50, length: 1.5, height: 0.2, width: 1.2, tines: { bars: 3, each: 6 },
       }),
     promises: [
@@ -162,7 +162,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-harrow-of-no-width": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },  kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),
+      AutoMovieArchetypeDragged.create({ kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),
     faults: "Value outside Measured implement dimension.",
   },
 };

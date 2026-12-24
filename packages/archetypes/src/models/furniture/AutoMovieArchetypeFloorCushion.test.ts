@@ -7,7 +7,6 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeFloorCushion } from "./AutoMovieArchetypeFloorCushion";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/furniture/AutoMovieArchetypeFloorCushion.test.ts";
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
 describe("AutoMovieArchetypeFloorCushion", (): void => {
@@ -19,7 +18,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
     ] as const) {
       const built = compiler.model.compile(
         AutoMovieArchetypeFloorCushion.create({
-          location: { file: FILE, line: 18, column: 9 },
           ...params,
         }),
       );
@@ -48,7 +46,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
         const model = requireArchetypeFixture(
           compiler.model.compile(
             AutoMovieArchetypeFloorCushion.create({
-              location: { file: FILE, line: 48, column: 13 },
               ...params,
               squeeze: stated,
             }),
@@ -72,7 +69,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
   test("reports rims that do not fit in the height", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 29, column: 7 },
         kind: "pouf",
         ...REFERENCE.pouf,
         edgeRadius: 0.2,

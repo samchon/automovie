@@ -10,7 +10,7 @@ import { spanPromise } from "./internal/spanPromise";
 export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   "jump-pit-10-m": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create({ location: { file: "src/executable/cases/jumpPitCases.ts", line: 9, column: 7 },  ...SPORT_INPUTS.jumpPit, kind: "longJump", boardLength: 1.22,
+      AutoMovieArchetypeJumpPit.create({ ...SPORT_INPUTS.jumpPit, kind: "longJump", boardLength: 1.22,
           boardWidth: 0.2,
           gap: 2,
           reach: 10,
@@ -120,7 +120,6 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeJumpPit.create(
         {
-          location: { file: "src/executable/cases/jumpPitCases.ts", line: 130, column: 33 },
           ...SPORT_INPUTS.jumpPit,
           kind: "tripleJump",
           reach: 24,
@@ -137,7 +136,6 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   "jump-pit-school": {
     create: () =>
       AutoMovieArchetypeJumpPit.create({
-        location: { file: "src/executable/cases/jumpPitCases.ts", line: 149, column: 33 },
         boardLength: 1,
         boardWidth: 0.3,
         boardDepth: 0.05,
@@ -162,7 +160,6 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
     (changes: Partial<AutoMovieArchetypeJumpPit.IParams>) =>
       AutoMovieArchetypeJumpPit.create(
         {
-          location: { file: "src/executable/cases/jumpPitCases.ts", line: 178, column: 33 },
           ...SPORT_INPUTS.jumpPit,
           kind: "longJump",
           ...changes,

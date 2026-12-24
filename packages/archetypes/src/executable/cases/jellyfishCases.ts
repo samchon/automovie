@@ -12,7 +12,6 @@ const jellyfish = (
   > = {},
 ) =>
   AutoMovieArchetypeJellyfish.create({
-    location: { file: "src/executable/cases/jellyfishCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

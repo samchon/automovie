@@ -27,7 +27,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
   test("builds each Air's deck at Apple's footprint and weight, whatever the seed", (): void => {
     for (const [model, width, depth, mass] of MODELS)
       for (const seed of [undefined, 3]) {
-        const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 30, column: 42 }, ...KEYBOARD_INPUTS.laptop, model }, seed));
+        const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model }, seed));
         assert.ok(Math.abs(archetypeExtent(laptop.reader, "x", ["base"]).size - width) <= 1e-12, `${model} ${seed} width`);
         assert.ok(Math.abs(archetypeExtent(laptop.reader, "z", ["base"]).size - depth) <= 1e-12, `${model} ${seed} depth`);
         assert.ok(Math.abs(laptop.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
@@ -36,7 +36,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
 
   test("leans the screen back from the deck's rear edge at its hinge's stop, centred half a deck depth up the lid", (): void => {
     for (const [model] of MODELS) {
-      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 39, column: 40 }, ...KEYBOARD_INPUTS.laptop, model }, 3), true);
+      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model }, 3), true);
       const travel: number = stationerySite(laptop.model, "hinge").travel!;
       assert.equal(travel, KEYBOARD_INPUTS.laptop.opening, `${model} the hinge stops at the stated opening`);
       const open = requireArchetypeFixture(laptop.reader.read({ type: "pose", state: { hinge: [travel] } }));
@@ -56,7 +56,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
   });
 
   test("rests with the lid on the deck and opens without moving the deck's keys, the hinge on the deck's rear top edge", (): void => {
-    const shut = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 56, column: 36 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }), true);
+    const shut = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }), true);
     const hinge = stationerySite(shut.model, "hinge");
     const deck = { y: archetypeExtent(shut.reader, "y", ["base"]), z: archetypeExtent(shut.reader, "z", ["base"]) };
     near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
@@ -73,11 +73,11 @@ describe("AutoMovieArchetypeLaptop", (): void => {
   });
 
   test("adds the trackpad and palm rest only when the palm rest is stated", (): void => {
-    const plain = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 74, column: 38 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }));
+    const plain = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }));
     assert.equal(plain.model.affordances.some(({ id }) => id === "trackpad"), false);
     assert.equal(plain.model.affordances.some(({ id }) => id === "palmRestSteady"), false);
     const palmRest = { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 } as const;
-    const rested = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 78, column: 39 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest }));
+    const rested = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest }));
     assert.ok(stationerySite(rested.model, "trackpad").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
     assert.ok(stationerySite(rested.model, "palmRestSteady").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
     for (const { id } of plain.model.affordances.filter((site) => site.id === "keys" || site.id === "homeRow" || site.id.length === 1))

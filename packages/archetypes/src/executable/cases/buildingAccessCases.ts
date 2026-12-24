@@ -13,7 +13,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 14, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 4,
         },
@@ -47,7 +46,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-stated-flight": {
     create: () =>
       AutoMovieArchetypeStairs.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
         steps: 4,
         occupancy: "over50",
         riser: 0.15,
@@ -80,7 +78,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-with-a-deep-landing": {
     create: () =>
       AutoMovieArchetypeStairs.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
         steps: 7,
         occupancy: "under50",
         riser: 0.17,
@@ -134,7 +131,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 78, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 1,
         },
@@ -146,7 +142,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 90, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 21,
         },
@@ -165,7 +160,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLadder.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 102, column: 7 },
           ...BUILDING_INPUTS.ladder,
           rungs: 31,
         },
@@ -184,7 +178,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLadder.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 118, column: 7 },
           ...BUILDING_INPUTS.ladder,
           rungs: 2.5,
         },
@@ -196,7 +189,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeRamp.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 114, column: 7 },
           ...BUILDING_INPUTS.ramp,
           slope: 1 / 10,
         },
@@ -218,7 +210,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ramp-slope": {
     create: () =>
       AutoMovieArchetypeRamp.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
         slope: 1 / 12,
         rise: 0.6,
         width: 1,
@@ -289,7 +280,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ramp-with-one-rail": {
     create: () =>
       AutoMovieArchetypeRamp.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
         slope: 1 / 20,
         rise: 0.2,
         width: 1.4,
@@ -352,7 +342,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ladder-leaning": {
     create: () =>
       AutoMovieArchetypeLadder.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 175, column: 7 },
         kind: "leaning",
         rungs: 8,
         spacing: 0.3,
@@ -429,7 +418,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ladder-fixed": {
     create: () =>
       AutoMovieArchetypeLadder.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 245, column: 7 },
         kind: "fixed",
         rungs: 4,
         spacing: 0.3,

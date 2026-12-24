@@ -14,12 +14,6 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
-const location = {
-  file: "src/executable/cases/ownDeviceCases.ts",
-  line: 17,
-  column: 18,
-} as const;
-
 /** A screen as large as this share of the case. */
 const screenSize = (width: number, depth: number): readonly IArchetypePromise[] => [
   {
@@ -42,7 +36,6 @@ const phone = (
   build: Partial<AutoMovieArchetypePhone.IBuild> = {},
 ) =>
   AutoMovieArchetypePhone.create({
-    location,
     sizes: "specimen",
     width: 0.068,
     height: 0.15,
@@ -64,7 +57,6 @@ const camera = (
   changes: Partial<Record<AutoMovieArchetypeCamera.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeCamera.create({
-    location,
     sizes: "specimen",
     width: 0.115,
     height: 0.07,
@@ -86,7 +78,6 @@ const tablet = (
   changes: Partial<Record<AutoMovieArchetypeTablet.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeTablet.create({
-    location,
     sizes: "specimen",
     width: 0.16,
     height: 0.24,
@@ -108,7 +99,6 @@ const remote = (
   keys: Partial<AutoMovieArchetypeRemote.IBuild["keys"]> = {},
 ) =>
   AutoMovieArchetypeRemote.create({
-    location,
     sizes: "specimen",
     width: 0.045,
     height: 0.17,
@@ -131,7 +121,6 @@ const radio = (
   build: Partial<AutoMovieArchetypeRadio.IBuild> = {},
 ) =>
   AutoMovieArchetypeRadio.create({
-    location,
     sizes: "specimen",
     width: 0.055,
     height: 0.11,
@@ -203,7 +192,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-camera-x100vi-viewfinder": {
-    create: () => AutoMovieArchetypeCamera.create({ location, model: "x100vi" }),
+    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }),
     promises: [
       {
         name: "the window lies over the screen",
@@ -262,7 +251,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-remote-button-pressed": {
-    create: () => AutoMovieArchetypeRemote.create({ location, model: "siri" }),
+    create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
     state: travelEndState("button"),
     promises: [
       partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * 0.00925),
@@ -311,7 +300,6 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
   "device-dispatch-own-remote": {
     create: () =>
       AutoMovieArchetypeDevice.create({
-        location,
         kind: "remote",
         sizes: "specimen",
         width: 0.05,

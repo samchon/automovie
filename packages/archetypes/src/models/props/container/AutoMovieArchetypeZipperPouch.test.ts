@@ -7,17 +7,11 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeZipperPouch } from "./AutoMovieArchetypeZipperPouch";
 
-const LOCATION = {
-  file: "src/models/props/container/AutoMovieArchetypeZipperPouch.test.ts",
-  line: 10,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypeZipperPouch", (): void => {
   test("stops the slider against the end stops at both ends of its travel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
+        AutoMovieArchetypeZipperPouch.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -57,7 +51,6 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeZipperPouch.create({
-          location: LOCATION,
           id: "pouch",
         }),
       ),
@@ -122,7 +115,7 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
   test("pinches the tab from above and below, off the stem, riding the slider", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
+        AutoMovieArchetypeZipperPouch.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

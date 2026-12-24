@@ -14,7 +14,6 @@ type Changes = Partial<
 
 const bunch = (changes: Changes = {}) =>
   AutoMovieArchetypeKeyRing.create({
-    location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
     ...K,
     keyCount: 3,
     ...changes,
@@ -158,7 +157,6 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "keyRing-own-sizes": {
     create: () =>
       AutoMovieArchetypeKeyRing.create({
-        location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
         ...OWN,
       }),
     state: travelEndState({ key0: "travel", key1: "travel" }),

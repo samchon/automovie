@@ -22,7 +22,6 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
       create: () =>
         AutoMovieArchetypePram.create(
           {
-            location: { file: "src/executable/cases/pramCases.ts", line: 10, column: 9 },
             ...PRAM_INPUTS,
           },
           seed,
@@ -49,7 +48,6 @@ const specimen = (
   options: Pick<AutoMovieArchetypePram.IParams, "frontWheels" | "hood"> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypePram.create({
-    location: { file: "src/executable/cases/pramCases.ts", line: 64, column: 3 },
     ...PRAM_INPUTS,
     size: "specimen",
     length: 0.8,
@@ -170,7 +168,6 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   "pram-brake-pressed": {
     create: () =>
       AutoMovieArchetypePram.create({
-        location: { file: "src/executable/cases/pramCases.ts", line: 50, column: 7 },
         ...PRAM_INPUTS,
         brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
       }, 1),

@@ -18,12 +18,6 @@ import { requireStatedFaults } from "./internal/requireStatedFaults";
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-const location = {
-  file: "src/executable/cases/animalAndAircraftModels.test.ts",
-  line: 19,
-  column: 18,
-} as const;
-
 const near = (
   actual: number,
   expected: number,
@@ -41,7 +35,7 @@ describe("an aircraft and a helicopter", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeAircraft.create(
-          { location, ...AIR_INPUTS.aircraft },
+          { ...AIR_INPUTS.aircraft },
           1,
         ),
       ),
@@ -75,7 +69,7 @@ describe("an aircraft and a helicopter", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeHelicopter.create(
-          { location, ...AIR_INPUTS.helicopter },
+          { ...AIR_INPUTS.helicopter },
           1,
         ),
       ),
@@ -116,7 +110,7 @@ describe("an aircraft and a helicopter", (): void => {
 describe("wild animals' hinges", (): void => {
   test("bend the trout's and the snake's chains within their limits", (): void => {
     const fish = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 120, column: 7 },  ...CHAIN_INPUTS.fish }),
+      AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish }),
     ));
     near(fish.model.dimensions.length!, (0.254 + 0.381) / 2, "trout");
     assert.deepEqual(fish.model.affordances.find(({ id }) => id === "segment5")!.parts, [
@@ -124,7 +118,7 @@ describe("wild animals' hinges", (): void => {
       "caudal-fin",
     ]);
     const snake = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 128, column: 7 },  ...CHAIN_INPUTS.snake }),
+      AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
     ));
     near(snake.model.dimensions.length!, 0.99, "snake");
     assert.ok(snake.model.dimensions.mass! > 0);
@@ -144,7 +138,6 @@ describe("wild animals' hinges", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeInsect.create({
-          location,
           length: 0.0125,
           mass: 0.0001,
         }),
@@ -172,7 +165,6 @@ describe("wild animals' hinges", (): void => {
 
 describe("a grooming brush", (): void => {
   const inputs = {
-    location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 155, column: 18 },
     mass: 0.2,
     backThickness: 0.02,
   };

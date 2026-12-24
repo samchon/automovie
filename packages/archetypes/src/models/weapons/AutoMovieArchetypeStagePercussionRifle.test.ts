@@ -10,11 +10,6 @@ const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStagePercussionRifle.create({
-      location: {
-        file: "src/models/weapons/AutoMovieArchetypeStagePercussionRifle.test.ts",
-        line: 12,
-        column: 5,
-      },
     }),
   ),
 );

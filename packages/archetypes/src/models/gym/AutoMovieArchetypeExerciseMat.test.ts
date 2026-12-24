@@ -7,14 +7,13 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeExerciseMat.test.ts", line: 11, column: 18 };
 /** An author's own thick landing mat, of no catalogue size. */
 const landing = { kind: "gym", length: 2, width: 1, thickness: 0.05, mass: 4.5 } as const;
 
 describe("AutoMovieArchetypeExerciseMat", (): void => {
   test("lays out a mat measured whole, of no catalogue size", (): void => {
     const { model, reader, site, affordance } = prepareArchetype(
-      AutoMovieArchetypeExerciseMat.create({ location, ...landing }),
+      AutoMovieArchetypeExerciseMat.create({ ...landing }),
     );
     assertNear(archetypeExtent(reader, "x").size, 1, "width");
     assertNear(archetypeExtent(reader, "z").size, 2, "length");
@@ -26,7 +25,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
 
   test("keeps a catalogue mat's own measures but for the one the author states", (): void => {
     const { model } = prepareArchetype(
-      AutoMovieArchetypeExerciseMat.create({ location, kind: "yoga", size: "71in", thickness: 0.004 }, 1),
+      AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size: "71in", thickness: 0.004 }, 1),
     );
     assertNear(model.dimensions.thickness!, 0.004, "the author's thickness");
     assertNear(model.dimensions.length!, 71 * 0.0254, "the catalogue's length");
@@ -39,7 +38,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
       [landing, undefined, { diameter: 0.4 }],
     ] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeExerciseMat.create({ location, ...params, rolled }, seed),
+        AutoMovieArchetypeExerciseMat.create({ ...params, rolled }, seed),
       );
       const width = model.dimensions.width!;
       const height = archetypeExtent(reader, "y");
@@ -57,7 +56,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
   test("takes the author's colour laid out and rolled up", (): void => {
     for (const rolled of [undefined, { diameter: 0.4 }])
       assert.equal(
-        AutoMovieArchetypeExerciseMat.create({ location, ...landing, rolled, color: "#a83c32" }).parts[0]!.color, "#a83c32",
+        AutoMovieArchetypeExerciseMat.create({ ...landing, rolled, color: "#a83c32" }).parts[0]!.color, "#a83c32",
       );
   });
 
@@ -68,10 +67,10 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
     } as const;
     for (const given of [undefined, squeeze])
       assert.deepEqual(
-        AutoMovieArchetypeExerciseMat.create({ location, ...landing, squeeze: given }).parts[0]!.yields, given,
+        AutoMovieArchetypeExerciseMat.create({ ...landing, squeeze: given }).parts[0]!.yields, given,
       );
     assertArchetypeFault(
-      AutoMovieArchetypeExerciseMat.create({ location, ...landing, rolled: { diameter: 0.2, core: 0.3 } }),
+      AutoMovieArchetypeExerciseMat.create({ ...landing, rolled: { diameter: 0.2, core: 0.3 } }),
       /The hole lies inside the roll/,
     );
   });

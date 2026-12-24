@@ -13,7 +13,7 @@ const R = AutoMovieArchetypeDeskTools.REFERENCE;
 /** What desk work needs of its four tools. */
 export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
   "desk-tools-stapler": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 16, column: 19 }, kind: "stapler", ...R.stapler }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("z", "length"), spanPromise("x", "width"),
       facingPromise("pressPad", "y", 0), facingPromise("rest", "y", 180), facingPromise("mouth", "y", 0),
@@ -22,7 +22,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-stapler-pressed": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 25, column: 19 }, kind: "stapler", ...R.stapler }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler }, 1),
     state: travelEndState("pressTop"),
     promises: [
       travelPromise("pressTop"),
@@ -30,11 +30,11 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-stamp": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 33, column: 19 }, kind: "rubberStamp", ...R.rubberStamp }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "rubberStamp", ...R.rubberStamp }, 1),
     promises: [RESTING_PROMISE, MASS_PROMISE, facingPromise("stampFace", "y", 180), ...siteSpans("stampFace", "die"), spanPromise("y", "handleHeight", ["handle"])],
   },
   "desk-tools-ink-pad-shut": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 37, column: 19 }, kind: "inkPad", ...R.inkPad }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...R.inkPad }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("padFace", "y", 0), ...siteSpans("padFace", "pad"),
       { name: "the lid clears the ink", read: { type: "distance", from: { site: "padFace" }, to: { parts: ["lidTop"], align: { y: "min" } }, along: "y" }, least: 0.001 },
@@ -42,7 +42,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-ink-pad-open": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 45, column: 19 }, kind: "inkPad", ...R.inkPad }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...R.inkPad }, 1),
     state: travelEndState("lid"),
     promises: [
       travelPromise("lid"),
@@ -50,7 +50,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-folder-shut": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 53, column: 19 }, kind: "fileFolder", ...R.fileFolder }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", ...R.fileFolder }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "spineHeight"), spanPromise("z", "depth"),
       facingPromise("tabGrip", "x", 0), facingPromise("coverEdge", "x", 0),
@@ -58,7 +58,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-folder-open": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 61, column: 19 }, kind: "fileFolder", ...R.fileFolder }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", ...R.fileFolder }, 1),
     state: travelEndState("frontCover"),
     promises: [
       travelPromise("frontCover"),
@@ -67,7 +67,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-stapler-loaded": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 70, column: 19 }, kind: "stapler", ...R.stapler }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler }, 1),
     state: travelEndState("capLift"),
     promises: [
       travelPromise("capLift"),
@@ -76,7 +76,7 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-large-stapler-pressed": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 79, column: 19 }, kind: "stapler", length: 0.25, width: 0.06, baseHeight: 0.025, armHeight: 0.035, throatHeight: 0.02, mass: 0.6, build: { anvil: 0.15 } }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", length: 0.25, width: 0.06, baseHeight: 0.025, armHeight: 0.035, throatHeight: 0.02, mass: 0.6, build: { anvil: 0.15 } }, 1),
     state: travelEndState("pressTop"),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"),
@@ -84,19 +84,19 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-large-stamp": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 87, column: 19 }, kind: "rubberStamp", faceWidth: 0.08, faceDepth: 0.04, baseHeight: 0.025, handleHeight: 0.07, handleDiameter: 0.03, mass: 0.15, build: { die: 0.2 } }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "rubberStamp", faceWidth: 0.08, faceDepth: 0.04, baseHeight: 0.025, handleHeight: 0.07, handleDiameter: 0.03, mass: 0.15, build: { die: 0.2 } }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, ...siteSpans("stampFace", "die"), spanPromise("y", "handleHeight", ["handle"]),
       { name: "the die is as thick as its author drew it", read: { type: "extent", parts: ["die"], along: "y" }, equals: 0.005 },
     ],
   },
   "desk-tools-large-ink-pad-open": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 94, column: 19 }, kind: "inkPad", width: 0.16, depth: 0.1, trayHeight: 0.02, padThickness: 0.005, lidHeight: 0.012, inset: 0.01, mass: 0.2, build: { opening: 100 } }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", width: 0.16, depth: 0.1, trayHeight: 0.02, padThickness: 0.005, lidHeight: 0.012, inset: 0.01, mass: 0.2, build: { opening: 100 } }, 1),
     state: { lid: 100 },
     promises: [RESTING_PROMISE, MASS_PROMISE, travelPromise("lid"), ...siteSpans("padFace", "pad")],
   },
   "desk-tools-landscape-folder-open": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 99, column: 19 }, kind: "fileFolder", width: 0.32, depth: 0.24, coverThickness: 0.002, spineHeight: 0.04, tabWidth: 0.02, tabLength: 0.05, mass: 0.15 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", width: 0.32, depth: 0.24, coverThickness: 0.002, spineHeight: 0.04, tabWidth: 0.02, tabLength: 0.05, mass: 0.15 }, 1),
     state: travelEndState("frontCover"),
     promises: [
       MASS_PROMISE, spanPromise("z", "depth"),
@@ -104,35 +104,35 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "desk-tools-ink-pad-inset-past-middle": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 70, column: 19 }, kind: "inkPad", ...R.inkPad, inset: 0.05 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...R.inkPad, inset: 0.05 }, 1),
     faults: "The pad stays within the tray's depth.",
   },
   "desk-tools-ink-pad-lid-on-the-ink": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 74, column: 19 }, kind: "inkPad", ...R.inkPad, padThickness: 0.006 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...R.inkPad, padThickness: 0.006 }, 1),
     faults: "The shut lid clears the inked face.",
   },
   "desk-tools-folder-tab-longer-than-cover": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 78, column: 19 }, kind: "fileFolder", ...R.fileFolder, tabLength: 0.32 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", ...R.fileFolder, tabLength: 0.32 }, 1),
     faults: "The tab lies along the fore edge.",
   },
   "desk-tools-stamp-handle-wider-than-mount": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 82, column: 19 }, kind: "rubberStamp", ...R.rubberStamp, handleDiameter: 0.04 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "rubberStamp", ...R.rubberStamp, handleDiameter: 0.04 }, 1),
     faults: "The handle's foot stands on the mount.",
   },
   "desk-tools-ink-pad-inset-past-width": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 86, column: 19 }, kind: "inkPad", ...R.inkPad, inset: 0.06 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "inkPad", ...R.inkPad, inset: 0.06 }, 1),
     faults: "The pad stays within the tray's width.",
   },
   "desk-tools-stapler-all-front": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 90, column: 19 }, kind: "stapler", ...R.stapler, width: 0.09 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "stapler", ...R.stapler, width: 0.09 }, 1),
     faults: "The arm is longer than its round front.",
   },
   "desk-tools-folder-covers-thicker-than-spine": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 94, column: 19 }, kind: "fileFolder", ...R.fileFolder, coverThickness: 0.011 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", ...R.fileFolder, coverThickness: 0.011 }, 1),
     faults: "The spine holds both covers apart.",
   },
   "desk-tools-folder-cover-above-desk": {
-    create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 98, column: 19 }, kind: "fileFolder", ...R.fileFolder, width: 0.01 }, 1),
+    create: () => AutoMovieArchetypeDeskTools.create({ kind: "fileFolder", ...R.fileFolder, width: 0.01 }, 1),
     faults: "The open cover reaches down to the desk.",
   },
 };

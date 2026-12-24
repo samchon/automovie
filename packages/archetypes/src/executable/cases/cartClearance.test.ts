@@ -16,7 +16,7 @@ function build(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind" | "location">,
   seed = 1,
 ) {
-  return compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartClearance.test.ts", line: 17, column: 33 },
+  return compiler.model.compile(AutoMovieArchetypeCart.create({
     kind: "cart",
     ...CART_INPUTS.cart,
     measurements: CART_SPECIMENS,

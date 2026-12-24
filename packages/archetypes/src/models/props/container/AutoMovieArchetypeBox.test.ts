@@ -20,7 +20,7 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 function carton(params: Partial<AutoMovieArchetypeBox.IParams>) {
-  return compiler.model.compile(AutoMovieArchetypeBox.create({ location: { file: "src/models/props/container/AutoMovieArchetypeBox.test.ts", line: 21, column: 33 },
+  return compiler.model.compile(AutoMovieArchetypeBox.create({
     width: 0.44, height: 0.4, depth: 0.4, mass: 0.6, ...params,
   }));
 }

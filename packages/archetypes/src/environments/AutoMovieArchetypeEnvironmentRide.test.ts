@@ -33,7 +33,7 @@ function input(
       ],
       join: "straight",
     },
-    car: AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 35, column: 10 }, "car"),
+    car: AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car"),
     boarding: "boarding",
     rest: 2,
     stops: { platform: 5 },
@@ -49,9 +49,9 @@ function declare(changes: Partial<AutoMovieArchetypeEnvironmentRide.ITrack> = {}
 }
 
 function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 49, column: 18 },
+  const result = compileEnvironment({
     id: "park",
-    entries: [{ id: "ride", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 51, column: 29 }, content }],
+    entries: [{ id: "ride", type: "place", content }],
   });
   if (!result.success)
     assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
@@ -59,9 +59,9 @@ function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvir
 }
 
 function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieError[] {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 59, column: 18 },
+  const result = compileEnvironment({
     id: "park",
-    entries: [{ id: "ride", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 61, column: 29 }, content }],
+    entries: [{ id: "ride", type: "place", content }],
   });
   return requireDrawnFaults(result);
 }
@@ -70,7 +70,7 @@ function carSites(): readonly IAutoMovieAffordance[] {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return requireArchetypeFixture(compiler.model.product(
-      AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 71, column: 7 }, "car"),
+      AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car"),
       { type: "affordances" },
     ));
   } finally {
@@ -242,7 +242,7 @@ describe("a tracked ride with the coaster car", (): void => {
 
 describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
   test("stands above its track-height origin with a level threshold on +X and a seat facing +Z", (): void => {
-    const car = AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 193, column: 17 });
+    const car = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined);
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     let rest: IAutoMovieModelProducts.IExtent;
     try {
@@ -282,7 +282,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
   test("stands its bench on the floor and its wheels on the rails", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      const car = AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 246, column: 19 }, "car", { mass: 320, width: 1.3, restraint: true });
+      const car = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { mass: 320, width: 1.3, restraint: true });
       const rest: IAutoMovieModelProducts.IExtent = requireArchetypeFixture(compiler.model.product(car, { type: "restExtent" }));
       assert.ok(nclose(rest.min.y, 0, 1e-3), `the wheels stand on the rails: ${rest.min.y}`);
       assert.ok(nclose(rest.max.x - rest.min.x, 1.3, 1e-6), "the car is as wide as its author states");
@@ -297,7 +297,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       const result = compiler.model.product(
-        AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts", line: 262, column: 9 }, "car", { wheelDiameter: 0.35 }),
+        AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { wheelDiameter: 0.35 }),
         { type: "restExtent" },
       );
       const faults = requireDrawnFaults(result);

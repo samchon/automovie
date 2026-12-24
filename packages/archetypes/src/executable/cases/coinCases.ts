@@ -12,7 +12,6 @@ type Sizes = Readonly<Record<AutoMovieArchetypeCoin.Dimension, number>>;
 
 const coin = (sizes: Sizes) =>
   AutoMovieArchetypeCoin.create({
-    location: { file: "src/executable/cases/coinCases.ts", line: 14, column: 3 },
     ...sizes,
   });
 
@@ -57,7 +56,6 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   "coin-own-rim": {
     create: () =>
       AutoMovieArchetypeCoin.create({
-        location: { file: "src/executable/cases/coinCases.ts", line: 65, column: 7 },
         diameter: 0.04,
         thickness: 0.003,
         mass: 0.03,

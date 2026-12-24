@@ -23,11 +23,6 @@ const equipment = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeClinicalMedical.test.ts",
-      line: 24,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

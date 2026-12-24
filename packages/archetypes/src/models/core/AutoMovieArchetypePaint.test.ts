@@ -10,7 +10,6 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 const harp = AutoMovieArchetypeHarp.create({
-  location: { file: "src/models/core/AutoMovieArchetypePaint.test.ts", line: 13, column: 14 },
   ...AutoMovieArchetypeHarp.REFERENCE,
 });
 

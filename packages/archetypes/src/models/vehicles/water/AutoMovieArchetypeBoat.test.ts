@@ -10,18 +10,11 @@ import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const location = {
-  file: "src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts",
-  line: 12,
-  column: 18,
-} as const;
-
 describe("AutoMovieArchetypeBoat forms", (): void => {
   test("a rowboat selects the rowboat kind and satisfies the shared model laws", (): void => {
     const direct = compiler.model.compile(
       AutoMovieArchetypeBoat.create(
         {
-          location,
           kind: "rowboat",
           id: "boat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
@@ -32,7 +25,6 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     const wrapped = compiler.model.compile(
       AutoMovieArchetypeRowboat.create(
         {
-          location,
           id: "boat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
         },
@@ -49,7 +41,6 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
     const faulty = compiler.model.compile(
       AutoMovieArchetypeRowboat.create({
-        location,
         model: "whitehall17",
         draft: -1,
       }),
@@ -59,10 +50,10 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
 
   test("a canoe selects the canoe kind and reports a nonpositive reach", (): void => {
     const direct = compiler.model.compile(
-      AutoMovieArchetypeBoat.create({ location, kind: "canoe", id: "canoe" }, 7),
+      AutoMovieArchetypeBoat.create({ kind: "canoe", id: "canoe" }, 7),
     );
     const wrapped = compiler.model.compile(
-      AutoMovieArchetypeCanoe.create({ location, id: "canoe" }, 7),
+      AutoMovieArchetypeCanoe.create({ id: "canoe" }, 7),
     );
     assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
     assert.equal(wrapped.value.model.id, "canoe");
@@ -73,7 +64,7 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     );
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
     const faulty = compiler.model.compile(
-      AutoMovieArchetypeCanoe.create({ location, seatHeight: -1 }),
+      AutoMovieArchetypeCanoe.create({ seatHeight: -1 }),
     );
     requireDrawnFaults(faulty);
   });
@@ -81,12 +72,12 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
   test("a pulling boat selects the launch kind and reports a nonpositive length", (): void => {
     const direct = compiler.model.compile(
       AutoMovieArchetypeBoat.create(
-        { location, kind: "launch", id: "launch" },
+        { kind: "launch", id: "launch" },
         7,
       ),
     );
     const wrapped = compiler.model.compile(
-      AutoMovieArchetypePullingBoat.create({ location, id: "launch" }, 7),
+      AutoMovieArchetypePullingBoat.create({ id: "launch" }, 7),
     );
     assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
     assert.equal(wrapped.value.model.id, "launch");
@@ -97,7 +88,7 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     );
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
     const faulty = compiler.model.compile(
-      AutoMovieArchetypePullingBoat.create({ location, length: -1 }),
+      AutoMovieArchetypePullingBoat.create({ length: -1 }),
     );
     requireDrawnFaults(faulty);
   });

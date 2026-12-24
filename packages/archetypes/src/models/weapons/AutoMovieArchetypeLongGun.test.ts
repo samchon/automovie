@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,17 +9,11 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeLongGun.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.rifle },
+        { ...FIREARM_SIEGE_INPUTS.longGun.rifle },
         3,
       ),
     ),
@@ -40,7 +33,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create(
-          { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun[kind] },
+          { ...FIREARM_SIEGE_INPUTS.longGun[kind] },
           4,
         ),
       ),
@@ -63,7 +56,6 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
 
 test("builds a specimen by its author's own figures and reports one of them missing", (): void => {
   const specimen = {
-    location: LOCATION,
     kind: "leverAction",
     sizes: "specimen",
     length: 0.95,
@@ -96,7 +88,7 @@ test("draws a musket's ramrod out of its front pipe", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.musket },
+        { ...FIREARM_SIEGE_INPUTS.longGun.musket },
         5,
       ),
     ),
@@ -121,7 +113,7 @@ test("draws a musket's ramrod out of its front pipe", (): void => {
 
 test("lets a bolt draw only with its handle all the way up", (): void => {
   const { joints, rig } = AutoMovieArchetypeLongGun.create(
-    { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.rifle },
+    { ...FIREARM_SIEGE_INPUTS.longGun.rifle },
     3,
   );
   const lift = joints!.find(({ id }) => id === "bolt")!;
@@ -139,7 +131,7 @@ test("carries a carbine's butt and a shotgun's fore-end on their slides", (): vo
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create(
-          { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun[kind] },
+          { ...FIREARM_SIEGE_INPUTS.longGun[kind] },
           2,
         ),
       ),

@@ -8,7 +8,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const { flat: FLAT, drapedOpen, singleLoop, parisKnot } = AutoMovieArchetypeScarf.REFERENCE;
-const FILE = "src/executable/cases/scarfCases.ts";
 const WEIGHT = FLAT.length * FLAT.width * FLAT.arealMass;
 
 type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension | "turn", number>>;
@@ -16,11 +15,9 @@ type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension | "turn", number>
 const worn = (drape: AutoMovieArchetypeScarf.IWornParams, change: Change = {}) =>
   AutoMovieArchetypeScarf.create({ ...drape, ...change });
 
-const place = (line: number) => ({ location: { file: FILE, line, column: 3 } });
-
-const open = (change?: Change) => worn({ ...drapedOpen, ...place(26) }, change);
-const loop = (change?: Change) => worn({ ...singleLoop, ...place(27) }, change);
-const knot = (change?: Change) => worn({ ...parisKnot, ...place(28) }, change);
+const open = (change?: Change) => worn(drapedOpen, change);
+const loop = (change?: Change) => worn(singleLoop, change);
+const knot = (change?: Change) => worn(parisKnot, change);
 
 /** A child's short scarf that ends wide apart in front; not measured. */
 const OWN = {
@@ -96,11 +93,6 @@ const FLAT_SIDE = neckClear("the middle of a flat", 0.991445, 0.130526);
 
 const scarf = (changes: { width?: number; thickness?: number } = {}) =>
   AutoMovieArchetypeScarf.create({
-    location: {
-      file: FILE,
-      line: 11,
-      column: 3,
-    },
     ...FLAT,
     ...changes,
   });

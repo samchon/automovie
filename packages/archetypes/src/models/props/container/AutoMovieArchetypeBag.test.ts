@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -15,12 +14,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/props/container/AutoMovieArchetypeBag.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const STANLEY: string = "Stanley STST1-75520";
 const LONGCHAMP: string = "Longchamp Le Pliage M";
 
@@ -28,7 +21,7 @@ const bag = archetypeDrawOnce((kind: Kind, seed: number) => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeBag.create(
-        { location: LOCATION, ...CONTAINER_INPUTS.bag[kind] },
+        { ...CONTAINER_INPUTS.bag[kind] },
         seed,
       ),
     ),
@@ -72,7 +65,7 @@ describe("AutoMovieArchetypeBag", (): void => {
 
   test("reports bags missing required authored dimensions or mass", (): void => {
     const missing = compiler.model.compile(
-      AutoMovieArchetypeBag.create({ location: LOCATION, kind: "suitcase" }, 1),
+      AutoMovieArchetypeBag.create({ kind: "suitcase" }, 1),
     );
     requireDrawnFaults(missing);
   });

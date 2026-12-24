@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -15,11 +14,6 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeSword.test.ts",
-  line: 1,
-  column: 1,
-};
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -49,7 +43,7 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeSword.create(
-          { location: LOCATION, ...BLADE_PROP_INPUTS.sword[kind] },
+          { ...BLADE_PROP_INPUTS.sword[kind] },
           2,
         ),
       ),
@@ -94,7 +88,7 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSword.create(
-            { location: LOCATION, ...BLADE_PROP_INPUTS.sword[kind] },
+            { ...BLADE_PROP_INPUTS.sword[kind] },
             seed,
           ),
         ),
@@ -165,7 +159,6 @@ test("balances every sword at its cited point above the guard", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeSword.create(
             {
-              location: LOCATION,
               ...(seed === undefined ? NAMED : BLADE_PROP_INPUTS.sword)[kind],
             },
             seed,
@@ -195,7 +188,7 @@ test("builds a sword of its author's own sizes in the kinds that have read model
     { ...BLADE_PROP_INPUTS.sword.sabre, model: "specimen", ...OWN.sabre },
   ] as const) {
     const { model } = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeSword.create({ location: LOCATION, ...params })),
+      compiler.model.compile(AutoMovieArchetypeSword.create({ ...params })),
     );
     for (const [dimension, size] of Object.entries(OWN[params.kind]))
       assert.equal(model.dimensions[dimension], size, `${params.kind} ${dimension}`);
@@ -208,7 +201,6 @@ test("edges a curved blade on the outside of its curve", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeSword.create({
-          location: LOCATION,
           ...NAMED[kind],
         }),
       ),
@@ -239,7 +231,6 @@ test("turns a reverse grip end for end", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeSword.create({
-          location: LOCATION,
           ...BLADE_PROP_INPUTS.sword[kind],
         }),
       ),

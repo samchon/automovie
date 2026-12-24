@@ -15,7 +15,7 @@ describe("AutoMovieArchetypeInfant", (): void => {
       [0.42, 0.11],
       [0.5, 0.13],
     ] satisfies [number, number][]) {
-      const { reader, model: infant } = prepareStationery(AutoMovieArchetypeInfant.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeInfant.test.ts", line: 17, column: 59 },  ...specimen,  length, head }, 1));
+      const { reader, model: infant } = prepareStationery(AutoMovieArchetypeInfant.create({ ...specimen, length, head }, 1));
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12, `${length} long`);
       assert.ok(Math.abs(archetypeExtent(reader, "y", ["head"]).size - head) <= 1e-12, `${length} head`);
@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeInfant", (): void => {
   });
 
   test("cradles the seat under the bundle and supports the nape and back on its -Z side", (): void => {
-    const { reader, model: infant } = prepareStationery(AutoMovieArchetypeInfant.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeInfant.test.ts", line: 27, column: 57 },  ...specimen, }, 3));
+    const { reader, model: infant } = prepareStationery(AutoMovieArchetypeInfant.create({ ...specimen, }, 3));
     const z = archetypeExtent(reader, "z", ["bundle"]);
     const neck: number = archetypeExtent(reader, "y", ["bundle"]).high;
     const seat = stationerySite(infant, "seat");
@@ -40,7 +40,7 @@ describe("AutoMovieArchetypeInfant", (): void => {
 });
 
 test("a head cannot consume the entire length or the entire mass", () => {
-  const invalid = compiler.model.compile(AutoMovieArchetypeInfant.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeInfant.test.ts", line: 42, column: 42 },
+  const invalid = compiler.model.compile(AutoMovieArchetypeInfant.create({
     ...specimen, head: specimen.length, headMass: specimen.mass,
   }));
   const faults = requireDrawnFaults(invalid);

@@ -5,11 +5,8 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/watchStyleCases.ts";
-
 const crowned = (crownDiameter: number, crownSide: "left" | "right") =>
   AutoMovieArchetypeWatch.create({
-    location: { file: FILE, line: 11, column: 3 },
     depth: 0.22,
     thickness: 0.002,
     strapWidth: 0.018,
@@ -27,7 +24,6 @@ const ownWatch = (
   > = {},
 ) =>
   AutoMovieArchetypeWatch.create({
-    location: { file: FILE, line: 27, column: 3 },
     width: 0.038,
     caseLength: 0.044,
     height: 0.009,
@@ -149,7 +145,6 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   "watch-worn": {
     create: () =>
       AutoMovieArchetypeWatch.create({
-        location: { file: FILE, line: 24, column: 7 },
         wristDiameter: 0.055,
         thickness: 0.002,
         strapWidth: 0.018,

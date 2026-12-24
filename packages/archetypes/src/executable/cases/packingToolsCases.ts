@@ -11,8 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { boxCutter, packingTapeDispenser } =
   AutoMovieArchetypePackingTools.REFERENCE;
-const FILE = "src/executable/cases/packingToolsCases.ts";
-
 type Changes = Partial<
   Record<AutoMovieArchetypePackingTools.Dimension, number>
 > & { teeth?: number };
@@ -59,7 +57,6 @@ const SMALL: Changes = {
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 21, column: 3 },
     kind: "boxCutter",
     ...boxCutter,
     ...changes,
@@ -67,7 +64,6 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 29, column: 3 },
     kind: "packingTapeDispenser",
     ...packingTapeDispenser,
     ...changes,

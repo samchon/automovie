@@ -55,7 +55,6 @@ const jacket = (
   AutoMovieArchetypeStageJacket.create({
     ...JACKET_INPUTS,
     ...changes,
-    location: { file: "src/executable/cases/stageJacketCases.ts", line: 53, column: 3 },
   });
 
 /** What the stage jacket's zipper, lapels, front edges and pockets promise. */

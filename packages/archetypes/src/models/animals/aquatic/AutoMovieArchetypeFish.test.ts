@@ -15,7 +15,7 @@ type Fish = IAutoMovieModelPublication;
 
 function fish(seed: number): Fish {
   return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeFish.create({ location: { file: "src/models/animals/aquatic/AutoMovieArchetypeFish.test.ts", line: 18, column: 5 },
+    AutoMovieArchetypeFish.create({
       ...CHAIN_INPUTS.fish,
       length: undefined,
       // The tail must fit even the smallest draw of 254 mm.

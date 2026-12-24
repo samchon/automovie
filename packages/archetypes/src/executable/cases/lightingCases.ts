@@ -77,11 +77,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLight.create(
         {
-          location: {
-            file: "src/executable/cases/lightingCases.ts",
-            line: 59,
-            column: 7,
-          },
           ...LIGHT_INPUTS.tableLamp,
         },
         0,
@@ -92,11 +87,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLight.create(
         {
-          location: {
-            file: "src/executable/cases/lightingCases.ts",
-            line: 74,
-            column: 7,
-          },
           ...LIGHT_INPUTS.floorLamp,
         },
         0,
@@ -106,11 +96,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-lamp-of-its-own-form": {
     create: () =>
       AutoMovieArchetypeStandingLamp.create({
-        location: {
-          file: "src/executable/cases/lightingCases.ts",
-          line: 90,
-          column: 7,
-        },
         ...BEDSIDE,
         shadeMass: 0.12,
       }),
@@ -132,11 +117,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-lamp-of-its-own-form-without-a-size-faulty": {
     create: () =>
       AutoMovieArchetypeStandingLamp.create({
-        location: {
-          file: "src/executable/cases/lightingCases.ts",
-          line: 114,
-          column: 7,
-        },
         ...BEDSIDE,
       }),
     faults: "The lamp has a shadeMass.",
@@ -145,11 +125,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLight.create(
         {
-          location: {
-            file: "src/executable/cases/lightingCases.ts",
-            line: 89,
-            column: 7,
-          },
           ...LIGHT_INPUTS.pendant,
         },
         0,
@@ -178,11 +153,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLight.create(
         {
-          location: {
-            file: "src/executable/cases/lightingCases.ts",
-            line: 122,
-            column: 7,
-          },
           ...LIGHT_INPUTS.lantern,
         },
         0,
@@ -241,11 +211,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLight.create(
         {
-          location: {
-            file: "src/executable/cases/lightingCases.ts",
-            line: 188,
-            column: 7,
-          },
           kind: "lantern",
           size: "specimen",
           overall: 0.36,
@@ -303,11 +268,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-torch-two-cell": {
     create: () =>
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/executable/cases/lightingCases.ts",
-          line: 185,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         model: "twoCellD",
       }),
@@ -335,11 +295,6 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-torch-three-cell": {
     create: () =>
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/executable/cases/lightingCases.ts",
-          line: 217,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         model: "threeCellD",
       }),

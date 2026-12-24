@@ -10,7 +10,6 @@ const wallClock = (
   changes: Partial<Record<AutoMovieArchetypeWallClock.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeWallClock.create({
-    location: { file: "src/executable/cases/wallClockCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

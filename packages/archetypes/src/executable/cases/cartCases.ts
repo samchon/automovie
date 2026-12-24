@@ -42,7 +42,6 @@ function stands(
 /** A trolley whose author states no size. */
 function trolley() {
   return AutoMovieArchetypeCart.create({
-    location: { file: "src/executable/cases/cartCases.ts", line: 27, column: 10 },
     kind: "trolley",
     castor: "mm125",
   });
@@ -53,7 +52,6 @@ function carriage(
   change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
 ) {
   return AutoMovieArchetypeCart.create({
-    location: { file: "src/executable/cases/cartCases.ts", line: 38, column: 10 },
     kind: "carriage",
     model: "brewster",
     ...CART_INPUTS.carriage,
@@ -64,7 +62,6 @@ function carriage(
 /** The six-mule Army wagon of 1882. */
 function wagon() {
   return AutoMovieArchetypeCart.create({
-    location: { file: "src/executable/cases/cartCases.ts", line: 48, column: 10 },
     kind: "wagon",
   });
 }
@@ -74,7 +71,6 @@ function rickshaw(
   change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
 ) {
   return AutoMovieArchetypeCart.create({
-    location: { file: "src/executable/cases/cartCases.ts", line: 51, column: 10 },
     kind: "rickshaw",
     model: "edo89210382",
     ...CART_INPUTS.rickshaw,
@@ -91,7 +87,7 @@ function rickshaw(
 export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wheelbarrow-m-130": {
     create: () =>
-      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 31, column: 7 },
+      AutoMovieArchetypeCart.create({
         kind: "wheelbarrow",
         gripDiameter: 0.038,
         handleSpacing: 0.59,
@@ -151,7 +147,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-wheelbarrow-of-any-size": {
     create: () =>
-      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 90, column: 7 },
+      AutoMovieArchetypeCart.create({
         kind: "wheelbarrow",
         length: 1.6,
         width: 0.68,
@@ -219,7 +215,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-army-1882": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon", ...WAGON_BODY }),
+    create: () => AutoMovieArchetypeCart.create({ kind: "wagon", ...WAGON_BODY }),
     promises: [
       stands("the bed is centred across the wagon", "bed", "x", 0),
       {
@@ -285,7 +281,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-turned": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 232, column: 19 }, kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.create({ kind: "wagon" }),
     state: { frontAxle: 14 },
     promises: [
       {
@@ -300,7 +296,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-turned-into-its-body": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 248, column: 19 }, kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.create({ kind: "wagon" }),
     state: { frontAxle: 30 },
     faults: true,
   },
@@ -417,7 +413,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The bench and the door fit between the hind axle and the turning front wheels.",
   },
   "cart-limber-chest-open": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 310, column: 19 }, kind: "limber" }),
+    create: () => AutoMovieArchetypeCart.create({ kind: "limber" }),
     state: { chest: 90 },
     promises: [
       {
@@ -435,7 +431,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-limber-chest-wider-than-its-track": {
     create: () =>
-      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 329, column: 7 }, kind: "limber", chestLength: 1.3 }),
+      AutoMovieArchetypeCart.create({ kind: "limber", chestLength: 1.3 }),
     faults: "The body lies between the wheels' hubs.",
   },
   "cart-rickshaw-hood-open": {

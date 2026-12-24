@@ -7,7 +7,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeTurnstile } from "./AutoMovieArchetypeTurnstile";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/architecture/interior/AutoMovieArchetypeTurnstile.test.ts";
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
 
 const idsOf = (declaration: IAutoMovieModelDeclaration): readonly string[] =>
@@ -19,14 +18,12 @@ describe("AutoMovieArchetypeTurnstile", (): void => {
   test("gives a tripod one turning barrier and a flap gate two leaves", (): void => {
     const tripod = idsOf(
       AutoMovieArchetypeTurnstile.create({
-        location: { file: FILE, line: 20, column: 7 },
         kind: "tripod",
         ...REFERENCE.tripod,
       }),
     );
     const flap = idsOf(
       AutoMovieArchetypeTurnstile.create({
-        location: { file: FILE, line: 27, column: 7 },
         kind: "flap",
         ...REFERENCE.flap,
       }),
@@ -41,7 +38,6 @@ describe("AutoMovieArchetypeTurnstile", (): void => {
   test("names the measurement that is not positive", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeTurnstile.create({
-        location: { file: FILE, line: 42, column: 7 },
         kind: "tripod",
         ...REFERENCE.tripod,
         armLength: 0,

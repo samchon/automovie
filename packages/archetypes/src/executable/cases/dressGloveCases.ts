@@ -17,7 +17,6 @@ const glove = (
   changes: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeDressGlove.create({
-    location: { file: "src/executable/cases/dressGloveCases.ts", line: 17, column: 3 },
     kind,
     side,
     ...REFERENCE[kind],
@@ -97,7 +96,6 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   "dressGlove-small": {
     create: () =>
       AutoMovieArchetypeDressGlove.create({
-        location: { file: "src/executable/cases/dressGloveCases.ts", line: 105, column: 7 },
         kind: "leather",
         side: "right",
         handLength: 0.17,

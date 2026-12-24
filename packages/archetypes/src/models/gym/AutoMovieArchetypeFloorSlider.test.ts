@@ -7,12 +7,11 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeFloorSlider } from "./AutoMovieArchetypeFloorSlider";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeFloorSlider.test.ts", line: 10, column: 18 };
 const slider = GYM_INPUTS.floorSlider;
 
 describe("AutoMovieArchetypeFloorSlider", (): void => {
   test("lies on the floor on its plate, with the pad on top", (): void => {
-    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeFloorSlider.create({ location, ...slider }));
+    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeFloorSlider.create({ ...slider }));
     const plate = archetypeExtent(reader, "y", ["base"]);
     assertNear(plate.low, 0, "floor");
     assertNear(plate.size, slider.base, "plate");
@@ -23,6 +22,6 @@ describe("AutoMovieArchetypeFloorSlider", (): void => {
   });
 
   test("reports a plate as thick as the whole slider", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeFloorSlider.create({ location, ...slider, base: slider.thickness }), /./);
+    assertArchetypeFault(AutoMovieArchetypeFloorSlider.create({ ...slider, base: slider.thickness }), /./);
   });
 });

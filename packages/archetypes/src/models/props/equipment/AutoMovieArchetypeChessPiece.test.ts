@@ -26,7 +26,7 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
   test("stands each piece of either side at FIDE's height on a base 40 to 50 percent of it, the widest part", (): void => {
     for (const kind of AutoMovieArchetypeChessPiece.KINDS)
       for (const side of AutoMovieArchetypeChessPiece.SIDES) {
-        const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 26, column: 60 }, mass: TABLETOP_INPUTS.pieces[kind], kind, side }));
+        const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces[kind], kind, side }));
         const height: number = HEIGHTS[kind];
         const y = archetypeExtent(reader, "y");
         assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12, `${kind} ${side} height`);
@@ -40,7 +40,6 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
   test("turns each knight's face to the other side", (): void => {
     for (const [side, toward] of [["white", 1], ["black", -1]] as const) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessPiece.create({
-        location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 43, column: 75 },
         mass: TABLETOP_INPUTS.pieces.knight, kind: "knight", side,
       })));
       const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
@@ -59,7 +58,6 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
   test("crowns the queen with eight points and the rook with six merlons", (): void => {
     for (const [kind, part, count] of [["queen", "point-", 8], ["rook", "merlon-", 6]] as const) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessPiece.create({
-        location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 63, column: 75 },
         mass: TABLETOP_INPUTS.pieces[kind], kind, side: "black",
       })));
       const copies = new Set(requireArchetypeFixture(compiler.model.product(publication, { type: "features" }))
@@ -70,7 +68,7 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
   });
 
   test("pinches the piece below the head", (): void => {
-    const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 38, column: 56 }, mass: TABLETOP_INPUTS.pieces.queen, kind: "queen", side: "black" }));
+    const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.queen, kind: "queen", side: "black" }));
     const grip: number = stationerySite(piece, "grip").frame.translation.y;
     assert.ok(grip > archetypeExtent(reader, "y", ["body"]).low && grip < archetypeExtent(reader, "y", ["head"]).high, `${grip}`);
   });

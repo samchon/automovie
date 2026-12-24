@@ -6,7 +6,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-reach": {
     create: () =>
-      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 9, column: 7 },  ...BICYCLE_INPUTS, reach: 0.5, seatAngle: 73, saddleHeight: 0.7 },
+      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, reach: 0.5, seatAngle: 73, saddleHeight: 0.7 },
         1,
       ),
     promises: [
@@ -68,7 +68,7 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bicycle-turned": {
     create: () =>
-      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 43, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }] }, 2),
+      AutoMovieArchetypeBicycle.create({ gears: [{ chainring: 46, sprocket: 16 }] }, 2),
     state: { steering: 40 },
     promises: [
       {
@@ -96,7 +96,6 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-of-a-childs-size": {
     create: () =>
       AutoMovieArchetypeBicycle.create({
-        location: { file: "src/executable/cases/bicycleCases.ts", line: 74, column: 7 },
         gears: [{ chainring: 28, sprocket: 16 }], spokes: 20,
         wheelDiameter: 0.4, tyreWidth: 0.045, tyreDepth: 0.04, forkOffset: 0.03, headAngle: 69,
         bottomBracket: 0.2, crank: 0.115, stance: 0.17, chainstay: 0.3, frontHub: 0.09, rearHub: 0.11,
@@ -124,7 +123,7 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bicycle-pedals-in-the-ground": {
     create: () =>
-      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 104, column: 7 }, gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
+      AutoMovieArchetypeBicycle.create({ gears: [{ chainring: 46, sprocket: 16 }], bottomBracket: 0.15 }, 2),
     faults: "The pedals pass over the ground.",
   },
 };

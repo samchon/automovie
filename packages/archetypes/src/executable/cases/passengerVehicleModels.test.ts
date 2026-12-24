@@ -13,12 +13,6 @@ import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyC
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
-const location = {
-  file: "src/executable/cases/passengerVehicleModels.test.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 const near = (
   actual: number,
   expected: number,
@@ -50,9 +44,9 @@ describe("a transit bus", (): void => {
   const HALF_WIDTH: number = 51 * INCH;
   const FLOOR: number = 14 * INCH;
   const buildBus = (seed: number) =>
-    build(AutoMovieArchetypeTransitBus.create({ location }, seed));
+    build(AutoMovieArchetypeTransitBus.create({}, seed));
   const bus = build(
-    AutoMovieArchetypeTransitBus.create({ location, aisleWidth: 0.59 }),
+    AutoMovieArchetypeTransitBus.create({ aisleWidth: 0.59 }),
   );
 
   test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
@@ -71,7 +65,7 @@ describe("a transit bus", (): void => {
 
   test("reports an aisle left without a width or a seed", (): void => {
     const faulty = compiler.model.compile(
-      AutoMovieArchetypeTransitBus.create({ location }),
+      AutoMovieArchetypeTransitBus.create({}),
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(faults.some(({ segments }) => segments.includes("aisleWidth")));
@@ -221,13 +215,13 @@ describe("a transit bus", (): void => {
 describe("a rail carriage", (): void => {
   test("seats at its authored height or draws 17 to 19 inches, keeping its contacts", (): void => {
     const plain = build(
-      AutoMovieArchetypeRailCarriage.create({ location, seatHeight: 0.45 }),
+      AutoMovieArchetypeRailCarriage.create({ seatHeight: 0.45 }),
     );
     near(plain.model.dimensions.seatHeight!, 0.45, "authored");
     const heights = new Set<number>();
     for (const seed of [31, 32, 33]) {
       const drawn = build(
-        AutoMovieArchetypeRailCarriage.create({ location }, seed),
+        AutoMovieArchetypeRailCarriage.create({}, seed),
       );
       const height: number = drawn.model.dimensions.seatHeight!;
       assert.ok(height >= 17 * INCH && height <= 19 * INCH, `${seed}`);
@@ -240,7 +234,7 @@ describe("a rail carriage", (): void => {
     assert.ok(heights.size > 1, "no seed varies the seat");
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
       const faulty = compiler.model.compile(
-        AutoMovieArchetypeRailCarriage.create({ location, seatHeight }),
+        AutoMovieArchetypeRailCarriage.create({ seatHeight }),
       );
       const faults = requireDrawnFaults(faulty, `${seatHeight}`);
       assert.ok(
@@ -252,7 +246,7 @@ describe("a rail carriage", (): void => {
 
   test("weighs its platform as concrete at 2400 kg per cubic metre", (): void => {
     const platform = build(
-      AutoMovieArchetypeRailCarriage.createPlatform({ location }),
+      AutoMovieArchetypeRailCarriage.createPlatform({}),
     );
     near(
       platform.model.properties!.mass,

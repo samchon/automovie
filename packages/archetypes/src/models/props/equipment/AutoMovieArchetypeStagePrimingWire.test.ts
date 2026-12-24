@@ -14,12 +14,6 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeStagePrimingWire.test.ts",
-  line: 16,
-  column: 1,
-} as const;
-
 /**
  * The 1862 Ordnance Manual, p. 134: iron wire 0.175 in through, a 2 in ring, a
  * field gun's 8 in stem, a garrison gun's 14 in stem weighing 0.08 lb.
@@ -47,7 +41,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),
@@ -62,7 +56,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),
@@ -98,7 +92,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       { length: 16 * INCH, wire: 0.2 * INCH, ring: 2.5 * INCH, pointLength: INCH },
     ]) {
       const declaration = AutoMovieArchetypeStagePrimingWire.create({
-        location: LOCATION,
         mass: FIELD_MASS,
         ...own,
       });
@@ -117,7 +110,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeStagePrimingWire.create({
-        location: LOCATION,
         mass: FIELD_MASS,
         length: 2.5 * INCH,
       }),
@@ -132,7 +124,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),

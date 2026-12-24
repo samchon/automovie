@@ -12,7 +12,7 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 function cartOf(kind: AutoMovieArchetypeCart.Kind) {
-  return AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/towedCart.test.ts", line: 13, column: 10 },
+  return AutoMovieArchetypeCart.create({
     kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS,
   }, 7);
 }

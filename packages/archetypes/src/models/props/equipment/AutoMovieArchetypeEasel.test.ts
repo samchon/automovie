@@ -12,7 +12,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 
 describe("AutoMovieArchetypeEasel", (): void => {
   test("rests the canvas of its stated size on the ledge and faces its whole front toward -Z", (): void => {
-    const { reader, model: easel } = prepareStationery(AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 12, column: 56 }, ...TABLETOP_INPUTS.easel }));
+    const { reader, model: easel } = prepareStationery(AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel }));
     const { width, height } = easel.dimensions;
     assert.ok(width !== undefined && height !== undefined);
     const x = archetypeExtent(reader, "x", ["canvas"]);
@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
   });
 
   test("stands both legs on the floor, beside and above the canvas", (): void => {
-    const { reader, model: easel } = prepareStationery(AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 29, column: 56 }, ...TABLETOP_INPUTS.easel, id: "easel" }));
+    const { reader, model: easel } = prepareStationery(AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel, id: "easel" }));
     assert.equal(easel.id, "easel");
     const x = archetypeExtent(reader, "x", ["canvas"]);
     const y = archetypeExtent(reader, "y", ["canvas"]);
@@ -48,7 +48,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
     ]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 60, column: 11 }, ...sizes }),
+          AutoMovieArchetypeEasel.create({ ...sizes }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -90,7 +90,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
 
   test("folds the third leg against the other two", (): void => {
     const { reader, model } = prepareStationery(
-      AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 99, column: 7 }, ...TABLETOP_INPUTS.easel }),
+      AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel }),
       true,
     );
     const { travel } = stationerySite(model, "fold");
@@ -109,7 +109,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
       [{ canvasMass: 6 }, "part of the whole mass"],
     ] as const) {
       const faulty = compiler.model.compile(
-        AutoMovieArchetypeEasel.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeEasel.test.ts", line: 120, column: 9 }, ...TABLETOP_INPUTS.easel, ...change }),
+        AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel, ...change }),
       );
       assert.ok(
         requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),

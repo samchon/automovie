@@ -11,7 +11,7 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 function build(seatHeight: number, seatAft: number, pedalPlane: number) {
-  return compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 13, column: 33 },
+  return compiler.model.compile(AutoMovieArchetypeCar.create({
     ...CAR_INPUTS.sedan,
     kind: "sedan", model: "corolla", seatHeight, seatAft, pedalPlane,
   }, 3));
@@ -32,7 +32,6 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
 
   test("builds seats whose backs do not recline without a reclining hinge", () => {
     const fixed = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 33, column: 68 },
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", recline: 0,
     }, 3))).model;
     assert.ok(fixed.affordances.some(({ id }) => id === "driverSeat"));
@@ -41,7 +40,6 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
 
   test("builds what its author states over the common build", () => {
     const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 43, column: 64 },
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
       build: { door: { ...AutoMovieArchetypeCar.BUILD.door, panel: 0.05 } },
     }, 3)));
@@ -54,7 +52,6 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
 
   test("paints each part in its author's color", () => {
     const declaration = AutoMovieArchetypeCar.create({
-      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 57, column: 47 },
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
       build: { bodyColor: "#a83c32", doorColor: "#124155" },
     }, 3);
@@ -67,7 +64,6 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
 
   test("leaves the room under the bonnet empty without an engine", () => {
     const electric = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
-      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 71, column: 71 },
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", engine: false,
     }, 3))).model;
     assert.ok(!("engine" in electric.masses));
@@ -83,7 +79,7 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     // Simulate an untyped caller that leaves both measurements out.
     const params = { ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" } as const;
     for (const key of ["seatAft", "pedalPlane"]) Reflect.deleteProperty(params, key);
-    const missing = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 37, column: 44 },
+    const missing = compiler.model.compile(AutoMovieArchetypeCar.create({
       ...params,
     }, 3));
     const faults = requireDrawnFaults(missing);

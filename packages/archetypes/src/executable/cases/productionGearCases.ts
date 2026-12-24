@@ -84,7 +84,6 @@ const OWN_BUILD: Build = {
 
 const gear = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeProductionGear.create({
-    location: { file: "src/executable/cases/productionGearCases.ts", line: 76, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,

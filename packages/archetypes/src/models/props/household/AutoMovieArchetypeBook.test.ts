@@ -11,7 +11,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 describe("AutoMovieArchetypeBook", (): void => {
   test("closes the covers and one leaf into the drawn thickness, the leaf between them", (): void => {
     for (const seed of [0, 1, 2]) {
-      const book = prepareStationery(AutoMovieArchetypeBook.create({ location: { file: "src/models/props/household/AutoMovieArchetypeBook.test.ts", line: 12, column: 38 },  ...STATIONERY_INPUTS.book, thickness: 0.02 + seed * 0.002 }, seed));
+      const book = prepareStationery(AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, thickness: 0.02 + seed * 0.002 }, seed));
       const y = archetypeExtent(book.reader, "y");
       const back = archetypeExtent(book.reader, "y", ["back"]);
       const leaf = archetypeExtent(book.reader, "y", ["leaf"]);
@@ -27,7 +27,7 @@ describe("AutoMovieArchetypeBook", (): void => {
   });
 
   test("hinges the front cover and the leaf on the -X spine, held there and turned from the +X edge", (): void => {
-    const book = prepareStationery(AutoMovieArchetypeBook.create({ location: { file: "src/models/props/household/AutoMovieArchetypeBook.test.ts", line: 25, column: 36 },  ...STATIONERY_INPUTS.book, width: 0.13, length: 0.2, thickness: 0.02 }, 1));
+    const book = prepareStationery(AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, width: 0.13, length: 0.2, thickness: 0.02 }, 1));
     const x = archetypeExtent(book.reader, "x");
     assert.ok(Math.abs(stationerySite(book.model, "hinge").frame.translation.x - x.low) <= 1e-12);
     assert.ok(Math.abs(stationerySite(book.model, "page").frame.translation.x - x.low) <= 1e-12);
@@ -52,9 +52,7 @@ describe("AutoMovieArchetypeBook", (): void => {
   });
 
   test("compiles REFERENCE explicitly while still reporting omitted required dimensions or an oversized leaf", (): void => {
-    const location = { file: "src/models/props/household/AutoMovieArchetypeBook.test.ts", line: 42, column: 22 };
     const book = prepareStationery(AutoMovieArchetypeBook.create({
-      location,
       ...AutoMovieArchetypeBook.REFERENCE,
     }));
     const x = archetypeExtent(book.reader, "x");
@@ -64,7 +62,7 @@ describe("AutoMovieArchetypeBook", (): void => {
     assert.ok(Math.abs(y.high - y.low - AutoMovieArchetypeBook.REFERENCE.thickness) <= 1e-12);
     assert.ok(Math.abs(z.high - z.low - AutoMovieArchetypeBook.REFERENCE.length) <= 1e-12);
     for (const field of ["width", "length", "thickness", "leaf", "mass"] as const) {
-      const partial: Record<string, unknown> = { location, ...AutoMovieArchetypeBook.REFERENCE };
+      const partial: Record<string, unknown> = { ...AutoMovieArchetypeBook.REFERENCE };
       delete partial[field];
       const faulty = compiler.model.compile(
         AutoMovieArchetypeBook.create(partial as unknown as AutoMovieArchetypeBook.IParams),
@@ -73,7 +71,6 @@ describe("AutoMovieArchetypeBook", (): void => {
       assert.ok(faults.some(({ segments }): boolean => segments.includes(field)), field);
     }
     const thickLeaf = compiler.model.compile(AutoMovieArchetypeBook.create({
-      location,
       ...AutoMovieArchetypeBook.REFERENCE,
       leaf: AutoMovieArchetypeBook.REFERENCE.thickness,
     }));

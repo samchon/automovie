@@ -10,7 +10,6 @@ const pogoStick = (
   changes: Partial<Record<AutoMovieArchetypePogoStick.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypePogoStick.create({
-    location: { file: "src/executable/cases/pogoStickCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

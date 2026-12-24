@@ -11,7 +11,7 @@ import { AutoMovieArchetypeBanknote } from "./AutoMovieArchetypeBanknote";
  */
 describe("AutoMovieArchetypeBanknote", (): void => {
   test("lays a US note flat and centred: 156 mm along X, 66.3 mm along Z, 0.11 mm thick, 1 g", (): void => {
-    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeBanknote.test.ts", line: 14, column: 55 } }));
+    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ }));
     for (const [axis, low, high] of [
       ["x", -0.078, 0.078],
       ["y", 0, 0.00011],
@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeBanknote", (): void => {
   });
 
   test("stacks one note's base on another's top face under its scene id", (): void => {
-    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeBanknote.test.ts", line: 27, column: 55 }, id: "note" }));
+    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ id: "note" }));
     assert.equal(note.id, "note");
     assert.ok(Math.abs(stationerySite(note, "top").frame.translation.y - archetypeExtent(reader, "y").high) <= 1e-12);
     assert.equal(stationerySite(note, "rest").frame.translation.y, 0);

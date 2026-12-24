@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,18 +7,12 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStageQuiver.test.ts",
-  line: 12,
-  column: 18,
-};
-
 describe("AutoMovieArchetypeStageQuiver", (): void => {
   test("opens the socket at the mouth, stands the arrows on the bottom and hangs belt and strap from the back", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageQuiver.create(
-          { location, ...COSTUME_INPUTS.quiver },
+          { ...COSTUME_INPUTS.quiver },
           3,
         ),
       ),
@@ -60,14 +53,13 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
   test("reports omitted dimensions and invalid or fractional slot counts", (): void => {
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStageQuiver.create({ location }),
+        AutoMovieArchetypeStageQuiver.create({}),
       ).success,
     );
     for (const slots of [0, 2.5, -1]) {
       assert.ok(
         !compiler.model.compile(
           AutoMovieArchetypeStageQuiver.create({
-            location,
             ...COSTUME_INPUTS.quiver,
             slots,
           }),

@@ -17,8 +17,8 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  bat: (seed) => AutoMovieArchetypeBaseballBat.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 20, column: 18 },  ...SPORT_INPUTS.baseballBat }, seed),
-  baton: (seed) => AutoMovieArchetypePracticeBaton.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 21, column: 20 },  mass: 0.61 }, seed),
+  bat: (seed) => AutoMovieArchetypeBaseballBat.create({ ...SPORT_INPUTS.baseballBat }, seed),
+  baton: (seed) => AutoMovieArchetypePracticeBaton.create({ mass: 0.61 }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
@@ -45,8 +45,8 @@ function select(
   dimensions: Readonly<Record<string, number>> = {},
 ): IAutoMovieModelDeclaration {
   return kind === "bat"
-    ? AutoMovieArchetypeClub.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 50, column: 7 },  kind, ...SPORT_INPUTS.baseballBat, ...dimensions }, seed)
-    : AutoMovieArchetypeClub.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 51, column: 7 },  kind, mass: 0.61, ...dimensions }, seed);
+    ? AutoMovieArchetypeClub.create({ kind, ...SPORT_INPUTS.baseballBat, ...dimensions }, seed)
+    : AutoMovieArchetypeClub.create({ kind, mass: 0.61, ...dimensions }, seed);
 }
 
 test("reports the oversize barrel, a handle wider than its barrel and a massless baton", () => {

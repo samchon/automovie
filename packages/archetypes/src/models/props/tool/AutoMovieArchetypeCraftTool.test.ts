@@ -9,12 +9,6 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
 
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeCraftTool.test.ts",
-  line: 9,
-  column: 18,
-} as const;
-
 function build(
   params:
     | Omit<AutoMovieArchetypeCraftTool.INamedParams, "location">
@@ -22,7 +16,7 @@ function build(
 ) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeCraftTool.create({ location, ...params }),
+      AutoMovieArchetypeCraftTool.create({ ...params }),
     ),
   );
   const { model } = publication;
@@ -146,7 +140,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
 
   test("pierces only the sewing needle, with an eye a thread passes", (): void => {
     for (const own of [{}, OWN_CRAFT_TOOL_INPUTS.needle]) {
-      const needle = AutoMovieArchetypeCraftTool.create({ location, kind: "needle", ...own });
+      const needle = AutoMovieArchetypeCraftTool.create({ kind: "needle", ...own });
       const { model } = build({ kind: "needle", ...own });
       const eye = model.affordances.find(({ id }) => id === "eye")!;
       const { radius } = model.dimensions;
@@ -178,7 +172,6 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     ] as const)
       assertArchetypeFault(
         AutoMovieArchetypeCraftTool.create({
-          location,
           kind,
           ...OWN_CRAFT_TOOL_INPUTS[kind],
           ...change,
@@ -192,7 +185,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     ] as const)
       assert.ok(
         !compiler.model.compile(
-          AutoMovieArchetypeCraftTool.create({ location, kind, ...size }),
+          AutoMovieArchetypeCraftTool.create({ kind, ...size }),
         ).success,
         label,
       );
@@ -217,7 +210,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     assert.ok(model.affordances.some(({ id }) => id === "eye"));
     const { eye: _eye, ...rest } = sizes;
     assertArchetypeFault(
-      AutoMovieArchetypeCraftTool.create({ location, form, ...rest }),
+      AutoMovieArchetypeCraftTool.create({ form, ...rest }),
       "The bodkin has a stated eye.",
     );
   });

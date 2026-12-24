@@ -17,7 +17,6 @@ function freeWheels(brake?: AutoMovieArchetypePram.IBrake): readonly string[] {
     compiler.model.compile(
       AutoMovieArchetypePram.create(
         {
-          location: { file: "src/models/vehicles/land/AutoMovieArchetypePram.test.ts", line: 20, column: 30 },
           ...PRAM_INPUTS,
           ...(brake === undefined ? {} : { brake }),
         },

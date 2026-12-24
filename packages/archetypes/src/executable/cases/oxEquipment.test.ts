@@ -33,7 +33,6 @@ afterAll(() => compiler.close());
 const ox = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams) =>
   compiler.model.compile(AutoMovieArchetypeOx.create({
     ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment,
-    location: { file: "src/executable/cases/oxEquipment.test.ts", line: 33, column: 26 },
   }));
 
 describe("an ox's yoke and pack", (): void => {

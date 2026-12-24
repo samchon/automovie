@@ -50,18 +50,12 @@ const HUNG: IArchetypePromise = {
   within: 1e-9,
 };
 
-const location = {
-  file: "src/executable/cases/furnishingCases.ts",
-  line: 52,
-  column: 1,
-} as const;
-
 /** The facts that make each furnishing and standing lamp right. */
 export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-loose-mattress": {
     create: () =>
       AutoMovieArchetypeMattress.create(
-        { location, ...FURNITURE_INPUTS.bed.mattress },
+        { ...FURNITURE_INPUTS.bed.mattress },
         1,
       ),
     promises: [
@@ -74,7 +68,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-filing-cabinet-shut": {
     create: () =>
       AutoMovieArchetypeDrawerUnit.create(
-        { location, kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
+        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
         1,
       ),
     promises: [
@@ -88,7 +82,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-filing-cabinet-open": {
     create: () =>
       AutoMovieArchetypeDrawerUnit.create(
-        { location, kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
+        { kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
         1,
       ),
     state: { drawer1: 0.15 },
@@ -98,7 +92,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-chest-of-drawers": {
     create: () =>
       AutoMovieArchetypeDrawerUnit.create(
-        { location, kind: "chest", ...FURNITURE_INPUTS.storage.chest },
+        { kind: "chest", ...FURNITURE_INPUTS.storage.chest },
         1,
       ),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
@@ -106,7 +100,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-wardrobe": {
     create: () =>
       AutoMovieArchetypeHingedCabinet.create(
-        { location, kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe },
+        { kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe },
         1,
       ),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
@@ -114,7 +108,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-locker": {
     create: () =>
       AutoMovieArchetypeHingedCabinet.create(
-        { location, kind: "locker", ...FURNITURE_INPUTS.storage.locker },
+        { kind: "locker", ...FURNITURE_INPUTS.storage.locker },
         1,
       ),
     // A locker's height is its body's, which stands on its legs.
@@ -128,7 +122,6 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-pendant-lamp": {
     create: () =>
       AutoMovieArchetypePendantLamp.create({
-        location,
         ...LIGHT_INPUTS.pendant,
       }),
     promises: [
@@ -151,7 +144,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-hurricane-lantern": {
     create: () =>
-      AutoMovieArchetypeLantern.create({ location, ...LIGHT_INPUTS.lantern }),
+      AutoMovieArchetypeLantern.create({ ...LIGHT_INPUTS.lantern }),
     promises: [
       STANDING,
       spans("y", "overall", ["fount", "globe", "cap"]),
@@ -162,7 +155,6 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-fire-torch": {
     create: () =>
       AutoMovieArchetypeFireTorch.create({
-        location,
         ...LIGHT_INPUTS.fireTorch,
       }),
     promises: [

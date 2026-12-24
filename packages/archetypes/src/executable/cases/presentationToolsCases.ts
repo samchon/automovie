@@ -40,7 +40,6 @@ const OWN_BUILD: Build = {
 
 const tool = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypePresentationTools.create({
-    location: { file: "src/executable/cases/presentationToolsCases.ts", line: 43, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,

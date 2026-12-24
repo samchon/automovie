@@ -23,7 +23,6 @@ type Changes = Partial<
 
 const instrument = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeWindInstrument.create({
-    location: { file: "src/executable/cases/windInstrumentCases.ts", line: 25, column: 3 },
     kind,
     ...AutoMovieArchetypeWindInstrument.REFERENCE[kind],
     ...changes,
@@ -261,7 +260,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-flute-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 306, column: 7 },
         kind: "flute",
         ...F,
         build: {
@@ -288,7 +286,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-saxophone-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 331, column: 7 },
         kind: "saxophone",
         ...S,
         build: {
@@ -309,7 +306,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-trumpet-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 354, column: 7 },
         kind: "trumpet",
         ...T,
         build: { trumpet: { bend: 1.8 } },
@@ -327,7 +323,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-bend-past-the-caps": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 373, column: 7 },
         kind: "trumpet",
         ...T,
         build: { trumpet: { bend: 3.5 } },

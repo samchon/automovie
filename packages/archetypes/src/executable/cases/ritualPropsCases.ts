@@ -9,13 +9,10 @@ import { spanPromise } from "./internal/spanPromise";
 
 const { meditationCushion, prayerMat, incenseStick, incenseBurner } =
   AutoMovieArchetypeRitualProps.REFERENCE;
-const FILE = "src/executable/cases/ritualPropsCases.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeRitualProps.Dimension, number>>;
 
 const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "meditationCushion",
     ...meditationCushion,
     ...changes,
@@ -23,7 +20,6 @@ const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "prayerMat",
     ...prayerMat,
     ...changes,
@@ -31,7 +27,6 @@ const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "incenseStick",
     ...incenseStick,
     ...changes,
@@ -39,7 +34,6 @@ const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 41, column: 3 },
     kind: "incenseBurner",
     ...incenseBurner,
     ...changes,
@@ -172,7 +166,6 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   "ritual-props-prayer-mat-without-places": {
     create: () =>
       AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 25, column: 3 },
         kind: "prayerMat",
         width: 0.9,
         length: 1.4,

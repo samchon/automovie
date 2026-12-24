@@ -11,11 +11,9 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { AutoMovieArchetypeRack } from "./AutoMovieArchetypeRack";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeRack.test.ts", line: 14, column: 5 };
-
 function prepare(seed: number, pin?: number, barDiameter = 0.028) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, location, pin, barDiameter }, seed),
+    AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, pin, barDiameter }, seed),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const rest = publication.model.affordances.find(({ id }) => id === "rest");
@@ -54,7 +52,7 @@ describe("AutoMovieArchetypeRack", (): void => {
       }
     }
     const result = compiler.model.compile(AutoMovieArchetypeRack.create({
-      ...GYM_INPUTS.rack, location, pin: 12.5,
+      ...GYM_INPUTS.rack, pin: 12.5,
     }, 1));
     assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.at(-1) === "pin"));
   });
@@ -73,7 +71,7 @@ describe("AutoMovieArchetypeRack", (): void => {
 
   test("stands on feet that a crossbar ties behind, with a hole behind every hook", (): void => {
     for (const row of [{}, { front: 0.45, rear: 0.7, width: 1.25, post: 0.075 }]) {
-      const { reader, model } = prepareArchetype(AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, location, pin: 4, ...row }));
+      const { reader, model } = prepareArchetype(AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, pin: 4, ...row }));
       const { front, rear, width, post } = model.dimensions as Record<string, number>;
       for (const side of ["left", "right"]) {
         const upright = archetypeExtent(reader, "z", [`upright-${side}`]);
@@ -90,7 +88,7 @@ describe("AutoMovieArchetypeRack", (): void => {
       assertNear(tie.size, width! - post!, "the tie fills the room between the feet");
       assertNear(archetypeExtent(reader, "z", ["tie"]).high, archetypeExtent(reader, "z").high, "at the rear end");
     }
-    const upright = AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, location, pin: 4 }).parts
+    const upright = AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, pin: 4 }).parts
       .find(({ id }) => id === "upright-left")!.shape;
     assert.ok("type" in upright && upright.type === "extrusion");
     assert.equal(upright.holes!.length, 29);
@@ -98,7 +96,7 @@ describe("AutoMovieArchetypeRack", (): void => {
 
   test("holds a bar on another rack's own holes and catches it on arms under the hooks", (): void => {
     const own = {
-      ...GYM_INPUTS.rack, location, height: 1.5, lowest: 0.4, pitch: 0.05, pins: 20, hole: 0.025, barDiameter: 0.05,
+      ...GYM_INPUTS.rack, height: 1.5, lowest: 0.4, pitch: 0.05, pins: 20, hole: 0.025, barDiameter: 0.05,
       safety: { height: 0.6, reach: 0.55, thickness: 0.04 },
     } as const;
     for (const pin of [7, 19]) {

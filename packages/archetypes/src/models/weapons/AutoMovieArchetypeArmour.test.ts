@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,12 +12,6 @@ import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelm
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeArmour.test.ts",
-  line: 17,
-  column: 18,
-};
 
 describe("AutoMovieArchetypeArmour.bone", (): void => {
   test("maps each armour kind to the body segment it covers, a limb's on its stated side", (): void => {
@@ -43,14 +36,14 @@ describe("AutoMovieArchetypeArmour.bone", (): void => {
 describe("costume armour producers", (): void => {
   test("compile each costume producer with a wear socket at the origin and valid physical shells", (): void => {
     const declarations = [
-      AutoMovieArchetypeCostumeCuirass.create({ location, model: "met23084" }, 1),
-      AutoMovieArchetypeCostumeGauntlet.create({ location, thickness: 0.0015 }, 1),
-      AutoMovieArchetypeCostumeGreave.create({ location, thickness: 0.0015 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ location, kind: "openHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ location, kind: "closedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeHelmet.create({ location, kind: "brimmedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeCostumeMail.create({ location, depth: 0.28 }, 1),
-      AutoMovieArchetypeCostumeVambrace.create({ location, thickness: 0.0015 }, 1),
+      AutoMovieArchetypeCostumeCuirass.create({ model: "met23084" }, 1),
+      AutoMovieArchetypeCostumeGauntlet.create({ thickness: 0.0015 }, 1),
+      AutoMovieArchetypeCostumeGreave.create({ thickness: 0.0015 }, 1),
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "closedHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "brimmedHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeCostumeMail.create({ depth: 0.28 }, 1),
+      AutoMovieArchetypeCostumeVambrace.create({ thickness: 0.0015 }, 1),
     ];
     for (const declaration of declarations) {
       const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -63,12 +56,12 @@ describe("costume armour producers", (): void => {
 
   test("report omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
     const missing = [
-      AutoMovieArchetypeCostumeHelmet.create({ location, kind: "openHelmet" }, 1),
-      AutoMovieArchetypeCostumeGauntlet.create({ location }, 1),
-      AutoMovieArchetypeCostumeGreave.create({ location }, 1),
-      AutoMovieArchetypeCostumeVambrace.create({ location }, 1),
-      AutoMovieArchetypeCostumeMail.create({ location }, 1),
-      AutoMovieArchetypeCostumeCuirass.create({ location, model: "met22359" }, 1),
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet" }, 1),
+      AutoMovieArchetypeCostumeGauntlet.create({}, 1),
+      AutoMovieArchetypeCostumeGreave.create({}, 1),
+      AutoMovieArchetypeCostumeVambrace.create({}, 1),
+      AutoMovieArchetypeCostumeMail.create({}, 1),
+      AutoMovieArchetypeCostumeCuirass.create({ model: "met22359" }, 1),
     ];
     for (const declaration of missing) {
       requireDrawnFaults(compiler.model.compile(declaration), declaration.name);

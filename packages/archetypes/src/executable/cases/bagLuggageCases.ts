@@ -51,7 +51,6 @@ function opened(
 /** A bag no kind names: a box under a top flap with a shoulder strap on it. */
 const satchel = (change: { handleDrop?: number; pullHeight?: number } = {}) =>
   AutoMovieArchetypeBag.create({
-    location: { file: "src/executable/cases/bagLuggageCases.ts", line: 50, column: 3 },
     form: { ...AutoMovieArchetypeBag.FORMS.duffel, name: "satchel", shoulderStrap: true },
     build: AutoMovieArchetypeBag.BUILDS.duffel,
     width: 0.38, height: 0.28, depth: 0.12, strapDrop: 0.5,
@@ -62,7 +61,7 @@ const satchel = (change: { handleDrop?: number; pullHeight?: number } = {}) =>
 /** What a traveller needs of a fitted suitcase, a worn backpack and a zipped tote. */
 export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-suitcase-fitted": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 35, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("handle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
       { name: "fingers pass behind the side handle", read: { type: "gap", from: ["side-handle"], to: ["body"] }, least: 0.049 },
@@ -70,27 +69,27 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-suitcase-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 61, column: 11 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS }),
     { from: { y: 0.275, z: 0.6 }, to: { y: 0.275, z: -0.1 } },
   ),
   "bag-luggage-backpack-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 65, column: 11 }, ...BAG.backpack }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.backpack }),
     { from: { y: 0.21, z: 0.6 }, to: { y: 0.21, z: -0.08 } },
   ),
   "bag-luggage-briefcase-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 11 }, ...BAG.briefcase }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.briefcase }),
     { from: { y: 0.185, z: 0.6 }, to: { y: 0.185, z: -0.05 } },
   ),
   "bag-luggage-handbag-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 11 }, ...BAG.handbag }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.handbag }),
     { from: { y: 0.6 }, to: { y: 0.01 } },
   ),
   "bag-luggage-duffel-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 77, column: 11 }, ...BAG.duffel }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.duffel }),
     { from: { y: 0.8 }, to: { y: 0.01 } },
   ),
   "bag-luggage-toolbox-own-size-opened": opened(
-    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 11 }, ...BAG.toolbox, sizes: "specimen", width: 0.6, height: 0.3, depth: 0.32, build: { wall: 0.004, seam: 0.9 } }),
+    () => AutoMovieArchetypeBag.create({ ...BAG.toolbox, sizes: "specimen", width: 0.6, height: 0.3, depth: 0.32, build: { wall: 0.004, seam: 0.9 } }),
     { from: { y: 0.8, z: 0.1 }, to: { y: 0.01, z: 0.1 } },
   ),
   "bag-luggage-by-its-parts": {
@@ -115,7 +114,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     "bag-luggage-by-its-parts-with-two-handle-heights": [{ handleDrop: 0.1 }, OTHER_KIND_REASON],
   }),
   "bag-luggage-suitcase-own-size": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.suitcase, sizes: "specimen", width: 0.36, height: 0.5, depth: 0.2, pullHeight: 0.95, load: 5, build: { seam: 0.6 } }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, sizes: "specimen", width: 0.36, height: 0.5, depth: 0.2, pullHeight: 0.95, load: 5, build: { seam: 0.6 } }),
     promises: [
       RESTING_PROMISE,
       { name: "the lid is as deep as its seam leaves it", read: { type: "extent", parts: ["lid"], along: "z" }, equals: 0.08 },
@@ -125,11 +124,11 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-handbag-too-thin": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 95, column: 19 }, ...BAG.handbag, sizes: "specimen", width: 0.3, height: 0.28, depth: 0.015 }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.handbag, sizes: "specimen", width: 0.3, height: 0.28, depth: 0.015 }),
     faults: "The bag's walls fit before its seam.",
   },
   "bag-luggage-suitcase-in-use": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 43, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     state: travelEndState({ wheelSpinLeft: "travel", wheelSpinRight: "travel", zipSlide: "travel", telescope: "travel" }),
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(0.4),
@@ -137,7 +136,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-backpack-worn": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 51, column: 19 }, ...BAG.backpack, wear: { strapClearance: 0.12 } }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.backpack, wear: { strapClearance: 0.12 } }),
     promises: [
       RESTING_PROMISE, facingPromise("wear", "z", 180), facingPromise("leftShoulderLoop", "z", 180), facingPromise("rightShoulderLoop", "z", 180),
       facingPromise("leftStrapOpening", "z", 180), facingPromise("rightStrapOpening", "z", 180),
@@ -152,7 +151,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-tote-zipped": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 55, column: 19 }, ...BAG.tote, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, zip: ZIP }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, pullAt(-0.35), facingPromise("zipPull", "z", 0), facingPromise("zipTrack", "z", 0),
       { name: "the pocket lies on the front wall", read: { type: "gap", from: ["zip-pocket"], to: ["wall-front"] }, equals: 0 },
@@ -161,32 +160,32 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-tote-unzipped": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 64, column: 19 }, ...BAG.tote, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, zip: ZIP }),
     state: travelEndState("zipSlide"),
     promises: [pullAt(0.35)],
   },
   "bag-luggage-wheels-wider-than-case": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", wheels: { diameter: 0.06, width: 0.2 } }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", wheels: { diameter: 0.06, width: 0.2 } }),
     faults: "The two wheels stand apart under the case's back.",
   },
   "bag-luggage-pull-tab-past-the-top": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", zip: { pullLength: 0.05 } }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", zip: { pullLength: 0.05 } }),
     faults: "The pull tab lies on the bag's top.",
   },
   "bag-luggage-pull-tab-below-the-pocket": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 77, column: 19 }, ...BAG.tote, zip: { pullLength: 0.12 } }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, zip: { pullLength: 0.12 } }),
     faults: "The pull tab hangs on the pocket.",
   },
   "bag-luggage-tote-without-walls": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 19 }, ...BAG.tote, height: 0.01 }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, height: 0.01 }),
     faults: "The bag's walls rise above its bottom.",
   },
   "bag-luggage-tote-without-width": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.tote, width: 0.02 }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, width: 0.02 }),
     faults: "The bag's side walls stand apart.",
   },
   "bag-luggage-tote-without-depth": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 89, column: 19 }, ...BAG.tote, depth: 0.02 }),
+    create: () => AutoMovieArchetypeBag.create({ ...BAG.tote, depth: 0.02 }),
     faults: "The bag's front and back walls stand apart.",
   },
 };

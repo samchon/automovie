@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,12 +10,6 @@ import {
 import { AutoMovieArchetypeTableware } from "./AutoMovieArchetypeTableware";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/props/household/AutoMovieArchetypeTableware.test.ts",
-  line: 13,
-  column: 18,
-};
-
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
     Math.abs(actual - expected) <= 1e-9 * Math.max(1, Math.abs(expected)),
@@ -27,7 +20,6 @@ function near(actual: number, expected: number, label: string): void {
 test("declares catalogued plates, platters and the recorded saucer with stacking and rim sites", (): void => {
   const sidePlate = prepareStationery(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "plate",
       model: "sidePlate",
     }),
@@ -62,7 +54,6 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
 
   const dinnerPlate = prepareStationery(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "plate",
       model: "dinnerPlate",
     }),
@@ -76,7 +67,6 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
 
   const platter = prepareStationery(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "platter",
       model: "loft34",
     }),
@@ -98,7 +88,7 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   );
 
   const saucer = prepareStationery(
-    AutoMovieArchetypeTableware.create({ location, kind: "saucer" }),
+    AutoMovieArchetypeTableware.create({ kind: "saucer" }),
   );
   near(archetypeExtent(saucer.reader, "y").low, 0, "saucer resting");
   near(archetypeExtent(saucer.reader, "x").size, 0.12, "saucer diameter");
@@ -114,7 +104,6 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
 test("reports conflicting, cross-kind, sizeless and unseeded tableware inputs", (): void => {
   const override = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "plate",
       model: "sidePlate",
       diameter: 0.25,
@@ -128,7 +117,6 @@ test("reports conflicting, cross-kind, sizeless and unseeded tableware inputs", 
 
   const crossKind = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "plate",
       model: "sidePlate",
       length: 0.27,
@@ -142,7 +130,6 @@ test("reports conflicting, cross-kind, sizeless and unseeded tableware inputs", 
 
   const flat = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "saucer",
       diameter: 0,
     }),
@@ -155,7 +142,6 @@ test("reports conflicting, cross-kind, sizeless and unseeded tableware inputs", 
 
   const unseeded = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
-      location,
       kind: "plate",
     }),
   );

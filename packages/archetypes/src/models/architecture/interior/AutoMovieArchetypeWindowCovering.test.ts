@@ -9,8 +9,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE =
-  "src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts";
 const REFERENCE = AutoMovieArchetypeWindowCovering.REFERENCE;
 
 describe("AutoMovieArchetypeWindowCovering", (): void => {
@@ -18,7 +16,6 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
     const rod = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeWindowCovering.create({
-          location: { file: FILE, line: 18, column: 9 },
           kind: "curtain",
           ...REFERENCE.curtain,
         }),
@@ -27,7 +24,6 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
     const cloth = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeWindowCovering.create({
-          location: { file: FILE, line: 27, column: 9 },
           kind: "curtainPanel",
           ...REFERENCE.curtainPanel,
         }),
@@ -66,7 +62,6 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
   test("builds venetian blinds from their authored layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
-        location: { file: FILE, line: 25, column: 7 },
         kind: "blinds",
         ...REFERENCE.blinds,
       }),
@@ -77,7 +72,6 @@ describe("AutoMovieArchetypeWindowCovering", (): void => {
   test("reports a blind without slats, naming their count", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
-        location: { file: FILE, line: 36, column: 7 },
         kind: "blinds",
         ...REFERENCE.blinds,
         slatCount: 0,

@@ -67,7 +67,6 @@ function onFace(
 /** A wide snorkel of an author's sizes. */
 function ownSnorkel(change: Partial<AutoMovieArchetypeSnorkel.IParams>) {
   return AutoMovieArchetypeSnorkel.create({
-    location: { file: "src/executable/cases/divingCases.ts", line: 60, column: 10 },
     length: 0.42,
     mass: 0.2,
     diameter: 0.028,
@@ -109,7 +108,6 @@ function ownFin(
   change: Partial<Record<AutoMovieArchetypeSwimFin.Dimension, number>> = {},
 ) {
   return AutoMovieArchetypeSwimFin.create({
-    location: { file: "src/executable/cases/divingCases.ts", line: 112, column: 10 },
     length: 0.22,
     width: 0.16,
     mass: 0.4,
@@ -131,7 +129,6 @@ function ownScubaSet(
   change: Partial<Record<AutoMovieArchetypeScubaSet.Dimension, number>> = {},
 ) {
   return AutoMovieArchetypeScubaSet.create({
-    location: { file: "src/executable/cases/divingCases.ts", line: 134, column: 10 },
     length: 0.52,
     diameter: 0.17,
     mass: 13,
@@ -178,7 +175,6 @@ function ownHelmet(
   change: Partial<Record<"domeHeight" | "browHeight" | "domeShare" | "holdShare", number>> = {},
 ) {
   return AutoMovieArchetypeCyclingHelmet.create({
-    location: { file: "src/executable/cases/divingCases.ts", line: 112, column: 10 },
     width: 0.23,
     height: 0.165,
     depth: 0.28,
@@ -202,11 +198,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-dive-mask": {
     create: () =>
       AutoMovieArchetypeDiveMask.create({
-        location: {
-          file: "src/executable/cases/divingCases.ts",
-          line: 57,
-          column: 7,
-        },
         ...WEARABLE_INPUTS.diveMask,
       }),
     promises: [
@@ -243,7 +234,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeDiveMask.Dimension, number>>) =>
     AutoMovieArchetypeDiveMask.create({
-      location: { file: "src/executable/cases/divingCases.ts", line: 100, column: 5 },
       ...WEARABLE_INPUTS.diveMask,
       ...change,
     }), {
@@ -258,7 +248,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-dive-mask-of-an-own-size": {
     create: () =>
       AutoMovieArchetypeDiveMask.create({
-        location: { file: "src/executable/cases/divingCases.ts", line: 215, column: 7 },
         width: 0.17,
         height: 0.1,
         mass: 0.24,
@@ -293,11 +282,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-snorkel": {
     create: () =>
       AutoMovieArchetypeSnorkel.create({
-        location: {
-          file: "src/executable/cases/divingCases.ts",
-          line: 82,
-          column: 7,
-        },
         ...ACCESSORY_INPUTS.snorkel,
       }),
     promises: [
@@ -352,11 +336,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-swim-fin": {
     create: () =>
       AutoMovieArchetypeSwimFin.create({
-        location: {
-          file: "src/executable/cases/divingCases.ts",
-          line: 105,
-          column: 7,
-        },
         ...WEARABLE_INPUTS.swimFin,
       }),
     promises: [
@@ -427,11 +406,6 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-scuba-set": {
     create: () =>
       AutoMovieArchetypeScubaSet.create({
-        location: {
-          file: "src/executable/cases/divingCases.ts",
-          line: 131,
-          column: 7,
-        },
         ...WEARABLE_INPUTS.scubaSet,
       }),
     promises: [
@@ -477,7 +451,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gear-scuba-set-without-a-hose": [{ hoseDiameter: 0 }, "The object has a hoseDiameter."],
   }),
   "gear-cycling-helmet": {
-    create: () => AutoMovieArchetypeCyclingHelmet.create({ location: { file: "src/executable/cases/divingCases.ts", line: 135, column: 19 },  ...WEARABLE_INPUTS.helmet }, 1),
+    create: () => AutoMovieArchetypeCyclingHelmet.create({ ...WEARABLE_INPUTS.helmet }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),

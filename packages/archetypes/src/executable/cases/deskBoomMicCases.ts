@@ -11,7 +11,6 @@ type Changes = Partial<Record<AutoMovieArchetypeDeskBoomMic.Dimension, number>>;
 
 const boom = (changes: Changes = {}) =>
   AutoMovieArchetypeDeskBoomMic.create({
-    location: { file: "src/executable/cases/deskBoomMicCases.ts", line: 13, column: 3 },
     ...R,
     ...changes,
   });
@@ -117,7 +116,6 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskBoomMic-long": {
     create: () =>
       AutoMovieArchetypeDeskBoomMic.create({
-        location: { file: "src/executable/cases/deskBoomMicCases.ts", line: 130, column: 7 },
         ...R,
         clampDepth: 0.08,
         tableThickness: 0.045,

@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSled } from "./AutoMovieArchetypeSled";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeSled.test.ts", line: 11, column: 18 };
 const gym = GYM_INPUTS.sled;
 const INCH = 0.0254;
 const POUND = 0.45359237;
@@ -28,7 +27,7 @@ describe("AutoMovieArchetypeSled", (): void => {
       { params: { ...gym, model: "Echo Dog" }, size: ECHO_DOG },
       { params: own, size: own },
     ] as const) {
-      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeSled.create({ location, ...params }));
+      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeSled.create({ ...params }));
       assertNear(archetypeExtent(reader, "z").low, 0, "back edge at the origin");
       assertNear(archetypeExtent(reader, "z").size, size.length, "length");
       assertNear(archetypeExtent(reader, "x").size, size.width, "width");
@@ -45,7 +44,7 @@ describe("AutoMovieArchetypeSled", (): void => {
 
   test("takes one size over the named sled's and reports poles that miss the base", (): void => {
     const create = (params: Partial<AutoMovieArchetypeSled.IParams>) =>
-      AutoMovieArchetypeSled.create({ location, ...gym, model: "Slice", ...params });
+      AutoMovieArchetypeSled.create({ ...gym, model: "Slice", ...params });
     const { model, reader } = prepareArchetype(create({ height: 1.2 }));
     assertNear(archetypeExtent(reader, "y").size, 1.2, "stated height");
     assertNear(model.properties!.mass, SLICE.mass, "the named sled's mass");

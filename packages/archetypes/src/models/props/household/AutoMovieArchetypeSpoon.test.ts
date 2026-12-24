@@ -14,12 +14,6 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeSpoon.test.ts",
-  line: 15,
-  column: 1,
-} as const;
-
 function near(
   actual: IAutoMovieVector3,
   expected: IAutoMovieVector3,
@@ -38,7 +32,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSpoon.create({
-            location: LOCATION,
             ...spoonInputs,
             length,
           }),
@@ -87,7 +80,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSpoon.create({
-            location: LOCATION,
             ...spoonInputs,
             length,
           }),
@@ -139,7 +131,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       },
     ]) {
       const declaration = AutoMovieArchetypeSpoon.create({
-        location: LOCATION,
         ...spoonInputs,
         ...own,
       });
@@ -174,7 +165,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSpoon.create({
-        location: LOCATION,
         ...spoonInputs,
         bowlDepth: 0.0015,
       }),

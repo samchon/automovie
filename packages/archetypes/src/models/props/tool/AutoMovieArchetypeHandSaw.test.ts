@@ -13,12 +13,6 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeHandSaw.test.ts",
-  line: 15,
-  column: 1,
-} as const;
-
 function near(
   actual: IAutoMovieVector3,
   expected: IAutoMovieVector3,
@@ -35,7 +29,6 @@ function saw(blade: number) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         blade,
         length: blade + 0.09,
@@ -65,7 +58,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       { teeth: 40, toothDepth: 0.006, sheet: 0.0015, gripLength: 0.1, length: 0.5, blade: 0.4 },
     ]) {
       const declaration = AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         ...own,
       });
@@ -93,7 +85,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         toothDepth: sawInputs.bladeWidth,
       }),

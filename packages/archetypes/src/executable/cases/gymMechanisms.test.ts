@@ -24,8 +24,6 @@ import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
-const file = "src/executable/cases/gymMechanisms.test.ts";
-
 function prepare(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -49,8 +47,8 @@ function near(actual: number, expected: number): void {
 
 test("both pedal plates remain level as the crank turns through the four quadrants", () => {
   for (const [declaration, centre, radius] of [
-    [AutoMovieArchetypeExerciseBike.create({ location: { file, line: 41, column: 6 }, ...GYM_INPUTS.bike }, 1), 0.3, 0.17],
-    [AutoMovieArchetypeBicycle.create({ location: { file, line: 42, column: 6 }, ...BICYCLE_INPUTS }, 1), 0.275, 0.1725],
+    [AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }, 1), 0.3, 0.17],
+    [AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS }, 1), 0.275, 0.1725],
   ] as const) {
     const { reader } = prepare(declaration);
     for (const [angle, sign] of [[0, 1], [90, 0], [180, -1], [270, 0], [360, 1]] as const) {
@@ -65,7 +63,7 @@ test("both pedal plates remain level as the crank turns through the four quadran
 test("seat and handle travel independently while both stretchers stay fixed", () => {
   for (const legs of ["standard", "tall"] as const) {
     const { reader } = prepare(AutoMovieArchetypeRowingMachine.create({
-      location: { file, line: 56, column: 32 }, ...GYM_INPUTS.rower, legs,
+      ...GYM_INPUTS.rower, legs,
     }, 1));
     const rest = contacts(reader, {});
     for (const [seat, handle] of [[0.8, 0], [0, 1.1], [0.8, 1.1]] as const) {
@@ -79,7 +77,7 @@ test("seat and handle travel independently while both stretchers stay fixed", ()
 });
 
 test("loop rotation carries the outer cable edge and leaves the handles fixed", () => {
-  const inputs = { location: { file, line: 71, column: 18 }, ...GYM_INPUTS.rope };
+  const inputs = { ...GYM_INPUTS.rope };
   const { reader, dimensions } = prepare(AutoMovieArchetypeJumpRope.create({
     ...inputs, swing: { separation: 0.6, reach: 0.9 },
   }, 1));
@@ -100,7 +98,7 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
 
 test("FIG rail height refers to the upper edge and the oval section clears both supports", () => {
   const { reader, dimensions } = prepare(AutoMovieArchetypeParallelBars.create({
-    location: { file, line: 90, column: 30 }, ...GYM_INPUTS.parallel.parallelBars,
+    ...GYM_INPUTS.parallel.parallelBars,
   }, 1));
   for (const side of ["left", "right"]) {
     const rail = [`bar-${side}`];
@@ -114,7 +112,7 @@ test("FIG rail height refers to the upper edge and the oval section clears both 
 });
 
 test("the left suspension swings without carrying the other ring or the beam", () => {
-  const declaration = AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 106, column: 23 },
+  const declaration = AutoMovieArchetypeStillRings.create({
     ...GYM_INPUTS.rings, innerHeight: 2.9, diameter: 0.028, suspension: 3, spacing: 0.5,
   }, 1);
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -148,34 +146,34 @@ test("the left suspension swings without carrying the other ring or the beam", (
 
 test("a rope may touch the floor and lays what is longer on it, but cannot lack a length", () => {
   const input = GYM_INPUTS.climbingRope;
-  const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 141, column: 30 },  ...input, length: input.anchor }));
+  const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: input.anchor }));
   near(archetypeExtent(reader, "y", ["rope"]).low, 0);
-  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 26 },  ...input, length: 5.01 })).reader;
+  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: 5.01 })).reader;
   near(archetypeExtent(longer, "y", ["tail"]).low, 0);
   near(archetypeExtent(longer, "y", ["rope"]).size + archetypeExtent(longer, "z", ["tail"]).size, 5.01);
-  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 146, column: 41 },  ...input, length: 0 }));
+  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ ...input, length: 0 }));
   const faults = requireDrawnFaults(result);
   assert.ok(faults.some(({ segments }) => segments.includes("length")));
 });
 
 test("handholds and physical supports must fit the measured apparatus", () => {
   for (const declaration of [
-    AutoMovieArchetypeBalancePole.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 150, column: 5 },  ...GYM_INPUTS.balancePole, length: 0.71 }),
-    AutoMovieArchetypeBalancePole.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 151, column: 5 },  ...GYM_INPUTS.balancePole, grip: 0.1 }),
-    AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 152, column: 5 },  ...GYM_INPUTS.tightrope, overhang: 0.01 }),
-    AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 153, column: 5 },  ...GYM_INPUTS.stilt, platform: 0.65 }),
-    AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 154, column: 5 },  ...GYM_INPUTS.stilt, width: 0.04 }),
+    AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, length: 0.71 }),
+    AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, grip: 0.1 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, overhang: 0.01 }),
+    AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, platform: 0.65 }),
+    AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, width: 0.04 }),
   ]) requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
 });
 
 test("the mat sizes preserve the manufacturer's paired measurements", () => {
   for (const [size, length, width] of [["74in", 74, 24], ["73.2in", 73.2, 24.3]] as const) {
-    const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 162, column: 32 },  kind: "gym", size }, 1));
+    const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ kind: "gym", size }, 1));
     near(archetypeExtent(reader, "x").size, width * 0.0254);
     near(archetypeExtent(reader, "z").size, length * 0.0254);
   }
   for (const [size, length, mass] of [["71in", 71, 3.4], ["85in", 85, 4.3]] as const) {
-    const declaration = AutoMovieArchetypeExerciseMat.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 167, column: 25 },  kind: "yoga", size }, 1);
+    const declaration = AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size }, 1);
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
     near(model.dimensions.length!, length * 0.0254);
     near(model.properties!.mass, mass);
@@ -184,18 +182,18 @@ test("the mat sizes preserve the manufacturer's paired measurements", () => {
 
 test("the rhythmic ball has a minimum mass without a guessed upper cutoff", () => {
   for (const mass of [0.4, 0.43]) {
-    const declaration = AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 176, column: 25 },  mass }, 1);
+    const declaration = AutoMovieArchetypeRhythmicBall.create({ mass }, 1);
     const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
     near(model.properties!.mass, mass);
   }
-  const faulty = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 180, column: 42 },  mass: 0.399 }, 1));
+  const faulty = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ mass: 0.399 }, 1));
   const faults = requireDrawnFaults(faulty);
   assert.ok(faults.some(({ segments }) => segments.includes("mass")));
 });
 
 test("the regulation frame includes the rail diameter outside the bed", () => {
   for (const railRadius of [0.025, 0.035]) {
-    const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 190, column: 32 },  ...GYM_INPUTS.trampoline, railRadius }, 1));
+    const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, railRadius }, 1));
     near(archetypeExtent(reader, "x").size, 2.91);
     near(archetypeExtent(reader, "z").size, 5.05);
     near(archetypeExtent(reader, "y", ["bed"]).high, 1.155);
@@ -203,7 +201,7 @@ test("the regulation frame includes the rail diameter outside the bed", () => {
 });
 
 test("every spring of a trampoline runs from the bed to its rail", () => {
-  const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 200, column: 37 }, ...GYM_INPUTS.trampoline, springs: { side: 5, end: 3 } }, 1)));
+  const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, springs: { side: 5, end: 3 } }, 1)));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const middle = (axis: "x" | "y" | "z", part: string): number => {
     const { low, high } = archetypeExtent(reader, axis, [part]);
@@ -230,7 +228,7 @@ test("every spring of a trampoline runs from the bed to its rail", () => {
 
 test("the two measured pole masses are part of each sled's unloaded weight", () => {
   for (const [model, pounds] of [["Slice", 65], ["Echo Dog", 87]] as const) {
-    const declaration = AutoMovieArchetypeSled.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 199, column: 25 },  ...GYM_INPUTS.sled, model });
+    const declaration = AutoMovieArchetypeSled.create({ ...GYM_INPUTS.sled, model });
     const result = requireArchetypeFixture(compiler.model.compile(declaration)).model;
     near(result.masses.leftPole!, 2.3);
     near(result.masses.rightPole!, 2.3);
@@ -240,7 +238,7 @@ test("the two measured pole masses are part of each sled's unloaded weight", () 
 
 test("each wooden arm contact follows the mounted specimen's top rim", () => {
   for (const shoulder of [1.2, 1.4]) {
-    const { reader } = prepare(AutoMovieArchetypeWoodenDummy.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 209, column: 32 },  ...GYM_INPUTS.woodenDummy, shoulder }));
+    const { reader } = prepare(AutoMovieArchetypeWoodenDummy.create({ ...GYM_INPUTS.woodenDummy, shoulder }));
     const at = contacts(reader, {});
     for (const id of ["armLeft", "armRight", "armMiddle"]) {
       near(at(id).translation.y, archetypeExtent(reader, "y", [id]).high);

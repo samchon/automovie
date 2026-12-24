@@ -12,13 +12,8 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const location = {
-  file: "src/executable/cases/scenicContainerCases.ts",
-  line: 1,
-  column: 1,
-};
-const SMALL = { location, width: 0.5, height: 0.4, depth: 0.3, mass: 1 };
-const LARGE = { location, width: 0.9, height: 0.55, depth: 0.6, mass: 9 };
+const SMALL = { width: 0.5, height: 0.4, depth: 0.3, mass: 1 };
+const LARGE = { width: 0.9, height: 0.55, depth: 0.6, mass: 9 };
 
 /** The model rests on the ground with the size and mass its author gave it. */
 const SIZED: readonly IArchetypePromise[] = [
@@ -53,7 +48,6 @@ const crate = (
   change: Partial<AutoMovieArchetypeMoldedCrate.IParams>,
 ) =>
   AutoMovieArchetypeMoldedCrate.create({
-    location,
     sizes: "specimen",
     width: 0.6,
     height: 0.4,

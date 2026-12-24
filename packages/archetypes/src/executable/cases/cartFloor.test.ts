@@ -54,7 +54,7 @@ describe("a cart's wheels rest on the floor", (): void => {
   for (const params of FORMS)
     test(`${params.kind} ${params.model ?? ""}`, (): void => {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartFloor.test.ts", line: 51, column: 32 },
+        compiler.model.compile(AutoMovieArchetypeCart.create({
           ...params,
           ...CART_INPUTS[params.kind],
           measurements: CART_SPECIMENS,

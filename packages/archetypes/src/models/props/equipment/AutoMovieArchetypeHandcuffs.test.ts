@@ -11,7 +11,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 test("both pairs keep the lock spacing, grip and two wrist sockets at their own closure", () => {
   for (const [id, chain, mass] of [["700C", 0.048, 0.283], ["700C-6X", 0.1397, 0.298]] as const) {
     const specimen = WRIST_INPUTS[id];
-    const { reader, model } = prepareStationery(AutoMovieArchetypeHandcuffs.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeHandcuffs.test.ts", line: 13, column: 49 },  ...specimen }));
+    const { reader, model } = prepareStationery(AutoMovieArchetypeHandcuffs.create({ ...specimen }));
     const left = archetypeExtent(reader, "x", ["wornBox"]);
     const right = archetypeExtent(reader, "x", ["linkedBox"]);
     assert.ok(Math.abs(right.low - left.high - chain) <= 1e-12);
@@ -28,8 +28,8 @@ test("both pairs keep the lock spacing, grip and two wrist sockets at their own 
 
 test("the short chain needs a measurement and cannot exceed the complete span", () => {
   const { chain: _, ...hardware } = WRIST_INPUTS["700C"];
-  const missing = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeHandcuffs.test.ts", line: 30, column: 42 },  ...hardware }));
+  const missing = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ ...hardware }));
   assert.ok(requireDrawnFaults(missing).some(({ segments }) => segments.includes("chain")));
-  const tooLong = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeHandcuffs.test.ts", line: 32, column: 42 },  ...hardware, chain: 0.2 }));
+  const tooLong = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ ...hardware, chain: 0.2 }));
   requireDrawnFaults(tooLong);
 });

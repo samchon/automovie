@@ -10,7 +10,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 /** A low hurdle for training, every size its author's. */
 const TRAINING: AutoMovieArchetypeHurdle.IParams = {
-  location: { file: "src/executable/cases/hurdleCases.ts", line: 14, column: 7 },
   height: 0.5,
   width: 0.8,
   mass: 3,
@@ -33,7 +32,6 @@ const TRAINING: AutoMovieArchetypeHurdle.IParams = {
  */
 const SPRINT: AutoMovieArchetypeHurdle.IParams = {
   ...SPORT_INPUTS.hurdle,
-  location: { file: "src/executable/cases/hurdleCases.ts", line: 8, column: 3 },
   kind: "men110",
   height: 1.067,
   width: 1.2,
@@ -232,7 +230,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
-    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, kind: "men110", height: 1.0 }),
     faults: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

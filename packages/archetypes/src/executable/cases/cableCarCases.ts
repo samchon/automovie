@@ -11,7 +11,6 @@ const cableCar = (
   changes: Partial<Record<AutoMovieArchetypeCableCar.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeCableCar.create({
-    location: { file: "src/executable/cases/cableCarCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });
@@ -113,7 +112,6 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
   "cable-car-small": {
     create: () =>
       AutoMovieArchetypeCableCar.create({
-        location: { file: "src/executable/cases/cableCarCases.ts", line: 125, column: 7 },
         hangerLength: 1.4,
         hangerDiameter: 0.08,
         cabinLength: 1.6,

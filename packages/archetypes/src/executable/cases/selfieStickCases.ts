@@ -14,7 +14,6 @@ type Changes = Partial<Omit<AutoMovieArchetypeSelfieStick.IParams, "location" | 
 
 const stick = (changes: Changes = {}) =>
   AutoMovieArchetypeSelfieStick.create({
-    location: { file: "src/executable/cases/selfieStickCases.ts", line: 16, column: 3 },
     ...R,
     ...changes,
   });

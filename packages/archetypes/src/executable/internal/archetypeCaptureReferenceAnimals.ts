@@ -23,19 +23,19 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   return {
     "reference-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler, {
-        ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 25, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE }, 73),
-        camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 26, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE }, 73),
-        deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 27, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE }, 73),
+        ox: AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE }, 73),
+        camel: AutoMovieArchetypeCamel.create({ ...AutoMovieArchetypeCamel.REFERENCE }, 73),
+        deer: AutoMovieArchetypeDeer.create({ ...AutoMovieArchetypeDeer.REFERENCE }, 73),
       }),
     "equipped-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler, {
-        "yoked-packed-led-ox": AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 31, column: 32 },
+        "yoked-packed-led-ox": AutoMovieArchetypeOx.create({
           ...AutoMovieArchetypeOx.REFERENCE, lead, equipment: { yoke, pack },
         }, 73),
-        "packed-led-camel": AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 34, column: 29 },
+        "packed-led-camel": AutoMovieArchetypeCamel.create({
           ...AutoMovieArchetypeCamel.REFERENCE, lead, equipment: { pack },
         }, 73),
-        "led-deer": AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 37, column: 21 },
+        "led-deer": AutoMovieArchetypeDeer.create({
           ...AutoMovieArchetypeDeer.REFERENCE, mass: 60.4, lead,
         }, 73),
       }),

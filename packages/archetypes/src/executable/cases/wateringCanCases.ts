@@ -19,7 +19,7 @@ const SEATED: IArchetypePromise = {
 /** What a gardener needs of a watering can. */
 export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
   "watering-can": {
-    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 13, column: 19 }, ...R }, 1),
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       spanPromise("x", "bodyDiameter", ["floor", "wallLower", "wallUpper", "cover"]), spanPromise("y", "bodyHeight", ["floor", "wallLower", "wallUpper", "cover"]),
@@ -35,23 +35,23 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "watering-can-wide-level-spout": {
-    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 34, column: 19 }, ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
     promises: [SEATED],
   },
   "watering-can-rear-handle-too-short": {
-    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 26, column: 19 }, ...R, rearHandleTop: 0.1 }, 1),
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, rearHandleTop: 0.1 }, 1),
     faults: "A whole hand holds the rear handle's upright bar.",
   },
   "watering-can-spout-through-floor": {
-    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 30, column: 19 }, ...R, spoutRootHeight: 0.02 }, 1),
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, spoutRootHeight: 0.02 }, 1),
     faults: "The spout's root lies above the floor.",
   },
   "watering-can-fill-wider-than-body": {
-    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 34, column: 19 }, ...R, fillDiameter: 0.2 }, 1),
+    create: () => AutoMovieArchetypeWateringCan.create({ ...R, fillDiameter: 0.2 }, 1),
     faults: "The fill opening lies inside the wall.",
   },
   ...faultyCases((change: Partial<typeof R>) =>
-    AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 38, column: 5 }, ...R, ...change }, 1), {
+    AutoMovieArchetypeWateringCan.create({ ...R, ...change }, 1), {
     "watering-can-spout-above-cover": [{ spoutRootHeight: 0.2 }, "The spout leaves the body below its cover."],
     "watering-can-spout-ending-low": [{ spoutRise: 0.1 }, "The spout ends above the cover, so a full can does not run out."],
     "watering-can-rose-in-its-body": [{ spoutReach: 0.03 }, "The rose stands clear of the body."],

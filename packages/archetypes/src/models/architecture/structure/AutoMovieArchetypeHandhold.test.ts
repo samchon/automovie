@@ -12,12 +12,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-const LOCATION = {
-  file: "src/models/architecture/structure/AutoMovieArchetypeHandhold.test.ts",
-  line: 15,
-  column: 1,
-} as const;
-
 test("draws the pole across 49 CFR 38.29's diameters of 1.25 to 1.5 in", (): void => {
   assert.deepEqual(
     archetypeBandSweep([
@@ -27,7 +21,7 @@ test("draws the pole across 49 CFR 38.29's diameters of 1.25 to 1.5 in", (): voi
           const publication = requireArchetypeFixture(
             compiler.model.compile(
               AutoMovieArchetypeHandhold.create(
-                { location: LOCATION, ...BUILDING_INPUTS.pole },
+                { ...BUILDING_INPUTS.pole },
                 seed,
               ),
             ),
@@ -51,7 +45,6 @@ test("draws HAPPICH strap drops and masses and reports cross-kind or missing aut
     compiler.model.compile(
       AutoMovieArchetypeHandhold.create(
         {
-          location: LOCATION,
           ...BUILDING_INPUTS.strap,
           strap: "673 mm, 135 g",
         },
@@ -67,14 +60,14 @@ test("draws HAPPICH strap drops and masses and reports cross-kind or missing aut
 
   // Pole requires authored mass and reports strap-only inputs.
   const noPoleMass = compiler.model.compile(
-    AutoMovieArchetypeHandhold.create({ location: LOCATION, kind: "pole" }, 3),
+    AutoMovieArchetypeHandhold.create({ kind: "pole" }, 3),
   );
   const noPoleMassFaults = requireDrawnFaults(noPoleMass);
   assert.ok(noPoleMassFaults.some((error) => error.segments.at(-1) === "mass"));
 
   const poleRun = compiler.model.compile(
     AutoMovieArchetypeHandhold.create(
-      { location: LOCATION, ...BUILDING_INPUTS.pole, run: 0.4 },
+      { ...BUILDING_INPUTS.pole, run: 0.4 },
       3,
     ),
   );
@@ -84,7 +77,7 @@ test("draws HAPPICH strap drops and masses and reports cross-kind or missing aut
   // Strap requires authored run and tape and reports an authored mass override.
   const noStrapTape = compiler.model.compile(
     AutoMovieArchetypeHandhold.create(
-      { location: LOCATION, kind: "strap", run: 0.4 },
+      { kind: "strap", run: 0.4 },
       3,
     ),
   );
@@ -93,7 +86,7 @@ test("draws HAPPICH strap drops and masses and reports cross-kind or missing aut
 
   const strapMass = compiler.model.compile(
     AutoMovieArchetypeHandhold.create(
-      { location: LOCATION, ...BUILDING_INPUTS.strap, mass: 0.5 },
+      { ...BUILDING_INPUTS.strap, mass: 0.5 },
       3,
     ),
   );

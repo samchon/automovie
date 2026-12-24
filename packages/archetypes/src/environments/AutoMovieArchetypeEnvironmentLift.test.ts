@@ -22,7 +22,7 @@ import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFau
 function lift(
   input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
 ): IAutoMovieEnvironmentCarrier {
-  return AutoMovieArchetypeEnvironment.lift({ file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 24, column: 10 }, {
+  return AutoMovieArchetypeEnvironment.lift(undefined, {
       stops: { lobby: 0, roof: 8, deck: 4 },
       rest: { stop: "roof", doors: "open" },
       gap: 0.05,
@@ -33,9 +33,9 @@ function lift(
 }
 
 function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 36, column: 18 },
+  const result = compileEnvironment({
     id: "yard",
-    entries: [{ id: "lift", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 38, column: 29 }, content }],
+    entries: [{ id: "lift", type: "place", content }],
   });
   if (!result.success)
     assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
@@ -43,9 +43,9 @@ function compile(content: IAutoMovieEnvironmentCarrier): IAutoMovieCompiledEnvir
 }
 
 function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieError[] {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 46, column: 18 },
+  const result = compileEnvironment({
     id: "yard",
-    entries: [{ id: "lift", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 48, column: 29 }, content }],
+    entries: [{ id: "lift", type: "place", content }],
   });
   return requireDrawnFaults(result);
 }
@@ -140,7 +140,7 @@ describe("a lift of the stock elevator", (): void => {
   test("anchors each sill on the shaft axis and its approach a gap and a landing out along the turned +Z", (): void => {
     // A quarter turn about +Y carries local +Z to world +X.
     const environment = requireArchetypeFixture(
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 124, column: 7 },
+      compileEnvironment({
         id: "atrium",
         entries: [
           {
@@ -149,7 +149,7 @@ describe("a lift of the stock elevator", (): void => {
               offset: { x: 10, y: 2, z: 5 },
               turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
             },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 133, column: 13 }, content: AutoMovieArchetypeEnvironment.lift({ file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 146, column: 142 }, {
+            type: "place", content: AutoMovieArchetypeEnvironment.lift(undefined, {
                 stops: { lobby: 0, roof: 8, deck: 4 },
                 rest: { stop: "lobby", doors: "open" },
                 gap: 0.05,
@@ -219,15 +219,15 @@ describe("a lift of the stock elevator", (): void => {
     const deck = environmentAnchor(compile(lift()), "lift", "stops", "deck");
     // A post 3 m to the side carries the sill frame of the deck stop.
     const place = (shift: number) =>
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 204, column: 7 },
+      compileEnvironment({
         id: "yard",
         entries: [
           {
             id: "post",
             place: { offset: { x: -3, y: 0, z: 0 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 210, column: 13 }, content: AutoMovieArchetypeEnvironment.model({
+            type: "place", content: AutoMovieArchetypeEnvironment.model({
                 model: {
-                    type: "model", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 212, column: 21 },
+                    type: "model",
                     id: "post",
                     name: "post",
                     draw: { family: "post", units: {} },
@@ -253,7 +253,7 @@ describe("a lift of the stock elevator", (): void => {
           },
           {
             id: "lift",
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 238, column: 13 }, content: lift({
+            type: "place", content: lift({
               stops: { lobby: 0, roof: 8, deck: { anchor: ["post", "sill"] } },
             }),
           },

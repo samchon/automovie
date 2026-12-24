@@ -17,7 +17,7 @@ function span(
   to: IAutoMovieVector3,
   props: AutoMovieArchetypeEnvironment.IPassageProps,
 ) {
-  const post = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 20, column: 16 }, {
+  const post = AutoMovieArchetypeEnvironment.building(undefined, {
       type: "exterior",
       color: "#c1b7a5",
       footprint: {
@@ -26,12 +26,12 @@ function span(
       },
       height: 1,
     });
-  return compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 30, column: 10 },
+  return compileEnvironment({
     id: "town",
     entries: [
-      { id: "near", place: { offset: from }, type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 33, column: 46 }, content: post },
-      { id: "far", place: { offset: to }, type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 34, column: 43 }, content: post },
-      { id: "span", type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 35, column: 21 }, content: AutoMovieArchetypeEnvironment.passage(props) },
+      { id: "near", place: { offset: from }, type: "place", content: post },
+      { id: "far", place: { offset: to }, type: "place", content: post },
+      { id: "span", type: "connect", content: AutoMovieArchetypeEnvironment.passage(props) },
     ],
   });
 }
@@ -82,7 +82,7 @@ describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
 
   test("meets an opening square and reports an oblique approach", (): void => {
     // The doorway stands at (2, 0, 0) in the wall that faces -Z.
-    const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 91, column: 18 }, {
+    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "levels",
         color: "#c1b7a5",
         wallThickness: 0.15,
@@ -111,7 +111,7 @@ describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
           },
         ],
       });
-    const post = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 115, column: 18 }, {
+    const post = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "exterior",
         color: "#c1b7a5",
         footprint: {
@@ -121,18 +121,18 @@ describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
         height: 1,
       });
     const bridge = (x: number) =>
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 130, column: 7 },
+      compileEnvironment({
         id: "town",
         entries: [
-          { id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 133, column: 26 }, content: hall },
+          { id: "house", type: "place", content: hall },
           {
             id: "far",
             place: { offset: { x, y: 0, z: -4 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 137, column: 13 }, content: post,
+            type: "place", content: post,
           },
           {
             id: "span",
-            type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 141, column: 13 }, content: AutoMovieArchetypeEnvironment.passage({
+            type: "connect", content: AutoMovieArchetypeEnvironment.passage({
               kind: "bridge",
               from: { opening: ["house", "ground", "door"] },
               to: ["far"],
@@ -172,7 +172,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     const post = (id: string, z: number, y: number) => ({
       id,
       place: { offset: { x: 0, y, z } },
-      type: "place" as const, location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 179, column: 7 },
+      type: "place" as const,
       content: {
         type: "mass" as const,
         outline: { type: "rectangle" as const, x: 20, z: 0, width: 1, depth: 1 },
@@ -180,12 +180,12 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
         finish: { color: "#808080" },
       },
     });
-    const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 187, column: 20 },
+    const result = compileEnvironment({
       id: "town",
       entries: [
         post("near", 0, 0),
         post("far", 10, height),
-        { id: "span", type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 192, column: 23 }, content: AutoMovieArchetypeEnvironment.passage(props) },
+        { id: "span", type: "connect", content: AutoMovieArchetypeEnvironment.passage(props) },
       ],
     });
     if (!result.success)
@@ -222,13 +222,13 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
 
   test("takes one flight of as many steps as its author states", (): void => {
     const flight = (steps: number) =>
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 229, column: 7 },
+      compileEnvironment({
         id: "town",
         entries: [
           {
             id: "near",
             place: { offset: { x: 0, y: 0, z: 0 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 235, column: 13 }, content: {
+            type: "place", content: {
               type: "mass",
               outline: { type: "rectangle", x: 20, z: 0, width: 1, depth: 1 },
               height: 1,
@@ -238,7 +238,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           {
             id: "far",
             place: { offset: { x: 0, y: 1, z: 10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 245, column: 13 }, content: {
+            type: "place", content: {
               type: "mass",
               outline: { type: "rectangle", x: 20, z: 10, width: 1, depth: 1 },
               height: 1,
@@ -247,7 +247,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           },
           {
             id: "span",
-            type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 254, column: 13 }, content: AutoMovieArchetypeEnvironment.passage({
+            type: "connect", content: AutoMovieArchetypeEnvironment.passage({
               kind: "stairs",
               steps,
               from: ["near"],
@@ -270,7 +270,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   });
 
   test("fits an opening named as one and lands a plain anchor as it stands", (): void => {
-    const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 286, column: 18 }, {
+    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "levels",
         color: "#c1b7a5",
         wallThickness: 0.15,
@@ -299,7 +299,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           },
         ],
       });
-    const post = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 310, column: 18 }, {
+    const post = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "exterior",
         color: "#c1b7a5",
         footprint: {
@@ -312,18 +312,18 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
       from: AutoMovieArchetypeEnvironment.IPassageEndpoint,
       width: number,
     ) =>
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 332, column: 7 },
+      compileEnvironment({
         id: "town",
         entries: [
-          { id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 335, column: 26 }, content: hall },
+          { id: "house", type: "place", content: hall },
           {
             id: "far",
             place: { offset: { x: 2, y: 0, z: -4 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 339, column: 13 }, content: post,
+            type: "place", content: post,
           },
           {
             id: "span",
-            type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 343, column: 13 }, content: AutoMovieArchetypeEnvironment.passage({
+            type: "connect", content: AutoMovieArchetypeEnvironment.passage({
               kind: "bridge",
               from,
               to: ["far"],
@@ -354,7 +354,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   });
 
   test("reports an opening end whose anchor is no opening", (): void => {
-    const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 362, column: 18 }, {
+    const hall = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "levels",
         color: "#c1b7a5",
         wallThickness: 0.15,
@@ -372,7 +372,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
           },
         ],
       });
-    const post = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 376, column: 18 }, {
+    const post = AutoMovieArchetypeEnvironment.building(undefined, {
         type: "exterior",
         color: "#c1b7a5",
         footprint: {
@@ -381,14 +381,14 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
         },
         height: 1,
       });
-    const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 398, column: 20 },
+    const result = compileEnvironment({
       id: "town",
       entries: [
-        { id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 401, column: 24 }, content: hall },
-        { id: "far", place: { offset: { x: 2, y: 0, z: -4 } }, type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 402, column: 64 }, content: post },
+        { id: "house", type: "place", content: hall },
+        { id: "far", place: { offset: { x: 2, y: 0, z: -4 } }, type: "place", content: post },
         {
           id: "span",
-          type: "connect", location: { file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 405, column: 11 }, content: AutoMovieArchetypeEnvironment.passage({
+          type: "connect", content: AutoMovieArchetypeEnvironment.passage({
             kind: "bridge",
             from: { opening: ["house", "ground", "hall"] },
             to: ["far"],

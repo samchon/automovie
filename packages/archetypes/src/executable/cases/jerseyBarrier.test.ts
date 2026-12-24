@@ -20,7 +20,6 @@ afterAll(() => compiler.close());
 function build(seed: number | undefined) {
   return requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeJerseyBarrier.create({
-      location: { file: "src/executable/cases/jerseyBarrier.test.ts", line: 22, column: 5 },
       ...(seed === undefined ? { length: 3, massPerMetre: 740 } : {}),
     }, seed),
   )).model;

@@ -22,7 +22,7 @@ test("lays every kind's upright face on the head's outer face", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS)
     for (const seed of [1, 2, 3])
       assertArchetypeSurface(
-        AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 25, column: 9 },  kind, ...TEXTILE_INPUTS.standard, length: 1.3 + seed * 0.2 }, seed),
+        AutoMovieArchetypeScenicStandard.create({ kind, ...TEXTILE_INPUTS.standard, length: 1.3 + seed * 0.2 }, seed),
         "face",
         "upright",
       );
@@ -31,7 +31,7 @@ test("lays every kind's upright face on the head's outer face", (): void => {
 test("grounds the shaft, mounts a square or round head on its front and grips its clear length below the head", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS) {
     const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 34, column: 5 },  kind, ...TEXTILE_INPUTS.standard }),
+    AutoMovieArchetypeScenicStandard.create({ kind, ...TEXTILE_INPUTS.standard }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["extent"], sites: [],

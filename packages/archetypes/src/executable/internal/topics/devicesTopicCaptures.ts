@@ -46,21 +46,21 @@ export const devicesTopicCaptures: Readonly<
 > = {
   "click-pen": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      released: AutoMovieArchetypePen.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 25, column: 17 }, ...CLICK_PEN_INPUTS }),
+      released: AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
       pressed: {
-        declaration: AutoMovieArchetypePen.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 27, column: 22 }, ...CLICK_PEN_INPUTS }),
+        declaration: AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
         state: { clickButton: [CLICK_PEN_INPUTS.clickButton.travel] },
       },
     }),
   laptop: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       open: atTravelEnd(
-        AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 33, column: 13 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
+        AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
         "hinge",
       ),
-      closed: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 35, column: 22 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
+      closed: AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
       pressed: {
-        declaration: AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 41, column: 22 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
+        declaration: AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: LAPTOP_PALM_REST }),
         state: (affordances) => ({
           hinge: [affordances.find(({ id }) => id === "hinge")!.travel!],
           powerButton: [affordances.find(({ id }) => id === "powerButton")!.travel!],
@@ -69,28 +69,28 @@ export const devicesTopicCaptures: Readonly<
     }),
   microphone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      handheld: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 51, column: 17 }, ...MICROPHONE_INPUTS.handheld }, 1),
-      boomStand: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 52, column: 18 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+      handheld: AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.handheld }, 1),
+      boomStand: AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.boomStand }, 1),
       boomStandRaised: {
-        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 54, column: 24 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+        declaration: AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.boomStand }, 1),
         state: (affordances) => ({
           height: [affordances.find(({ id }) => id === "height")!.travel!],
         }),
       },
       boomStandTilted: {
-        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 79, column: 22 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+        declaration: AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.boomStand }, 1),
         state: { tilt: [MICROPHONE_INPUTS.boomStand.tilt] },
       },
-      lavalier: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 60, column: 17 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+      lavalier: AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
       lavalierOpen: {
-        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 84, column: 22 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+        declaration: AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
         state: (affordances) => ({
           jaw: [affordances.find(({ id }) => id === "jaw")!.travel!],
         }),
       },
-      deskStand: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 61, column: 18 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+      deskStand: AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
       deskStandMuted: {
-        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 63, column: 24 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+        declaration: AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
         state: (affordances) => ({
           muteButton: [affordances.find(({ id }) => id === "muteButton")!.travel!],
         }),
@@ -258,9 +258,9 @@ export const devicesTopicCaptures: Readonly<
   },
   phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      released: AutoMovieArchetypePhone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 49, column: 17 }, model: "iphone16" }, 1),
+      released: AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
       pressed: {
-        declaration: AutoMovieArchetypePhone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 51, column: 22 }, model: "iphone16" }, 1),
+        declaration: AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
         state: (affordances) => ({
           sideButton: [affordances.find(({ id }) => id === "sideButton")!.travel!],
         }),
@@ -293,6 +293,6 @@ export const devicesTopicCaptures: Readonly<
   },
   stylus: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      stylus: AutoMovieArchetypeStylus.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 59, column: 15 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),
+      stylus: AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE }, 1),
     }),
 };

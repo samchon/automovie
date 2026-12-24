@@ -14,7 +14,7 @@ import { requireDrawnFaults } from "./requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const create = () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 15, column: 22 },  kind: "bar", mass: 79, length: 1.8 }, 3);
+const create = () => AutoMovieArchetypeTable.create({ kind: "bar", mass: 79, length: 1.8 }, 3);
 describe("inspectArchetypeModel", (): void => {
   it("finds nothing on a sound model", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(create()));
@@ -80,7 +80,7 @@ describe("checkArchetypeCase", (): void => {
 
   it("keeps a promise for every part of a group, so one loose part fails it", (): void => {
     const crib = () =>
-      AutoMovieArchetypeCrib.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 82, column: 7 }, ...FURNITURE_INPUTS.bed.crib }, 2);
+      AutoMovieArchetypeCrib.create({ ...FURNITURE_INPUTS.bed.crib }, 2);
     const gap: IArchetypeCase.IBuilt["promises"][number] = {
       name: "slats close",
       each: "slat-side-a-",

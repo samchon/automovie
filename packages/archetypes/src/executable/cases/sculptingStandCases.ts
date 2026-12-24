@@ -11,11 +11,6 @@ const stand = (
   > = {},
 ) =>
   AutoMovieArchetypeSculptingStand.create({
-    location: {
-      file: "src/executable/cases/sculptingStandCases.ts",
-      line: 13,
-      column: 3,
-    },
     ...REFERENCE,
     ...changes,
   });

@@ -25,7 +25,6 @@ const ship =
   (kind: AutoMovieArchetypeScenicShip.Kind) =>
   (change: Partial<AutoMovieArchetypeScenicShip.ISharedParams> = {}) =>
     AutoMovieArchetypeScenicShip.create({
-      location: { file: "src/executable/cases/scenicShipCases.ts", line: 28, column: 5 },
       ...WATERCRAFT_INPUTS.scenicShip[kind],
       ...change,
     });
@@ -45,11 +44,6 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 25,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.oared,
         },
         1,
@@ -150,11 +144,6 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 76,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.squareSail,
         },
         1,
@@ -218,7 +207,6 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   "scenic-ship-longship": {
     create: () =>
       AutoMovieArchetypeScenicShip.create({
-        location: { file: "src/executable/cases/scenicShipCases.ts", line: 217, column: 7 },
         kind: "own",
         name: "longship",
         form: { lines: "fine", built: "wood", helm: "oar", oars: true, sails: true },
@@ -279,11 +267,6 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 103,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
         },
         1,

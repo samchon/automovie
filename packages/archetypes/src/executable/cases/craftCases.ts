@@ -36,11 +36,6 @@ function craft(
   return {
     create: () =>
       AutoMovieArchetypeCraftTool.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 30,
-          column: 7,
-        },
         kind,
       }),
     promises: [
@@ -66,11 +61,6 @@ function footwear(
   return {
     create: () =>
       AutoMovieArchetypeStageFootwear.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 61,
-          column: 7,
-        },
         kind,
         ...WEARABLE_INPUTS.stageFootwear,
       }),
@@ -116,7 +106,6 @@ const thickShoe = (
   changes: Partial<AutoMovieArchetypeStageFootwear.IParams> = {},
 ) =>
   AutoMovieArchetypeStageFootwear.create({
-    location: { file: "src/executable/cases/craftCases.ts", line: 108, column: 3 },
     kind: "shoe",
     length: 0.3,
     width: 0.12,
@@ -139,7 +128,6 @@ const tallShoe = (
   changes: Partial<AutoMovieArchetypeLaceUpShoe.IParams> = {},
 ) =>
   AutoMovieArchetypeLaceUpShoe.create({
-    location: { file: "src/executable/cases/craftCases.ts", line: 140, column: 3 },
     length: 0.31,
     width: 0.105,
     mass: 0.55,
@@ -200,11 +188,6 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-lace-up-shoe": {
     create: () =>
       AutoMovieArchetypeLaceUpShoe.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 123,
-          column: 7,
-        },
         ...WEARABLE_INPUTS.laceUpShoe,
       }),
     promises: [

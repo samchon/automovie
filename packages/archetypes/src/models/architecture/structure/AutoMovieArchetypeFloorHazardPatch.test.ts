@@ -8,8 +8,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeFloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE =
-  "src/models/architecture/structure/AutoMovieArchetypeFloorHazardPatch.test.ts";
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
 
 const idsOf = (declaration: IAutoMovieModelDeclaration): readonly string[] =>
@@ -21,14 +19,12 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
   test("gives water its outline and a sign its carrying bar", (): void => {
     const water = idsOf(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 21, column: 7 },
         kind: "puddle",
         ...REFERENCE.puddle,
       }),
     );
     const sign = idsOf(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 28, column: 7 },
         kind: "wetFloorSign",
         ...REFERENCE.wetFloorSign,
       }),
@@ -48,7 +44,6 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
       const model = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeFloorHazardPatch.create({
-            location: { file: FILE, line: 48, column: 11 },
             kind,
             ...REFERENCE[kind],
             friction: [...REFERENCE[kind].friction, friction],
@@ -72,7 +67,6 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
   test("names the measurement that is not positive", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 40, column: 7 },
         kind: "puddle",
         ...REFERENCE.puddle,
         thickness: 0,

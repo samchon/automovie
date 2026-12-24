@@ -8,14 +8,13 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/necktieCases.ts";
 const REFERENCE = AutoMovieArchetypeNecktie.REFERENCE;
 
 const necktie = (changes: Partial<typeof REFERENCE.necktie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ location: { file: FILE, line: 15, column: 3 }, kind: "necktie", ...REFERENCE.necktie, ...changes }, 1);
+  AutoMovieArchetypeNecktie.create({ kind: "necktie", ...REFERENCE.necktie, ...changes }, 1);
 
 const bowtie = (changes: Partial<typeof REFERENCE.bowtie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ location: { file: FILE, line: 18, column: 3 }, kind: "bowtie", ...REFERENCE.bowtie, ...changes }, 1);
+  AutoMovieArchetypeNecktie.create({ kind: "bowtie", ...REFERENCE.bowtie, ...changes }, 1);
 
 /** What the necktie and bow tie promise. */
 export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {

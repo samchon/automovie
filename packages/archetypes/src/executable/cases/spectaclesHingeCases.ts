@@ -27,11 +27,6 @@ const pair = (
   > = {},
 ) =>
   AutoMovieArchetypeSpectacles.create({
-    location: {
-      file: "src/executable/cases/spectaclesHingeCases.ts",
-      line: 18,
-      column: 3,
-    },
     ...REFERENCE,
     ...changes,
   });

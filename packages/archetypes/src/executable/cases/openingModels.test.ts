@@ -25,12 +25,6 @@ import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = 1e-3;
-const LOCATION = {
-  file: "src/executable/cases/openingModels.test.ts",
-  line: 27,
-  column: 1,
-} as const;
-
 const compiler = new AutoMovieCompiler();
 afterAll((): void => compiler.close());
 
@@ -96,13 +90,13 @@ function point(
 describe("a door", (): void => {
   test("slides on a slider or swings on a hinge, its clear opening off-centre by half the leaf", (): void => {
     const sliding = requireArchetypeFixture(compiler.model.product(
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 96, column: 7 },  hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
+      AutoMovieArchetypeDoor.create({ hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
       { type: "affordances" },
     ));
     assert.equal(sliding.find(({ id }) => id === "slide")?.kind, "slider");
     for (const [hinge, sign] of [["right", -1], ["left", 1]] as const) {
       const sites = requireArchetypeFixture(compiler.model.product(
-        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 102, column: 9 },
+        AutoMovieArchetypeDoor.create({
           hardware: "lever", kind: "hinged",
           hinge,
           nominalWidth: "3ft0in",
@@ -125,7 +119,7 @@ describe("a door", (): void => {
   test("resists opening with its carried inertia, which grows with mass while friction does not", (): void => {
     const [light, heavy] = [25, 45].map((mass: number) => {
       const publication = requireArchetypeFixture(compiler.model.compile(
-        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 126, column: 9 },  kind: "hinged", hinge: "right", hardware: "lever", mass }, 31),
+        AutoMovieArchetypeDoor.create({ kind: "hinged", hinge: "right", hardware: "lever", mass }, 31),
       ));
       const hinge = requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }))
         .find(({ id }) => id === "hinge");
@@ -164,7 +158,7 @@ describe("a door", (): void => {
 
   test("reports a sliding door's hinge resistance", (): void => {
     const sliding = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 165, column: 7 },  hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
+      AutoMovieArchetypeDoor.create({ hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
     ));
     const slide = requireArchetypeFixture(compiler.model.product(sliding, { type: "joints" }))
       .find(({ id }) => id === "slide");
@@ -191,7 +185,7 @@ describe("a gate", (): void => {
       const widths = new Set<string>();
       for (let seed: number = 0; seed < 100; ++seed) {
         const gate = build(
-          AutoMovieArchetypeGate.create({ location: LOCATION, ...gateInput(kind) }, seed),
+          AutoMovieArchetypeGate.create({ ...gateInput(kind) }, seed),
         );
         const lane =
           kind === "turnstile"
@@ -207,7 +201,7 @@ describe("a gate", (): void => {
           : ["0.615", "0.915"],
       );
       const gate = build(
-        AutoMovieArchetypeGate.create({ location: LOCATION, ...gateInput(kind) }, 11),
+        AutoMovieArchetypeGate.create({ ...gateInput(kind) }, 11),
       );
       near(span(gate.reader, "y")[1], cabinet, "cabinet top");
       near(site(gate.model.affordances, "passage").height!, cabinet, "passage height");
@@ -231,7 +225,7 @@ describe("a gate", (): void => {
     for (const seed of [0, 11])
       for (const kind of ["turnstile", "speedGate"] as const) {
         const gate = build(
-          AutoMovieArchetypeGate.create({ location: LOCATION, ...gateInput(kind) }, seed),
+          AutoMovieArchetypeGate.create({ ...gateInput(kind) }, seed),
         );
         const [low, high] = span(gate.reader, "x", ["cabinet-right"]);
         near(
@@ -244,14 +238,14 @@ describe("a gate", (): void => {
 
   test("requires wing thickness on a speed gate and reports it on a turnstile", (): void => {
     const missingWing = compiler.model.compile(
-      AutoMovieArchetypeGate.create({ location: LOCATION, kind: "speedGate", mass: 150 }, 11),
+      AutoMovieArchetypeGate.create({ kind: "speedGate", mass: 150 }, 11),
     );
     const missingWingFaults = requireDrawnFaults(missingWing);
     assert.ok(missingWingFaults.some((error) => error.segments.at(-1) === "wing"));
 
     const turnstileWing = compiler.model.compile(
       AutoMovieArchetypeGate.create(
-        { location: LOCATION, ...BUILDING_INPUTS.turnstile, wing: 0.02 },
+        { ...BUILDING_INPUTS.turnstile, wing: 0.02 },
         11,
       ),
     );
@@ -267,7 +261,7 @@ describe("a saloon door", (): void => {
   test("hangs 40 in leaves of 3/4 in at half the opening less its play, 125 degrees each way", (): void => {
     const doors = build(
       AutoMovieArchetypeSaloonDoor.create(
-        { location: LOCATION, ...BUILDING_INPUTS.saloonDoor },
+        { ...BUILDING_INPUTS.saloonDoor },
         4,
       ),
     );
@@ -290,7 +284,7 @@ describe("a saloon door", (): void => {
     for (let seed: number = 0; seed < archetypeBandSweep.SEEDS; ++seed) {
       const doors = build(
         AutoMovieArchetypeSaloonDoor.create(
-          { location: LOCATION, ...BUILDING_INPUTS.saloonDoor },
+          { ...BUILDING_INPUTS.saloonDoor },
           seed,
         ),
       );
@@ -301,7 +295,7 @@ describe("a saloon door", (): void => {
     for (const gap of [18 * IN, 24 * IN]) {
       const doors = build(
         AutoMovieArchetypeSaloonDoor.create(
-          { location: LOCATION, ...BUILDING_INPUTS.saloonDoor, gap },
+          { ...BUILDING_INPUTS.saloonDoor, gap },
           4,
         ),
       );
@@ -309,7 +303,7 @@ describe("a saloon door", (): void => {
     }
     const negative = compiler.model.compile(
       AutoMovieArchetypeSaloonDoor.create(
-        { location: LOCATION, ...BUILDING_INPUTS.saloonDoor, gap: -0.01 },
+        { ...BUILDING_INPUTS.saloonDoor, gap: -0.01 },
         4,
       ),
     );
@@ -320,7 +314,7 @@ describe("a saloon door", (): void => {
   test("swings each leaf a quarter turn out and back as far, by its width from the mid-thickness axis", (): void => {
     const doors = build(
       AutoMovieArchetypeSaloonDoor.create(
-        { location: LOCATION, ...BUILDING_INPUTS.saloonDoor },
+        { ...BUILDING_INPUTS.saloonDoor },
         4,
       ),
       ["extent", "pose"],
@@ -344,7 +338,7 @@ describe("a saloon door", (): void => {
 describe("a roof hatch", (): void => {
   test("hinges its cover at the 12 in curb's outer top edge", (): void => {
     const hatch = build(
-      AutoMovieArchetypeHatch.create({ location: LOCATION }, 3),
+      AutoMovieArchetypeHatch.create({}, 3),
     );
     const hinge = site(hatch.model.affordances, "hinge");
     near(hinge.frame.translation.y, 12 * IN, "hinge height");
@@ -362,7 +356,7 @@ describe("a roof hatch", (): void => {
   test("stands its four curbs 12 in from the floor and rests the cover on their tops, over their outer faces", (): void => {
     // Bilco type S: a 30 x 36 in opening on a 12 in curb.
     const hatch = build(
-      AutoMovieArchetypeHatch.create({ location: LOCATION, ...BUILDING_INPUTS.hatch }),
+      AutoMovieArchetypeHatch.create({ ...BUILDING_INPUTS.hatch }),
     );
     exact(hatch.model.properties!.mass, BUILDING_INPUTS.hatch.mass, "mass");
     for (const id of ["curb-left", "curb-right", "curb-ladder", "curb-hinge"]) {
@@ -379,7 +373,7 @@ describe("a roof hatch", (): void => {
 
   test("pushes the cover over the whole clear opening and passes through it at the ladder curb", (): void => {
     const hatch = build(
-      AutoMovieArchetypeHatch.create({ location: LOCATION }, 3),
+      AutoMovieArchetypeHatch.create({}, 3),
     );
     const push = site(hatch.model.affordances, "push");
     exact(push.width!, 30 * IN, "push length");
@@ -399,7 +393,7 @@ describe("a window", (): void => {
     for (const fractureEnergy of [0, -1]) {
       const faulty = compiler.model.compile(
         AutoMovieArchetypeWindow.create(
-          { location: LOCATION, ...BUILDING_INPUTS.casement, fractureEnergy },
+          { ...BUILDING_INPUTS.casement, fractureEnergy },
           1,
         ),
       );
@@ -428,7 +422,7 @@ describe("a window", (): void => {
       for (const [width, height] of SIZES) {
         const window = build(
           AutoMovieArchetypeWindow.create(
-            { location: LOCATION, ...windowInput(kind), width, height, fractureEnergy: 50 },
+            { ...windowInput(kind), width, height, fractureEnergy: 50 },
             1,
           ),
         );
@@ -481,7 +475,7 @@ describe("a window", (): void => {
       for (const [width, height] of SIZES) {
         const window = build(
           AutoMovieArchetypeWindow.create(
-            { location: LOCATION, ...windowInput(kind), width, height, fractureEnergy: 50 },
+            { ...windowInput(kind), width, height, fractureEnergy: 50 },
             1,
           ),
           ["broken"],
@@ -516,7 +510,7 @@ describe("a window", (): void => {
       for (const [width, height] of SIZES) {
         const window = build(
           AutoMovieArchetypeWindow.create(
-            { location: LOCATION, ...windowInput(kind), width, height, fractureEnergy: 50 },
+            { ...windowInput(kind), width, height, fractureEnergy: 50 },
             1,
           ),
           ["pose", "broken"],
@@ -568,7 +562,6 @@ describe("a window", (): void => {
             compiler.model.compile({
               type: "supplied-model",
               id,
-              location: LOCATION,
               source: { type: "asset", model },
             }).success,
             `${kind} ${width} ${id}`,
@@ -580,7 +573,7 @@ describe("a window", (): void => {
   test("keeps every kind's uncalibrated pane whole and reports its nonpositive calibration", (): void => {
     for (const kind of AutoMovieArchetypeWindow.KINDS) {
       const unknown = build(
-        AutoMovieArchetypeWindow.create({ location: LOCATION, ...windowInput(kind) }, 1),
+        AutoMovieArchetypeWindow.create({ ...windowInput(kind) }, 1),
         ["broken"],
       );
       assert.equal(unknown.model.contact?.fracture, undefined);
@@ -598,7 +591,7 @@ describe("a window", (): void => {
       for (const fractureEnergy of [0, -1]) {
         const faulty = compiler.model.compile(
           AutoMovieArchetypeWindow.create(
-            { location: LOCATION, ...windowInput(kind), fractureEnergy },
+            { ...windowInput(kind), fractureEnergy },
             1,
           ),
         );
@@ -623,7 +616,7 @@ describe("a window", (): void => {
     test(`moves what is left of a broken ${kind} window as it moved whole`, (): void => {
       const window = build(
         AutoMovieArchetypeWindow.create(
-          { location: LOCATION, ...windowInput(kind), fractureEnergy: 50 },
+          { ...windowInput(kind), fractureEnergy: 50 },
           1,
         ),
         ["pose", "broken"],

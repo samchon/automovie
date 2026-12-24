@@ -6,12 +6,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 
-const LOCATION = {
-  file: "src/models/architecture/interior/AutoMovieArchetypeRefrigerator.test.ts",
-  line: 9,
-  column: 1,
-} as const;
-
 // A millimetre, the tolerance for a part following its articulation.
 const MM: number = 1e-3;
 
@@ -25,7 +19,7 @@ function near(got: number, wanted: number, label: string): void {
 test("swings the fridge door on its +X hinge with its handle, the freezer door staying shut", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeRefrigerator.create({ location: LOCATION }, 6),
+      AutoMovieArchetypeRefrigerator.create({}, 6),
     ),
   );
   const reader = requireArchetypeFixture(

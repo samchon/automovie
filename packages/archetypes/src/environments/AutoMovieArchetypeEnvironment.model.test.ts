@@ -19,7 +19,7 @@ import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFau
 const DECLARATION: IAutoMovieModelDeclaration = {
   id: "box",
   name: "box",
-  type: "model", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 21, column: 3 },
+  type: "model",
   draw: { family: "box", units: {} },
   parts: [
     {
@@ -39,11 +39,11 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     const first = AutoMovieArchetypeEnvironment.model({ model: declared("first") });
     const second = AutoMovieArchetypeEnvironment.model({ model: declared("second") });
     const place = requireArchetypeFixture(
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 41, column: 7 },
+      compileEnvironment({
         id: "site",
         entries: [
-          { id: "one", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 44, column: 24 }, content: first },
-          { id: "two", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 45, column: 24 }, content: second, place: { offset: { x: 3, y: 0, z: 0 } } },
+          { id: "one", type: "place", content: first },
+          { id: "two", type: "place", content: second, place: { offset: { x: 3, y: 0, z: 0 } } },
         ],
       }),
     );
@@ -64,13 +64,13 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
         prop: {},
       });
     const place = requireArchetypeFixture(
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 66, column: 7 },
+      compileEnvironment({
         id: "site",
         entries: [
           {
             id: "block",
             place: { offset: { x: 3, y: 0, z: 4 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 72, column: 13 }, content,
+            type: "place", content,
           },
         ],
       }),
@@ -110,7 +110,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     const about = (axis: IAutoMovieVector3, degrees: number) =>
       AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(degrees);
     const place = requireArchetypeFixture(
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 112, column: 7 },
+      compileEnvironment({
         id: "site",
         entries: [
           {
@@ -119,7 +119,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
               offset: { x: 3, y: 0, z: 4 },
               turn: about({ x: 0, y: 1, z: 0 }, 90),
             },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 121, column: 13 }, content,
+            type: "place", content,
           },
         ],
       }),
@@ -160,10 +160,10 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     assert.ok(ground);
     assert.ok(vclose({ x: 3, y: ground.height, z: 4 }, world({ x: 0, y: 1, z: 0 }), 1e-9));
 
-    const leaning = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 162, column: 21 },
+    const leaning = compileEnvironment({
       id: "site",
       entries: [
-        { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 165, column: 73 }, content },
+        { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, type: "place", content },
       ],
     });
     const faults = requireDrawnFaults(leaning);
@@ -185,9 +185,9 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
         },
       },
     });
-    const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 187, column: 20 },
+    const result = compileEnvironment({
       id: "site",
-      entries: [{ type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 189, column: 19 }, id: "block", content }],
+      entries: [{ type: "place", id: "block", content }],
     });
     const faults = requireDrawnFaults(result);
     assert.ok(

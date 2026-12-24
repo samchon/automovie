@@ -14,7 +14,7 @@ const FIDE_SQUARE: readonly [number, number] = [0.05, 0.06];
 
 describe("AutoMovieArchetypeChessBoard", (): void => {
   test("centres 64 sockets on the top face, one FIDE square apart, a1 at White's left hand, +X -Z, and h8 at -X +Z", (): void => {
-    const { reader, model: board } = prepareStationery(AutoMovieArchetypeChessBoard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessBoard.test.ts", line: 14, column: 56 }, ...TABLETOP_INPUTS.board }));
+    const { reader, model: board } = prepareStationery(AutoMovieArchetypeChessBoard.create({ ...TABLETOP_INPUTS.board }));
     const top: number = archetypeExtent(reader, "y").high;
     const a1 = stationerySite(board, "a1").frame.translation;
     const b1 = stationerySite(board, "b1").frame.translation;
@@ -32,7 +32,6 @@ describe("AutoMovieArchetypeChessBoard", (): void => {
 
   test("paints a1 and every second square after it dark, each under its own socket", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessBoard.create({
-      location: { file: "src/models/props/equipment/AutoMovieArchetypeChessBoard.test.ts", line: 35, column: 73 },
       square: 0.05, border: 0.03, thickness: 0.02, mass: 1.6,
     })));
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
@@ -47,7 +46,7 @@ describe("AutoMovieArchetypeChessBoard", (): void => {
   });
 
   test("lays the playing surface over the whole square board, a border ringing the squares", (): void => {
-    const { reader, model: board } = prepareStationery(AutoMovieArchetypeChessBoard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessBoard.test.ts", line: 31, column: 56 }, ...TABLETOP_INPUTS.board, id: "board" }));
+    const { reader, model: board } = prepareStationery(AutoMovieArchetypeChessBoard.create({ ...TABLETOP_INPUTS.board, id: "board" }));
     assert.equal(board.id, "board");
     const x = archetypeExtent(reader, "x");
     const surface = stationerySite(board, "top");

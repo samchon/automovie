@@ -40,7 +40,7 @@ describe("a chariot of Carter's", (): void => {
   ][])
     test(`${model} has wheels ${centimetres} cm across`, (): void => {
       const chariot = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotWheels.test.ts", line: 42, column: 32 },  kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
+        compiler.model.compile(AutoMovieArchetypeCart.create({ kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
       );
       const reader = requireArchetypeFixture(
         compiler.model.prepare(chariot, { tables: ["extent"], sites: [] }),

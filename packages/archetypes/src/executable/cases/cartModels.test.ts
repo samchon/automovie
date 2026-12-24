@@ -21,7 +21,7 @@ function create(
   params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
   seed = 1,
 ) {
-  return compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 21, column: 33 },
+  return compiler.model.compile(AutoMovieArchetypeCart.create({
     kind,
     model,
     ...CART_INPUTS[kind],
@@ -47,7 +47,7 @@ test("reports a model on a trolley and castors on a wagon, naming the option", (
     ["model", { kind: "trolley", model: "brewster" }],
     ["castor", { kind: "wagon", castor: "mm100" }],
   ] as const) {
-    const faulty = compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 47, column: 44 },
+    const faulty = compiler.model.compile(AutoMovieArchetypeCart.create({
       ...CART_INPUTS[params.kind],
       ...params,
     }, 1));

@@ -15,11 +15,6 @@ const instrument = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWindInstrument.create({
-    location: {
-      file: "src/models/music/AutoMovieArchetypeWindInstrument.test.ts",
-      line: 17,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });
@@ -35,11 +30,6 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
 
   test("paints an instrument in its author's color", (): void => {
     const declaration = AutoMovieArchetypeWindInstrument.create({
-      location: {
-        file: "src/models/music/AutoMovieArchetypeWindInstrument.test.ts",
-        line: 41,
-        column: 25,
-      },
       kind: "trumpet",
       ...REFERENCE.trumpet,
       build: { trumpet: { bodyColor: "#d8dbe0" }, flute: { tubeColor: "#a83c32" } },

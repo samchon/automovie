@@ -10,7 +10,6 @@ const spider = (
   > = {},
 ) =>
   AutoMovieArchetypeSpider.create({
-    location: { file: "src/executable/cases/spiderCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

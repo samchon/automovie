@@ -10,13 +10,10 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
   AutoMovieArchetypeGardenTool.REFERENCE;
-const FILE = "src/executable/cases/gardenToolCases.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeGardenTool.Dimension, number>>;
 
 const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 18, column: 3 },
     kind: "handTrowel",
     ...handTrowel,
     ...changes,
@@ -24,7 +21,6 @@ const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "pruningShears",
     ...pruningShears,
     ...changes,
@@ -32,7 +28,6 @@ const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 34, column: 3 },
     kind: "seedling",
     ...seedling,
     ...changes,
@@ -40,7 +35,6 @@ const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 42, column: 3 },
     kind: "seedlingPlug",
     ...seedlingPlug,
     ...changes,
@@ -48,7 +42,6 @@ const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 50, column: 3 },
     kind: "nurseryPot",
     ...nurseryPot,
     ...changes,
@@ -90,7 +83,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-hand-trowel-narrow-scoop": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 91, column: 7 },
         kind: "handTrowel",
         ...handTrowel,
         bladeWidth: 0.05,
@@ -199,7 +191,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-pruning-shears-slim-grips": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 198, column: 7 },
         kind: "pruningShears",
         ...pruningShears,
         handleLength: 0.16,
@@ -234,7 +225,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-pruning-shears-inward-grips": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 232, column: 7 },
         kind: "pruningShears",
         ...pruningShears,
         form: {
@@ -324,7 +314,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-tomato": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 330, column: 7 },
         kind: "seedlingPlug",
         ...seedlingPlug,
         stemHeight: 0.16,
@@ -360,7 +349,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-bare-stem": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 365, column: 7 },
         kind: "seedlingPlug",
         ...seedlingPlug,
         form: { whorls: [] },
@@ -408,7 +396,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-nursery-pot-narrow-band": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 415, column: 7 },
         kind: "nurseryPot",
         ...nurseryPot,
         form: { rim: 0.95 },

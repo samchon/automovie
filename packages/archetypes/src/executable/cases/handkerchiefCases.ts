@@ -15,7 +15,6 @@ const OWN: Readonly<AutoMovieArchetypeHandkerchief.ICloth> = {
 };
 const own = (state: AutoMovieArchetypeHandkerchief.IParams["state"]) =>
   AutoMovieArchetypeHandkerchief.create({
-    location: { file: "src/executable/cases/handkerchiefCases.ts", line: 16, column: 3 },
     ...OWN,
     state,
   });
@@ -34,7 +33,7 @@ const CLOTH_MASS: IArchetypePromise = {
 /** What a hand needs of a handkerchief, folded or opened. */
 export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
   "handkerchief-folded": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 20,column: 19 }, ...R }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
     promises: [
       RESTING_PROMISE, CLOTH_MASS,
       facingPromise("centerDab", "y", 0), facingPromise("grip", "z", 0), facingPromise("cornerPinch", "x", 45), facingPromise("pocketFold", "z", 180),
@@ -45,7 +44,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-draped": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 31,column: 19 }, ...R, state: "draped" }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, state: "draped" }, 1),
     promises: [
       RESTING_PROMISE, CLOTH_MASS, facingPromise("grip", "y", 0), facingPromise("cornerPinch", "x", 45),
       spanPromise("x", "width", ["panel"]), spanPromise("z", "length", ["panel"]), spanPromise("y", "thickness", ["panel"]),
@@ -70,7 +69,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-folds-thicker-than-cloth": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 38,column: 19 }, ...R, thickness: 0.006 }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.006 }, 1),
     faults: "The folds are thin beside the cloth.",
   },
 };

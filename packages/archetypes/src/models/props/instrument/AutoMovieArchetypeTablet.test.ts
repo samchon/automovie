@@ -17,7 +17,7 @@ describe("AutoMovieArchetypeTablet", (): void => {
   test("builds each iPad whole at Apple's size and weight, standing on its bottom edge, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 2]) {
-        const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeTablet.test.ts", line: 20, column: 42 },  model }, seed));
+        const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }, seed));
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Math.abs(archetypeExtent(tablet.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
         assert.ok(Math.abs(archetypeExtent(tablet.reader, "y").low) <= 1e-12, `${model} ${seed} on Y zero`);
@@ -28,7 +28,7 @@ describe("AutoMovieArchetypeTablet", (): void => {
   test("centres the display on the front inside its bezel and the power grip across the whole back", (): void => {
     const { display } = AutoMovieArchetypeTablet.BUILD;
     for (const [model] of MODELS) {
-      const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeTablet.test.ts", line: 30, column: 40 },  model }, 1));
+      const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }, 1));
       const x = archetypeExtent(tablet.reader, "x");
       const y = archetypeExtent(tablet.reader, "y");
       const z = archetypeExtent(tablet.reader, "z");

@@ -20,102 +20,86 @@ const WOODWORKING = AutoMovieArchetypeWoodworkingTool.REFERENCE;
 const GARDEN = AutoMovieArchetypeGardenTool.REFERENCE;
 const RITUAL = AutoMovieArchetypeRitualProps.REFERENCE;
 const TABLETOP = AutoMovieArchetypeTabletopSocialProps.REFERENCE;
-const FILE = "src/executable/internal/topics/hobbyTopicCaptures.ts";
-
 const boxCutter = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "boxCutter",
     ...PACKING.boxCutter,
   });
 
 const packingTapeDispenser = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "packingTapeDispenser",
     ...PACKING.packingTapeDispenser,
   });
 
 const sandingBlock = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 37, column: 3 },
     kind: "sandingBlock",
     ...WOODWORKING.sandingBlock,
   });
 
 const measuringTape = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 44, column: 3 },
     kind: "measuringTape",
     ...WOODWORKING.measuringTape,
   });
 
 const chisel = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 51, column: 3 },
     kind: "chisel",
     ...WOODWORKING.chisel,
   });
 
 const handTrowel = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 58, column: 3 },
     kind: "handTrowel",
     ...GARDEN.handTrowel,
   });
 
 const pruningShears = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 65, column: 3 },
     kind: "pruningShears",
     ...GARDEN.pruningShears,
   });
 
 const seedling = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 72, column: 3 },
     kind: "seedling",
     ...GARDEN.seedling,
   });
 
 const seedlingPlug = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 79, column: 3 },
     kind: "seedlingPlug",
     ...GARDEN.seedlingPlug,
   });
 
 const nurseryPot = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 86, column: 3 },
     kind: "nurseryPot",
     ...GARDEN.nurseryPot,
   });
 
 const cardDeck = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 93, column: 3 },
     kind: "cardDeck",
     ...TABLETOP.cardDeck,
   });
 
 const matchbox = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 100, column: 3 },
     kind: "matchbox",
     ...TABLETOP.matchbox,
   });
 
 const matchStick = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 107, column: 3 },
     kind: "matchStick",
     ...TABLETOP.matchStick,
   });
 
 const chessClock = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 114, column: 3 },
     kind: "chessClock",
     ...TABLETOP.chessClock,
   });
@@ -210,22 +194,18 @@ export const hobbyTopicCaptures: Readonly<
   ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       meditationCushion: AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 191, column: 26 },
         kind: "meditationCushion",
         ...RITUAL.meditationCushion,
       }),
       prayerMat: AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 196, column: 18 },
         kind: "prayerMat",
         ...RITUAL.prayerMat,
       }),
       incenseStick: AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 201, column: 21 },
         kind: "incenseStick",
         ...RITUAL.incenseStick,
       }),
       incenseBurner: AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 206, column: 22 },
         kind: "incenseBurner",
         ...RITUAL.incenseBurner,
       }),

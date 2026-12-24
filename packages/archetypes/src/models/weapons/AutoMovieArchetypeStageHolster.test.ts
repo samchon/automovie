@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,12 +9,6 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 
 const INCH: number = 0.0254;
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStageHolster.test.ts",
-  line: 14,
-  column: 18,
-};
-
 test("holds the pistol's butt at the chosen ride above the belt, the mouth below it by what stands out", (): void => {
   for (const [model, ride] of [
     ["midRide", 0],
@@ -25,7 +18,7 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageHolster.create(
-          { location, model, ...COSTUME_INPUTS.holster },
+          { model, ...COSTUME_INPUTS.holster },
           1,
         ),
       ),
@@ -60,13 +53,12 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
 test("reports missing authored holster pouch, loop or mass dimensions", (): void => {
   assert.ok(
     !compiler.model.compile(
-      AutoMovieArchetypeStageHolster.create({ location, model: "midRide" }),
+      AutoMovieArchetypeStageHolster.create({ model: "midRide" }),
     ).success,
   );
   assert.ok(
     !compiler.model.compile(
       AutoMovieArchetypeStageHolster.create({
-        location,
         model: "midRide",
         ...COSTUME_INPUTS.holster,
         depth: 0,

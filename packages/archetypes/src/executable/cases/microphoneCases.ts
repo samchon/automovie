@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 /** What a hand, a lapel and a desk need of the microphone kinds. */
 export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
   "microphone-handheld": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 8, column: 19 }, ...MICROPHONE_INPUTS.handheld }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.handheld }, 1),
     promises: [
       RESTING_PROMISE,
       {
@@ -24,7 +24,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-boom-stand": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 27, column: 19 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS.boomStand }, 1),
     promises: [
       RESTING_PROMISE,
       {
@@ -64,7 +64,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-lavalier": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 51, column: 19 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
     promises: [
       {
         name: "the clip's pinch faces out of its back",
@@ -81,7 +81,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-desk-stand": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 71, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
     promises: [
       RESTING_PROMISE,
       {
@@ -110,7 +110,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-desk-stand-muted": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 103, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
     state: (model) => ({
       muteButton: model.affordances.find(({ id }) => id === "muteButton")!.travel!,
     }),
@@ -123,11 +123,11 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-lavalier-reports-desk-dimension": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 115, column: 19 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier, baseDiameter: 0.14 }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier, baseDiameter: 0.14 }, 1),
     faults: true,
   },
   "microphone-desk-stand-reports-handheld-dimension": {
-    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 119, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand, length: 0.18 }, 1),
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand, length: 0.18 }, 1),
     faults: true,
   },
 };

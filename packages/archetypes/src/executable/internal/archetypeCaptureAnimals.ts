@@ -14,7 +14,6 @@ export function archetypeCaptureAnimals(compiler: AutoMovieCompilerModel): IArch
     "horse-rest": AutoMovieArchetypeHorse.create({
       ...EQUID_INPUTS.horse,
       ...EQUID_INPUTS.equipment.both,
-      location: { file: "src/executable/internal/archetypeCaptureAnimals.ts", line: 13, column: 19 },
     }, 12),
   });
 }

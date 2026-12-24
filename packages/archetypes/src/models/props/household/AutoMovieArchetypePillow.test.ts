@@ -7,14 +7,11 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/props/household/AutoMovieArchetypePillow.test.ts";
-
 describe("AutoMovieArchetypePillow", (): void => {
   test("builds both kinds from their authored layouts", (): void => {
     for (const kind of AutoMovieArchetypePillow.KINDS) {
       const built = compiler.model.compile(
         AutoMovieArchetypePillow.create({
-          location: { file: FILE, line: 13, column: 9 },
           kind,
           ...AutoMovieArchetypePillow.REFERENCE[kind],
         }),
@@ -40,7 +37,6 @@ describe("AutoMovieArchetypePillow", (): void => {
         const model = requireArchetypeFixture(
           compiler.model.compile(
             AutoMovieArchetypePillow.create({
-              location: { file: FILE, line: 40, column: 13 },
               kind,
               ...AutoMovieArchetypePillow.REFERENCE[kind],
               squeeze: stated,
@@ -65,7 +61,6 @@ describe("AutoMovieArchetypePillow", (): void => {
   test("reports a seam taller than the stuffed middle", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypePillow.create({
-        location: { file: FILE, line: 25, column: 7 },
         kind: "bed",
         ...AutoMovieArchetypePillow.REFERENCE.bed,
         seam: 0.15,

@@ -6,13 +6,10 @@ import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/carCockpitCases.ts";
-
 /** A sedan with a manual cockpit, which has every control. */
 const sedan = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeCar.create(
     {
-      location: { file: FILE, line: 12, column: 3 },
       ...CAR_INPUTS.sedan,
       kind: "sedan",
       model: "corolla",
@@ -25,7 +22,6 @@ const sedan = (): ReturnType<IArchetypeCase["create"]> =>
 const van = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeCar.create(
     {
-      location: { file: FILE, line: 25, column: 3 },
       ...CAR_INPUTS.van,
       kind: "van",
       model: "transitL1",
@@ -38,7 +34,6 @@ const van = (): ReturnType<IArchetypeCase["create"]> =>
 const pickup = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeCar.create(
     {
-      location: { file: FILE, line: 38, column: 3 },
       ...CAR_INPUTS.pickup,
       kind: "pickup",
       model: "ranger4x2",
@@ -341,7 +336,6 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCar.create(
         {
-          location: { file: FILE, line: 12, column: 3 },
           ...CAR_INPUTS.sedan,
           kind: "sedan",
           model: "corolla",
@@ -420,7 +414,6 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCar.create(
         {
-          location: { file: FILE, line: 12, column: 3 },
           ...CAR_INPUTS.sedan,
           kind: "sedan",
           model: "corolla",

@@ -15,11 +15,6 @@ const hardware = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeAccessHardware.create({
-    location: {
-      file: "src/models/architecture/interior/AutoMovieArchetypeAccessHardware.test.ts",
-      line: 17,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

@@ -5,8 +5,6 @@ import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
-const location = { file: "src/executable/cases/motorcycleCases.ts", line: 8, column: 1 } as const;
-
 type Change = Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>;
 
 /** The published dimensions of a light single, as its author would state them. */
@@ -25,14 +23,14 @@ const SPECIMEN = {
 } as const;
 
 const motorcycle = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ location, ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }, 31);
+  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }, 31);
 
 const scooter = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ location, ...MOTORCYCLE_INPUTS.scooter, ...change }, 31);
+  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, ...change }, 31);
 
 const specimen = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeMotorcycle.create({
-    location, ...MOTORCYCLE_INPUTS.motorcycle, model: "specimen", ...SPECIMEN, ...change,
+    ...MOTORCYCLE_INPUTS.motorcycle, model: "specimen", ...SPECIMEN, ...change,
   });
 
 /** What the fork, the front wheel and the bar turn past. */

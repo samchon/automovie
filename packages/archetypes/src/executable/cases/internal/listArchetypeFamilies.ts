@@ -489,7 +489,7 @@ export function listArchetypeFamilies(): Readonly<
     if (Object.keys(choices).length === 0) {
       const base: Record<string, unknown> = { ...reference, ...SPECIMENS[name] };
       listed[name] = {
-        create: (params, seed) => value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 182, column: 35 },  ...base, ...params }, seed),
+        create: (params, seed) => value.create({ ...base, ...params }, seed),
         alternatives: alternativesOf(name, value, base),
         consumers: CONSUMERS[name],
         records: RECORDS[name],
@@ -505,7 +505,7 @@ export function listArchetypeFamilies(): Readonly<
       };
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
-          value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 193, column: 11 },  ...base, ...choice, ...params }, seed),
+          value.create({ ...base, ...choice, ...params }, seed),
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
           // Read shafts settle a cart's gap behind the horse, so a model that
@@ -566,7 +566,7 @@ function modelFormsOf(
     Object.keys(models).map((model: string) => [
       model,
       (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 254, column: 9 },  ...base, model, ...params }, seed),
+        family.create({ ...base, model, ...params }, seed),
     ]),
   );
 }
@@ -587,7 +587,7 @@ function alternativesOf(
     Object.entries(forms).map(([form, choice]) => [
       form,
       (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 275, column: 9 },  ...base, ...choice, ...params }, seed),
+        family.create({ ...base, ...choice, ...params }, seed),
     ]),
   );
 }

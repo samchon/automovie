@@ -2,19 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/props/container/AutoMovieArchetypePourVessel.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const KINDS = ["cup", "pitcher"] as const;
 
 const WALL: readonly string[] = ["wall"];
@@ -35,7 +28,7 @@ test("stands the floor on the ground, closes the wall on it and opens the mouth 
   for (const kind of KINDS) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypePourVessel.create({ location: LOCATION, kind }, 1),
+        AutoMovieArchetypePourVessel.create({ kind }, 1),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -56,7 +49,7 @@ test("pours a pitcher over its spout's outer tip, at the rim's height", (): void
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypePourVessel.create(
-        { location: LOCATION, kind: "pitcher" },
+        { kind: "pitcher" },
         1,
       ),
     ),
@@ -74,7 +67,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
   for (const kind of KINDS) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypePourVessel.create({ location: LOCATION, kind }, 1),
+        AutoMovieArchetypePourVessel.create({ kind }, 1),
       ),
     );
     const reader = requireArchetypeFixture(

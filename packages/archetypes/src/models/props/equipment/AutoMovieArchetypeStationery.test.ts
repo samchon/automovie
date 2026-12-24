@@ -20,18 +20,18 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  book: (seed) => AutoMovieArchetypeBook.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 22, column: 19 },  ...STATIONERY_INPUTS.book }, seed),
-  paper: (seed) => AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 23, column: 20 },  ...STATIONERY_INPUTS.paper, format: "sheet" }, seed),
-  pen: (seed) => AutoMovieArchetypePen.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 24, column: 18 },  ...STATIONERY_INPUTS.pen }, seed),
-  clipboard: (seed) => AutoMovieArchetypeClipboard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 25, column: 24 }, }, seed),
-  map: (seed) => AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 26, column: 18 },  ...STATIONERY_INPUTS.map, format: "foldedMap" }, seed),
+  book: (seed) => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book }, seed),
+  paper: (seed) => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }, seed),
+  pen: (seed) => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }, seed),
+  clipboard: (seed) => AutoMovieArchetypeClipboard.create({ }, seed),
+  map: (seed) => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap" }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeStationery.KINDS,
-      (kind, seed) => AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 33, column: 23 },  ...STATIONERY_INPUTS[kind] }, seed),
+      (kind, seed) => AutoMovieArchetypeStationery.create({ ...STATIONERY_INPUTS[kind] }, seed),
       OWN,
     ),
     [],
@@ -41,7 +41,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindFaults(AutoMovieArchetypeStationery.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 43, column: 7 },  ...STATIONERY_INPUTS[kind], ...dimensions }, 1),
+      AutoMovieArchetypeStationery.create({ ...STATIONERY_INPUTS[kind], ...dimensions }, 1),
     ),
     [],
   );
@@ -51,7 +51,7 @@ test("each measured stationery field reports a zero specimen at the field", () =
   for (const row of Object.values(STATIONERY_INPUTS)) {
     for (const [field, value] of Object.entries(row)) {
       if (typeof value !== "number") continue;
-      const declaration = AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 53, column: 27 },  ...row, [field]: 0 }, 1);
+      const declaration = AutoMovieArchetypeStationery.create({ ...row, [field]: 0 }, 1);
       const result = compiler.model.compile(declaration);
       const faults = requireDrawnFaults(result, field);
       assert.ok(faults.some(({ segments }) => segments.includes(field)), field);

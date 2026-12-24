@@ -14,16 +14,9 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeFoldingKnife.test.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 /** The handle's parts, and a long narrow knife of an author's own sizes. */
 const HANDLE = ["scaleLeft", "scaleRight", "spacer"] as const;
 const OWN: AutoMovieArchetypeFoldingKnife.IParams = {
-  location,
   blade: 0.095,
   handle: 0.12,
   width: 0.026,
@@ -46,7 +39,7 @@ function near(
   );
 }
 
-function knife(params: AutoMovieArchetypeFoldingKnife.IParams = { location }) {
+function knife(params: AutoMovieArchetypeFoldingKnife.IParams = {}) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(AutoMovieArchetypeFoldingKnife.create(params)),
   );
@@ -137,7 +130,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   });
 
   test("locks the open blade until the lock is released", (): void => {
-    const lock = AutoMovieArchetypeFoldingKnife.create({ location }).rig?.couplings?.[0];
+    const lock = AutoMovieArchetypeFoldingKnife.create({}).rig?.couplings?.[0];
     assert.ok(lock?.type === "sum");
     assert.deepEqual(lock.range, { least: 180, most: 180 });
     assert.deepEqual(lock.while, [
@@ -168,7 +161,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   });
 
   test("keeps the folded blade and its stud inside an open slot and grinds the edge", (): void => {
-    for (const params of [{ location }, OWN]) {
+    for (const params of [{}, OWN]) {
       const { built, reader, blade, pivot } = knife(params);
       const { width, thickness, bladeThickness, stud, studRadius } = built.dimensions;
       const across = archetypeExtent(reader, "x", ["blade"]);

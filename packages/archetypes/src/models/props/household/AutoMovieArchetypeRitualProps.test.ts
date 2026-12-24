@@ -7,13 +7,10 @@ import { AutoMovieArchetypeRitualProps } from "./AutoMovieArchetypeRitualProps";
 
 const { meditationCushion, prayerMat, incenseStick, incenseBurner } =
   AutoMovieArchetypeRitualProps.REFERENCE;
-const FILE = "src/models/props/household/AutoMovieArchetypeRitualProps.test.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeRitualProps.Dimension, number>>;
 
 const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 15, column: 3 },
     kind: "meditationCushion",
     ...meditationCushion,
     ...changes,
@@ -21,7 +18,6 @@ const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "prayerMat",
     ...prayerMat,
     ...changes,
@@ -29,7 +25,6 @@ const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 31, column: 3 },
     kind: "incenseStick",
     ...incenseStick,
     ...changes,
@@ -37,7 +32,6 @@ const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 39, column: 3 },
     kind: "incenseBurner",
     ...incenseBurner,
     ...changes,

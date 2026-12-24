@@ -19,12 +19,6 @@ import { assertArchetypeFault } from "../../../internal/test/archetypes/assertAr
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeRake.test.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 const SPEC = { length: 1.52, width: 0.36, mass: 1.25 } as const;
 
 function near(
@@ -45,7 +39,7 @@ function build(
 ) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeRake.create({ location, ...params }),
+      AutoMovieArchetypeRake.create({ ...params }),
     ),
   );
   const { model } = publication;
@@ -79,7 +73,7 @@ describe("AutoMovieArchetypeRake", (): void => {
       [{ ...SPEC, kind: "hoe" as const, length: 0.1 }, "length"],
     ] as const) {
       const faulty = compiler.model.compile(
-        AutoMovieArchetypeRake.create({ location, kind: "rake", ...bad }),
+        AutoMovieArchetypeRake.create({ kind: "rake", ...bad }),
       );
       const faults = requireDrawnFaults(faulty, `${field}`);
       assert.ok(
@@ -168,7 +162,7 @@ describe("AutoMovieArchetypeRake", (): void => {
 
   test("parts a rake's tines with open gaps, as many as stated", (): void => {
     for (const [params, tines] of [
-      [{ location, kind: "rake", ...SPEC }, 14],
+      [{ kind: "rake", ...SPEC }, 14],
       [OWN_LONG_TOOL_INPUTS.rake, 20],
     ] as const) {
       const rake = AutoMovieArchetypeRake.create(params);
@@ -245,12 +239,12 @@ describe("AutoMovieArchetypeRake", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "y", ["head"]).high - sizes.bladeHeight) <= 1e-9);
     const { reach: _reach, ...rest } = sizes;
     assertArchetypeFault(
-      AutoMovieArchetypeRake.create({ location, form, ...rest }),
+      AutoMovieArchetypeRake.create({ form, ...rest }),
       "a snow pusher has a stated reach.",
     );
     requireDrawnFaults(
       compiler.model.compile(
-        AutoMovieArchetypeRake.create({ location, kind: "rake", ...SPEC, bladeHeight: 0.2 }),
+        AutoMovieArchetypeRake.create({ kind: "rake", ...SPEC, bladeHeight: 0.2 }),
       ),
       "tines have no blade",
     );

@@ -10,14 +10,13 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeSuspensionTrainer.test.ts", line: 11, column: 18 };
 const trainer = GYM_INPUTS.suspensionTrainer;
 const loop = trainer.height - trainer.anchor;
 
 describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
   test("hangs both handles and their foot loops at the length the buckles set", (): void => {
     for (const length of [trainer.length, 0.6]) {
-      const { model, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, length }));
+      const { model, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, length }));
       assertNear(site("hang").y, trainer.height, "hung from its height");
       for (const [grip, foot, side] of [["leftGrip", "leftCradle", 1], ["rightGrip", "rightCradle", -1]] as const) {
         assertNear(site(grip).x, side * trainer.spread / 2, grip);
@@ -29,7 +28,7 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
   });
 
   test("keeps a handle at the strap's length in every direction and leaves the other alone", (): void => {
-    const { site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer }));
+    const { site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer }));
     const far = Math.hypot(trainer.spread / 2, trainer.length);
     for (const [swing, aim, twist] of [[0, 60, 0], [0, -40, 0], [45, 30, 20]] as const) {
       const state = { leftSwing: [swing], leftAim: [aim], leftTwist: [twist] };
@@ -41,7 +40,7 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
   });
 
   test("lets a hand come nearer than the strap is long", (): void => {
-    const { affordance, reader, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer }));
+    const { affordance, reader, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer }));
     const near = { leftSlack: [0.4] };
     assertNear(site("leftGrip", near).y - site("leftGrip").y, 0.4, "raised");
     assertNear(site("leftCradle", near).y - site("leftCradle").y, 0.4, "the foot loop comes along");
@@ -51,7 +50,7 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
 
   test("hangs flat webbing that turns with its handle", (): void => {
     for (const thickness of [undefined, 0.004]) {
-      const { reader } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, thickness }));
+      const { reader } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, thickness }));
       // Lifted level toward -Z, and swung round to +X, where the strap runs along the first width.
       const lifted: IAutoMovieModelReader.IState[] = [{}, { leftAim: [80] }, { leftSwing: [-90], leftAim: [80] }];
       for (const state of lifted) {
@@ -74,6 +73,6 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
       [{ thickness: 0.04 }, /no thicker than it is broad/],
       [{ cradle: 0.02 }, /A foot goes between/],
     ] as const)
-      assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, ...change }), reason);
+      assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, ...change }), reason);
   });
 });

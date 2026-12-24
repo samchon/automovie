@@ -12,7 +12,6 @@ const squid = (
   > = {},
 ) =>
   AutoMovieArchetypeSquid.create({
-    location: { file: "src/executable/cases/squidCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

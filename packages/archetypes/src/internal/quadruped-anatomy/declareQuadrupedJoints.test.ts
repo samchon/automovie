@@ -8,8 +8,6 @@ import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieAr
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 
 const LOCKED = { min: 0, max: 0 } as const;
-const FILE = "src/internal/quadruped-anatomy/declareQuadrupedJoints.test.ts";
-
 /**
  * The flexions that the acts of the face ask for, degrees: ears pinned flat back
  * and pricked flat ahead, a curled lip, a yawn and a chewing jaw, and a head
@@ -44,7 +42,7 @@ const spanOf = (
 const animals = {
   dog: balls(
     AutoMovieArchetypeDog.create(
-      { location: { file: FILE, line: 24, column: 5 }, mass: 22, cohort: "pet" },
+      { mass: 22, cohort: "pet" },
       43,
     ),
   ),
@@ -79,7 +77,7 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     const ranges = { neck: { twist } } as const;
     const own = {
       "a dog": balls(AutoMovieArchetypeDog.create({
-        location: { file: FILE, line: 75, column: 26 }, mass: 22, cohort: "pet",
+        mass: 22, cohort: "pet",
         build: { ranges, angles: { elbow } },
       })),
       "a horse": balls(AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ranges, angles: { elbow } })),

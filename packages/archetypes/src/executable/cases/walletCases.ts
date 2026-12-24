@@ -16,7 +16,6 @@ type Changes = Partial<
 
 const wallet = (changes: Changes = {}) =>
   AutoMovieArchetypeWallet.create({
-    location: { file: "src/executable/cases/walletCases.ts", line: 17, column: 3 },
     ...W,
     ...changes,
   });

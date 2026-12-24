@@ -12,7 +12,6 @@ afterAll(() => compiler.close());
 
 function die(mass: number) {
   return compiler.model.compile(AutoMovieArchetypeDie.create({
-    location: { file: "src/models/props/equipment/AutoMovieArchetypeDie.test.ts", line: 12, column: 33 },
     mass,
   }));
 }
@@ -21,7 +20,6 @@ test("paints each number's pips on its own face, opposite faces adding to seven"
   const side = 0.02;
   const spacing = 0.005;
   const cube = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeDie.create({
-    location: { file: "src/models/props/equipment/AutoMovieArchetypeDie.test.ts", line: 22, column: 64 },
     mass: 0.01,
     fixed: { side, edge: 0.001, pip: 0.003, pipSpacing: spacing },
   })));

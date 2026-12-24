@@ -2,7 +2,6 @@ import { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interio
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
-const FILE = "src/executable/cases/overheadBinCases.ts";
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
 
 const bin = (
@@ -11,7 +10,6 @@ const bin = (
   > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeOverheadBin.create({
-    location: { file: FILE, line: 11, column: 3 },
     ...REFERENCE,
     ...change,
   });

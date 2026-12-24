@@ -18,19 +18,19 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  wardrobe: (seed) => AutoMovieArchetypeHingedCabinet.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 19, column: 23 },  kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, seed),
-  chest: (seed) => AutoMovieArchetypeDrawerUnit.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 20, column: 20 },  kind: "chest", ...FURNITURE_INPUTS.storage.chest }, seed),
+  wardrobe: (seed) => AutoMovieArchetypeHingedCabinet.create({ kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, seed),
+  chest: (seed) => AutoMovieArchetypeDrawerUnit.create({ kind: "chest", ...FURNITURE_INPUTS.storage.chest }, seed),
   filingCabinet: (seed) =>
-    AutoMovieArchetypeDrawerUnit.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 22, column: 5 },  kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet }, seed),
-  locker: (seed) => AutoMovieArchetypeHingedCabinet.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 23, column: 21 },  kind: "locker", ...FURNITURE_INPUTS.storage.locker }, seed),
-  bookcase: (seed) => AutoMovieArchetypeBookcase.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 24, column: 23 }, ...FURNITURE_INPUTS.storage.bookcase }, seed),
+    AutoMovieArchetypeDrawerUnit.create({ kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet }, seed),
+  locker: (seed) => AutoMovieArchetypeHingedCabinet.create({ kind: "locker", ...FURNITURE_INPUTS.storage.locker }, seed),
+  bookcase: (seed) => AutoMovieArchetypeBookcase.create({ ...FURNITURE_INPUTS.storage.bookcase }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeStorage.KINDS,
-      (kind, seed) => AutoMovieArchetypeStorage.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 31, column: 23 },  kind, ...FURNITURE_INPUTS.storage[kind] }, seed),
+      (kind, seed) => AutoMovieArchetypeStorage.create({ kind, ...FURNITURE_INPUTS.storage[kind] }, seed),
       OWN,
     ),
     [],
@@ -48,7 +48,7 @@ test("builds each kind with any one of its reference sizes a twentieth smaller o
       Object.entries(AutoMovieArchetypeStorage.REFERENCE[kind]).flatMap(([size, value]) =>
         [0.95, 1.05].flatMap((share): string[] => {
           const built = compiler.model.compile(
-            AutoMovieArchetypeStorage.create({ location: { file: "src/models/furniture/AutoMovieArchetypeStorage.test.ts", line: 45, column: 13 }, kind, ...FURNITURE_INPUTS.storage[kind], ...sized(size, share * value) }, 1),
+            AutoMovieArchetypeStorage.create({ kind, ...FURNITURE_INPUTS.storage[kind], ...sized(size, share * value) }, 1),
           );
           return built.success ? [] : [`${kind} ${size} times ${share}: ${explainArchetypeFaults(built)}`];
         }),

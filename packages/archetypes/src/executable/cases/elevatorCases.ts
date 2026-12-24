@@ -13,7 +13,7 @@ const PLACED: number = 1e-6;
 function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`elevator-ada-seed-${seed}`]: {
-      create: () => AutoMovieArchetypeElevator.create({ location: { file: "src/executable/cases/elevatorCases.ts", line: 14, column: 21 },  mass: 750, wall: 0.05, leaf: 0.03 }, seed),
+      create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, seed),
       promises: [
         {
           name: "the inside plan is 80 in wide",
@@ -85,11 +85,9 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
   };
 }
 
-const LOCATION = { file: "src/executable/cases/elevatorCases.ts", line: 88, column: 1 } as const;
-
 /** A lift of the sizes and heights its author states. */
 const HOME = {
-  location: LOCATION, mass: 400, wall: 0.04, leaf: 0.025,
+  mass: 400, wall: 0.04, leaf: 0.025,
   width: 1.1, depth: 1.4, returnDepth: 1.32, door: 0.8, callHeight: 1.3,
   heights: { car: 2.05, door: 1.95 },
 } as const;
@@ -100,7 +98,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   ...car(8),
   ...car(21),
   "elevator-call-button": {
-    create: () => AutoMovieArchetypeElevator.create({ location: { file: "src/executable/cases/elevatorCases.ts", line: 92, column: 19 },  mass: 750, wall: 0.05, leaf: 0.03 }, 4),
+    create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, 4),
     promises: [
       {
         name: "the call button stands outside the entrance's half width",
@@ -136,7 +134,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "elevator-called-and-open": {
-    create: () => AutoMovieArchetypeElevator.create({ location: LOCATION, mass: 750, wall: 0.05, leaf: 0.03 }, 4),
+    create: () => AutoMovieArchetypeElevator.create({ mass: 750, wall: 0.05, leaf: 0.03 }, 4),
     state: { call: 0.003, leftDoor: 0.52, rightDoor: 0.52 },
     promises: [
       {
@@ -198,7 +196,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "elevator-floor-buttons": {
     create: () => AutoMovieArchetypeElevator.create({
-      location: { file: "src/executable/cases/elevatorCases.ts", line: 128, column: 19 }, mass: 750, wall: 0.05, leaf: 0.03,
+      mass: 750, wall: 0.05, leaf: 0.03,
       panel: { floors: 5, lowest: 0.9, pitch: 0.06, button: 0.035, travel: 0.003 },
     }, 4),
     promises: [

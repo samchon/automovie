@@ -21,7 +21,6 @@ type Changes = Partial<
 
 const hardware = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypePaymentHardware.create({
-    location: { file: "src/executable/cases/paymentHardwareCases.ts", line: 23, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,

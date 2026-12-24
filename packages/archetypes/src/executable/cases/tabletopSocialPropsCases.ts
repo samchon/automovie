@@ -12,7 +12,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { cardDeck, cardHand, singleCard, matchbox, matchStick, chessClock } =
   AutoMovieArchetypeTabletopSocialProps.REFERENCE;
-const FILE = "src/executable/cases/tabletopSocialPropsCases.ts";
 const TOP = cardDeck.cards - 1;
 const LOWER = Math.floor(cardDeck.cards / 2);
 
@@ -22,7 +21,6 @@ type Changes = Partial<
 
 const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 22, column: 3 },
     kind: "cardDeck",
     ...cardDeck,
     ...changes,
@@ -30,7 +28,6 @@ const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "matchbox",
     ...matchbox,
     ...changes,
@@ -38,7 +35,6 @@ const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 38, column: 3 },
     kind: "matchStick",
     ...matchStick,
     ...changes,
@@ -46,7 +42,6 @@ const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 46, column: 3 },
     kind: "chessClock",
     ...chessClock,
     ...changes,
@@ -54,7 +49,6 @@ const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const card = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 58, column: 3 },
     kind: "singleCard",
     ...singleCard,
     ...changes,
@@ -72,7 +66,6 @@ const TAROT = {
 /** An author's own long box of six matches. */
 const fireplaceBox = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 78, column: 3 },
     kind: "matchbox",
     matches: 6,
     width: 0.045,
@@ -93,7 +86,6 @@ const fireplaceBox = (): IAutoMovieModelDeclaration =>
 /** An author's own small clock. */
 const travelClock = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 99, column: 3 },
     kind: "chessClock",
     width: 0.12,
     height: 0.05,
@@ -155,7 +147,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-hand-fanned": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 99, column: 7 },
         kind: "cardHand",
         ...cardHand,
       }),
@@ -251,7 +242,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-deck-of-long-cards": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 262, column: 7 },
         kind: "cardDeck",
         ...TAROT,
         cards: 33,
@@ -290,7 +280,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-hand-of-three-long-cards": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 299, column: 7 },
         kind: "cardHand",
         ...TAROT,
         cards: 3,
@@ -354,7 +343,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-of-a-loose-deck": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.createDeckOfCards({
-        location: { file: FILE, line: 367, column: 7 },
         cards: 3,
         ...singleCard,
       })[2]!,

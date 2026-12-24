@@ -7,13 +7,10 @@ import { AutoMovieArchetypeGardenTool } from "./AutoMovieArchetypeGardenTool";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
   AutoMovieArchetypeGardenTool.REFERENCE;
-const FILE = "src/models/props/tool/AutoMovieArchetypeGardenTool.test.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeGardenTool.Dimension, number>>;
 
 const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 15, column: 3 },
     kind: "handTrowel",
     ...handTrowel,
     ...changes,
@@ -21,7 +18,6 @@ const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "pruningShears",
     ...pruningShears,
     ...changes,
@@ -29,7 +25,6 @@ const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 31, column: 3 },
     kind: "seedling",
     ...seedling,
     ...changes,
@@ -37,7 +32,6 @@ const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 39, column: 3 },
     kind: "seedlingPlug",
     ...seedlingPlug,
     ...changes,
@@ -45,7 +39,6 @@ const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 47, column: 3 },
     kind: "nurseryPot",
     ...nurseryPot,
     ...changes,
@@ -73,7 +66,6 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
   test("reads the grips' own shapes to keep them apart", (): void => {
     const withGrip = (out: number): IAutoMovieModelDeclaration =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 75, column: 7 },
         kind: "pruningShears",
         ...pruningShears,
         form: {
@@ -96,7 +88,6 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
       assert.ok(
         compiles(
           AutoMovieArchetypeGardenTool.create({
-            location: { file: FILE, line: 99, column: 13 },
             kind: "seedling",
             ...seedling,
             form: { whorls: [{ up: 0.8, size: 1, count, turn: 15 }] },
@@ -106,7 +97,6 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
     assert.ok(
       compiles(
         AutoMovieArchetypeGardenTool.create({
-          location: { file: FILE, line: 109, column: 9 },
           kind: "seedling",
           ...seedling,
           form: { whorls: [] },
@@ -118,7 +108,6 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
   test("reports a short plant whose leaves hang into the soil", (): void => {
     const short = (leafRise: number): IAutoMovieModelDeclaration =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 122, column: 7 },
         kind: "seedling",
         ...seedling,
         stemHeight: 0.03,
@@ -130,7 +119,6 @@ describe("AutoMovieArchetypeGardenTool", (): void => {
 
   test("paints a part in its author's color", (): void => {
     const declaration = AutoMovieArchetypeGardenTool.create({
-      location: { file: FILE, line: 133, column: 25 },
       kind: "nurseryPot",
       ...nurseryPot,
       colors: { pot: "#a5512f" },

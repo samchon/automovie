@@ -11,7 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const R = AutoMovieArchetypeHairCare.REFERENCE;
 
-const FILE = "src/executable/cases/hairCareCases.ts";
 /** A wide paddle, a thin round brush and a travel dryer of an author's own sizes. */
 const OWN = {
   paddle: {
@@ -33,7 +32,7 @@ const OWN = {
 /** What a head of hair needs of two brushes and a dryer. */
 export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   "hair-care-paddle": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 16, column: 19 }, kind: "hairbrush", ...R.hairbrush }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("bristleFace", "y", 0),
       spanPromise("x", "headWidth", ["head"]), spanPromise("z", "headLength", ["head"]),
@@ -41,7 +40,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-round": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 24, column: 19 }, kind: "hairbrush", ...R.round }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.round }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the butt lies on the table beside the bristles", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, most: 2e-3 },
@@ -50,14 +49,14 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-dryer-off": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 33, column: 19 }, kind: "hairdryer", ...R.hairdryer }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("nozzle", "z", 0), facingPromise("grip", "z", 180), facingPromise("cordTail", "y", 180), facingPromise("powerSwitch", "z", 0),
       { name: "air passes from the housing through the nozzle", read: { type: "crossings", from: { site: "nozzle", offset: { y: 0.01 } }, to: { site: "nozzle", offset: { y: -0.06 } }, parts: ["nozzle", "housing"] }, equals: 0 },
     ],
   },
   "hair-care-dryer-switched-on": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 40, column: 19 }, kind: "hairdryer", ...R.hairdryer }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer }, 1),
     state: travelEndState("powerSwitch"),
     promises: [
       travelPromise("powerSwitch"),
@@ -68,7 +67,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-paddle-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 84, column: 19 }, kind: "hairbrush", ...OWN.paddle }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...OWN.paddle }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "headWidth", ["head"]),
       { name: "the middle column's bristles reach its seven steps", read: { type: "extent", parts: ["bristle3-0", "bristle3-7"], along: "z" }, equals: 7 * OWN.paddle.bristleSpacing + 2 * OWN.paddle.bristleRadius, within: 1e-6 },
@@ -76,14 +75,14 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-round-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 92, column: 19 }, kind: "hairbrush", ...OWN.round }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...OWN.round }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "opposite bristles of the last ring span the brush", read: { type: "extent", parts: ["bristle5-0", "bristle5-4"], along: "x" }, least: OWN.round.headWidth + 2 * OWN.round.bristleLength },
     ],
   },
   "hair-care-dryer-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 99, column: 19 }, kind: "hairdryer", ...OWN.dryer }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...OWN.dryer }, 1),
     state: travelEndState("powerSwitch"),
     promises: [
       travelPromise("powerSwitch"), MASS_PROMISE,
@@ -92,38 +91,38 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-dryer-own-build": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 107, column: 19 }, kind: "hairdryer", ...R.hairdryer, build: { tip: 0.6, tipBore: 0.5, switchPlace: 0.5, spokes: 6 } }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, build: { tip: 0.6, tipBore: 0.5, switchPlace: 0.5, spokes: 6 } }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the tip is as wide as its maker states", read: { type: "size", site: "nozzle", of: "width" }, equals: 0.5 * R.hairdryer.nozzleDiameter, within: 1e-9 },
     ],
   },
   "hair-care-bristles-past-cushion": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 108, column: 19 }, kind: "hairbrush", ...R.hairbrush, bristleSpacing: 0.015 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush, bristleSpacing: 0.015 }, 1),
     faults: "The longest column of bristles stands on the cushion.",
   },
   "hair-care-dryer-handle-under-nozzle": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 112, column: 19 }, kind: "hairdryer", ...R.hairdryer, handleSetback: 0.15 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, handleSetback: 0.15 }, 1),
     faults: "The handle stands behind the housing's narrowing.",
   },
   "hair-care-dryer-all-motor": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: FILE, line: 116, column: 19 }, kind: "hairdryer", ...R.hairdryer, motorMass: 0.6 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, motorMass: 0.6 }, 1),
     faults: "The motor is a part of the dryer's mass.",
   },
   "hair-care-nozzle-wider-than-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 51, column: 19 }, kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
     faults: "The nozzle narrows from the housing.",
   },
   "hair-care-switch-into-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 55, column: 19 }, kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
     faults: "powerSwitch enters",
   },
   "hair-care-head-narrower-than-handle": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 59, column: 19 }, kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
     faults: "The handle runs into a wider head.",
   },
   "hair-care-dryer-handle-deeper-than-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 63, column: 19 }, kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),
+    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),
     faults: "The handle stands under the full round of the housing.",
   },
 };

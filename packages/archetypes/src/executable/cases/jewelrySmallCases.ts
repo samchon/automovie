@@ -9,7 +9,6 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import { spanPromise }from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/jewelrySmallCases.ts";
 const REFERENCE = AutoMovieArchetypeJewelrySmall.REFERENCE;
 
 /** A wide hoop with a short drop for the other ear, of an author's own. */
@@ -33,7 +32,6 @@ const earring = (
   side: "left" | "right" = "left",
 ) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 13, column: 3 },
     kind: "earring",
     side,
     ...REFERENCE.earring,
@@ -42,7 +40,6 @@ const earring = (
 
 const bracelet = (changes: Partial<typeof REFERENCE.bracelet> = {}) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 22, column: 3 },
     kind: "bracelet",
     ...REFERENCE.bracelet,
     ...changes,
@@ -50,7 +47,6 @@ const bracelet = (changes: Partial<typeof REFERENCE.bracelet> = {}) =>
 
 const hairpin = (changes: Partial<typeof REFERENCE.decorativeHairpin> = {}) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "decorativeHairpin",
     ...REFERENCE.decorativeHairpin,
     ...changes,

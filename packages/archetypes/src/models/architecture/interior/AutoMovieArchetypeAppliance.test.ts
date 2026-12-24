@@ -16,16 +16,16 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const OWN: Readonly<
   Record<AutoMovieArchetypeAppliance.Kind, (seed: number) => IAutoMovieModelDeclaration>
 > = {
-  refrigerator: (seed) => AutoMovieArchetypeRefrigerator.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 18, column: 27 }, }, seed),
-  cooker: (seed) => AutoMovieArchetypeRange.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 19, column: 21 }, }, seed),
-  microwave: (seed) => AutoMovieArchetypeMicrowave.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 20, column: 24 }, }, seed),
-  washingMachine: (seed) => AutoMovieArchetypeWashingMachine.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 21, column: 29 }, }, seed),
+  refrigerator: (seed) => AutoMovieArchetypeRefrigerator.create({ }, seed),
+  cooker: (seed) => AutoMovieArchetypeRange.create({ }, seed),
+  microwave: (seed) => AutoMovieArchetypeMicrowave.create({ }, seed),
+  washingMachine: (seed) => AutoMovieArchetypeWashingMachine.create({ }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   for (const kind of AutoMovieArchetypeAppliance.KINDS)
     for (const seed of [1, 7]) {
-      const chosen = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeAppliance.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 27, column: 69 },  kind }, seed)));
+      const chosen = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeAppliance.create({ kind }, seed)));
       const own = requireArchetypeFixture(compiler.model.compile(OWN[kind](seed)));
       assert.equal(measureArchetypeBody(compiler, chosen), measureArchetypeBody(compiler, own), `${kind}@${seed}`);
     }
@@ -41,7 +41,7 @@ test("names each kind's own family in the producer table", (): void => {
 
 test("reports a cooker taller than its band, naming the height", (): void => {
   const { maximum } = AutoMovieArchetypeAppliance.BANDS.cooker.height!;
-  const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 35, column: 40 },  kind: "cooker", height: maximum * 2 }, 1));
+  const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ kind: "cooker", height: maximum * 2 }, 1));
   requireDrawnFaults(built);
   assert.match(JSON.stringify(built), /height/);
 });

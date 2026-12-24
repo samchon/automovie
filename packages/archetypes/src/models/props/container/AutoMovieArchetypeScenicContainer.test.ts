@@ -14,8 +14,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-const location = { file: "src/models/props/container/AutoMovieArchetypeScenicContainer.test.ts", line: 18, column: 1 };
-const specimen = { location, width: 0.5, height: 0.4, depth: 0.3, mass: 1 };
+const specimen = { width: 0.5, height: 0.4, depth: 0.3, mass: 1 };
 const publish = (model: IAutoMovieModelDeclaration) =>
   requireArchetypeFixture(compiler.model.compile(model));
 
@@ -25,11 +24,11 @@ test("the saved shapes and their named producers compile identically", () => {
       coilBasket: AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "coilBasket" }, seed),
       woodenFishBasket: AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "woodenFishBasket" }, seed),
       plankCoffer: AutoMovieArchetypePlankCoffer.create(specimen, seed),
-      moldedCrate: AutoMovieArchetypeMoldedCrate.create({ location }, seed),
+      moldedCrate: AutoMovieArchetypeMoldedCrate.create({}, seed),
     };
     for (const kind of AutoMovieArchetypeScenicContainer.KINDS) {
       if (kind === "cargoPod") continue;
-      const params = kind === "moldedCrate" ? { location } : specimen;
+      const params = kind === "moldedCrate" ? {} : specimen;
       const saved = AutoMovieArchetypeScenicContainer.create({ ...params, kind }, seed);
       assert.deepEqual(publish(saved).model, publish(own[kind]).model);
     }
@@ -48,7 +47,7 @@ test("every listed producer makes what its own family makes", () => {
       AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "woodenFishBasket" }, 1),
     ],
     [PRODUCERS.plankCoffer(specimen, 1), AutoMovieArchetypePlankCoffer.create(specimen, 1)],
-    [PRODUCERS.moldedCrate({ location }, 1), AutoMovieArchetypeMoldedCrate.create({ location }, 1)],
+    [PRODUCERS.moldedCrate({}, 1), AutoMovieArchetypeMoldedCrate.create({}, 1)],
     [PRODUCERS.cargoPod(specimen, 1), AutoMovieArchetypeCargoPod.create(specimen, 1)],
   ] as const)
     assert.deepEqual(publish(listed).model, publish(own).model);
@@ -77,7 +76,7 @@ test("reports each unsupported measurement and each dimension outside its band",
     for (const dimension of ["height", "width", "depth", "mass"] as const) {
       const band = AutoMovieArchetypeScenicContainer.BANDS[kind][dimension];
       const request = AutoMovieArchetypeScenicContainer.create({
-        ...(kind === "moldedCrate" ? { location } : specimen),
+        ...(kind === "moldedCrate" ? {} : specimen),
         kind,
         [dimension]: band === undefined ? 0 : 2 * band.maximum,
       }, 1);
@@ -86,7 +85,7 @@ test("reports each unsupported measurement and each dimension outside its band",
       assert.ok(faults.some(({ path }) => path.includes(dimension)));
     }
     if (kind !== "moldedCrate") {
-      const missing = compiler.model.compile(AutoMovieArchetypeScenicContainer.create({ kind, location }, 1));
+      const missing = compiler.model.compile(AutoMovieArchetypeScenicContainer.create({ kind }, 1));
       requireDrawnFaults(missing);
     }
   }

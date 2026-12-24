@@ -16,18 +16,18 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  phone: (seed) => PRODUCERS.phone({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 21, column: 20 }, }, seed),
-  camera: (seed) => PRODUCERS.camera({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 22, column: 21 }, }, seed),
-  remote: (seed) => PRODUCERS.remote({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 23, column: 21 }, }, seed),
-  tablet: (seed) => PRODUCERS.tablet({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 24, column: 21 }, }, seed),
-  walkieTalkie: (seed) => PRODUCERS.walkieTalkie({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 25, column: 27 }, }, seed),
+  phone: (seed) => PRODUCERS.phone({ }, seed),
+  camera: (seed) => PRODUCERS.camera({ }, seed),
+  remote: (seed) => PRODUCERS.remote({ }, seed),
+  tablet: (seed) => PRODUCERS.tablet({ }, seed),
+  walkieTalkie: (seed) => PRODUCERS.walkieTalkie({ }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeDevice.KINDS,
-      (kind, seed) => AutoMovieArchetypeDevice.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 32, column: 23 },  kind }, seed),
+      (kind, seed) => AutoMovieArchetypeDevice.create({ kind }, seed),
       OWN,
     ),
     [],
@@ -40,7 +40,7 @@ test("reports each device dimension at twice the maximum of its catalogue", () =
     for (const name of ["width", "height", "thickness", "mass", "depth"] as const) {
       if (name === "depth" && kind !== "camera") continue;
       const maximum = Math.max(...rows.map((row) => row[name]!));
-      const declaration = AutoMovieArchetypeDevice.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 45, column: 27 },  kind }, 1);
+      const declaration = AutoMovieArchetypeDevice.create({ kind }, 1);
       const result = compiler.model.compile({
         ...declaration,
         draw: { ...declaration.draw, fixed: { [name]: maximum * 2 } },

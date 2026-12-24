@@ -12,12 +12,6 @@ const LEG_JOINTS = [0, 1, 2].flatMap((leg) => [
   `legFold${leg}`,
   `legSection${leg}`,
 ]);
-const location = {
-  file: "src/models/props/instrument/AutoMovieArchetypeProductionGear.test.ts",
-  line: 28,
-  column: 3,
-};
-
 const gear = (
   kind: AutoMovieArchetypeProductionGear.Kind,
   dimensions: Partial<
@@ -25,7 +19,6 @@ const gear = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeProductionGear.create({
-    location,
     kind,
     ...dimensions,
   });
@@ -55,7 +48,6 @@ describe("AutoMovieArchetypeProductionGear", (): void => {
   test("takes the build an author states and keeps the rest", (): void => {
     const { BUILD } = AutoMovieArchetypeProductionGear;
     const wide = AutoMovieArchetypeProductionGear.create({
-      location,
       kind: "tripodCameraRig",
       ...REFERENCE.tripodCameraRig,
       build: { leg: { ...BUILD.leg, pivot: 8 } },

@@ -56,11 +56,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (frame: AutoMovieArchetypeHandgun.Frame): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeHandgun.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 55,
-                column: 11,
-              },
               ...FIREARM_SIEGE_INPUTS.handgun[frame],
             },
             1,
@@ -78,11 +73,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeMagazine.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeMagazine.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 78,
-                column: 11,
-              },
               kind,
             },
             1,
@@ -106,11 +96,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeCannon.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeCannon.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 86,
-                column: 11,
-              },
               ...FIREARM_SIEGE_INPUTS.cannon[kind],
             },
             1,
@@ -122,11 +107,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeLongGun.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeLongGun.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 92,
-                column: 11,
-              },
               ...FIREARM_SIEGE_INPUTS.longGun[kind],
             },
             1,
@@ -146,11 +126,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeSword.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeSword.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 141,
-                column: 11,
-              },
               ...BLADE_PROP_INPUTS.sword[kind],
             },
             1,
@@ -162,11 +137,6 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypeShield.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeShield.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 155,
-                column: 11,
-              },
               ...BLADE_PROP_INPUTS.shield[kind],
             },
             1,
@@ -178,22 +148,12 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypePolearm.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypePolearm.create(
             {
-              location: {
-                file: "src/executable/internal/archetypeCaptureArmoury.ts",
-                line: 169,
-                column: 11,
-              },
               ...BLADE_PROP_INPUTS.polearm[kind],
             },
             1,
           ),
       ),
       pell: AutoMovieArchetypePell.create({
-        location: {
-          file: "src/executable/internal/archetypeCaptureArmoury.ts",
-          line: 183,
-          column: 13,
-        },
         ...BLADE_PROP_INPUTS.pell,
       }),
     }),
@@ -206,28 +166,23 @@ export function archetypeCaptureArmoury(): Readonly<
 function carrier(
   kind: AutoMovieArchetypeHolster.Kind,
 ): IAutoMovieModelDeclaration {
-  const location = {
-    file: "src/executable/internal/archetypeCaptureArmoury.ts",
-    line: 132,
-    column: 3,
-  } as const;
   if (kind === "scabbard" || kind === "sheath")
     return AutoMovieArchetypeStageBladeCarrier.create(
-      { location, kind, ...COSTUME_INPUTS[kind] },
+      { kind, ...COSTUME_INPUTS[kind] },
       1,
     );
   if (kind === "quiver")
     return AutoMovieArchetypeStageQuiver.create(
-      { location, ...COSTUME_INPUTS.quiver },
+      { ...COSTUME_INPUTS.quiver },
       1,
     );
   if (kind === "pouch")
     return AutoMovieArchetypeStagePouch.create(
-      { location, ...COSTUME_INPUTS.pouch },
+      { ...COSTUME_INPUTS.pouch },
       1,
     );
   return AutoMovieArchetypeStageHolster.create(
-    { location, ...COSTUME_INPUTS.holster },
+    { ...COSTUME_INPUTS.holster },
     1,
   );
 }
@@ -238,43 +193,34 @@ function carrier(
 function token(
   kind: AutoMovieArchetypeProjectile.Kind,
 ): IAutoMovieModelDeclaration {
-  const location = {
-    file: "src/executable/internal/archetypeCaptureArmoury.ts",
-    line: 141,
-    column: 3,
-  } as const;
   if (kind === "arrow")
     return AutoMovieArchetypeStageShaftToken.create(
-      { location, kind, ...PROJECTILE_INPUTS.arrow },
+      { kind, ...PROJECTILE_INPUTS.arrow },
       1,
     );
   if (kind === "bolt")
     return AutoMovieArchetypeStageShaftToken.create(
-      { location, kind, ...PROJECTILE_INPUTS.boltNmm11461 },
+      { kind, ...PROJECTILE_INPUTS.boltNmm11461 },
       1,
     );
   if (kind === "ball")
     return AutoMovieArchetypeStageBallProp.create({
-      location,
       ...PROJECTILE_INPUTS.ball,
     });
   if (kind === "roundShot")
     return AutoMovieArchetypeStageRoundProp.create({
-      location,
       ...PROJECTILE_INPUTS.roundShot,
     });
   if (kind === "grenade")
     return AutoMovieArchetypeStageGrenadeProp.create({
-      location,
       ...PROJECTILE_INPUTS.grenade,
     });
   if (kind === "cartridge")
     return AutoMovieArchetypeStageCartridgeProp.create({
-      location,
       ...PROJECTILE_INPUTS.cartridge,
     });
   return AutoMovieArchetypeStageStoneProp.create(
-    { location, ...PROJECTILE_INPUTS.stone },
+    { ...PROJECTILE_INPUTS.stone },
     1,
   );
 }
@@ -283,25 +229,19 @@ function token(
  * The named bow silhouette for each saved bow kind.
  */
 function bow(kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration {
-  const location = {
-    file: "src/executable/internal/archetypeCaptureArmoury.ts",
-    line: 204,
-    column: 3,
-  } as const;
   if (kind === "crossbow")
     return AutoMovieArchetypeStageStockBowProp.create(
-      { location, triggerTravel: 0.01, spanning: "cranequin" },
+      { triggerTravel: 0.01, spanning: "cranequin" },
       1,
     );
   if (kind === "recurve")
     return AutoMovieArchetypeStageHandBowProp.create(
-      { location, kind, depth: 0.03, mass: 1.8, draw: 160 },
+      { kind, depth: 0.03, mass: 1.8, draw: 160 },
       1,
     );
   if (kind === "horseBow")
     return AutoMovieArchetypeStageHandBowProp.create(
       {
-        location,
         kind,
         depth: 0.025,
         nockHeight: 0.012,
@@ -310,7 +250,7 @@ function bow(kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration {
       1,
     );
   return AutoMovieArchetypeStageHandBowProp.create(
-    { location, kind, nockHeight: 0.012 },
+    { kind, nockHeight: 0.012 },
     1,
   );
 }
@@ -319,15 +259,10 @@ function bow(kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration {
  * The named bat or baton for each saved club kind.
  */
 function club(kind: AutoMovieArchetypeClub.Kind): IAutoMovieModelDeclaration {
-  const location = {
-    file: "src/executable/internal/archetypeCaptureArmoury.ts",
-    line: 240,
-    column: 3,
-  } as const;
   return kind === "bat"
     ? AutoMovieArchetypeBaseballBat.create(
-        { location, ...SPORT_INPUTS.baseballBat },
+        { ...SPORT_INPUTS.baseballBat },
         1,
       )
-    : AutoMovieArchetypePracticeBaton.create({ location, mass: 0.55 }, 1);
+    : AutoMovieArchetypePracticeBaton.create({ mass: 0.55 }, 1);
 }

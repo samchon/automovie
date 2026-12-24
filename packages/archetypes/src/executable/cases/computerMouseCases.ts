@@ -18,7 +18,6 @@ const device = (
   changes: Changes = {},
 ) =>
   AutoMovieArchetypeComputerMouse.create({
-    location: { file: "src/executable/cases/computerMouseCases.ts", line: 20, column: 3 },
     kind,
     ...AutoMovieArchetypeComputerMouse.REFERENCE[kind],
     ...changes,
@@ -119,7 +118,6 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
   "computerMouse-large": {
     create: () =>
       AutoMovieArchetypeComputerMouse.create({
-        location: { file: "src/executable/cases/computerMouseCases.ts", line: 120, column: 7 },
         kind: "mouse",
         width: 0.07,
         length: 0.12,

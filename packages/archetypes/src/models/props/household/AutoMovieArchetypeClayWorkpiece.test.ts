@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeClayWorkpiece } from "./AutoMovieArchetypeClayWorkpiece";
 
-const FILE = "src/models/props/household/AutoMovieArchetypeClayWorkpiece.test.ts";
 const STAGES = ["mound", "opened", "cylinder", "vessel"] as const;
 
 const clay = (
@@ -15,7 +14,6 @@ const clay = (
   > = {},
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClayWorkpiece.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind,
     ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
     ...changes,

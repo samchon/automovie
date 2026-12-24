@@ -12,7 +12,6 @@ type Changes = Partial<
   Record<AutoMovieArchetypeGarmentStorage.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/garmentStorageCases.ts";
 const HANGER = AutoMovieArchetypeGarmentStorage.REFERENCE.clothesHanger;
 const RACK = AutoMovieArchetypeGarmentStorage.REFERENCE.garmentRack;
 
@@ -41,7 +40,6 @@ const OWN = {
 } as const;
 const hanger = (changes: Changes = {}) =>
   AutoMovieArchetypeGarmentStorage.create({
-    location: { file: FILE, line: 18, column: 3 },
     kind: "clothesHanger",
     ...HANGER,
     ...changes,
@@ -49,7 +47,6 @@ const hanger = (changes: Changes = {}) =>
 
 const rack = (changes: Changes = {}) =>
   AutoMovieArchetypeGarmentStorage.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "garmentRack",
     ...RACK,
     ...changes,

@@ -12,11 +12,6 @@ const instrument = (
   dimensions: Partial<Record<AutoMovieArchetypeCello.Dimension, number>>,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeCello.create({
-    location: {
-      file: "src/models/music/AutoMovieArchetypeCello.test.ts",
-      line: 14,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

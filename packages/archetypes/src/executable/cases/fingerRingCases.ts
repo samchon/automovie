@@ -5,11 +5,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const ring = () =>
   AutoMovieArchetypeFingerRing.create({
-    location: {
-      file: "src/executable/cases/fingerRingCases.ts",
-      line: 7,
-      column: 3,
-    },
     circumference: 0.058,
     wire: 0.002,
     mass: 0.005,

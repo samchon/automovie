@@ -12,7 +12,7 @@ describe("AutoMovieArchetypePhone", (): void => {
   test("keeps each iPhone 16 size and mass paired over 200 seeds", () => {
     const seen = new Set<number>();
     for (let seed = 0; seed < 200; ++seed) {
-      const { reader, model } = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 15, column: 51 }, }, seed));
+      const { reader, model } = prepareStationery(AutoMovieArchetypePhone.create({ }, seed));
       const mass = model.dimensions.mass!;
       // The parts' shares of the whole are added up again.
       assert.ok(Math.abs(model.properties!.mass - mass) <= 1e-12);
@@ -23,12 +23,12 @@ describe("AutoMovieArchetypePhone", (): void => {
       assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.0078) <= 1e-12);
     }
     assert.deepEqual(seen, new Set([0.17, 0.199]));
-    const fixed = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 24, column: 37 },  model: "iphone16Plus" }));
+    const fixed = prepareStationery(AutoMovieArchetypePhone.create({ model: "iphone16Plus" }));
     assert.equal(fixed.model.dimensions.mass, 0.199);
   });
   test("centres the glass on the front inside its edges and the lens high on the back, looking out", (): void => {
     for (const seed of [1, 2, 3]) {
-      const phone = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 29, column: 39 }, }, seed));
+      const phone = prepareStationery(AutoMovieArchetypePhone.create({ }, seed));
       const x = archetypeExtent(phone.reader, "x");
       const y = archetypeExtent(phone.reader, "y");
       const z = archetypeExtent(phone.reader, "z");
@@ -43,7 +43,7 @@ describe("AutoMovieArchetypePhone", (): void => {
 
   test("holds the case by a power grip on its back from the bottom up and a lateral pinch across its width near the bottom", (): void => {
     for (const seed of [4, 5]) {
-      const phone = prepareStationery(AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypePhone.test.ts", line: 44, column: 39 }, }, seed));
+      const phone = prepareStationery(AutoMovieArchetypePhone.create({ }, seed));
       const x = archetypeExtent(phone.reader, "x");
       const y = archetypeExtent(phone.reader, "y");
       const z = archetypeExtent(phone.reader, "z");

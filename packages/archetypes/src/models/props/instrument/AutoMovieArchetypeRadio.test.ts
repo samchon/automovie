@@ -23,7 +23,7 @@ describe("AutoMovieArchetypeRadio", (): void => {
   test("builds the CP200d on each battery at Motorola's size and weight, whatever the seed", (): void => {
     for (const [model, depth, mass] of MODELS)
       for (const seed of [undefined, 5]) {
-        const radio = prepareStationery(AutoMovieArchetypeRadio.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRadio.test.ts", line: 26, column: 41 },  model }, seed));
+        const radio = prepareStationery(AutoMovieArchetypeRadio.create({ model }, seed));
         assert.ok(Math.abs(archetypeExtent(radio.reader, "x").size - 0.0615) <= 1e-12, `${model} ${seed} width`);
         // The sheet's height is the case's, without the antenna and the knobs.
         assert.ok(Math.abs(archetypeExtent(radio.reader, "y", ["body", "facePlate"]).size - 0.1277) <= 1e-12, `${model} ${seed} height`);
@@ -35,7 +35,7 @@ describe("AutoMovieArchetypeRadio", (): void => {
 
   test("lays the speaker over the whole front and the power grip across the whole back", (): void => {
     for (const [model] of MODELS) {
-      const radio = prepareStationery(AutoMovieArchetypeRadio.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRadio.test.ts", line: 36, column: 39 },  model }, 5));
+      const radio = prepareStationery(AutoMovieArchetypeRadio.create({ model }, 5));
       const x = archetypeExtent(radio.reader, "x");
       const y = archetypeExtent(radio.reader, "y", ["body", "facePlate"]);
       const z = archetypeExtent(radio.reader, "z");

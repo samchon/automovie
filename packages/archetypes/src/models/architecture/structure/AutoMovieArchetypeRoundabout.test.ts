@@ -15,7 +15,7 @@ describe("AutoMovieArchetypeRoundabout", (): void => {
   for (const radius of [0.8, 1.5]) {
     const inputs = { ...PLAYGROUND_INPUTS.roundabout, radius };
     const roundabout = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeRoundabout.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeRoundabout.test.ts", line: 18, column: 7 },  ...inputs }),
+      AutoMovieArchetypeRoundabout.create({ ...inputs }),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(roundabout, { tables: ["extent"], sites: [] }));
     const { height } = roundabout.model.dimensions;

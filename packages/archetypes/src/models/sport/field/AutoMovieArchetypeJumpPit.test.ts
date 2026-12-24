@@ -14,11 +14,6 @@ describe("AutoMovieArchetypeJumpPit", (): void => {
     } as const;
     for (const given of [undefined, sand]) {
       const { parts } = AutoMovieArchetypeJumpPit.create({
-        location: {
-          file: "src/models/sport/field/AutoMovieArchetypeJumpPit.test.ts",
-          line: 17,
-          column: 51,
-        },
         ...SPORT_INPUTS.jumpPit,
         kind: "longJump",
         sand: given,

@@ -12,7 +12,7 @@ import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
 describe("AutoMovieArchetypeComb", (): void => {
   test("hangs the teeth under the spine and holds the spine sideways along its whole length", (): void => {
     for (const seed of [0, 1, 2]) {
-      const comb = prepareStationery(AutoMovieArchetypeComb.create({ location: { file: "src/models/props/household/AutoMovieArchetypeComb.test.ts", line: 13, column: 38 }, ...CARE_INPUTS.comb }, seed));
+      const comb = prepareStationery(AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, seed));
       const spine = archetypeExtent(comb.reader, "y", ["spine"]);
       const row = comb.model.parts.map(({ id }) => id).filter((id) => id.startsWith("tooth-"));
       assert.ok(row.length > 1, "single teeth");
@@ -29,7 +29,6 @@ describe("AutoMovieArchetypeComb", (): void => {
 
   test("cuts as many teeth between both ends as leave the stated gap open", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeComb.create({
-      location: { file: "src/models/props/household/AutoMovieArchetypeComb.test.ts", line: 32, column: 73 },
       length: 0.18, width: 0.05, thickness: 0.004, mass: 0.03,
       toothHeight: 0.03, toothWidth: 0.0022, toothGap: 0.0028, toothThickness: 0.002,
     })));
@@ -48,7 +47,7 @@ describe("AutoMovieArchetypeComb", (): void => {
   });
 
   test("combs with the tooth tips: the face points down at Y zero, half way along", (): void => {
-    const comb = prepareStationery(AutoMovieArchetypeComb.create({ location: { file: "src/models/props/household/AutoMovieArchetypeComb.test.ts", line: 27, column: 36 }, ...CARE_INPUTS.comb, length: 0.13 }, 4));
+    const comb = prepareStationery(AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb, length: 0.13 }, 4));
     const face = stationerySite(comb.model, "face");
     assert.ok(Math.abs(face.frame.translation.z - 0.065) <= 1e-12 && face.frame.translation.y === 0);
     assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12);

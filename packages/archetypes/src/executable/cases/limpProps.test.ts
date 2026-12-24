@@ -33,8 +33,6 @@ import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
-const FILE = "src/executable/cases/limpProps.test.ts";
-
 /** Authored values: no cloth was measured. */
 const SHEET = {
   fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
@@ -48,7 +46,6 @@ type Sheet = typeof SHEET | undefined;
 
 const scarf = (sheet: Sheet): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeScarf.create({
-    location: { file: FILE, line: 48, column: 3 },
     ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
     sheet,
   });
@@ -67,7 +64,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   tote: {
     create: (sheet) =>
       AutoMovieArchetypeBag.create({
-        location: { file: FILE, line: 34, column: 7 },
         ...CONTAINER_INPUTS.bag.tote,
         sheet,
       }),
@@ -78,7 +74,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   necktie: {
     create: (sheet) =>
       AutoMovieArchetypeNecktie.create({
-        location: { file: FILE, line: 45, column: 7 },
         kind: "necktie",
         ...AutoMovieArchetypeNecktie.REFERENCE.necktie,
         sheet,
@@ -90,7 +85,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   bowtie: {
     create: (sheet) =>
       AutoMovieArchetypeNecktie.create({
-        location: { file: FILE, line: 57, column: 7 },
         kind: "bowtie",
         ...AutoMovieArchetypeNecktie.REFERENCE.bowtie,
         sheet,
@@ -102,7 +96,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   belt: {
     create: (sheet) =>
       AutoMovieArchetypeAccessoryWearable.create({
-        location: { file: FILE, line: 69, column: 7 },
         kind: "belt",
         ...AutoMovieArchetypeAccessoryWearable.REFERENCE.belt,
         sheet,
@@ -114,7 +107,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   tissue: {
     create: (sheet) =>
       AutoMovieArchetypeTissue.create({
-        location: { file: FILE, line: 84, column: 7 },
         ...CARE_INPUTS.tissue,
         sheet,
       }),
@@ -126,7 +118,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     create: (sheet) =>
       AutoMovieArchetypeCleaning.create(
         {
-          location: { file: FILE, line: 95, column: 7 },
           kind: "cloth",
           sheet,
         },
@@ -139,7 +130,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "playing card": {
     create: (sheet) =>
       AutoMovieArchetypePlayingCard.create({
-        location: { file: FILE, line: 84, column: 7 },
         ...TABLETOP_INPUTS.card,
         sheet,
       }),
@@ -153,7 +143,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       {
         create: (sheet) =>
           AutoMovieArchetypePalette.create({
-            location: { file: FILE, line: 98, column: 11 },
             kind,
             sheet,
           }),
@@ -166,7 +155,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "zipper pouch": {
     create: (sheet) =>
       AutoMovieArchetypeZipperPouch.create({
-        location: { file: FILE, line: 138, column: 7 },
         sheet,
       }),
     parts: ["wall--1", "end--1", "wall-1", "end-1"],
@@ -176,7 +164,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "paper sheet": {
     create: (sheet) =>
       AutoMovieArchetypePaper.create({
-        location: { file: FILE, line: 148, column: 7 },
         ...STATIONERY_INPUTS.paper,
         format: "sheet",
         sheet,
@@ -188,7 +175,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "parade banner": {
     create: (sheet) =>
       AutoMovieArchetypeScenicParadeBanner.create({
-        location: { file: FILE, line: 135, column: 7 },
         ...TEXTILE_INPUTS.parade,
         sheet,
       }),
@@ -199,7 +185,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "blanket": {
     create: (sheet) =>
       AutoMovieArchetypeBlanket.create({
-        location: { file: FILE, line: 206, column: 7 },
         ...AutoMovieArchetypeBlanket.REFERENCE.throw,
         kind: "throw",
         sheet,
@@ -211,7 +196,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "opened handkerchief": {
     create: (sheet) =>
       AutoMovieArchetypeHandkerchief.create({
-        location: { file: FILE, line: 218, column: 7 },
         ...AutoMovieArchetypeHandkerchief.REFERENCE,
         state: "draped",
         sheet,
@@ -223,7 +207,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "tissue out of its box": {
     create: (sheet) =>
       AutoMovieArchetypeTissueBox.create({
-        location: { file: FILE, line: 230, column: 7 },
         kind: "cube",
         ...AutoMovieArchetypeTissueBox.REFERENCE.cube,
         sheet,
@@ -235,7 +218,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "standard's banner": {
     create: (sheet) =>
       AutoMovieArchetypeScenicStandard.create({
-        location: { file: FILE, line: 146, column: 7 },
         ...TEXTILE_INPUTS.standard,
         kind: "banner",
         sheet,
@@ -247,7 +229,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "watch strap": {
     create: (sheet) =>
       AutoMovieArchetypeWatch.create({
-        location: { file: FILE, line: 191, column: 7 },
         ...WATCH,
         sheet,
       }),
@@ -258,7 +239,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "medal ribbon": {
     create: (sheet) =>
       AutoMovieArchetypeMedal.create(
-        { location: { file: FILE, line: 208, column: 7 }, sheet },
+        { sheet },
         1,
       ),
     parts: ["ribbon"],
@@ -268,7 +249,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "selfie stick's strap": {
     create: (sheet) =>
       AutoMovieArchetypeSelfieStick.create({
-        location: { file: FILE, line: 220, column: 7 },
         ...AutoMovieArchetypeSelfieStick.REFERENCE,
         sheet,
       }),
@@ -286,7 +266,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   "swim fin": {
     create: (sheet) =>
       AutoMovieArchetypeSwimFin.create({
-        location: { file: FILE, line: 202, column: 7 },
         ...WEARABLE_INPUTS.swimFin,
         sheet,
       }),
@@ -297,7 +276,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
   banknote: {
     create: (sheet) =>
       AutoMovieArchetypeBanknote.create({
-        location: { file: FILE, line: 82, column: 7 },
         sheet,
       }),
     parts: ["note"],
@@ -311,7 +289,6 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
         {
           create: (sheet) =>
             AutoMovieArchetypeFaceMask.create({
-              location: { file: FILE, line: 85, column: 13 },
               kind,
               ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
               sheet,

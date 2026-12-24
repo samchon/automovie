@@ -5,12 +5,6 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
-const LOCATION = {
-  file: "src/models/architecture/building/AutoMovieArchetypeEscalator.test.ts",
-  line: 8,
-  column: 1,
-} as const;
-
 /** What rounding leaves of a placed part, metres. */
 const PLACED: number = 1e-6;
 
@@ -27,7 +21,7 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeEscalator.create(
             {
-              location: LOCATION, incline, rise, width, plate, transition, build: { turn },
+              incline, rise, width, plate, transition, build: { turn },
               handrail: 1, mass: 7500, landing: 1, railOffset: 0.1, railDiameter: 0.08,
             },
             0,

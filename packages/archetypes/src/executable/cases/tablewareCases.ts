@@ -97,7 +97,7 @@ const POT_SPAN: readonly IArchetypePromise[] = [
 /** The facts that make each kitchen and table utensil right. */
 export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-spoon": {
-    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 99, column: 19 },  ...TOOL_INPUTS.spoon }, 1),
+    create: () => AutoMovieArchetypeSpoon.create({ ...TOOL_INPUTS.spoon }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -110,11 +110,11 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-spoon-all-bowl-faulty": {
-    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 112, column: 19 },  ...TOOL_INPUTS.spoon, bowl: 0.15 }, 1),
+    create: () => AutoMovieArchetypeSpoon.create({ ...TOOL_INPUTS.spoon, bowl: 0.15 }, 1),
     faults: "Value outside The bowl ends a longer spoon.",
   },
   "tableware-fork": {
-    create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 116, column: 19 },  ...TOOL_INPUTS.fork }, 1),
+    create: () => AutoMovieArchetypeFork.create({ ...TOOL_INPUTS.fork }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -132,14 +132,13 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-fork-negative-grip-faulty": {
-    create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 134, column: 19 },  ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
+    create: () => AutoMovieArchetypeFork.create({ ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
     faults: "Value outside Measure the selected tool in metres.",
   },
   "tableware-carving-fork": {
     // Two long tines on an author's own plate.
     create: () =>
       AutoMovieArchetypeFork.create({
-        location: { file: "src/executable/cases/tablewareCases.ts", line: 142, column: 7 },
         length: 0.28,
         blade: 0.1,
         bladeWidth: 0.022,
@@ -163,7 +162,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-fork-tines-as-long-as-the-plate-faulty": {
     create: () =>
       AutoMovieArchetypeFork.create({
-        location: { file: "src/executable/cases/tablewareCases.ts", line: 167, column: 7 },
         ...TOOL_INPUTS.fork,
         tineLength: TOOL_INPUTS.fork.blade,
       }),
@@ -173,7 +171,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     // A longer spoon with an oval bowl of an author's sizes.
     create: () =>
       AutoMovieArchetypeSpoon.create({
-        location: { file: "src/executable/cases/tablewareCases.ts", line: 177, column: 7 },
         length: 0.2,
         bowl: 0.065,
         bowlWidth: 0.044,
@@ -204,7 +201,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     // A small ladle of an author's sizes with an oval bowl.
     create: () =>
       AutoMovieArchetypeLadle.create({
-        location: { file: "src/executable/cases/tablewareCases.ts", line: 209, column: 7 },
         gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         length: 0.26,
         bowl: 0.07,
@@ -228,14 +224,13 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-ladle-hook-as-long-as-its-handle-faulty": {
     create: () =>
       AutoMovieArchetypeLadle.create({
-        location: { file: "src/executable/cases/tablewareCases.ts", line: 234, column: 7 },
         ...TOOL_INPUTS.ladle,
         hook: 0.24,
       }),
     faults: "leave a handle",
   },
   "tableware-ladle": {
-    create: () => AutoMovieArchetypeLadle.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 138, column: 19 },  ...TOOL_INPUTS.ladle }, 1),
+    create: () => AutoMovieArchetypeLadle.create({ ...TOOL_INPUTS.ladle }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -250,11 +245,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-saucepan": {
     create: () =>
       AutoMovieArchetypeCookingPot.create({
-        location: {
-          file: "src/executable/cases/tablewareCases.ts",
-          line: 151,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.vessel.saucepan,
       }),
     promises: [
@@ -275,11 +265,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-stockpot": {
     create: () =>
       AutoMovieArchetypeCookingPot.create({
-        location: {
-          file: "src/executable/cases/tablewareCases.ts",
-          line: 163,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.vessel.stockpot,
       }),
     promises: [
@@ -308,11 +293,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-pot-negative-diameter-faulty": {
     create: () =>
       AutoMovieArchetypeCookingPot.create({
-        location: {
-          file: "src/executable/cases/tablewareCases.ts",
-          line: 189,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.vessel.stockpot,
         diameter: -1,
       }),

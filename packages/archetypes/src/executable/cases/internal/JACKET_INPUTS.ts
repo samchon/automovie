@@ -1,6 +1,5 @@
 /** Synthetic wardrobe specimen, metres and kilograms. */
 export const JACKET_INPUTS = {
-  location: { file: "src/executable/cases/internal/JACKET_INPUTS.ts", line: 2, column: 30 },
   width: 0.39,
   depth: 0.3,
   length: 0.48,

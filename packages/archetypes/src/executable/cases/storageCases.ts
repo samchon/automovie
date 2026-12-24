@@ -14,25 +14,18 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const location = {
-  file: "src/executable/cases/storageCases.ts",
-  line: 18,
-  column: 1,
-} as const;
-
 type Change<T> = Partial<Omit<T, "location" | "kind" | "hinge">>;
 
 const safe = (change: Change<AutoMovieArchetypeSafe.IParams> = {}) =>
-  AutoMovieArchetypeSafe.create({ location, hinge: "right", ...change });
+  AutoMovieArchetypeSafe.create({ hinge: "right", ...change });
 
 const showcase = (change: Change<AutoMovieArchetypeShowcase.IParams> = {}) =>
-  AutoMovieArchetypeShowcase.create({ location, model: "PW/SC482", ...change });
+  AutoMovieArchetypeShowcase.create({ model: "PW/SC482", ...change });
 
 const wardrobe = (
   change: Change<AutoMovieArchetypeStorage.IKindParams<"wardrobe">> = {},
 ) =>
   AutoMovieArchetypeStorage.create({
-    location,
     kind: "wardrobe",
     model: "CLIP top 110",
     ...FURNITURE_INPUTS.storage.wardrobe,
@@ -43,7 +36,6 @@ const chest = (
   change: Change<AutoMovieArchetypeStorage.IKindParams<"chest">> = {},
 ) =>
   AutoMovieArchetypeStorage.create({
-    location,
     kind: "chest",
     model: "3832-E16",
     ...FURNITURE_INPUTS.storage.chest,
@@ -54,7 +46,6 @@ const locker = (
   change: Change<AutoMovieArchetypeStorage.IKindParams<"locker">> = {},
 ) =>
   AutoMovieArchetypeStorage.create({
-    location,
     kind: "locker",
     model: "12x18",
     ...FURNITURE_INPUTS.storage.locker,
@@ -65,7 +56,6 @@ const bookcase = (
   change: Change<AutoMovieArchetypeStorage.IKindParams<"bookcase">> = {},
 ) =>
   AutoMovieArchetypeStorage.create({
-    location,
     kind: "bookcase",
     ...FURNITURE_INPUTS.storage.bookcase,
     ...change,
@@ -109,7 +99,6 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   "storage-safe-own-sizes": {
     create: () =>
       AutoMovieArchetypeSafe.create({
-        location,
         hinge: "left",
         height: 0.6,
         width: 0.45,
@@ -324,7 +313,6 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
   "storage-filing-cabinet-pulls": {
     create: () =>
       AutoMovieArchetypeStorage.create({
-        location,
         kind: "filingCabinet",
         ...FURNITURE_INPUTS.storage.filingCabinet,
       }),

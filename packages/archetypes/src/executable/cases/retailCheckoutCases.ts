@@ -11,13 +11,11 @@ type Changes = Partial<
   Record<AutoMovieArchetypeRetailCheckout.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/retailCheckoutCases.ts";
 const SCANNER = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
 const COUNTER = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
 
 const scanner = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 19, column: 3 },
     kind: "barcodeScanner",
     ...SCANNER,
     ...changes,
@@ -25,7 +23,6 @@ const scanner = (changes: Changes = {}) =>
 
 const counter = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 27, column: 3 },
     kind: "checkoutCounter",
     ...COUNTER,
     ...changes,

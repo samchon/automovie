@@ -14,7 +14,6 @@ type Changes = Partial<Record<AutoMovieArchetypeDeskMonitor.Dimension, number>>;
 
 const monitor = (kind: AutoMovieArchetypeDeskMonitor.Kind, changes: Changes = {}) =>
   AutoMovieArchetypeDeskMonitor.create({
-    location: { file: "src/executable/cases/deskMonitorCases.ts", line: 16, column: 3 },
     kind,
     ...AutoMovieArchetypeDeskMonitor.REFERENCE[kind],
     ...changes,
@@ -130,7 +129,6 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskMonitor-large": {
     create: () =>
       AutoMovieArchetypeDeskMonitor.create({
-        location: { file: "src/executable/cases/deskMonitorCases.ts", line: 140, column: 7 },
         kind: "single",
         panelWidth: 0.7,
         panelHeight: 0.4,

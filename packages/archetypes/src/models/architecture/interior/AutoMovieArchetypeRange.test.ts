@@ -5,19 +5,13 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 
-const LOCATION = {
-  file: "src/models/architecture/interior/AutoMovieArchetypeRange.test.ts",
-  line: 7,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypeRange", (): void => {
   it("sets each zone at the hob's height, the same as the whole top", (): void => {
     for (const height of [0.85, 0.92])
       for (const seed of [1, 2]) {
         const publication = requireArchetypeFixture(
           compiler.model.compile(
-            AutoMovieArchetypeRange.create({ location: LOCATION, height }, seed),
+            AutoMovieArchetypeRange.create({ height }, seed),
           ),
         );
         const topSite = publication.model.affordances.find(

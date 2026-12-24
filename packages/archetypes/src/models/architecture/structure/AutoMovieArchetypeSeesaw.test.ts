@@ -16,7 +16,7 @@ describe("AutoMovieArchetypeSeesaw", (): void => {
   for (const length of [2.8, 3.8]) {
     const inputs = { ...PLAYGROUND_INPUTS.seesaw, length };
     const seesaw = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeSeesaw.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 18, column: 7 },  ...inputs }),
+      AutoMovieArchetypeSeesaw.create({ ...inputs }),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(seesaw, { tables: ["extent"], sites: [] }));
     assert.equal(seesaw.model.dimensions.length, length);
@@ -51,15 +51,14 @@ describe("AutoMovieArchetypeSeesaw", (): void => {
   }
 
   test("reports a beam on the ground, inside its post or with crossing handles", (): void => {
-    const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 57, column: 5 };
     const { seesaw } = PLAYGROUND_INPUTS;
     for (const [declaration, reason] of [
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, handleInset: 0.01 }), /Seat enters .* into .*HandleBarPost/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, gripOffset: 0.05 }), /own side of the post/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, handleInset: 0.01 }), /Seat enters .* into .*HandleBarPost/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, gripOffset: 0.05 }), /own side of the post/],
+      [AutoMovieArchetypeSeesaw.create({ ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
     ] as const) {
       const result = compiler.model.compile(declaration);
       const faults = requireDrawnFaults(result);

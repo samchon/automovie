@@ -13,7 +13,7 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
   it("lays 88 keys from the bass at -X, the white ones a seventh of an octave apart and each black one between its neighbours", (): void => {
     for (const octave of [0.165, 0.164])
       for (const seed of [1, 2]) {
-        const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({ location: { file: "src/models/music/AutoMovieArchetypeUprightPiano.test.ts", line: 16, column: 45 },
+        const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({
           ...INSTRUMENT_INPUTS.uprightPiano, octave },
           seed,
         ));
@@ -49,7 +49,6 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
 
   it("lays as many keys as its author states from the pitch they start at, between as many pedals", (): void => {
     const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({
-      location: { file: "src/models/music/AutoMovieArchetypeUprightPiano.test.ts", line: 57, column: 46 },
       ...INSTRUMENT_INPUTS.uprightPiano,
       build: { keys: 13, lowest: 36, pedals: 3 },
     }, 1));

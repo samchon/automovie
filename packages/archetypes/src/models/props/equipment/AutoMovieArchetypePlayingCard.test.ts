@@ -13,7 +13,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 test("prints a back inside its border on top and the suit on the underside", () => {
   for (const suit of ["hearts", "diamonds", "clubs", "spades"] as const) {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePlayingCard.create({
-      location: { file: "src/models/props/equipment/AutoMovieArchetypePlayingCard.test.ts", line: 15, column: 73 },
       ...TABLETOP_INPUTS.card, suit, border: 0.004, pip: 0.03,
     })));
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
@@ -31,7 +30,7 @@ test("prints a back inside its border on top and the suit on the underside", () 
 });
 
 test("card stock edits move the top socket and change the pinch and mass together", () => {
-  const card = AutoMovieArchetypePlayingCard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePlayingCard.test.ts", line: 11, column: 16 }, ...TABLETOP_INPUTS.card, id: "deck" });
+  const card = AutoMovieArchetypePlayingCard.create({ ...TABLETOP_INPUTS.card, id: "deck" });
   const original = prepareStationery(card);
   const edit = (thickness: number, mass: number) => ({
     ...card,

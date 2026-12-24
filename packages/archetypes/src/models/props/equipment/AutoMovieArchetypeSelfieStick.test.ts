@@ -9,11 +9,6 @@ const compiles = (
 ): boolean =>
   compiler.model.compile(
     AutoMovieArchetypeSelfieStick.create({
-      location: {
-        file: "src/models/props/equipment/AutoMovieArchetypeSelfieStick.test.ts",
-        line: 11,
-        column: 5,
-      },
       ...AutoMovieArchetypeSelfieStick.REFERENCE,
       ...dimensions,
     }),

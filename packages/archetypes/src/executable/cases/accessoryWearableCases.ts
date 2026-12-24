@@ -8,12 +8,10 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/accessoryWearableCases.ts";
 const REFERENCE = AutoMovieArchetypeAccessoryWearable.REFERENCE;
 
 const belt = (changes: Partial<typeof REFERENCE.belt> = {}) =>
   AutoMovieArchetypeAccessoryWearable.create({
-    location: { file: FILE, line: 15, column: 3 },
     kind: "belt",
     ...REFERENCE.belt,
     ...changes,
@@ -21,7 +19,6 @@ const belt = (changes: Partial<typeof REFERENCE.belt> = {}) =>
 
 const fastened = (changes: Partial<typeof REFERENCE.fastenedBelt> = {}) =>
   AutoMovieArchetypeAccessoryWearable.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "fastenedBelt",
     ...REFERENCE.fastenedBelt,
     ...changes,

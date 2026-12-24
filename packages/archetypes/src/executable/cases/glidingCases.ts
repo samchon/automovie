@@ -22,14 +22,11 @@ const INCH: number = 0.0254;
 /** One pound, kilograms. */
 const POUND: number = 0.45359237;
 
-const FILE: string = "src/executable/cases/glidingCases.ts";
-
 /** An author's own longboard with three fins, its rider set back. */
 const ownSurfboard = (
   changes: Partial<AutoMovieArchetypeSurfboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSurfboard.create({
-    location: { file: FILE, line: 30, column: 3 },
     model: "specimen",
     fins: "thruster",
     mass: 5.5,
@@ -74,7 +71,6 @@ const ownSurfboard = (
 /** An author's own figure-like skate: a longer runner, a deeper hollow. */
 const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
   AutoMovieArchetypeIceSkate.create({
-    location: { file: FILE, line: 30, column: 3 },
     mass: 0.9,
     width: 0.09,
     sole: 0.03,
@@ -103,7 +99,6 @@ const runnerSled = (
   changes: Partial<AutoMovieArchetypeRunnerSled.IParams> = {},
 ) =>
   AutoMovieArchetypeRunnerSled.create({
-    location: { file: FILE, line: 58, column: 3 },
     model: "specimen",
     length: 0.9,
     width: 0.4,
@@ -127,7 +122,6 @@ const skateboard = (
   changes: Partial<AutoMovieArchetypeSkateboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSkateboard.create({
-    location: { file: FILE, line: 34, column: 3 },
     model: "specimen",
     width: 0.24,
     length: 0.76,
@@ -151,7 +145,6 @@ const skateboard = (
 /** An author's own short, soft-tipped ski. */
 const ski = (changes: Partial<AutoMovieArchetypeSki.IParams> = {}) =>
   AutoMovieArchetypeSki.create({
-    location: { file: FILE, line: 58, column: 3 },
     size: "specimen",
     length: 1.2,
     thickness: 0.02,
@@ -174,7 +167,6 @@ const snowboard = (
   changes: Partial<AutoMovieArchetypeSnowboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSnowboard.create({
-    location: { file: FILE, line: 81, column: 3 },
     mass: 2.4,
     hip: 0.27,
     tip: 0.15,
@@ -192,7 +184,7 @@ const snowboard = (
 /** The boards, skis, skates and sleds that glide on snow, ice or tarmac. */
 export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gliding-ice-skate": {
-    create: () => AutoMovieArchetypeIceSkate.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 19, column: 19 },  ...SPORT_INPUTS.iceSkate, }, 1),
+    create: () => AutoMovieArchetypeIceSkate.create({ ...SPORT_INPUTS.iceSkate, }, 1),
     promises: [
       {
         name: "the runner is the size guide's 0.263 m long",
@@ -324,7 +316,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-runner-sled-54": {
-    create: () => AutoMovieArchetypeRunnerSled.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 47, column: 19 },  ...SPORT_INPUTS.runnerSled,  model: "flexibleFlyer54" }, 1),
+    create: () => AutoMovieArchetypeRunnerSled.create({ ...SPORT_INPUTS.runnerSled, model: "flexibleFlyer54" }, 1),
     promises: [
       {
         name: "the sled is 54 in long, deck to steering bar",
@@ -440,7 +432,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-skateboard": {
-    create: () => AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 75, column: 19 },  ...SPORT_INPUTS.skateboard,  model: "8.5x33.5" }, 1),
+    create: () => AutoMovieArchetypeSkateboard.create({ ...SPORT_INPUTS.skateboard, model: "8.5x33.5" }, 1),
     promises: [
       {
         name: "a wheel stands on the ground",
@@ -595,7 +587,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-ski-163": {
-    create: () => AutoMovieArchetypeSki.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 102, column: 19 },  size: "163cm" }, 1),
+    create: () => AutoMovieArchetypeSki.create({ size: "163cm" }, 1),
     promises: [
       {
         name: "the ski is its listed 1.63 m long",
@@ -694,7 +686,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-surfboard": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 135, column: 19 },  ...SPORT_INPUTS.surfboard }, 1),
+    create: () => AutoMovieArchetypeSurfboard.create({ ...SPORT_INPUTS.surfboard }, 1),
     promises: [
       {
         name: "the board lies flat on the ground",
@@ -745,7 +737,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gliding-surfboard-without-a-rider": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 188, column: 19 }, model: "6'0", mass: 3 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3 }),
     promises: [
       {
         name: "the deck is the board's level half",
@@ -834,15 +826,15 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-surfboard-one-palm-distance": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 200, column: 19 }, model: "6'0", mass: 3, palmAhead: 0.3 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, palmAhead: 0.3 }),
     faults: true,
   },
   "gliding-surfboard-foot-past-the-nose": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 204, column: 19 }, model: "6'0", mass: 3, frontFoot: 0.8 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, frontFoot: 0.8 }),
     faults: true,
   },
   "gliding-snowboard": {
-    create: () => AutoMovieArchetypeSnowboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 163, column: 19 },  ...SPORT_INPUTS.snowboard, }, 1),
+    create: () => AutoMovieArchetypeSnowboard.create({ ...SPORT_INPUTS.snowboard, }, 1),
     promises: [
       {
         name: "the board is the read 1.54 m long, tip to tail",

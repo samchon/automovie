@@ -7,7 +7,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/handFanCases.ts";
 const REFERENCE = AutoMovieArchetypeHandFan.REFERENCE;
 
 /** A small fan of fewer and wider blades, and a small paddle. */
@@ -51,7 +50,6 @@ const covered = (fan: typeof REFERENCE.folding) => {
 };
 const folding = (changes: Folding = {}) =>
   AutoMovieArchetypeHandFan.create({
-    location: { file: FILE, line: 27, column: 3 },
     kind: "folding",
     ...REFERENCE.folding,
     ...changes,
@@ -115,7 +113,6 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-paddle-own-sizes": {
     create: () =>
       AutoMovieArchetypeHandFan.create({
-        location: { file: FILE, line: 125, column: 7 },
         kind: "paddle",
         ...OWN.paddle,
       }),
@@ -133,7 +130,6 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-paddle": {
     create: () =>
       AutoMovieArchetypeHandFan.create({
-        location: { file: FILE, line: 86, column: 7 },
         kind: "paddle",
         ...REFERENCE.paddle,
       }),

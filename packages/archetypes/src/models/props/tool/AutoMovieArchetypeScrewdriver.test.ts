@@ -15,12 +15,6 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeScrewdriver.test.ts",
-  line: 16,
-  column: 1,
-} as const;
-
 /** Klein Tools 603-4: 8.25 in overall, a 4 in shank and 4 oz (kleintools.com). */
 const LENGTH: number = 8.25 * AutoMovieArchetypeUnits.INCH;
 const SHANK: number = 4 * AutoMovieArchetypeUnits.INCH;
@@ -52,7 +46,6 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
     ])
       for (const tip of ["cross", "slot"] as const) {
         const declaration = AutoMovieArchetypeScrewdriver.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
           tip,
           ...own,
@@ -93,7 +86,6 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
     ] as const) {
       const faulty = compiler.model.compile(
         AutoMovieArchetypeScrewdriver.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
           ...change,
         }),
@@ -110,7 +102,6 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeScrewdriver.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
         }),
       ),
@@ -137,7 +128,6 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeScrewdriver.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
         }),
       ),

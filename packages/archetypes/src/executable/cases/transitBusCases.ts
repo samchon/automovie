@@ -8,11 +8,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-default": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: {
-          file: "src/executable/cases/transitBusCases.ts",
-          line: 8,
-          column: 7,
-        },
         aisleWidth: 0.59,
       }),
     promises: [
@@ -60,7 +55,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-short-body": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: { file: "src/executable/cases/transitBusCases.ts", line: 60, column: 7 },
         aisleWidth: 0.7,
         build: {
           length: 9.6,
@@ -122,7 +116,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-at-full-left-lock": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: { file: "src/executable/cases/transitBusCases.ts", line: 60, column: 7 },
         aisleWidth: 0.59,
       }),
     state: travelEndState("wheel"),
@@ -152,7 +145,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-pedals-pressed": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: { file: "src/executable/cases/transitBusCases.ts", line: 60, column: 7 },
         aisleWidth: 0.59,
       }),
     state: travelEndState({ accelerator: "travel", brake: "travel" }),
@@ -179,7 +171,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-steers-past-its-housing": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: { file: "src/executable/cases/transitBusCases.ts", line: 90, column: 7 },
         aisleWidth: 0.59,
         cab: { lock: 60 },
       }),
@@ -188,11 +179,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-front-door-open": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: {
-          file: "src/executable/cases/transitBusCases.ts",
-          line: 60,
-          column: 7,
-        },
         aisleWidth: 0.59,
       }),
     state: { frontDoor: 0.45 },
@@ -222,11 +208,6 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-rear-door-open": {
     create: () =>
       AutoMovieArchetypeTransitBus.create({
-        location: {
-          file: "src/executable/cases/transitBusCases.ts",
-          line: 94,
-          column: 7,
-        },
         aisleWidth: 0.59,
       }),
     state: { rearDoor: 0.45 },

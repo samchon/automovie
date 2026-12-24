@@ -13,7 +13,6 @@ afterAll(() => compiler.close());
 
 const pad = EQUID_INPUTS.equipment.pack;
 const load = {
-  location: { file: "src/executable/cases/packLoad.test.ts", line: 14, column: 14 },
   id: "load", length: pad.along, height: pad.across / 2, thickness: 0.2, mass: 30,
 };
 const sides = ["leftLoad", "rightLoad"] as const;

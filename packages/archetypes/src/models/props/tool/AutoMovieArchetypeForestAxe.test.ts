@@ -19,7 +19,7 @@ const HICKORY = 800;
 
 function axe(seed: number, pollInset = 0, headMass?: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeForestAxe.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeForestAxe.test.ts", line: 17, column: 5 },  pollInset, headMass }, seed),
+    AutoMovieArchetypeForestAxe.create({ pollInset, headMass }, seed),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const { properties, dimensions, affordances } = publication.model;

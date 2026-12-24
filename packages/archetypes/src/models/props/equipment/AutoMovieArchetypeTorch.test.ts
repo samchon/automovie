@@ -19,11 +19,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
     ) as [AutoMovieArchetypeTorch.Model, AutoMovieArchetypeTorch.Figures][]) {
       const torch = prepareStationery(
         AutoMovieArchetypeTorch.create({
-          location: {
-            file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-            line: 20,
-            column: 9,
-          },
           ...TORCH_INPUTS,
           model: modelName,
         }),
@@ -108,11 +103,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
     };
     const torch = prepareStationery(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 102,
-          column: 7,
-        },
         ...custom,
         model: "twoCellD",
       }),
@@ -130,11 +120,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
   test("builds a small flashlight of its author's sizes and reports one that lacks a size, names a model or has a head narrower than its barrel", (): void => {
     const pocket: AutoMovieArchetypeTorch.IParams = {
-      location: {
-        file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-        line: 132,
-        column: 13,
-      },
       source: "specimen",
       length: 0.12,
       diameter: 0.022,
@@ -172,11 +157,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
   test("reports missing, nonpositive, out-of-range, overridden catalogue and unseeded inputs", (): void => {
     const base = AutoMovieArchetypeTorch.create({
-      location: {
-        file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-        line: 124,
-        column: 18,
-      },
       ...TORCH_INPUTS,
       model: "twoCellD",
     });
@@ -201,11 +181,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
     const headTooLong = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 152,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         headLength: 0.254,
         model: "twoCellD",
@@ -220,11 +195,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
     const switchPastTail = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 170,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         switchOffset: 0.23,
         model: "twoCellD",
@@ -234,11 +204,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
     const travelTooDeep = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 184,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         // Between the barrel's radius and its diameter: past the axis.
         switchTravel: 0.02,
@@ -254,11 +219,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
     const catalogueOverride = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 202,
-          column: 7,
-        },
         ...TORCH_INPUTS,
         model: "twoCellD",
         length: 0.3,
@@ -273,11 +233,6 @@ describe("AutoMovieArchetypeTorch", (): void => {
 
     const unseededNoModel = compiler.model.compile(
       AutoMovieArchetypeTorch.create({
-        location: {
-          file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
-          line: 221,
-          column: 7,
-        },
         ...TORCH_INPUTS,
       }),
     );

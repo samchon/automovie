@@ -21,19 +21,19 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  tissue: (seed) => AutoMovieArchetypeTissue.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 23, column: 21 }, ...CARE_INPUTS.tissue }, seed),
-  comb: (seed) => AutoMovieArchetypeComb.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 24, column: 19 }, ...CARE_INPUTS.comb }, seed),
-  toothbrush: (seed) => AutoMovieArchetypeToothbrush.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 25, column: 25 }, ...CARE_INPUTS.toothbrush }, seed),
-  tube: (seed) => AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 26, column: 19 }, ...CARE_INPUTS.tube }, seed),
-  razor: (seed) => AutoMovieArchetypeShavingRazor.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 27, column: 20 }, ...CARE_INPUTS.razor }, seed),
-  lipstick: (seed) => AutoMovieArchetypeLipstick.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 28, column: 23 }, ...CARE_INPUTS.lipstick }, seed),
+  tissue: (seed) => AutoMovieArchetypeTissue.create({ ...CARE_INPUTS.tissue }, seed),
+  comb: (seed) => AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, seed),
+  toothbrush: (seed) => AutoMovieArchetypeToothbrush.create({ ...CARE_INPUTS.toothbrush }, seed),
+  tube: (seed) => AutoMovieArchetypeSqueezeTube.create({ ...CARE_INPUTS.tube }, seed),
+  razor: (seed) => AutoMovieArchetypeShavingRazor.create({ ...CARE_INPUTS.razor }, seed),
+  lipstick: (seed) => AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeCareItem.KINDS,
-      (kind, seed) => AutoMovieArchetypeCareItem.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCareItem.test.ts", line: 35, column: 23 }, ...CARE_INPUTS[kind] }, seed),
+      (kind, seed) => AutoMovieArchetypeCareItem.create({ ...CARE_INPUTS[kind] }, seed),
       OWN,
     ),
     [],

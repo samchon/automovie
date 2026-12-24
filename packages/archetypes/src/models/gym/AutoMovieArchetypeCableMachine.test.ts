@@ -9,13 +9,12 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeCableMachine.test.ts", line: 12, column: 18 };
 const { column, crossover, pulldown, row } = GYM_INPUTS.cableMachine;
 type Params = Omit<AutoMovieArchetypeCableMachine.IParams, "location">;
 
 function prepare(params: Params) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeCableMachine.create({ location, ...params }),
+    AutoMovieArchetypeCableMachine.create({ ...params }),
   ));
   const { model } = publication;
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -152,7 +151,7 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
       [{ reach: 0.05 }, /turns clear of its carriage/],
       [{ rodSpacing: column.stackWidth }, /rods run through the plates/],
     ] as const) {
-      const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ location, ...column, ...change }));
+      const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ ...column, ...change }));
       const faults = requireDrawnFaults(faulty);
       if (reason === undefined)
         assert.ok(faults.some(({ segments }) => segments.at(-1) === "selected"));

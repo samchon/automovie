@@ -26,7 +26,6 @@ type Changes = Partial<
 
 const equipment = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 28, column: 3 },
     kind,
     ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
     ...changes,
@@ -299,7 +298,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-stethoscope-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 342, column: 7 },
         kind: "stethoscope",
         ...S,
         build: { yoke: { width: 3, length: 2 } },
@@ -309,7 +307,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-syringe-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 352, column: 7 },
         kind: "syringe",
         ...Y,
         build: { hub: { width: 0.35, length: 0.75 }, marks: [0, 0.3] },
@@ -324,7 +321,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-needle-cap-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 367, column: 7 },
         kind: "needleCap",
         ...N,
         build: { width: 0.55, bore: 0.42 },
@@ -334,7 +330,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-thermometer-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 377, column: 7 },
         kind: "medicalThermometer",
         ...T,
         build: { key: -0.35, window: { along: 0.05, length: 0.4, width: 0.6 } },
@@ -347,7 +342,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-stretcher-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 390, column: 7 },
         kind: "stretcher",
         ...C,
         build: { spreaders: 0.4 },

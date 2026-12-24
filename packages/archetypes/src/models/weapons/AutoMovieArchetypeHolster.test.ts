@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -14,12 +13,6 @@ import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBl
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
-
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeHolster.test.ts",
-  line: 19,
-  column: 18,
-};
 
 const INPUTS: Readonly<
   Record<AutoMovieArchetypeHolster.Kind, Readonly<Record<string, number>>>
@@ -40,27 +33,27 @@ const OWN: Readonly<
 > = {
   holster: (seed) =>
     AutoMovieArchetypeStageHolster.create(
-      { location, ...COSTUME_INPUTS.holster },
+      { ...COSTUME_INPUTS.holster },
       seed,
     ),
   scabbard: (seed) =>
     AutoMovieArchetypeStageBladeCarrier.create(
-      { location, kind: "scabbard", ...COSTUME_INPUTS.scabbard },
+      { kind: "scabbard", ...COSTUME_INPUTS.scabbard },
       seed,
     ),
   sheath: (seed) =>
     AutoMovieArchetypeStageBladeCarrier.create(
-      { location, kind: "sheath", ...COSTUME_INPUTS.sheath },
+      { kind: "sheath", ...COSTUME_INPUTS.sheath },
       seed,
     ),
   quiver: (seed) =>
     AutoMovieArchetypeStageQuiver.create(
-      { location, ...COSTUME_INPUTS.quiver },
+      { ...COSTUME_INPUTS.quiver },
       seed,
     ),
   pouch: (seed) =>
     AutoMovieArchetypeStagePouch.create(
-      { location, ...COSTUME_INPUTS.pouch },
+      { ...COSTUME_INPUTS.pouch },
       seed,
     ),
 };
@@ -71,7 +64,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
       AutoMovieArchetypeHolster.KINDS,
       (kind, seed) =>
         AutoMovieArchetypeHolster.create(
-          { location, kind, ...INPUTS[kind] } as AutoMovieArchetypeHolster.IParams,
+          { kind, ...INPUTS[kind] } as AutoMovieArchetypeHolster.IParams,
           seed,
         ),
       OWN,
@@ -87,7 +80,6 @@ test("reports every kind's cited banded dimension at twice its maximum, naming i
       (kind, dimensions) =>
         AutoMovieArchetypeHolster.create(
           {
-            location,
             kind,
             ...INPUTS[kind],
             ...dimensions,
@@ -102,19 +94,18 @@ test("reports every kind's cited banded dimension at twice its maximum, naming i
 test("reports omitted unmeasured dimensions and inactive cross-kind dimensions", (): void => {
   assert.ok(
     !compiler.model.compile(
-      AutoMovieArchetypeHolster.create({ location, kind: "holster" }, 1),
+      AutoMovieArchetypeHolster.create({ kind: "holster" }, 1),
     ).success,
   );
   assert.ok(
     !compiler.model.compile(
-      AutoMovieArchetypeHolster.create({ location, kind: "quiver" }, 1),
+      AutoMovieArchetypeHolster.create({ kind: "quiver" }, 1),
     ).success,
   );
   assert.ok(
     !compiler.model.compile(
       AutoMovieArchetypeHolster.create(
         {
-          location,
           kind: "quiver",
           ...COSTUME_INPUTS.quiver,
           ride: 0,

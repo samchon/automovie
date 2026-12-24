@@ -59,7 +59,6 @@ const rocker = (
 ) =>
   AutoMovieArchetypeSwitch.create(
     {
-      location: { file: "src/executable/cases/switchCases.ts", line: 55, column: 3 },
       ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
       ...change,
     },
@@ -72,7 +71,6 @@ const button = (
 ) =>
   AutoMovieArchetypeSwitch.create(
     {
-      location: { file: "src/executable/cases/switchCases.ts", line: 68, column: 3 },
       ...MOUNTED_FIXTURE_INPUTS.switch.button,
       ...change,
     },
@@ -87,11 +85,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 71,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
         },
         4,
@@ -102,11 +95,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 75,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
         },
         4,
@@ -228,11 +216,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 95,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
           travel: 0.003,
         },
@@ -245,11 +228,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 100,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
           height: 2,
         },

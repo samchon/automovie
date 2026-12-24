@@ -11,7 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { sandingBlock, measuringTape, chisel } =
   AutoMovieArchetypeWoodworkingTool.REFERENCE;
-const FILE = "src/executable/cases/woodworkingToolCases.ts";
 const CASE: readonly string[] = [
   "caseLeft",
   "caseRight",
@@ -29,7 +28,6 @@ type Changes = Partial<
 
 const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 31, column: 3 },
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
@@ -37,7 +35,6 @@ const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 39, column: 3 },
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
@@ -45,7 +42,6 @@ const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 47, column: 3 },
     kind: "chisel",
     ...chisel,
     ...changes,

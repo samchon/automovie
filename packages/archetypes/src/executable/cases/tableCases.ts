@@ -13,19 +13,12 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
-const location = {
-  file: "src/executable/cases/tableCases.ts",
-  line: 18,
-  column: 1,
-} as const;
-
 type Change<T> = Partial<Omit<T, "location" | "kind">>;
 
 const dining = (
   change: Change<AutoMovieArchetypeTable.IKindParams<"dining">> = {},
 ) =>
   AutoMovieArchetypeTable.create({
-    location,
     kind: "dining",
     mass: 34,
     ...change,
@@ -35,7 +28,6 @@ const bar = (
   change: Change<AutoMovieArchetypeTable.IKindParams<"bar">> = {},
 ) =>
   AutoMovieArchetypeTable.create({
-    location,
     kind: "bar",
     length: 1.8,
     mass: 79,
@@ -46,7 +38,6 @@ const altar = (
   change: Change<AutoMovieArchetypeTable.IKindParams<"altar">> = {},
 ) =>
   AutoMovieArchetypeTable.create({
-    location,
     kind: "altar",
     mass: 145,
     ...change,
@@ -56,7 +47,6 @@ const pupilDesk = (
   change: Change<AutoMovieArchetypeTable.IKindParams<"pupilDesk">> = {},
 ) =>
   AutoMovieArchetypeTable.create({
-    location,
     kind: "pupilDesk",
     size: "height29",
     ...change,
@@ -64,14 +54,13 @@ const pupilDesk = (
 
 const console60 = (change: Change<AutoMovieArchetypeConsole.IParams> = {}) =>
   AutoMovieArchetypeConsole.create({
-    location,
     size: "60in",
     mass: 85,
     ...change,
   });
 
 const lectern = (change: Change<AutoMovieArchetypeLectern.IParams> = {}) =>
-  AutoMovieArchetypeLectern.create({ location, mass: 22.5, ...change });
+  AutoMovieArchetypeLectern.create({ mass: 22.5, ...change });
 
 const specimens = {
   dining: { kind: "dining", mass: 34 },
@@ -93,7 +82,7 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
     ["right", corner("min", "min"), corner("min", "max")],
   ];
   return {
-    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 27, column: 19 },  ...specimens[kind] }, 42),
+    create: () => AutoMovieArchetypeTable.create({ ...specimens[kind] }, 42),
     promises: edges.flatMap(
       ([id, first, last]): IArchetypePromise[] =>
         (
@@ -123,7 +112,7 @@ function holds(
   supports: readonly string[],
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 57, column: 19 },  ...specimens[kind] }, 42),
+    create: () => AutoMovieArchetypeTable.create({ ...specimens[kind] }, 42),
     promises: supports.flatMap((part): IArchetypePromise[] => [
       {
         name: `the ${part} stands on the floor`,
@@ -169,7 +158,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-supports-altar": holds("altar", ["pedestal-left", "pedestal-right"]),
   "table-supports-counter": holds("counter", ["base"]),
   "table-service-counter-standard": {
-    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 103, column: 19 },  kind: "serviceCounter", size: "length30", mass: 62 }),
+    create: () => AutoMovieArchetypeTable.create({ kind: "serviceCounter", size: "length30", mass: 62 }),
     promises: [
       {
         name: "the standard service counter's top is 30 in long (Delfield)",
@@ -180,7 +169,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "table-bar": {
-    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 114, column: 19 },  kind: "bar", length: 1.8, mass: 79 }, 42),
+    create: () => AutoMovieArchetypeTable.create({ kind: "bar", length: 1.8, mass: 79 }, 42),
     promises: [
       {
         name: "a bar counter leaves 12 in of knee room under its top's front (NKBA Guideline 9)",
@@ -208,7 +197,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "table-service-counter-length36": {
     create: () =>
-      AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 142, column: 7 }, 
+      AutoMovieArchetypeTable.create({
         kind: "serviceCounter",
         size: "length36", mass: 72,
       }),
@@ -312,7 +301,6 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-service-counter-own-length": {
     create: () =>
       AutoMovieArchetypeTable.create({
-        location,
         kind: "serviceCounter",
         size: "specimen",
         length: 2.2,

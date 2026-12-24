@@ -10,11 +10,6 @@ const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStageMatchlock.create({
-      location: {
-        file: "src/models/weapons/AutoMovieArchetypeStageMatchlock.test.ts",
-        line: 12,
-        column: 5,
-      },
     }),
   ),
 );

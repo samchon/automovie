@@ -37,7 +37,6 @@ function pellOf(
   change: Partial<AutoMovieArchetypePell.IParams>,
 ): ReturnType<typeof AutoMovieArchetypePell.create> {
   return AutoMovieArchetypePell.create({
-    location: { file: "src/executable/cases/strikingCases.ts", line: 60, column: 10 },
     ...BLADE_PROP_INPUTS.pell,
     ...change,
   }, 1);
@@ -49,7 +48,6 @@ const lance = (
 ) =>
   AutoMovieArchetypePolearm.create(
     {
-      location: { file: FILE, line: 50, column: 3 },
       ...BLADE_PROP_INPUTS.polearm.lance,
       ...changes,
     },
@@ -61,7 +59,6 @@ const boarSpear = (
   changes: Partial<AutoMovieArchetypePolearm.IKindParams<"spear">> = {},
 ) =>
   AutoMovieArchetypePolearm.create({
-    location: { file: FILE, line: 64, column: 3 },
     kind: "spear",
     model: "specimen",
     length: 1.9,
@@ -84,7 +81,6 @@ const paddedSabre = (
   changes: Partial<AutoMovieArchetypeStageBladeProp.IParams> = {},
 ) =>
   AutoMovieArchetypeStageBladeProp.create({
-    location: { file: FILE, line: 90, column: 3 },
     kind: "sabre",
     length: 1,
     mass: 0.3,
@@ -109,7 +105,6 @@ const ownSword = (
   changes: Partial<AutoMovieArchetypeSword.IKindParams<"katana">> = {},
 ) =>
   AutoMovieArchetypeSword.create({
-    location: { file: FILE, line: 112, column: 3 },
     kind: "katana",
     bladeLength: 0.6,
     bladeWidth: 0.05,
@@ -141,7 +136,6 @@ const padded = (
     Pick<AutoMovieArchetypeStageWeaponProp.IParams, "kind">,
 ) =>
   AutoMovieArchetypeStageWeaponProp.create({
-    location: { file: FILE, line: 114, column: 3 },
     height: 2,
     mass: 0.6,
     ...changes,
@@ -152,7 +146,6 @@ const swordCarrier = (
   changes: Partial<AutoMovieArchetypeStageFittedCarrier.IParams> = {},
 ) =>
   AutoMovieArchetypeStageFittedCarrier.create({
-    location: { file: FILE, line: 126, column: 3 },
     display: 1.2,
     mass: 0.3,
     ...changes,
@@ -160,8 +153,6 @@ const swordCarrier = (
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
-
-const FILE: string = "src/executable/cases/strikingCases.ts";
 
 /** What an ice hockey stick of the rule's greatest sizes and an ordinary lie keeps. */
 const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
@@ -197,7 +188,6 @@ const kendo = (
   changes: Partial<AutoMovieArchetypeKendoArmour.IParams> = {},
 ) =>
   AutoMovieArchetypeKendoArmour.create({
-    location: { file: FILE, line: 72, column: 3 },
     ...SPORT_INPUTS[kind],
     kind,
     ...changes,
@@ -206,7 +196,6 @@ const kendo = (
 const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
   AutoMovieArchetypeCricketWicket.create(
     {
-      location: { file: FILE, line: 1, column: 1 },
       ...SPORT_INPUTS.cricketWicket,
       ...changes,
     },
@@ -216,7 +205,6 @@ const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
 /** A youth's bat, smaller than the Laws' largest. */
 const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =>
   AutoMovieArchetypeCricketBat.create({
-    location: { file: FILE, line: 34, column: 3 },
     mass: 0.9,
     length: 0.8,
     head: 0.5,
@@ -238,7 +226,6 @@ const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =
 /** A youth's bat whose barrel narrows to its tip, held low. */
 const shortBat = (changes: Partial<AutoMovieArchetypeBaseballBat.IParams> = {}) =>
   AutoMovieArchetypeBaseballBat.create({
-    location: { file: FILE, line: 88, column: 3 },
     model: "specimen",
     length: 0.76,
     mass: 0.62,
@@ -260,7 +247,6 @@ const shortBaton = (
   changes: Partial<AutoMovieArchetypePracticeBaton.IParams> = {},
 ) =>
   AutoMovieArchetypePracticeBaton.create({
-    location: { file: FILE, line: 111, column: 3 },
     model: "specimen",
     length: 0.5,
     mass: 0.4,
@@ -276,7 +262,6 @@ const hookedStick = (
   changes: Partial<AutoMovieArchetypeFieldHockeyStick.IParams> = {},
 ) =>
   AutoMovieArchetypeFieldHockeyStick.create({
-    location: { file: FILE, line: 56, column: 3 },
     mass: 0.52,
     length: 0.92,
     head: 0.09,
@@ -293,7 +278,6 @@ const uprightStick = (
   changes: Partial<AutoMovieArchetypeIceHockeyStick.IParams> = {},
 ) =>
   AutoMovieArchetypeIceHockeyStick.create({
-    location: { file: FILE, line: 72, column: 3 },
     mass: 0.45,
     hand: "right",
     length: 1.45,
@@ -311,7 +295,6 @@ const uprightStick = (
 /** A left-handed player's short iron with a stated lie. */
 const leftIron = (changes: Partial<AutoMovieArchetypeGolfClub.IParams> = {}) =>
   AutoMovieArchetypeGolfClub.create({
-    location: { file: FILE, line: 36, column: 3 },
     kind: "iron",
     hand: "left",
     length: 0.93,
@@ -333,7 +316,6 @@ const leftIron = (changes: Partial<AutoMovieArchetypeGolfClub.IParams> = {}) =>
 /** A tall tee pushed into the turf. */
 const tallTee = (changes: Partial<AutoMovieArchetypeGolfTee.IParams> = {}) =>
   AutoMovieArchetypeGolfTee.create({
-    location: { file: FILE, line: 58, column: 3 },
     density: 700,
     height: 0.03,
     buried: 0.04,
@@ -350,7 +332,6 @@ const tallTee = (changes: Partial<AutoMovieArchetypeGolfTee.IParams> = {}) =>
 /** A short cue whose butt is longer than its shaft is thick at the joint. */
 const shortCue = (changes: Partial<AutoMovieArchetypeCue.IParams> = {}) =>
   AutoMovieArchetypeCue.create({
-    location: { file: FILE, line: 75, column: 3 },
     buttSize: "skinny",
     shaft: "12.5mm",
     mass: 0.54,
@@ -368,7 +349,7 @@ const shortCue = (changes: Partial<AutoMovieArchetypeCue.IParams> = {}) =>
 /** The sticks, bats and clubs that strike, and the wicket they strike at. */
 export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   "sport-cricket-bat": {
-    create: () => AutoMovieArchetypeCricketBat.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 25, column: 19 },  ...SPORT_INPUTS.cricketBat,  }, 3),
+    create: () => AutoMovieArchetypeCricketBat.create({ ...SPORT_INPUTS.cricketBat, }, 3),
     promises: [
       {
         name: "the bat stands at the Law's length with the blade's toe on the floor",
@@ -419,7 +400,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-cricket-wicket": {
-    create: () => AutoMovieArchetypeCricketWicket.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 42, column: 19 },  ...SPORT_INPUTS.cricketWicket,  }, 4),
+    create: () => AutoMovieArchetypeCricketWicket.create({ ...SPORT_INPUTS.cricketWicket, }, 4),
     promises: [
       {
         name: "the outer edges of the stumps stand 9 in apart",
@@ -523,7 +504,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-cue": {
-    create: () => AutoMovieArchetypeCue.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 68, column: 19 },   }, 1),
+    create: () => AutoMovieArchetypeCue.create({ }, 1),
     promises: [
       {
         name: "the cue is 58 in long",
@@ -608,7 +589,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-field-hockey-stick": {
-    create: () => AutoMovieArchetypeFieldHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 90, column: 19 },  ...SPORT_INPUTS.fieldHockey,  }, 3),
+    create: () => AutoMovieArchetypeFieldHockeyStick.create({ ...SPORT_INPUTS.fieldHockey, }, 3),
     promises: [
       {
         name: "the stick is the rule's 1.05 m long",
@@ -674,7 +655,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-golf-club-iron": {
-    create: () => AutoMovieArchetypeGolfClub.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 112, column: 19 },  ...SPORT_INPUTS.iron, kind: "iron" }, 2),
+    create: () => AutoMovieArchetypeGolfClub.create({ ...SPORT_INPUTS.iron, kind: "iron" }, 2),
     promises: [
       {
         name: "the head is soled on the ground",
@@ -780,7 +761,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-golf-tee": {
-    create: () => AutoMovieArchetypeGolfTee.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 139, column: 19 },  ...SPORT_INPUTS.golfTee, height: 0.0214 }, 7),
+    create: () => AutoMovieArchetypeGolfTee.create({ ...SPORT_INPUTS.golfTee, height: 0.0214 }, 7),
     promises: [
       {
         name: "the tee rests on the turf",
@@ -841,11 +822,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSword.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 185,
-            column: 7,
-          },
           ...BLADE_PROP_INPUTS.sword.longsword,
         },
         2,
@@ -941,7 +917,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-blade-longsword": {
     create: () =>
       AutoMovieArchetypeStageBladeProp.create({
-        location: { file: FILE, line: 150, column: 7 },
         kind: "longsword",
         length: AutoMovieArchetypeStageBladeProp.LENGTHS.longsword,
         mass: 0.7,
@@ -1134,11 +1109,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypePolearm.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 206,
-            column: 7,
-          },
           ...BLADE_PROP_INPUTS.polearm.spear,
         },
         1,
@@ -1244,11 +1214,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypePell.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 244,
-            column: 7,
-          },
           ...BLADE_PROP_INPUTS.pell,
         },
         1,
@@ -1294,11 +1259,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypePracticeBaton.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 318,
-            column: 7,
-          },
           model: "mp24",
           mass: 0.55,
         },
@@ -1389,11 +1349,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeClub.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 313,
-            column: 7,
-          },
           kind: "bat",
           ...SPORT_INPUTS.baseballBat,
         },
@@ -1423,11 +1378,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWeaponRack.create(
         {
-          location: {
-            file: "src/executable/cases/strikingCases.ts",
-            line: 333,
-            column: 7,
-          },
           ...COSTUME_INPUTS.weaponRack,
         },
         1,
@@ -1845,7 +1795,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-ice-hockey-stick": {
-    create: () => AutoMovieArchetypeIceHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 419, column: 19 },  ...SPORT_INPUTS.iceHockey,  }, 3),
+    create: () => AutoMovieArchetypeIceHockeyStick.create({ ...SPORT_INPUTS.iceHockey, }, 3),
     promises: ICE_STICK_PROMISES,
   },
   "sport-ice-hockey-stick-right-upright": {

@@ -12,12 +12,6 @@ import { AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const location = {
-  file: "src/models/architecture/interior/AutoMovieArchetypeMachine.test.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
   Record<
@@ -27,17 +21,17 @@ const OWN: Readonly<
 > = {
   vendingMachine: (seed) =>
     AutoMovieArchetypeVendingMachine.create(
-      { location, mass: MACHINE_INPUTS.vendingMachine.mass },
+      { mass: MACHINE_INPUTS.vendingMachine.mass },
       seed,
     ),
   payStation: (seed) =>
     AutoMovieArchetypePayStation.create(
-      { location, mass: MACHINE_INPUTS.payStation.mass },
+      { mass: MACHINE_INPUTS.payStation.mass },
       seed,
     ),
   atm: (seed) =>
     AutoMovieArchetypeAtm.create(
-      { location, mass: MACHINE_INPUTS.atm.mass },
+      { mass: MACHINE_INPUTS.atm.mass },
       seed,
     ),
 };
@@ -48,7 +42,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
       AutoMovieArchetypeMachine.KINDS,
       (kind, seed) =>
         AutoMovieArchetypeMachine.create(
-          { location, ...MACHINE_INPUTS[kind] },
+          { ...MACHINE_INPUTS[kind] },
           seed,
         ),
       OWN,
@@ -71,7 +65,6 @@ test("reports every kind's banded dimension at twice its maximum and nonpositive
       (kind, dimensions) =>
         AutoMovieArchetypeMachine.create(
           {
-            location,
             ...MACHINE_INPUTS[kind],
             ...dimensions,
           } as AutoMovieArchetypeMachine.IParams,
@@ -82,7 +75,7 @@ test("reports every kind's banded dimension at twice its maximum and nonpositive
   );
   for (const kind of AutoMovieArchetypeMachine.KINDS) {
     const faulty = compiler.model.compile(
-      AutoMovieArchetypeMachine.create({ location, kind, mass: -1 }, 1),
+      AutoMovieArchetypeMachine.create({ kind, mass: -1 }, 1),
     );
     const faults = requireDrawnFaults(faulty, `${kind}`);
     assert.ok(

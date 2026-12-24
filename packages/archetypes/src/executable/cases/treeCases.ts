@@ -8,7 +8,7 @@ const BREAST_HEIGHT: number = 4.5 * 0.3048;
 /** A tree on the ground with its trunk's face offered at breast height. */
 function treeOf(kind: AutoMovieArchetypeTree.IParams["kind"]): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/treeCases.ts", line: 10, column: 19 } }, 0),
+    create: () => AutoMovieArchetypeTree.create({ kind }, 0),
     promises: [
       {
         name: "the tree stands on the ground",
@@ -49,7 +49,6 @@ const birch = (changes: {
   source?: AutoMovieArchetypeTree.Source;
 }) =>
   AutoMovieArchetypeTree.create({
-    location: { file: "src/executable/cases/treeCases.ts", line: 50, column: 3 },
     kind: "whiteOak",
     source: changes.source ?? "specimen",
     height: 9,
@@ -72,7 +71,6 @@ const birch = (changes: {
 const seated = (changes: { seatOut?: number; branchHeight?: number }) =>
   AutoMovieArchetypeTree.create(
     {
-      location: { file: "src/executable/cases/treeCases.ts", line: 73, column: 5 },
       kind: "whiteOak",
       branches: 1,
       branchHeight: changes.branchHeight ?? 2,
@@ -145,7 +143,6 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
   "tree-half-a-branch": {
     create: () =>
       AutoMovieArchetypeTree.create({
-        location: { file: "src/executable/cases/treeCases.ts", line: 50, column: 7 },
         kind: "whiteOak",
         branches: 0.5,
         branchHeight: 2,

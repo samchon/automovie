@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,12 +9,6 @@ import { AutoMovieArchetypeTrebuchet } from "./AutoMovieArchetypeTrebuchet";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/siege/AutoMovieArchetypeTrebuchet.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const { kind: _kind, ...TREBUCHET_INPUTS } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
 
 test("offers the arm, counterweight, pin and winch joints and the pouch and frame sites", (): void => {
@@ -23,7 +16,7 @@ test("offers the arm, counterweight, pin and winch joints and the pouch and fram
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeTrebuchet.create(
-          { location: LOCATION, ...TREBUCHET_INPUTS },
+          { ...TREBUCHET_INPUTS },
           seed,
         ),
       ),
@@ -40,7 +33,7 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeTrebuchet.create(
-        { location: LOCATION, ...TREBUCHET_INPUTS },
+        { ...TREBUCHET_INPUTS },
         11,
       ),
     ),
@@ -76,7 +69,6 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
 test("reports a weightless counterweight and an arm turned past its reach", (): void => {
   const weightless = compiler.model.compile(
     AutoMovieArchetypeTrebuchet.create({
-      location: LOCATION,
       ...TREBUCHET_INPUTS,
       counterweight: 0,
     }),
@@ -89,7 +81,7 @@ test("reports a weightless counterweight and an arm turned past its reach", (): 
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeTrebuchet.create(
-        { location: LOCATION, ...TREBUCHET_INPUTS },
+        { ...TREBUCHET_INPUTS },
         11,
       ),
     ),

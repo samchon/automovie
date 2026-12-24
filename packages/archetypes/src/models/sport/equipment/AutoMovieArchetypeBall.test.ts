@@ -7,12 +7,10 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
-const location = { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 10, column: 18 };
-
 test("rests every kind on the ground with its top at its diameter", (): void => {
   for (const kind of AutoMovieArchetypeBall.KINDS.filter((name) => AutoMovieArchetypeBall.FORMS[name].shape === "sphere"))
     for (const seed of [1, 2, 3]) {
-      const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ location, grip: "two-hand", kind }, seed)));
+      const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ grip: "two-hand", kind }, seed)));
       const reader = requireArchetypeFixture(compiler.model.prepare(ball, { tables: ["extent"], sites: [] }));
       assert.ok(ball.model.properties && ball.model.properties.mass > 0, kind);
       const height = archetypeExtent(reader, "y");
@@ -39,7 +37,7 @@ test("rebounds each ball dropped from its rule's height into its rule's rebound 
   ] as const;
   for (const [kind, drop, low, high] of rules)
     for (const seed of [1, 2, 3]) {
-      const restitution: number | null = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ location, grip: "two-hand", kind }, seed))).model.restitution;
+      const restitution: number | null = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ grip: "two-hand", kind }, seed))).model.restitution;
       assert.ok(restitution !== null, kind);
       const rebound: number = restitution * restitution * drop;
       assert.ok(
@@ -50,7 +48,7 @@ test("rebounds each ball dropped from its rule's height into its rule's rebound 
 });
 
 test("carries an authored restitution and rolling resistance for a staged grounder, and none unread", (): void => {
-  const baseball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ location, grip: "two-hand",
+  const baseball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ grip: "two-hand",
       kind: "baseball",
       restitution: 0.4,
       rolling: 0.03,
@@ -58,7 +56,7 @@ test("carries an authored restitution and rolling resistance for a staged ground
   assert.equal(baseball.model.restitution, 0.4);
   assert.equal(baseball.model.contact?.rolling, 0.03);
   assert.equal(
-    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ location, grip: "two-hand", kind: "baseball" }, 1))).model.restitution,
+    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ grip: "two-hand", kind: "baseball" }, 1))).model.restitution,
     null,
   );
 });
@@ -66,7 +64,7 @@ test("carries an authored restitution and rolling resistance for a staged ground
 test("draws the rebound within its rule, takes a stated one and leaves it out beside a restitution", (): void => {
   const football = (params: Partial<AutoMovieArchetypeBall.IParams>, seed: number = 1) =>
     requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({
-      location, grip: "two-hand", kind: "football", ...params,
+      grip: "two-hand", kind: "football", ...params,
     }, seed))).model;
   const drawn: readonly number[] = [1, 2, 3].map((seed) => football({}, seed).dimensions.rebound!);
   assert.ok(new Set(drawn).size > 1, "every seed came back as high");
@@ -81,7 +79,7 @@ test("draws the rebound within its rule, takes a stated one and leaves it out be
 test("turns by its stated wall, between a thin shell and a solid ball", (): void => {
   const turning = (params: Partial<AutoMovieArchetypeBall.IParams>): number => {
     const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({
-      location, grip: "power", kind: "tennis", diameter: 0.067, mass: 0.058, ...params,
+      grip: "power", kind: "tennis", diameter: 0.067, mass: 0.058, ...params,
     }, 1)));
     return model.properties!.inertia.xx / (model.properties!.mass * 0.0335 * 0.0335);
   };
@@ -96,7 +94,7 @@ test("turns by its stated wall, between a thin shell and a solid ball", (): void
 test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindFaults(AutoMovieArchetypeBall.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeBall.create({ location, grip: "two-hand", kind, ...dimensions }, 1),
+      AutoMovieArchetypeBall.create({ grip: "two-hand", kind, ...dimensions }, 1),
     ),
     [],
   );

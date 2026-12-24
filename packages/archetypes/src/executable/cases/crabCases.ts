@@ -11,7 +11,6 @@ const crab = (
   > = {},
 ) =>
   AutoMovieArchetypeCrab.create({
-    location: { file: "src/executable/cases/crabCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

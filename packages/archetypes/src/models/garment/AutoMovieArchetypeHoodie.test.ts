@@ -47,7 +47,7 @@ const SITES: readonly string[] = [
 ];
 
 function cut(params: AutoMovieArchetypeHoodie.IParams): ReturnType<typeof cutGarment> {
-  return cutGarment(AutoMovieArchetypeHoodie.draft({ file: "src/models/garment/AutoMovieArchetypeHoodie.test.ts", line: 48, column: 21 }, params));
+  return cutGarment(AutoMovieArchetypeHoodie.draft(undefined, params));
 }
 
 function closures(params: AutoMovieArchetypeHoodie.IParams, sites: readonly string[]): number {

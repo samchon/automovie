@@ -12,7 +12,7 @@ afterAll(() => compiler.close());
 describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
   test("reports the hull waterline and the two sculling stations with their oars", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/models/vehicles/water/AutoMovieArchetypeDoubleScull.test.ts", line: 14, column: 30 }, }, 1)),
+      compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ }, 1)),
     );
     const hull = publication.model;
     const sheet = readRunningGear(compiler, publication);

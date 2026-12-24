@@ -12,17 +12,10 @@ import {
 import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeFork.test.ts",
-  line: 17,
-  column: 1,
-} as const;
-
 /** IKEA's DRAGON fork, and a carving fork and a cake fork of authored sizes. */
 const FORKS: readonly AutoMovieArchetypeFork.IParams[] = [
-  { ...TOOL_INPUTS.fork, location: LOCATION },
+  { ...TOOL_INPUTS.fork },
   {
-    location: LOCATION,
     length: 0.28,
     blade: 0.1,
     bladeWidth: 0.022,
@@ -33,7 +26,6 @@ const FORKS: readonly AutoMovieArchetypeFork.IParams[] = [
     sheet: 0.003,
   },
   {
-    location: LOCATION,
     length: 0.15,
     blade: 0.035,
     bladeWidth: 0.02,

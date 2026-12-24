@@ -17,12 +17,6 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-const location = {
-  file: "src/executable/cases/oarPlacement.test.ts",
-  line: 20,
-  column: 18,
-} as const;
-
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
     Math.abs(actual - expected) <= 1e-6,
@@ -39,7 +33,6 @@ describe("a rowboat's oars", (): void => {
     compiler.model.compile(
       AutoMovieArchetypeBoat.create(
         {
-          location,
           kind: "rowboat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
         },

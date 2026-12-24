@@ -9,7 +9,7 @@ import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 describe("AutoMovieArchetypeToothbrush", (): void => {
   test("ends the handle in a short head as wide as the handle, its bristle face on top", (): void => {
     for (const [seed, size] of [{}, { length: 0.14, width: 0.014, headLength: 0.02 }, { headHeight: 0.02, bristleHeight: 0.015, tuftGap: 0.002 }].entries()) {
-      const brush = prepareStationery(AutoMovieArchetypeToothbrush.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeToothbrush.test.ts", line: 12, column: 39 }, ...CARE_INPUTS.toothbrush, ...size }, seed));
+      const brush = prepareStationery(AutoMovieArchetypeToothbrush.create({ ...CARE_INPUTS.toothbrush, ...size }, seed));
       const tufts = brush.model.parts.map(({ id }) => id).filter((id) => id.startsWith("tuft"));
       assert.ok(tufts.length >= 12, `${seed} tufts ${tufts.length}`);
       const head = archetypeExtent(brush.reader, "z", ["head"]);

@@ -14,12 +14,6 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeTableKnife.test.ts",
-  line: 15,
-  column: 1,
-} as const;
-
 /**
  * Each read knife's length, blade, blade width and weight: Eichenlaub's
  * Altdeutsch table knife (scharferladen.de) and Robert Welch's Malvern table
@@ -60,7 +54,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
       },
     ] as const) {
       const declaration = AutoMovieArchetypeTableKnife.create({
-        location: LOCATION,
         gripDiameter: TOOL_INPUTS.knife.gripDiameter,
         ...own,
       });
@@ -90,7 +83,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeTableKnife.create({
-        location: LOCATION,
         gripDiameter: TOOL_INPUTS.knife.gripDiameter,
         model: "eichenlaub",
         blade: 0.015,
@@ -108,7 +100,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeTableKnife.create(
             {
-              location: LOCATION,
               model,
               gripDiameter: TOOL_INPUTS.knife.gripDiameter,
             },
@@ -145,7 +136,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeTableKnife.create(
             {
-              location: LOCATION,
               model,
               gripDiameter: TOOL_INPUTS.knife.gripDiameter,
             },

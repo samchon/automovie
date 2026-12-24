@@ -5,12 +5,6 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeMovingWalkway } from "./AutoMovieArchetypeMovingWalkway";
 
-const LOCATION = {
-  file: "src/models/architecture/building/AutoMovieArchetypeMovingWalkway.test.ts",
-  line: 8,
-  column: 1,
-} as const;
-
 /** What rounding leaves of a placed part, metres. */
 const PLACED: number = 1e-6;
 
@@ -24,7 +18,7 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeMovingWalkway.create({
-            location: LOCATION, width, length, plate, pallets,
+            width, length, plate, pallets,
             handrail: 1, mass: 7500, landing: 1, railOffset: 0.1, railDiameter: 0.08,
           }),
         ),

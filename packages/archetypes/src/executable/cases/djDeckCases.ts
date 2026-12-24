@@ -17,7 +17,6 @@ const deck = (
   changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build"> = {},
 ) =>
   AutoMovieArchetypeDjDeck.create({
-    location: { file: "src/executable/cases/djDeckCases.ts", line: 17, column: 3 },
     ...D,
     ...changes,
   });

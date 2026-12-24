@@ -27,7 +27,7 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
   test("builds each Magic Keyboard whole at Apple's size and weight, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 9]) {
-        const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 30, column: 44 }, ...KEYBOARD_INPUTS.keyboard, model }, seed));
+        const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model }, seed));
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Math.abs(archetypeExtent(keyboard.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
         assert.ok(Math.abs(keyboard.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
@@ -36,7 +36,7 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
 
   test("lays the five key rows on the top behind an even margin at the front and sides, the home row centred in the third", (): void => {
     for (const [model] of MODELS) {
-      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 39, column: 42 }, ...KEYBOARD_INPUTS.keyboard, model }, 2));
+      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model }, 2));
       const x = archetypeExtent(keyboard.reader, "x");
       const y = archetypeExtent(keyboard.reader, "y");
       const z = archetypeExtent(keyboard.reader, "z");

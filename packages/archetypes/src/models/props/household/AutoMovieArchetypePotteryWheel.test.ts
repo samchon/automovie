@@ -8,17 +8,11 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypePotteryWheel.test.ts",
-  line: 10,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypePotteryWheel", (): void => {
   test("turns the 300 mm head at 450 mm, the clay centred on it", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypePotteryWheel.create({ location: LOCATION }),
+        AutoMovieArchetypePotteryWheel.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -45,7 +39,6 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePotteryWheel.create({
-          location: LOCATION,
           id: "wheel",
         }),
       ),
@@ -107,7 +100,6 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypePotteryWheel.create({
-            location: LOCATION,
             fixed: { mark },
           }),
         ),

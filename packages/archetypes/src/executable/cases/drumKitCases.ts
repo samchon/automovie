@@ -14,7 +14,6 @@ type Changes = Partial<Record<AutoMovieArchetypeDrumKit.Dimension, number>>;
 
 const kit = (changes: Changes = {}) =>
   AutoMovieArchetypeDrumKit.create({
-    location: { file: "src/executable/cases/drumKitCases.ts", line: 14, column: 3 },
     ...K,
     ...changes,
   });
@@ -135,7 +134,6 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
   "drumKit-small-kick": {
     create: () =>
       AutoMovieArchetypeDrumKit.create({
-        location: { file: "src/executable/cases/drumKitCases.ts", line: 157, column: 7 },
         ...K,
         bassDiameter: 0.46,
         bassDepth: 0.36,

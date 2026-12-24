@@ -13,12 +13,6 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSledgehammer } from "./AutoMovieArchetypeSledgehammer";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeSledgehammer.test.ts",
-  line: 14,
-  column: 1,
-} as const;
-
 /** Shagbark hickory's 800 kg/m^3 dried (The Wood Database), the handle's least wood. */
 const HICKORY: number = 800;
 
@@ -43,7 +37,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
-            location: LOCATION,
             kind: "sledgehammer",
             length,
             head,
@@ -74,7 +67,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "sledgehammer",
         length: 0.9,
         head: 0.2,
@@ -92,7 +84,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
-            location: LOCATION,
             kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
@@ -109,7 +100,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeSledgehammer.create(
           {
-            location: LOCATION,
             kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
@@ -186,7 +176,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeSledgehammer.create(
           {
-            location: LOCATION,
             kind: "pickaxe",
             length: 0.9,
             headMass: 3.5,
@@ -230,7 +219,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       },
     ]) {
       const declaration = AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.2,
@@ -266,7 +254,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.2,

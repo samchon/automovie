@@ -8,12 +8,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCleaning } from "./AutoMovieArchetypeCleaning";
 
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeCleaning.test.ts",
-  line: 11,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypeCleaning", (): void => {
   test("wipes with the underside: the face points down over the whole pad", (): void => {
     for (const kind of ["cloth", "sponge"] satisfies ("cloth" | "sponge")[]) {
@@ -21,8 +15,8 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             kind === "sponge"
-              ? { location: LOCATION, ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { location: LOCATION, kind },
+              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
+              : { kind },
             4,
           ),
         ),
@@ -66,7 +60,6 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             {
-              location: LOCATION,
               ...ACCESSORY_INPUTS.cleaning.sponge,
               squeeze: given,
             },
@@ -92,8 +85,8 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             kind === "sponge"
-              ? { location: LOCATION, ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { location: LOCATION, kind },
+              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
+              : { kind },
             1,
           ),
         ),

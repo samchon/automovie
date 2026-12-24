@@ -40,20 +40,19 @@ function boxDistance(box: IAutoMovieWorldBounds, point: IAutoMovieVector3): numb
  * bedroom's `+x -z` corner.
  */
 function prepare() {
-  const wardrobe = AutoMovieArchetypeStorage.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 34, column: 20 },  kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 5);
+  const wardrobe = AutoMovieArchetypeStorage.create({ kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 5);
   const rest: IAutoMoviePropBox = requireArchetypeFixture(environmentCompiler.model.product(wardrobe, { type: "restExtent" }));
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
   const declaration: Omit<IAutoMovieEnvironmentDeclaration, "type"> = {
-    location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 40, column: 9 },
     id: "set",
     seed: 5,
     entries: [
       {
         id: "land",
         place: { offset: { x: -10, y: 0, z: -10 } },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content:
+        type: "place", content:
           AutoMovieArchetypeEnvironment.terrain({
             width: 30, depth: 30, tolerance: 0.01, relief: { type: "plane" }, finish: { color: "#85846a" },
           }),
@@ -61,7 +60,7 @@ function prepare() {
       {
         id: "house",
         place: { offset: { x: 0, y: 0, z: 0 } },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 55, column: 132 },
+        type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
             {
               type: "levels",
               color: "#c1b7a5",
@@ -87,7 +86,7 @@ function prepare() {
       {
         id: "wardrobe",
         place: { offset: corner },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 82, column: 9 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
+        type: "place", content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
       },
     ],
   };

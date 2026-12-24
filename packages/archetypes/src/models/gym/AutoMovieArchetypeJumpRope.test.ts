@@ -7,7 +7,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeJumpRope.test.ts", line: 10, column: 18 };
 const INCH = 0.0254;
 /** The maker's cables, 10 and 11 ft, and handles, inches. */
 const CABLES = { "10ft": 120, "11ft": 132 } as const;
@@ -26,7 +25,7 @@ describe("AutoMovieArchetypeJumpRope", (): void => {
     for (const { params, stock, handleLength, cord, grip, mass } of [
       ...named, { params: beaded, ...beaded, grip: beaded.gripDiameter },
     ]) {
-      const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ location, ...params }));
+      const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ ...params }));
       assertNear(archetypeExtent(reader, "x").size, stock + 2 * handleLength, "end to end");
       assertNear(archetypeExtent(reader, "z", ["cord"]).size, cord, "cord");
       assertNear(archetypeExtent(reader, "y", ["leftHandle"]).low, 0, "floor");
@@ -41,7 +40,7 @@ describe("AutoMovieArchetypeJumpRope", (): void => {
 
   test("turns a loop of the author's own rope about the two handles", (): void => {
     const swing = { separation: 0.4, reach: 0.7 };
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ location, ...beaded, swing }));
+    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ ...beaded, swing }));
     assertNear(model.dimensions.length!, 2 * (swing.reach - swing.separation / 2) + Math.PI * swing.separation / 2, "loop");
     assertNear(site("cordTop").y, swing.reach + beaded.cord / 2, "the loop's top");
     assertNear(site("cordTop", { ropeTurn: [90] }).z, swing.reach + beaded.cord / 2, "a quarter turn forward");
@@ -51,7 +50,7 @@ describe("AutoMovieArchetypeJumpRope", (): void => {
 
   test("reports a loop longer than its cable and one narrower than its cord", (): void => {
     const create = (params: Partial<AutoMovieArchetypeJumpRope.IParams>) =>
-      AutoMovieArchetypeJumpRope.create({ location, ...beaded, ...params });
+      AutoMovieArchetypeJumpRope.create({ ...beaded, ...params });
     assertArchetypeFault(create({ swing: { separation: 0.4, reach: 1.1 } }), /cut from the available cable/);
     assertArchetypeFault(create({ swing: { separation: 0.008 } }), /clear its cable diameter/);
     assertArchetypeFault(create({ stock: 0 }), /cable has a length/);

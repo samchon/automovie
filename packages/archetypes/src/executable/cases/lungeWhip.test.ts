@@ -11,7 +11,7 @@ afterAll(() => compiler.close());
 
 function compile(build?: AutoMovieArchetypeLungeWhip.IParams["build"]) {
   return compiler.model.compile(AutoMovieArchetypeLungeWhip.create({
-    location: { file: "src/executable/cases/lungeWhip.test.ts", line: 12, column: 33 }, build,
+    build,
   }));
 }
 const build = (own?: AutoMovieArchetypeLungeWhip.IParams["build"]) => requireArchetypeFixture(compile(own));

@@ -9,8 +9,6 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/clayWorkpieceCases.ts";
-
 const clay = (
   kind: AutoMovieArchetypeClayWorkpiece.Kind,
   changes: Partial<
@@ -18,7 +16,6 @@ const clay = (
   > = {},
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClayWorkpiece.create({
-    location: { file: FILE, line: 19, column: 3 },
     kind,
     ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
     ...changes,
@@ -90,7 +87,6 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   "clay-workpiece-own-bowl": {
     create: () =>
       AutoMovieArchetypeClayWorkpiece.create({
-        location: { file: FILE, line: 95, column: 7 },
         kind: "vessel",
         baseDiameter: 0.12,
         bellyDiameter: 0.26,

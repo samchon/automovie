@@ -3,8 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
-const FILE = "src/executable/cases/doorHardwareCases.ts";
-
 /**
  * An authored deadbolt: an 80 mm rise above the lever, a 22 mm cylinder standing
  * 8 mm proud, a 45 mm thumbturn bar and a quarter turn. No product was measured
@@ -29,7 +27,6 @@ const lever = (
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeDoor.create(
     {
-      location: { file: FILE, line: 30, column: 3 },
       kind: "hinged",
       hinge: "right",
       hardware: "lever",
@@ -43,7 +40,6 @@ const plate = (
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeDoor.create(
     {
-      location: { file: FILE, line: 42, column: 3 },
       kind: "hinged",
       hinge: "right",
       hardware: "plate",
@@ -103,7 +99,6 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeDoor.create(
         {
-          location: { file: FILE, line: 30, column: 3 },
           kind: "hinged",
           hinge: "right",
           hardware: "knob",
@@ -153,7 +148,6 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-stated-sizes": {
     create: () =>
       AutoMovieArchetypeDoor.create({
-        location: { file: FILE, line: 30, column: 3 },
         kind: "hinged",
         hinge: "left",
         hardware: "lever",
@@ -194,7 +188,6 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeDoor.create(
         {
-          location: { file: FILE, line: 30, column: 3 },
           kind: "hinged",
           hinge: "left",
           hardware: "lever",
@@ -310,7 +303,6 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeDoor.create(
         {
-          location: { file: FILE, line: 30, column: 3 },
           kind: "hinged",
           hinge: "right",
           hardware: "knob",
@@ -325,7 +317,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hardware-sliding": {
     create: () =>
       AutoMovieArchetypeDoor.create(
-        { location: { file: FILE, line: 30, column: 3 }, hinge: "right", kind: "sliding" },
+        { hinge: "right", kind: "sliding" },
         31,
       ),
     promises: [knockPanelClears(["pull-bar"])],
@@ -333,7 +325,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hardware-slid-into-its-pocket": {
     create: () =>
       AutoMovieArchetypeDoor.create(
-        { location: { file: FILE, line: 30, column: 3 }, hinge: "right", kind: "sliding", width: 0.9 },
+        { hinge: "right", kind: "sliding", width: 0.9 },
         31,
       ),
     state: { slide: 0.8 },

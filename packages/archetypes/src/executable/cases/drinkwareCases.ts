@@ -11,16 +11,9 @@ import { spanPromise } from "./internal/spanPromise";
 
 type Sizes = Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>>;
 
-const location = {
-  file: "src/executable/cases/drinkwareCases.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 /** A tall tapered mug of an author's own sizes, empty. */
 const mug = (change: Sizes = {}) =>
   AutoMovieArchetypeDrinkware.create({
-    location,
     kind: "mug",
     height: 0.11,
     diameter: 0.08,
@@ -36,7 +29,6 @@ const mug = (change: Sizes = {}) =>
 /** A large wine glass of an author's own sizes, empty. */
 const wineGlass = (change: Sizes = {}) =>
   AutoMovieArchetypeDrinkware.create({
-    location,
     kind: "wineGlass",
     height: 0.22,
     diameter: 0.09,
@@ -54,7 +46,6 @@ const wineGlass = (change: Sizes = {}) =>
 /** A sloping beer bottle of an author's own sizes, empty. */
 const beerBottle = (change: Sizes = {}) =>
   AutoMovieArchetypeDrinkware.create({
-    location,
     kind: "beerBottle",
     model: "specimen",
     height: 0.27,
@@ -72,7 +63,6 @@ const stein = (
   change: Partial<Omit<AutoMovieArchetypeDrinkware.IFormedParams, "location">>,
 ) =>
   AutoMovieArchetypeDrinkware.create({
-    location: { file: "src/executable/cases/drinkwareCases.ts", line: 70, column: 1 },
     form: {
       ...AutoMovieArchetypeDrinkware.FORMS.glass,
       name: "beer mug",
@@ -124,7 +114,6 @@ const reference = (
   create: () =>
     AutoMovieArchetypeDrinkware.create({
       ...params,
-      location,
     } as AutoMovieArchetypeDrinkware.IParams),
   promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "height")],
 });
@@ -177,7 +166,6 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "drinkware-cup-wide": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({
-        location,
         kind: "cup",
         height: 0.07,
         diameter: 0.1,
@@ -204,7 +192,6 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "drinkware-glass-tapered": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({
-        location,
         kind: "glass",
         height: 0.15,
         diameter: 0.08,
@@ -254,7 +241,6 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "drinkware-water-bottle-half-full": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({
-        location,
         kind: "waterBottle",
         height: 0.3,
         diameter: 0.08,
@@ -276,7 +262,6 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "drinkware-wine-bottle-sloping": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({
-        location,
         kind: "wineBottle",
         height: 0.29,
         diameter: 0.085,

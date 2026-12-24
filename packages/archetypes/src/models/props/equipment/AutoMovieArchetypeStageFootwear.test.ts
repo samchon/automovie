@@ -9,19 +9,13 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageFootwear } from "./AutoMovieArchetypeStageFootwear";
 
-const location = {
-  file: "src/models/props/equipment/AutoMovieArchetypeStageFootwear.test.ts",
-  line: 12,
-  column: 18,
-} as const;
-
 describe("AutoMovieArchetypeStageFootwear", (): void => {
   for (const kind of ["shoe", "sock"] as const)
     test(`walls the ${kind}'s foot cavity and seats the heel on its sole`, (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeStageFootwear.create(
-            { location, kind, ...WEARABLE_INPUTS.stageFootwear },
+            { kind, ...WEARABLE_INPUTS.stageFootwear },
             37,
           ),
         ),
@@ -117,7 +111,6 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       assert.equal(
         compiler.model.compile(
           AutoMovieArchetypeStageFootwear.create({
-            location,
             kind,
             ...WEARABLE_INPUTS.stageFootwear,
             width: 0,

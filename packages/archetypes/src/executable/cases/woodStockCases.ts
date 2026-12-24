@@ -4,7 +4,6 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 
-const FILE = "src/executable/cases/woodStockCases.ts";
 const REFERENCE = AutoMovieArchetypeWoodStock.REFERENCE;
 
 const board = (
@@ -13,7 +12,6 @@ const board = (
   > = {},
 ) =>
   AutoMovieArchetypeWoodStock.create({
-    location: { file: FILE, line: 14, column: 3 },
     kind: "board",
     ...REFERENCE.board,
     ...changes,
@@ -25,7 +23,6 @@ const sawhorse = (
   > = {},
 ) =>
   AutoMovieArchetypeWoodStock.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "sawhorse",
     ...REFERENCE.sawhorse,
     ...changes,
@@ -107,7 +104,6 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => {
       const { length, width, thickness, mass } = REFERENCE.board;
       return AutoMovieArchetypeWoodStock.create({
-        location: { file: FILE, line: 95, column: 14 },
         kind: "board",
         length,
         width,

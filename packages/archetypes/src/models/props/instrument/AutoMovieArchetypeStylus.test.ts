@@ -7,15 +7,13 @@ import { prepareStationery, stationerySite } from "../../../internal/test/archet
 import { AutoMovieArchetypeStylus } from "./AutoMovieArchetypeStylus";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/props/instrument/AutoMovieArchetypeStylus.test.ts";
-
 describe("AutoMovieArchetypeStylus", (): void => {
   test("keeps the author's layout while a seed draws one read pen whole", (): void => {
     const { noseLength, buttonSetback, buttonLength } = AutoMovieArchetypeStylus.REFERENCE;
     const lengths = new Set<number>();
     for (let seed = 0; seed < 10; ++seed) {
       const { model, reader } = prepareStationery(
-        AutoMovieArchetypeStylus.create({ location: { file: FILE, line: 17, column: 9 }, ...AutoMovieArchetypeStylus.REFERENCE }, seed),
+        AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE }, seed),
       );
       const size = archetypeExtent(reader, "z").size;
       const across = archetypeExtent(reader, "x").size;
@@ -40,7 +38,7 @@ describe("AutoMovieArchetypeStylus", (): void => {
   test("names every missing layout measure at once", (): void => {
     for (const field of Object.keys(AutoMovieArchetypeStylus.REFERENCE)) {
       const built = compiler.model.compile(
-        AutoMovieArchetypeStylus.create({ location: { file: FILE, line: 36, column: 9 }, ...AutoMovieArchetypeStylus.REFERENCE, [field]: undefined }, 1),
+        AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, [field]: undefined }, 1),
       );
       const faults = requireDrawnFaults(built, field);
       assert.ok(faults.some(({ segments }) => segments.includes(field)), field);

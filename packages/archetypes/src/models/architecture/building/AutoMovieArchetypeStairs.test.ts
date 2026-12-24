@@ -13,11 +13,6 @@ import { AutoMovieArchetypeStairs } from "./AutoMovieArchetypeStairs";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const FLIGHT: AutoMovieArchetypeStairs.IParams = {
-  location: {
-    file: "src/models/architecture/building/AutoMovieArchetypeStairs.test.ts",
-    line: 15,
-    column: 1,
-  },
   steps: 4,
   occupancy: "over50",
   riser: 0.15,

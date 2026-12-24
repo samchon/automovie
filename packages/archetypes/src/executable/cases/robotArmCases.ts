@@ -12,7 +12,6 @@ const robotArm = (
   changes: Partial<Record<AutoMovieArchetypeRobotArm.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeRobotArm.create({
-    location: { file: "src/executable/cases/robotArmCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

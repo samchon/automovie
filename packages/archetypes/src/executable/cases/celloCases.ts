@@ -16,7 +16,6 @@ type Changes = Partial<Record<AutoMovieArchetypeCello.Dimension, number>>;
 
 const instrument = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeCello.create({
-    location: { file: "src/executable/cases/celloCases.ts", line: 16, column: 3 },
     kind,
     ...AutoMovieArchetypeCello.REFERENCE[kind],
     ...changes,
@@ -98,7 +97,6 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-small": {
     create: () =>
       AutoMovieArchetypeCello.create({
-        location: { file: "src/executable/cases/celloCases.ts", line: 118, column: 7 },
         kind: "cello",
         bodyLength: 0.69,
         lowerBout: 0.4,
@@ -127,7 +125,6 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-bow-short": {
     create: () =>
       AutoMovieArchetypeCello.create({
-        location: { file: "src/executable/cases/celloCases.ts", line: 147, column: 7 },
         kind: "bow",
         length: 0.66,
         stickDiameter: 0.008,

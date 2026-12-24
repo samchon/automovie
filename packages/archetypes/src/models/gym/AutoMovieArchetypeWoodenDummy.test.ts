@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeWoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeWoodenDummy.test.ts", line: 11, column: 18 };
 const gym = GYM_INPUTS.woodenDummy;
 /** An author's own slim dummy for a child, bare and with fast arms. */
 const slim = {
@@ -20,7 +19,7 @@ const slim = {
 describe("AutoMovieArchetypeWoodenDummy", (): void => {
   test("places trunk, arms and leg by the author's sizes", (): void => {
     for (const [params, below] of [[gym, gym.legRadius], [slim, slim.below]] as const) {
-      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ location, ...params }));
+      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...params }));
       const root = params.shoulder - params.upperDrop - params.lowerDrop;
       assertNear(archetypeExtent(reader, "y", ["trunk"]).low, root - below, "the trunk reaches below the leg");
       assertNear(archetypeExtent(reader, "y", ["trunk"]).size, params.height, "trunk");
@@ -39,12 +38,12 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
       );
       assertNear(model.properties!.mass, params.mass, "mass");
     }
-    const bare = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ location, ...slim })).model;
+    const bare = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...slim })).model;
     assert.deepEqual(bare.affordances.map(({ id }) => id).sort(), ["armLeft", "armMiddle", "armRight", "leg", "trunk"]);
   });
 
   test("hangs the trunk on two slats between two posts that stand on the floor", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ location, ...gym }));
+    const { reader } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...gym }));
     const { mount } = gym;
     const trunk = archetypeExtent(reader, "y", ["trunk"]);
     for (const [id, level] of [["slat-upper", mount.upper], ["slat-lower", mount.lower]] as const) {
@@ -63,7 +62,7 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
   });
 
   test("lets each arm turn a little about its root and leaves the others alone", (): void => {
-    const { site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ location, ...gym }));
+    const { site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...gym }));
     const arms = ["armLeft", "armRight", "armMiddle"] as const;
     for (const arm of arms) {
       const rest = site(arm);
@@ -77,7 +76,7 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
 
   test("reports parts that would meet, roots outside the trunk and slats that would miss it", (): void => {
     const faulty = (params: Partial<AutoMovieArchetypeWoodenDummy.IParams>, reason: RegExp) =>
-      assertArchetypeFault(AutoMovieArchetypeWoodenDummy.create({ location, ...gym, ...params }), reason);
+      assertArchetypeFault(AutoMovieArchetypeWoodenDummy.create({ ...gym, ...params }), reason);
     faulty({ root: 0.03, upperDrop: 0.03, mount: undefined, play: undefined }, /armLeft enters .* into armMiddle/);
     faulty({ root: 0.09 }, /end of arm(Left|Right) reaches .* out of trunk/);
     faulty({ height: 0.6, mount: undefined }, /end of arm(Left|Right) reaches .* out of trunk/);

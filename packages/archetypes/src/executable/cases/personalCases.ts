@@ -106,7 +106,6 @@ const CLIP_ON_BOARD: readonly IArchetypePromise[] = [
 /** A slim lipstick of an author's sizes. */
 function ownLipstick(change: Partial<AutoMovieArchetypeLipstick.IParams>) {
   return AutoMovieArchetypeLipstick.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 120, column: 10 },
     ...CARE_INPUTS.lipstick,
     tipDiameter: 0.011,
     exposure: 0.018,
@@ -133,7 +132,6 @@ const THUMB_PASSES: IArchetypePromise = {
 /** A choker of an author's sizes. */
 function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
   return AutoMovieArchetypeNecklace.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 133, column: 10 },
     kind: "chain",
     length: 0.38,
     breadth: 0.1,
@@ -149,7 +147,6 @@ function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
 /** A large palette of an author's sizes. */
 function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
   return AutoMovieArchetypePalette.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 119, column: 10 },
     kind: "palette",
     fixed: { width: 0.5, depth: 0.36, thickness: 0.006, inset: 0.05, thumbHole: 0.03, mass: 0.42 },
     ...change,
@@ -159,7 +156,6 @@ function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
 /** A small board with an author's own sizes. */
 function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
   return AutoMovieArchetypeClipboard.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 105, column: 10 },
     size: { width: 0.17, length: 0.23, thickness: 0.004, mass: 0.12 },
     ...change,
   });
@@ -168,7 +164,6 @@ function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
 /** A small school medal of an author's sizes. */
 function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
   return AutoMovieArchetypeMedal.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 170, column: 10 },
     diameter: 0.05,
     ribbon: 0.38,
     mass: 0.09,
@@ -184,7 +179,6 @@ function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
 /** A pair of small cuffs on a long chain, of an author's sizes. */
 function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
   return AutoMovieArchetypeHandcuffs.create({
-    location: { file: "src/executable/cases/personalCases.ts", line: 186, column: 10 },
     perimeter: 0.14,
     chain: 0.38,
     mass: 0.33,
@@ -204,7 +198,7 @@ function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
 /** The facts that make each worn or carried personal thing right. */
 export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-watch": {
-    create: () => AutoMovieArchetypeWatch.create({ location: { file: "src/executable/cases/personalCases.ts", line: 76, column: 19 },  ...WEARABLE_INPUTS.watch }, 1),
+    create: () => AutoMovieArchetypeWatch.create({ ...WEARABLE_INPUTS.watch }, 1),
     promises: [
       RESTING,
       spans("z", "depth", ["strap"]),
@@ -214,7 +208,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-spectacles": {
-    create: () => AutoMovieArchetypeSpectacles.create({ location: { file: "src/executable/cases/personalCases.ts", line: 86, column: 19 },  ...WEARABLE_INPUTS.spectacles }, 1),
+    create: () => AutoMovieArchetypeSpectacles.create({ ...WEARABLE_INPUTS.spectacles }, 1),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -233,7 +227,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-finger-ring": {
-    create: () => AutoMovieArchetypeFingerRing.create({ location: { file: "src/executable/cases/personalCases.ts", line: 104, column: 19 },  circumference: 0.058, wire: 0.002, mass: 0.005 }),
+    create: () => AutoMovieArchetypeFingerRing.create({ circumference: 0.058, wire: 0.002, mass: 0.005 }),
     promises: [
       {
         // The band is faceted, so the law is read on the wire's centreline.
@@ -257,11 +251,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeMedal.create(
         {
-          location: {
-            file: "src/executable/cases/personalCases.ts",
-            line: 127,
-            column: 7,
-          },
         },
         1,
       ),
@@ -316,7 +305,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "personal-clipboard": {
-    create: () => AutoMovieArchetypeClipboard.create({ location: { file: "src/executable/cases/personalCases.ts", line: 142, column: 19 }, }, 1),
+    create: () => AutoMovieArchetypeClipboard.create({ }, 1),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -381,7 +370,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "personal-lipstick": {
-    create: () => AutoMovieArchetypeLipstick.create({ location: { file: "src/executable/cases/personalCases.ts", line: 163, column: 19 }, ...CARE_INPUTS.lipstick }, 1),
+    create: () => AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick }, 1),
     promises: [RESTING, spans("x", "width"), spans("z", "length")],
   },
   "personal-lipstick-turned-in": {
@@ -461,11 +450,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeNecklace.create(
         {
           kind: "chain",
-          location: {
-            file: "src/executable/cases/personalCases.ts",
-            line: 171,
-            column: 7,
-          },
         },
         1,
       ),
@@ -552,11 +536,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-palette": {
     create: () =>
       AutoMovieArchetypePalette.create({
-        location: {
-          file: "src/executable/cases/personalCases.ts",
-          line: 194,
-          column: 7,
-        },
         kind: "palette",
       }),
     promises: [
@@ -621,11 +600,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-sewing-cloth": {
     create: () =>
       AutoMovieArchetypePalette.create({
-        location: {
-          file: "src/executable/cases/personalCases.ts",
-          line: 222,
-          column: 7,
-        },
         kind: "cloth",
       }),
     promises: [spans("x", "width"), spans("z", "depth")],
@@ -633,17 +607,12 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-ceremonial-ribbon": {
     create: () =>
       AutoMovieArchetypePalette.create({
-        location: {
-          file: "src/executable/cases/personalCases.ts",
-          line: 234,
-          column: 7,
-        },
         kind: "ribbon",
       }),
     promises: [spans("x", "width"), spans("z", "depth")],
   },
   "personal-armour-cuirass": {
-    create: () => AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 216, column: 19 },  kind: "cuirass", model: "met23084" }, 1),
+    create: () => AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -658,7 +627,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-close-helmet": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 566, column: 19 }, kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -667,7 +636,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-close-helmet-raised": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 573, column: 19 }, kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
     state: travelEndState("visor"),
     promises: [
       travelPromise("visor"),
@@ -676,7 +645,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-armour-visor-in-its-crown-faulty": {
     create: () =>
       AutoMovieArchetypeArmour.create({
-        location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 7 },
         kind: "closedHelmet",
         model: "met26508",
         thickness: 0.0015,
@@ -686,7 +654,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-sallet-visor": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 19 }, kind: "openHelmet", model: "met25388", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "openHelmet", model: "met25388", thickness: 0.0015 }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -696,7 +664,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-armet-own-rim": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 588, column: 19 }, kind: "closedHelmet", model: "met23232", thickness: 0.0015, build: { rim: 50, brow: -20 } }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met23232", thickness: 0.0015, build: { rim: 50, brow: -20 } }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -705,7 +673,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cabasset-own-crown": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 595, column: 19 }, kind: "brimmedHelmet", model: "met26512", thickness: 0.0015, build: { crown: 0.4 } }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "brimmedHelmet", model: "met26512", thickness: 0.0015, build: { crown: 0.4 } }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -715,7 +683,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cuirass-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 603, column: 19 }, 
+      AutoMovieArchetypeArmour.create({
         kind: "cuirass", model: "met23084", thickness: 0.002,
         build: {
           torso: { neck: 0.4, shoulder: 0.2, arm: 0.4, spread: 1 / 3 },
@@ -732,7 +700,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-gauntlet-closed": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 619, column: 19 }, 
+      AutoMovieArchetypeArmour.create({
         kind: "gauntlet", model: "met23255", thickness: 0.0015, side: "right",
         build: {
           hand: {
@@ -752,7 +720,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-gauntlet-left": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 639, column: 19 }, kind: "gauntlet", model: "met23256", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "gauntlet", model: "met23256", thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       ...placedAt("fingers", { x: -0.0635 }),
@@ -761,7 +729,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-greave-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 646, column: 19 }, 
+      AutoMovieArchetypeArmour.create({
         kind: "greave", model: "met22970", thickness: 0.0015, side: "right",
         build: { opening: { cuirass: 100, limb: 90 } },
       }, 1),
@@ -775,7 +743,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cuisse-own-form": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 640, column: 19 },
+      AutoMovieArchetypeArmour.create({
         form: { shell: "limb", segment: "upperLeg" }, side: "right",
         height: 0.3, width: 0.19, depth: 0.2, thickness: 0.0015, mass: 1.2,
       }),
@@ -789,7 +757,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-vambrace-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 659, column: 19 }, kind: "vambrace", model: "met24896", thickness: 0.0015 }, 1),
+      AutoMovieArchetypeArmour.create({ kind: "vambrace", model: "met24896", thickness: 0.0015 }, 1),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -797,7 +765,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-cuirass": {
-    create: () => AutoMovieArchetypeCostumeCuirass.create({ location: { file: "src/executable/cases/personalCases.ts", line: 230, column: 19 },  model: "met23084" }, 1),
+    create: () => AutoMovieArchetypeCostumeCuirass.create({ model: "met23084" }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -809,7 +777,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-gauntlet": {
-    create: () => AutoMovieArchetypeCostumeGauntlet.create({ location: { file: "src/executable/cases/personalCases.ts", line: 242, column: 19 },  thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeCostumeGauntlet.create({ thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -821,7 +789,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-greave": {
-    create: () => AutoMovieArchetypeCostumeGreave.create({ location: { file: "src/executable/cases/personalCases.ts", line: 254, column: 19 },  thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeCostumeGreave.create({ thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -834,7 +802,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-costume-helmet": {
     create: () =>
-      AutoMovieArchetypeCostumeHelmet.create({ location: { file: "src/executable/cases/personalCases.ts", line: 267, column: 7 },  kind: "openHelmet", thickness: 0.002 }, 1),
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet", thickness: 0.002 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -846,7 +814,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-mail": {
-    create: () => AutoMovieArchetypeCostumeMail.create({ location: { file: "src/executable/cases/personalCases.ts", line: 279, column: 19 },  depth: 0.28 }, 1),
+    create: () => AutoMovieArchetypeCostumeMail.create({ depth: 0.28 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -858,7 +826,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-vambrace": {
-    create: () => AutoMovieArchetypeCostumeVambrace.create({ location: { file: "src/executable/cases/personalCases.ts", line: 291, column: 19 },  thickness: 0.0015 }, 1),
+    create: () => AutoMovieArchetypeCostumeVambrace.create({ thickness: 0.0015 }, 1),
     promises: [
       spans("y", "height"),
       {
@@ -870,7 +838,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-care-item-comb": {
-    create: () => AutoMovieArchetypeCareItem.create({ location: { file: "src/executable/cases/personalCases.ts", line: 305, column: 19 }, ...CARE_INPUTS.comb }, 1),
+    create: () => AutoMovieArchetypeCareItem.create({ ...CARE_INPUTS.comb }, 1),
     promises: [
       spans("z", "length"),
       spans("y", "width"),
@@ -878,7 +846,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-wearable-watch": {
-    create: () => AutoMovieArchetypeWearable.create({ location: { file: "src/executable/cases/personalCases.ts", line: 315, column: 19 },  ...WEARABLE_INPUTS.watch }, 1),
+    create: () => AutoMovieArchetypeWearable.create({ ...WEARABLE_INPUTS.watch }, 1),
     promises: [
       RESTING,
       {
@@ -893,11 +861,6 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSmoking.create(
         {
-          location: {
-            file: "src/executable/cases/personalCases.ts",
-            line: 325,
-            column: 7,
-          },
           kind: "lighter",
         },
         1,
@@ -910,7 +873,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 335, column: 19 },  ...WRIST_INPUTS["700C"] }, 1),
+    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }, 1),
     promises: [
       RESTING,
       spans("x", "length"),
@@ -923,7 +886,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs-opened": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 900, column: 19 }, ...WRIST_INPUTS["700C"] }),
+    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }),
     state: travelEndState({ swing: "travel", linkedSwing: "travel" }),
     promises: [
       travelPromise("swing"),
@@ -938,7 +901,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs-tightened": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 915, column: 19 }, ...WRIST_INPUTS["700C"] }),
+    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }),
     state: travelEndState({ swing: "reverse", linkedSwing: "reverse" }),
     promises: [
       travelPromise("swing", "reverse"),

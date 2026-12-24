@@ -50,7 +50,6 @@ function apart(
 /** A mangonel by its measured drawing. */
 const mangonel = () =>
   AutoMovieArchetypeSiegeEngine.create({
-    location: { file: "src/executable/cases/implementCases.ts", line: 50, column: 3 },
     ...FIREARM_SIEGE_INPUTS.siege.mangonel,
   });
 
@@ -59,7 +58,6 @@ const slungTrebuchet = (
   change: Partial<AutoMovieArchetypeSiegeEngine.IParams> = {},
 ) =>
   AutoMovieArchetypeSiegeEngine.create({
-    location: { file: "src/executable/cases/implementCases.ts", line: 53, column: 3 },
     kind: "trebuchet",
     sling: "hung",
     armLength: 4.4,
@@ -91,7 +89,6 @@ const slungTrebuchet = (
 /** A thin booster line with a small nozzle, of an author's own sizes. */
 function ownHoseLine(change: Partial<AutoMovieArchetypeHoseLine.ISize>) {
   return AutoMovieArchetypeHoseLine.create({
-    location: { file: "src/executable/cases/implementCases.ts", line: 49, column: 10 },
     fixed: {
       bore: 0.025,
       outer: 0.034,
@@ -143,12 +140,6 @@ function reaches(along: "y" | "z"): IArchetypePromise {
   };
 }
 
-const SLEDGE_LOCATION = {
-  file: "src/executable/cases/implementCases.ts",
-  line: 53,
-  column: 25,
-} as const;
-
 /** A two-handed striking tool standing on its head with the handle up. */
 function sledge(
   params: AutoMovieArchetypeSledgehammer.IParams,
@@ -179,7 +170,6 @@ const LURE_POINTS = (hook: string): readonly string[] =>
 
 /** A long plug of an author's sizes. */
 const OWN_LURE: AutoMovieArchetypeLure.IParams = {
-  location: { file: "src/executable/cases/implementCases.ts", line: 105, column: 7 },
   length: 0.11,
   thickness: 0.018,
   mass: 0.02,
@@ -218,7 +208,6 @@ const LURE_HANGS: readonly IArchetypePromise[] = [
 export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-sledgehammer": sledge(
     {
-      location: SLEDGE_LOCATION,
       kind: "sledgehammer",
       length: 0.9,
       head: 0.19,
@@ -230,7 +219,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "implement-pickaxe": sledge(
     {
-      location: SLEDGE_LOCATION,
       kind: "pickaxe",
       length: 0.9,
       headMass: 3.5,
@@ -249,7 +237,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "implement-pickaxe-of-its-author": sledge(
     {
-      location: SLEDGE_LOCATION,
       kind: "pickaxe",
       length: 0.95,
       head: 0.7,
@@ -265,7 +252,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "implement-post-maul-of-its-own-form": sledge(
     {
-      location: SLEDGE_LOCATION,
       form: { name: "a post maul", head: "block" },
       length: 0.95,
       head: 0.24,
@@ -281,7 +267,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     // Only a pick has arms that fall.
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
-        location: SLEDGE_LOCATION,
         form: { name: "a post maul", head: "block" },
         length: 0.95,
         head: 0.24,
@@ -296,7 +281,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-pickaxe-arms-below-its-eye-faulty": {
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
-        location: SLEDGE_LOCATION,
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.5,
@@ -307,7 +291,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-sledgehammer-of-its-author": sledge(
     {
-      location: SLEDGE_LOCATION,
       kind: "sledgehammer",
       length: 0.8,
       head: 0.16,
@@ -324,7 +307,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
-        location: SLEDGE_LOCATION,
         kind: "sledgehammer",
         length: 0.9,
         head: 0.19,
@@ -418,11 +400,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-hose-line": {
     create: () =>
       AutoMovieArchetypeHoseLine.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 136,
-          column: 7,
-        },
       }),
     promises: [
       apart(null, "tip", "z", {
@@ -492,7 +469,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "implement-transition-rack": {
-    create: () => AutoMovieArchetypeTransitionRack.create({ location: { file: "src/executable/cases/implementCases.ts", line: 133, column: 19 },  ...SPORT_INPUTS.transitionRack,  }, 1),
+    create: () => AutoMovieArchetypeTransitionRack.create({ ...SPORT_INPUTS.transitionRack, }, 1),
     promises: [
       {
         name: "the rack's frames stand on the floor",
@@ -534,11 +511,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTransitionRack.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 1,
-            column: 1,
-          },
           length: 2.4,
           height: 1.05,
           barDiameter: 0.04,
@@ -561,11 +533,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     (change: Partial<AutoMovieArchetypeTransitionRack.IParams>) =>
       AutoMovieArchetypeTransitionRack.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 1,
-            column: 1,
-          },
           ...SPORT_INPUTS.transitionRack,
           ...change,
         },
@@ -586,11 +553,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLongGun.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 197,
-            column: 7,
-          },
           ...FIREARM_SIEGE_INPUTS.longGun.carbine,
         },
         1,
@@ -640,7 +602,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-long-gun-pumped-shotgun": {
     create: () =>
       AutoMovieArchetypeLongGun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 606, column: 7 },
         kind: "shotgun", sizes: "specimen",
         length: 1.1, barrel: 0.6, lengthOfPull: 0.35, travel: 0.08,
         sightHeight: 0.018, mass: 3.2,
@@ -674,7 +635,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-long-gun-open-bolt": {
     create: () =>
       AutoMovieArchetypeLongGun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 640, column: 7 },
         kind: "rifle", sizes: "specimen",
         length: 1.05, barrel: 0.56, lengthOfPull: 0.34, sightHeight: 0.02,
         mass: 3.4,
@@ -699,7 +659,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLongGun.create(
         {
-          location: { file: "src/executable/cases/implementCases.ts", line: 668, column: 7 },
           ...FIREARM_SIEGE_INPUTS.longGun.musket,
         },
         1,
@@ -729,11 +688,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHandgun.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 241,
-            column: 7,
-          },
           ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
         },
         1,
@@ -767,7 +721,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-loaded-pistol": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 638, column: 7 },
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
         sights: "steel",
         loaded: true,
@@ -804,7 +757,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-own-pistol": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 672, column: 7 },
         frame: "compact", sizes: "specimen",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -821,7 +773,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-model-beside-own-sizes": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 688, column: 7 },
         frame: "compact", sizes: "specimen", model: "g19",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -832,7 +783,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-sights-beside-own-sizes": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 700, column: 7 },
         frame: "compact", sizes: "specimen", sights: "steel",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -843,7 +793,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-own-revolver": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 712, column: 7 },
         frame: "revolver", sizes: "specimen",
         length: 0.26, height: 0.135, width: 0.042, sightRadius: 0.155,
         triggerReach: 0.07, triggerTravel: 0.01, gripDepth: 0.048, mass: 1.02,
@@ -879,7 +828,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-handgun-loaded-flintlock": {
     create: () =>
       AutoMovieArchetypeHandgun.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 750, column: 7 },
         ...FIREARM_SIEGE_INPUTS.handgun.flintlock,
         loaded: true,
       }),
@@ -902,11 +850,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCannon.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 269,
-            column: 7,
-          },
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
         },
         1,
@@ -935,11 +878,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSiegeEngine.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 292,
-            column: 7,
-          },
           ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
         },
         1,
@@ -973,11 +911,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSiegeEngine.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 366,
-            column: 7,
-          },
           ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
         },
         1,
@@ -1079,11 +1012,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
       return AutoMovieArchetypeTrebuchet.create(
         {
-          location: {
-            file: "src/executable/cases/implementCases.ts",
-            line: 319,
-            column: 14,
-          },
           ...trebuchet,
         },
         1,
@@ -1118,7 +1046,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCannon.create(
         {
-          location: { file: "src/executable/cases/implementCases.ts", line: 660, column: 7 },
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
           build: { handspike: 0.7, stockDepth: 0.6 },
         },
@@ -1155,7 +1082,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-cannon-small-naval-gun": {
     create: () =>
       AutoMovieArchetypeCannon.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 700, column: 7 },
         kind: "navalGun", sizes: "specimen",
         length: 1.8, bore: 0.1, ball: 0.096, mass: 900,
         frontWheelDiameter: 0.36, wheelDiameter: 0.3, recoil: 1.5,
@@ -1192,7 +1118,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-cannon-own-mortar": {
     create: () =>
       AutoMovieArchetypeCannon.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 740, column: 7 },
         kind: "mortar", sizes: "specimen",
         bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
         build: { tube: 1.6, bed: 0.3, mortar: 0.35 },
@@ -1220,7 +1145,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-cannon-own-swivel-gun": {
     create: () =>
       AutoMovieArchetypeCannon.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 775, column: 7 },
         kind: "swivelGun", sizes: "specimen",
         bore: 0.04, length: 0.8, mass: 28,
         build: { swivel: { pin: 0.2, arm: 0.1, spread: 0.1, tilt: 45, tiller: 0.3 } },
@@ -1239,7 +1163,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-cannon-model-beside-own-sizes": {
     create: () =>
       AutoMovieArchetypeCannon.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 796, column: 7 },
         kind: "mortar", model: "coehorn24", sizes: "specimen",
         bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
       }),
@@ -1249,11 +1172,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-matchlock": {
     create: () =>
       AutoMovieArchetypeStageMatchlock.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 405,
-          column: 7,
-        },
       }),
     promises: [
       ...periodGun("pan"),
@@ -1302,11 +1220,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-matchlock-cocked": {
     create: () =>
       AutoMovieArchetypeStageMatchlock.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 505,
-          column: 7,
-        },
       }),
     state: travelEndState({ cock: "travel", trigger: "travel" }),
     promises: [
@@ -1327,11 +1240,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-matchlock-past-full-cock": {
     create: () =>
       AutoMovieArchetypeStageMatchlock.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 505,
-          column: 7,
-        },
       }),
     state: { cock: 90 },
     faults: "Coordinate outside travel on cock",
@@ -1339,7 +1247,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-matchlock-own-sizes": {
     create: () =>
       AutoMovieArchetypeStageMatchlock.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 1305, column: 7 },
         sizes: { overall: 1.4, barrel: 1, depth: 0.13, width: 0.06, mass: 4 },
         build: { radius: 0.015, bore: 0.018, triggerDrop: 0.038 },
         lock: { panAhead: 0.025, cock: 50 },
@@ -1372,11 +1279,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-percussion-rifle": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 436,
-          column: 7,
-        },
       }),
     promises: [
       ...periodGun("nipple"),
@@ -1429,11 +1331,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-percussion-rifle-cocked": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 590,
-          column: 7,
-        },
       }),
     state: travelEndState({ cock: "travel", trigger: "travel" }),
     promises: [
@@ -1454,11 +1351,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-percussion-rifle-past-full-cock": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 590,
-          column: 7,
-        },
       }),
     state: { cock: 90 },
     faults: "Coordinate outside travel on cock",
@@ -1466,7 +1358,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-percussion-rifle-own-loaded": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 1430, column: 7 },
         sizes: { overall: 1.25, barrel: 0.84, depth: 0.125, width: 0.05, mass: 4.2 },
         build: { radius: 0.0145, bore: 0.0147 },
         cap: true,
@@ -1502,7 +1393,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-bayonet-own-sizes": {
     create: () =>
       AutoMovieArchetypeStageBayonet.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 1468, column: 7 },
         barrelRadius: 0.012,
         build: { blade: 0.5, socket: 0.08, crank: 0.03, mass: 0.2 },
       }),
@@ -1532,11 +1422,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-bayonet": {
     create: () =>
       AutoMovieArchetypeStageBayonet.create({
-        location: {
-          file: "src/executable/cases/implementCases.ts",
-          line: 459,
-          column: 7,
-        },
       }),
     promises: [
       {

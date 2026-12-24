@@ -13,7 +13,6 @@ type Changes = Partial<Record<AutoMovieArchetypeCameraStand.Dimension, number>>;
 
 const stand = (kind: AutoMovieArchetypeCameraStand.Kind, changes: Changes = {}) =>
   AutoMovieArchetypeCameraStand.create({
-    location: { file: "src/executable/cases/cameraStandCases.ts", line: 15, column: 3 },
     kind,
     ...AutoMovieArchetypeCameraStand.REFERENCE[kind],
     ...changes,
@@ -188,7 +187,6 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
   "cameraStand-table-tripod": {
     create: () =>
       AutoMovieArchetypeCameraStand.create({
-        location: { file: "src/executable/cases/cameraStandCases.ts", line: 215, column: 7 },
         kind: "tripod",
         ...T,
         spread: 0.24,

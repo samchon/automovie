@@ -5,11 +5,8 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/transitFittingsCases.ts";
-
 const bus = (straps: number): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeTransitBus.create({
-    location: { file: FILE, line: 11, column: 3 },
     aisleWidth: 0.59,
     standingFittings: { straps },
     fareReader: true,
@@ -17,7 +14,6 @@ const bus = (straps: number): ReturnType<IArchetypeCase["create"]> =>
 
 const carriage = (straps: number): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeRailCarriage.create({
-    location: { file: FILE, line: 19, column: 3 },
     seatHeight: 0.45,
     standingFittings: { straps },
   });

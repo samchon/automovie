@@ -7,15 +7,12 @@ import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworki
 
 const { sandingBlock, measuringTape, chisel } =
   AutoMovieArchetypeWoodworkingTool.REFERENCE;
-const FILE = "src/models/props/tool/AutoMovieArchetypeWoodworkingTool.test.ts";
-
 type Changes = Partial<
   Record<AutoMovieArchetypeWoodworkingTool.Dimension, number>
 >;
 
 const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
@@ -23,7 +20,6 @@ const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
@@ -31,7 +27,6 @@ const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "chisel",
     ...chisel,
     ...changes,

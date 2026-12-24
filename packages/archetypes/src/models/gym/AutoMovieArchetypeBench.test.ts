@@ -16,7 +16,6 @@ const LEGS = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-b
 function prepare(seed: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBench.create({
-      location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 13, column: 5 },
       ...GYM_INPUTS.bench,
     }, seed),
   ));
@@ -27,7 +26,6 @@ function prepare(seed: number) {
 function prepareAdjustable(changes: Partial<AutoMovieArchetypeBench.IAdjustableParams> = {}) {
   const publication = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBench.create({
-      location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 29, column: 5 },
       ...GYM_INPUTS.adjustableBench, ...changes,
     }),
   ));
@@ -50,12 +48,11 @@ function near(actual: number, expected: number, what: string): void {
 
 describe("AutoMovieArchetypeBench", (): void => {
   test("builds a flat bench of another make than the powerlifting rule's", (): void => {
-    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 54, column: 22 };
     // A short, low and narrow step bench.
     const own = {
       kind: "flat", length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
     } as const;
-    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ location, ...own }));
+    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ ...own }));
     near(archetypeExtent(reader, "z", ["pad"]).size, own.length, "length");
     near(archetypeExtent(reader, "x", ["pad"]).size, own.width, "width");
     near(archetypeExtent(reader, "y", ["pad"]).high, own.height, "height");
@@ -68,21 +65,20 @@ describe("AutoMovieArchetypeBench", (): void => {
       const x = archetypeExtent(reader, "x", [id]);
       near(Math.abs(x.low + x.high) / 2, own.width / 2 - own.leg, `${id} under the pad's edge`);
     }
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
   });
 
   test("gives only in its pads and only as it was measured", (): void => {
-    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 81, column: 22 };
     const squeeze = {
       type: "squeeze", area: 0.03, readings: [{ load: 600, depth: 0.012 }], greatest: 0.04,
       source: "authored reading for this test",
     } as const;
     for (const given of [undefined, squeeze])
       for (const { parts } of [
-        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.bench, squeeze: given }, 1),
-        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.adjustableBench, squeeze: given }),
+        AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench, squeeze: given }, 1),
+        AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench, squeeze: given }),
       ])
         for (const part of parts)
           assert.deepEqual(part.yields, part.id === "pad" || part.id.endsWith("-pad") ? given : undefined, part.id);
@@ -178,7 +174,6 @@ describe("AutoMovieArchetypeBench", (): void => {
       [{ decline: 25 }, /stays above the base/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeBench.create({
-        location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 151, column: 47 },
         ...GYM_INPUTS.adjustableBench, ...changes,
       }));
       const faults = requireDrawnFaults(faulty);

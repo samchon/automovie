@@ -4,7 +4,6 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/blanketCases.ts";
 const REFERENCE = AutoMovieArchetypeBlanket.REFERENCE;
 
 const blanket = (
@@ -12,7 +11,6 @@ const blanket = (
   changes: Partial<Record<AutoMovieArchetypeBlanket.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeBlanket.create({
-    location: { file: FILE, line: 14, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -103,7 +101,6 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
   "blanket-throw-with-square-edges": {
     create: () =>
       AutoMovieArchetypeBlanket.create({
-        location: { file: FILE, line: 14, column: 3 },
         kind: "throw",
         width: 0.9,
         length: 1.2,

@@ -61,7 +61,6 @@ function ownShovel(change: Partial<AutoMovieArchetypeShovel.IParams>) {
 /** A bridge card of an author's size. */
 function ownCard(change: Partial<AutoMovieArchetypePlayingCard.IParams>) {
   return AutoMovieArchetypePlayingCard.create({
-    location: { file: "src/executable/cases/handheldCases.ts", line: 57, column: 10 },
     width: 0.057,
     length: 0.089,
     thickness: 0.00032,
@@ -74,7 +73,6 @@ function ownCard(change: Partial<AutoMovieArchetypePlayingCard.IParams>) {
 /** A large die of an author's size. */
 function ownDie(change: Partial<AutoMovieArchetypeDie.IParams>) {
   return AutoMovieArchetypeDie.create({
-    location: { file: "src/executable/cases/handheldCases.ts", line: 57, column: 10 },
     mass: 0.019,
     fixed: { side: 0.025 },
     ...change,
@@ -84,7 +82,6 @@ function ownDie(change: Partial<AutoMovieArchetypeDie.IParams>) {
 /** A second board: smaller squares, a wider border and a thicker plate. */
 function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IParams>) {
   return AutoMovieArchetypeChessBoard.create({
-    location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 10 },
     square: 0.05,
     border: 0.03,
     thickness: 0.02,
@@ -96,7 +93,7 @@ function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IParams>) {
 /** The facts that make each handheld or tabletop object right. */
 export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   "handheld-die": {
-    create: () => AutoMovieArchetypeDie.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 55, column: 19 }, mass: 0.005 }),
+    create: () => AutoMovieArchetypeDie.create({ mass: 0.005 }),
     promises: [
       RESTING,
       spans("the die is 16 mm wide", "x", 0.016),
@@ -125,7 +122,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-playing-card": {
-    create: () => AutoMovieArchetypePlayingCard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 19 }, ...TABLETOP_INPUTS.card }),
+    create: () => AutoMovieArchetypePlayingCard.create({ ...TABLETOP_INPUTS.card }),
     promises: [
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
@@ -152,7 +149,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-chess-board": {
-    create: () => AutoMovieArchetypeChessBoard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 78, column: 19 }, ...TABLETOP_INPUTS.board }),
+    create: () => AutoMovieArchetypeChessBoard.create({ ...TABLETOP_INPUTS.board }),
     promises: [
       RESTING,
       // The facade states a 0.48 m square board, its playing surface 0.015 m up.
@@ -194,7 +191,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "handheld-radio": {
-    create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 91, column: 19 },  model: "nimh1400" }),
+    create: () => AutoMovieArchetypeRadio.create({ model: "nimh1400" }),
     promises: [
       RESTING,
       spans("the NiMH radio is 42 mm deep", "z", 0.042),
@@ -212,11 +209,11 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-radio-light-battery": {
-    create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 98, column: 19 },  model: "liIon1600" }),
+    create: () => AutoMovieArchetypeRadio.create({ model: "liIon1600" }),
     promises: [spans("the 1600 mAh radio is 39 mm deep", "z", 0.039)],
   },
   "handheld-remote": {
-    create: () => AutoMovieArchetypeRemote.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 102, column: 19 },  model: "siri" }),
+    create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
     promises: [
       RESTING,
       spans("the Siri remote is 13.6 cm high", "y", 0.136),

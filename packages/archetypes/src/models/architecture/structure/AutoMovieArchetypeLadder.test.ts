@@ -12,11 +12,6 @@ import { AutoMovieArchetypeLadder } from "./AutoMovieArchetypeLadder";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LEANING: AutoMovieArchetypeLadder.IParams = {
-  location: {
-    file: "src/models/architecture/structure/AutoMovieArchetypeLadder.test.ts",
-    line: 14,
-    column: 1,
-  },
   kind: "leaning",
   rungs: 8,
   spacing: 0.3,

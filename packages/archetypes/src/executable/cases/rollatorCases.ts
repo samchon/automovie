@@ -47,7 +47,6 @@ const rollator = (
   } = {},
 ) =>
   AutoMovieArchetypeWalker.create({
-    location: { file: "src/executable/cases/rollatorCases.ts", line: 22, column: 3 },
     variant: "rollator",
     ...REFERENCE,
     ...change,

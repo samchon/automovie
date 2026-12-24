@@ -18,7 +18,6 @@ afterAll(() => compiler.close());
 
 function compile(params: Omit<AutoMovieArchetypeLiddedCase.IParams, "location">) {
   return compiler.model.compile(AutoMovieArchetypeLiddedCase.create({
-    location: { file: "src/models/props/container/AutoMovieArchetypeLiddedCase.test.ts", line: 19, column: 33 },
     ...params,
   }));
 }

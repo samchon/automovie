@@ -12,14 +12,12 @@ type Changes = Partial<
   Record<AutoMovieArchetypeWindowCovering.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/windowCoveringCases.ts";
 const CURTAIN = AutoMovieArchetypeWindowCovering.REFERENCE.curtain;
 const CLOTH = AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel;
 const BLINDS = AutoMovieArchetypeWindowCovering.REFERENCE.blinds;
 
 const curtain = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "curtain",
     ...CURTAIN,
     ...changes,
@@ -30,7 +28,6 @@ const fitted = (
   fittings: Partial<AutoMovieArchetypeWindowCovering.ICurtainFittings>,
 ) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "curtain",
     ...CURTAIN,
     spacings: 5,
@@ -39,7 +36,6 @@ const fitted = (
 
 const blinds = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "blinds",
     ...BLINDS,
     ...changes,
@@ -47,7 +43,6 @@ const blinds = (changes: Changes = {}) =>
 
 const cloth = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 34, column: 3 },
     kind: "curtainPanel",
     ...CLOTH,
     ...changes,

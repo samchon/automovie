@@ -11,11 +11,6 @@ const wallet = (
   params: Omit<AutoMovieArchetypeWallet.IParams, "location">,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWallet.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeWallet.test.ts",
-      line: 13,
-      column: 3,
-    },
     ...params,
   });
 

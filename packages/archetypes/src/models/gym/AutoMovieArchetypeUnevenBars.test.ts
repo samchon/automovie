@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeUnevenBars } from "./AutoMovieArchetypeUnevenBars";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeUnevenBars.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.unevenBars;
 /** An author's own lower, wider bars on thick posts. */
 const club = {
@@ -21,7 +20,7 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
   test("stands each rail on two posts over shared feet at every size", (): void => {
     for (const [params, seed] of [[gym, 1], [club, undefined]] as const) {
       const { model, reader, site } = prepareArchetype(
-        AutoMovieArchetypeUnevenBars.create({ location, ...params }, seed),
+        AutoMovieArchetypeUnevenBars.create({ ...params }, seed),
       );
       const size = model.dimensions as Record<string, number>;
       if (seed === undefined)
@@ -50,7 +49,7 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
   });
 
   test("holds every post to the floor with a cable of its own", (): void => {
-    const { model } = prepareArchetype(AutoMovieArchetypeUnevenBars.create({ location, ...club }));
+    const { model } = prepareArchetype(AutoMovieArchetypeUnevenBars.create({ ...club }));
     assert.deepEqual(model.spans.map(({ id }) => id).sort(), [
       "guy-highBar-left", "guy-highBar-right", "guy-lowBar-left", "guy-lowBar-right",
     ]);
@@ -58,7 +57,7 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
 
   test("reports a post wider than its foot and posts beyond the rail", (): void => {
     const create = (params: Partial<AutoMovieArchetypeUnevenBars.IParams>) =>
-      AutoMovieArchetypeUnevenBars.create({ location, ...club, ...params });
+      AutoMovieArchetypeUnevenBars.create({ ...club, ...params });
     assertArchetypeFault(create({ post: 0.3 }), /Bar-post-\w+ reaches .* over the edge of a face of foot-/);
     assertArchetypeFault(create({ between: 2.4 }), /The posts stand under the rail/);
   });

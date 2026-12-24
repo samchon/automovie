@@ -8,15 +8,12 @@ import { faultyCases } from "./internal/faultyCases";
 const IN: number = 0.0254;
 
 const SCULL: AutoMovieArchetypeDoubleScull.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 10, column: 54 },
 };
 
 const KAYAK_PADDLE: AutoMovieArchetypeKayakPaddle.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 14, column: 61 },
 };
 
 const CANOE_PADDLE: AutoMovieArchetypeCanoePaddle.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 18, column: 61 },
 };
 
 /** What follows `;` in a name whose bound stands in for an authored size. */
@@ -45,7 +42,7 @@ function stands(
 /** The paddle and sculls whose sites the deleted tests placed by measure. */
 export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-paddle-2.4-m": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 35, column: 19 }, length: 2.4, gripSpacing: 0.54 }, 1),
+    create: () => AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54 }, 1),
     promises: [
       {
         name: "a blade tip ends the 2.4 m paddle at each end",
@@ -68,7 +65,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "canoe-paddle-56-in": {
-    create: () => AutoMovieArchetypeCanoePaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 58, column: 19 }, gripSetback: 0.24 }),
+    create: () => AutoMovieArchetypeCanoePaddle.create({ gripSetback: 0.24 }),
     promises: [
       stands("the blade tip ends the 56 in paddle", "tip", "x", -28 * IN),
       {
@@ -200,7 +197,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "double-scull-fixed-shell": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 117, column: 19 } }),
+    create: () => AutoMovieArchetypeDoubleScull.create({ }),
     promises: [
       {
         name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,

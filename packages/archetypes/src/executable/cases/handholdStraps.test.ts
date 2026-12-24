@@ -18,17 +18,12 @@ const STRAPS: readonly string[] = [
 ];
 
 test("draws each hanging strap as one of HAPPICH's six, and every one of them", (): void => {
-  const location = {
-    file: "src/executable/cases/handholdStraps.test.ts",
-    line: 21,
-    column: 20,
-  } as const;
   const drawn = new Set<string>();
   for (let seed: number = 0; seed < 200; ++seed) {
     const strap = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeHandhold.create(
-          { location, ...BUILDING_INPUTS.strap },
+          { ...BUILDING_INPUTS.strap },
           seed,
         ),
       ),

@@ -29,7 +29,7 @@ const WHEELS = [
 export function archetypeCaptureCarOpenings(compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject {
   return createStillArchetypeCaptureSubject(compiler, Object.fromEntries(
     AutoMovieArchetypeCar.KINDS.flatMap((kind) => {
-      const declaration = captureCar(kind, { file: "src/executable/internal/archetypeCaptureCarOpenings.ts", line: 25, column: 27 });
+      const declaration = captureCar(kind, undefined);
       return [
         [`${kind}-closed`, declaration],
         [`${kind}-open`, { declaration, state: openCaptureJoints(OPENINGS[kind]) }],

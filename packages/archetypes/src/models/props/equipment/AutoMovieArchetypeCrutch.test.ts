@@ -15,7 +15,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 describe("AutoMovieArchetypeCrutch", (): void => {
   test("puts the 4.25 in, 1.5 in handle at the height and the cuff 9 in above it, on a tip at the floor", (): void => {
     for (const height of [29.8 * INCH, 34 * INCH, 38 * INCH]) {
-      const crutch = prepareStationery(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 19, column: 40 }, ...MOBILITY_INPUTS.Crutch, height }));
+      const crutch = prepareStationery(AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch, height }));
       const grip = stationerySite(crutch.model, "grip");
       assert.equal(grip.grip, "power");
       assert.ok(Math.abs(grip.frame.translation.y - height) <= 1e-12, `${height} grip height`);
@@ -33,7 +33,7 @@ describe("AutoMovieArchetypeCrutch", (): void => {
   });
 
   test("closes the half cuff behind the arm and leaves it open toward the handle side", (): void => {
-    const crutch = prepareStationery(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 38, column: 38 }, ...MOBILITY_INPUTS.Crutch }, 2));
+    const crutch = prepareStationery(AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch }, 2));
     const z = archetypeExtent(crutch.reader, "z", ["cuff"]);
     const x = archetypeExtent(crutch.reader, "x", ["cuff"]);
     const post = archetypeExtent(crutch.reader, "z", ["cuffPost"]);
@@ -43,7 +43,7 @@ describe("AutoMovieArchetypeCrutch", (): void => {
   });
 
   test("stands a stated handle past the read crutch's 38 in", (): void => {
-    const high = prepareStationery(AutoMovieArchetypeCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeCrutch.test.ts", line: 47, column: 36 }, ...MOBILITY_INPUTS.Crutch, height: 40 * INCH }));
+    const high = prepareStationery(AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch, height: 40 * INCH }));
     assert.ok(Math.abs(stationerySite(high.model, "grip").frame.translation.y - 40 * INCH) <= 1e-12);
   });
 });

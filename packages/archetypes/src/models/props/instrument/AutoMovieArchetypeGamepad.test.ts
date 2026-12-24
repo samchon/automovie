@@ -14,11 +14,6 @@ const gamepad = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGamepad.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypeGamepad.test.ts",
-      line: 13,
-      column: 3,
-    },
     ...dimensions,
   });
 

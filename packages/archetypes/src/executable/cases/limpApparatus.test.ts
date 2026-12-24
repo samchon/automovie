@@ -19,8 +19,6 @@ import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
-const location = { file: "src/executable/cases/limpApparatus.test.ts", line: 1, column: 1 };
-
 /** Authored values: no rope was measured. */
 const MATTER: IAutoMovieModelLine.IMatter = {
   stretch: null, bend: 0.002, twist: 0.001, damping: 0.5, source: "Authored for this test.",
@@ -42,10 +40,10 @@ function held(declaration: IAutoMovieModelDeclaration): Record<string, readonly 
 }
 
 test("a rope, a strap or a bed is limp only when its matter is measured", (): void => {
-  const rope = { location, ...GYM_INPUTS.climbingRope };
-  const rings = { location, ...GYM_INPUTS.rings };
-  const bed = { location, ...GYM_INPUTS.trampoline };
-  const lariat = { location, ...SPORT_INPUTS.lariat };
+  const rope = { ...GYM_INPUTS.climbingRope };
+  const rings = { ...GYM_INPUTS.rings };
+  const bed = { ...GYM_INPUTS.trampoline };
+  const lariat = { ...SPORT_INPUTS.lariat };
   for (const stiff of [
     AutoMovieArchetypeClimbingRope.create(rope),
     AutoMovieArchetypeStillRings.create(rings, 1),
@@ -73,7 +71,7 @@ test("a rope, a strap or a bed is limp only when its matter is measured", (): vo
 
 test("the bed of a trampoline goes down to the floor and its springs follow", (): void => {
   const { model, reader } = prepareArchetype(
-    AutoMovieArchetypeTrampoline.create({ location, ...GYM_INPUTS.trampoline }, 1),
+    AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline }, 1),
   );
   const { height, bedThickness, dip } = model.dimensions as Record<string, number>;
   assertNear(dip!, height! - bedThickness!, "to the floor");
@@ -84,27 +82,27 @@ test("the bed of a trampoline goes down to the floor and its springs follow", ()
 });
 
 test("each rope of a ring gives outward by its own channel", (): void => {
-  const { bends, rig } = AutoMovieArchetypeRing.create({ location, ...GYM_INPUTS.ring, give: 0.3 }, 1);
+  const { bends, rig } = AutoMovieArchetypeRing.create({ ...GYM_INPUTS.ring, give: 0.3 }, 1);
   assert.equal(bends!.length, 16);
   assert.equal(rig!.channels!.length, 16);
   assert.ok(rig!.channels!.some(({ id }) => id === "westRope4Sag"));
-  assert.equal(AutoMovieArchetypeRing.create({ location, ...GYM_INPUTS.ring }, 1).bends, undefined);
+  assert.equal(AutoMovieArchetypeRing.create({ ...GYM_INPUTS.ring }, 1).bends, undefined);
 });
 
 test("a band pulls back with its measured force at twice its length", (): void => {
   const { loop, tube } = GYM_INPUTS.resistanceBand;
   const drawn = (declaration: IAutoMovieModelDeclaration) => declaration.rig?.coordinates?.map(({ coordinate }) => coordinate);
-  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ location, ...loop })), [{ of: "stretch" }]);
-  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ location, ...tube })), undefined);
+  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ ...loop })), [{ of: "stretch" }]);
+  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ ...tube })), undefined);
   assert.deepEqual(
-    drawn(AutoMovieArchetypeResistanceBand.create({ location, ...tube, pull: 90 })),
+    drawn(AutoMovieArchetypeResistanceBand.create({ ...tube, pull: 90 })),
     [{ of: "leftStretch" }, { of: "rightStretch" }],
   );
 });
 
 test("a lariat's loop closes as its hondo runs in, and the hand takes the rope", (): void => {
   const { model, reader } = prepareArchetype(
-    AutoMovieArchetypeLariat.create({ location, ...SPORT_INPUTS.lariat }),
+    AutoMovieArchetypeLariat.create({ ...SPORT_INPUTS.lariat }),
   );
   const { loop, hondoLength, close } = model.dimensions as Record<string, number>;
   assertNear(close!, (loop! - hondoLength!) / 2, "until the loop is as small as its eye");

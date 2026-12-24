@@ -8,7 +8,6 @@ const harp = (
   changes: Partial<Omit<AutoMovieArchetypeHarp.IParams, "location">> = {},
 ) =>
   AutoMovieArchetypeHarp.create({
-    location: { file: "src/executable/cases/harpCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

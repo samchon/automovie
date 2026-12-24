@@ -69,7 +69,7 @@ const SLACK: number = 2e-3;
 describe("the waist beside a dart", (): void => {
   for (const centre of [0.06, 0.08])
     it(`keeps the eased waist and the stated intake of trousers with the dart at ${centre}`, (): void => {
-      const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/garmentDartWaist.test.ts", line: 72, column: 30 }, {
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
         pockets: { front: true, back: true },
         density: 0.22658,
         waist: even(WAIST),
@@ -122,7 +122,7 @@ describe("the waist beside a dart", (): void => {
 
   it("keeps the eased waist of each skirt quarter beside its dart", (): void => {
     const quarter = { waist: WAIST, hip: 0.24, centre: 0.07, depth: 0.09 };
-    const cut = cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/garmentDartWaist.test.ts", line: 123, column: 28 }, {
+    const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, {
       frontLeft: quarter,
       frontRight: quarter,
       backLeft: quarter,

@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeClimbingRope } from "./AutoMovieArchetypeClimbingRope";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeClimbingRope.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.climbingRope;
 /** An author's own thin rope under a high ceiling. */
 const thin = { anchor: 7.2, length: 6.5, diameter: 0.028, mass: 5 } as const;
@@ -17,7 +16,7 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
   test("hangs a rope of any size from its anchor, held anywhere along its line", (): void => {
     for (const params of [gym, thin]) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeClimbingRope.create({ location, ...params }),
+        AutoMovieArchetypeClimbingRope.create({ ...params }),
       );
       const rope = archetypeExtent(reader, "y", ["rope"]);
       assertNear(rope.high, params.anchor, "at the anchor");
@@ -30,7 +29,7 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
 
   test("swings to and fro and sideways about its anchor", (): void => {
     for (const params of [gym, thin]) {
-      const { site } = prepareArchetype(AutoMovieArchetypeClimbingRope.create({ location, ...params }));
+      const { site } = prepareArchetype(AutoMovieArchetypeClimbingRope.create({ ...params }));
       const half = params.length / 2;
       const forward = site("line", { swing: [30] });
       assertNear(forward.y, params.anchor - half * Math.cos(Math.PI / 6), "swing height");
@@ -42,7 +41,7 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
   });
 
   test("lays what does not hang on the floor and keeps the rope's whole length", (): void => {
-    const declaration = AutoMovieArchetypeClimbingRope.create({ location, ...gym, length: 6.5 });
+    const declaration = AutoMovieArchetypeClimbingRope.create({ ...gym, length: 6.5 });
     assert.equal(declaration.joints!.length, 0);
     const { reader, affordance } = prepareArchetype(declaration);
     const radius = gym.diameter / 2;
@@ -57,7 +56,7 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
 
   test("reports a rope without a length", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeClimbingRope.create({ location, ...gym, length: 0 }),
+      AutoMovieArchetypeClimbingRope.create({ ...gym, length: 0 }),
       /Measured length of the installed apparatus/,
     );
   });

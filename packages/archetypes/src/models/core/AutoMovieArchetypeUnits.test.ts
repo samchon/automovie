@@ -26,7 +26,6 @@ test("the mounted tyre spans the rim and both metric sidewalls", () => {
     const car = requireArchetypeFixture(compiler.model.compile(
       AutoMovieArchetypeCar.create({
         ...spec,
-        location: { file: "src/models/core/AutoMovieArchetypeUnits.test.ts", line: 26, column: 7 },
       }, 3),
     ));
     assert.ok(Math.abs(car.model.dimensions.wheelDiameter! - diameter) <= 1e-9);
@@ -52,7 +51,6 @@ test("converts catalogue pound-force bow draw weights to exact SI newtons", () =
     compiler.model.compile(
       AutoMovieArchetypeBow.create(
         {
-          location: { file: "src/models/core/AutoMovieArchetypeUnits.test.ts", line: 49, column: 7 },
           kind: "longbow",
           model: "s1",
           nockHeight: 0.012,
@@ -67,7 +65,6 @@ test("converts catalogue pound-force bow draw weights to exact SI newtons", () =
     compiler.model.compile(
       AutoMovieArchetypeBow.create(
         {
-          location: { file: "src/models/core/AutoMovieArchetypeUnits.test.ts", line: 63, column: 7 },
           kind: "horseBow",
           model: "warrior",
           weight: "lb30",

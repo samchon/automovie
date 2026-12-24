@@ -13,11 +13,6 @@ afterAll(() => compiler.close());
 
 const SIDES = ["left", "right"] as const;
 const MID = {
-  location: {
-    file: "src/executable/cases/birdModel.test.ts",
-    line: 14,
-    column: 15,
-  },
   length: 0.33,
   span: 0.585,
   mass: 0.3225,
@@ -41,7 +36,6 @@ describe("a pigeon", (): void => {
   test("reports a length, a span and a mass of nothing together", (): void => {
     const result = compiler.model.compile(
       AutoMovieArchetypeBird.create({
-        location: MID.location,
         length: 0,
         span: 0,
         mass: 0,

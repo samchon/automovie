@@ -106,13 +106,12 @@ function fitUnderwear(
   IAutoMovieModelProducts["fit"] | null
 > {
   const set: IAutoMovieGarmentStretchSet =
-    AutoMovieArchetypeUnderwear.draft({ file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 107, column: 5 }, params, choice);
+    AutoMovieArchetypeUnderwear.draft(undefined, params, choice);
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return compiler.model.product(
       {
         type: "dressing",
-        location: { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 112, column: 9 },
         id: "sports",
         wearer: skin,
         layers: set.layers.map(({ name, garment, support, color }) => ({
@@ -136,7 +135,6 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     try {
       const added = compiler.add({
         type: "dressing",
-        location: { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 136, column: 9 },
         id: "stand",
         wearer: wearer(),
         layers: [],
@@ -145,7 +143,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const dressing = { target: "dressing", id: "stand" } as const;
       const waist = compiler.model.product(dressing, { type: "section", name: "waist" });
       assert.ok(waist.success, JSON.stringify(waist));
-      const block = AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 146, column: 21 }, [{
+      const block = AutoMovieArchetypePattern.draft(undefined, [{
         id: "quarter",
         waist: { type: "section", section: "waist", arc: "frontLeft" },
         ease: 0,
@@ -162,9 +160,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     }
   });
   test("holds the Bruce rim one rise above the high hip and keeps the bra at its own origin", (): void => {
-    const set = AutoMovieArchetypeUnderwear.draft({
-      file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 156, column: 17,
-    }, PARAMS, BOTH);
+    const set = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH);
     const [boxer, bra] = set.layers;
     assert.ok(boxer && bra);
     // Both are placed about the same waist. The boxer's cut says how far below it is held.
@@ -184,11 +180,10 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test("the close cut changes the block ease without changing the wearer or fit gates", () => {
-    const location = { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 184, column: 5 };
     const compiler = new AutoMovieCompiler();
     try {
-      const normal = AutoMovieArchetypeUnderwear.draft(location, PARAMS, BOTH);
-      const close = AutoMovieArchetypeUnderwear.draft(location, { ...PARAMS, fit: "close" }, BOTH);
+      const normal = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH);
+      const close = AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, fit: "close" }, BOTH);
       assert.deepEqual(close.coverage, normal.coverage);
       assert.deepEqual(close.layers.map(({ support }) => support), normal.layers.map(({ support }) => support));
       for (const set of [normal, close]) {
@@ -222,10 +217,9 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test("cuts each garment by the author's own figures", () => {
-    const location = { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 219, column: 5 };
     const compiler = new AutoMovieCompiler();
     try {
-      const own = AutoMovieArchetypeUnderwear.draft(location, {
+      const own = AutoMovieArchetypeUnderwear.draft(undefined, {
         ...PARAMS,
         cut: { bra: { chest: 0.9, bandHeight: 0.05 }, boxerBriefs: { hips: 0.8, rise: 0.2 } },
       }, BOTH);
@@ -240,7 +234,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.equal(bra.value.solution.chestWidth, 0.9 / 4);
       assert.equal(bra.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * 0.05);
       const wide = compiler.model.product(
-        AutoMovieArchetypeUnderwear.draft(location, { ...PARAMS, cut: { bra: { strapWidth: 0.95 } } }, BOTH).layers[1]!.garment,
+        AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, cut: { bra: { strapWidth: 0.95 } } }, BOTH).layers[1]!.garment,
         { type: "cut" },
       );
       assert.ok(!wide.success);
@@ -252,7 +246,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
 
   test("cuts briefs alone, held at the waist and asked to cover the pelvis only", (): void => {
     const set = AutoMovieArchetypeUnderwear.draft(
-      { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 224, column: 17 },
+      undefined,
       PARAMS, { ...BOTH, top: "none", bottom: "briefs" },
     );
     assert.deepEqual(set.layers.map(({ name }) => name), ["briefs"]);
@@ -276,7 +270,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     try {
       for (const [waistToUnderbust, level] of [["block", 0.42 - 0.42 / 6], [0.08, 0.42 - 0.08]] as const) {
         const set = AutoMovieArchetypeUnderwear.draft(
-          { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 247, column: 21 },
+          undefined,
           { ...PARAMS, measures: { ...PARAMS.measures, waistToUnderbust } }, { ...BOTH, bottom: "none" },
         );
         const cut = compiler.model.product(set.layers[0]!.garment, { type: "cut" });

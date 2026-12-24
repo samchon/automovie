@@ -10,7 +10,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hinged-clear-opening": {
     create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingCases.ts", line: 12, column: 7 },
+      AutoMovieArchetypeDoor.create({
         hardware: "lever", kind: "hinged",
         hinge: "left",
         nominalWidth: "3ft0in",
@@ -30,7 +30,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
           ...BUILDING_INPUTS.turnstile,
         },
         1,
@@ -56,7 +55,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 56, column: 7 },
           ...BUILDING_INPUTS.speedGate,
         },
         1,
@@ -74,7 +72,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 56, column: 7 },
           ...BUILDING_INPUTS.speedGate,
           lane: "615",
         },
@@ -110,7 +107,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
           ...BUILDING_INPUTS.turnstile,
         },
         1,
@@ -138,7 +134,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gate-turnstile-specimen": {
     create: () =>
       AutoMovieArchetypeGate.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
         kind: "turnstile",
         sizes: "specimen",
         passage: 0.6,
@@ -174,7 +169,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gate-specimen-named-as-a-lane": {
     create: () =>
       AutoMovieArchetypeGate.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
         kind: "speedGate",
         sizes: "specimen",
         lane: "615",
@@ -192,7 +186,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHatch.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
           ...BUILDING_INPUTS.hatch,
         },
         1,
@@ -221,7 +214,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "hatch-of-another-size": {
     create: () =>
       AutoMovieArchetypeHatch.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
         mass: 45,
         build: { width: 0.7, length: 0.6, curb: 0.2, swing: 90 },
       }),
@@ -251,7 +243,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHatch.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
           build: { width: 0.7 },
         },
         1,
@@ -262,7 +253,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSaloonDoor.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 104, column: 7 },
           ...BUILDING_INPUTS.saloonDoor,
         },
         1,
@@ -294,7 +284,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "saloon-door-specimen": {
     create: () =>
       AutoMovieArchetypeSaloonDoor.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 104, column: 7 },
         sizes: "specimen",
         opening: 1.2,
         height: 1.3,
@@ -321,7 +310,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.hung,
         },
         1,
@@ -366,7 +354,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.hung,
           travel: 0.6,
         },
@@ -378,7 +365,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.sliding,
           build: { rail: 0.05, depth: 0.04, pane: 0.006, wall: 0.2 },
         },
@@ -411,7 +397,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       const { sillHeight: _, ...casement } = BUILDING_INPUTS.casement;
       return AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...casement,
         },
         1,
@@ -442,7 +427,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.casement,
           fractureEnergy: 50,
         },
@@ -465,7 +449,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 150, column: 7 },
           ...BUILDING_INPUTS.casement,
         },
         1,

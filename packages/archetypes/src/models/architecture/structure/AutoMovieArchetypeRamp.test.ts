@@ -14,11 +14,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 
 // An ADA 405.2 steepest ramp, 1:12, rising 0.6 m over a 7.2 m run.
 const RAMP: AutoMovieArchetypeRamp.IParams = {
-  location: {
-    file: "src/models/architecture/structure/AutoMovieArchetypeRamp.test.ts",
-    line: 16,
-    column: 1,
-  },
   slope: 1 / 12,
   rise: 0.6,
   width: 1,

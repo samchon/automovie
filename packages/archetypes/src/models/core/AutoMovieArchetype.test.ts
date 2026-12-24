@@ -13,7 +13,6 @@ import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawn
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const file = "src/models/core/AutoMovieArchetype.test.ts";
 const identity = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -22,14 +21,13 @@ const identity = {
 
 function door() {
   return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeDoor.create({ location: { file, line: 22, column: 5 }, hinge: "right", hardware: "lever", kind: "hinged" }, 3),
+    AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 3),
   ));
 }
 
 test("publishes a visual declaration and reports a degenerate dimension", () => {
   const declaration: IAutoMovieModelDeclaration = {
     type: "model", id: "bar", name: "bar",
-    location: { file, line: 27, column: 51 },
     draw: { family: "box", units: {} },
     parts: [{ id: "body", shape: { type: "box", width: 1, height: 2, depth: 3 } }],
     physics: null,
@@ -109,7 +107,7 @@ test("remembers absolute travel and preserves the rest state across an invalid p
 
 test("lays a strap between the two moving ends and reports an unknown line", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHobble.create({ location: { file, line: 109, column: 5 }, cannon: 0.05, strap: 0.3 }),
+    AutoMovieArchetypeHobble.create({ cannon: 0.05, strap: 0.3 }),
   ));
   assert.ok(model.model.spans.length > 0);
   const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
@@ -180,7 +178,7 @@ test("publishes carried inertia and pull resistance about the hinge axis", () =>
 
 test("admits a small load and checks hinge travel, reporting unknown ids", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeLiddedCase.create({ location: { file, line: 180, column: 5 }, model: "thon60" }, 4),
+    AutoMovieArchetypeLiddedCase.create({ model: "thon60" }, 4),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(model, {
     tables: ["cavity", "sweep"], sites: ["inside"],

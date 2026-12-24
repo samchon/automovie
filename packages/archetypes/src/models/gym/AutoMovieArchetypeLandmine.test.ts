@@ -9,12 +9,11 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeLandmine } from "./AutoMovieArchetypeLandmine";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeLandmine.test.ts", line: 12, column: 18 };
 const landmine = GYM_INPUTS.landmine;
 
 describe("AutoMovieArchetypeLandmine", (): void => {
   test("stands on its plate with an open tube toward the lifter", (): void => {
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ location, ...landmine }));
+    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
     assertNear(archetypeExtent(reader, "y").low, 0, "floor");
     const tube = archetypeExtent(reader, "z", ["tube"]);
     assertNear(tube.high, -landmine.arm, "closed end");
@@ -24,7 +23,7 @@ describe("AutoMovieArchetypeLandmine", (): void => {
   });
 
   test("lifts, lowers and swings the tube about its pin", (): void => {
-    const { reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ location, ...landmine }));
+    const { reader, site } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
     const up = archetypeExtent(reader, "y", ["tube"], { lift: [60] }).high;
     const down = archetypeExtent(reader, "y", ["tube"], { lift: [-3] }).low;
     assert.ok(up > archetypeExtent(reader, "y", ["tube"]).high && down < archetypeExtent(reader, "y", ["tube"]).low);
@@ -36,8 +35,8 @@ describe("AutoMovieArchetypeLandmine", (): void => {
   });
 
   test("meets the end of a bar whose sleeve goes into the tube", (): void => {
-    const bar = prepareArchetype(AutoMovieArchetypeBarbell.create({ location, kind: "mens", ...GYM_INPUTS.barbell }, 3));
-    const { affordance } = prepareArchetype(AutoMovieArchetypeLandmine.create({ location, ...landmine }));
+    const bar = prepareArchetype(AutoMovieArchetypeBarbell.create({ kind: "mens", ...GYM_INPUTS.barbell }, 3));
+    const { affordance } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
     for (const [id, side] of [["endLeft", 1], ["endRight", -1]] as const) {
       assertNear(bar.site(id).x, side * bar.model.dimensions.length! / 2, id);
       assert.ok(bar.affordance(id).radius! <= affordance("sleeve").radius!, `${id} goes in`);
@@ -45,7 +44,7 @@ describe("AutoMovieArchetypeLandmine", (): void => {
   });
 
   test("reports a tube without a wall and one that turns inside its post", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ location, ...landmine, outer: landmine.bore }), /./);
-    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ location, ...landmine, arm: 0.01 }), /clear of the post/);
+    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, outer: landmine.bore }), /./);
+    assertArchetypeFault(AutoMovieArchetypeLandmine.create({ ...landmine, arm: 0.01 }), /clear of the post/);
   });
 });

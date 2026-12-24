@@ -12,7 +12,6 @@ describe("a barbell", (): void => {
     for (const grip of [0.6, 1.07, 1.2]) {
       const publication = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeBarbell.create({
-          location: { file: "src/executable/cases/barbellModels.test.ts", line: 14, column: 9 },
           ...GYM_INPUTS.barbell, kind: "mens", grip, load: 20, disc: 0.45, stack: 0.08,
         }, 1),
       ));

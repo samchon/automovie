@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,18 +9,12 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStagePouch.test.ts",
-  line: 14,
-  column: 18,
-};
-
 describe("AutoMovieArchetypeStagePouch", (): void => {
   test("builds the 1841 Ordnance Manual cartridge box with twenty default places and a hinged flap", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePouch.create(
-          { location, ...COSTUME_INPUTS.pouch },
+          { ...COSTUME_INPUTS.pouch },
           3,
         ),
       ),
@@ -55,7 +48,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     const seven = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePouch.create(
-          { location, ...COSTUME_INPUTS.pouch, slots: 7 },
+          { ...COSTUME_INPUTS.pouch, slots: 7 },
           3,
         ),
       ),
@@ -71,7 +64,6 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
       assert.ok(
         !compiler.model.compile(
           AutoMovieArchetypeStagePouch.create({
-            location,
             ...COSTUME_INPUTS.pouch,
             slots,
           }),
@@ -81,13 +73,12 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     }
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create({ location, slots: 20 }),
+        AutoMovieArchetypeStagePouch.create({ slots: 20 }),
       ).success,
     );
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStagePouch.create({
-          location,
           ...COSTUME_INPUTS.pouch,
           flapOpen: 0,
         }),

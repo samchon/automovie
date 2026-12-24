@@ -11,7 +11,6 @@ const frog = (
   > = {},
 ) =>
   AutoMovieArchetypeFrog.create({
-    location: { file: "src/executable/cases/frogCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

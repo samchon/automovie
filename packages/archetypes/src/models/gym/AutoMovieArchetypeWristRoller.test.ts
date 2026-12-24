@@ -7,12 +7,11 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeWristRoller } from "./AutoMovieArchetypeWristRoller";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeWristRoller.test.ts", line: 10, column: 18 };
 const roller = GYM_INPUTS.wristRoller;
 
 describe("AutoMovieArchetypeWristRoller", (): void => {
   test("hangs the clip at the strap's end under a bar with a grip at either end", (): void => {
-    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeWristRoller.create({ location, ...roller }));
+    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeWristRoller.create({ ...roller }));
     assertNear(archetypeExtent(reader, "x").size, roller.length, "length");
     assertNear(site("leftGrip").x, (roller.length - roller.hand) / 2, "left");
     assertNear(site("rightGrip").x, -(roller.length - roller.hand) / 2, "right");
@@ -22,7 +21,7 @@ describe("AutoMovieArchetypeWristRoller", (): void => {
   });
 
   test("raises the load by the arc the bar turns", (): void => {
-    const { affordance, site } = prepareArchetype(AutoMovieArchetypeWristRoller.create({ location, ...roller }));
+    const { affordance, site } = prepareArchetype(AutoMovieArchetypeWristRoller.create({ ...roller }));
     const rest = site("load").y;
     for (const turn of [90, 360, 720])
       assertNear(site("load", { turn: [turn] }).y - rest, roller.core / 2 * turn * Math.PI / 180, `${turn} degrees`);
@@ -31,7 +30,7 @@ describe("AutoMovieArchetypeWristRoller", (): void => {
   });
 
   test("reports hands that leave no room for the strap and a strap shorter than the bar is thick", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ location, ...roller, hand: 0.2 }), /between the two hands/);
-    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ location, ...roller, strap: 0.01 }), /under the bar/);
+    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ ...roller, hand: 0.2 }), /between the two hands/);
+    assertArchetypeFault(AutoMovieArchetypeWristRoller.create({ ...roller, strap: 0.01 }), /under the bar/);
   });
 });

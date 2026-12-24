@@ -7,7 +7,6 @@ import { faultyCases } from "./internal/faultyCases";
 /** A six-sided ring of its author's own sizes, its plates this thick. */
 const ownRing = (wall: number) =>
   AutoMovieArchetypeFireRing.create({
-    location: { file: "src/executable/cases/outdoorCases.ts", line: 8, column: 3 },
     kind: "campground",
     source: "specimen",
     plates: 6,
@@ -22,7 +21,6 @@ const ownTent = (
   changes: Partial<Record<AutoMovieArchetypeTent.Dimension, number>>,
 ) =>
   AutoMovieArchetypeTent.create({
-    location: { file: "src/executable/cases/outdoorCases.ts", line: 26, column: 3 },
     kind: "reliefFamily",
     source: "specimen",
     width: 3,
@@ -49,7 +47,6 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   "fire-ring-campground": {
     create: () =>
       AutoMovieArchetypeFireRing.create({
-        location: { file: "src/executable/cases/outdoorCases.ts", line: 10, column: 7 },
         kind: "campground",
       }),
     promises: [
@@ -117,7 +114,6 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   "fire-ring-published-in-own-size": {
     create: () =>
       AutoMovieArchetypeFireRing.create({
-        location: { file: "src/executable/cases/outdoorCases.ts", line: 85, column: 7 },
         kind: "campground",
         diameter: 1.2,
       }),
@@ -127,7 +123,6 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTent.create(
         {
-          location: { file: "src/executable/cases/outdoorCases.ts", line: 39, column: 7 },
           kind: "reliefFamily",
         },
         1,
@@ -197,11 +192,6 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeFlower.create(
         {
-          location: {
-            file: "src/executable/cases/outdoorCases.ts",
-            line: 63,
-            column: 7,
-          },
           mass: 0.00213,
         },
         1,

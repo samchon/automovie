@@ -31,7 +31,6 @@ const hardware = (
   build?: Partial<AutoMovieArchetypeAccessHardware.IBuild>,
 ) =>
   AutoMovieArchetypeAccessHardware.create({
-    location: { file: "src/executable/cases/accessHardwareCases.ts", line: 19, column: 3 },
     kind,
     ...AutoMovieArchetypeAccessHardware.REFERENCE[kind],
     ...changes,

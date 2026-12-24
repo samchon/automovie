@@ -14,7 +14,7 @@ const EDGE: number =
 /** The road barrier and the station platform beside a rail carriage. */
 export const barrierPlatformCases: Readonly<Record<string, IArchetypeCase>> = {
   "jersey-barrier-3-m": {
-    create: () => AutoMovieArchetypeJerseyBarrier.create({ location: { file: "src/executable/cases/barrierPlatformCases.ts", line: 17, column: 19 }, length: 3 }, 4),
+    create: () => AutoMovieArchetypeJerseyBarrier.create({ length: 3 }, 4),
     promises: [
       {
         name: "the curb stands on the ground",
@@ -88,11 +88,6 @@ export const barrierPlatformCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-platform-beside-the-carriage": {
     create: () =>
       AutoMovieArchetypeRailCarriage.createPlatform({
-        location: {
-          file: "src/executable/cases/barrierPlatformCases.ts",
-          line: 89,
-          column: 19,
-        },
       }),
     promises: [
       {

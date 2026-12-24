@@ -7,18 +7,12 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePalette } from "./AutoMovieArchetypePalette";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypePalette.test.ts",
-  line: 10,
-  column: 1,
-} as const;
-
 describe("AutoMovieArchetypePalette", (): void => {
   test("holds each kind from below within the held band at its -X edge, through its thickness", (): void => {
     for (const kind of AutoMovieArchetypePalette.KINDS) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypePalette.create({ location: LOCATION, kind }),
+          AutoMovieArchetypePalette.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -60,7 +54,7 @@ describe("AutoMovieArchetypePalette", (): void => {
     for (const kind of AutoMovieArchetypePalette.KINDS) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypePalette.create({ location: LOCATION, kind }),
+          AutoMovieArchetypePalette.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(

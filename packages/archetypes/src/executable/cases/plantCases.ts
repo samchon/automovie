@@ -70,15 +70,12 @@ function stem(
   );
 }
 
-const FILE = "src/executable/cases/plantCases.ts";
-
 /** A tall flower of one wide bloom, with a change of its form or bloom. */
 const ownFlower = (changes: {
   bloom?: number;
   form?: Partial<AutoMovieArchetypeFlower.IForm>;
 }) =>
   AutoMovieArchetypeFlower.create({
-    location: { file: FILE, line: 80, column: 3 },
     source: "specimen",
     height: 2,
     bloom: changes.bloom ?? 0.3,
@@ -91,7 +88,6 @@ const ownFlower = (changes: {
 /** A bunchgrass of three culms whose racemes take their upper share. */
 const ownGrass = (raceme: number) =>
   AutoMovieArchetypeGrass.create({
-    location: { file: FILE, line: 94, column: 3 },
     source: "specimen",
     height: 1.5,
     width: 1,
@@ -104,7 +100,6 @@ const ownGrass = (raceme: number) =>
 /** A low round shrub of its author's form. */
 const ownShrub = (form: Partial<AutoMovieArchetypeShrub.IForm>) =>
   AutoMovieArchetypeShrub.create({
-    location: { file: FILE, line: 107, column: 3 },
     source: "specimen",
     height: 1,
     width: 1.2,
@@ -199,11 +194,6 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     () =>
       AutoMovieArchetypeFlower.create(
         {
-          location: {
-            file: "src/executable/cases/plantCases.ts",
-            line: 77,
-            column: 7,
-          },
           mass: 0.00213,
         },
         1,
@@ -215,11 +205,6 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     () =>
       AutoMovieArchetypeGrass.create(
         {
-          location: {
-            file: "src/executable/cases/plantCases.ts",
-            line: 92,
-            column: 7,
-          },
         },
         1,
       ),
@@ -230,11 +215,6 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     () =>
       AutoMovieArchetypeShrub.create(
         {
-          location: {
-            file: "src/executable/cases/plantCases.ts",
-            line: 106,
-            column: 7,
-          },
         },
         1,
       ),
@@ -244,11 +224,6 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeFlower.create(
         {
-          location: {
-            file: "src/executable/cases/plantCases.ts",
-            line: 119,
-            column: 7,
-          },
           mass: 0.00213,
         },
         1,
@@ -259,7 +234,6 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTent.create(
         {
-          location: { file: "src/executable/cases/plantCases.ts", line: 87, column: 7 },
           kind: "reliefFamily",
         },
         1,

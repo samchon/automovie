@@ -35,13 +35,13 @@ export function archetypeCaptureQuadrupeds(): Readonly<
         mule: AutoMovieArchetypeMule.create({
           ...EQUID_INPUTS.mule, ...EQUID_INPUTS.equipment.both, mass: 305,
         }),
-        dog: AutoMovieArchetypeDog.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 29, column: 14 },
+        dog: AutoMovieArchetypeDog.create({
             ...AutoMovieArchetypeDog.REFERENCE,
             cohort: "pet",
           }),
-        ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 33, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE }),
-        camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 34, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE }),
-        deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 35, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE }),
+        ox: AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE }),
+        camel: AutoMovieArchetypeCamel.create({ ...AutoMovieArchetypeCamel.REFERENCE }),
+        deer: AutoMovieArchetypeDeer.create({ ...AutoMovieArchetypeDeer.REFERENCE }),
       }),
   };
 }

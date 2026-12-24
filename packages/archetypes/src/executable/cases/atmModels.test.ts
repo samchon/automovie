@@ -8,17 +8,11 @@ import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoM
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { MACHINE_INPUTS } from "./internal/MACHINE_INPUTS";
 
-const location = {
-  file: "src/executable/cases/atmModels.test.ts",
-  line: 11,
-  column: 18,
-} as const;
-
 function build(seed: number) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeAtm.create(
-        { location, mass: MACHINE_INPUTS.atm.mass },
+        { mass: MACHINE_INPUTS.atm.mass },
         seed,
       ),
     ),
