@@ -1,6 +1,6 @@
 # Test program
 
-`@automovie/test` owns workspace host scenarios, installed SDK fixtures, benchmarks and the no-emit test program. Keep Vitest suites and their fixtures in the owning package, also when they call another package in memory.
+`@automovie/test` owns workspace host scenarios, installed SDK fixtures and benchmarks. Keep Vitest suites and their fixtures in the owning package, also when they call another package in memory.
 
 | Task | Skill |
 | --- | --- |
