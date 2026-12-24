@@ -1,19 +1,11 @@
 # Pose tolerances
 
-Use the tolerance that the staging states. Where it states none, use these accuracies for every rig.
-
-| Quantity | Value | Applies to | Source |
-| --- | --- | --- | --- |
-| Single-chain target reached | 0.0001 m | The end of a chain solved by itself | Adopted value |
-| Shared target reached | 0.001 m | A target that joints outside the chain also serve | Adopted value |
-| Joint limit | 0.001 rad | An angle past its range | Adopted value |
-
-A slide past its range takes the staging's tolerance of a distance, and an instant its tolerance of time. Accept a speed or acceleration above its limit if keeping the limit would lengthen the movement by no more than the tolerance of time.
+Solve, stop and check with the one [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) that the statement or else its staging states, and add none of your own. A slide past its range takes the tolerance of a distance, and an instant that of time. Accept a speed or acceleration above its limit if keeping it would delay the movement by no more than the tolerance of time.
 
 When a target lies beyond a chain's reach, extend the chain toward it and move the free joints outside the chain that help. Report the remaining distance.
 
 ## Hold balance
 
-For a static hold, keep the center of mass over the support. For a moving body, keep the center of pressure over the support. Limit the capture point only where the motion ends or rests, because it can leave the first support before the second carries load.
+Leave the root as the declaration or the base motion gives it. Check balance only where the declaration asks for it, and for every body by one test: at the keys and the drawn frames, the contacts can bear the load, which is the weight together with the acceleration and turning of the mass. At rest, the mass then lies over the area of the contacts. In a walk it may leave that area, and a flight has no contact to test.
 
-On a violation, move the root, the instant a support is released or the next support, and report what remains. Add no margin in metres, because one measured on a single body holds for no other size.
+Where the contacts cannot bear the load, key the root at each change of contact so that the mass stands over the support, ease between the keys, and report what remains. Add no margin in meters, because one measured on a single body holds for no other size.

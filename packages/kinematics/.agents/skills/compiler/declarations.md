@@ -2,11 +2,11 @@
 
 ## Test a pass for generality
 
-Every combination the authoring types allow compiles, unless it needs a physical law that is missing. Test each pass, constant and table you add or change:
+Every combination the authoring types allow compiles. Name a law as missing only when no path, cycle, constraint or base motion gives the picture. Test each pass, constant and table you add or change:
 
 - Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
 - Reorder alternatives and independent statements. The result must not change, so choose by a measure and break a tie by geometry or time, never by the place in a list.
-- Trace each number to a declared value, the rig, a cited law or a [pose tolerance](../solving/tolerances.md). A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
+- Trace each number to a declared value, the rig or a cited law. A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
 
 ## Add an operation
 
@@ -16,7 +16,6 @@ Every combination the authoring types allow compiles, unless it needs a physical
 
 ## Bind a declaration
 
-- Validate every branch without running templates or reading live inputs, also a branch that is never selected.
+- Check every group of a choice, also one that is never taken.
 - Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
-- Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path. Settle mutually dependent poses inside one query.
-- Report a live value that feeds an argument fixed at preparation, at the offending binding.
+- Leave out the edge that closes an unsolved dependency cycle, and show the closed path. Settle mutually dependent poses inside one query.

@@ -7,12 +7,10 @@ description: Compiles motion declarations for any rig, from binding and scheduli
 
 To test a pass for generality, add an operation or bind a declaration, read [Declarations](declarations.md).
 
-## Order the work
+## Track the reads
 
-- Record the keys on both sides of a window and the ancestors of its joints among its reads, because a changed key outside can change a sample inside.
-- Count entry states, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
-- A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action fails with another only through a declared hard dependency.
-- Keep planned events distinct from performed ones, and dispatch none when seeking a pose.
+- After an edit or a correction, play again only the bodies that changed, what hangs on them and the changed interval, up to the keys on both sides of it. Keep the other curves.
+- A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs.
 
 ## Agree on a clock
 
@@ -23,6 +21,6 @@ To test a pass for generality, add an operation or bind a declaration, read [Dec
 
 ## Join moving actions
 
-- Start from the displayed state at the cut, never from a pose at rest, and carry its rates, active supports and held objects. Match cycles at corresponding support phases.
-- Preserve constraints first, then decay residual offsets with continuous value and velocity, componentwise on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
+- Start from the displayed state at the cut, never from a pose at rest, and carry its rates, active supports and held objects.
+- Preserve constraints first, then ease out residual offsets with continuous value and velocity, componentwise on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
 - When an action is cut short, drop each of its events at or after the cut.
