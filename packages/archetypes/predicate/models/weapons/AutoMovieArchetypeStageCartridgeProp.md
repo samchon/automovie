@@ -8,9 +8,9 @@ An inert cartridge is one upright cylinder with a pinch grip and marked ends. Pa
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, diameter and mass are the author's own, and the grip's height is declared as half the length.
+The diameter is the author's, length and mass are the cited cartridge's or the author's own, and the grip stands at the paper's middle.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

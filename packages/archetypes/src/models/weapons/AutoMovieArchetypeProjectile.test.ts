@@ -7,8 +7,10 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
+import { PROJECTILE_INPUTS } from "../../executable/cases/internal/PROJECTILE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
@@ -125,6 +127,62 @@ describe("stage stone and projectile declarations", (): void => {
     assert.ok(Math.abs(archetypeExtent(met.reader, "y").high - 0.437) <= 1e-9);
     assert.ok(Math.abs(met.model.properties!.mass - 0.074) <= 1e-12);
     assert.deepEqual(inspectArchetypeModel(compiler, met.publication), []);
+  });
+
+  test("arrows and bolts of the author's own sizes carry a pointed head and feathers", (): void => {
+    const { arrowSpecimen, boltSpecimen } = PROJECTILE_INPUTS;
+    for (const [params, count] of [
+      [{ location, kind: "arrow", ...arrowSpecimen }, 3],
+      [{ location, kind: "bolt", ...boltSpecimen }, 2],
+      [{ location, kind: "bolt", ...boltSpecimen, fletching: { ...boltSpecimen.fletching, count: 4 } }, 4],
+    ] as const) {
+      const built = build(AutoMovieArchetypeStageShaftToken.create(params));
+      const { length, diameter, mass, head, fletching } = params;
+      assert.ok(Math.abs(archetypeExtent(built.reader, "y").high - length) <= 1e-9);
+      assert.ok(Math.abs(archetypeExtent(built.reader, "y", ["head"]).size - head) <= 1e-9);
+      assert.equal(built.model.parts.filter(({ id }) => id.startsWith("vane-")).length, count);
+      const feather = archetypeExtent(built.reader, "y", ["vane-0"]);
+      assert.ok(Math.abs(feather.low - fletching.place) <= 1e-9);
+      assert.ok(Math.abs(feather.size - fletching.length) <= 1e-9);
+      assert.ok(Math.abs(archetypeExtent(built.reader, "z", ["vane-0"]).low - diameter / 2) <= 1e-9);
+      assert.ok(Math.abs(built.model.properties!.mass - mass) <= 1e-12);
+      // The head outweighs the feathers.
+      assert.ok(built.model.properties!.centerOfMass.y > length / 2);
+      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
+    }
+    const arrow = build(AutoMovieArchetypeStageShaftToken.create({ location, kind: "arrow", ...arrowSpecimen }));
+    assert.ok(Math.abs(arrow.model.masses.head! - arrowSpecimen.headMass) <= 1e-12);
+    // A read arrow stays the bare shaft its record measures.
+    const bare = build(AutoMovieArchetypeStageShaftToken.create({ location, kind: "arrow", ...PROJECTILE_INPUTS.arrow }, 1));
+    assert.deepEqual(bare.model.parts.map(({ id }) => id), ["shaft"]);
+  });
+
+  test("shot, grenades, cartridges and stones take the author's own sizes, material and grip", (): void => {
+    const shot = build(AutoMovieArchetypeStageRoundProp.create({
+      location, sizes: "specimen", diameter: 0.05, mass: 0.17, material: "stone", grip: "power",
+    }));
+    assert.ok(Math.abs(archetypeExtent(shot.reader, "x").size - 0.05) <= 1e-9);
+    assert.equal(shot.model.affordances.find(({ id }) => id === "body")!.grip, "power");
+    const grenade = build(AutoMovieArchetypeStageGrenadeProp.create({
+      location, sizes: "specimen", diameter: 0.057, length: 0.1, mass: 0.35, fuzeRadius: 0.012,
+    }));
+    assert.ok(Math.abs(archetypeExtent(grenade.reader, "y").size - 0.1) <= 1e-9);
+    const cartridge = build(AutoMovieArchetypeStageCartridgeProp.create({
+      location, sizes: "specimen", diameter: 0.019, length: 0.08, mass: 0.05,
+    }));
+    assert.ok(Math.abs(archetypeExtent(cartridge.reader, "y").size - 0.08) <= 1e-9);
+    const stone = build(AutoMovieArchetypeStageStoneProp.create({ location, sizes: "specimen", mass: 4, gravity: 2.4 }));
+    assert.ok(Math.abs(stone.model.dimensions.diameter! - Math.cbrt((6 * 4) / (Math.PI * 1000 * 2.4))) <= 1e-12);
+    assertArchetypeRefused(
+      AutoMovieArchetypeStageRoundProp.create({ location, sizes: "specimen", diameter: 0.05 }),
+      /The specimen has a mass/,
+    );
+    assertArchetypeRefused(
+      AutoMovieArchetypeStageGrenadeProp.create({
+        location, sizes: "specimen", diameter: 0.057, length: 0.05, mass: 0.35, fuzeRadius: 0.012,
+      }),
+      /holds its body and the fuze on it/,
+    );
   });
 
   test("round shot applies cited sphere drag while ball, grenade and cartridge require explicit unmeasured inputs", (): void => {

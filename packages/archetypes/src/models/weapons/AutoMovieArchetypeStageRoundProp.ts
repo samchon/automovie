@@ -57,6 +57,16 @@ export namespace AutoMovieArchetypeStageRoundProp {
   /** The model identity and this form's catalogue choices. */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IKindParams<"roundShot">,
-    "location" | "id" | "model" | "dragCoefficient" | "restitution" | "ground"
+    | "location"
+    | "id"
+    | "sizes"
+    | "model"
+    | "diameter"
+    | "mass"
+    | "material"
+    | "grip"
+    | "dragCoefficient"
+    | "restitution"
+    | "ground"
   >;
 }

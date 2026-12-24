@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Ball, arrow, bolt, round shot, grenade, cartridge and stone are inert bodies with grips and contact points. An arrow is a bare shaft without head or fletching, and a bolt's steel head is a plain cylinder. Flight belongs to motion and physics.
+Ball, arrow, bolt, round shot, grenade, cartridge and stone are inert bodies with grips and contact points. A bolt has a four-sided steel head, an arrow has one where the author gives its sizes, and either takes the author's feathers. Flight belongs to motion and physics.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A stone's diameter is a compiler law of its mass and specific gravity, so giving one is refused. Shot carries the cited sphere drag, while a ball or grenade has drag only when the author states it.
+Every kind draws its published figures or takes the author's own for each of them, and its material and grip may be replaced. A stone's diameter is a compiler law of its mass and specific gravity. Shot carries the cited sphere drag, while a ball or grenade has drag only when the author states it. Rows in `src/internal/projectile-geometry/createProjectileArchetype.ts` keep the nocking pinch and the feathers on the shaft behind its head until a relation holds a part that lies wholly on a round shaft.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests compare stones with that law, hold two recorded bolts to their lengths and weights with the centre of mass above the middle, and refuse missing measures and a fuze wider than its grenade. A named ball case checks the floor, the diameter and the grip.
+Tests compare stones with that law, hold two recorded bolts and shafts of the author's sizes to their lengths and weights, measure heads and feathers, build every kind of the author's sizes and refuse missing measures and a fuze wider than its grenade. They were not run since heads, feathers and own sizes were added.
 
-- satisfied: true
+- satisfied: false

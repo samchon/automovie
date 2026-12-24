@@ -8,9 +8,9 @@ A sphere under a cylindrical fuze stands for the grenade. It is inert, and neith
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The chosen kind goes to the projectile family, which reads a cited length range and requires the fuze's measures from the author. A declared constraint keeps the fuze no wider than the body.
+The chosen kind goes to the projectile family, which reads the cited sizes or takes the author's own and requires the fuze's radius from the author. Declared rows keep the fuze no wider than the body and the length no shorter than it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

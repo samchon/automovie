@@ -33,7 +33,9 @@ export namespace AutoMovieArchetypeProjectile {
    * granite sphere whose diameter is derived by the compiler's
    * `Sphere.specificGravityDiameter` law from its mass and specific gravity.
    * A grenade rests on its body with its fuze up. An arrow or a bolt stands
-   * along `+Y` from its butt at the origin to its point. A cartridge stands
+   * along `+Y` from its butt at the origin to its point: a bolt always has a
+   * four-sided steel head, an arrow where the author gives the head's sizes, and
+   * either takes the author's `fletching`. A cartridge stands
    * along `+Y` from its ball end at the origin to its powder end. Circular
    * aerodynamic drag is declared directly via `{ type: "circle", diameter }`
    * for round shot and whenever `dragCoefficient` is authored.
@@ -231,8 +233,11 @@ export namespace AutoMovieArchetypeProjectile {
    * - `diameter`: sphere or shaft diameter; derived on `stone` by
    *   `Sphere.specificGravityDiameter`.
    * - `length`: shaft, grenade or cartridge length.
-   * - `head`: bolt head length.
-   * - `headWidth`: bolt head width.
+   * - `head`: length of a bolt's or an arrow's head, a part of `length`.
+   * - `headWidth`: the head's width across its base, from corner to corner.
+   * - `headMass`: the head's mass; as steel on an ash shaft when absent.
+   * - `featherLength`, `featherHeight`, `featherPlace`, `featherThickness`,
+   *   `featherMass`: the sizes of `fletching`.
    * - `pinch`: nocking pinch distance ahead of the nock on arrows and bolts.
    * - `fuzeRadius`: grenade fuze cylinder radius.
    * - `gravity`: stone specific gravity relative to water.
@@ -245,12 +250,68 @@ export namespace AutoMovieArchetypeProjectile {
     | "length"
     | "head"
     | "headWidth"
+    | "headMass"
+    | FeatherDimension
     | "pinch"
     | "fuzeRadius"
     | "gravity"
     | "mass"
     | "dragCoefficient"
     | "restitution";
+
+  /** The dimensions that `fletching` states. */
+  export type FeatherDimension =
+    | "featherLength"
+    | "featherHeight"
+    | "featherPlace"
+    | "featherThickness"
+    | "featherMass";
+
+  /** Feathers set round a shaft at equal angles, the first toward `+Z`. */
+  export interface IFletching {
+    /**
+     * How many; three on an arrow and two on a bolt when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    count?: number;
+
+    /**
+     * Length of each along the shaft, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * How far each stands off the shaft, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    height: number;
+
+    /**
+     * From the nock to their rear end, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    place: number;
+
+    /**
+     * Thickness of each, metres; half a millimetre when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    thickness?: number;
+
+    /**
+     * Mass of them all, kilograms.
+     *
+     * @exclusiveMinimum 0
+     */
+    mass: number;
+  }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -266,13 +327,37 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
+    Record<Exclude<Dimension, FeatherDimension>, number>
   > {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 
     /** Which projectile. */
     kind: K;
+
+    /**
+     * Where the sizes come from: `published` takes the kind's published ranges
+     * and read objects, `specimen` the author's own for each of them, without a
+     * `model`; `published` when absent. A ball's are always the author's.
+     */
+    sizes?: K extends "ball" ? never : "published" | "specimen";
+
+    /** An arrow's or a bolt's feathers; none when absent. */
+    fletching?: K extends "arrow" | "bolt" ? IFletching : never;
+
+    /**
+     * What a sphere's body, a shaft or a cartridge is made of; the kind's own
+     * when absent. State the `headMass` of a head on a shaft that is not ash.
+     */
+    material?: AutoMovieModelMaterial;
+
+    /**
+     * How a hand takes a ball, a shot, a grenade or a stone; the kind's own when
+     * absent, `two-hand` for a round shot.
+     */
+    grip?: K extends "ball" | "roundShot" | "grenade" | "stone"
+      ? "precision" | "power" | "two-hand"
+      : never;
 
     /**
      * Which of an arrow's, a bolt's or a round shot's read objects; picked from

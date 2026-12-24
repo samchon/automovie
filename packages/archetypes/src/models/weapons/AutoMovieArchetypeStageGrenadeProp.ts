@@ -55,6 +55,9 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
     AutoMovieArchetypeProjectile.IKindParams<"grenade">,
     | "location"
     | "id"
+    | "sizes"
+    | "material"
+    | "grip"
     | "diameter"
     | "length"
     | "mass"

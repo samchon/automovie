@@ -58,6 +58,9 @@ export namespace AutoMovieArchetypeStageStoneProp {
     AutoMovieArchetypeProjectile.IKindParams<"stone">,
     | "location"
     | "id"
+    | "sizes"
+    | "material"
+    | "grip"
     | "mass"
     | "gravity"
     | "dragCoefficient"

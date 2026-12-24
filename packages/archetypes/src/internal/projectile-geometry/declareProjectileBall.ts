@@ -28,7 +28,8 @@ export function declareProjectileBall(
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const fuzeHeight = { operator: "-", left: length, right: diameter } as const;
   const stone: boolean = kind === "stone";
-  const surface = { surface: stone ? "stone" : "steel" } as const;
+  const made = params.material;
+  const surface = { surface: made ?? (stone ? "stone" : "steel") };
   const drag =
     params.dragCoefficient !== undefined
       ? {
@@ -69,8 +70,9 @@ export function declareProjectileBall(
         : []),
       {
         id: kind,
-        color: stone ? "#8a8580" : "#6f6f72",
-        ...(kind === "ball" ? {} : surface),
+        // Another material brings its own look.
+        ...(made === undefined ? { color: stone ? "#8a8580" : "#6f6f72" } : {}),
+        ...(kind === "ball" && made === undefined ? {} : surface),
         shape: { type: "sphere", radius },
       },
     ],
@@ -97,7 +99,7 @@ export function declareProjectileBall(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: (
+        grip: params.grip ?? (
           {
             ball: "precision",
             roundShot: "two-hand",
@@ -110,7 +112,7 @@ export function declareProjectileBall(
     ],
     physics: {
       mass,
-      material: (
+      material: made ?? (
         {
           ball: "lead",
           roundShot: "iron",
@@ -118,8 +120,8 @@ export function declareProjectileBall(
           stone: "stone",
         } as const
       )[kind],
-      ...(kind === "grenade" ? { acoustic: "metal" as const } : {}),
-      ...(kind === "ball"
+      ...(kind === "grenade" && made === undefined ? { acoustic: "metal" as const } : {}),
+      ...(kind === "ball" && made === undefined
         ? {}
         : { rests: surface.surface, ground: params.ground }),
       ...(restitution === undefined ? {} : { restitution }),

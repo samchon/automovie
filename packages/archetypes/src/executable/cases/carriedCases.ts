@@ -59,6 +59,17 @@ function magazineOf(
   }, 1);
 }
 
+/** An arrow of its author's own sizes, with a head and feathers. */
+const fletchedShaft = (
+  changes: Partial<Extract<AutoMovieArchetypeStageShaftToken.IParams, { kind: "arrow" }>>,
+) =>
+  AutoMovieArchetypeStageShaftToken.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 63, column: 3 },
+    ...PROJECTILE_INPUTS.arrowSpecimen,
+    ...changes,
+    kind: "arrow",
+  });
+
 /** The rim of the crosse's head, scoop to throat. */
 const RIMS: string[] = ["rim"];
 
@@ -1391,6 +1402,38 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-stage-shaft-token-fletched": {
+    create: () => fletchedShaft({}),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the head ends the arrow at its author's length",
+        read: { type: "distance", from: { at: {} }, to: { site: "tip" }, along: "y" },
+        equals: PROJECTILE_INPUTS.arrowSpecimen.length,
+        within: 1e-9,
+      },
+      {
+        name: "the first feather stands off the shaft by its height",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["vane-0"], align: { z: "max" } }, along: "z" },
+        equals: PROJECTILE_INPUTS.arrowSpecimen.diameter / 2 + PROJECTILE_INPUTS.arrowSpecimen.fletching.height,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(fletchedShaft, {
+    "carried-stage-shaft-token-with-feathers-on-its-head": [
+      { fletching: { ...PROJECTILE_INPUTS.arrowSpecimen.fletching, place: 0.69 } },
+      "The feathers lie on the shaft behind its head.",
+    ],
+    "carried-stage-shaft-token-pinched-on-its-head": [
+      { pinch: 0.495 },
+      "Nocking pinch handle must lie on the shaft behind its head.",
+    ],
+    "carried-stage-shaft-token-without-a-length": [
+      { length: undefined },
+      "The specimen has a length.",
+    ],
+  }),
   "carried-relay-baton": {
     create: () => AutoMovieArchetypeRelayBaton.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 503, column: 19 },  ...SPORT_INPUTS.relayBaton,  }, 4),
     promises: [
