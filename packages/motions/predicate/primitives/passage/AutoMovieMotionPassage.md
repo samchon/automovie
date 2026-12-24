@@ -48,7 +48,7 @@ A goal on the facing of a frame, and the relations of the ends that bear it with
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Facing, seconds, spread and ends are parameters.
+Facing, seconds, spread, ends and what stays at each end are parameters.
 
 - satisfied: true
 

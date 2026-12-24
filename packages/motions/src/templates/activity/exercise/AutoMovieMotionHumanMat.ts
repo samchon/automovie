@@ -565,7 +565,7 @@ export namespace AutoMovieMotionHumanMat {
       effort: {
         pitch: -40,
         joints: {
-          spine: { twist: -25 }, chest: { twist: -20 },
+          spine: { twist: -10 }, chest: { twist: -35 },
           leftUpperArm: { flexion: 40 }, rightUpperArm: { flexion: 40 }, leftLowerArm: { flexion: 90 }, rightLowerArm: { flexion: 90 },
         },
       },
@@ -582,7 +582,7 @@ export namespace AutoMovieMotionHumanMat {
       effort: {
         pitch: -75,
         joints: {
-          spine: { flexion: 20, twist: -25 }, chest: { flexion: 15, twist: -20 },
+          spine: { flexion: 20, twist: -10 }, chest: { flexion: 15, twist: -35 },
           rightUpperLeg: { flexion: 95 }, rightLowerLeg: { flexion: 95 }, leftUpperLeg: { flexion: 30 }, leftLowerLeg: { flexion: 10 },
         },
       },

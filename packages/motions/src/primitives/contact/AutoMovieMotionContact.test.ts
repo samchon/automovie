@@ -74,11 +74,17 @@ describe("Frames that meet and stay together", (): void => {
   });
 
   test("one site rests on another one, face to face", (): void => {
+    // Nothing but its weight moves the cube, so it falls for 0.4 s and arrives with the speed of the fall.
+    const [falls, gravity] = [0.4, 9.81];
     const played = playActs({
-      seconds: 1.5, gravity: 0, bodies: [table, cube({ x: 0, y: 1, z: 0.6 })],
-      statements: [AutoMovieMotionContact.rest({ id: "lands", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lead: 1, arrives: 1, lasts: null, stance: null })],
+      seconds: 1, gravity, bodies: [table, cube({ x: 0, y: 0.64 + (gravity * falls ** 2) / 2, z: 0.65 })],
+      statements: [AutoMovieMotionContact.rest({
+        id: "lands", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lead: 1, arrives: falls, lasts: null, stance: null,
+        begin: { over: 0, speed: gravity * falls, speedTolerance: 0.01 },
+      })],
     });
-    for (const second of [1, 1.5]) {
+    assertNear(played.frame("cube", null, 0.2).position.y, 0.64 + (gravity * (falls ** 2 - 0.2 ** 2)) / 2, "it falls");
+    for (const second of [falls, 1]) {
       const { position, rotation } = played.frame("cube", null, second);
       assertNear(distanceOf(position, { x: 0, y: 0.64, z: 0.65 }), 0, `place at ${second}`);
       assertNear(Math.abs(rotation.w), 1, `upright at ${second}`, 1e-4);

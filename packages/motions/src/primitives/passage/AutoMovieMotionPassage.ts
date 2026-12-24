@@ -266,8 +266,9 @@ export namespace AutoMovieMotionPassage {
     readonly faces: IAutoMovieMotionPlacing & { readonly facing: IAutoMovieStagingNumber };
 
     /**
-     * What it turns on. The turn about the common normal is open, and everything else is what
-     * each states. Both sites face each other.
+     * What it turns on. Both sites face each other. A stated `hold` leaves the turn about the
+     * common normal open whatever it says of it. Without one, what both sites state counts, and
+     * they must leave it open.
      */
     readonly pivots: readonly IAutoMovieMotionJoin[];
 
@@ -288,7 +289,7 @@ export namespace AutoMovieMotionPassage {
       moments: [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)],
       way: [
         ...pivots.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
-          joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), { ...join, hold: { ...join.hold, turnY: { type: "open" } } })),
+          joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), join.hold === undefined ? join : { ...join, hold: { ...join.hold, turnY: { type: "open" } } })),
         { ...settled("faces", at("arrival"), faces), approach: { from: at("begin"), ...approach } },
       ],
     }));

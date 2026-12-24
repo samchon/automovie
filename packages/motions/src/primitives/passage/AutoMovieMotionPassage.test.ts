@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -115,16 +115,20 @@ describe("A body that goes from place to place", (): void => {
     });
   });
 
-  test("a body turns on its ends without a step", (): void => {
+  // The feet state that all their turns are open. A hold of the author counts in place of that.
+  test.each<[string, { readonly hold?: IAutoMovieDirections }]>([
+    ["what its feet state", {}],
+    ["a stated hold", { hold: { turnX: { type: "open" }, turnZ: { type: "open" } } }],
+  ])("a body turns on its ends without a step, by %s", (_, held): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const played = playActs({
-      seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.turn({
-        id: "turns", location, from: STAGE_START, arrives: 1, pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) })),
+        id: "turns", location, from: STAGE_START, arrives: 1, pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`), ...held })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],
     });
-    const { rotation } = played.frame("walker", null, 1);
+    const { rotation } = played.frame("walker", null, 1, "left");
     assertNear((2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "facing", 0.51);
     hips.forEach((hip, leg): void => {
       for (const second of [0.3, 0.6, 1]) assertNear(distanceOf(played.frame("walker", `foot${leg}`, second, "left").position, { x: hip.x, y: 0, z: hip.z }), 0, `foot ${leg} at ${second}`);
