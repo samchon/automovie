@@ -1,12 +1,9 @@
 import type {
   IAutoMovieCompiledEffect,
-  IAutoMovieCompilerClothExchange,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerGarmentInspection,
-  IAutoMovieCompilerHarmonicRelease,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
-  IAutoMovieCompilerWaterPool,
   IAutoMovieConstraintError,
   IAutoMovieEffectSample,
   IAutoMovieGarmentHistory,
@@ -31,11 +28,7 @@ import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
  *   and attachments. Then that request replaces this query.
  */
 export interface IAutoMovieCompilerMotionPhysics
-  extends
-    IAutoMovieCompilerHarmonicRelease,
-    IAutoMovieCompilerClothExchange,
-    IAutoMovieCompilerGarmentInspection,
-    IAutoMovieCompilerWaterPool {
+  extends IAutoMovieCompilerGarmentInspection {
   /**
    * Simulate an independent physical scene and publish its playback archive.
    *

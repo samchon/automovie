@@ -44,9 +44,8 @@ function stream<T>(
   });
 }
 
-export const presentation: Pick<Motion["physics"], "water" | "preparePool" | "effects" | "effect"> = {
+export const presentation: Pick<Motion["physics"], "water" | "effects" | "effect"> = {
   water: (input) => stream("motion.water", () => AutoMoviePhysicsFluid.prepare(input)),
-  preparePool: AutoMoviePhysicsFluid.preparePool,
   effects: (input) => admit("motion.effects", () => materializeCompiledEffects(input)),
   effect: (input) => stream("motion.effect", () => {
     const effect = structuredClone(input);
