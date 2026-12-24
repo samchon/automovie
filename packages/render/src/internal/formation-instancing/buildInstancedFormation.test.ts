@@ -692,6 +692,7 @@ describe("members as bodies of their own", (): void => {
             width: 720,
             height: 720,
             mode: "viewer",
+            collisions: "motion",
             place,
           },
         });

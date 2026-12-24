@@ -171,6 +171,7 @@ describe("settled collision parts", (): void => {
             width: 640,
             height: 640,
             mode: "viewer",
+            collisions: "motion",
             place: (next: number): void => {
               // Both center consumers are finished before the first seek.
               work ??= matrices.reads - before;

@@ -89,7 +89,7 @@ describe("selectFilmSubject", (): void => {
       try {
         return mounted.inspectPlaced?.({
           scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
-          time: { filmTime: 0 }, mode: "delivery",
+          time: { filmTime: 0 }, mode: "delivery", collisions: "frame",
         });
       } finally {
         mounted.dispose();

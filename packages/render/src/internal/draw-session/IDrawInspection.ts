@@ -14,6 +14,7 @@ export interface IDrawInspection {
     placed: IReuseDrawInspection["placed"],
     beforeRestore: () => void,
     witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval,
+    collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
   ): IAutoMovieInspectionDiagnostics | undefined;
   complete(): void;
 }

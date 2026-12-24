@@ -9,6 +9,7 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionRequest,
   IAutoMovieMark,
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
@@ -394,6 +395,9 @@ export namespace IAutoMovieRenderDrawScene {
 
     /** Which host placed this scene. The Viewer samples actual painted frames. */
     readonly mode: "viewer" | "capture" | "delivery";
+
+    /** Which drawn parts the request tests against each other, absent where it leaves that to the mode. */
+    readonly collisions?: IAutoMovieInspectionRequest["collisions"];
 
     /**
      * The subject's synchronous placement, when it offers one and this sample

@@ -740,6 +740,7 @@ export function mountInspectorScene(
           "viewer",
           undefined,
           isInspectorTransitionByShot({ shown: layer }),
+          wanted.inspection.collisions,
         );
       // The subject's own values are read with the scene as placed and told with its picture.
       const values: IAutoMovieViewerInspectorScene.IValue[] =

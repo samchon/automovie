@@ -29,6 +29,7 @@ export function observePlacedInspection(
   byShot: boolean,
   reuse?: IReuseDrawInspection,
   witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval,
+  collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
 ): IAutoMovieInspectionDiagnostics | undefined {
   const observers: IAutoMovieRenderDrawScene.IObserveStep[] = [];
   for (const step of readPlacedSteps(subject))
@@ -56,7 +57,7 @@ export function observePlacedInspection(
       stockDrawInspectors.get(subject) === subject.inspectPlaced
     ) {
       key =
-        inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed, witnessWindow);
+        inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed, witnessWindow, collisions);
       const previous: IStoredDrawInspection | undefined = reuse.previous;
       if (
         previous !== undefined &&
@@ -76,6 +77,7 @@ export function observePlacedInspection(
       width,
       height,
       mode,
+      ...(collisions === undefined ? {} : { collisions }),
       ...(witnessWindow === undefined ? {} : { witnessWindow }),
       ...(place === undefined || byShot
         ? {}

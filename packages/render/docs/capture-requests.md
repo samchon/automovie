@@ -37,6 +37,7 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `grid` | A metre grid on the floor rectangle `x0,z0,x1,z1`, with optional `@step=` and `@y=`, drawn as the `grid`, `grid/axis` and `grid/origin` mark kinds |
 | `underlay` | A reference image the subject supplies, as `name:x0,z0,x1,z1` from its top-left to its bottom-right floor corner at the image's own aspect ratio, or as `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels with the floor points they show; either with optional `@y=` and `@opacity=` |
 | `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists, each with what is known of the object there: node, copy, bone, material and what the subject's `pickDescribers` tell |
+| `collisions` | Which drawn parts are tested against each other: `none`, `required` layers of the subject, all at each drawn `frame`, or also the `motion` since the frame before. A capture tests by `frame`, the viewer and the frames of a delivered film by `required` |
 | `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
 
 In a pattern, `*` matches within one name and `**` across names. `!<path>` selects only what sits exactly at that path, and `!<path>/**` also everything beneath it. Write a character of a name that the grammar uses, such as `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` or a space, as its percent code: `!stage/lamp%2C%20left` selects the object named `lamp, left`.

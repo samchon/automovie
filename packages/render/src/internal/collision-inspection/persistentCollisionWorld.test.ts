@@ -57,7 +57,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       scene.updateMatrixWorld(true);
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "set", production, geometry, collisions: cache,
-        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery", collisions: "motion" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
         time: { filmTime: 0 }, layers: [{ id: "set", root: scene, localSeconds: 0 }],
@@ -158,7 +158,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       const time: IAutoMovieInspectionDiagnostics.ITime = { filmTime };
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "set", production, geometry, collisions,
-        sample: { scene, camera, time, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, time, width: 320, height: 320, mode: "delivery", collisions: "motion" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
         time, layers: [layerAt(filmTime)], geometry: native, limits: SETTLED_COLLISION_LIMITS,

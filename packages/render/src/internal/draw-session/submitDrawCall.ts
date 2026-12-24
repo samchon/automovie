@@ -205,6 +205,7 @@ export async function submitDrawCall(
           placed,
           clearMouths,
           call.witnessWindow,
+          call.request.collisions,
         );
       else if (steps.some(({ phase }): boolean => phase === "observe"))
         updateInspectionTransforms(scene);

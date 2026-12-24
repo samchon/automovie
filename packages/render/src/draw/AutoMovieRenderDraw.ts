@@ -382,6 +382,8 @@ export namespace AutoMovieRenderDraw {
    *   capture or delivery.
    * @param byShot Whether the subject was placed by `seekShot`; absent or false
    *   for `seek`.
+   * @param collisions Which drawn parts are tested against each other; absent
+   *   as the mode has it.
    * @returns The producer's findings and coverage at the subject clock, or
    *   undefined when diagnostics are absent.
    * @throws {Error} If the producer returns another sample's time or frame.
@@ -392,8 +394,9 @@ export namespace AutoMovieRenderDraw {
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
     byShot: boolean = false,
+    collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
   ): IAutoMovieInspectionDiagnostics | undefined {
-    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
+    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot, undefined, undefined, collisions);
   }
 
   /**

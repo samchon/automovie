@@ -36,8 +36,13 @@ import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
  * whole scene is one automatic collision layer: every drawn box, closed prop, skin,
  * formation member and cord segment is checked, and its unresolved coverage is
  * reported without blocking delivery. Authored shot layers mark their own
- * collision obligations required. When the subject places synchronously, the
- * motion since the preceding output instant is subdivided at placed instants to
+ * collision obligations required. A capture tests every layer at its frame. The
+ * viewer and the frames of a delivered film test the required layers alone, so
+ * that a picture costs no more than its drawing, and a request may ask for more
+ * or less. What was not tested, or at the frames alone, is told as such.
+ *
+ * When the request asks for the motion and the subject places synchronously, the
+ * span since the preceding output instant is subdivided at placed instants to
  * find crossings no drawn frame shows, except across a cut or declared break of
  * the production's playback; the drawn second is placed again before returning.
  * Random seeks and sequential playback examine the same span, so they report
@@ -95,8 +100,30 @@ export function inspectFilmProduction(
           layer.sweeps === undefined ? { ...layer, sweeps: [] } : layer,
         );
   }
-  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+  const asked: NonNullable<IInspectFilmProductionProps["sample"]["collisions"]> =
+    sample.collisions ?? (sample.mode === "capture" ? "frame" : "required");
+  const stated: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);
+  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+    asked === "none"
+      ? []
+      : stated.filter(({ required }): boolean => asked !== "required" || required === true);
+  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = stated.flatMap(
+    (layer): IAutoMovieInspectionDiagnostics.ICoverage[] => {
+      const tested: boolean = layers.includes(layer);
+      return tested && asked === "motion" ? [] : [{
+        check: "collision",
+        key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
+        required: !tested && layer.required === true,
+        success: false,
+        type: "excluded",
+        code: tested ? "sampled" : "not-asked",
+        reason: tested
+          ? "The parts were tested at the drawn frame, not between two frames."
+          : "The request did not ask to test the parts of this layer against each other.",
+      }];
+    },
+  );
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observePlacedScene({
       scene: sample.scene,
@@ -106,7 +133,7 @@ export function inspectFilmProduction(
     });
   const cache: IFilmProductionCollisionCache = props.collisions;
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
-    prepareFilmCollisionMotion(props, (seconds: number) =>
+    asked !== "motion" ? undefined : prepareFilmCollisionMotion(props, (seconds: number) =>
       seconds === sample.time.filmTime ? layers : layersAt(seconds),
     );
   const still: boolean = cache.seconds === sample.time.filmTime;
@@ -178,6 +205,7 @@ export function inspectFilmProduction(
   // Nothing moved since the preceding frame of the same instant.
   const stands: boolean =
     still &&
+    layers.length !== 0 &&
     drawn.size === layers.length &&
     [...drawn].every(([id, parts]) => samePlacedParts(cache.drawn?.get(id), parts));
   cache.drawn = drawn;
@@ -290,15 +318,15 @@ export function inspectFilmProduction(
   const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
     props.bodyDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
-    layers.length === 1 && layers[0]!.shotPath !== undefined
-      ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
+    stated.length === 1 && stated[0]!.shotPath !== undefined
+      ? { path: stated[0]!.shotPath, time: stated[0]!.localSeconds }
       : undefined;
   return {
     scope:
       authored?.scope ??
       JSON.stringify([
         name,
-        ...layers.map((layer: (typeof layers)[number]): string => layer.id),
+        ...stated.map((layer: (typeof stated)[number]): string => layer.id),
       ]),
     time: authored?.time ?? {
       ...sample.time,
@@ -318,6 +346,7 @@ export function inspectFilmProduction(
     coverage: [
       ...native.coverage,
       ...collision.coverage,
+      ...untested,
       ...motion.coverage,
       ...camera.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),

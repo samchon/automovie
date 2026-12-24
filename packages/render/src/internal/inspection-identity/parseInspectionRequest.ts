@@ -32,6 +32,7 @@ import { readRequestSettings } from "./readRequestSettings";
  * | `grid`          | `x0,z0,x1,z1`, a floor rectangle in metres, with optional `@step=` a positive spacing (1) and `@y=` the floor height (0)                                                                                                                           | No grid            |
  * | `underlay`      | `name:x0,z0,x1,z1`, a supplied reference image from its top-left to its bottom-right floor corner, or `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels from its top-left corner with the floor points they show; either with optional `@y=` (0) and `@opacity=` in (0, 1] (0.5) | No underlay        |
  * | `pick`          | `u:v` points separated by commas, fractions of the picture from its top-left corner in [0, 1]                                                                                                                                                                                           | No point           |
+ * | `collisions`    | `none`, `required`, `frame` or `motion`: which drawn parts are tested against each other | By the host |
  *
  * A switch is on for the empty string, `1` or `true` and off for `0` or
  * `false`. Any other text or a number out of range throws an `Error` that

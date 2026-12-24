@@ -14,6 +14,7 @@ export function inspectionKey(
   byShot: boolean,
   placed: IReuseDrawInspection["placed"],
   witnessWindow?: IAutoMovieRenderDrawScene.IPlacedSample["witnessWindow"],
+  collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
 ): IStoredDrawInspection["key"] {
   const { scene, camera, cut, production, trailDiscontinuities } = subject;
   const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(camera);
@@ -38,6 +39,7 @@ export function inspectionKey(
     witnessWindow?.start,
     witnessWindow?.end,
     mode,
+    collisions,
     subject.width,
     subject.height,
     subject.fps,

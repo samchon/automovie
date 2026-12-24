@@ -27,6 +27,7 @@ export function createDrawInspection(): {
           placed,
           beforeRestore,
           witnessWindow,
+          collisions,
         ) =>
           observePlacedInspection(
             subject,
@@ -43,6 +44,7 @@ export function createDrawInspection(): {
               },
             },
             witnessWindow,
+            collisions,
           ),
         complete: (): void => {
           last = next;

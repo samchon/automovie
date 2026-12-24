@@ -32,7 +32,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       attentionDiagnostics,
       sample: {
         scene, camera, time: { filmTime: outputFrame / 10, outputFrame },
-        width: 320, height: 320, mode: "delivery",
+        width: 320, height: 320, mode: "delivery", collisions: "motion",
       },
     }),
   );
@@ -102,7 +102,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       return inspectFilmProduction({
         name: "film", production, fps: 24, geometry, collisions,
         sample: {
-          scene, camera, width: 320, height: 320, mode: "delivery",
+          scene, camera, width: 320, height: 320, mode: "delivery", collisions: "motion",
           time: { filmTime: outputFrame / 24, outputFrame },
           ...(byShot ? {} : { place }),
         },
@@ -164,7 +164,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
         bodyAllowances: () => windows,
         collisions: createFilmProductionCollisionCache(),
         fps: 2,
-        sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery", collisions: "motion" },
         production: {
           scene, camera, seek: place, dispose: (): void => {},
           inspectionChecks: (sample) => {
@@ -258,6 +258,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
               width: 640,
               height: 360,
               mode: "delivery",
+              collisions: "motion",
               place,
             },
           }),
@@ -287,6 +288,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
             width: 640,
             height: 360,
             mode: "delivery",
+            collisions: "motion",
             place,
           },
         });
@@ -309,6 +311,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 640,
           height: 360,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });
@@ -352,7 +355,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       seeks = [];
       return inspectFilmProduction({
         name: "film", production, fps: 24, geometry, collisions, now: (): number => 0,
-        sample: { scene, camera, width: 320, height: 320, mode: "viewer", time: { filmTime }, place },
+        sample: { scene, camera, width: 320, height: 320, mode: "viewer", collisions: "motion", time: { filmTime }, place },
       });
     }
     try {
@@ -428,7 +431,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           scene, camera, seek: place, dispose: (): void => {},
           inspectionCamera: () => ({ targets: [{ path: "ball", target: meshes[0]! }] }),
         },
-        sample: { scene, camera, width: 320, height: 320, mode, time: { filmTime: 1 / 24 }, place },
+        sample: { scene, camera, width: 320, height: 320, mode, collisions: "motion", time: { filmTime: 1 / 24 }, place },
       });
       return { findings, coverage };
     }
@@ -514,6 +517,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 320,
           height: 320,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });
@@ -532,6 +536,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 320,
           height: 320,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });

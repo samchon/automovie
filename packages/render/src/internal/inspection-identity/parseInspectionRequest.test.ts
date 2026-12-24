@@ -37,7 +37,15 @@ describe("parseInspectionRequest", (): void => {
       grid: null,
       underlay: null,
       pick: [],
+      collisions: undefined,
     });
+  });
+
+  test("reads which parts are tested against each other", (): void => {
+    const request: IAutoMovieInspectionRequest = read([["collisions", "motion"]]);
+    assert.equal(request.collisions, "motion");
+    assert.deepEqual(formatInspectionRequest(request), [["collisions", "motion"]]);
+    assert.throws((): unknown => read([["collisions", "all"]]), /not none, required, frame or motion/u);
   });
 
   test("reads the depth and pose presets and round-trips the non-defaults", (): void => {
