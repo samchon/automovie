@@ -18,7 +18,8 @@ import { START } from "./stage";
 export function speaks(
   { speaker, line, language, start, words }: ILine,
 ): IAutoMovieStagingGroup {
-  const { timeline } = AutoMovieFilmSound.joinDialogueVisemes({
+  const sounds = AutoMovieFilmSound.phonemesToVisemes({ chunks: words });
+  const { join, timeline } = AutoMovieFilmSound.joinDialogueVisemes({
     line: {
       id: line,
       text: words.map(({ text }) => text).join(" "),
@@ -28,11 +29,17 @@ export function speaks(
       endFrame: words[words.length - 1]!.endSample,
     },
     bindings: [{ speaker, actor: speaker }],
-    visemes: AutoMovieFilmSound.phonemesToVisemes({ chunks: words }).value,
+    visemes: sounds.value,
     sourceSampleRate: SAMPLE_RATE,
     // The line keeps the clock of its samples.
     fps: SAMPLE_RATE,
   });
+  // The mouth passes over a letter that is no sound, and over what overlaps.
+  for (const { reason, fix } of [
+    ...(sounds.success ? [] : sounds.errors),
+    ...(join.warnings ?? []),
+  ])
+    console.warn(`${line}: ${reason} ${fix}`);
   if (timeline === null) throw new Error(`Nobody speaks the line "${line}".`);
   const [first, ...others] = timeline.ranges.map(
     ({
