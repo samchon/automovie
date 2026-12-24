@@ -5,8 +5,8 @@ import { boundPoints } from "./boundPoints";
 import { carrySpeeds } from "./carrySpeeds";
 import { comeToRest } from "./comeToRest";
 import { createState } from "./createState";
-import { endBase } from "./endBase";
 import { fitReach } from "./fitReach";
+import { layBases } from "./layBases";
 import { layStart } from "./layStart";
 import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
@@ -31,15 +31,7 @@ export function settleLoose(
   const { start } = props.interval;
   const one: ILooseCase = standStill(moving, start);
   // A part has the shapes that it got before, and stands in the one of this second.
-  let bases: Float64Array = moving.rest;
-  for (
-    const { during: { end } } of
-    props.changes.flatMap((change) => (change.type === "shape" && change.during.end <= start ? [change] : [])).sort((
-    a,
-    b,
-  ) => a.during.end - b.during.end)
-  )
-    bases = endBase(moving, bases, end);
+  const bases: Float64Array = layBases(moving, start);
   const laid: ILooseState = createState(
     one,
     layStart(one, start),

@@ -7,6 +7,7 @@ export * from "./AutoMoviePhysicsFlightTiming";
 export * from "./AutoMoviePhysicsImpact";
 export * from "./AutoMoviePhysicsInfluenceMeasuring";
 export * from "./AutoMoviePhysicsInfluencePreparing";
+export * from "./AutoMoviePhysicsLooseFollowing";
 export * from "./AutoMoviePhysicsLooseGrouping";
 export * from "./AutoMoviePhysicsLooseHanding";
 export * from "./AutoMoviePhysicsLooseSimulation";
