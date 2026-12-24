@@ -20,7 +20,6 @@ import type {
   IAutoMovieModelRepeat,
   IAutoMovieModelRig,
   IAutoMovieModelSite,
-  IAutoMovieModelVehicle,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -73,7 +72,6 @@ export interface IModelInput extends IModelDraw {
   readonly rig?: IAutoMovieModelRig;
   readonly lights?: readonly IAutoMovieModelLight[];
   readonly outputs?: readonly IAutoMovieModelOutput[];
-  readonly runningGear?: IAutoMovieModelVehicle;
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
 }
 

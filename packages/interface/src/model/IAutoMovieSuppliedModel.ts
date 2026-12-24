@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
-import type { IAutoMovieVehicle } from "../entity";
 import type { IAutoMovieSuppliedAsset } from "./IAutoMovieSuppliedAsset";
 import type { IAutoMovieSuppliedRig } from "./IAutoMovieSuppliedRig";
 
@@ -14,14 +13,6 @@ import type { IAutoMovieSuppliedRig } from "./IAutoMovieSuppliedRig";
 export interface IAutoMovieSuppliedModel extends IAutoMovieCompilerNode {
   readonly type: "supplied-model";
   readonly source: IAutoMovieSuppliedAsset | IAutoMovieSuppliedRig;
-
-  /**
-   * Measured running gear for the same rig.
-   *
-   * Check the named links and joints against the source. A law that needs
-   * an absent or incompatible sheet refuses before planning the motion.
-   */
-  readonly runningGear?: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
 }
 
 export namespace IAutoMovieSuppliedModel {

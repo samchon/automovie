@@ -625,18 +625,17 @@ test("posed solids and replacement frames isolate model-space reads from rest ma
   assert.deepEqual(shifted.value.model.parts[0]!.transform, frame);
 });
 
-test("running gear and dry friction are resolved independently of unavailable pairs", (): void => {
-  const wheels = [{ spin: "left", radius: 0.3 }, { spin: "right", radius: 0.3 }];
-  const record = compile({ ...panel, joints: wheels.map(({ spin }, i) => ({
-    id: spin, kind: "knob", at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
-    carries: [], travel: 360,
-  })), runningGear: { type: "differential", rear: { along: "z", from: "left" }, wheels } });
-  assert.deepEqual(modelProduct(record, { type: "runningGear" }), { type: "differential", rear: 0.2, wheels });
-  assert.deepEqual(record.model.entity?.rig.bones.map((bone) => bone.joint.type), ["fixed", "continuous", "continuous"]);
-  const absent = modelAttempt("model.product", () =>
-    modelProduct({ ...record, joints: [] }, { type: "runningGear" }));
-  assert.ok(!absent.success);
-  assert.deepEqual(absent.errors.map((e) => e.value), ["left", "right"]);
+test("a joint that rolls goes round without end, and a dial of one turn stops", (): void => {
+  const { joints, model } = compile({ ...panel, joints: (["wheel", "dial"] as const).map((id, i) => ({
+    id, kind: "knob" as const, at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
+    carries: [], travel: 360, ...(id === "wheel" && { rollingRadius: 0.3 }),
+  })) });
+  assert.deepEqual(joints.map(({ id, axes }) => [id, axes[0]!.range]), [["wheel", null], ["dial", [0, 360]]]);
+  assert.deepEqual(model.affordances.map(({ rollingRadius }) => rollingRadius).filter((radius) => radius !== undefined), [0.3]);
+});
+
+test("dry friction is resolved independently of unavailable pairs", (): void => {
+  const record = compile(panel);
   // Nobody measured these pairs. Glass has nothing against itself, so wood on wood stands for
   // the first. Steel on steel has 0.6 and 0.3, so the second is the mean of both.
   for (const [against, still, kinetic] of [["glass", 0.5, 0.3], ["steel", 0.55, 0.3]] as const) {
@@ -665,11 +664,11 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
       rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
-  const value = suppliedModel(scene, undefined, digestTestContent, true);
+  const value = suppliedModel(scene, digestTestContent, true);
   assert.deepEqual(modelProduct(value, { type: "body" }), { ...physical, centerOfMass: { x: -1, y: 2, z: 0 } });
   assert.equal(value.model.restitution, 0.6);
   assert.equal(physical.centerOfMass.x, 1);
-  assert.equal(modelProduct(suppliedModel(scene, undefined, digestTestContent), { type: "body" }), null);
+  assert.equal(modelProduct(suppliedModel(scene, digestTestContent), { type: "body" }), null);
 });
 
 test("a child-first entity applies a world root separately and keeps model part order", (): void => {
@@ -685,7 +684,7 @@ test("a child-first entity applies a world root separately and keeps model part 
       ] },
       bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
     },
-  }, undefined, digestTestContent);
+  }, digestTestContent);
   const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
   const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
   const [bad, turned, beyond] = reader.batch([

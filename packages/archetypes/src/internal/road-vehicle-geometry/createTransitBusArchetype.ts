@@ -122,7 +122,6 @@ export function createTransitBusArchetype(
     location: params.location,
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
-    runningGear: wheels.runningGear,
     materials: lamps.materials,
     rig: { channels: lamps.channels },
     lights: lamps.lights,

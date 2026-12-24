@@ -5,7 +5,6 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieExportOutcome,
   IAutoMovieModel,
-  IAutoMovieModelProducts,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,18 +22,17 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   if (!built.success) assert.fail(JSON.stringify(built.errors));
   const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> =
     compiler.model.product(built.value, { type: "scene" });
-  const gear: IAutoMovieResult<
-    IAutoMovieModelProducts["runningGear"],
-    IAutoMovieCompilerFinding,
-    IAutoMovieModelProducts["runningGear"] | null
-  > =
-    compiler.model.product(built.value, { type: "runningGear" });
   compiler.close();
   if (!scene.success) assert.fail(JSON.stringify(scene.errors));
-  if (!gear.success) assert.fail(JSON.stringify(gear.errors));
   const model: IAutoMovieModel = scene.value;
-  const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
-  assert.ok(chassis !== null && chassis.type === "ackermann");
+  const { affordances, dimensions } = built.value.model;
+  const wheels: readonly IAutoMovieAffordance[] = affordances.filter(
+    ({ rollingRadius }): boolean => rollingRadius !== undefined,
+  );
+  assert.equal(wheels.length, 4);
+  const pivots: number[] = affordances
+    .filter(({ id }): boolean => id === "frontLeftWheel" || id === "frontRightWheel")
+    .map(({ frame }): number => frame.translation.x);
   let releases: number = 0;
   const { files, report } = await deliverExport(
     AutoMovieExport.model({
@@ -58,16 +56,13 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   );
   assert.equal(geometry.length, model.parts.length);
   const centres: IAutoMovieVector3[] = [];
-  for (const { spin, radius } of chassis.wheels) {
-    const joint: IAutoMovieAffordance | undefined = built.value.model.affordances.find(
-      ({ id }): boolean => id === spin,
-    );
-    if (joint === undefined) assert.fail(spin);
+  for (const joint of wheels) {
+    const { id: spin, rollingRadius: radius } = joint;
     const parts: readonly string[] = joint.parts ?? [];
     assert.ok(parts.length > 0, spin);
     const centre: IAutoMovieVector3 = joint.frame.translation;
     // The wheel stands on the ground that the model is declared on.
-    assert.equal(Math.fround(centre.y), Math.fround(radius), spin);
+    assert.equal(Math.fround(centre.y), Math.fround(radius!), spin);
     centres.push(centre);
     for (const id of parts) {
       const binding: IAutoMovieExportOutcome | undefined = geometry.find(
@@ -98,10 +93,10 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   // The spread of the wheels needs no origin in the middle of the car. Its two
   // places and their difference round a few units of the last place.
   assert.ok(
-    Math.abs(spread(centres.map(({ x }): number => x)) - chassis.track) <= 4 * Number.EPSILON,
+    Math.abs(spread(centres.map(({ x }): number => x)) - spread(pivots)) <= 4 * Number.EPSILON,
   );
   assert.ok(
-    Math.abs(spread(centres.map(({ z }): number => z)) - chassis.wheelbase) <= 4 * Number.EPSILON,
+    Math.abs(spread(centres.map(({ z }): number => z)) - dimensions.wheelbase!) <= 4 * Number.EPSILON,
   );
 }
 

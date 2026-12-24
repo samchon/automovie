@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCompiledModel,
-  IAutoMovieCompiledModelPose,
+  IAutoMovieModelSpanSample,
 } from "@automovie/interface";
 
 import type { ILinePose } from "../model-lines/ILinePose";
@@ -8,6 +8,6 @@ import type { ILinePose } from "../model-lines/ILinePose";
 export function modelSpan(
   line: IAutoMovieCompiledModel.ILine,
   pose: ILinePose,
-): IAutoMovieCompiledModelPose.ILine {
+): IAutoMovieModelSpanSample.ILine {
   return pose.span(line);
 }

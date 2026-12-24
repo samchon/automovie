@@ -62,21 +62,6 @@ export function modelJoints(
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
   const affordances: IAutoMovieAffordance[] = [];
-  const spins: Set<string> = new Set();
-  const gear = input.runningGear;
-  if (gear && gear.type !== "hull") {
-    if (gear.type === "towed") {
-      for (
-        const id of
-        [...gear.wheels, ...gear.steered.front, ...gear.steered.rear]
-      )
-        spins.add(id);
-    } else {
-      for (const wheel of gear.wheels) spins.add(wheel.spin);
-      if (gear.type === "tracked") for (const belt of gear.belts)
-        for (const shoe of belt.shoes) spins.add(shoe);
-    }
-  }
   for (const joint of input.joints) {
     // Placement has told a second joint of one name.
     if (inputs.has(joint.id)) continue;
@@ -284,7 +269,8 @@ export function modelJoints(
         travel,
         reverse: declared,
       });
-      const rolling: boolean = spins.has(id) && !linear && travel === 360;
+      // What rolls on goes round without end, so a whole turn is no stop.
+      const rolling: boolean = joint.rollingRadius !== undefined && !linear && travel === 360;
       const range: [number, number] | null = rolling || (travel === undefined && (endless || !!follows))
         ? null
         : [minimum ?? 0, maximum ?? 0];

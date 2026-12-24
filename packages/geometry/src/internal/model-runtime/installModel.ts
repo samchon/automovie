@@ -71,7 +71,7 @@ export function installModel(
   type Told = IAutoMovieCompilerFinding<Finding | "stale">;
   type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
-  type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
+  type Asset = { scene: IAutoMovieModel; asset?: boolean };
   type Published = { readonly record: IModelRecord; readonly contents: IModelContents };
   const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
   const { kinds, archives } = indexProviders(registry, [
@@ -194,7 +194,6 @@ export function installModel(
           if (input.asset) admitModelAsset(input.scene, issues);
           return suppliedModel(
             input.scene,
-            input.runningGear,
             (value: unknown): string => context.digest(value),
             !input.asset,
           );
@@ -310,12 +309,11 @@ export function installModel(
           familyFinding("model.source", "reference", [], id, "Missing model.", "Select a model in this scope."),
         ] };
         const input = detachModelData<IAutoMovieSuppliedModel["source"]>(asset.field("source")!.value);
-        const runningGear = detachModelData<IAutoMovieSuppliedModel["runningGear"]>(asset.field("runningGear")?.value);
         const scene: IAutoMovieModel = input.type === "asset" ? { ...input.model, id } : {
           id, name: id, origin: "generated", parts: [], materials: [], skeleton: null, body: null, asset: null,
           entity: { ...input.entity, id },
         };
-        return { success: true, value: { scene, runningGear, asset: input.type === "asset" } };
+        return { success: true, value: { scene, asset: input.type === "asset" } };
       }
     },
   });

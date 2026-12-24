@@ -36,11 +36,6 @@ export function declareOar<Id extends string, D extends string>({
   connections: Node<IAutoMovieModelConnection, D | OarDimension>[];
   joints: IOarJoint<Id, D | OarDimension>[];
   sites: IOarSites<Id, D | OarDimension>;
-
-  /** The oar as the one who pulls it moves it. */
-  pulled: IOarRow<Id, D | OarDimension>["ids"] & {
-    blade: Bind<number, D | OarDimension>;
-  };
 } {
   type Size = D | OarDimension;
   const own = (dimension: OarDimension): Bind<number, Size> => quantity<Size>(
@@ -178,7 +173,6 @@ export function declareOar<Id extends string, D extends string>({
         depth: own("bladeWidth"),
       },
     ],
-    pulled: { ...ids, blade: own("bladeLength") },
   };
 }
 type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;

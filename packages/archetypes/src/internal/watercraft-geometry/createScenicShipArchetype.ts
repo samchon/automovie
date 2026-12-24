@@ -59,17 +59,6 @@ export function createScenicShipArchetype(
     id: params.id ?? "scenicShip",
     name,
     draw: drawScenicShip(params, form, benches, seed),
-    // Afloat along its waterline, with its rowers if it has any.
-    runningGear: {
-      type: "hull",
-      samples: [
-        { x: 0, y: 0, z: scaled<Dimension>(0.5, own("length")) },
-        { x: 0, y: 0, z: scaled<Dimension>(-0.5, own("length")) },
-        { x: scaled<Dimension>(0.5, own("waterline")), y: 0, z: 0 },
-        { x: scaled<Dimension>(-0.5, own("waterline")), y: 0, z: 0 },
-      ],
-      ...(oars === undefined ? {} : { rowers: oars.rowers }),
-    },
     parts: [...hull.parts, ...fittings.flatMap(({ parts }) => parts)],
     connections: fittings.flatMap(({ connections }) => connections ?? []),
     repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],

@@ -14,7 +14,7 @@ export interface IExportVehicle {
   /** World matrix of each part at each second, column by column. */
   readonly nodes: readonly (readonly number[])[][];
 
-  /** The wheels, in the order of the running gear. */
+  /** The wheels, in the order of the model's joints. */
   readonly wheels: readonly IExportVehicle.IWheel[];
 
   /** Write the files, with the node of each part in the order of `parts`. */

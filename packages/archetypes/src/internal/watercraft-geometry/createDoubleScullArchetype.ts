@@ -11,7 +11,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
-import { DOUBLE_SCULL_VEHICLE } from "./DOUBLE_SCULL_VEHICLE";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
 import { drawDoubleScull } from "./drawDoubleScull";
@@ -82,7 +81,6 @@ export function createDoubleScullArchetype(
     id: params.id ?? "doubleScull",
     name: "double scull",
     draw: drawDoubleScull(params, form, seed),
-    runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
       declareHullWall<Dimension>(
         "shell",

@@ -51,8 +51,8 @@ export interface IAutoMovieCompiledModel<
   /**
    * The links, masses and effectors available to motion laws.
    *
-   * A declaration supplies a rig through an explicit entity, running gear or
-   * ball joints. Without any of these, return `null`. Hinges and sliders
+   * A declaration supplies a rig through an explicit entity or ball
+   * joints. Without either, return `null`. Hinges and sliders
    * alone still expose their affordances and sites.
    */
   entity: IAutoMovieEntity | null;

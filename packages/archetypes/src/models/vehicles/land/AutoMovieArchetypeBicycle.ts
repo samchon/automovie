@@ -2,7 +2,6 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
@@ -24,8 +23,7 @@ export namespace AutoMovieArchetypeBicycle {
    * `saddleHeight` dimension, and holds the two grips.
    *
    * The fork turns on `steering` in the frame's head tube and takes the front
-   * wheel and the handlebar with it. The running gear reads both axles, the fork
-   * and the chain. The author states the drive's gears.
+   * wheel and the handlebar with it. The author states the drive's gears.
    *
    * @param params The gears, and any size of the frame and of the rider's fit.
    * @param seed Draw a stock stem when the author supplies no stem length.
@@ -184,6 +182,25 @@ export namespace AutoMovieArchetypeBicycle {
   export const COLORS: Readonly<Record<Colored, string>> =
     BICYCLE_COLORS;
 
+  /** One gear of the chain drive. */
+  export interface IGear {
+    /**
+     * Teeth of the chainring.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly chainring: number;
+
+    /**
+     * Teeth of the sprocket.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly sprocket: number;
+  }
+
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
     readonly location?: IAutoMovieCompilerLocation;
@@ -196,7 +213,7 @@ export namespace AutoMovieArchetypeBicycle {
      *
      * @minItems 1
      */
-    readonly gears: readonly IAutoMovieVehicle.IGear[];
+    readonly gears: readonly IGear[];
     /**
      * How many spokes each wheel has.
      *

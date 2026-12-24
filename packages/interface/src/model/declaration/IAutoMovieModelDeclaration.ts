@@ -28,7 +28,6 @@ import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
-import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
  * Everything a family states about one model, as plain data. The model compiler
@@ -63,12 +62,6 @@ export interface IAutoMovieModelDeclaration<
 
   /** Optional rigid mount on a named joint or site, including imported rigs. */
   attachment?: IAutoMovieModelDeclaration.IAttachment;
-
-  /** The entire frame carries passengers rigidly without a running gear model. Omit for other models. */
-  rigidCarrier?: true;
-
-  /** Declared running gear. Measure its geometry from the selected rest pose. */
-  runningGear?: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle<Id>, Dimension>;
 
   /** Explicit S4 lower mass bound in kg as in MuJoCo boundmass. Omission forbids correction. */
   correction?: IAutoMovieModelDeclaration.IMassBound;

@@ -13,7 +13,6 @@ import type { ContentDemand } from "./ContentDemand";
 import type { IContentAsk } from "./IContentAsk";
 import type { IModelRecord } from "./IModelRecord";
 import { modelDrivers } from "./modelDrivers";
-import { modelGear } from "./modelGear";
 import { restExtent } from "./restExtent";
 
 /** Compute a product that reads no id, name or look of the model. */
@@ -30,8 +29,6 @@ export function contentProduct(
     }).links : null;
     case "drivenParts":
       return modelDrivers(ask.content);
-    case "runningGear":
-      return modelGear(ask.content);
     case "moment":
       return moment(
         ask.content.moments,

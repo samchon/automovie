@@ -1,8 +1,8 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
-  IAutoMovieCompiledModelPose,
   IAutoMovieModelPart,
+  IAutoMovieModelSpanSample,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -70,7 +70,7 @@ export function prepareLines(
         });
         return frames;
       },
-      span(line: Line): IAutoMovieCompiledModelPose.ILine {
+      span(line: Line): IAutoMovieModelSpanSample.ILine {
         return read(line).span;
       },
     };

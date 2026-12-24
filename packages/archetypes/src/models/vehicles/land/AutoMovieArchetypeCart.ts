@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeCart {
    * @param params The kind, its read model and options, and any dimension the
    *   author fixes; or an `own` carrier's parts and sizes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeCart.IParams | AutoMovieArchetypeCart.IOwnParams,

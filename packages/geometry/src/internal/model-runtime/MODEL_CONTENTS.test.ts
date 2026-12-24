@@ -42,7 +42,7 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
 }
 
 const TYPES = Object.keys(MODEL_CONTENTS) as ContentDemand["type"][];
-const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, undefined, digestTestContent);
+const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, digestTestContent);
 
 test("models that differ in id, name and colour alone have equal content", () => {
   const left: IModelRecord = record(crane("left", "#ff0000"));
@@ -68,6 +68,4 @@ test("the products of a content are those of its model", () => {
     assert.ok(Math.abs(value - expected) <= 1e-12, `${value} against ${expected}`);
   const links = modelProduct(own, { type: "restLinks" }) as NonNullable<IAutoMovieModelProducts["restLinks"]>;
   assert.deepEqual(links["swing"]!.position, { x: 0, y: 2, z: 0 });
-  // A crane declares no running gear, which is an answer and no fault.
-  assert.equal(modelProduct(own, { type: "runningGear" }), null);
 });

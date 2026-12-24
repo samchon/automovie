@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    *
    * @param params The kind, its read model and any dimension the author fixes.
    * @param seed Selects a model unless named.
-   * @returns The declaration with running gear.
+   * @returns The declaration with its joints and contact sites.
    */
   export function create(
     params: AutoMovieArchetypeMotorcycle.IParams,

@@ -22,9 +22,6 @@ export function declareShipOars(
 ): ShipFittings & {
   /** Where the rail's posts stand clear of the oars. */
   posts: Expr[];
-
-  /** Each rower's one oar, for the ship's running gear. */
-  rowers: { oars: ReturnType<typeof declareOar<Affordance, Dimension>>["pulled"][] }[];
 } {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
@@ -131,7 +128,6 @@ export function declareShipOars(
       }),
       ...oar.sites,
     ]),
-    rowers: rows.map(({ oar }) => ({ oars: [oar.pulled] })),
     posts: [
       scaled<Dimension>(-0.5, own("straight")),
       // Half a bench's step ahead of every lock.

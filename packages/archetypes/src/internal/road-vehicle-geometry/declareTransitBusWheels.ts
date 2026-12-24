@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
-  IAutoMovieModelVehicle,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
@@ -23,15 +22,14 @@ const WHEELS = [
  * about the tyre's middle as the steering wheel asks.
  *
  * @param bus The bus that they carry.
- * @param cab The author's steering lock and ratio.
+ * @param cab The author's steering ratio.
  */
 export function declareTransitBusWheels(
   bus: ITransitBusPlan,
-  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "lock" | "ratio">,
+  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "ratio">,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
   joints: readonly IAutoMovieModelJoint<Affordance>[];
-  runningGear: IAutoMovieModelVehicle.IAckermann<Affordance>;
 }> {
   const { radius, width, inset } = bus.tyre;
   const { hub } = bus;
@@ -116,19 +114,5 @@ export function declareTransitBusWheels(
         ];
       },
     ),
-    runningGear: {
-      type: "ackermann",
-      wheelbase,
-      track: { along: "x", from: "frontRightWheel", to: "frontLeftWheel" },
-      rear: -bus.rear,
-      column: "wheel",
-      ratio: cab.ratio,
-      lock: cab.lock * cab.ratio,
-      wheels: WHEELS.map(({ spin, steer }) => ({
-        spin,
-        ...(steer === null ? {} : { steer }),
-        radius,
-      })),
-    },
   };
 }

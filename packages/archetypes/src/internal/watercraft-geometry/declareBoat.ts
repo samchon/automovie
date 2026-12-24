@@ -14,7 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { BOAT_VEHICLE } from "./BOAT_VEHICLE";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatForm } from "./IBoatForm";
 import type { IBoatOarStation } from "./IBoatOarStation";
@@ -141,10 +140,6 @@ export function declareBoat({
     id: id ?? "boat",
     name,
     draw,
-    runningGear:
-      oars.rowers === undefined
-        ? BOAT_VEHICLE
-        : { ...BOAT_VEHICLE, rowers: oars.rowers },
     parts: [
       ...boxes.parts,
       {

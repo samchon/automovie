@@ -1,13 +1,17 @@
+import type { IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
+
+/** How many oars a boat has: each blade feathers on a joint of its own. */
+const oarsOf = (boat: IAutoMovieModelPublication): number =>
+  boat.model.affordances.filter(({ id }) => id.includes("Feather")).length;
 
 const HULLS = {
   rowboat: ["thamesSkiff", "whitehallSkiff", "whitehall17"],
@@ -131,9 +135,9 @@ describe("a boat's catalogue hulls", (): void => {
 
   test("builds a boat that has no name from what it has", (): void => {
     const own = { kind: "own", length: 6, beam: 1.6, depth: 0.6, draft: 0.2, mass: 180 } as const;
-    for (const [params, seats, rowers] of [
-      [{ ...own, name: "faering", form: { stern: "sharp", rowing: "sculls" }, endHeight: 0.8 }, 3, 1],
-      [{ ...own, name: "square canoe", form: { stern: "transom", rowing: "paddles" }, seatHeight: 0.25 }, 2, undefined],
+    for (const [params, seats, oars] of [
+      [{ ...own, name: "faering", form: { stern: "sharp", rowing: "sculls" }, endHeight: 0.8 }, 3, 2],
+      [{ ...own, name: "square canoe", form: { stern: "transom", rowing: "paddles" }, seatHeight: 0.25 }, 2, 0],
       [{ ...own, name: "whaleboat", form: { stern: "sharp", rowing: "sweeps" }, length: 9, beam: 2.2, depth: 0.9, endHeight: 1.2, thwarts: 3 }, 3, 6],
     ] as const) {
       const boat = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBoat.create(params)));
@@ -142,9 +146,7 @@ describe("a boat's catalogue hulls", (): void => {
         seats,
         params.name,
       );
-      const gear = readRunningGear(compiler, boat);
-      assert.equal(gear.type, "hull");
-      assert.equal(gear.rowers?.length, rowers, params.name);
+      assert.equal(oarsOf(boat), oars, params.name);
     }
   });
 
@@ -162,10 +164,10 @@ describe("a boat's catalogue hulls", (): void => {
   });
 
   test("seats a launch by its count, with an oar a side at every thwart or none", (): void => {
-    for (const [thwarts, oars, rowers] of [
+    for (const [thwarts, oars, count] of [
       [5, "fitted", 10],
       [4, "fitted", 8],
-      [3, "none", undefined],
+      [3, "none", 0],
     ] as const) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
@@ -176,10 +178,7 @@ describe("a boat's catalogue hulls", (): void => {
         publication.model.affordances.filter(({ id }) => id.startsWith("thwart")).length,
         thwarts,
       );
-      const gear = readRunningGear(compiler, publication);
-      assert.equal(gear.type, "hull");
-      assert.equal(gear.rowers?.length, rowers);
-      assert.ok(gear.rowers?.every((row) => row.oars.length === 1) ?? true);
+      assert.equal(oarsOf(publication), count);
     }
   });
 
@@ -253,29 +252,15 @@ describe("a boat's catalogue hulls", (): void => {
       assert.deepEqual([...drawn].sort(), [...HULLS[kind]].sort());
     });
 
-  test("gives a rowboat one rower with two oars, and a canoe none", (): void => {
-    const sheet = (kind: AutoMovieArchetypeBoat.Kind) => {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeBoat.create(
-            {
-              kind,
-              measurements: WATERCRAFT_INPUTS.boatMeasurements,
-            },
-            1,
-          ),
-        ),
+  test("gives a rowboat two oars, and a canoe none", (): void => {
+    for (const [kind, count] of [["rowboat", 2], ["canoe", 0]] as const)
+      assert.equal(
+        oarsOf(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBoat.create(
+          { kind, measurements: WATERCRAFT_INPUTS.boatMeasurements },
+          1,
+        )))),
+        count,
+        kind,
       );
-      return readRunningGear(compiler, publication);
-    };
-    const rowboat = sheet("rowboat");
-    assert.equal(rowboat.type, "hull");
-    assert.deepEqual(
-      rowboat.rowers?.map(({ oars }) => oars.length),
-      [2],
-    );
-    const canoe = sheet("canoe");
-    assert.equal(canoe.type, "hull");
-    assert.equal(canoe.rowers, undefined);
   });
 });

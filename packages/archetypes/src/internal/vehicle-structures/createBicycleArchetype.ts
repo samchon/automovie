@@ -215,19 +215,6 @@ export function createBicycleArchetype(
     location: params.location,
     name: "bicycle",
     draw: drawBicycle(params, seed),
-    runningGear: {
-      type: "two-wheel",
-      wheelbase: { along: "z", from: "rearSpin", to: "frontSpin" },
-      rear: { along: "z", from: "rearSpin" },
-      caster: difference(90, headAngle),
-      fork: "steering",
-      lean: quantity<Dimension>("lean"),
-      wheels: [
-        { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
-        { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
-      ],
-      chain: { crank: "crank", driven: "rearSpin", gears: params.gears },
-    },
     parts: [
       ...wheels.flatMap(({ wheel }) => wheel.parts),
       ...declareBars<Dimension>([

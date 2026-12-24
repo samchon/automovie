@@ -595,18 +595,6 @@ export function createMotorcycleArchetype(
     rig: { channels: lit.channels },
     lights: lit.lights,
     outputs: lit.outputs,
-    runningGear: {
-      type: "two-wheel",
-      wheelbase,
-      rear: axle,
-      caster: { dimension: "rake" },
-      fork: "steering",
-      lean: { dimension: "lean" },
-      wheels: [
-        { spin: "frontSpin", radius: frontRadius },
-        { spin: "rearSpin", radius: rearRadius },
-      ],
-    },
     parts: [
       ...frontWheel.parts,
       ...rearWheel.parts,

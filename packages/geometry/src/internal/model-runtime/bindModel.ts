@@ -20,7 +20,6 @@ import type {
   IAutoMovieModelRepeat,
   IAutoMovieModelRig,
   IAutoMovieModelSite,
-  IAutoMovieModelVehicle,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -45,7 +44,6 @@ import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
 import { MODEL_REPEAT_FIELD } from "../model-fields/MODEL_REPEAT_FIELD";
 import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
-import { MODEL_VEHICLE_FIELD } from "../model-fields/MODEL_VEHICLE_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
 import { readModelField } from "../model-fields/readModelField";
@@ -90,7 +88,6 @@ export function bindModel(
   const lights = member.field("lights")?.value;
   const formings = member.field("formings")?.value;
   const outputs = member.field("outputs")?.value;
-  const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
   if (mount === undefined && member.field("attachment")?.value)
@@ -167,7 +164,6 @@ export function bindModel(
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
     ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity", MODEL_ENTITY_FIELD) } : {}),
     ...(rig && active(rig, ["rig"]) ? { rig: bind<IAutoMovieModelRig>(rig, "rig", { record: "plain" }) } : {}),
-    ...(gear && active(gear, ["runningGear"]) ? { runningGear: bind<IAutoMovieModelVehicle>(gear, "runningGear", MODEL_VEHICLE_FIELD) } : {}),
     ...(mount && { mount }),
     ...(correction ? { correction } : {}),
     ...(Object.keys(indices).length ? { indices } : {}),

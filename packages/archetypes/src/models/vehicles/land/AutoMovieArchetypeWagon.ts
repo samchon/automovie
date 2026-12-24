@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeWagon {
    *
    * @param params The model's id and any free dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeWagon.IParams,

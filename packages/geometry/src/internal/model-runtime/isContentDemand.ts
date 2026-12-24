@@ -9,7 +9,6 @@ const TYPES: Readonly<Record<ContentDemand["type"], true>> = {
   moment: true,
   restExtent: true,
   restLinks: true,
-  runningGear: true,
 };
 
 /** Whether a product is computed from the content of a model. */

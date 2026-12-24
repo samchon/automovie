@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeHorseCart {
    * @param params The model's id, which read cart and shafts, and any free
    *   dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeHorseCart.IParams,

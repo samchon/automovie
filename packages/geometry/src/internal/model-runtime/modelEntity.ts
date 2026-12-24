@@ -65,7 +65,6 @@ export function modelEntity(
   ]);
   const sites: IAutoMovieEntity["sites"] = [];
   const requested: boolean = !!input.entity ||
-    !!input.runningGear ||
     joints.some((
     joint,
   ) => joint.kind === "ball");

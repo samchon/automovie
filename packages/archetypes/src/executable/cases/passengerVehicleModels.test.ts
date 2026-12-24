@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
@@ -161,29 +160,30 @@ describe("a transit bus", (): void => {
   });
 
   test("steers both front wheels about one centre and turns within the maker's 44 ft", (): void => {
-    const sheet = readRunningGear(compiler, bus.publication);
-    assert.ok(sheet.type === "ackermann");
-    near(sheet.wheelbase, 283.75 * INCH, "wheelbase");
-    assert.deepEqual(
-      sheet.wheels.map(({ spin, steer }) => [spin, steer]),
-      [
-        ["frontLeftSpin", "frontLeftWheel"],
-        ["frontRightSpin", "frontRightWheel"],
-        ["rearLeftSpin", undefined],
-        ["rearRightSpin", undefined],
-      ],
-    );
+    const rear: number = -bus.affordance("rearLeftSpin").frame.translation.z;
+    const wheelbase: number = bus.affordance("frontLeftSpin").frame.translation.z + rear;
+    near(wheelbase, 283.75 * INCH, "wheelbase");
+    for (const [spin, steer] of [
+      ["frontLeftSpin", "frontLeftWheel"],
+      ["frontRightSpin", "frontRightWheel"],
+      ["rearLeftSpin", undefined],
+      ["rearRightSpin", undefined],
+    ] as const) {
+      const wheel = bus.affordance(spin);
+      assert.equal(wheel.rides, steer, spin);
+      near(wheel.rollingRadius!, wheel.frame.translation.y, `${spin} stands on the ground`);
+    }
     const { state } = requireArchetypeFixture(
-      bus.reader.read({ type: "state", state: { wheel: [sheet.lock] } }),
+      bus.reader.read({ type: "state", state: { wheel: [bus.affordance("wheel").travel!] } }),
     );
     // Where each front wheel's axle meets the rear axle's line, left of the middle.
     const centre = (id: "frontLeftWheel" | "frontRightWheel"): number =>
       bus.affordance(id).frame.translation.x +
-      sheet.wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180);
+      wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180);
     // The table between two rows is straight.
     near(centre("frontLeftWheel"), centre("frontRightWheel"), "one centre", 0.01);
     // The body with its 5 in bumper, from the rear axle to its front corner.
-    const ahead: number = sheet.rear + 246 * INCH;
+    const ahead: number = rear + 246 * INCH;
     const corner: number = Math.hypot(
       centre("frontLeftWheel") + HALF_WIDTH,
       ahead,

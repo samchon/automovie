@@ -22,12 +22,6 @@ export const MODEL_CONTENTS: {
   ) => ({ id, geometry, transform })) }),
   // An entity and its rig carry the id of the model, and no product reads it.
   restLinks: ({ model: { entity } }) => ({ entity: entity && { ...entity, id: "", rig: { ...entity.rig, id: "" } } }),
-  runningGear: (
-    { joints, runningGear, vehicle, model: { affordances, dimensions, provenance } }
-  ) => ({
-    joints: joints.map(({ id }) => ({ id })), affordances, dimensions, units: provenance.units,
-    ...(runningGear && { runningGear }), ...(vehicle && { vehicle }),
-  }),
 };
 
 function jointMoment(record: IModelRecord): IModelContents["jointMoment"] {

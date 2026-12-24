@@ -15,7 +15,6 @@ import { CAR_CLASSES } from "./CAR_CLASSES";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { CAR_SIZES } from "./CAR_SIZES";
-import { CAR_VEHICLE } from "./CAR_VEHICLE";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarClass } from "./ICarClass";
 import type { ICarGroup } from "./ICarGroup";
@@ -189,7 +188,6 @@ export function createCarArchetype(
     name: params.kind === "own" ? (params.name ?? "car") : params.kind,
     draw,
     materials: lamps.materials,
-    runningGear: CAR_VEHICLE,
     parts: groups.flatMap((group) => group.parts),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),

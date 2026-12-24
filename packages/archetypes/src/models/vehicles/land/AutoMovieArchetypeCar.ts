@@ -45,8 +45,8 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `compiler.model.product` gives the running gear, which a course steers and
-   * rolls.
+   * A course rolls the four wheels by their joints and steers the front pair by the
+   * steering wheel.
    *
    * Under the bonnet's lid stand the firewall and, unless `engine` is false,
    * the engine. Its windows and its windscreen are opaque, and no class has a

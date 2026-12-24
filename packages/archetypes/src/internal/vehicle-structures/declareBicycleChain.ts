@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
@@ -23,7 +22,7 @@ import { AXLE } from "./AXLE";
  * @param color The colour of all three.
  */
 export function declareBicycleChain(
-  gear: IAutoMovieVehicle.IGear | undefined,
+  gear: AutoMovieArchetypeBicycle.IGear | undefined,
   color: string,
 ): {
   parts: Node<IAutoMovieModelElement>[];

@@ -1,5 +1,4 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
-import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
 import type { IAutoMovieExportOptions } from "../export/IAutoMovieExportOptions";
 import type {
   IAutoMovieGarmentCut,
@@ -86,7 +85,7 @@ export interface IAutoMovieModelProducts {
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Non-Human rig from an entity, running gear or ball joints, otherwise null. */
+  /** Non-Human rig from an entity or ball joints, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
   /** Link frames in model metres at rest, or null without an entity rig. */
@@ -143,9 +142,6 @@ export interface IAutoMovieModelProducts {
 
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
-
-  /** The driven or towed mechanism, measured at rest. Null where the model declares none. */
-  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed | null;
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;

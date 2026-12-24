@@ -30,8 +30,7 @@ export namespace AutoMovieArchetypeBoat {
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has two
    * oars and a launch one a side at every thwart, each in a horned lock that
-   * turns, lets the oar lift and lets its blade feather. The compiled model's
-   * `runningGear` product gives the hull, its rowers and their oars.
+   * turns, lets the oar lift and lets its blade feather.
    *
    * The hull is simplified to upright sides over a flat bottom, parallel
    * amidships and straight to both ends. A canoe's sides rise to its end posts.
@@ -40,7 +39,7 @@ export namespace AutoMovieArchetypeBoat {
    *   applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
    *   Without a seed, a value left free is reported.
-   * @returns The boat model declaration including its running gear.
+   * @returns The boat model declaration with its oars.
    */
   export function create(
     params: AutoMovieArchetypeBoat.IParams,

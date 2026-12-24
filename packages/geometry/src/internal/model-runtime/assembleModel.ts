@@ -640,7 +640,6 @@ export function assembleModel(
       }
     : null;
   const mechanism = {
-    ...(input.runningGear && { vehicle: input.runningGear }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
   };

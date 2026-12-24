@@ -17,9 +17,8 @@ import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 
 export function suppliedModel(
-  scene: IAutoMovieModel, runningGear: IModelRecord["runningGear"], digest: (
-    value: unknown,
-  ) => string,
+  scene: IAutoMovieModel,
+  digest: (value: unknown) => string,
   rigOnly = false,
 ): IModelRecord {
   const { id, parts, materials, entity } = scene;
@@ -149,7 +148,7 @@ export function suppliedModel(
   };
   const { id: _id, ...content } = { ...scene, body };
   return {
-    key: digest({ content, runningGear }),
+    key: digest({ content }),
     scene: { ...scene, body, affordances },
     model,
     features,
@@ -160,6 +159,5 @@ export function suppliedModel(
     contacts: [],
     moments: {},
     unweighed: parts.map((part) => part.id),
-    ...(runningGear ? { runningGear } : {}),
   };
 }

@@ -21,11 +21,6 @@ export interface IModelContents extends Record<ContentDemand["type"], object> {
   readonly moment: Pick<IModelRecord, "moments">;
   readonly restExtent: { readonly parts: readonly Pick<IAutoMovieModelPart, "geometry" | "id" | "transform">[] };
   readonly restLinks: Pick<IAutoMovieCompiledModel, "entity">;
-  readonly runningGear: Pick<IModelRecord, "runningGear" | "vehicle"> &
-    Pick<IAutoMovieCompiledModel, "affordances" | "dimensions"> & {
-      readonly joints: readonly Pick<IModelRecord["joints"][number], "id">[];
-      readonly units: IAutoMovieCompiledModel["provenance"]["units"];
-    };
 }
 export namespace IModelContents {
   /** What moves with what. */

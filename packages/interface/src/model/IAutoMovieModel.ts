@@ -45,7 +45,7 @@ export interface IAutoMovieModel {
    * Rig, link bodies, contact sites, slots and effectors for entity motion.
    * Each link body names the parts it carries. A supplied scene without this
    * field supplies no entity. A model declaration can request one through
-   * its entity, running gear or ball joints.
+   * its entity or ball joints.
    */
   entity?: IAutoMovieEntity;
 

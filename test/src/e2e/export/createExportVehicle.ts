@@ -31,8 +31,8 @@ const TOLERANCE = { distance: 1e-6, angle: 1e-4, time: 0.001 } as const;
  * Drive any vehicle straight on, as far as its smallest wheel rolls in a
  * quarter turn.
  *
- * The wheels, their radii and the parts that turn come from the running gear and
- * the driven parts that the model publishes.
+ * The wheels, their radii and the parts that turn come from the joints and the
+ * driven parts that the model publishes.
  */
 export function createExportVehicle(
   compiler: AutoMovieCompiler,

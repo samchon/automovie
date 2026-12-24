@@ -88,7 +88,6 @@ export type * from "./IAutoMovieModelSite";
 export type * from "./IAutoMovieModelSpaceOctave";
 export type * from "./IAutoMovieModelSubstance";
 export type * from "./IAutoMovieModelTravel";
-export type * from "./IAutoMovieModelVehicle";
 export type * from "./IAutoMovieModelYield";
 export type * from "./IAutoMovieModelYieldCord";
 export type * from "./IAutoMovieModelYieldSheet";

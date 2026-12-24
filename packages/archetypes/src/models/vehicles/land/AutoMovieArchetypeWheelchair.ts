@@ -30,14 +30,12 @@ export namespace AutoMovieArchetypeWheelchair {
    * wheel spins on a `knob` about its axle, and a self-propelled chair's handrim,
    * the `wheel` a hand turns, rides it, so a hand on the rim goes round with the
    * wheel. Each front caster turns about its pin and rolls in its fork.
-   * `compiler.model.product` gives the running gear that rolls the rear wheels
-   * along a trajectory; the casters are posed by their own joints.
    *
    * @param params The kind, its read model or `specimen` for a chair of the
    *   author's own sizes, and any dimension the author states.
    * @param seed The seed that picks the model and draws the footrest's reach
    *   and any overall length its row gives as a range.
-   * @returns The declaration with differential running gear.
+   * @returns The declaration with its joints and contact sites.
    */
   export function create(
     params: AutoMovieArchetypeWheelchair.IParams,

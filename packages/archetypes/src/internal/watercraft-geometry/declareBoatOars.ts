@@ -11,14 +11,12 @@ import { declareOar } from "./declareOar";
 
 /**
  * The oars at rest in their locks on the gunwales, a pair at each station.
- *
- * One rower pulls the pair, or each oar has its own at a shared thwart.
  */
 export function declareBoatOars(
   stations: readonly IBoatOarStation[],
   colors: Readonly<Record<OarColored, string>>,
 ): BoatOars {
-  const pairs = stations.map(({ bench, at }) =>
+  const oars = stations.flatMap(({ bench, at }) =>
     (
       [
         ["left", 1],
@@ -52,17 +50,11 @@ export function declareBoatOars(
       });
     }),
   );
-  const oars = pairs.flat();
   return {
     parts: oars.flatMap(({ parts }) => parts),
     connections: oars.flatMap(({ connections }) => connections),
     joints: oars.flatMap(({ joints }) => joints),
     sites: oars.flatMap(({ sites }) => sites),
-    rowers: pairs.flatMap((pair, k) =>
-      stations[k]!.bench === ""
-        ? [{ oars: pair.map(({ pulled }) => pulled) }]
-        : pair.map(({ pulled }) => ({ oars: [pulled] })),
-    ),
   };
 }
 type Affordance = AutoMovieArchetypeBoat.Affordance;
