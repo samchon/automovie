@@ -1,23 +1,22 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
-import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTrial } from "./ILooseTrial";
-import { LOOSE } from "./LOOSE";
-import { findStranger } from "./findStranger";
+import { ROUNDS } from "./ROUNDS";
 import { findStrike } from "./findStrike";
 import { halveStep } from "./halveStep";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { sampleState } from "./sampleState";
+import { standStep } from "./standStep";
 import { stepLoose } from "./stepLoose";
 import { stopState } from "./stopState";
 import { strikeRigids } from "./strikeRigids";
+import { tellGuesses } from "./tellGuesses";
 
 /** Most halvings of a sixtieth of a second: steps of 1/7680 second. */
 const FINEST: number = 7;
@@ -43,7 +42,9 @@ const SPARE: number = 1 / 8;
  * It is done anew with half the step when a step does not settle, when something may have
  * passed a surface, when a touch or a break is not known to within the tolerance of time,
  * and when the errors of the steps add up to more than the tolerance for a second. A touch
- * that sinks in too deep is done anew with a firmer surface.
+ * that sinks in too deep is done anew with a firmer surface. Where the finest steps still have such
+ * a fault, the stretch is made once more with what the rounds of each of them reached, and the
+ * frame keeps the fault.
  *
  * Something firm stops a cord within two steps, and the spring that stands for it gives way by a
  * part of what the cord went in one of them. Where the errors are too great after such a stop a
@@ -55,22 +56,28 @@ const SPARE: number = 1 / 8;
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
  *   whenever the energy of motion has passed its greatest value, and nothing rebounds.
  * @param budget Operations that are left. They are counted down.
+ * @returns `null` when no operations are left for it.
  * @reference Barnes, Form finding and analysis of tension structures by dynamic relaxation,
  *   Int. J. Space Structures 14, 1999: rest by the greatest energy of motion.
  */
 export function stepFrame(
-  one: ILooseCase,
+  whole: ILooseCase,
   given: ILooseSpan,
   from: ILooseState,
   start: number,
   end: number,
   settles: boolean,
   budget: { left: number },
-): IAutoMovieStagingResult<ILooseFrame> {
-  const { distance, time } = one;
+): ILooseFrame | null {
+  const { distance, time } = whole;
+  const most: number = distance * (end - start);
   let { level, give } = from;
   let trial: ILooseTrial | null = null;
+  /** The fault of the finest steps, with which the stretch is made at last. */
+  let kept: ILooseFault | null = null;
   for (;;) {
+    const one: ILooseCase = { ...whole, report: whole.report.open() };
+    const lasts: number | null = kept ? ROUNDS : null;
     const count: number = 1 << level;
     const steps: ILooseStep[] = [];
     const states: ILooseSample[] = [sampleState(one, from, start, "right")];
@@ -79,40 +86,35 @@ export function stepFrame(
     let depth: number = 0;
     let error: number = 0;
     let energy: number = readEnergy(one, from, start);
-    let fault: { readonly value: number; readonly reason: string } | null = null;
+    let fault: ILooseFault | null = null;
     let begin: number = start;
     for (let turn: number = 0; turn < count && !fault;) {
       const stop: number = turn + 1 === count ? end : start + ((end - start) * (turn + 1)) / count;
-      let read = stepLoose(one, span, state, begin, stop, false);
-      if (!read.success) return read;
-      if (typeof read.value !== "number") budget.left -= read.value.work;
-      const strikes: boolean = !settles && typeof read.value !== "number" && read.value.hits.some((hit) => hit.strikes);
-      if (strikes) read = findStrike(one, span, state, begin, stop, budget);
-      if (!read.success) return read;
-      if (budget.left < 0)
-        return refuseInfluence(LOOSE, "undecided", begin, `at most ${one.props.most} operations`, `The operations were used up at second ${begin}.`, "Allow more of them, or ask for a shorter time.");
-      if (typeof read.value === "number") {
-        fault = { value: read.value, reason: `the places still changed by ${read.value} metres in the last round` };
+      const long: ILooseStep | number = stepLoose(one, span, state, begin, stop, false, lasts);
+      if (typeof long !== "number") budget.left -= long.work;
+      const strikes: boolean = !settles && typeof long !== "number" && long.hits.some((hit) => hit.strikes);
+      let read: ILooseStep | number = strikes ? findStrike(one, span, state, begin, stop, budget, lasts) : long;
+      if (budget.left < 0) return null;
+      if (kept && typeof read === "number") read = typeof long === "number" ? standStep(one, state, begin, stop) : long;
+      if (typeof read === "number") {
+        fault = { value: read, reason: `the places still changed by ${read} metres in the last round` };
         continue;
       }
-      let step: ILooseStep = read.value;
-      const stranger = findStranger(one, step);
-      if (stranger) return stranger;
-      if (step.way > 1) fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
-      else if (step.changed && !strikes && stop - begin > time && level < FINEST && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
+      let step: ILooseStep = read;
       depth = Math.max(depth, step.depth);
-      if (step.error !== null) error += step.error;
-      else if (!settles && !fault) {
-        const halved = halveStep(one, span, state, begin, step, strikes, budget);
-        if (!halved.success) return halved;
-        if (halved.value === null) fault = { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
-        else error += halved.value;
+      if (!kept) {
+        if (step.way > 1) fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
+        else if (step.changed && !strikes && stop - begin > time && level < FINEST && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
+        if (step.error !== null) error += step.error;
+        else if (!settles && !fault) {
+          const halved: number | null = halveStep(one, span, state, begin, step, strikes, budget);
+          if (halved === null) fault = { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
+          else error += halved;
+        }
       }
       if (strikes) {
-        const struck = strikeRigids(one, span.system, step.state, step.hits, step.second);
-        if (!struck.success) return struck;
         states.push(sampleState(one, step.state, step.second, "left"));
-        step = { ...step, ...struck.value };
+        step = { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
       }
       ({ state } = step);
       if (settles) {
@@ -121,9 +123,7 @@ export function stepFrame(
         energy = next < energy ? 0 : next;
       }
       if (step.parted.length > 0) {
-        const again = prepareSpan(one, span.start, span.end, state);
-        if (!again.success) return again;
-        span = again.value;
+        span = prepareSpan(one, span.start, span.end, state);
         state = { ...state, step: 0 };
       }
       steps.push(step);
@@ -131,30 +131,32 @@ export function stepFrame(
       begin = step.second;
       if (begin === stop) ++turn;
     }
-    // A soft touch swings, and shorter steps would only follow it more closely.
-    if (!fault && depth > DEPTH[0] * distance) {
-      give *= (DEPTH[1] * distance) / depth;
-      continue;
-    }
-    const most: number = distance * (end - start);
-    if (!fault && !settles && error > most && steps.some(({ touches }) => touches.some((touch) => touch.strikes))) {
-      if (trial === null || error < FIRMER[1] * trial.error) {
-        trial = { error, give };
-        give *= FIRMER[0];
+    if (!kept) {
+      // A soft touch swings, and shorter steps would only follow it more closely.
+      if (!fault && depth > DEPTH[0] * distance) {
+        give *= (DEPTH[1] * distance) / depth;
         continue;
       }
-      ({ give } = trial);
-      trial = null;
+      if (!fault && !settles && error > most && steps.some(({ touches }) => touches.some((touch) => touch.strikes))) {
+        if (trial === null || error < FIRMER[1] * trial.error) {
+          trial = { error, give };
+          give *= FIRMER[0];
+          continue;
+        }
+        ({ give } = trial);
+        trial = null;
+      }
+      if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
+      if (fault) {
+        if (level === FINEST) kept = fault;
+        else ++level;
+        continue;
+      }
     }
-    if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
-    if (fault) {
-      if (level === FINEST)
-        return refuseInfluence(LOOSE, "undecided", [start, fault.value], "steps of 1/7680 second or longer", `Between seconds ${start} and ${end} steps of 1/7680 second are still too long: ${fault.reason}.`, "Move what leads less abruptly, take fewer pieces, or allow a greater tolerance.");
-      ++level;
-      continue;
-    }
-    const lies: number = state.sunk.reduce((deepest, one) => Math.max(deepest, one), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
-    const spare: boolean = level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
-    return { success: true, value: { start, end, count, states, steps, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give } } };
+    for (const step of steps) tellGuesses(one, step);
+    whole.report.join(one.report);
+    const lies: number = state.sunk.reduce((deepest, own) => Math.max(deepest, own), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
+    const spare: boolean = !kept && level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
+    return { start, end, count, states, steps, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
   }
 }

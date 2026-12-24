@@ -110,10 +110,13 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.ok(read.success, read.success ? "" : read.errors[0].reason);
     return read.value;
   }
-  function refuse(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMovieStagingFindingKind {
+  /** What is played although something is wrong with it, which has to be of these kinds alone. */
+  function told(props: Pick<IProps, "bodies"> & Partial<IProps>, kinds: readonly AutoMovieStagingFindingKind[], what: string = kinds.join()): ISimulated {
     const read = ask(props);
-    assert.ok(!read.success);
-    return read.errors[0].kind;
+    const all = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
+    assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), [...kinds].sort(), `${what}: ${all.map(({ reason }) => reason).join(" ")}`);
+    assert.equal(read.success, kinds.every((kind) => kind === "missing"), what);
+    return read.value;
   }
   /** Place and attitude at the end, seven numbers for each link of a part. */
   function last({ end }: ISimulated, part: number = 0): readonly number[] {
@@ -335,9 +338,9 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const ratio: number = (omega * late) / 2;
     const own: number = Math.exp((-2 * ratio * Math.acos(ratio)) / Math.sqrt(1 - ratio * ratio)) * speed;
     near(leaves(plate(0, { ...layer, damping: late, restitution: 0.9 }), []), own, 0.01 * speed, "speed after a layer that is damped");
-    // Nobody tells what this one loses.
+    // Nobody tells what this one loses, so it moves like one that is known to give nothing back.
     const { restitution: _, ...unknown } = layer;
-    assert.equal(refuse({ ...props, led: [plate(0, unknown)] }), "missing");
+    assert.equal(told({ ...props, led: [plate(0, unknown)] }, ["missing"]).end[0].speeds[1], leaves(plate(0, layer), []));
   });
 
   test("a ball rolls down a slope, and stops on level ground by the length that its matter tells", (): void => {
@@ -528,20 +531,22 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual(simulate({ ...props, start }), whole);
   });
 
-  test("what cannot be solved is refused by its cause", (): void => {
+  test("what is wrong is told beside what is played", (): void => {
     const body = crate(0, 1, [0.1, 0.1, 0.1]);
     const start = [at(0, [0, 0.3, 0])];
-    assert.equal(refuse({ bodies: [body] }), "missing", "nothing tells where a free body begins");
-    assert.equal(refuse({ bodies: [{ ...body, shape: [] }], start }), "missing", "no mass over time");
-    assert.equal(refuse({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }), "missing", "a link of unknown mass");
-    assert.equal(refuse({ bodies: [body], led: [plate(0, null)], start }), "missing", "an unknown material");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }), "conflict", "an overlap at the begin");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start: [{ ...start[0], speeds: new Float64Array(3) }] }), "range", "too few speeds");
-    assert.equal(refuse({ bodies: [body], led: [plate()], start, most: 10 }), "undecided", "too few operations");
-    assert.equal(refuse({ bodies: [chain(1, 0.5, 1, { friction: undefined })] }), "missing", "an unknown friction");
+    const falls: number = (G * 0.25) / 2;
+    near(last(told({ bodies: [body] }, ["missing", "undecided"], "nothing tells where a free body begins"))[1], -falls, 0.001, "it falls from the origin");
+    near(last(told({ bodies: [{ ...body, shape: [] }], start }, ["missing"], "no mass over time"))[1], 0.3 - falls, 0.001, "it falls as any body");
+    near(last(told({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }, ["missing"], "a link of unknown mass"))[1], 0.3 - falls, 0.001, "it falls without a mass that is known");
+    near(last(told({ bodies: [body], led: [plate(0, null)], start }, ["missing"], "an unknown material"))[1], 0.1, 0.002, "it lies on what nobody knows");
+    near(last(told({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }, ["conflict"], "an overlap at the begin"))[1], 0.05, 0.002, "it stays where it was laid");
+    told({ bodies: [body], led: [plate()], start: [{ ...start[0], speeds: new Float64Array(3) }] }, ["conflict", "range"], "too few speeds, and in the plate at the origin");
+    near(last(told({ bodies: [body], led: [plate()], start, most: 10 }, ["undecided"], "too few operations"))[1], 0.3, 1e-9, "it stands");
+    const swinging = { start: [swung(1, 0.5, 0.5)] };
+    assert.deepEqual(last(told({ ...swinging, bodies: [chain(1, 0.5, 1, { friction: undefined })] }, ["missing"], "an unknown friction")), last(simulate({ ...swinging, bodies: [chain(1, 0.5, 1)] })), "it swings without friction");
     const bound: IBody = chain(1, 0.5, 1);
-    assert.equal(refuse({
+    told({
       bodies: [{ ...bound, rig: { ...bound.rig, couplings: [{ type: "sum", coordinates: Int32Array.of(0), factors: Float64Array.of(1), least: 0, most: 1 }] } }],
-    }), "unsupported", "a coordinate that owes something to others");
+    }, ["uncalculated"], "a coordinate that owes something to others");
   });
 });

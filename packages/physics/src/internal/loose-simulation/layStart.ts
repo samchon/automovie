@@ -1,23 +1,20 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import { STATE } from "../free-flight/STATE";
-import { FRAME } from "../influence/FRAME";
-import { readMoveFrame } from "../influence/readMoveFrame";
+import { writeRoot } from "../free-flight/writeRoot";
 import { readPoint } from "../influence/readPoint";
-import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
-import { LOOSE } from "./LOOSE";
+import { createUpright } from "./createUpright";
 import { layArc } from "./layArc";
 import { layJoints } from "./layJoints";
 import { readEnd } from "./readEnd";
+import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
 
 /**
  * Lay everything where it begins before it comes to rest.
  *
  * The links behind loose joints hang at the rest values of their coordinates. A free body has
- * no place that follows from anything, so its begin has to be given.
+ * no place that follows from anything, so it stands at the origin of the world, which is told.
  *
  * A cord lies as its rest shape is carried by the root of its body. If what holds it at that
  * second is elsewhere, each part between two holds hangs in two straight halves that are as
@@ -26,23 +23,27 @@ import { readTies } from "./readTies";
  * spread. Only the place of rest is wanted. A cord without a resistance to a bend has a single one.
  * A stiff one that is pressed has several, and gets that on the side of the weight.
  */
-export function layStart(one: ILooseCase, second: number): IAutoMovieStagingResult<Pick<ILooseState, "places" | "speeds" | "rigids" | "turns">> {
-  const { cords, props: { bodies, gravity }, masses, holds, lengths, distance, groups, joints, coordinates } = one;
-  const lost = groups.find((group) => group.joints === 0);
-  if (lost)
-    return refuseInfluence(LOOSE, "missing", lost.part.body, "the state at the begin", `Body ${lost.part.body} is free, and nothing tells where it is at second ${second}.`, "Give its state at the begin.");
+export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
+  const { report, cords, props: { bodies, gravity }, masses, holds, lengths, distance, groups, joints, coordinates } = one;
   const turns: Float64Array = new Float64Array(coordinates);
   for (const { first, freedoms } of joints) turns.set(freedoms.map(({ rest }) => rest), first);
   const rigids: Float64Array = new Float64Array(STATE * one.rigids.length);
+  for (const { first, joints: hinges, part: { body } } of groups) {
+    if (hinges > 0) continue;
+    report.tell("missing", body, "the state at the begin", `Body ${body} is free, and nothing tells where it is at second ${second}. It is put upright at the origin of the world.`, "Give its state at the begin.");
+    const root: Float64Array = new Float64Array(STATE);
+    root[6] = 1;
+    rigids.set(writeRoot(one.rigids[first].shape, second, root, -1), STATE * first);
+  }
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
   for (const { index, cord, first, count } of cords) {
-    const { body, pieces } = bodies[index];
-    if (!pieces?.place || !pieces.attitude || pieces.holder >= 0)
-      return refuseInfluence(LOOSE, "missing", body, "the movement of the root in the world", `Cord "${cord.id}" begins as body ${body} carries it, and the root of that body is not given in the world.`, "Give the root in the world, or the state at the begin.");
-    const frame: Float64Array = new Float64Array(FRAME);
-    readMoveFrame({ place: pieces.place, attitude: pieces.attitude }, second, frame, 0);
+    const { body } = bodies[index];
+    const root: Float64Array | null = readRootFrame(one, index, rigids, second);
+    if (!root)
+      report.tell("missing", body, "the movement of the root in the world", `Cord "${cord.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
+    const frame: Float64Array = root ?? createUpright();
     for (let point: number = 0; point < count; ++point)
       places.set(readPoint(frame, 0, { x: cord.rest[3 * point], y: cord.rest[3 * point + 1], z: cord.rest[3 * point + 2] }), 3 * (first + point));
   }
@@ -95,7 +96,7 @@ export function layStart(one: ILooseCase, second: number): IAutoMovieStagingResu
     }
     for (const point of own) places.set(spots.get(point)!, 3 * point);
   }
-  return { success: true, value: { places, speeds: new Float64Array(places.length), rigids, turns } };
+  return { places, speeds: new Float64Array(places.length), rigids, turns };
 }
 
 /** Unit direction across a chord into which a slack cord hangs: that of the weight, else any. */

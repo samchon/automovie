@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -31,15 +29,14 @@ export function halveStep(
   step: ILooseStep,
   opens: boolean,
   budget: { left: number },
-): IAutoMovieStagingResult<number | null> {
+): number | null {
   const middle: number = second + step.length / 2;
   let state: ILooseState = from;
   for (const [begin, end] of [[second, middle], [middle, step.second]]) {
-    const read = stepLoose(one, span, state, begin, end, opens);
-    if (!read.success) return read;
-    if (typeof read.value === "number") return { success: true, value: null };
-    budget.left -= read.value.work;
-    ({ state } = read.value);
+    const read: ILooseStep | number = stepLoose(one, span, state, begin, end, opens);
+    if (typeof read === "number") return null;
+    budget.left -= read.work;
+    ({ state } = read);
   }
-  return { success: true, value: 2 * measureApart(one, step.state, state) };
+  return 2 * measureApart(one, step.state, state);
 }

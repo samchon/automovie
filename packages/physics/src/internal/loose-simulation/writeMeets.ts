@@ -237,7 +237,7 @@ export function writeMeets(
     const rate: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (q[axis] - r[axis]), 0);
     const late: number = blow ? readRunOut(rule, pressed.first, depth, blow.mass, blow.stiffness) : 0;
     const { press, climb } = easePress(pressed.force, 1 / pressed.give + (area > 0 ? (growth * pressed.force) / area : 0), depth, rate, late, reach);
-    const friction: number = rule.friction ?? 0;
+    const { friction } = rule;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
     const way: readonly number[] = wayAt(meet, place).map((value, axis) => value + slid[axis]);
     const rise: number = way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];

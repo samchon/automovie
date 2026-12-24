@@ -1,9 +1,5 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
-import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
-import { LOOSE } from "./LOOSE";
 import { measurePieces } from "./measurePieces";
 import { meetPieces } from "./meetPieces";
 import { namePart } from "./namePart";
@@ -11,7 +7,7 @@ import { namesPart } from "./namesPart";
 import { readBase } from "./readBase";
 
 /**
- * Refuse a step in which cords do what is not computed here: part, or meet each other.
+ * Tell when cords do what is not computed here: part, or meet each other. Each is told once.
  *
  * Two cords are followed over the whole way of the step, so thin ones cannot pass each other
  * between its begin and its end. Two pieces that share a point or stand next to each other bend
@@ -28,8 +24,8 @@ export function checkCords(
   { places, bases }: Pick<ILooseState, "places" | "bases">,
   begin: number,
   second: number,
-): IAutoMovieStagingResult<null> {
-  const { props: { contacts }, cords, pieces, lengths } = given;
+): void {
+  const { props: { contacts }, cords, pieces, lengths, report } = given;
   // A strain that stayed counts too, so a cord that yields is not drawn out without an end.
   if (cords.some(({ cord }) => cord.breaks !== undefined)) {
     const [long, short]: readonly Float64Array[] = [places, readBase(given, bases, second)].map((all) => measurePieces(pieces, all));
@@ -37,8 +33,8 @@ export function checkCords(
       for (let piece: number = start; piece < start + own; ++piece) {
         const strain: number = long[piece] / short[piece] - 1;
         // @todo Part the cord here and go on with one point more.
-        if (cord.breaks !== undefined && strain > cord.breaks)
-          return refuseInfluence(LOOSE, "unsupported", [second, strain], `a strain of at most ${cord.breaks}`, `Cord "${cord.id}" parts at second ${second} at piece ${piece - start}, and a cord is not parted here yet.`, "Pull it less, or declare no bound.");
+        if (cord.breaks !== undefined && strain > cord.breaks && report.once(`parts/${start}`))
+          report.tell("uncalculated", [second, strain], `a strain of at most ${cord.breaks}`, `Cord "${cord.id}" parts at second ${second} at piece ${piece - start}, and a cord is not parted here yet. It goes on whole.`, "Pull it less, or declare no bound.");
       }
   }
 
@@ -60,9 +56,9 @@ export function checkCords(
   const small: readonly (readonly number[])[] = cords.flatMap(({ start, pieces: own, cord: { radius } }) =>
     Array.from({ length: own }, (_, k) => boxOf([pieces[2 * (start + k)], pieces[2 * (start + k) + 1]], radius)));
   for (const [i, one] of cords.entries())
-    for (let j: number = i; j < cords.length; ++j) {
+    pairs: for (let j: number = i; j < cords.length; ++j) {
       const other = cords[j];
-      if (apart(boxes[i], boxes[j])) continue;
+      if (apart(boxes[i], boxes[j]) || report.knows(`meets/${i}/${j}`)) continue;
       const stated = [...contacts].reverse().find(({ a, b, during }) => second >= during.start && second <= during.end
         && ((namesPart(a, one.part) && namesPart(b, other.part)) || (namesPart(a, other.part) && namesPart(b, one.part))));
       if (stated?.response === "passes") continue;
@@ -87,9 +83,10 @@ export function checkCords(
           const share: number | null = meetPieces(before, places, [pieces[2 * a], pieces[2 * a + 1]], [pieces[2 * b], pieces[2 * b + 1]], near);
           if (share === null) continue;
           const at: number = begin + share * (second - begin);
-          return refuseInfluence(LOOSE, "unsupported", [at, a - one.start, b - other.start], "cords that stay apart or pass each other", `At second ${at} ${namePart(one.part)} meets ${i === j ? "itself" : namePart(other.part)}, and cords do not push each other here yet.`, "State that the two pass each other, or keep them apart.");
+          report.once(`meets/${i}/${j}`);
+          report.tell("uncalculated", [at, a - one.start, b - other.start], "cords that stay apart or pass each other", `At second ${at} ${namePart(one.part)} meets ${i === j ? "itself" : namePart(other.part)}, and cords do not push each other here yet. They go through each other.`, "State that the two pass each other, or keep them apart.");
+          continue pairs;
         }
       }
     }
-  return { success: true, value: null };
 }

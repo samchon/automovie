@@ -1,3 +1,4 @@
+import type { ILooseFault } from "./ILooseFault";
 import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -31,4 +32,7 @@ export interface ILooseFrame {
 
   /** Greatest depth of a touch, metres. */
   readonly depth: number;
+
+  /** Why even the finest steps do not keep the laws here, or `null` when they do. */
+  readonly fault: ILooseFault | null;
 }

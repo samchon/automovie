@@ -43,7 +43,7 @@ export function collectEvents(
   function assume(a: AutoMoviePhysicsLooseSimulation.IPart, b: AutoMoviePhysicsLooseSimulation.IPart, { statement, friction, restitution }: ILooseRule): void {
     if (statement >= 0 || taken.has(keyOf(a, b))) return;
     taken.add(keyOf(a, b));
-    assumed.push({ a, b, friction: friction ?? 0, restitution: restitution ?? 0 });
+    assumed.push({ a, b, friction, restitution });
   }
   function add(sum: IPush, force: readonly number[], place: readonly number[], share: number): void {
     const size: number = Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2);

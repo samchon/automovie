@@ -1,7 +1,6 @@
 import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
-import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { FRAME } from "../influence/FRAME";
 import { turnInto } from "../influence/turnInto";
 import { writeAttitude } from "../influence/writeAttitude";
@@ -18,6 +17,7 @@ import { listLevels } from "./listLevels";
 import { numberPressed } from "./numberPressed";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressCorners } from "./pressCorners";
+import { readGaps } from "./readGaps";
 import { readSides } from "./readSides";
 
 /**
@@ -43,20 +43,19 @@ export function readMeets(
   second: number,
   spots: readonly ILooseSpot[],
   near?: number,
-): IAutoMovieStagingResult<readonly ILooseNear[]> {
+): readonly ILooseNear[] {
   const { links, solids, masses, lengths } = one;
-  if (!links || meets.length === 0) return { success: true, value: [] };
+  if (!links || meets.length === 0) return [];
   const poses: Float64Array = placeLooseLinks(one, places, states, second);
-  const read = AutoMoviePhysicsClearanceReading.read({
+  const read: readonly AutoMoviePhysicsClearanceReading.IReading[] = readGaps(one, {
     bodies: links, places: poses, ...(near === undefined ? {} : { near }),
     pairs: meets.map(({ a, b }) => ({ type: "apart", a, b, gap: 0 })),
   });
-  if (!read.success) return read;
   const pool: number = solids.length + masses.length + lengths.length;
   const found: ILooseNear[] = [];
   for (const [index, meet] of meets.entries()) {
-    const reading = read.value[index];
-    if (near !== undefined && reading.distance >= near) continue;
+    const reading: AutoMoviePhysicsClearanceReading.IReading = read[index];
+    if (reading.distance === Infinity || (near !== undefined && reading.distance >= near)) continue;
     const { a, b } = meet;
     const [head, tail]: readonly (Separation.ISeparationCore | null)[] = [links.cores[a][0], links.cores[b][0]];
     const levels: readonly number[] | null = meet.rule.layers.length > 0 ? listLevels(meet.rule.layers) : null;
@@ -72,23 +71,26 @@ export function readMeets(
         for (let axis: number = 0; axis < 3; ++axis)
           poses[7 * (pool + corner) + axis] = frame[axis] + frame[3 + 3 * axis] * x + frame[4 + 3 * axis] * y + frame[5 + 3 * axis] * z;
       }
-      const corners = AutoMoviePhysicsClearanceReading.read({
+      const corners: readonly AutoMoviePhysicsClearanceReading.IReading[] = readGaps(one, {
         bodies: links, places: poses, pairs: Array.from({ length: core.count }, (_, corner) => ({ type: "apart", a: other, b: pool + corner, gap: 0 })),
       });
-      if (!corners.success) return corners;
+      if (corners.some(({ distance }) => distance === Infinity)) {
+        found.push({ meet, gap: reading.distance, contacts, side });
+        continue;
+      }
       const sign: 1 | -1 = head ? -1 : 1;
       let sides: ILooseSides | null = null;
       if (sheet && reading.distance <= 0) {
         const base: Float64Array = frameOf(poses, other);
         const kept: ILooseSpot | undefined = spots.find((spot) => spot.a === a && spot.b === b && spot.kind === "side");
         sides = readSides(
-          sheet, corners.value.map((_, corner) => {
+          sheet, corners.map((_, corner) => {
             const at: number = 7 * (pool + corner);
             return turnInto(base, 0, poses[at] - base[0], poses[at + 1] - base[1], poses[at + 2] - base[2]);
-          }), corners.value.map(({ distance }) => distance), kept ? { corner: kept.id, foot: kept.foot, through: kept.slip[0] > 0 } : null);
+          }), corners.map(({ distance }) => distance), kept ? { corner: kept.id, foot: kept.foot, through: kept.slip[0] > 0 } : null);
         side = { a, b, id: sides.kept.corner, kind: "side", slip: [Number(sides.kept.through), 0, 0], foot: sides.kept.foot, sunk: 0 };
       }
-      const listed: readonly ILooseSunken[] = corners.value.map(({ distance, normal, pointA }, corner): ILooseSunken => {
+      const listed: readonly ILooseSunken[] = corners.map(({ distance, normal, pointA }, corner): ILooseSunken => {
         const turned: 1 | -1 = sides?.through[corner] ? -1 : 1;
         const depth: number = core.radius - turned * (distance + CORNER);
         const [x, y, z]: readonly number[] = [turned * normal.x, turned * normal.y, turned * normal.z];
@@ -106,7 +108,7 @@ export function readMeets(
     }
     found.push({ meet, gap: reading.distance, contacts, side });
   }
-  return { success: true, value: found };
+  return found;
 }
 
 /** Place and attitude of one link as a frame that stands. */

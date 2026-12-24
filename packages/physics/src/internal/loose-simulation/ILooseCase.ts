@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
 import type { ILooseCurl } from "./ILooseCurl";
@@ -16,17 +17,20 @@ import type { ILooseSolid } from "./ILooseSolid";
 
 /** Everything of a request that does not change while it is stepped. */
 export interface ILooseCase {
-  /** The request. */
+  /** What is wrong with the answer, gathered while it is found. */
+  readonly report: IFindingReport;
+
+  /** The request, without what cannot be read. */
   readonly props: AutoMoviePhysicsLooseSimulation.IProps;
 
-  /** Everything that is made of points: cords, then sheets, then volumes, each in the order of the request. */
+  /** Everything that is made of points and moved here, in the order of the request. */
   readonly matters: readonly ILooseMatter[];
 
   /** The cords among them, with the same numbers. */
   readonly cords: readonly ILooseCord[];
 
-  /** Whether something is among them that only small steps can move: a sheet, a volume, a cut or a hold with an attitude on points. */
-  readonly sweeps: boolean;
+  /** Parts that are not moved here. They keep their rest shape and go with the root of their body. */
+  readonly carried: readonly ILooseMatter[];
 
   /** Number of the matter of each point. */
   readonly owners: readonly number[];

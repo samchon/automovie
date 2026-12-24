@@ -1,62 +1,56 @@
-import { AutoMovieGeometryLooseSiteOperations as LooseSites } from "@automovie/geometry";
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { FRAME } from "../influence/FRAME";
 import { carryFrame } from "../influence/carryFrame";
-import { refuseInfluence } from "../influence/refuseInfluence";
 import { writeStillFrame } from "../influence/writeStillFrame";
+import type { ILooseCarrier } from "./ILooseCarrier";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseSeat } from "./ILooseSeat";
-import { LOOSE } from "./LOOSE";
-import { findLooseMover } from "./findLooseMover";
+import { findCarrier } from "./findCarrier";
 
-/** An end at which nothing is left. */
-const LOST: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, own: null, site: null, index: -1 };
+/** All three directions of a hold. */
+const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+
+/** An end of which nothing is known yet. */
+const NONE: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, own: null, index: -1 };
 
 /**
  * Prepare the holds of a request that have an end on something that is moved here.
  *
- * An end on points follows them through all cuts: it stays on the half that carries more of
- * it. A hold whose place was cut away holds nothing any more.
+ * An end on a part that is only carried is a place on the root of its body. An end on points of a
+ * cord tells no axes, so where a hold asks for them the points are held in all directions.
  *
  * @param movers What leads so far. The led ends are added.
  */
 export function prepareHolds(
+  report: IFindingReport,
   props: AutoMoviePhysicsLooseSimulation.IProps,
-  matters: readonly ILooseMatter[],
+  { matters, carried }: { readonly matters: readonly ILooseMatter[]; readonly carried: readonly ILooseMatter[] },
   movers: ILooseMover[],
   seatOf: (body: number, link: number) => ILooseSeat | null,
-): IAutoMovieStagingResult<readonly ILooseHold[]> {
-  function readEnd(end: AutoMoviePhysicsLooseSimulation.IEnd, stands: boolean): ILooseEnd | null {
-    if (end.type === "points") {
-      const matter: ILooseMatter | undefined = matters.find(({ part }) => part.body === end.body && part.loose === end.part);
-      if (!matter) return null;
-      const { declared, mesh, first, index } = matter;
-      const kept: ILooseEnd = { ...LOST, index };
-      if (!stands && mesh.count === declared.rest.length / 3)
-        return { ...kept, points: Array.from(end.points, (point) => first + point), weights: [...end.weights] };
-      const [site] = LooseSites.followLooseSite(
-        declared, Array.from(end.points, (point, k) => ({ index: point, weight: end.weights[k] })), [{ points: mesh.count, from: mesh, cells: mesh.cells }],
-      );
-      if (!site) return kept;
-      if (stands) return { ...kept, points: Array.from(site.points, (point) => first + point), weights: [...site.weights], site };
-      const own: readonly number[] = [...site.points.keys()].filter((k) => site.weights[k] !== 0);
-      return { ...kept, points: own.map((k) => first + site.points[k]), weights: own.map((k) => site.weights[k]) };
-    }
+): readonly ILooseHold[] {
+  function place(body: number, link: number, at: Float64Array): { readonly end: ILooseEnd; readonly known: boolean } {
+    const { mover, rigid, frame, known }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link);
+    const own: Float64Array = new Float64Array(FRAME);
+    carryFrame(frame, 0, at, 0, own, 0);
+    return { end: { ...NONE, mover, rigid, own }, known };
+  }
+  function readEnd(end: AutoMoviePhysicsLooseSimulation.IEnd): ILooseEnd | null {
     const at: Float64Array = new Float64Array(FRAME);
-    writeStillFrame(end.at, at, 0);
-    const seat: ILooseSeat | null = seatOf(end.body, end.link);
-    if (seat) {
-      const own: Float64Array = new Float64Array(FRAME);
-      carryFrame(seat.frame, 0, at, 0, own, 0);
-      return { ...LOST, rigid: seat.rigid, own };
+    if (end.type === "link") {
+      writeStillFrame(end.at, at, 0);
+      const { end: own, known } = place(end.body, end.link, at);
+      return known ? own : null;
     }
-    const mover: number = findLooseMover(props, movers, end);
-    return mover < 0 ? null : { ...LOST, mover, own: at };
+    const matter: ILooseMatter | undefined = [...matters, ...carried].find(({ part }) => part.body === end.body && part.loose === end.part);
+    if (!matter || end.points.some((point) => point >= matter.count)) return null;
+    if (matters.includes(matter)) return { ...NONE, index: matter.index, points: Array.from(end.points, (point) => matter.first + point), weights: [...end.weights] };
+    const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => end.points.reduce((sum, point, k) => sum + end.weights[k] * matter.rest[3 * point + axis], 0));
+    writeStillFrame({ position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, at, 0);
+    return place(end.body, 0, at).end;
   }
 
   const holds: ILooseHold[] = [];
@@ -64,12 +58,18 @@ export function prepareHolds(
     // A hold between two led links, or inside of one body, is no matter of what is loose.
     const seats: readonly (ILooseSeat | null)[] = [a, b].map((end) => (end.type === "link" ? seatOf(end.body, end.link) : null));
     if (a.type === "link" && b.type === "link" && seats[0]?.rigid === seats[1]?.rigid) continue;
+    const [one, other]: readonly (ILooseEnd | null)[] = [readEnd(a), readEnd(b)];
+    if (!one || !other) {
+      report.tell("reference", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`, "Name the link among the led ones, or the part among the loose ones.", [statement]);
+      continue;
+    }
+    if (one.points.length === 0 && other.points.length === 0 && one.rigid === other.rigid) continue;
     // The axes of the directions are those of the second end, and a turn needs both.
-    const [one, other] = [readEnd(a, turns), readEnd(b, turns || directions.length !== 9)];
-    if (!one || !other)
-      return refuseInfluence(LOOSE, "missing", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither a part of this request nor a link with a known movement.`, "Name the link among the led ones, or the part among the loose ones.");
-    const lost: boolean = [one, other].some((end) => end.index >= 0 && end.points.length === 0);
-    holds.push({ statement, a: one, b: other, directions, turns, breaks, during: lost ? { start: Infinity, end: Infinity } : during });
+    // @todo Read the attitude of a place on a cord, and hold it.
+    const lacks: boolean = turns ? one.points.length > 0 || other.points.length > 0 : directions.length !== 9 && other.points.length > 0;
+    if (lacks)
+      report.tell("uncalculated", statement, "a hold of points in all directions", `Relation ${statement} ${turns ? "holds the attitude of" : "is stated in the axes of"} a place on a loose part, which is not read here yet. The points are held in all directions, and their attitude is free.`, "Hold the points alone.", [statement]);
+    holds.push({ statement, a: one, b: other, directions: lacks ? EVERY : directions, turns: turns && !lacks, breaks, during });
   }
-  return { success: true, value: holds };
+  return holds;
 }

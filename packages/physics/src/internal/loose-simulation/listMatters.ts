@@ -1,61 +1,77 @@
-import type { IAutoMovieRigLooseCord, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume, IAutoMovieStagingResult } from "@automovie/interface";
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieRigLooseCord, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
-import { refuseInfluence } from "../influence/refuseInfluence";
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
-import { LOOSE } from "./LOOSE";
-import { blendPoints } from "./blendPoints";
 import { createMesh } from "./createMesh";
+import { weighMatter } from "./weighMatter";
 
 /** Share of the tolerance around the surface of a volume at which it is met, since its points have no size. */
 const SKIN: number = 1 / 10;
 
-/** The kinds of matter in the order of the list. The direct solution knows the numbers of cords alone. */
-const KINDS = ["cord", "sheet", "volume"] as const;
+/** The loose parts that are made of points. */
+interface IListed {
+  /** The cords that are moved. */
+  readonly matters: readonly ILooseMatter[];
+
+  /** What is only carried by the root of its body, in its rest shape. */
+  readonly carried: readonly ILooseMatter[];
+}
 
 /**
- * List the loose parts that are made of points, cords first, then sheets, then volumes.
+ * List the loose parts that are made of points.
  *
- * @param meshes Their points and cells as they are now, in this order, or `null` for those of
- *   the rig.
+ * Only cords are moved so far. A sheet, a volume and a cord with a piece without a mass keep their
+ * rest shape and go with the root of their body.
  */
-export function listMatters(
-  { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
-  meshes: readonly ILooseMesh[] | null,
-): IAutoMovieStagingResult<readonly ILooseMatter[]> {
-  const declared: { readonly index: number; readonly part: number; readonly matter: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume }[] = [];
+export function listMatters(report: IFindingReport, { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">): IListed {
+  const matters: ILooseMatter[] = [];
+  const carried: ILooseMatter[] = [];
+  let first: number = 0;
   for (const [index, { body, rig: { rig }, loose }] of bodies.entries())
     for (const part of loose) {
-      const matter = rig.loose?.[part];
-      if (!matter)
-        return refuseInfluence(LOOSE, "reference", [body, part], "the number of a loose part of the rig", `Body ${body} has no loose part ${part}.`, "Name a part that the rig declares.");
-      if (matter.type === "joints") continue;
-      const { id, damping, rest }: typeof matter = matter;
-      if (damping !== undefined && !(damping >= 0 && damping < 1))
-        return refuseInfluence(LOOSE, "range", damping, "a share from 0 up to, but not, 1", `Loose part "${id}" loses ${damping} of its speed in a second.`, "State a share below 1.");
-      const { count, cells }: ILooseMesh = createMesh(matter);
-      const used: ReadonlySet<number> = new Set(cells);
-      if (cells.some((point) => point >= count))
-        return refuseInfluence(LOOSE, "reference", [body, part], `cells of the points 0 to ${count - 1}`, `Loose part "${id}" of body ${body} has a cell with a point that it does not have.`, "Number the points from 0.");
-      if (used.size < count)
-        return refuseInfluence(LOOSE, "range", [body, part], "points that belong to a cell", `Point ${Array.from({ length: count }, (_, point) => point).find((point) => !used.has(point))} of loose part "${id}" belongs to no cell, so it has no mass.`, "Leave it out.");
-      if (rest.some((value) => !Number.isFinite(value)))
-        return refuseInfluence(LOOSE, "range", [body, part], "finite rest places", `A rest place of loose part "${id}" is no number.`, "State three numbers for each point.");
-      declared.push({ index, part, matter });
+      const found = rig.loose?.[part];
+      if (!found) {
+        report.tell("reference", [body, part], "the number of a loose part of the rig", `Body ${body} has no loose part ${part}. It is left out.`, "Name a part that the rig declares.");
+        continue;
+      }
+      if (found.type === "joints") continue;
+      if (found.rest.some((value) => !Number.isFinite(value))) {
+        report.tell("range", [body, part], "finite rest places", `A rest place of loose part "${found.id}" of body ${body} is no number. The part is left out.`, "State three numbers for each point.");
+        continue;
+      }
+      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = keepLoss(report, body, found);
+      const mesh: ILooseMesh = createMesh(declared);
+      const matter: ILooseMatter = {
+        index, part: { body, link: null, loose: part }, declared, material: rig.materials?.find(({ id }) => id === declared.material) ?? null,
+        first, count: mesh.count, mesh, rest: Float64Array.from(declared.rest),
+        radius: declared.type === "cord" ? declared.radius : declared.type === "sheet" ? declared.thickness / 2 : SKIN * tolerance.distance,
+      };
+      if (declared.type !== "cord") {
+        // @todo Move sheets and volumes by small steps.
+        report.tell("uncalculated", [body, part], "a cord", `Loose part "${declared.id}" of body ${body} is a ${declared.type}, which is not moved here yet. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Nothing in the declaration has to change.");
+        carried.push({ ...matter, first: 0 });
+        continue;
+      }
+      const flat: number = mesh.parents.length === 0 ? 0 : weighMatter(matter).findIndex((weight) => !(weight > 0 && weight < Infinity));
+      if (flat >= 0) {
+        report.tell("range", [body, part, flat], "pieces with a length and a density above 0", `Piece ${flat} of loose part "${declared.id}" of body ${body} has no mass at rest. The part keeps its rest shape, goes with the root of its body and touches nothing.`, "Leave the piece out, or keep its points apart.");
+        carried.push({ ...matter, first: 0 });
+        continue;
+      }
+      matters.push(matter);
+      first += mesh.count;
     }
-  const sorted = KINDS.flatMap((kind) => declared.filter(({ matter }) => matter.type === kind));
-  const out: ILooseMatter[] = [];
-  let first: number = 0;
-  for (const [number, { index, part, matter }] of sorted.entries()) {
-    const mesh: ILooseMesh = meshes?.[number] ?? createMesh(matter);
-    const { body, rig: { rig } } = bodies[index];
-    out.push({
-      index, part: { body, link: null, loose: part }, declared: matter, material: rig.materials?.find(({ id }) => id === matter.material) ?? null,
-      first, count: mesh.count, mesh, rest: blendPoints(mesh, matter.rest),
-      radius: matter.type === "cord" ? matter.radius : matter.type === "sheet" ? matter.thickness / 2 : SKIN * tolerance.distance,
-    });
-    first += mesh.count;
-  }
-  return { success: true, value: out };
+  return { matters, carried };
+}
+
+/** Keep the share of its speed that a part loses in a second below 1. */
+function keepLoss<Matter extends { readonly id: string; readonly damping?: number }>(report: IFindingReport, body: number, matter: Matter): Matter {
+  const { id, damping } = matter;
+  if (damping === undefined || (damping >= 0 && damping < 1)) return matter;
+  const nearest: number = damping >= 1 ? Math3.adjacentFloat64(1, false) : 0;
+  report.tell("range", [damping, nearest], "a share from 0 up to, but not, 1", `Loose part "${id}" of body ${body} loses ${damping} of its speed in a second. ${nearest} is taken.`, "State a share below 1.");
+  return { ...matter, damping: nearest };
 }

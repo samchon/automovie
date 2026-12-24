@@ -165,7 +165,7 @@ export function writeTouches(
       below = pressed.first;
       if (rule.layers.length > 0) depth = from.give * push;
       const most: number = middle
-        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
+        ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : rule.friction * push;
       // Where this place of the cord was at the begin of the step.
       const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
       const begun: [number, number, number] = turnInto(before, 0, start[0], start[1], start[2]);
@@ -183,10 +183,10 @@ export function writeTouches(
           stiffness[3 * row + column] = spring.stiffness[3 * row + column];
           if (middle) continue;
           stiffness[3 * row + column] += up[row] * up[column] * climb - own * up[column];
-          if (spring.slips) stiffness[3 * row + column] -= (rule.friction ?? 0) * spring.along[row] * up[column] * climb;
+          if (spring.slips) stiffness[3 * row + column] -= rule.friction * spring.along[row] * up[column] * climb;
         }
       }
-      eased = up.map((value, axis) => deepen * (value - (spring.slips ? (rule.friction ?? 0) * spring.along[axis] : 0)));
+      eased = up.map((value, axis) => deepen * (value - (spring.slips ? rule.friction * spring.along[axis] : 0)));
       const [p, q, r]: readonly number[] = points.length > 1 ? spring.force.map((value) => -give * value)
         : [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]);
       anchor = points.length > 1 || spring.slips ? turnInto(after, 0, p, q, r) : kept;

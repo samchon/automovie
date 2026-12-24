@@ -3,12 +3,12 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsFlightTiming } from "../../services/AutoMoviePhysicsFlightTiming";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
+import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
-import type { IFlightReport } from "./IFlightReport";
 import type { IFlightTime } from "./IFlightTime";
 import { aimFlight } from "./aimFlight";
-import { createFlightReport } from "./createFlightReport";
 import { keepLaterWishes } from "./keepLaterWishes";
 import { prepareFlightCase } from "./prepareFlightCase";
 
@@ -17,7 +17,7 @@ const ASSUMED: number = 1;
 
 /** Find how long a body flies to its last place. */
 export function timeFlight(props: AutoMoviePhysicsFlightTiming.IProps): IAutoMovieStagingResult<AutoMoviePhysicsFlightTiming.ITime, AutoMoviePhysicsFlightTiming.ITime> {
-  const report: IFlightReport = createFlightReport("AutoMoviePhysicsFlightTiming.time");
+  const report: IFindingReport = createFindingReport("AutoMoviePhysicsFlightTiming.time");
   const { body: { body }, start, begins } = props;
   const wishes: readonly AutoMoviePhysicsFlight.IWish[] = keepLaterWishes(report, props.wishes, begins);
   // How long it lasts is not known yet, so forces are taken as changing at every second.

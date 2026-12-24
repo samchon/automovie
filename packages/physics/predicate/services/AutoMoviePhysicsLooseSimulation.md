@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#named-method
 
-What is written moves cords, free rigid bodies and loose joints. Sheets, volumes, cuts, a cord that parts, cords that push each other, a stiff link behind a loose one and coupled loose coordinates have no method in the source yet and are refused as `unsupported`. So the clause does not hold for the whole contract. Repair: write them at the marks in `prepareLoose.ts`, `prepareRigids.ts`, `readFreedoms.ts` and `checkCords.ts`.
+What is written moves cords, free rigid bodies and loose joints. Sheets, volumes, cuts, a cord that parts, cords that push each other, a stiff link behind a loose one and coupled loose coordinates have no method in the source yet. The rest is played without them, and each is told as `uncalculated`. So the clause does not hold for the whole contract. Repair: write them at the marks in `listMatters.ts`, `prepareLoose.ts`, `prepareHolds.ts`, `prepareRigids.ts`, `readFreedoms.ts` and `checkCords.ts`.
 
 For what is written the methods are:
 
@@ -19,18 +19,19 @@ For what is written the methods are:
 - Friction as a spring that slips, Cundall and Strack 1979. Distances come from `AutoMoviePhysicsClearanceReading`.
 - Drag by the formula of Sucker and Brauer in `pushRod`. The mass of the fluid that moves along by Lamb 1932, article 68.
 - Rest by the greatest energy of motion, Barnes 1999.
+- A begin is brought to its firm lengths by the fast projection of Goldenthal and others 2007.
 - Rigid bodies by place and attitude in the same system, with a joint as rows between two bodies. Where solids strike, the speeds after it come from `AutoMoviePhysicsImpact`, at a second found by halving.
 
-Constants: at most 24 rounds, because trials that settled needed at most 22. Steps from 1/60 to 1/7680 second, chosen by the error of the formula, which over a second stays below the tolerance. A touch sinks in by at most a tenth of the tolerance. A part rests when no point leaves a ball of a tenth of the tolerance in half a second. Settling ends after 10 seconds, six falls of a part of 10 metres.
+Constants: at most 24 rounds, because trials that settled needed at most 22. Steps from 1/60 to 1/7680 second, chosen by the error of the formula, which over a second stays below the tolerance. A touch sinks in by at most a tenth of the tolerance. A part rests when no point leaves a ball of a tenth of the tolerance in half a second. Settling ends after 10 seconds, six falls of a part of 10 metres. A friction that neither material tells is taken as 1/2 and a restitution as 0. Both are guesses, and a warning names them where they count.
 
 - satisfied: false
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMoviePhysicsLooseSimulation.cords.test.ts` compares with laws: three catenaries, the period of the elliptic integral for three rods, a beam under its own weight, a cord that gives, the capstan on both sides of its bound, a slope of 25 and 30 degrees, the weight and the momentum on a plate, a resistance, a pair that sticks, passes and lets go, the speed of a fall in air, and equal bits for one request and for two. Its refusals name what is missing, in conflict or undecided.
+`AutoMoviePhysicsLooseSimulation.cords.test.ts` compares with laws: three catenaries, the period of the elliptic integral for three rods, a beam under its own weight, a cord that gives, the capstan on both sides of its bound, a slope of 25 and 30 degrees, the weight and the momentum on a plate, a resistance, a pair that sticks, passes and lets go, the speed of a fall in air, and equal bits for one request and for two. What is missing, in conflict or undecided is told beside what is played, and the tests compare both.
 
 `AutoMoviePhysicsLooseSimulation.rigids.test.ts` does the same for free bodies and loose joints.
 
-Not satisfied, for two reasons. The last run, of 2026-12-24 at commit `3e4935ceaa`, passed 38 of these 45 tests. Five failures came from the source, two from the tests, and what was changed for them was never run. The slip of a cord on a post and its rest there are not explained with certainty. And in `AutoMoviePhysicsLooseSimulation.test.ts` the sheet that is cut cannot pass before its part is written. Repair: write it, run all three files and set this clause by the result.
+Not satisfied, for two reasons. The last runs, of 2026-12-24, passed all tests of the cords at commit `b2b6eece7e` and all of the rigid bodies at `1e8434add4`. What plays on beside its findings was written after them and was never run. And in `AutoMoviePhysicsLooseSimulation.test.ts` the sheet that is cut cannot pass before its part is written. Repair: write it, run all three files and set this clause by the result.
 
 - satisfied: false

@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { STATE } from "../free-flight/STATE";
 import { HELD } from "./HELD";
+import { ROUNDS } from "./ROUNDS";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
@@ -46,9 +46,6 @@ import { writeRigids } from "./writeRigids";
 import { writeTouches } from "./writeTouches";
 import { writeWeights } from "./writeWeights";
 
-/** Most rounds of a step. In trials a step that settled at all needed at most 22. */
-const ROUNDS: number = 24;
-
 /**
  * Greatest ratio of a step to the one before. The method stays stable up to 2.41, and steps
  * here differ by halving.
@@ -77,6 +74,8 @@ const CALM: number = 5;
  * @param opens Whether solids that would strike each other push nothing yet, which finds the
  *   state in which they meet.
  * @param lasts Rounds after which the places count as they are, or `null` to go on until they settle.
+ *   With such an end each round whose change grows halves the changes behind it, so that rounds that
+ *   swing about an answer draw nearer to it.
  * @returns The step, or the greatest change that was left in metres when it did not settle.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.5: the backward formula of second order for unequal steps, and its error.
@@ -93,7 +92,7 @@ export function stepLoose(
   end: number,
   opens: boolean,
   lasts: number | null = null,
-): IAutoMovieStagingResult<ILooseStep | number> {
+): ILooseStep | number {
   const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const ratio: number = from.step > 0 && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
@@ -118,10 +117,9 @@ export function stepLoose(
     return [begin, begin];
   });
   const listed = listNearPairs(one, span, from, frames.map(([begin]) => begin), second, length);
-  if (!listed.success) return listed;
-  const pairs = listed.value.pairs.map(({ pair }) => pair);
-  const meets: readonly ILooseMeet[] = listed.value.meets.map(({ meet }) => meet);
-  const system = span.arrange(listCouplings(one, pairs, listed.value.meets));
+  const pairs = listed.pairs.map(({ pair }) => pair);
+  const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
+  const system = span.arrange(listCouplings(one, pairs, listed.meets));
   const { elimination, points } = system;
   const wetted = readWetting(one, from.places, second);
 
@@ -149,6 +147,7 @@ export function stepLoose(
   let change: number = Infinity;
   let grown: number = 0;
   let round: number = 0;
+  let share: number = 1;
   function follow(): void {
     writeRigidSpeeds(states, from, near, far, reach);
     for (const [solid, { rigid }] of solids.entries()) if (rigid >= 0) frames[solid] = [frames[solid][0], readRigidFrame(rigids, states, rigid, stop)];
@@ -157,7 +156,7 @@ export function stepLoose(
   follow();
   while (change > SETTLED * distance) {
     if (round === lasts) break;
-    if (lasts === null && (round === ROUNDS || grown === 3)) return { success: true, value: change };
+    if (lasts === null && (round === ROUNDS || grown === 3)) return change;
     ++round;
     system.values.fill(0);
     system.right.fill(0);
@@ -172,16 +171,13 @@ export function stepLoose(
     ({ turns, grips } = joined);
     holding = [...kept.loads, ...joined.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
-    const read = readPairs(one, pairs, places, states, end);
-    if (!read.success) return read;
-    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, old, reach, held, left);
-    const met = readMeets(one, meets, places, states, end, from.spots);
-    if (!met.success) return met;
-    nears = met.value;
+    touches = writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left);
+    nears = readMeets(one, meets, places, states, end, from.spots);
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     for (const [point, node] of points.entries())
       if (node >= 0) for (let axis: number = 0; axis < 3; ++axis) system.right[elimination.starts[node] + axis] += system.forces[3 * point + axis];
-    if (!eliminateBlocks(elimination, system.values, system.right)) return { success: true, value: change };
+    if (!eliminateBlocks(elimination, system.values, system.right)) return change;
+    if (share < 1) for (let k: number = 0; k < system.right.length; ++k) system.right[k] *= share;
     let next: number = 0;
     for (const [point, node] of points.entries()) {
       if (node < 0) continue;
@@ -208,8 +204,9 @@ export function stepLoose(
       if (node >= 0)
         for (let row: number = 0; row < elimination.sizes[node]; ++row) pulls[gives.length + HELD * hold + row] += system.right[elimination.starts[node] + row];
     // A number that is none is no smaller than anything and ends the rounds here.
-    if (!(next < Infinity)) return { success: true, value: change };
+    if (!(next < Infinity)) return change;
     grown = next > change ? grown + 1 : 0;
+    if (lasts !== null && next > change) share /= 2;
     change = next;
     follow();
   }
@@ -217,8 +214,8 @@ export function stepLoose(
   const work: number = round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length);
   const jumps: boolean = touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0) {
-    const again = stepLoose(one, span, { ...from, step: 0 }, second, end, opens, lasts);
-    return again.success && typeof again.value !== "number" ? { success: true, value: { ...again.value, work: again.value.work + work } } : again;
+    const again: ILooseStep | number = stepLoose(one, span, { ...from, step: 0 }, second, end, opens, lasts);
+    return typeof again === "number" ? again : { ...again, work: again.work + work };
   }
 
   const led: readonly boolean[] = points.map((node) => node < 0);
@@ -236,9 +233,8 @@ export function stepLoose(
   const sunk: Float64Array = new Float64Array(from.sunk.length);
   for (const [slot, own] of left) sunk[slot] = own;
   const last = readPairs(one, pairs.filter(({ slot }) => from.marks[slot] === 2), places, states, end);
-  if (!last.success) return last;
   let waiting: number = 0;
-  for (const { slot } of pairs) if (from.marks[slot] === 2 && last.value[waiting++].distance <= 0) marks[slot] = 2;
+  for (const { slot } of pairs) if (from.marks[slot] === 2 && last[waiting++].distance <= 0) marks[slot] = 2;
   for (const { pair, depth: own, anchor } of touches) {
     marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
     anchors.set(anchor, 3 * pair.slot);
@@ -321,16 +317,13 @@ export function stepLoose(
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
   return {
-    success: true,
-    value: {
-      second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, loosened, freed,
-      way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
-      work,
-      state: {
-        ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone,
-        before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
-        momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
-      },
+    second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, loosened, freed,
+    way: measureWay(one, listed, from, { places, rigids: states }, frames),
+    work,
+    state: {
+      ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone,
+      before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
+      momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
     },
   };
 }

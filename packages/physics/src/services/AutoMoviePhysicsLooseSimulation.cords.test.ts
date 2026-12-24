@@ -51,10 +51,13 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.ok(read.success, read.success ? "" : read.errors[0].reason);
     return read.value;
   }
-  function refuse(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMovieStagingFindingKind {
+  /** What is played although something is wrong with it, which has to be of these kinds alone. */
+  function told(props: Pick<IProps, "bodies"> & Partial<IProps>, kinds: readonly AutoMovieStagingFindingKind[], what: string = kinds.join()): ISimulated {
     const read = ask(props);
-    assert.ok(!read.success);
-    return read.errors[0].kind;
+    const all = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
+    assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), [...kinds].sort(), `${what}: ${all.map(({ reason }) => reason).join(" ")}`);
+    assert.equal(read.success, kinds.every((kind) => kind === "missing"), what);
+    return read.value;
   }
   /** The last stored places, three numbers for each point. */
   function last({ loose: [blocks] }: ISimulated): number[] {
@@ -151,8 +154,9 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     }
     const met = fall(0, null);
     assert.ok(!met.success);
-    assert.equal(met.errors[0].kind, "unsupported");
+    assert.equal(met.errors[0].kind, "uncalculated");
     assert.match(met.errors[0].reason, /meets/);
+    assert.deepEqual(met.value.end, fall(0, "passes").value.end, "they go through each other");
     assert.ok(fall(0, "passes").success, "stated to pass");
     assert.ok(fall(0.6, null).success, "beside the end of the other");
   });
@@ -171,8 +175,11 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     }
     const parts = pull(0.9 * strain);
     assert.ok(!parts.success);
+    assert.equal(parts.errors[0].kind, "uncalculated");
     assert.match(parts.errors[0].reason, /parts/);
-    assert.ok(pull(1.1 * strain).success);
+    const whole = pull(1.1 * strain);
+    assert.ok(whole.success);
+    assert.deepEqual(parts.value.end, whole.value.end, "it goes on whole");
   });
 
   test("a cord that gives grows by its weight", (): void => {
@@ -253,7 +260,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
         solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
       } satisfies AutoMoviePhysicsLooseSimulation.ILed],
     };
-    assert.equal(refuse({ ...props, contacts: [rubs(0)] }), "undecided");
+    told({ ...props, contacts: [rubs(0)] }, ["undecided"]);
     simulate({ ...props, contacts: [rubs(0.5)] });
   });
 
@@ -505,7 +512,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.deepEqual(simulate({ ...props, start: lay(points), interval: { start: 0, end: 0.5 } }), whole);
   });
 
-  test("what cannot be solved is refused by its cause", (): void => {
+  test("what is wrong is told beside what is played", (): void => {
     const hung = body(row(10, 1), [0]);
     const hold: AutoMoviePhysicsLooseSimulation.IHold = {
       statement: 3, during: always, turns: false, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
@@ -513,14 +520,28 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       b: { type: "link", body: 1, link: 0, at: { position: { x: 1.1, y: 0, z: 0 }, rotation: still } },
     };
     const far = { ...plate(material), move: move([0, 0, 0]), solid: { ...plate(material).solid, transform: { position: { x: 0, y: -40, z: 0 }, rotation: still } } } as AutoMoviePhysicsLooseSimulation.ILed;
-    assert.equal(refuse({ bodies: [hung], led: [far], holds: [hold] }), "conflict");
-    assert.equal(refuse({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }), "missing");
+    const drawn = last(told({ bodies: [hung], led: [far], holds: [hold] }, ["conflict"], "ends farther apart than the cord is long"));
+    for (const [axis, wanted] of [1.1, 0, 0].entries()) near(drawn[30 + axis], wanted, 0.001, "the held end is where it is held");
+    const alone = last(told({ bodies: [hung], holds: [{ ...hold, b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } } }] }, ["reference"], "a hold on nothing"));
+    near(alone[31], -1, 0.002, "without the hold it hangs down");
     const low = row(4, 0.2, [0, 0.01, 0]);
-    assert.equal(refuse({ bodies: [body(low, [])], led: [plate(null)], start: lay(low) }), "missing");
+    const strange = ask({ bodies: [body(low, [])], led: [plate(null)], start: lay(low) });
+    assert.ok(strange.success);
+    assert.match(strange.warnings?.[0].reason ?? "", /friction is not known. 0.5 is assumed/);
+    assert.deepEqual(strange.value.end, simulate({ bodies: [body(low, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(low) }).end, "as with a stated friction of 0.5");
     const inside = row(4, 0.2, [0, -0.1, 0]);
-    assert.equal(refuse({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }), "conflict");
-    assert.equal(refuse({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }), "range");
-    assert.equal(refuse({ bodies: [body(low, [])], start: lay(low), most: 10 }), "undecided");
-    assert.equal(refuse({ bodies: [body(low, [])] }), "undecided");
+    const deep = last(told({ bodies: [body(inside, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(inside) }, ["conflict"], "an overlap at the begin"));
+    near(deep[1], -0.1, 0.002, "it stays where it was laid");
+    told({ bodies: [body(low, [], { damping: 1 })], start: lay(low) }, ["range"]);
+    assert.deepEqual(last(told({ bodies: [body(low, [])], start: lay(low), most: 10 }, ["undecided"], "too few operations")), last(simulate({ bodies: [body(low, [])], start: lay(low), gravity: zero })), "it stands");
+    const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
+    near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
+
+    // Two points in one place have no mass between them, so the part keeps its shape.
+    const flat: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, 0, 0], [0.1, 0, 0]];
+    const { loose: [[block]] } = told({ bodies: [body(flat, [0])] }, ["range"], "a piece without a length");
+    assert.deepEqual([...block.places], [...Float32Array.from(flat.flat())]);
+    const stranger = lay(low) as readonly AutoMoviePhysicsLooseSimulation.IState[];
+    told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, ["reference"], "a state of nothing");
   });
 });

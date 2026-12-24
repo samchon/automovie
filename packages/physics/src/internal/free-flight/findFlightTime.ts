@@ -2,7 +2,7 @@ import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import type { IFlightReport } from "./IFlightReport";
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightTime } from "./IFlightTime";
 import type { ITargetPiece } from "./ITargetPiece";
 import { addPolynomials } from "./addPolynomials";
@@ -54,7 +54,7 @@ interface IQuestion {
  * and the others are told. Where no time does any, the nearest one is given.
  */
 export function findFlightTime(
-  report: IFlightReport,
+  report: IFindingReport,
   { from, velocity, gravity, begins, target, offset, wishes, tolerance }: IQuestion,
 ): IFlightTime {
   const weight: number = Vector.length(gravity);

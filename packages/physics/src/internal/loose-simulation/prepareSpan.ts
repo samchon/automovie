@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILoosePair } from "./ILoosePair";
@@ -25,16 +23,14 @@ export function prepareSpan(
   start: number,
   end: number,
   { parted, bases }: Pick<ILooseState, "parted" | "bases">,
-): IAutoMovieStagingResult<ILooseSpan> {
+): ILooseSpan {
   const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties } = one;
   const middle: number = (start + end) / 2;
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
   for (const [cord, { part, material, first, count, start: from, pieces: own }] of cords.entries())
     for (const [solid, { part: side, material: other }] of solids.entries()) {
-      const read = readLooseRule(contacts, part, side, material, other, middle);
-      if (!read.success) return read;
-      const rule: ILooseRule = read.value;
+      const rule: ILooseRule = readLooseRule(contacts, part, side, material, other, middle);
       if (rule.kind === "passes" && rule.resists === 0) continue;
       function add(item: number, points: readonly number[]): void {
         if (points.every((point) => fixed.has(point))) return;
@@ -44,8 +40,6 @@ export function prepareSpan(
       if (rule.kind === "meets")
         for (let piece: number = from; piece < from + own; ++piece) add(masses.length + piece, [pieces[2 * piece], pieces[2 * piece + 1]]);
     }
-  const meets = listMeets(one, middle);
-  if (!meets.success) return meets;
 
   function base(second: number): Float64Array {
     return readBase(one, bases, second);
@@ -67,5 +61,5 @@ export function prepareSpan(
     if (key !== last.key) last = { key, system: prepareSystem(one, acts, couplings) };
     return last.system;
   }
-  return { success: true, value: { start, end, pairs, meets: meets.value, base, shape: shaped ? shape : null, system, arrange } };
+  return { start, end, pairs, meets: listMeets(one, middle), base, shape: shaped ? shape : null, system, arrange };
 }

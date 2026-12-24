@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { STATE } from "../free-flight/STATE";
-import { refuseInfluence } from "../influence/refuseInfluence";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -12,9 +12,7 @@ import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStrike } from "./ILooseStrike";
 import type { ILooseSystem } from "./ILooseSystem";
-import { LOOSE } from "./LOOSE";
 import { RISES } from "./RISES";
-import { namePart } from "./namePart";
 import { readEnd } from "./readEnd";
 import { readHinge } from "./readHinge";
 import { readMomenta } from "./readMomenta";
@@ -42,8 +40,8 @@ export function strikeRigids(
   state: ILooseState,
   hits: readonly ILooseHit[],
   second: number,
-): IAutoMovieStagingResult<{ readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[] }> {
-  const { rigids, movers, solids, carriers, joints, holds, distance, props: { gravity } } = one;
+): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[] } {
+  const { report, rigids, movers, solids, carriers, joints, holds, distance, props: { gravity } } = one;
   const degrees: number = Math3.degrees(1);
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   function vector(from: ArrayLike<number>, at: number, share: number = 1): IAutoMovieVector3 {
@@ -59,10 +57,6 @@ export function strikeRigids(
   const touches: AutoMoviePhysicsImpact.ITouch[] = [];
   for (const { meet: { a, b, rule }, place, normal } of met) {
     const { friction, restitution, stated, statement } = rule;
-    if (friction === null || restitution === null) {
-      const what: string = friction === null ? "friction" : "restitution";
-      return refuseInfluence(LOOSE, "missing", [second, solids[a].part.body, solids[b].part.body], `the ${what} of both materials, or a stated one`, `${namePart(solids[a].part)} of "${solids[a].solid.material}" strikes ${namePart(solids[b].part)} of "${solids[b].solid.material}" at second ${second}, and their ${what} is not known.`, "State it for both materials, or what the pair does.");
-    }
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => (solids[solid].rigid >= 0
       ? speedOf(state.rigids.subarray(STATE * solids[solid].rigid, STATE * (solids[solid].rigid + 1)), place) : readSpeed(frames[carriers[solid]], place)));
     const closes: number = normal.reduce((sum, value, axis) => sum + value * (u[axis] - v[axis]), 0);
@@ -98,7 +92,8 @@ export function strikeRigids(
   for (const { meet: { a, b, rule }, place } of hits)
     if (rule.kind === "sticks") tie(rule.statement, [solids[b].rigid, carriers[b]], sideOf(solids[a].rigid, -1), place, AXES.map((axis) => [0, 0, 0, ...axis]));
 
-  const resolved = AutoMoviePhysicsImpact.resolve({
+  const told: IFindingReport = report.open();
+  const resolved: AutoMoviePhysicsImpact.IImpact = told.take(AutoMoviePhysicsImpact.resolve({
     bodies: [
       ...rigids.map(({ mass }, number): AutoMoviePhysicsImpact.IBody => {
         const own: Float64Array = state.rigids.subarray(STATE * number, STATE * (number + 1));
@@ -113,33 +108,31 @@ export function strikeRigids(
       })),
     ],
     touches, joins: joins.map(({ join }) => join), pushes: [], wanted: null,
-  });
-  if (!resolved.success) return { ...resolved, value: null };
+  }));
+  // The same is wrong in every impact of the same things, so the first one tells it.
+  if (told.findings.length > 0 && report.once(`impact/${told.findings.map(({ kind }) => kind).join()}`)) report.join(told);
 
   const after: Float64Array = state.rigids.slice();
   for (const number of rigids.keys()) {
-    const { linear, angular } = resolved.value.bodies[number];
+    const { linear, angular } = resolved.bodies[number];
     after.set([linear.x, linear.y, linear.z, angular.x / degrees, angular.y / degrees, angular.z / degrees], STATE * number + 7);
   }
-  const impulses: readonly (readonly [number, number, number])[] = resolved.value.touches.map(({ impulse: { x, y, z } }) => [x, y, z]);
+  const impulses: readonly (readonly [number, number, number])[] = resolved.touches.map(({ impulse: { x, y, z } }) => [x, y, z]);
   const pushes: readonly ILooseLoad[] = [
     ...met.flatMap(({ meet: { b, rule }, place }, index): ILooseLoad[] =>
       (carriers[b] < 0 ? [] : [{ statement: rule.statement, mover: carriers[b], force: impulses[index], point: place }])),
     ...joins.flatMap(({ join: { statement, rows, point }, carrier: [, mover] }, index): ILooseLoad[] => {
       if (mover < 0) return [];
-      const push: Float64Array = resolved.value.joins[index];
+      const push: Float64Array = resolved.joins[index];
       const [u, v, w, x, y, z]: readonly number[] = [0, 1, 2, 3, 4, 5].map((k) => push.reduce((sum, value, row) => sum - value * rows[6 * row + k], 0));
       return [{ statement, mover, force: [x, y, z], moment: [u, v, w], point: [point.x, point.y, point.z] }];
     }),
   ];
   const momenta: Float64Array = readMomenta(rigids, after, second);
   return {
-    success: true,
-    value: {
-      pushes,
-      strikes: met.flatMap(({ meet, place, strikes }, index) => (strikes ? [{ meet, place, impulse: impulses[index] }] : [])),
-      state: { ...state, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
-    },
+    pushes,
+    strikes: met.flatMap(({ meet, place, strikes }, index) => (strikes ? [{ meet, place, impulse: impulses[index] }] : [])),
+    state: { ...state, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
   };
 }
 

@@ -7,9 +7,9 @@ import {
 import type { IAutoMovieQuaternion, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
-import type { IFlightReport } from "./IFlightReport";
 import type { IFlightTime } from "./IFlightTime";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
@@ -104,7 +104,7 @@ export function aimFlight(
   const centre: IAutoMovieVector3 = vector(first, 0);
   const closed: IAutoMovieVector3 | null = start.velocity ? vector(first, 7) : null;
   /** Where the centre of mass lies from the root some seconds after the begin. */
-  const readOffset = (seconds: number, told: IFlightReport): IAutoMovieVector3 => {
+  const readOffset = (seconds: number, told: IFindingReport): IAutoMovieVector3 => {
     const begin: IAutoMovieVector3 = Vector.subtract(centre, start.place);
     if (body.firm && Vector.length(begin) === 0) return zero;
     if (seconds === 0 || seconds === Infinity) return begin;
@@ -128,10 +128,10 @@ export function aimFlight(
   const others: readonly AutoMoviePhysicsFlight.IWish[] = bounces ? [] : wishes.filter(({ type }) => type === "speed" || type === "height" || type === "direction");
 
   /** The time to a place without a second, with the turn that the body has by then. */
-  function findTime(pick: "least" | "most" | "prefers", wished: readonly AutoMoviePhysicsFlight.IWish[], into: IFlightReport): IFlightTime {
+  function findTime(pick: "least" | "most" | "prefers", wished: readonly AutoMoviePhysicsFlight.IWish[], into: IFindingReport): IFlightTime {
     let offset: IAutoMovieVector3 = readOffset(0, into);
     for (let round: number = 1; ; ++round) {
-      const told: IFlightReport = into.open();
+      const told: IFindingReport = into.open();
       const found: IFlightTime = findFlightTime(told, {
         from: centre, velocity: closed, gravity, begins, target: { statement: last.statement, at: last.at }, offset, wishes: wished, tolerance: near,
       });
@@ -200,7 +200,7 @@ export function aimFlight(
       arrival = time.prefers;
       if (places.length === 1 && !free) {
         // Each end of the range has its own turn at the arrival. What is wrong is told already.
-        const quiet: IFlightReport = report.open();
+        const quiet: IFindingReport = report.open();
         const { least, most }: IFlightTime = time;
         const ends = (one: number): boolean => one > 0 && one < Infinity && one !== arrival;
         time = {

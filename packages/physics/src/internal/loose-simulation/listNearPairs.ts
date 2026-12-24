@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseNear } from "./ILooseNear";
@@ -34,7 +32,7 @@ export function listNearPairs(
   frames: readonly Float64Array[],
   second: number,
   length: number,
-): IAutoMovieStagingResult<INears> {
+): INears {
   const { rigids, solids, distance, props: { gravity } } = one;
   let fast: number = 0;
   for (const [solid, frame] of frames.entries()) {
@@ -52,14 +50,8 @@ export function listNearPairs(
   }
   const near: number = 2 * length * fast + length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) + distance;
   const read = readPairs(one, pairs, places, states, second, near);
-  if (!read.success) return read;
-  const met = readMeets(one, meets, places, states, second, spots, near);
-  if (!met.success) return met;
   return {
-    success: true,
-    value: {
-      pairs: pairs.flatMap((pair, index) => (read.value[index].distance < near ? [{ pair, gap: read.value[index].distance }] : [])),
-      meets: met.value,
-    },
+    pairs: pairs.flatMap((pair, index) => (read[index].distance < near ? [{ pair, gap: read[index].distance }] : [])),
+    meets: readMeets(one, meets, places, states, second, spots, near),
   };
 }

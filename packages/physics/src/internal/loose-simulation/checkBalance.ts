@@ -1,7 +1,6 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseStep } from "./ILooseStep";
 import { MOVES } from "./MOVES";
 import { measureApart } from "./measureApart";
 import { prepareSpan } from "./prepareSpan";
@@ -23,13 +22,10 @@ const LONG: number = 64;
  * @reference Baraff and Witkin, Large steps in cloth simulation, SIGGRAPH 1998, section 1: an
  *   implicit step that is long against the swings goes to the place of rest.
  */
-export function checkBalance(one: ILooseCase, state: ILooseState, second: number, budget: { left: number }): IAutoMovieStagingResult<boolean> {
+export function checkBalance(one: ILooseCase, state: ILooseState, second: number, budget: { left: number }): boolean {
   const still: ILooseCase = standStill(one, second);
-  const span = prepareSpan(still, second, second + LONG, state);
-  if (!span.success) return span;
-  const read = stepLoose(still, span.value, state, second, second + LONG, false);
-  if (!read.success) return read;
-  if (typeof read.value === "number") return { success: true, value: false };
-  budget.left -= read.value.work;
-  return { success: true, value: measureApart(one, read.value.state, state) <= MOVES * one.distance };
+  const read: ILooseStep | number = stepLoose(still, prepareSpan(still, second, second + LONG, state), state, second, second + LONG, false);
+  if (typeof read === "number") return false;
+  budget.left -= read.work;
+  return measureApart(one, read.state, state) <= MOVES * one.distance;
 }

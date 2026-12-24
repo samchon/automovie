@@ -1,3 +1,4 @@
+import type { ILooseGuess } from "./ILooseGuess";
 import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseSide } from "./ILooseSide";
 
@@ -9,16 +10,19 @@ export interface ILooseRule {
   /** Whether they meet, stay together at the first touch, or pass. */
   readonly kind: "meets" | "sticks" | "passes";
 
-  /** Coefficient of friction, or `null` when both materials do not tell it. */
-  readonly friction: number | null;
+  /** Coefficient of friction. */
+  readonly friction: number;
 
-  /** Share of the closing speed with which both part, or `null` when both materials do not tell it. */
-  readonly restitution: number | null;
+  /** Share of the closing speed with which both part. */
+  readonly restitution: number;
+
+  /** Which of the two numbers the materials do not tell together, and what was taken for them. */
+  readonly guesses: readonly ILooseGuess[];
 
   /** Whether somebody stated that share, so that it is reached exactly. */
   readonly stated: boolean;
 
-  /** Damping ratio at which a pair that gives way leaves that share. One that does not tell it loses all. */
+  /** Damping ratio at which a pair that gives way leaves that share. */
   readonly ratio: number;
 
   /** Metres for each newton, or `null` when nothing is known and the steps choose. */

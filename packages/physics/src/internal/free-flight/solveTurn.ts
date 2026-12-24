@@ -7,9 +7,9 @@ import {
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightBody } from "./IFlightBody";
-import type { IFlightReport } from "./IFlightReport";
 import type { ISystem } from "./ISystem";
 import { applyInertia } from "./applyInertia";
 import { integrateSystem } from "./integrateSystem";
@@ -74,7 +74,7 @@ interface ITry {
  *   Systems 15, 2016, theorem 1, for the law of the attitude under a constant momentum.
  */
 export function solveTurn(
-  report: IFlightReport,
+  report: IFindingReport,
   body: IFlightBody,
   attitude: IAutoMovieQuaternion,
   start: number,

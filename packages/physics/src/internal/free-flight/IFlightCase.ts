@@ -3,13 +3,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightBody } from "./IFlightBody";
-import type { IFlightReport } from "./IFlightReport";
 
 /** Everything of a flight that does not depend on its begin. */
 export interface IFlightCase {
   /** What is wrong with it so far. */
-  readonly report: IFlightReport;
+  readonly report: IFindingReport;
 
   /** Number of the body. */
   readonly number: number;

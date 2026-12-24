@@ -57,8 +57,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly start: "settled" | readonly IState[];
 
     /**
-     * Counted operations after which the work ends without an answer. A clock is
-     * never asked, so every machine ends at the same place.
+     * Counted operations after which everything stands where it then is, which is told. A
+     * clock is never asked, so every machine ends at the same place.
      *
      * @exclusiveMinimum 0
      */
@@ -336,7 +336,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly impulse: IAutoMovieVector3;
   }
 
-  /** A pair about which nobody stated anything. An unknown material is refused. */
+  /** A pair about which nobody stated anything. What its materials do not tell either is told in a finding. */
   export interface IAssumed {
     /** One side. */
     readonly a: IPart;
@@ -365,21 +365,25 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * the same request gives the same bytes, and a request that goes on from the end
    * of another one gives what one long request would have given.
    *
-   * Cords, free bodies and loose joints are moved so far. A sheet, a volume, a cut, and
-   * cords that meet each other or part are refused as `unsupported`. A cord does not
-   * rebound, so the restitution of its pairs is taken as 0. A free body needs its state at
-   * the begin, also when everything else settles first.
+   * Something is always played, and everything that is wrong with it stands in the findings.
+   *
+   * Cords, free bodies and loose joints are moved so far. The rest is `uncalculated`: a sheet and
+   * a volume go with the root of their body in their rest shape, a cut leaves its part whole, and
+   * cords neither part nor push each other. A cord does not rebound, so the restitution of its pairs
+   * is taken as 0. A free body without a state at the begin stands at the origin of the world, also
+   * when everything else settles first.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
    * the nearest places that are, without giving it any speed. Where a point moves by more than the
    * tolerance for that, the movement is given with a finding that names the part and the way.
    *
-   * It refuses parts that overlap at the begin without an order, a missing mass or
-   * material that it needs, and as `undecided` work that is not done after `most`
-   * operations. The cost grows with the points and touches of what moves, and with
-   * the seconds.
+   * An overlap at the begin that nobody ordered is a `conflict`. It stays and pushes nothing. A
+   * mass, a friction or a restitution that nobody stated is assumed, and a warning names the
+   * number. Where steps of the finest length miss the laws, where nothing comes to rest and where
+   * `most` operations are used up, the best state so far is played as `undecided`. The cost grows
+   * with the points and touches of what moves, and with the seconds.
    */
-  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated, ISimulated | null> {
+  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated, ISimulated> {
     return simulateLoose(props);
   }
 }

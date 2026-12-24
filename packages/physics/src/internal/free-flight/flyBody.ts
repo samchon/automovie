@@ -2,16 +2,16 @@ import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as Vector } fr
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
+import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
-import type { IFlightReport } from "./IFlightReport";
 import type { IFlightWay } from "./IFlightWay";
 import type { IFlown } from "./IFlown";
 import { aimBounce } from "./aimBounce";
 import { aimFlight } from "./aimFlight";
 import { checkFlight } from "./checkFlight";
-import { createFlightReport } from "./createFlightReport";
 import { keepLaterWishes } from "./keepLaterWishes";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { prepareForcedWay } from "./prepareForcedWay";
@@ -25,7 +25,7 @@ import { writeRoot } from "./writeRoot";
  * What cannot be done is told, and the nearest flight that was found is given.
  */
 export function flyBody(props: AutoMoviePhysicsFlight.IProps): IAutoMovieStagingResult<AutoMoviePhysicsFlight.IFlight, AutoMoviePhysicsFlight.IFlight> {
-  const report: IFlightReport = createFlightReport("AutoMoviePhysicsFlight.fly");
+  const report: IFindingReport = createFindingReport("AutoMoviePhysicsFlight.fly");
   const { body: { body: number }, start, tolerance } = props;
   const { start: begins } = props.interval;
   const lasts: boolean = props.interval.end > begins;
