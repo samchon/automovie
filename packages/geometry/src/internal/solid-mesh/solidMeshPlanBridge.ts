@@ -22,8 +22,8 @@ const solidMeshConstraintsMidpoint = AutoMovieGeometrySolidMeshOperations.solidM
  * Length is the face's uniform metric `du^2 + (scale dv)^2`, the one free
  * diagonals are legalized in (`legalizeSolidMesh`; George and Borouchaki
  * 1998); on a periodic annulus that bridges straight across the band. IDs
- * and turn only break exact ties. Ranking by ID instead once left a split band
- * untriangulated (2026-11-08).
+ * and turn only break exact ties. A bridge that is not the shortest one can cut
+ * off a part of the band that no later bridge reaches.
  *
  * The search is exact without ranking every pair: each selected vertex's own
  * shortest candidate is tested first, then only candidates strictly shorter

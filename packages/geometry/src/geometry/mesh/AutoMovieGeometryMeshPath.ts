@@ -31,8 +31,8 @@ import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
  * The jump check reads the holding loop's own values: an extent, or a sector's
  * shoulder point (rho times its corner reach, millimetres), that leaves the
  * station-linear interpolation of its two neighbours by more than the requested
- * jump is flagged, so a neighbouring body in the same cut (a hand beside
- * the hip) does not flag the part.
+ * jump is flagged. Another loop of the same cut, of a body beside the part, does
+ * not flag the part.
  */
 export namespace AutoMovieGeometryMeshPath {
   /**

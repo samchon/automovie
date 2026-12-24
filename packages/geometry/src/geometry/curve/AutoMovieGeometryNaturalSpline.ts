@@ -11,9 +11,9 @@ import { AutoMovieGeometryPeriodicCubic } from "./AutoMovieGeometryPeriodicCubic
  * Natural cubic spline through knots: the C2 curve of least bending that passes
  * through every knot, with zero curvature at both ends.
  *
- * It carries a sparse anatomical law along a chain: a few stations hold the
- * named numbers and the spline evaluates them at any layer, so layers can be as
- * dense as the surface needs while the independent numbers stay few.
+ * It carries a quantity that is known at a few stations: the spline evaluates it
+ * at any other, so the layers of a surface can be as dense as they need to be
+ * while the independent numbers stay few.
  */
 export namespace AutoMovieGeometryNaturalSpline {
   /**
