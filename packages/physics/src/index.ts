@@ -1,4 +1,3 @@
-export * from "./composition";
 export * from "./fluid";
 export * from "./garment/AutoMoviePhysicsGarment";
 export * from "./garment/AutoMoviePhysicsGarmentContact";
