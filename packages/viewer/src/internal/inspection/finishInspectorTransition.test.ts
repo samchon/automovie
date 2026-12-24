@@ -42,7 +42,7 @@ describe("finishInspectorTransition", (): void => {
         },
         composite: (_renderer, layers, transparent: boolean): void => {
           steps.push(
-            `composite ${layers.map((layer) => `${layer.slot}@${layer.weight}`).join(" ")} ${transparent}`,
+            `composite ${layers.map((layer) => `${"slot" in layer ? layer.slot : "colour"}@${layer.weight}`).join(" ")} ${transparent}`,
           );
         },
         over: (): void => {},
@@ -135,6 +135,19 @@ describe("finishInspectorTransition", (): void => {
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps, { beforeShown: [live], shown: null, layers: [live] }, true);
     assert.equal(finishInspectorTransition(transition, beauty, painter(steps)), true);
+    assert.deepEqual(steps, ["composite 1@0.25 false"]);
+  });
+
+  test("mixes the colour of a gap under a clip only into a pass that shows colours", (): void => {
+    const steps: string[] = [];
+    const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> = recorded(steps, {
+      beforeShown: [live], shown: null, layers: [live],
+      backdrop: { type: "color", color: { r: 1, g: 0, b: 0, a: 1, hex: null }, weight: 0.75 },
+    }, true);
+    assert.equal(finishInspectorTransition(transition, beauty, painter(steps)), true);
+    assert.deepEqual([...steps[0]!.split(" ").slice(1, 3)].sort(), ["1@0.25", "colour@0.75"]);
+    steps.length = 0;
+    assert.equal(finishInspectorTransition(transition, {}, painter(steps)), true);
     assert.deepEqual(steps, ["composite 1@0.25 false"]);
   });
 

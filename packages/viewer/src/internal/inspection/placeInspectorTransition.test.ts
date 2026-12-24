@@ -31,7 +31,7 @@ describe("placeInspectorTransition", (): void => {
         },
         composite: (_renderer, layers): void => {
           steps.push(
-            `composite ${layers.map((layer) => `${layer.slot}@${layer.weight}`).join(" ")}`,
+            `composite ${layers.map((layer) => `${"slot" in layer ? layer.slot : "colour"}@${layer.weight}`).join(" ")}`,
           );
         },
         over: (): void => {},

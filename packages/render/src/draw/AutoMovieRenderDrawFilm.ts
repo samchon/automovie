@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFilmColorLayer,
   IAutoMovieFilmOptics,
   IAutoMovieInspectionPass,
   IAutoMoviePlanFilmSamples,
@@ -148,9 +149,9 @@ export namespace AutoMovieRenderDrawFilm {
     /** Copy the canvas picture of one transition layer into `slot`. */
     hold(slot: number): void;
 
-    /** Composite the held layers of a transition onto the canvas. */
+    /** Composite the held layers of a transition and any plain colour onto the canvas. */
     composite(
-      layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+      layers: readonly (AutoMovieRenderTransitionDisplays.IHeldLayer | IAutoMovieFilmColorLayer)[],
       transparent: boolean,
     ): void;
   }

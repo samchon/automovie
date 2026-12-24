@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type { IAutoMovieFilmColorLayer, IAutoMoviePlaybackLayer } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
@@ -111,6 +111,27 @@ describe("drawFilmPicture", (): void => {
     }
   });
 
+  test("lets a gap's colour through a clip in the passes that show it bare", (): void => {
+    const clip: IAutoMoviePlaybackLayer = { ...live, weight: 0.75 };
+    const backdrop: IAutoMovieFilmColorLayer = {
+      type: "color", color: { r: 0.25, g: 0.5, b: 1, a: 1, hex: null }, weight: 0.25,
+    };
+    function shows(pass: IAutoMovieRenderPass, layer: IAutoMoviePlaybackLayer): string {
+      const draw: IFilmWorld = world();
+      const plain: IDrawFilm<AutoMovieRenderDrawFilm.IRenderer> = film(draw, [layer], layer);
+      drawFilmPicture({
+        ...plain,
+        composition: composeDrawLayers([layer], layer, { ...backdrop, weight: 1 - layer.weight }),
+        props: { ...plain.props, pass },
+      }, draw.lens, undefined);
+      return draw.display;
+    }
+    assert.equal(shows(BEAUTY_PASS, clip), "beauty 1.5 x0.75 + colour 0.25 0.5 1 x0.25");
+    assert.equal(shows(BEAUTY_PASS, { ...clip, weight: 0 }), "colour 0.25 0.5 1 x1");
+    // A plate keeps its alpha, so the gap stays empty.
+    assert.equal(shows(GRAPHICS_PASS, clip), "plate 1.5 x0.75");
+  });
+
   test("clears the display when no layer has weight", (): void => {
     const draw: IFilmWorld = world();
     draw.display = "stale";
@@ -191,14 +212,14 @@ function world(): IFilmWorld {
           state.slots[slot] = state.display;
         },
         composite: (
-          layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+          layers: readonly (AutoMovieRenderTransitionDisplays.IHeldLayer | IAutoMovieFilmColorLayer)[],
           transparent: boolean,
         ): void => {
           state.display =
             layers
               .map(
-                (layer: AutoMovieRenderTransitionDisplays.IHeldLayer): string =>
-                  `${state.slots[layer.slot]} x${layer.weight}`,
+                (layer): string =>
+                  `${"slot" in layer ? state.slots[layer.slot] : `colour ${layer.color.r} ${layer.color.g} ${layer.color.b}`} x${layer.weight}`,
               )
               .join(" + ") + (transparent ? " (transparent)" : "");
         },

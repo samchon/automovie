@@ -1,4 +1,4 @@
-import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type { IAutoMovieFilmColorLayer, IAutoMoviePlaybackLayer } from "@automovie/interface";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
@@ -7,11 +7,13 @@ import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
  * positive weight, in plan order, the live one in slot 1 and the others in
  * slots 0, 2, 3 and on, with every drawn layer but the shown one placed first. Film
  * drawing and the Viewer inspector share this policy; each keeps its own
- * graphics, optics and disposal. Returns null outside a transition.
+ * graphics, optics and disposal. A colour that shows through the layers stays
+ * beside them, since nothing places it. Returns null outside a transition.
  */
 export function composeDrawLayers(
   layers: readonly IAutoMoviePlaybackLayer[] | null,
   shown: IAutoMoviePlaybackLayer | null,
+  backdrop?: IAutoMovieFilmColorLayer,
 ): AutoMovieRenderDraw.ILayerComposition | null {
   if (layers === null) return null;
   const visible: AutoMovieRenderDraw.ICompositeLayer[] = [];
@@ -30,5 +32,5 @@ export function composeDrawLayers(
     if (layer === shown) shownDrawing = drawing;
     else beforeShown.push(drawing);
   }
-  return { layers: visible, beforeShown, shown: shownDrawing };
+  return { layers: visible, beforeShown, shown: shownDrawing, ...(backdrop && { backdrop }) };
 }

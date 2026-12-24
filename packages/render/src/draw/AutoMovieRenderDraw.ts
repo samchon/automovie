@@ -6,6 +6,7 @@ import type {
   IAutoMovieCaptureTime,
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
+  IAutoMovieFilmColorLayer,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
@@ -31,6 +32,7 @@ import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
+import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
@@ -174,6 +176,23 @@ export namespace AutoMovieRenderDraw {
     beforeShown: readonly ICompositeLayer[];
     /** The shown layer when it has positive weight, otherwise null. */
     shown: ICompositeLayer | null;
+    /**
+     * The colour of a gap that shows through the layers, in a pass whose traits
+     * show a gap's colour. Omitted: black, or nothing in a transparent picture.
+     */
+    backdrop?: IAutoMovieFilmColorLayer;
+  }
+
+  /**
+   * The sources that a transition picture is mixed from in a pass: its held
+   * layers and, where the pass shows it, the colour behind them. Empty for a
+   * cleared picture.
+   */
+  export function mixedSources(
+    composition: ILayerComposition,
+    pass: Pick<IAutoMovieRenderPass, "traits" | "transparent">,
+  ): (ICompositeLayer | IAutoMovieFilmColorLayer)[] {
+    return readMixedSources(composition, pass);
   }
 
   /**
@@ -185,8 +204,9 @@ export namespace AutoMovieRenderDraw {
   export function composeLayers(
     layers: readonly IAutoMoviePlaybackLayer[] | null,
     shown: IAutoMoviePlaybackLayer | null,
+    backdrop?: IAutoMovieFilmColorLayer,
   ): AutoMovieRenderDraw.ILayerComposition | null {
-    return composeDrawLayers(layers, shown);
+    return composeDrawLayers(layers, shown, backdrop);
   }
 
   /**

@@ -1,5 +1,5 @@
 import {
-  type AutoMovieRenderDraw,
+  AutoMovieRenderDraw,
   AutoMovieRenderDrawFilm,
   AutoMovieRenderPass,
   type IAutoMovieRenderPass,
@@ -44,14 +44,16 @@ export function finishInspectorTransition<
     paint();
     transition.displays.hold(renderer, composition.shown.slot);
   }
-  if (composition.layers.length === 0) {
+  const sources: ReturnType<typeof AutoMovieRenderDraw.mixedSources> =
+    AutoMovieRenderDraw.mixedSources(composition, pass);
+  if (sources.length === 0) {
     renderer.setRenderTarget(null);
     renderer.clear();
     return true;
   }
   transition.displays.composite(
     renderer,
-    composition.layers,
+    sources,
     pass.transparent === true,
   );
   return true;
