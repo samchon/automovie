@@ -56,6 +56,6 @@ export namespace IAutoMovieResolvedBody {
      * Its loose parts as an earlier motion leaves them, in the world. Absent, they begin at
      * the rest shape of the rig on their body.
      */
-    readonly loose?: Pick<IAutoMovieStagedSamplePresent, "loose" | "looseSpeeds" | "cells" | "memory">;
+    readonly loose?: Pick<IAutoMovieStagedSamplePresent, "loose" | "looseSpeeds" | "cells" | "rest" | "memory">;
   }
 }

@@ -205,7 +205,7 @@ describe("Playing a motion", (): void => {
       ...cloth, interval: { start, end }, step: end - start, points, places: new Float32Array(3 * points).fill(value), speeds: new Float32Array(3 * points),
     });
     const [halves, whole] = [Uint32Array.of(0, 1, 4, 5, 2, 3), Uint32Array.from({ length: 6 }, (_, point) => point)];
-    const cut: IAutoMovieStagedLoose = { ...own(6, 1, 2, 7), memory: Float64Array.of(4, 2), cells: halves, from: { points: Uint32Array.from({ length: 18 }, (_, at) => Math.min(4, Math.floor(at / 3))), weights: Float64Array.from({ length: 18 }, (_, at) => (at % 3 ? 0 : 1)) } };
+    const cut: IAutoMovieStagedLoose = { ...own(6, 1, 2, 7), memory: Float64Array.of(4, 2), rest: Float64Array.of(3), cells: halves, from: { points: Uint32Array.from({ length: 18 }, (_, at) => Math.min(4, Math.floor(at / 3))), weights: Float64Array.from({ length: 18 }, (_, at) => (at % 3 ? 0 : 1)) } };
     const player = play({ ...base, bodies: base.bodies.map((body, number) => (number ? body : { ...body, loose: [own(5, 0, 1, 3), cut, own(6, 2, 2.5, 8), { ...own(6, 2.5, 3, 9), cells: whole }, rope] })) });
     const read = (second: number, side: AutoMovieCompilerSide = "right"): readonly unknown[] => {
       const { loose, cells } = present(player.read({ second, side }), 0);
@@ -217,6 +217,8 @@ describe("Playing a motion", (): void => {
     // What a simulation needs to go on is known only where one ended.
     const memoryAt = (second: number, side: AutoMovieCompilerSide) => present(player.read({ second, side }), 0).memory;
     assert.deepEqual([memoryAt(1.5, "right"), memoryAt(2, "left"), memoryAt(2, "right")], [undefined, [Float64Array.of(4, 2), null], undefined]);
+    const restAt = (second: number, side: AutoMovieCompilerSide) => present(player.read({ second, side }), 0).rest;
+    assert.deepEqual([restAt(1.5, "right"), restAt(2, "left"), restAt(2, "right")], [undefined, [Float64Array.of(3), null], undefined]);
   });
 
   test("the lowest point of a rolling wheel stands still and its highest one is twice as fast", (): void => {

@@ -38,9 +38,15 @@ export interface IAutoMovieStagedSamplePresent {
   readonly cells: readonly (Uint32Array | null)[];
 
   /**
-   * What the simulation of each loose part keeps beside places and speeds: the rest shape
-   * that it has reached, its turn about itself and the holds that let go. `null` for a part
-   * without any. Only the simulation knows what the numbers mean, and whoever goes on from
+   * The rest shape that each loose part has reached, x, y, z of each point as the rig states
+   * its own, metres. `null` for a part that keeps that of the rig. Absent, every part does, or
+   * the sample stands where nobody can go on from. It is known where `memory` is.
+   */
+  readonly rest?: readonly (Float64Array | null)[];
+
+  /**
+   * What the simulation of each loose part keeps beside places, speeds and rest shape, such as
+   * its turn about itself and the holds that let go. `null` for a part without any. Only the simulation knows what the numbers mean, and whoever goes on from
    * this sample hands them back unchanged. Absent, nothing was kept, and a run that begins
    * here starts from the rest shape and the holds of the rig.
    */

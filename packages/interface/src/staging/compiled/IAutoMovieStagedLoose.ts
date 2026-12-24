@@ -43,6 +43,12 @@ export interface IAutoMovieStagedLoose {
   readonly speeds: Float32Array;
 
   /**
+   * x, y, z of each point of the rest shape that the part has at the end of the interval, as
+   * the rig states its own, metres. Absent, it is that of the rig, or a later block tells it.
+   */
+  readonly rest?: Float64Array;
+
+  /**
    * What the simulation keeps beside places and speeds at the end of the interval, for whoever
    * goes on from there. Only the simulation knows what the numbers mean. Absent, it keeps nothing.
    */

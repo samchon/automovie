@@ -47,7 +47,7 @@ export function simulateLoose(given: AutoMoviePhysicsLooseSimulation.IProps): IA
   const end: readonly AutoMoviePhysicsLooseSimulation.IState[] = packMemory(one, state, interval.end);
   // Whoever goes on from the stored end of a part finds there what its state keeps, which stands first in the list.
   const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth))
-    .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, memory: end[matter].memory } : block)));
+    .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, ...endOf(end[matter]) } : block)));
   const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
   return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>({
     ...collectEvents(one, frames), undamped,
@@ -60,4 +60,8 @@ export function simulateLoose(given: AutoMoviePhysicsLooseSimulation.IProps): IA
     depth: Math.max(...frames.map(({ depth }) => depth)),
     step: Math.min(...frames.map(({ start: from, end, count }) => (end - from) / count)),
   }, report.findings);
+}
+
+function endOf({ rest, memory }: AutoMoviePhysicsLooseSimulation.IState): Pick<IAutoMovieStagedLoose, "rest" | "memory"> {
+  return rest === null ? { memory } : { rest, memory };
 }
