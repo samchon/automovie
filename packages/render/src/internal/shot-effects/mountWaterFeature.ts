@@ -4,7 +4,7 @@ import type {
   IAutoMovieWaterFeature,
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
@@ -83,16 +83,10 @@ export function mountWaterFeature(
   retirements.push(spray.dispose);
   spray.object.visible = false;
   group.add(spray.object);
-  const grid: IAutoMovieFluidDomain["grid"] = domain.grid;
   return {
     reader,
     surface,
     spray,
-    centre: new THREE.Vector3(
-      grid.origin.x + (grid.columns * grid.cellX) / 2,
-      grid.origin.y,
-      grid.origin.z + (grid.rows * grid.cellZ) / 2,
-    ),
     uploaded: frame.surface,
   };
 }

@@ -69,7 +69,6 @@ export function buildSceneShotEffects(
     });
   }
   scene.add(group);
-  const eye: THREE.Vector3 = new THREE.Vector3();
   let closed: boolean = false;
   return {
     update: (
@@ -77,7 +76,6 @@ export function buildSceneShotEffects(
       placements: readonly IShotEffectPlacement[],
     ): void => {
       if (closed) throw new Error("The scene's shot effects are closed.");
-      camera.getWorldPosition(eye);
       for (const [shot, { effects, water }] of mounted) {
         const placement: IShotEffectPlacement | undefined = placements.find(
           (candidate: IShotEffectPlacement): boolean => candidate.shot === shot,
@@ -98,7 +96,6 @@ export function buildSceneShotEffects(
         for (const feature of water) {
           const sample: ReturnType<typeof feature.reader.read> = feature.reader.read({
             time: placement.time,
-            cameraDistance: eye.distanceTo(feature.centre),
           });
           clearDrawFaults(feature.surface.object, "water-unsampled");
           if (!sample.success) {

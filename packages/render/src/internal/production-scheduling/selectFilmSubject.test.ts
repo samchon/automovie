@@ -446,8 +446,6 @@ describe("selectFilmSubject", (): void => {
           spread: 0,
           size: 0.02,
           seed: 7,
-          maxParticles: 4,
-          lodDistance: 1,
         },
       ],
     };
