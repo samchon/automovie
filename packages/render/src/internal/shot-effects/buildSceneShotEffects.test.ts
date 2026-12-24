@@ -38,4 +38,24 @@ describe("buildSceneShotEffects", (): void => {
       effects.dispose();
     }
   });
+
+  test("draws fluid behind its last step as it stands there, and tells it until an earlier second is drawn", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const effects: ReturnType<typeof buildSceneShotEffects> = buildSceneShotEffects(scene, {
+      pond: { fluidDomains: [DOMAIN], fluidFeatures: [pool("tinted", "dam", null)] },
+    });
+    try {
+      const fluid: THREE.Mesh = scene.getObjectByName("fluid:dam") as THREE.Mesh;
+      // Twenty steps of a tenth of a second end at second 2.
+      const drawn = [2, 9, 1].map((time) => {
+        effects.update(new THREE.PerspectiveCamera(), [{ shot: "pond", time }]);
+        assert.equal(fluid.visible, true);
+        return { told: readDrawFaults(fluid).map(({ code }) => code), places: [...fluid.geometry.getAttribute("position").array] };
+      });
+      assert.deepEqual(drawn.map(({ told }) => told), [[], ["fluid-held"], []]);
+      assert.deepEqual(drawn[1].places, drawn[0].places);
+    } finally {
+      effects.dispose();
+    }
+  });
 });

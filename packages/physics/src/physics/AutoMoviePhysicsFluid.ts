@@ -30,6 +30,9 @@ export namespace AutoMoviePhysicsFluid {
   /** Deterministic checksum of the binary64 state and ledgers. */
   export const digest = fluidStateDigest;
 
+  /** Tell the step of the domain clock at a shot second, however far it can be solved. */
+  export const stepAt = fluidDomainStep;
+
   /** Read an absolute step without retaining a replay history. */
   export const simulate = simulateFluidDomain;
 
@@ -53,16 +56,14 @@ export namespace AutoMoviePhysicsFluid {
     return simulateFluidDomain(domain, 0);
   }
 
-  /** Bind emitters to the admitted domain without preparing a display mesh. */
+  /**
+   * Bind emitters to the admitted domain without preparing a display mesh. Before the begin and behind
+   * the last step that can be solved the drops stand as at that step.
+   */
   export function prepareDrops(domain: IAutoMovieFluidDomain) {
     const replay = prepareFluidDomainReplay(domain);
     const sample = prepareFluidDrops(domain);
-    return (elapsed: number) => {
-      const step = fluidDomainStep(domain, elapsed);
-      return elapsed >= 0 && step <= domain.solver.maxSteps
-        ? sample(replay(step))
-        : null;
-    };
+    return (elapsed: number) => sample(replay(fluidDomainStep(domain, elapsed)));
   }
 
   /** Bind the grid once for surface samples with different depths. */

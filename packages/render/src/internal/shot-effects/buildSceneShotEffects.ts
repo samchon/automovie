@@ -89,6 +89,7 @@ export function buildSceneShotEffects(
             feature.surface.object.visible = false;
             feature.drops.object.visible = false;
             clearDrawFaults(feature.surface.object, "fluid-unsampled");
+            clearDrawFaults(feature.surface.object, "fluid-held");
           }
           continue;
         }
@@ -98,6 +99,7 @@ export function buildSceneShotEffects(
             time: placement.time,
           });
           clearDrawFaults(feature.surface.object, "fluid-unsampled");
+          clearDrawFaults(feature.surface.object, "fluid-held");
           if (!sample.success) {
             setDrawFault(feature.surface.object, {
               code: "fluid-unsampled",
@@ -107,6 +109,12 @@ export function buildSceneShotEffects(
             feature.drops.object.visible = false;
             continue;
           }
+          if (sample.warnings?.length)
+            setDrawFault(feature.surface.object, {
+              code: "fluid-held",
+              message: `The fluid "${feature.surface.object.name}" of the shot "${shot}" is drawn as far as it is known: ${sample.warnings.map(({ reason }): string => reason).join(" ")}`,
+              category: "warning",
+            });
           const frame: IAutoMovieFluidFeatureFrame = sample.value;
           // Reads of one solver step share its surface, already uploaded.
           if (frame.surface === feature.uploaded)

@@ -50,7 +50,7 @@ export interface IAutoMovieFluidSolver {
 
   /**
    * Highest absolute step index, a positive safe integer bounding one replay's
-   * iteration count. Seeking beyond it throws.
+   * iteration count. Behind it the fluid stands as at this step.
    *
    * @minimum 1
    * @type int64

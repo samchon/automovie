@@ -83,9 +83,9 @@ for (const stride of [1, 4, 5, 12])
     }
   });
 
-test("restores a checkpoint after an overflow partway through the cell update", () => {
+test("stands at the last step before an overflow partway through the cell update", () => {
   // Nine finite inflows at dt = 1/8 overflow the last cell on step seven.
-  const { read, updates } = observe({
+  const { read } = observe({
     ...basin,
     sources: [
       ...basin.sources,
@@ -94,24 +94,15 @@ test("restores a checkpoint after an overflow partway through the cell update", 
       })),
     ],
   }, 4);
-  const error = { message: 'fluid domain "spill" overflowed binary64 at step 7' };
-  assert.throws(() => read(9), error);
-  assert.equal(updates(), 7);
-  assert.throws(() => read(9), error);
-  assert.equal(updates(), 10);
-  assert.deepStrictEqual(read(6), fresh(6));
-  assert.equal(updates(), 12);
-  assert.deepStrictEqual(read(4), fresh(4));
-  assert.equal(updates(), 12);
+  // The inflows have not begun in step six, so the basin without them has the same state there.
+  for (const [asked, given] of [[9, 6], [9, 6], [4, 4], [7, 6], [2, 2], [6, 6]])
+    assert.deepStrictEqual(read(asked), fresh(given));
 });
 
-test("refuses invalid clocks and undersized history without advancing the lattice", () => {
+test("refuses an undersized history, and gives the first step for one without a number", () => {
   // Four depths, twelve faces and three ledgers occupy 152 bytes per checkpoint.
   assert.throws(() => prepareFluidDomainReplay(basin, { stride: 4, bytes: 455 }), RangeError);
-  const { read, updates } = observe(basin, 4);
-  assert.deepStrictEqual(read(5), fresh(5));
-  for (const step of [-1, 1.5, NaN, Infinity, 13])
-    assert.throws(() => read(step), /non-negative integer|declared budget/);
-  assert.deepStrictEqual(read(5), fresh(5));
-  assert.equal(updates(), 5);
+  const { read } = observe(basin, 4);
+  for (const [asked, given] of [[5, 5], [-1, 0], [1.5, 1], [NaN, 0], [Infinity, 12], [13, 12], [5, 5]])
+    assert.deepStrictEqual(read(asked), fresh(given));
 });

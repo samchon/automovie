@@ -16,7 +16,11 @@ import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfac
  * Bind one fluid feature to its domain once for repeated reads of its state,
  * surface and drops at shot seconds. A static feature reads step zero, and
  * reads of one step share its immutable state and surface. A read before the
- * last one replays from the nearest state the solver keeps.
+ * last one replays from the nearest state the solver keeps. A second behind the last
+ * step that the solver can reach gives the fluid as it stands at that step.
+ *
+ * A grid without cells, or with lists of another size, holds no fluid at any step, and
+ * neither does a clock without a step. That is the one thing for which nothing is given.
  */
 export function prepareFluidFeature(
   props: Pick<IAutoMovieLowerFluidFeature.IProps, "feature" | "domain">,
@@ -45,11 +49,15 @@ export function prepareFluidFeature(
   const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
     prepareFluidDrops(domain);
   let held: Pick<IAutoMovieFluidFeatureFrame, "state" | "surface"> | undefined;
+  /** The step that was asked last. */
+  let asked: number | undefined;
   return (time: number) => {
     const step: number =
       feature.mode === "static" ? 0 : fluidDomainStep(domain, time);
-    if (held === undefined || held.state.step !== step) {
-      const state: IAutoMovieFluidState = replay(step);
+    const state: IAutoMovieFluidState | undefined = held && step === asked ? held.state : replay(step);
+    asked = step;
+    // Every step behind the last one that can be reached has the same state.
+    if (held === undefined || held.state.step !== state.step) {
       const fluid: IAutoMovieFluidSurface = surface(state);
       Object.freeze(state.depth);
       Object.freeze(state.velocityX);

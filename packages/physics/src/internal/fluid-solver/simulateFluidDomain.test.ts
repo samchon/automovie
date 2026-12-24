@@ -116,14 +116,10 @@ test("drains only above the sill, scaled down to the held volume", () => {
   assert.equal(emptied.drainVolume, 1);
 });
 
-test("refuses a fractional, negative or over-budget step", () => {
-  for (const step of [-1, 1.5])
-    assert.throws(() => simulateFluidDomain(row([1]), step), {
-      message: `fluid domain "pond" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
-    });
-  assert.throws(() => simulateFluidDomain(row([1]), 11), {
-    message: 'fluid domain "pond" cannot be seeked to step 11: the declared budget stops at 10',
-  });
+test("gives the nearest step that it has for one that it has not", () => {
+  const dam: IAutoMovieFluidDomain = row([1, 0.5]);
+  for (const [asked, given] of [[-1, 0], [NaN, 0], [1.5, 1], [11, 10], [Infinity, 10]] as const)
+    assert.deepEqual(simulateFluidDomain(dam, asked), simulateFluidDomain(dam, given));
 });
 
 const STEPS: number = 400;
@@ -206,16 +202,10 @@ test("returns the same state for a step regardless of earlier requests and repea
   assert.equal(simulateFluidDomain(domain, 64).step, 64);
 });
 
-test("refuses the first step whose face velocity overflows", () => {
+test("stands before the first step whose face velocity overflows", () => {
   // dt g 1 / 1e-310 exceeds binary64.
-  assert.throws(
-    () =>
-      simulateFluidDomain(
-        row([1, 0], { grid: { columns: 2, rows: 1, cellX: 1e-310, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } }),
-        1,
-      ),
-    { message: 'fluid domain "pond" overflowed binary64 at step 1' },
-  );
+  const narrow: IAutoMovieFluidDomain = row([1, 0], { grid: { columns: 2, rows: 1, cellX: 1e-310, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } });
+  assert.deepEqual(simulateFluidDomain(narrow, 1), simulateFluidDomain(narrow, 0));
 });
 
 describe("shallow-water flow over many steps", () => {
@@ -267,7 +257,7 @@ describe("shallow-water flow over many steps", () => {
       assert.ok(wet(state));
     }
     assert.ok(Object.is(last.outflowVolume, 0));
-    assert.throws(() => simulateFluidDomain(ledge({ bed: [Infinity, 1, 1, 0, 0, 0] }), 8), { message: 'fluid domain "water-wall" overflowed binary64 at step 1' });
+    assert.equal(simulateFluidDomain(ledge({ bed: [Infinity, 1, 1, 0, 0, 0] }), 8).step, 0);
   });
 
   test("holds a lake at rest over an uneven bed exactly and moves it one drop out of level", () => {

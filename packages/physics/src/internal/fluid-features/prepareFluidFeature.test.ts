@@ -121,11 +121,20 @@ test("refuses a feature bound to another domain", () => {
   });
 });
 
-test("drops alone follow the same fixed steps across seeks and respect the budget", () => {
+test("drops alone follow the same fixed steps across seeks, before the begin and behind the last step", () => {
   const drops = AutoMoviePhysicsFluid.prepareDrops(dam);
   const fluid = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
-  for (const time of [0, 0.3, 1, 0.1, 0.3])
+  for (const time of [0, 0.3, 1, 0.1, 0.3, -0.1, 1.1])
     assert.deepEqual(drops(time), fluid(time).drops);
-  assert.equal(drops(-0.1), null);
-  assert.equal(drops(1.1), null);
+});
+
+test("stands from the last step on that it can reach", () => {
+  const read = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
+  const last: IAutoMovieFluidFeatureFrame = read(1);
+  for (const time of [1.1, 7, Infinity]) {
+    assert.deepStrictEqual(read(time), last);
+    assert.equal(read(time).surface, last.surface);
+  }
+  assert.equal(last.state.step, dam.solver.maxSteps);
+  assert.equal(AutoMoviePhysicsFluid.stepAt(dam, 7), 70);
 });

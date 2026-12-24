@@ -50,8 +50,6 @@ test("returns the simulated state of the step a moving domain's second snaps dow
   assert.notDeepEqual(simulateFluidDomain(domain, 4), simulateFluidDomain(domain, 5));
 });
 
-test("refuses a second past the declared budget", () => {
-  assert.throws(() => sampleFluidDomain(lake, 1.1), {
-    message: 'fluid domain "lake" cannot be seeked to step 11: the declared budget stops at 10',
-  });
+test("stands as at its last step for a second behind it", () => {
+  assert.deepEqual(sampleFluidDomain(lake, 1.1), sampleFluidDomain(lake, 1));
 });

@@ -3,18 +3,20 @@ import type { IAutoMovieFluidDomain } from "@automovie/interface";
 import type { IFluidAxis } from "./IFluidAxis";
 import type { IFluidReplay } from "./IFluidReplay";
 import { active } from "./active";
-import { overflowedState } from "./overflowedState";
 import { pushFluidFaces } from "./pushFluidFaces";
 
 /**
  * Advance a replay from its held step to `ticks` on the Arakawa C grid with
  * upwind continuity, a per-donor positivity limiter and explicit ledgers.
+ *
+ * @returns The last step whose state is finite. Below `ticks`, the one behind it
+ *   overflowed, and the replay then holds no state until it is set anew.
  */
 export function advanceFluidReplay(
   domain: IAutoMovieFluidDomain,
   replay: IFluidReplay,
   ticks: number,
-): void {
+): number {
   const columns: number = domain.grid.columns;
   const rows: number = domain.grid.rows;
   const cells: number = columns * rows;
@@ -48,7 +50,7 @@ export function advanceFluidReplay(
     },
   ];
   const from: number = replay.step;
-  // A failed advance leaves Infinity, so the next read replays from zero.
+  // A failed advance leaves Infinity, so the next seek starts from a kept state.
   replay.step = Infinity;
 
   for (let index: number = from; index < ticks; ++index) {
@@ -56,7 +58,7 @@ export function advanceFluidReplay(
 
     // ---- momentum and upwind flux on the faces of both axes ---------------
     if (!axes.every((axis) => pushFluidFaces(domain, depth, axis)))
-      throw overflowedState(domain.id, index + 1);
+      return index;
 
     // ---- declared sources and drains for this step ------------------------
     sourceCell.fill(0);
@@ -135,10 +137,11 @@ export function advanceFluidReplay(
         const net: number = netX + netZ + (sourceCell[cell] - drainCell[cell]);
         const updated: number = (depth[cell] * area + net) / area;
         if (Math.abs(updated) === Infinity)
-          throw overflowedState(domain.id, index + 1);
+          return index;
         depth[cell] = updated > 0 ? updated : 0;
       }
     }
   }
   replay.step = ticks;
+  return ticks;
 }
