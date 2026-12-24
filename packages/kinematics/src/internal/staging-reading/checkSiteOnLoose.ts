@@ -5,9 +5,10 @@ import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
 import { addFinding } from "./addFinding";
 import { checkNumber } from "./checkNumber";
+import { checkRotation } from "./checkRotation";
 
-/** Test the points of a loose part that carry a site, and that their weights make a mean. */
-export function checkSiteOnLoose(report: IReadingReport, segments: ReadingPath, { points }: IAutoMovieRigSiteOnLoose, part: IAutoMovieRigLoose): void {
+/** Test the points of a loose part that carry a site, that their weights make a mean, and its attitude. */
+export function checkSiteOnLoose(report: IReadingReport, segments: ReadingPath, { points, rotation }: IAutoMovieRigSiteOnLoose, part: IAutoMovieRigLoose): void {
   if (part.type === "joints") {
     addFinding(report, {
       kind: "unsupported", segments: [...segments, "id"], value: part.id, expected: "A loose part made of points",
@@ -15,6 +16,7 @@ export function checkSiteOnLoose(report: IReadingReport, segments: ReadingPath, 
     });
     return;
   }
+  if (rotation !== undefined) checkRotation(report, [...segments, "rotation"], rotation);
   const seen: Set<number> = new Set<number>();
   points.forEach(({ index }, number: number): void => {
     const place: ReadingPath = [...segments, "points", number, "index"];

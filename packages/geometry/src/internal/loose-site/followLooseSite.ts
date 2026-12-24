@@ -1,5 +1,6 @@
-import type { IAutoMovieRigSiteOnLoose } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieRigSiteOnLoose } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { ICarried } from "./ICarried";
 import type { ILooseBlock } from "./ILooseBlock";
 import type { ILooseMatter } from "./ILooseMatter";
@@ -15,6 +16,7 @@ import { layLooseShape } from "./layLooseShape";
  * @param carried The points of the rig that carry the site.
  * @param blocks The changes in the order of time. One that states neither where its points
  *   come from nor cells changes nothing.
+ * @param rotation Attitude of the site at rest, in the axes of the part.
  * @returns What is read of each block, `null` from the block on in which nothing at the site
  *   was left.
  */
@@ -22,22 +24,23 @@ export function followLooseSite(
   matter: ILooseMatter,
   carried: readonly IAutoMovieRigSiteOnLoose.IPoint[],
   blocks: readonly ILooseBlock[],
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): readonly (ILooseSite | null)[] {
   let shape: ILooseShape = layLooseShape(matter, null, null);
   let own: ICarried | null = { points: carried.map(({ index }) => index), weights: carried.map(({ weight }) => weight) };
-  let site: ILooseSite | null = readSite(shape, own);
+  let site: ILooseSite | null = readSite(shape, own, rotation);
   return blocks.map((block) => {
     if (!block.from && !block.cells) return site;
     const next: ILooseShape = layLooseShape(matter, shape, block);
     own = own && carryLooseSite(shape, next, block, own);
     shape = next;
-    site = own && readSite(shape, own);
+    site = own && readSite(shape, own, rotation);
     return site;
   });
 }
 
 /** Gather the points that are read of a shape. The neighbours are the corners of the cells that a carrying point belongs to. */
-function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarried): ILooseSite {
+function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarried, rotation: IAutoMovieQuaternion): ILooseSite {
   const read: Set<number> = new Set(points);
   for (let first: number = 0; first < cells.length; first += size) {
     const cell: readonly number[] = Array.from({ length: size }, (_, corner) => cells[first + corner]!);
@@ -61,7 +64,7 @@ function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarr
     }
   }
   return {
-    points: numbers, weights: shares, tangent,
+    points: numbers, weights: shares, tangent, rotation,
     rest: Float64Array.from({ length: 3 * numbers.length }, (_, at) => rest[3 * numbers[Math.floor(at / 3)]! + (at % 3)]!),
   };
 }

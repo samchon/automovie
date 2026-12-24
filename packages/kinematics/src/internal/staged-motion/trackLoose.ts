@@ -21,6 +21,6 @@ export function trackLoose({ motion, loose }: IPlayback, frames: readonly IAutoM
     // A rig with a site on a set of joints or a loose site without a part is refused where it is read.
     if (on.type !== "loose" || matter.type === "joints") return [];
     const blocks: readonly ILooseSpan[] = loose[body]![part]!;
-    return [{ body, frames: standing, blocks, sites: AutoMovieGeometryLooseSiteOperations.followLooseSite(matter, on.points, blocks.map(({ block }) => block)) }];
+    return [{ body, frames: standing, blocks, sites: AutoMovieGeometryLooseSiteOperations.followLooseSite(matter, on.points, blocks.map(({ block }) => block), on.rotation) }];
   });
 }

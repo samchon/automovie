@@ -1,3 +1,5 @@
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+
 /** A site that follows the matter of a loose part. */
 export interface IAutoMovieRigSiteOnLoose {
   /** The variant. */
@@ -14,6 +16,12 @@ export interface IAutoMovieRigSiteOnLoose {
    * @minItems 1
    */
   readonly points: readonly IAutoMovieRigSiteOnLoose.IPoint[];
+
+  /**
+   * Attitude of the site at rest, in the axes in which the places of the part are
+   * stated. Absent, the site has these axes.
+   */
+  readonly rotation?: IAutoMovieQuaternion;
 }
 export namespace IAutoMovieRigSiteOnLoose {
   /** One carrying point. */
