@@ -351,8 +351,8 @@ export namespace AutoMovieMotionHandling {
   /**
    * Touch the places of an instrument with several ends, each in its own time.
    *
-   * It serves keys, strings and holes alike. Which end takes which place is the score of the
-   * author.
+   * It serves keys, strings and holes alike, so a piano, a harp and a flute. Which end takes
+   * which place is the score of the author.
    *
    * @returns The act with the moments `begin` and `end`, at which the last end has left its
    *   last place. The touches of an end are `way/<id>/contact0` and so on.
