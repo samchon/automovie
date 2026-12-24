@@ -10,6 +10,7 @@ import { basesAt } from "./basesAt";
 import { freedBy } from "./freedBy";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
+import { openTied } from "./openTied";
 import { rootSections } from "./rootSections";
 
 /**
@@ -32,6 +33,9 @@ export function openForLift(
   );
   const active: readonly number[] = [...activeAt(staging, seconds, second)];
   const sections: readonly IRootSection[] = rootSections(timed, true);
+  /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
+  const isDecided = (body: number, one: number): boolean =>
+    !freed(body, one) || isRolled(timed, body, one, second) || isRated(timed, body, one, second);
   const found: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map();
   const carried: Set<number> = new Set();
   const visit = (statement: number): void => {
@@ -40,8 +44,7 @@ export function openForLift(
       const { fixed, rig } = staging.bodies[body]!;
       const free: Int32Array = coordinates.filter(
         (one) =>
-          freed(body, one) && !isRolled(timed, body, one, second) && !isRated(timed, body, one, second) &&
-          rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+          !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
       );
       if (free.length > 0) {
         found.set(body, { body, root: false, coordinates: free });
@@ -69,8 +72,10 @@ export function openForLift(
     }
   };
   visit(relation);
-  const open: readonly IAutoMovieResolvedPart.IUnknown[] = [...found.values()].sort(
-    (a, b) => a.body - b.body,
+  const open: readonly IAutoMovieResolvedPart.IUnknown[] = openTied(
+    staging,
+    [...found.values()].sort((a, b) => a.body - b.body),
+    isDecided,
   );
   return { open, moved: open.filter(({ body }) => !carried.has(body)) };
 }

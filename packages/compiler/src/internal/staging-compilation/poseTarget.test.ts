@@ -51,6 +51,34 @@ const stage = (swing: number): IAutoMovieStaging => ({
   ],
 });
 
+/** The same arm with a flag at its tip that a gear lifts by twice the angle, or by which the arm is lifted. */
+const geared = (isLed: boolean): IAutoMovieRig => {
+  const [lift, flag] = [{ of: "hinge", axis: "lift" }, { of: "pin", axis: "lift" }];
+  const [leader, follower] = isLed ? [lift, flag] : [flag, lift];
+  const [slow, fast] = isLed ? [80, 160] : [160, 80];
+  return {
+    ...crane, id: "geared",
+    links: [...crane.links, { id: "flag", mass: null, solids: [] }],
+    joints: [...crane.joints!, {
+      id: "pin", parent: "arm", child: "flag", frame: { position: { x: 0, y: 0, z: LENGTH }, rotation: TRIAL_ORIGIN.rotation },
+      motion: { type: "axes", axes: [{ id: "lift", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -160, most: 160 }, rest: 0 }] },
+    }],
+    couplings: [{ type: "table", id: "gear", leader: leader!, follower: follower!, rows: [{ leader: -slow!, follower: -fast! }, { leader: slow!, follower: fast! }] }],
+  };
+};
+
+describe("A joint that leads others or follows them", (): void => {
+  for (const isLed of [true, false])
+    test(`the arm reaches the height while it ${isLed ? "leads" : "follows"} the flag behind its tip`, (): void => {
+      const reader = createTrialReader({
+        ...stage(20), id: "geared", bodies: [placeBody("crane", geared(isLed), {}, true)],
+      });
+      near(reader.frame("crane", "tip", 2).position.y, LENGTH / 2, TRIAL_SETTING.tolerance.distance, "height of the tip");
+      near(reader.value("crane", "hinge.lift", 2), -30, 1, "lift");
+      near(reader.value("crane", "pin.lift", 2), 2 * reader.value("crane", "hinge.lift", 2), 0.1, "the flag keeps to the gear");
+    });
+});
+
 describe("The value of a coordinate behind its base", (): void => {
   for (const swing of [20, -15])
     test(`a swing of ${swing} degrees stays while the arm lifts`, (): void => {

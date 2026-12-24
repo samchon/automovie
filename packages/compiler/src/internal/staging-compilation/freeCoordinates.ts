@@ -9,7 +9,7 @@ import { freedBy } from "./freedBy";
 import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
-import { movesLink } from "./movesLink";
+import { ringCoordinates } from "./ringCoordinates";
 import { roomFollowers } from "./roomFollowers";
 import { secondsWithin } from "./secondsWithin";
 
@@ -35,9 +35,7 @@ export function freeCoordinates(
     ).map(({ coordinate }) => coordinate),
     ...rig.couplings.flatMap((coupling) =>
       coupling.type === "loop"
-        ? [...rig.coordinates.keys()].filter(
-            (one) => movesLink(rig, one, coupling.a.link) !== movesLink(rig, one, coupling.b.link),
-          )
+        ? ringCoordinates(rig, coupling)
         : []),
   ]);
   const borders: readonly number[] = secondsWithin(interval, seconds);

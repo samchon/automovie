@@ -15,6 +15,7 @@ import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
 import { keyedAt } from "./keyedAt";
 import { listKeys } from "./listKeys";
+import { openTied } from "./openTied";
 import { rootGiver } from "./rootGiver";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
@@ -29,6 +30,8 @@ import { uniteUnknowns } from "./uniteUnknowns";
  * root that nothing places. A relation or a path does not do so by the root alone, because
  * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
  * nowhere, so its path asks for none.
+ *
+ * What opens for such a pose takes along what the couplings of its rig tie to it (`openTied`).
  *
  * @param step Number of the step. A second that an earlier one has finished is not asked again.
  */
@@ -91,6 +94,9 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const isFree = (body: number): boolean =>
         !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
 
+      /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
+      const isDecided = (body: number, one: number): boolean =>
+        isRolled(timed, body, one, second) || isRated(timed, body, one, second) || !freed(body, one);
       const movable = (
         number: number,
       ): readonly IAutoMovieResolvedPart.IUnknown[] =>
@@ -107,8 +113,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
               root: root && (typeof giver(body) === "number" || isFree(body)),
               coordinates: coordinates.filter(
                 (one) =>
-                  !waits.has(one) && !isRolled(timed, body, one, second) && !isRated(timed, body, one, second) &&
-                  freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+                  !waits.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
           ];
@@ -121,7 +126,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         ),
       );
       if (needs.length === 0) return [];
-      const open: ITarget["open"] = uniteUnknowns(active.flatMap(movable)).filter(
+      const open: ITarget["open"] = openTied(staging, uniteUnknowns(active.flatMap(movable)), isDecided).filter(
         ({ root, coordinates }) => root || coordinates.length > 0,
       );
       const roots: ITarget["roots"] = open.flatMap(({ body, root }) => (root && isFree(body) ? [body] : []));

@@ -24,6 +24,7 @@ import { keptFrames } from "./keptFrames";
 import { locateStatement } from "./locateStatement";
 import { nameSecond } from "./nameSecond";
 import { nearTarget } from "./nearTarget";
+import { openTied } from "./openTied";
 import { orderKept } from "./orderKept";
 import { placeFinding } from "./placeFinding";
 import { placeFramesIn } from "./placeFramesIn";
@@ -259,9 +260,13 @@ export function settleKept(
       )
         own.coordinates.add(one);
     }
-    const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = [...reach]
-      .sort(([a], [b]) => a - b)
-      .map(([body, { root, coordinates }]) => ({ body, root, coordinates: Int32Array.from(coordinates).sort() }));
+    const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = openTied(
+      staging,
+      [...reach]
+        .sort(([a], [b]) => a - b)
+        .map(([body, { root, coordinates }]) => ({ body, root, coordinates: Int32Array.from(coordinates).sort() })),
+      stated,
+    );
     const until: IStated = statedUntil(silent, second);
     const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = nearTarget(
       silent,
