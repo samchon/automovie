@@ -32,6 +32,26 @@ test("a ring and a ship are seen whole, in detail and drawn from front to back",
   }
 });
 
+test("the whole subject touches the nearer edge of a wide and of a narrow picture", (): void => {
+  for (const aspect of [0.5, 1, 2]) {
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, aspect);
+    const away: number = ViewReach.whole(camera, 3);
+    // The sine of the angle that a sphere of the radius fills from there.
+    const half: number = Math.asin(3 / away);
+    const upright: number = THREE.MathUtils.degToRad(35 / 2);
+    const across: number = Math.atan(Math.tan(upright) * aspect);
+    assert.ok(Math.abs(half - Math.min(upright, across)) < 1e-12, `${aspect}`);
+  }
+});
+
+test("a camera stands on the side that its azimuth names and faces the target", (): void => {
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
+  const target: THREE.Vector3 = new THREE.Vector3(1, 2, 3);
+  ViewReach.stand(camera, target, { azimuth: 90, elevation: 0 }, 5);
+  assert.ok(camera.position.distanceTo(new THREE.Vector3(6, 2, 3)) < 1e-9);
+  assert.ok(camera.getWorldDirection(new THREE.Vector3()).distanceTo(new THREE.Vector3(-1, 0, 0)) < 1e-9);
+});
+
 test("the floor grid has a power of ten that fits the subject and reaches past it", (): void => {
   for (const [radius, side] of [[0.01, 0.01], [0.05, 0.01], [0.6, 0.1], [1, 1], [3, 1], [120, 100]] as const) {
     const got: number = ViewReach.cell(radius);

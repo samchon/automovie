@@ -7,6 +7,8 @@ import {
 import * as THREE from "three";
 
 import { ViewReach } from "../../stage/ViewReach";
+import { lightSubject } from "../../stage/lightSubject";
+import { tokenColor } from "../../stage/tokenColor";
 import { viewAngles } from "../../stage/viewAngles";
 import type { IGalleryCard } from "../structures/IGalleryCard";
 import { GalleryArchetype } from "./GalleryArchetype";
@@ -37,19 +39,8 @@ export namespace GalleryCard {
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();
-    const style: CSSStyleDeclaration = getComputedStyle(
-      document.documentElement,
-    );
-    scene.background = new THREE.Color(
-      style.getPropertyValue("--am-viewport").trim() || "#e9ebef",
-    );
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a83, 1.3));
-    const sun: THREE.DirectionalLight = new THREE.DirectionalLight(
-      0xffffff,
-      1.4,
-    );
-    sun.position.set(2, 4, 3);
-    scene.add(sun);
+    scene.background = tokenColor(document.documentElement, "--am-viewport");
+    lightSubject(scene);
 
     // The model turns about the middle of its footprint.
     const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
@@ -60,19 +51,11 @@ export namespace GalleryCard {
     scene.add(pivot);
 
     // A model without a drawn part still has a size to frame.
-    const size: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length());
+    const radius: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 4 / 3);
-    ViewReach.fitDepth(camera, size / 2, size * 1.9);
-    const target: THREE.Vector3 = new THREE.Vector3(0, centre.y, 0);
-    const { azimuth, elevation }: viewAngles.IAngles = viewAngles("three-quarter");
-    camera.position
-      .setFromSphericalCoords(
-        size * 1.9,
-        THREE.MathUtils.degToRad(90 - elevation),
-        THREE.MathUtils.degToRad(azimuth),
-      )
-      .add(target);
-    camera.lookAt(target);
+    const away: number = ViewReach.whole(camera, radius);
+    ViewReach.fitDepth(camera, radius, away);
+    ViewReach.stand(camera, new THREE.Vector3(0, centre.y, 0), viewAngles("three-quarter"), away);
 
     const value: IGalleryCard = {
       scene,
