@@ -137,8 +137,11 @@ export function preparePlaybackPlants(
   function holds(index: number, carrier: number, frame: number): boolean {
     const at: number = frame * width + index * entrySize;
     if (carrier < 0) {
-      for (let axis: number = 0; axis < 3; ++axis)
-        ends[axis] = ends[3 + axis] = values[at + axis]! / positionScale;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const place: number = values[at + axis]! / positionScale;
+        ends[axis] = place;
+        ends[3 + axis] = place;
+      }
       return values[at] === values[at + width] &&
         values[at + 1] === values[at + width + 1] && values[at + 2] === values[at + width + 2];
     }

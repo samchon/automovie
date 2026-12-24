@@ -71,13 +71,14 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
       let lastA: number = 0;
       let lastB: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const a: number = 3 * i + (lead[i]! === 0 ? 1 : 0);
-        const b: number = 3 * i + (lead[i]! === 2 ? 1 : 2);
+        const axis: number = lead[i]!;
+        const a: number = 3 * i + (axis === 0 ? 1 : 0);
+        const b: number = 3 * i + (axis === 2 ? 1 : 2);
         const byA: number = normals[a]! - rest[a]!;
         const byB: number = normals[b]! - rest[b]!;
         put(at + i, at + count + i, byA - lastA);
         put(at + 2 * count + i, at + 3 * count + i, byB - lastB);
-        put(at + 4 * count + i, at + 5 * count + i, normals[3 * i + lead[i]!]! - third(i, normals[a]!, normals[b]!));
+        put(at + 4 * count + i, at + 5 * count + i, normals[3 * i + axis]! - third(i, normals[a]!, normals[b]!));
         lastA = byA;
         lastB = byB;
       }
@@ -123,13 +124,14 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
       let lastA: number = 0;
       let lastB: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const a: number = 3 * i + (lead[i]! === 0 ? 1 : 0);
-        const b: number = 3 * i + (lead[i]! === 2 ? 1 : 2);
+        const axis: number = lead[i]!;
+        const a: number = 3 * i + (axis === 0 ? 1 : 0);
+        const b: number = 3 * i + (axis === 2 ? 1 : 2);
         lastA += read(at + i, at + count + i);
         lastB += read(at + 2 * count + i, at + 3 * count + i);
         normals[a] = rest[a]! + lastA;
         normals[b] = rest[b]! + lastB;
-        normals[3 * i + lead[i]!] = third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
+        normals[3 * i + axis] = third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
       }
     }
     return { unit: header.getFloat64(0, true), corrected, shading: normals, offsets: null, vertices, shifts, shaded, turns };

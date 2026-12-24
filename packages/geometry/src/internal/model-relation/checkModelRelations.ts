@@ -66,9 +66,11 @@ export function checkModelRelations(
       const seen: Set<string> = new Set();
       const second: readonly IRelationName[] = relation.from.flatMap(names);
       for (const { thing } of first) for (const { thing: other } of second) {
-        const pair: readonly string[] = [JSON.stringify(thing), JSON.stringify(other)].sort();
-        if (pair[0] === pair[1] || seen.has(pair.join())) continue;
-        seen.add(pair.join());
+        const one: string = JSON.stringify(thing);
+        const two: string = JSON.stringify(other);
+        const pair: string = one < two ? `${one},${two}` : `${two},${one}`;
+        if (one === two || seen.has(pair)) continue;
+        seen.add(pair);
         const a: IRelationThing = find(thing);
         const b: IRelationThing = find(other);
         judge(index, a, b, prepareRelationApart(a, b, least));

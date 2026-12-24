@@ -19,7 +19,7 @@ import { atanBinary64 } from "./atanBinary64";
 import { highWord } from "./highWord";
 
 const PI: number = Math.PI; // 0x400921FB, 0x54442D18
-const PI_TAIL: number = 1.2246467991473531772e-16; // 0x3CA1A626, 0x33145C07
+const PI_TAIL: number = 1.2246467991473532e-16; // 0x3CA1A626, 0x33145C07
 
 /**
  * Evaluate the angle of a direction identically on every IEEE 754 binary64 host, with

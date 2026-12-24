@@ -150,8 +150,9 @@ export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
       const own: unknown = fields && Object.hasOwn(fields, "part") ? "copy" in value ? value.copy : undefined : which;
       const node: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
-        node[key] = rewrite(item, field.entries ?? fields![key]!, own);
-        if (row && item === "copy" && readModelField(fields?.[key] ?? {}).text === "copy") node["count"] = row.course.count;
+        const stated: IModelField.Reference | undefined = fields?.[key];
+        node[key] = rewrite(item, (field.entries ?? stated)!, own);
+        if (row && item === "copy" && readModelField(stated ?? {}).text === "copy") node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
         frames.set(node, { course: row.course, index: indexOf(row, own) });
