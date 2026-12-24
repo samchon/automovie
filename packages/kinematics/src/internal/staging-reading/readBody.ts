@@ -9,10 +9,12 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
+import { bodyLayout } from "./bodyLayout";
 import { bodyReader } from "./bodyReader";
 import { findMoment } from "./findMoment";
 import { listNodes } from "./listNodes";
 import { readStart } from "./readStart";
+import { refuseName } from "./refuseName";
 import { restValues } from "./restValues";
 
 /**
@@ -91,7 +93,25 @@ export function readBody(
       kind: "conflict", segments: [...segments, "fixed"], value: false, expected: "A body that stays",
       reason: `"${id}" holds a ground that is stated in the world, so it cannot move.`, fix: "State fixed.",
     });
-  return rig === null ? null : { id, rig, fixed, start: begin, from, to };
+  if (rig === null) return null;
+  const simulates: readonly number[] | undefined = body.simulates?.flatMap((
+    name: string,
+    place: number,
+  ): readonly number[] => {
+    const found = bodyLayout(reading, index)?.names.frames.get(name);
+    if (found?.kind === "loose") return [found.index];
+    refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((one): string => one.id));
+    return [];
+  });
+  return {
+    id,
+    rig,
+    fixed,
+    ...(simulates === undefined ? {} : { simulates }),
+    start: begin,
+    from,
+    to,
+  };
 
   function twice(what: string): void {
     addFinding(report, {

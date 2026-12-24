@@ -41,6 +41,14 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
    * Absent or false, the root moves by weight and by what holds it.
    */
   readonly fixed?: boolean;
+
+  /**
+   * Ids of loose parts that shall be simulated. A part that is only carried follows with a
+   * lag. Absent, only those are simulated of which a statement asks something that a lag
+   * cannot tell: a frame on the part, a cut, a contact or an influence that reaches it,
+   * joints, and a part that nothing holds.
+   */
+  readonly simulates?: readonly string[];
 }
 
 export namespace IAutoMovieStagingBody {

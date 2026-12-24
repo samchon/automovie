@@ -48,35 +48,8 @@ export interface IAutoMovieRigLooseCord extends IAutoMovieRigLooseMatter {
    * `bend` and within that side by another number. Absent, `bend` holds in every direction.
    */
   readonly flat?: IAutoMovieRigLooseCord.IFlat;
-
-  /**
-   * How its numbers change along it, as in a rod that gets thinner. Absent, they are the
-   * same everywhere.
-   */
-  readonly varies?: IAutoMovieRigLooseCord.IVaries;
 }
 export namespace IAutoMovieRigLooseCord {
-  /**
-   * Factors on the numbers of a cord, one for each point of `rest` and linear between two
-   * points. An absent list is 1 everywhere.
-   */
-  export interface IVaries {
-    /** Factors on `radius`, each above 0. */
-    readonly radius?: Float64Array;
-
-    /** Factors on `density`, each above 0. */
-    readonly density?: Float64Array;
-
-    /** Factors on `stretch`, each above 0. */
-    readonly stretch?: Float64Array;
-
-    /** Factors on `bend` and on that of `flat`, each 0 or greater. */
-    readonly bend?: Float64Array;
-
-    /** Factors on `twist`, each 0 or greater. */
-    readonly twist?: Float64Array;
-  }
-
   /** The flat side of a cord. */
   export interface IFlat {
     /**

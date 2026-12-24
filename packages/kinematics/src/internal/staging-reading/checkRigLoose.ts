@@ -1,7 +1,6 @@
 import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type {
   IAutoMovieRigLoose,
-  IAutoMovieRigLooseCord,
   IAutoMovieRigLooseJoints,
 } from "@automovie/interface";
 
@@ -78,6 +77,10 @@ export function checkRigLoose(
     if (names.materials.has(material) === false)
       refuseMaterial(layout, report, [...segments, "material"], material);
     checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
+    checkNumber(report, [...segments, "lag"], part.lag, {
+      above: 0,
+      unit: "s",
+    });
     checkNumber(report, [...segments, "retardation"], part.retardation, {
       least: 0,
       unit: "s",
@@ -145,26 +148,6 @@ export function checkRigLoose(
     });
   }
 
-  /** Test the factors on the numbers of a cord along it. */
-  function checkVaries(
-    { id, rest, varies }: IAutoMovieRigLooseCord,
-    segments: ReadingPath,
-  ): void {
-    for (const field of ["radius", "density", "stretch", "bend", "twist"] as const) {
-      const factors: Float64Array | undefined = varies?.[field];
-      if (factors === undefined) continue;
-      const place: ReadingPath = [...segments, "varies", field];
-      if (3 * factors.length !== rest.length)
-        refuse("range", place, factors.length, `${rest.length / 3} factors, one for each point`, `The list has ${factors.length} factors.`, "State a factor for each point.", { at: place, note: `"${id}" has one ${field} along its whole length.` });
-      const wrong: number = factors.findIndex(
-        (factor: number): boolean =>
-          field === "bend" || field === "twist" ? factor < 0 : factor <= 0,
-      );
-      if (wrong >= 0 && 3 * factors.length === rest.length)
-        refuse("range", [...place, wrong], factors[wrong]!, field === "bend" || field === "twist" ? "A factor of 0 or more" : "A factor above 0", `The factor at point ${wrong} of "${id}" is ${factors[wrong]!}.`, "State the share of the number that holds there.", { at: place, note: `"${id}" has one ${field} along its whole length.` });
-    }
-  }
-
   function checkKind(part: Matter, segments: ReadingPath): void {
     checkNumber(report, [...segments, "density"], part.density, { above: 0 });
     if (part.type === "volume") {
@@ -191,7 +174,6 @@ export function checkRigLoose(
       checkNumber(report, [...segments, "flat", "bend"], part.flat?.bend, {
         least: 0,
       });
-      checkVaries(part, segments);
       return;
     }
     checkNumber(report, [...segments, "open"], part.open, {

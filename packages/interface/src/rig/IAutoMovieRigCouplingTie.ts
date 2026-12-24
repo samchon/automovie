@@ -27,7 +27,9 @@ export interface IAutoMovieRigCouplingTie<Coordinate = IAutoMovieRigCoordinate> 
 
   /**
    * States that what the slack has gained one way is never given back while the tie is
-   * engaged. Absent, it goes both ways within its bounds.
+   * engaged. A `sum` keeps its bounds beside it. A table and a rod are open on the side
+   * to which it goes, so a free wheel runs ahead of its chain. Absent, it goes both ways
+   * within its bounds.
    */
   readonly oneWay?: IAutoMovieRigCouplingTie.IOneWay;
 }

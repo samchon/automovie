@@ -215,7 +215,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     friction: number(least0),
     gives: number(share),
     closes: number(least0),
-    cord: record({ at: scalar(least0), stores: value }),
+    cord: record({ at: scalar(least0) }),
     tolerance,
   },
   coupling: {

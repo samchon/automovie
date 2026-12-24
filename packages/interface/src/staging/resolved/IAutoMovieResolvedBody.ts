@@ -16,6 +16,12 @@ export interface IAutoMovieResolvedBody {
   readonly fixed: boolean;
 
   /**
+   * Numbers of the loose parts that shall be simulated. Absent, what the statements ask of
+   * a part decides.
+   */
+  readonly simulates?: readonly number[];
+
+  /**
    * How it begins. `null` when a statement places it from its first moment on, and for
    * a body that never begins.
    */

@@ -9,7 +9,8 @@ import type { IAutoMovieRigCouplingTie } from "./IAutoMovieRigCouplingTie";
  * the ball. The twist takes no part. So a base goes along with the raising of what hangs on
  * it, whichever way that is raised.
  */
-export interface IAutoMovieRigCouplingSwing extends IAutoMovieRigCouplingTie {
+export interface IAutoMovieRigCouplingSwing
+  extends Omit<IAutoMovieRigCouplingTie, "oneWay"> {
   /** The variant. */
   readonly type: "swing";
 

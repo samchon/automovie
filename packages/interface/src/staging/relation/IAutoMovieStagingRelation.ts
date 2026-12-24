@@ -131,11 +131,5 @@ export namespace IAutoMovieStagingRelation {
      * over time, so a hand can take up a rope and a drum can wind a cable.
      */
     readonly at: IAutoMovieStagingScalar;
-
-    /**
-     * States that what lies before the place is carried by what holds it, as on a reel,
-     * and does not move by itself. Absent, both sides hang free.
-     */
-    readonly stores?: true;
   }
 }

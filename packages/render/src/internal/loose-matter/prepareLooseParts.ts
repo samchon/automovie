@@ -80,9 +80,6 @@ type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
 /** The mark on a mesh that shows loose matter. */
 const MADE: string = "automovieLooseMatter";
 
-/** What names the factor on the radius of a cord among the paint of its points. */
-const RADIUS: string = "#radius";
-
 /** The mark on a mesh of the model that its loose matter hides now. */
 const HIDDEN: string = "automovieLooseHidden";
 
@@ -118,17 +115,9 @@ function prepareMatter(
   }));
   const [model] = shown;
   const rest: Float32Array = moved(loose.rest, root);
-  // A cord has texture coordinates of its own, and takes only its radius from its points.
-  const radii: Float64Array | undefined = loose.type === "cord"
-    ? loose.varies?.radius
-    : undefined;
-  const thick: readonly IPaint[] = radii
-    ? [{ name: RADIUS, size: 1, sides: [Float32Array.from(radii)] }]
-    : [];
-  const whole: ILooseSurface = surfaceOf(loose, null, rest, thick);
-  const paint: readonly IPaint[] = loose.type === "cord"
-    ? thick
-    : model
+  const whole: ILooseSurface = surfaceOf(loose, null, rest);
+  // A cord has texture coordinates of its own.
+  const paint: readonly IPaint[] = model && loose.type !== "cord"
     ? readPaint(model, relative(object, model), whole, rest)
     : [];
   /** The paint of each set of cells that a motion makes. */
@@ -155,12 +144,12 @@ function prepareMatter(
     count = points.length / 3;
     const dressed: readonly IPaint[] = known.get(cells) ?? paint;
     surface =
-      cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points, dressed);
+      cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
     clearDrawFaults(mesh, "loose-cut-unknown");
     if (dressed.length && !known.has(cells)) setDrawFault(mesh, {
       code: "loose-cut-unknown",
       category: "warning",
-      message: `The loose part "${loose.id}" was cut, and its motion was not prepared, so nobody knows where its new points come from. Its texture and its thickness are wrong there.`,
+      message: `The loose part "${loose.id}" was cut, and its motion was not prepared, so nobody knows where its new points come from. Its texture is wrong there.`,
     });
 
     mesh.geometry.dispose();
@@ -241,9 +230,7 @@ function prepareMatter(
         bindCollisionCapsules(mesh, {
           points: here,
           segments: cells ?? cordSegments(loose, here.length / 3),
-          radius: Array.from({ length: here.length / 3 }, (_, point): number =>
-            loose.radius * cordFactor(known.get(cells) ?? paint, point),
-          ),
+          radius: loose.radius,
         });
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
@@ -258,7 +245,6 @@ function surfaceOf(
   loose: Matter,
   cells: Uint32Array | null,
   places: Float32Array,
-  dressed: readonly IPaint[],
 ): ILooseSurface {
   if (loose.type === "sheet")
     return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
@@ -267,7 +253,7 @@ function surfaceOf(
   const { radius }: typeof loose = loose;
   return looseCord(
     cells ?? cordSegments(loose, places.length / 3),
-    (point): number => radius * cordFactor(dressed, point),
+    (): number => radius,
     places,
   );
 }
@@ -281,11 +267,6 @@ function cordSegments(
     ...Array.from({ length: count - 1 }, (_, i): readonly number[] => [i, i + 1]).flat(),
     ...(closed ? [count - 1, 0] : []),
   ];
-}
-
-/** The factor on the radius of a cord at a point. */
-function cordFactor(dressed: readonly IPaint[], point: number): number {
-  return dressed.find(({ name }): boolean => name === RADIUS)?.sides[0]?.[point] ?? 1;
 }
 
 /** The meshes of a part without those of the parts below it. */

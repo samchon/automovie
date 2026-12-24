@@ -30,6 +30,15 @@ export interface IAutoMovieRigLooseMatter {
   readonly damping?: number;
 
   /**
+   * Seconds by which its farthest points come behind what carries it, while no simulation
+   * is asked for. Nearer points lag less. Absent, it follows from its length, its weight
+   * and its bending, as that of a pendulum.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly lag?: number;
+
+  /**
    * Seconds by which its stress runs ahead of its strain, as in a Kelvin-Voigt
    * solid: a strain `e` that changes at the rate `e'` is answered like
    * `e + retardation · e'` at rest. It slows a change of shape in proportion to

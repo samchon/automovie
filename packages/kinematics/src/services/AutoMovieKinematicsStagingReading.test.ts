@@ -147,6 +147,19 @@ describe("Reading of a staging", (): void => {
     })).some(({ segments }) => segments.at(-1) === "frame"));
   });
 
+  test("a body names the loose parts that shall be simulated, and says nothing where it names none", (): void => {
+    const staging: IAutoMovieStaging = stageCord([START]);
+    const wish = (simulates?: readonly string[]): IAutoMovieStaging => ({
+      ...staging,
+      bodies: staging.bodies.map((body) => (body.id === "line" && simulates ? { ...body, simulates } : body)),
+    });
+    const of = (read: IAutoMovieResolvedStaging): readonly number[] | undefined => read.bodies.find(({ id }) => id === "line")!.simulates;
+    assert.equal(of(acceptStaged(readStaged(wish()))), undefined);
+    assert.deepEqual(of(acceptStaged(readStaged(wish([])))), []);
+    assert.deepEqual(of(acceptStaged(readStaged(wish(["cord"])))), [0]);
+    assert.deepEqual(refuseStaged(readStaged(wish(["cord", "post"]))).map(({ kind, segments }) => [kind, ...segments.slice(-2)]), [["reference", "simulates", 1]]);
+  });
+
   test("the order of the statements changes neither one of them nor its moments", (): void => {
     const sign = (staging: IAutoMovieStaging): readonly string[] => {
       const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(staging));
