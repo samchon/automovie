@@ -23,6 +23,8 @@ import { projectCartoonGaze } from "./projectCartoonGaze";
  * Disorders 12(6), 1997, DOI 10.1002/mds.870120629. One seeded onset per mean interval preserves the
  * preset cadence. Closure and opening take 0.08 and 0.16 seconds.
  * {@link projectCartoonGaze} turns the target's direction into the gaze.
+ *
+ * A cue that cannot be read is left out and named, and the others are played.
  */
 export function prepareCartoonFaceDriver(
   props: AutoMovieRenderHumanCartoon.IFaceDriverProps,
@@ -36,8 +38,11 @@ export function prepareCartoonFaceDriver(
   const channels: ICartoonFaceChannels[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
+  /** Number of the last cue that is played. */
+  let last: number = -1;
   for (const [index, cue] of authored.entries()) {
     const path: string = `$input.cues[${index}]`;
+    const before: number = errors.length;
     for (const axis of ["at", "ease", "hold"] as const) {
       const seconds: number = cue[axis] ?? 0;
       if (seconds < 0) errors.push(cartoonCueFinding({
@@ -48,8 +53,7 @@ export function prepareCartoonFaceDriver(
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
       }, cue.at));
     }
-    const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = authored[index -
-      1];
+    const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = authored[last];
     if (prior !== undefined && cue.at >= 0) {
       const end: number = prior.at + (prior.ease ?? 0);
       const overlaps: boolean = cue.at < end + (prior.hold ?? 0);
@@ -70,7 +74,7 @@ export function prepareCartoonFaceDriver(
       else if (overlaps)
         warnings.push({
           ...cartoonCueFinding({
-            kind: "cut", axis: "hold", path: `$input.cues[${index - 1}].hold`,
+            kind: "cut", axis: "hold", path: `$input.cues[${last}].hold`,
             value: prior.hold!, expected: "A hold ending by the next cue.",
             reason: `The following cue trims the hold to ${cue.at - end} seconds`,
             fix: "Shorten the hold or move the following cue.",
@@ -84,7 +88,8 @@ export function prepareCartoonFaceDriver(
       path,
     );
     if (!prepared.success) errors.push(...prepared.errors);
-    else if (errors.length === 0) {
+    else if (errors.length === before) {
+      last = index;
       cues.push({ at: cue.at, ease: cue.ease ?? 0 });
       channels.push(prepared.value);
     }

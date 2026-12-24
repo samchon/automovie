@@ -134,7 +134,7 @@ test("trims a hold without moving the next cue or discarding its successors", ()
   }).success, false);
 });
 
-test("retains the admitted cue prefix and reports each unrealized channel at its source", (): void => {
+test("leaves out the cue that cannot be read, plays the others and reports each unrealized channel at its source", (): void => {
   const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
     overlap: "refuse",
@@ -155,8 +155,12 @@ test("retains the admitted cue prefix and reports each unrealized channel at its
     { kind: "parameter", path: "$input.cues[1].units[2].intensity", filmTime: 2 },
   ]);
   assert.ok(prepared.value !== null);
-  assert.deepEqual(prepared.value(5, HEAD).expression.units, [
+  assert.deepEqual(prepared.value(3, HEAD).expression.units, [
     { unit: "lipCornerPuller", side: "left", intensity: 1 },
+  ]);
+  assert.deepEqual(prepared.value(5, HEAD).expression.units, [
+    { unit: "eyesClosed", side: "left", intensity: 1 },
+    { unit: "eyesClosed", side: "right", intensity: 1 },
   ]);
 
   const refused: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({

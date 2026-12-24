@@ -119,7 +119,8 @@ export namespace AutoMovieRenderHumanCartoon {
   /**
    * Prepare time-based eye, jaw and face action channels.
    *
-   * A refusal keeps the admitted cue prefix and independent gaze or blink.
+   * A cue that cannot be read is left out and named in the errors. The driver plays
+   * the other cues, the gaze and the blinks.
    */
   export function prepareDriver(
     props: IFaceDriverProps,
