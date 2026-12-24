@@ -80,6 +80,11 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("digit2Knuckle"),
     promises: [
       travelPromise("digit2Knuckle"),
+      {
+        name: "nothing is open at the back of the bent knuckle",
+        read: { type: "crossings", from: { at: { x: -0.03375, y: 0.149, z: -0.02 } }, to: { at: { x: -0.03375, y: 0.149, z: 0 } } },
+        least: 1,
+      },
       facingPromise("indexTipPull", "z", 0),
       facingPromise("middleTipPull", "y", 0),
     ],

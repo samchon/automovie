@@ -39,7 +39,8 @@ const CURL = {
 
 /**
  * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
- * lateral: `-X` for a left glove. Every finger bends at the hand's joints.
+ * lateral: `-X` for a left glove. Every finger bends at the hand's joints, where
+ * two open rings of a ball close the gap that a bend leaves.
  */
 export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
@@ -151,6 +152,22 @@ export function createDressGloveArchetype(
       ],
     })),
   ];
+  /** A ring of the ball about a finger's joint, as wide as the finger. */
+  const ring = (
+    id: string,
+    from: number,
+    to: number,
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: {
+      type: "dome",
+      radii: { x: stall, y: stall, z: stall },
+      wall: thickness,
+      latitude: { from, to },
+    },
+    color,
+    surface,
+  });
   // Tubes with a round end, whose tip is their whole length from the root.
   const stalls = fingers.flatMap(
     ({ digit, rows }): Node<IAutoMovieModelElement>[] => [
@@ -170,17 +187,12 @@ export function createDressGloveArchetype(
           surface,
         };
       }),
-      {
-        id: `tip${digit}`,
-        shape: {
-          type: "dome",
-          radii: { x: stall, y: stall, z: stall },
-          wall: thickness,
-          latitude: { from: 0, to: 90 },
-        },
-        color,
-        surface,
-      },
+      ring(`tip${digit}`, 0, 90),
+      // Half of the bend turns with the length, half stays with the one before.
+      ...rows.flatMap(({ id, bend }) => [
+        ring(`${id}Ball`, -bend / 2, 0),
+        ring(`${id}Socket`, 0, bend / 2),
+      ]),
     ],
   );
   const parts: Node<IAutoMovieModelElement>[] = [
@@ -239,6 +251,14 @@ export function createDressGloveArchetype(
         parent: { part: id, align: { y: "max" as const } },
         child: { part: rows[index + 1]?.id ?? `tip${digit}` },
       })),
+    ),
+    ...fingers.flatMap(({ rows }) =>
+      rows.flatMap(({ id }) =>
+        ["Ball", "Socket"].map((half) => ({
+          parent: { part: id, align: { y: "min" as const } },
+          child: { part: `${id}${half}` },
+        })),
+      ),
     ),
   ];
   const tipSite = (
@@ -346,15 +366,19 @@ export function createDressGloveArchetype(
     },
     parts,
     connections,
-    // @todo No shell gives at a bent joint. Once a sheet can be held by the hand in
-    // it, one sheet replaces the stiff lengths, which open at the back of a bend.
     joints: fingers.flatMap(({ digit, rows }) =>
       rows.map(({ id, joint, bend }, index) => ({
         id: joint,
         kind: "hinge" as const,
         at: { part: id, align: { y: "min" as const }, facing: CURL },
         travel: bend,
-        carries: index === rows.length - 1 ? [id, `tip${digit}`] : [id],
+        carries: [
+          id,
+          `${id}Ball`,
+          index === rows.length - 1
+            ? `tip${digit}`
+            : `${rows[index + 1]!.id}Socket`,
+        ],
         rides: rows[index - 1]?.joint ?? null,
       })),
     ),
