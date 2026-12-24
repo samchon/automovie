@@ -22,9 +22,9 @@ import { rigFinding } from "./rigFinding";
  * its first link while every joint has its rest value.
  *
  * With rest values of 0 that is the product of the frames of the joints. Any other rest
- * needs one sweep of the rig without those ends. Where a fault of the rig prevents it, the
- * ends rest as if all rest values were 0, which a warning tells. An end that names nothing
- * is left out with an error.
+ * needs one sweep of the rig without those ends, as the admission mends it where it has a
+ * fault. If the sweep fails, the ends rest as if all rest values were 0, which a warning
+ * tells. An end that names nothing is left out with an error.
  */
 export function placeEnds(rig: IOpenRig): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   if (rig.ends.every((end) => end.rest !== undefined))
@@ -52,10 +52,9 @@ export function placeEnds(rig: IOpenRig): IAutoMovieStagingResult<IMadeRig, IMad
   /** Frames of all links in the root while every joint has its rest value. */
   function restFrames(): ReadonlyMap<string, IAutoMovieRigidTransform> {
     if ((rig.joints ?? []).every((joint) => freedomsOf(joint).every((freedom) => freedom.rest === 0))) return framesAtZero(rig);
-    const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> | null = sweepRest(rig);
-    if (swept?.success) return swept.value;
-    // What the admission found is told when the whole rig is admitted.
-    if (swept !== null) errors.push(...swept.errors);
+    const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> = sweepRest(rig);
+    if (swept.success) return swept.value;
+    errors.push(...swept.errors);
     warnings.push(rigFinding({
       kind: "missing",
       severity: "warning",
@@ -97,23 +96,26 @@ function framesAtZero(rig: IOpenRig): ReadonlyMap<string, IAutoMovieRigidTransfo
   return frames;
 }
 
-/** Frames of all links in the root at the rest values, or `null` for a rig that is not admitted. */
-function sweepRest(rig: IOpenRig): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> | null {
-  const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = admitMade({
+/**
+ * Frames of all links in the root at the rest values. What the admission mends is told when
+ * the whole rig is admitted.
+ */
+function sweepRest(rig: IOpenRig): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> {
+  // The admission gives a rig wherever there is a link, and a made one has its root.
+  const admitted: IAutoMovieResolvedRig = admitMade({
     ...rig,
     ends: rig.ends.flatMap((end) => end.rest === undefined ? [] : [{ ...end, rest: end.rest }]),
     carriers: [],
     symmetries: [],
     habits: [],
     relations: [],
-  });
-  if (!admitted.success) return null;
+  }).value!;
   const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep({
-    rig: admitted.value,
+    rig: admitted,
     pose: {
       body: 0,
       root: still(),
-      values: Float64Array.from(admitted.value.coordinates.map((coordinate) => coordinate.rest)),
+      values: Float64Array.from(admitted.coordinates.map((coordinate) => coordinate.rest)),
       velocity: null,
       rates: null,
     },
@@ -123,7 +125,7 @@ function sweepRest(rig: IOpenRig): IAutoMovieStagingResult<ReadonlyMap<string, I
   const { frames } = swept.value;
   return {
     success: true,
-    value: new Map(admitted.value.links.map((link, index: number): [string, IAutoMovieRigidTransform] => {
+    value: new Map(admitted.links.map((link, index: number): [string, IAutoMovieRigidTransform] => {
       const at = (offset: number): number => frames[index * 7 + offset]!;
       return [link.id, {
         position: { x: at(0), y: at(1), z: at(2) },

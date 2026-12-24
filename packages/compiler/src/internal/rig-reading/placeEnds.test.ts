@@ -48,11 +48,12 @@ describe("The place of an end at rest", (): void => {
     }
   });
 
-  test("is that of joints at 0 where a fault of the rig keeps it from its rest values, and says so", (): void => {
+  test("keeps the rest values of a rig that has a fault elsewhere", (): void => {
     const faulty: IOpenRig = { ...arm(30), couplings: [{ type: "sum", id: "belt", terms: [{ coordinate: { of: "wheel" }, factor: 1 }], range: { least: 0, most: 0 } }] };
     const result = placeEnds(faulty);
     assert.ok(result.success);
-    assert.deepEqual(result.warnings?.map(({ kind, value }) => [kind, value]), [["missing", "reach"]]);
-    assert.deepEqual(result.value.ends![0]!.rest.position, { x: 2, y: 1, z: 0 });
+    assert.deepEqual(result.warnings, []);
+    const { x, y } = result.value.ends![0]!.rest.position;
+    assert.ok(nclose(x, Math.sqrt(3), 1e-9) && nclose(y, 2, 1e-9));
   });
 });
