@@ -11,14 +11,12 @@ export interface IAutoMovieCompilerRegistry {
    * Return a tracked call bound to this definition.
    *
    * Reject name collisions and foreign or expired contexts before executing any domain code.
-   * A call that names `seconds` reads only this part of the answer, given by `within`.
    */
   register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
-    seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
 }
 
@@ -89,16 +87,10 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly identity?: (key: Key) => string;
     /**
-     * The seconds in which two answers over time differ. Absent, any difference
-     * reaches every reader.
+     * The seconds in which two answers over time differ. An empty list says that they
+     * are equal. Absent, plain answers are compared, and a runtime object always differs.
      */
     readonly differs?: (before: Value, after: Value) => readonly IAutoMovieMotionInterval[];
-    /**
-     * The part of an answer that a reader of these seconds may see. It needs
-     * `differs`, because a reader is left alone only by a change that it could not
-     * have seen.
-     */
-    readonly within?: (answer: Value, seconds: IAutoMovieMotionInterval) => Value;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.

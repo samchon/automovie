@@ -11,6 +11,7 @@ import type {
 import type { IAutoMovieCompilerEdit } from "../../session";
 import type { IAnswer } from "./IAnswer";
 import type { IBinding } from "./IBinding";
+import type { IDefinition } from "./IDefinition";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
 import type { IRead } from "./IRead";
@@ -49,7 +50,7 @@ export interface IDatabase {
    * the answer and is left alone by a change outside them.
    */
   register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
-    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
+    definition: IDefinition<Key, Value, Kind, Mode>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,

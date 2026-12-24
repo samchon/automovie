@@ -7,6 +7,7 @@ import type {
 
 import type { IAnswer } from "./IAnswer";
 import type { IAsked } from "./IAsked";
+import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -27,7 +28,7 @@ import { workOf } from "./workOf";
 export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
@@ -55,7 +56,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
 
 function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
   store: IStore,
-  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
+  definition: IDefinition<Key, Value, Kind, Mode>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition) throw new Error("Duplicate compiler query: " + definition.name);
