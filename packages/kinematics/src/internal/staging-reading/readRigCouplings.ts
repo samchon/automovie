@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
+import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
@@ -46,7 +47,7 @@ export function readRigCouplings(layout: IRigLayout, report: IReadingReport): re
     checkRange(report, [...segments, "range"], range);
     terms.forEach(({ coordinate, factor }, term: number): void => {
       const place: ReadingPath = [...segments, "terms", term];
-      if (factor === 0) refuse("range", [...place, "factor"], factor, "A factor that is not 0", "The term says nothing.", "Remove the term.");
+      if (factor === 0) refuse("range", [...place, "factor"], factor, "A factor that is not 0", "The term says nothing.", "Remove the term.", false, { at: place });
       for (const number of findRigCoordinates(layout, report, [...place, "coordinate"], coordinate) ?? []) {
         if (found.includes(number)) refuse("duplicate", [...place, "coordinate"], coordinate.of, "Each coordinate once", `"${coordinate.of}" stands in the sum already.`, "Add up both factors.");
         const { least, most }: IAutoMovieResolvedCoordinate = coordinates[number]!;
@@ -102,7 +103,7 @@ export function readRigCouplings(layout: IRigLayout, report: IReadingReport): re
     return { type: "latch", locked: first, by: second, least: free.least, most: free.most };
   }
 
-  function refuse(kind: "range" | "reference" | "duplicate" | "conflict" | "missing", segments: ReadingPath, value: number | string | null | readonly number[], expected: string, reason: string, fix: string, warning: boolean = false): void {
-    addFinding(report, { kind, segments, value, expected, reason, fix, warning });
+  function refuse(kind: "range" | "reference" | "duplicate" | "conflict" | "missing", segments: ReadingPath, value: number | string | null | readonly number[], expected: string, reason: string, fix: string, warning: boolean = false, remedy?: IReadingRemedy): void {
+    addFinding(report, { kind, segments, value, expected, reason, fix, warning, ...(remedy === undefined ? {} : { remedy }) });
   }
 }

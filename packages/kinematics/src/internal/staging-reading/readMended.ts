@@ -2,8 +2,6 @@ import type { IReadingFinding } from "./IReadingFinding";
 import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
-import { clampNumber } from "./clampNumber";
-import { listRemedies } from "./listRemedies";
 import { locateDeclared } from "./locateDeclared";
 import { mendText } from "./mendText";
 import { orderFindings } from "./orderFindings";
@@ -12,6 +10,21 @@ import { orderFindings } from "./orderFindings";
 interface IRead<Value> {
   readonly report: IReadingReport;
   readonly value: Value;
+}
+
+/** How declarations of one kind are read and mended. */
+interface IManner<Text extends object, Value> {
+  /** Read a text as it stands. */
+  readonly read: (text: Text) => IRead<Value>;
+
+  /** Whether a mended text still has something to read. */
+  readonly isLeft: (text: Text) => boolean;
+
+  /** What can be done about a fault, from what takes the least away to what takes the most. */
+  readonly propose: (text: Text, finding: IReadingFinding) => readonly IReadingRemedy[];
+
+  /** The fields in the order in which their findings are told. */
+  readonly order: readonly string[];
 }
 
 /** The last reading, with everything that was found on the way to it. */
@@ -33,16 +46,15 @@ interface IMended<Value> {
  * Read a declaration, and where a part of it cannot be read, read it again without that part
  * until the rest is whole.
  *
- * All faults of one reading are mended together. What hung on a part that was left out is a
- * fault of the next reading and names that part as its cause. Each reading takes something
- * away or writes a place that was not written before, so there is a last one. A declaration
- * without a fault is read once.
- *
- * @param isLeft Whether a mended text still has something to read.
+ * All faults of one reading are mended together. Where a change lies inside of another one,
+ * only the outer one is made. A fault that it leaves is found by the next reading and told
+ * once, with what is done about it then. What hung on a part that was left out is a fault of
+ * the next reading and names that part as its cause. Each reading takes something away or
+ * writes a place that was not written before, so there is a last one. A declaration without a
+ * fault is read once.
  */
-export function readMended<Text extends object, Value>(declared: Text, read: (text: Text) => IRead<Value>, isLeft: (text: Text) => boolean): IMended<Value> {
-  const errors: IReadingFinding[] = [];
-  const warnings: IReadingFinding[] = [];
+export function readMended<Text extends object, Value>(declared: Text, { read, isLeft, propose, order }: IManner<Text, Value>): IMended<Value> {
+  const found: Map<string, IReadingFinding> = new Map<string, IReadingFinding>();
   const leftOut: ReadingPath[] = [];
   const lost: Map<string, IReadingFinding> = new Map<string, IReadingFinding>();
   const done: Set<string> = new Set<string>();
@@ -50,22 +62,20 @@ export function readMended<Text extends object, Value>(declared: Text, read: (te
   for (;;) {
     const { report, value } = read(text);
     if (report.errors.length === 0) return close(value, report);
-    const remedies: IReadingRemedy[] = [];
-    let ended: boolean = false;
-    for (const finding of orderFindings(report.errors)) {
-      const remedy: IReadingRemedy | undefined = [
-        report.remedies.get(finding), clampNumber(text, finding), ...listRemedies(text, finding.segments),
-      ].find((one): one is IReadingRemedy => one !== undefined && one !== null && done.has(keyOf(one)) === false);
+    const faults: readonly (readonly [IReadingFinding, IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map((finding) => [
+      finding, [report.remedies.get(finding) ?? [], propose(text, finding)].flat().find((one: IReadingRemedy): boolean => done.has(keyOf(one)) === false),
+    ]);
+    const ended: boolean = faults.some(([, remedy]): boolean => remedy === undefined);
+    const asked: readonly IReadingRemedy[] = faults.flatMap(([, remedy]): readonly IReadingRemedy[] => (remedy === undefined ? [] : [remedy]));
+    const remedies: readonly IReadingRemedy[] = asked.filter((inner): boolean => asked.every((outer): boolean => isInside(inner.at, outer.at) === false));
+    for (const [finding, asks] of faults) {
+      const remedy: IReadingRemedy | undefined = asks !== undefined && remedies.includes(asks) ? asks : undefined;
       const told: IReadingFinding = {
         ...place(finding), ...causeOf(finding), reason: remedy === undefined ? finding.reason : `${finding.reason} ${describe(remedy)}`,
       };
-      (finding.severity === "warning" ? warnings : errors).push(told);
-      if (remedy === undefined) ended = true;
-      else {
-        remedies.push(remedy);
-        const id: unknown = "to" in remedy ? undefined : idOf(remedy.at);
-        if (typeof id === "string" && lost.has(id) === false) lost.set(id, told);
-      }
+      found.set(JSON.stringify([told.kind, told.segments, finding.reason]), told);
+      const id: unknown = remedy === undefined || "to" in remedy ? undefined : idOf(remedy.at);
+      if (typeof id === "string" && lost.has(id) === false) lost.set(id, told);
     }
     if (ended) return close(null, report);
     const gone: readonly ReadingPath[] = remedies.flatMap((one): readonly ReadingPath[] => ("to" in one ? [] : [locateDeclared(leftOut, one.at)]));
@@ -77,7 +87,13 @@ export function readMended<Text extends object, Value>(declared: Text, read: (te
   }
 
   function close(value: Value | null, { told, warnings: noted }: IReadingReport): IMended<Value> {
-    return { value, leftOut, errors: orderFindings([...errors, ...told.map(place)]), warnings: orderFindings([...warnings, ...noted.map(place)]) };
+    const mended: readonly IReadingFinding[] = Array.from(found.values());
+    const isWarning = ({ severity }: IReadingFinding): boolean => severity === "warning";
+    return {
+      value, leftOut,
+      errors: orderFindings([...mended.filter((one): boolean => isWarning(one) === false), ...told.map(place)], declared, order),
+      warnings: orderFindings([...mended.filter(isWarning), ...noted.map(place)], declared, order),
+    };
   }
 
   function place(finding: IReadingFinding): IReadingFinding {
@@ -97,6 +113,7 @@ export function readMended<Text extends object, Value>(declared: Text, read: (te
   }
 
   function describe(remedy: IReadingRemedy): string {
+    if (remedy.note !== undefined) return remedy.note;
     if ("to" in remedy) return `It is read as ${JSON.stringify(remedy.to)}.`;
     const last: string | number | undefined = remedy.at[remedy.at.length - 1];
     if (typeof last === "string") return `It is read without "${last}".`;
@@ -109,4 +126,9 @@ export function readMended<Text extends object, Value>(declared: Text, read: (te
     return at.concat("id").reduce((value: unknown, segment): unknown =>
       (typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[segment] : undefined), text);
   }
+}
+
+/** Whether a place lies inside of another one and is not that one. */
+function isInside(at: ReadingPath, outer: ReadingPath): boolean {
+  return at.length > outer.length && outer.every((segment, index: number): boolean => segment === at[index]);
 }

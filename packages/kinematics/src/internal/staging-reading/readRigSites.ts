@@ -10,6 +10,7 @@ import { checkRigHold } from "./checkRigHold";
 import { checkRotation } from "./checkRotation";
 import { checkSiteOnLoose } from "./checkSiteOnLoose";
 import { checkSurface } from "./checkSurface";
+import { refuseMaterial } from "./refuseMaterial";
 import { refuseName } from "./refuseName";
 
 /** Find the owners of all sites and test their surfaces and what they bear. */
@@ -26,7 +27,7 @@ export function readRigSites(layout: IRigLayout, report: IReadingReport): readon
     if (on.type === "link") checkRotation(report, [...segments, "on", "frame", "rotation"], on.frame.rotation);
     checkSurface(layout, report, [...segments, "surface"], surface, known && on.type === "link" ? owner!.index : -1);
     if (material !== undefined && names.materials.has(material) === false)
-      refuseName(report, [...segments, "material"], material, "a material", names.materials.keys());
+      refuseMaterial(layout, report, [...segments, "material"], material);
     checkDirection(report, [...segments, "rolls"], rolls);
     if (holds) checkRigHold(report, [...segments, "holds"], holds, true);
     checkNumber(report, [...segments, "load"], load, { above: 0, unit: "N" });

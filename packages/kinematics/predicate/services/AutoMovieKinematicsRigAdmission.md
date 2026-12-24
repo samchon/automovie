@@ -17,6 +17,14 @@
 - Measured border of a ball: the twist axis turned by the closed form of a rotation, its angle and azimuth about the stated pole by the arc tangent, and the greatest angle there linear between the stated rows (`swingReach.ts`).
 - Rings of joints, of dependent ranges, of tables and of sheets that lie over each other: strongly connected components by `AutoMovieGeometryDependency.couple`.
 - Couplings: interval arithmetic over the ranges.
+- Reading without what cannot be read: read, mend all faults of that reading, read again (`readMended.ts`). A number goes to the nearest one of its range, else the least part that holds the fault goes (`listRigRemedies.ts`). No place is mended twice in one way, so the work ends.
+
+| Assumption, told as an error where it is made | Unit | Holds for |
+| --- | --- | --- |
+| the frame of the root | m, degree | a link that no joint leads to, and a joint without a parent |
+| all of the mass in its centre | kg m² | a link whose inertia no matter can have |
+| no number | | a material that the rig names and does not declare |
+| compliance of 0 | m/N | a material that gives way without an end |
 
 | Number | Origin | Unit | Holds for |
 | --- | --- | --- | --- |
@@ -34,8 +42,10 @@ No limit ends the work.
 
 Of the 20 tests without loose parts 17 passed in a plain Node process on 2026-12-24. The other three failed because the rig of the digging machine broke a rule. That rig was corrected, and the tests were not run again. The tests of loose parts and of the measured rows of a material were never run.
 
-Each refusal is of a request without a meaning: a ground that a joint moves, a value at a moment in a rig without a clock, a volume bounded by an open surface, one value for a turn that several joints share, and a rigid frame on matter that bends. One more is of a request with a meaning: a ball with a measured border is refused by name until the solve of a pose, the reach, the report and the loose joints read the border.
+A rig with a fault is given all the same, without what cannot be read, and each fault is told. The tests ask for the remedies one by one, for the causes of what follows, for a tree that keeps every link, and for no value only where no link is stated. One test puts a wrong value in each place of four unlike rigs, one at a time, and asks for a rig that is admitted without a fault. None of these was run.
 
-Repair: read the border in those four, admit the ball, run the file, and correct what fails.
+Left out because it has no meaning are a ground that a joint moves, a value at a moment in a rig without a clock, a volume bounded by an open surface, one value for a turn that several joints share, and a rigid frame on matter that bends. A ball with a measured border is a request with a meaning. It is told as not calculated and bounded by the ellipse through its ranges, until the solve of a pose, the reach, the report and the loose joints read the border.
+
+Repair: read the border in those four, run the file, and correct what fails.
 
 - satisfied: false

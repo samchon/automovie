@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
+import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
@@ -33,14 +34,16 @@ export function readRigShares(layout: IRigLayout, report: IReadingReport): reado
       const silent: number = parts.findIndex(({ share }): boolean => share === undefined);
       const inside: boolean = parts.map(({ share }, part: number): boolean => checkNumber(report, [...segments, part, "share"], share, { least: 0, most: 1 })).every(Boolean);
       const sum: number = stated.reduce((total: number, share: number): number => total + share, 0);
-      if (silent >= 0) refuse("missing", [...segments, silent, "share"], null, "A share for every part, or for none", "Other parts state their share.", "State this share as well.");
+      const bare: IReadingRemedy = { at: segments, to: parts.map(({ coordinate }) => ({ coordinate })), note: "The parts are divided as if none stated its share." };
+      if (silent >= 0) refuse("missing", [...segments, silent, "share"], null, "A share for every part, or for none", "Other parts state their share.", "State this share as well.", bare);
       else if (inside && Math.abs(sum - 1) > UNIT_TOLERANCE)
-        refuse("range", segments, sum, `Shares that sum to 1 within ${UNIT_TOLERANCE}`, `The shares sum to ${sum}.`, "Divide each share by the sum.");
+        refuse("range", segments, sum, `Shares that sum to 1 within ${UNIT_TOLERANCE}`, `The shares sum to ${sum}.`, "Divide each share by the sum.",
+          sum > 0 ? { at: segments, to: parts.map((part) => ({ ...part, share: part.share! / sum })), note: "Each share is read as divided by the sum." } : bare);
     }
     return { coordinates: Int32Array.from(seen), shares: stated.length > 0 ? Float64Array.from(stated) : null };
   });
 
-  function refuse(kind: "range" | "reference" | "duplicate" | "unsupported" | "missing", segments: ReadingPath, value: number | string | null, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind, segments, value, expected, reason, fix });
+  function refuse(kind: "range" | "reference" | "duplicate" | "unsupported" | "missing", segments: ReadingPath, value: number | string | null, expected: string, reason: string, fix: string, remedy?: IReadingRemedy): void {
+    addFinding(report, { kind, segments, value, expected, reason, fix, ...(remedy === undefined ? {} : { remedy }) });
   }
 }

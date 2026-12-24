@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
@@ -21,7 +22,7 @@ export function checkRotation(
     expected: `A rotation of norm 1 within ${UNIT_TOLERANCE}`,
     reason: `${segments[segments.length - 1]} has the norm ${norm}.`,
     fix: "Divide the rotation by its norm.",
-    ...(norm > 0 ? { remedy: { at: segments, to: { x: x / norm, y: y / norm, z: z / norm, w: w / norm } } } : {}),
+    remedy: { at: segments, to: norm > 0 ? { x: x / norm, y: y / norm, z: z / norm, w: w / norm } : IDENTITY.rotation },
   });
   return false;
 }

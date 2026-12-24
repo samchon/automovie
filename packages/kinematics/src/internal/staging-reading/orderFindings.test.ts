@@ -10,16 +10,29 @@ const found = (segments: ReadingPath, reason: string = "wrong"): IReadingFinding
   value: null, expected: "", reason, fix: "",
 });
 
-test("findings follow the staging, and the fields of one entry as they were met", (): void => {
+const FIRST: readonly string[] = ["bodies", "statements"];
+
+test("findings follow the declaration, and what it lacks comes last as it was met", (): void => {
+  const one = { when: { at: 0 }, aim: 0 };
+  const declared: object = { end: 0, statements: [one, one], bodies: [] };
   const places: readonly ReadingPath[] = [
-    ["statements", 1, "when"], ["statements", 10], ["statements", 1, "aim"], ["statements", 1], ["bodies", 2], ["statements", 1, "when", "at"], ["statements", 0, "aim"],
+    ["end"], ["statements", 1, "rank"], ["statements", 1, "aim"], ["statements", 10], ["statements", 1, "when"], ["statements", 1], ["bodies", 2],
+    ["statements", 1, "when", "at"], ["statements", 1, "id"], ["statements", 0, "aim"],
   ];
-  assert.deepEqual(orderFindings(places.map((place) => found(place))).map(({ segments }) => segments), [
-    ["bodies", 2], ["statements", 0, "aim"], ["statements", 1], ["statements", 1, "when"], ["statements", 1, "when", "at"], ["statements", 1, "aim"], ["statements", 10],
+  assert.deepEqual(orderFindings(places.map((place) => found(place)), declared, FIRST).map(({ segments }) => segments), [
+    ["bodies", 2], ["statements", 0, "aim"], ["statements", 1], ["statements", 1, "when"], ["statements", 1, "when", "at"], ["statements", 1, "aim"],
+    ["statements", 1, "rank"], ["statements", 1, "id"], ["statements", 10], ["end"],
   ]);
+});
+
+test("the order does not depend on which finding came first", (): void => {
+  const declared: object = { rows: [{ at: 0, most: 0 }, { at: 360, most: 181 }] };
+  const places: readonly ReadingPath[] = [["rows", 0, "most"], ["rows", 1, "at"], ["rows", 1, "most"]];
+  for (const order of [[0, 1, 2], [2, 1, 0], [1, 0, 2], [2, 0, 1]])
+    assert.deepEqual(orderFindings(order.map((index) => found(places[index]!)), declared, []).map(({ segments }) => segments), places);
 });
 
 test("what all passes find is told once", (): void => {
   const one: IReadingFinding = found(["statements", 1]);
-  assert.deepEqual(orderFindings([one, { ...one }, found(["statements", 1], "other")]).map(({ reason }) => reason), ["wrong", "other"]);
+  assert.deepEqual(orderFindings([one, { ...one }, found(["statements", 1], "other")], {}, FIRST).map(({ reason }) => reason), ["wrong", "other"]);
 });

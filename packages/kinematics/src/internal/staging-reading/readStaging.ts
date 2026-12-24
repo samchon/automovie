@@ -26,6 +26,7 @@ import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
 import { readBody } from "./readBody";
 import { readChoices } from "./readChoices";
@@ -44,7 +45,12 @@ interface IRead {
 
 /** Read a staging, without the parts that cannot be read. `null` when no body is left. */
 export function readStaging({ staging, rigs, decided = [] }: AutoMovieKinematicsStagingReading.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-  const { value, errors, warnings, leftOut } = readMended(staging, (text: IAutoMovieStaging): IRead => readText(text, rigs, decided), ({ bodies }): boolean => bodies.length > 0);
+  const { value, errors, warnings, leftOut } = readMended(staging, {
+    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided),
+    isLeft: ({ bodies }): boolean => bodies.length > 0,
+    propose: listStagingRemedies,
+    order: ["bodies", "statements"],
+  });
   return answerReading(value === null || leftOut.length === 0 ? value : { ...value, leftOut }, errors, warnings);
 }
 

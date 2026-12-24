@@ -28,5 +28,6 @@ export function checkSiteOnLoose(report: IReadingReport, segments: ReadingPath, 
   if (Math.abs(total - 1) > UNIT_TOLERANCE)
     addFinding(report, {
       kind: "range", segments: [...segments, "points"], value: total, expected: "Weights that sum to 1", reason: `The weights sum to ${total}.`, fix: "Divide each by their sum.",
+      ...(total > 0 ? { remedy: { at: [...segments, "points"], to: points.map((point) => ({ ...point, weight: point.weight / total })), note: "Each weight is read as divided by the sum." } } : {}),
     });
 }

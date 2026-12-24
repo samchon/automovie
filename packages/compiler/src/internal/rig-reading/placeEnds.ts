@@ -99,7 +99,7 @@ function framesAtZero(rig: IOpenRig): ReadonlyMap<string, IAutoMovieRigidTransfo
 
 /** Frames of all links in the root at the rest values, or `null` for a rig that is not admitted. */
 function sweepRest(rig: IOpenRig): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> | null {
-  const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig> = admitMade({
+  const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = admitMade({
     ...rig,
     ends: rig.ends.flatMap((end) => end.rest === undefined ? [] : [{ ...end, rest: end.rest }]),
     carriers: [],

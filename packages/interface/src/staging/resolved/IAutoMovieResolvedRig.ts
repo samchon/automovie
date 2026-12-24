@@ -12,7 +12,7 @@ import type { IAutoMovieResolvedSite } from "./IAutoMovieResolvedSite";
  * count from 0 in these lists, and -1 means none.
  */
 export interface IAutoMovieResolvedRig {
-  /** The rig as it was declared. */
+  /** The rig as it was declared. What could not be read is changed or left out in it. */
   readonly rig: IAutoMovieRig;
 
   /** Digest of the rig without its source positions. */

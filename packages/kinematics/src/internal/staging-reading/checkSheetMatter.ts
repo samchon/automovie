@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IReadingRemedy } from "./IReadingRemedy";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
@@ -40,14 +41,15 @@ export function checkSheetMatter(report: IReadingReport, segments: ReadingPath, 
     const [least, most] = stretch === null ? [Infinity, Infinity] : [stretch / 3, stretch / 2];
     const own: number = shear ?? Infinity;
     if (own < least * (1 - UNIT_TOLERANCE) || own > most * (1 + UNIT_TOLERANCE))
-      refuse("shear", shear, stretch === null ? "null, as \"stretch\" is" : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.");
+      refuse("shear", shear, stretch === null ? "null, as \"stretch\" is" : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
+        { at: [...segments, "shear"], to: stretch === null ? null : own < least ? least : most });
   }
 
   function pointAt(point: number): IAutoMovieVector3 {
     return { x: rest[3 * point]!, y: rest[3 * point + 1]!, z: rest[3 * point + 2]! };
   }
 
-  function refuse(field: string, value: number | null, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind: "conflict", segments: [...segments, field], value, expected, reason, fix });
+  function refuse(field: string, value: number | null, expected: string, reason: string, fix: string, remedy?: IReadingRemedy): void {
+    addFinding(report, { kind: "conflict", segments: [...segments, field], value, expected, reason, fix, ...(remedy === undefined ? {} : { remedy }) });
   }
 }

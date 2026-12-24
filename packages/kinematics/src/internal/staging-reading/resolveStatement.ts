@@ -16,6 +16,7 @@ import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { createReading } from "./createReading";
 import { isLateChoice } from "./isLateChoice";
+import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
 import { ownMomentKey } from "./ownMomentKey";
 import { readMended } from "./readMended";
@@ -24,7 +25,9 @@ import { recallDecisions } from "./recallDecisions";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
 export function resolveStatement({ staging, statement }: AutoMovieKinematicsStatementResolving.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
-  const { value, errors, warnings } = readMended({ statement }, (text) => readAgainst(staging, text.statement), (): boolean => true);
+  const { value, errors, warnings } = readMended({ statement }, {
+    read: (text) => readAgainst(staging, text.statement), isLeft: (): boolean => true, propose: listStagingRemedies, order: [],
+  });
   return answerReading(value, errors, warnings);
 }
 

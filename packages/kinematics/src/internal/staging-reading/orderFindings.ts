@@ -1,29 +1,41 @@
 import type { IReadingFinding } from "./IReadingFinding";
+import type { ReadingPath } from "./ReadingPath";
 
 /**
- * Put findings in the order of the staging and tell each once: all passes of a cycle read
+ * Put findings in the order of the declaration and tell each once: all passes of a cycle read
  * the same text, so they find the same faults.
+ *
+ * An entry of a list goes by its number and a field by its place in the declaration. A field
+ * that the declaration lacks comes after those that it has, in the order in which they were met.
+ *
+ * @param declared The text in which the findings lie.
+ * @param first Fields of the declaration itself that come before its others.
  */
-export function orderFindings(findings: readonly IReadingFinding[]): IReadingFinding[] {
+export function orderFindings(findings: readonly IReadingFinding[], declared: object, first: readonly string[]): IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
-  const fields: Map<string, number> = new Map([["bodies", 0], ["statements", 1]]);
-  for (const { segments } of findings)
-    for (const segment of segments) if (typeof segment === "string" && fields.has(segment) === false) fields.set(segment, fields.size);
-  return findings.filter(({ kind, segments, reason }): boolean => {
+  const met: Map<string | number, number> = new Map<string | number, number>();
+  const ranked: readonly { readonly finding: IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap((finding) => {
+    const { kind, segments, reason } = finding;
     const key: string = JSON.stringify([kind, segments, reason]);
-    if (seen.has(key)) return false;
+    if (seen.has(key)) return [];
     seen.add(key);
-    return true;
-  }).sort(({ segments: a }: IReadingFinding, { segments: b }: IReadingFinding): number => {
-    for (let index: number = 0; index < Math.min(a.length, b.length); ++index) {
-      const order: number = rankOf(a[index]!) - rankOf(b[index]!);
-      if (order !== 0) return order;
-    }
-    return a.length - b.length;
+    for (const segment of segments) if (met.has(segment) === false) met.set(segment, met.size);
+    return [{ finding, ranks: ranksOf(segments) }];
   });
+  return Array.from(ranked).sort(({ ranks: a }, { ranks: b }): number => {
+    for (let index: number = 0; index < Math.min(a.length, b.length); ++index) if (a[index] !== b[index]) return a[index]! - b[index]!;
+    return a.length - b.length;
+  }).map(({ finding }): IReadingFinding => finding);
 
-  /** Bodies first, then statements, then the fields as they were met. An entry of a list goes by its number. */
-  function rankOf(segment: string | number): number {
-    return typeof segment === "number" ? segment : fields.get(segment)!;
+  function ranksOf(segments: ReadingPath): readonly number[] {
+    let holder: unknown = declared;
+    return segments.map((segment: string | number, depth: number): number => {
+      const fields: Readonly<Record<string, unknown>> = typeof holder === "object" && holder !== null ? holder as Readonly<Record<string, unknown>> : {};
+      holder = fields[segment];
+      if (typeof segment === "number") return segment;
+      const names: readonly string[] = depth === 0 ? [...first, ...Object.keys(fields)] : Object.keys(fields);
+      const place: number = names.indexOf(segment);
+      return place < 0 ? names.length + met.get(segment)! : place;
+    });
   }
 }

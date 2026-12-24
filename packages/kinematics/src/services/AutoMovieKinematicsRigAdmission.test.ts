@@ -5,6 +5,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigComfort,
   IAutoMovieRigCoupling,
+  IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
@@ -23,8 +24,18 @@ import { SIX_LEGGED_RIG } from "../internal/test/SIX_LEGGED_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawRig } from "../internal/test/drawRig";
+import { listWrongValues } from "../internal/test/listWrongValues";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+
+type Admitted = ReturnType<typeof AutoMovieKinematicsRigAdmission.admit>;
+
+/** The errors of a rig with faults, and what is read of it all the same. */
+function mended(rig: IAutoMovieRig): { readonly errors: Extract<Admitted, { readonly success: false }>["errors"]; readonly value: IAutoMovieResolvedRig } {
+  const answer: Admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+  assert.ok(answer.success === false && answer.value !== null);
+  return { errors: answer.errors, value: answer.value };
+}
 
 describe("Admission of a rig", (): void => {
   const expected: readonly (readonly [rig: IAutoMovieRig, coordinates: number, mass: number])[] = [
@@ -78,19 +89,19 @@ describe("Admission of a rig", (): void => {
     assert.ok(errors.some((error) => error.reason.includes("no-end")));
   });
 
-  test("an inertia that no matter can have is refused", (): void => {
+  test("a link whose inertia no matter can have is read as a point of its mass", (): void => {
     const [slab] = GROUND_RIG.links;
     assert.ok(slab);
-    const errors = refuseStaged(AutoMovieKinematicsRigAdmission.admit({
-      rig: {
-        ...GROUND_RIG,
-        links: [{
-          ...slab,
-          mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 3 }, products: { x: 0, y: 0, z: 0 } },
-        }],
-      },
-    }));
+    const { errors, value } = mended({
+      ...GROUND_RIG,
+      links: [{
+        ...slab,
+        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 3 }, products: { x: 0, y: 0, z: 0 } },
+      }],
+    });
     assert.equal(errors.length, 1);
+    assert.equal(value.mass, 1);
+    assert.deepEqual(value.rig.links[0]?.mass?.moments, { x: 0, y: 0, z: 0 });
   });
 
   test("in every tree a link and all behind it follow each other, and so do their coordinates", (): void => {
@@ -126,8 +137,13 @@ describe("Admission of a rig", (): void => {
     assert.equal(acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig })).links[499]?.parent, 498);
   });
 
-  test("joints that make no tree are refused, each fault once", (): void => {
-    const kinds = (rig: IAutoMovieRig): readonly string[] => refuseStaged(AutoMovieKinematicsRigAdmission.admit({ rig })).map(({ kind }) => kind);
+  test("joints that make no tree are told once each, and every link stays on one tree", (): void => {
+    const kinds = (rig: IAutoMovieRig): readonly string[] => {
+      const { errors, value } = mended(rig);
+      assert.deepEqual(value.links.map(({ id }) => id).sort(), rig.links.map(({ id }) => id).sort());
+      value.links.forEach(({ parent }, link) => assert.ok(link === 0 ? parent === -1 : parent >= 0 && parent < link));
+      return errors.map(({ kind }) => kind);
+    };
     const tied = (parents: readonly number[], parent: number, child: number): IAutoMovieRig => {
       const rig: IAutoMovieRig = drawRig(parents);
       return { ...rig, joints: [...(rig.joints ?? []), { ...rig.joints![0]!, id: "more", parent: `l${parent}`, child: `l${child}` }] };
@@ -136,8 +152,9 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(kinds(tied([-1, 0, 0], 1, 2)), ["duplicate"]);
     for (const size of [1, 2, 5]) {
       const ring: readonly number[] = Array.from({ length: size }, (_, link) => 1 + ((link + size - 1) % size));
-      const errors = refuseStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawRig([-1, ...ring, 1]) }));
-      assert.deepEqual(errors.map(({ kind }) => kind), ["cycle"]);
+      const rig: IAutoMovieRig = drawRig([-1, ...ring, 1]);
+      assert.deepEqual(kinds(rig), ["cycle"]);
+      const { errors } = mended(rig);
       for (let link: number = 1; link <= size; ++link) assert.ok(errors[0]?.reason.includes(`j${link}`));
       assert.ok(errors[0]?.reason.includes(`j${size + 1}`) === false);
     }
@@ -177,12 +194,12 @@ describe("Admission of a rig", (): void => {
           };
           assert.ok(admits([x, y, z]));
           const greatest: number = Math.max(x, y, z);
-          // The rounding has a floor of 1 kg m², so a smaller inertia is refused later.
+          // The rounding has a floor of 1 kg m², so a fault of a smaller inertia is told later.
           if (scale >= 1 && greatest > 0) assert.ok(admits([x, y, z + (x + y - z) + 1e-9 * greatest]) === false);
         }
   });
 
-  test("a sum that no pose can meet is refused with what is possible", (): void => {
+  test("a sum that no pose can meet is left out and told with what is possible", (): void => {
     const terms = ["j1", "j2"].map((of) => ({ coordinate: { of }, factor: 1 }));
     const rig: IAutoMovieRig = { ...drawRig([-1, 0, 1]), couplings: [{ type: "sum", id: "both", terms, range: { least: 100, most: 120 } }] };
     const [error, ...others] = refuseStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
@@ -192,7 +209,7 @@ describe("Admission of a rig", (): void => {
     assert.ok(AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, couplings: [{ type: "sum", id: "both", terms, range: { least: 80, most: 120 } }] } }).success);
   });
 
-  test("couplings hold numbers and refuse what can never be met", (): void => {
+  test("couplings hold numbers, and one that can never be met is told", (): void => {
     const table = (id: string, leader: string, follower: string, rows: readonly (readonly [number, number])[]): IAutoMovieRigCoupling => ({
       type: "table", id, leader: { of: leader }, follower: { of: follower }, rows: rows.map(([first, second]) => ({ leader: first, follower: second })),
     });
@@ -274,6 +291,8 @@ describe("Admission of a rig", (): void => {
     assert.equal(error?.kind, "conflict");
     assert.deepEqual(error?.segments, ["materials", 1, "pairs", 0, "friction"]);
     assert.ok(error?.expected.includes("materials.0.pairs.0.friction"));
+    // Neither number is dropped.
+    assert.deepEqual(admit(0.4, 0.5).value?.rig.materials?.map(({ pairs }) => pairs?.[0]?.friction), [0.4, 0.5]);
   });
 
   test("the spectrum of a scrape falls or is even", (): void => {
@@ -501,7 +520,7 @@ describe("Admission of a rig", (): void => {
     assert.equal(refuseStaged(rested(0, 0, { x: motion.side.x + 1e-3, y: motion.side.y + 1e-3, z: motion.side.z + 1e-3 })).length > 0, true);
   });
 
-  test("a measured border around a pole takes the place of the ellipse", (): void => {
+  test("a measured border around a pole bounds the rest in place of the ellipse", (): void => {
     const [thigh, ...others] = TWO_LEGGED_RIG.joints ?? [];
     assert.ok(thigh?.motion.type === "ball");
     const motion: IAutoMovieRigJointBall = { ...thigh.motion, axis: { x: 0, y: -1, z: 0 }, side: { x: 1, y: 0, z: 0 } };
@@ -510,7 +529,7 @@ describe("Admission of a rig", (): void => {
         ...TWO_LEGGED_RIG,
         joints: [{ ...thigh, motion: { ...motion, border, x: { rest: x, range: null }, y: { rest: y, range: null } } }, ...others],
       },
-    })).flatMap(({ kind, segments }) => (kind === "unsupported" ? [] : [segments.slice(3).join(".")]));
+    })).flatMap(({ kind, segments }) => (kind === "uncalculated" ? [] : [segments.slice(3).join(".")]));
     // About the hanging axis: 60 degrees toward a greater x, 30 the other way, so 45 to both sides.
     const around: IAutoMovieRigJointBall.IBorder = {
       pole: motion.axis, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 30 }, { at: 180, most: 60 }],
@@ -523,6 +542,12 @@ describe("Admission of a rig", (): void => {
       pole: { x: 0, y: -cosine, z: -sine }, from: { x: 1, y: 0, z: 0 }, rows: [{ at: 270, most }],
     });
     assert.deepEqual(faults(aside(82), 0, 0), []);
+    // No solve reads a border yet, so it is told and stays in the rig.
+    const bordered = mended({ ...TWO_LEGGED_RIG, joints: [{ ...thigh, motion: { ...motion, border: around, x: { rest: 0, range: null }, y: { rest: 0, range: null } } }, ...others] });
+    assert.deepEqual(bordered.errors.map(({ kind }) => kind), ["uncalculated"]);
+    const [kept] = bordered.value.rig.joints ?? [];
+    assert.ok(kept?.motion.type === "ball");
+    assert.deepEqual(kept.motion.border, around);
     assert.deepEqual(faults(aside(78), 0, 0), ["x.rest"]);
     assert.deepEqual(faults(aside(78), 160, 0), ["x.rest"]);
     assert.deepEqual(faults(aside(78), 157, 0), []);
@@ -532,5 +557,83 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(faults({ ...around, rows: [] }, 0, 0), ["border.rows"]);
     assert.deepEqual(faults({ ...around, rows: [{ at: 90, most: 30 }, { at: 90, most: 30 }] }, 0, 0), ["border.rows.1.at"]);
     assert.deepEqual(faults({ ...around, rows: [{ at: 0, most: 0 }, { at: 360, most: 181 }] }, 0, 0), ["border.rows.0.most", "border.rows.1.at", "border.rows.1.most"]);
+  });
+
+  test("a fault takes the least away, and says what is read in its place", (): void => {
+    const hinge = (freedom: Partial<IAutoMovieRigFreedom>): IAutoMovieRigFreedom => {
+      const { errors, value } = mended(drawRig([-1, 0], () => freedom));
+      assert.equal(errors.length, 1);
+      const [joint] = value.rig.joints ?? [];
+      assert.ok(joint?.motion.type === "axes" && joint.motion.axes[0]);
+      return joint.motion.axes[0];
+    };
+    assert.equal(hinge({ rest: 50 }).rest, 40);
+    assert.deepEqual(hinge({ range: { least: 40, most: -40 } }).range, { least: -40, most: 40 });
+    assert.equal(hinge({ stiffness: -3 }).stiffness, 0);
+    // No speed lies next to 0, and a strength below 0 is no strength of 0.
+    assert.equal("speed" in hinge({ speed: 0 }), false);
+    assert.equal("strength" in hinge({ strength: { raising: { most: -1 }, lowering: { most: 5 } } }), false);
+    assert.equal("rangeBy" in hinge({ rangeBy: { coordinate: { of: "nothing" }, rows: [{ at: 0, least: 0, most: 0 }, { at: 1, least: 0, most: 0 }] } }), false);
+
+    const rig: IAutoMovieRig = drawRig([-1, 0, 1]);
+    const [first, second] = rig.joints ?? [];
+    assert.ok(first && second && second.motion.type === "axes");
+    const bent: IAutoMovieRigJoint = { ...second, motion: { type: "axes", axes: second.motion.axes.map((axis) => ({ ...axis, direction: { x: 0, y: 3, z: 4 } })) } };
+    const straight = mended({ ...rig, joints: [first, bent] }).value.rig.joints?.[1];
+    assert.ok(straight?.motion.type === "axes");
+    assert.deepEqual(straight.motion.axes[0]?.direction, { x: 0, y: 3 * (1 / 5), z: 4 * (1 / 5) });
+
+    // A joint without its parent begins at the root, and a second one of a name gets its own.
+    assert.deepEqual(mended({ ...rig, joints: [first, { ...second, parent: "nothing" }] }).value.links.map(({ id, parent }) => [id, parent]), [["l0", -1], ["l1", 0], ["l2", 0]]);
+    const twice = mended({ ...rig, joints: [first, { ...second, id: first.id }] });
+    assert.deepEqual(twice.errors.map(({ kind }) => kind), ["duplicate"]);
+    assert.deepEqual(twice.value.coordinates.map(({ of }) => of), ["j1", "j1-2"]);
+
+    // Two solids of one unknown material share the one that is read for it.
+    const [root, ...links] = rig.links;
+    assert.ok(root);
+    const solid = (id: string) => ({ kind: "sphere" as const, id, material: "amber", radius: 1, transform: first.frame });
+    const covered = mended({ ...rig, links: [{ ...root, solids: [solid("one"), solid("two")] }, ...links] });
+    assert.equal(covered.errors.length, 2);
+    assert.deepEqual(covered.value.rig.materials, [{ id: "amber" }]);
+    assert.equal(covered.value.rig.links[0]?.solids.length, 2);
+
+    const parts = [1, 2].map((link) => ({ coordinate: { of: `j${link}` }, share: 0.25 * link }));
+    assert.deepEqual(mended({ ...rig, shares: [{ id: "both", parts }] }).value.shares[0]?.shares, Float64Array.of(0.25 / 0.75, 0.5 / 0.75));
+  });
+
+  test("what hangs on a part that is left out names it as its cause", (): void => {
+    const rig: IAutoMovieRig = {
+      ...drawRig([-1, 0]), shares: [{ id: "alone", parts: [{ coordinate: { of: "j1" } }] }],
+      couplings: [{ type: "sum", id: "held", terms: [{ coordinate: { of: "alone" }, factor: 1 }], range: { least: 0, most: 1 } }],
+    };
+    const { errors, value } = mended(rig);
+    assert.deepEqual(errors.map(({ segments, causes = [] }) => [segments[0], causes.map((cause) => cause.segments[0])]), [["couplings", ["shares"]], ["shares", []]]);
+    assert.deepEqual([value.couplings, value.shares], [[], []]);
+  });
+
+  test("a rig without a link gives no value", (): void => {
+    const answer: Admitted = AutoMovieKinematicsRigAdmission.admit({ rig: { ...drawRig([-1]), links: [] } });
+    assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments]), [["missing", ["links"]]]);
+    assert.equal(answer.value, null);
+  });
+
+  test("any single wrong value of a rig ends in a rig that is sound", (): void => {
+    const isTag = (path: readonly (string | number)[]): boolean => {
+      const field: string = `${path.at(-1)}`;
+      return ["type", "kind", "unit", "location", "acoustic"].includes(field)
+        || (field === "motion" && path.length > 3) || (field === "of" && path[2] === "parts" && path[0] === "symmetries");
+    };
+    for (const sound of [TWO_LEGGED_RIG, FOUR_LEGGED_RIG, EXCAVATOR_RIG, SIX_LEGGED_RIG])
+      for (const { path, wrong } of listWrongValues(sound, isTag)) {
+        const answer: Admitted = AutoMovieKinematicsRigAdmission.admit({ rig: wrong });
+        const name: string = `${sound.id}: ${path.join(".")}`;
+        assert.ok(answer.value !== null, name);
+        const again: Admitted = AutoMovieKinematicsRigAdmission.admit({ rig: answer.value.rig });
+        assert.ok(again.success, name);
+        assert.equal(again.value.digest, answer.value.digest, name);
+        if (answer.success) assert.equal(answer.value.rig, wrong, name);
+        else assert.ok(answer.value.links.length > 0, name);
+      }
   });
 });

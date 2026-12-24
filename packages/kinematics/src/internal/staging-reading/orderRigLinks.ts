@@ -1,14 +1,19 @@
 import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 
+import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigNames } from "./IRigNames";
 import { addFinding } from "./addFinding";
+import { describeUnknown } from "./describeUnknown";
 import { refuseName } from "./refuseName";
 
 /**
  * Order the links of a rig depth first from its root, children in the order of their
  * joints. So a link and all that hangs on it follow each other without a gap.
+ *
+ * What makes no tree is read as one that keeps every link: a joint without a parent and one
+ * that opens a ring begin at the root, and a link without a joint is fixed to it.
  *
  * @returns Numbers of the links in the declared rig, or `null` when the joints make no
  *   single tree. The faults are then in the report.
@@ -19,12 +24,21 @@ export function orderRigLinks(rig: IAutoMovieRig, names: IRigNames, report: IRea
   const links: string[] = rig.links.map(({ id }): string => id);
   const leading: number[] = rig.links.map((): number => -1);
   const children: number[][] = rig.links.map((): number[] => []);
+  if (links.length === 0) {
+    addFinding(report, {
+      kind: "missing", segments: ["links"], expected: "A link at least", reason: "The rig has no link, so nothing of it can be placed or drawn.", fix: "State the links of the body.",
+    });
+    return null;
+  }
+  const led: ReadonlySet<number | undefined> = new Set((rig.joints ?? []).map(({ child }): number | undefined => names.frames.get(child)?.index));
+  const rootOf: string | undefined = links.find((id: string, link: number): boolean => names.frames.get(id)?.index === link && led.has(link) === false);
   rig.joints?.forEach(({ id, parent, child }, index: number): void => {
     const [above, below] = (["parent", "child"] as const).map((side): number => {
       const name: string = side === "parent" ? parent : child;
       const found = names.frames.get(name);
       if (found?.kind === "link") return found.index;
-      refuseName(report, ["joints", index, side], name, "a link", links);
+      if (side === "child" || rootOf === undefined) refuseName(report, ["joints", index, side], name, "a link", links);
+      else addFinding(report, { ...describeUnknown(["joints", index, side], name, "a link", links), remedy: { at: ["joints", index, side], to: rootOf } });
       return -1;
     });
     if (above! < 0 || below! < 0) return;
@@ -46,15 +60,22 @@ export function orderRigLinks(rig: IAutoMovieRig, names: IRigNames, report: IRea
   // A second link of one id is refused with its name, and no joint can mean it.
   const roots: number[] = leading.flatMap((joint: number, link: number): readonly number[] =>
     joint < 0 && names.frames.get(links[link]!)?.index === link ? [link] : []);
-  for (const root of roots.slice(1))
+  roots.slice(1).forEach((root: number, extra: number): void => {
+    const [id, first]: readonly string[] = [links[root]!, links[roots[0]!]!];
     addFinding(report, {
       kind: "reference",
       segments: ["links", root],
-      value: links[root]!,
+      value: id!,
       expected: "One link alone that is no joint's child",
-      reason: `No joint leads to "${links[root]!}", and "${links[roots[0]!]!}" is the root already.`,
+      reason: `No joint leads to "${id!}", and "${first!}" is the root already.`,
       fix: "Add the joint that carries it, or make it a body of its own.",
+      remedy: {
+        at: ["joints", (rig.joints?.length ?? 0) + extra],
+        to: { id: freeJoint(id!), parent: first!, child: id!, frame: IDENTITY, motion: { type: "axes", axes: [] } },
+        note: `"${id!}" is read as fixed to "${first!}", at the place of its frame.`,
+      },
     });
+  });
   const parents: (readonly number[])[] = leading.map((joint: number): readonly number[] =>
     joint < 0 ? [] : [names.frames.get(rig.joints![joint]!.parent)!.index]);
   const rings: readonly number[] = Dependency.couple(parents);
@@ -71,6 +92,7 @@ export function orderRigLinks(rig: IAutoMovieRig, names: IRigNames, report: IRea
       expected: "A way from every link to the root",
       reason: `The joints ${joints} lead around in a ring.`,
       fix: "Open the ring at one joint and close it by a coupling of the type loop.",
+      ...(rootOf === undefined ? {} : { remedy: { at: ["joints", leading[least]!, "parent"], to: rootOf } }),
     });
   }
   if (report.errors.length > before) return null;
@@ -82,4 +104,11 @@ export function orderRigLinks(rig: IAutoMovieRig, names: IRigNames, report: IRea
     for (let index: number = children[link]!.length - 1; index >= 0; --index) open.push(children[link]![index]!);
   }
   return order;
+
+  /** An id that no coordinate has. */
+  function freeJoint(link: string): string {
+    let id: string = link;
+    while (names.coordinates.has(id)) id = `${id}-fixed`;
+    return id;
+  }
 }

@@ -16,7 +16,9 @@ import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinem
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
+import { listWrongValues } from "../test/listWrongValues";
 import { stageSixLegged } from "../test/stageSixLegged";
+import { valueAt } from "../test/valueAt";
 import type { ReadingPath } from "./ReadingPath";
 import { readStaging } from "./readStaging";
 
@@ -139,9 +141,7 @@ describe("Reading without what cannot be read", (): void => {
 
   test("any single wrong value of a staging ends in an answer that tells it", (): void => {
     for (const sound of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING])
-      for (const path of leavesOf(sound)) {
-        const wrong: unknown = typeof valueAt(sound, path) === "number" ? -7 : "nowhere";
-        const staging: IAutoMovieStaging = put(sound, path, wrong) as IAutoMovieStaging;
+      for (const { path, wrong: staging } of listWrongValues(sound, (path) => ["type", "meet", "side", "location", "rig"].includes(`${path.at(-1)}`))) {
         const { value, success, ...told }: Answer = read(staging, sound);
         const name: string = path.join(".");
         assert.notEqual(value, null, name);
@@ -154,21 +154,3 @@ describe("Reading without what cannot be read", (): void => {
       }
   });
 });
-
-/** Places of all numbers and names of a staging, without its rigs and without the tags of its unions. */
-function leavesOf(value: unknown, path: ReadingPath = []): readonly ReadingPath[] {
-  if (typeof value === "number" || typeof value === "string") return [path];
-  if (typeof value !== "object" || value === null) return [];
-  const entries: readonly (readonly [string | number, unknown])[] = Array.isArray(value) ? value.map((one: unknown, index) => [index, one] as const) : Object.entries(value);
-  return entries.flatMap(([key, inner]) => (["type", "meet", "side", "location", "rig"].includes(`${key}`) ? [] : leavesOf(inner, [...path, key])));
-}
-
-function valueAt(value: unknown, path: ReadingPath): unknown {
-  return path.reduce((inner: unknown, segment) => (typeof inner === "object" && inner !== null ? (inner as Readonly<Record<string, unknown>>)[segment] : undefined), value);
-}
-
-function put(value: unknown, [first, ...rest]: ReadingPath, wrong: unknown): unknown {
-  if (first === undefined) return wrong;
-  if (Array.isArray(value)) return value.map((one: unknown, index) => (index === first ? put(one, rest, wrong) : one));
-  return { ...value as object, [first]: put((value as Readonly<Record<string, unknown>>)[first], rest, wrong) };
-}

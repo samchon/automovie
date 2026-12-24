@@ -22,6 +22,7 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
         expected: "The greatest depth of a material that gives way",
         reason: `"${material.id}" gives way by ${compliance} m for each newton without an end.`,
         fix: "State maximumCompression, or a compliance of 0.",
+        remedy: { at: [...segments, "compliance"], to: 0, note: "The material is read as one that does not give way." },
       });
     checkPressed(material, segments);
     const seen: Map<string, number> = new Map<string, number>();
@@ -50,11 +51,12 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
         const [own, their] = [pair[field], theirs[field]];
         if (own === undefined || their === undefined || own === their) continue;
         addFinding(report, {
+          told: true,
           kind: "conflict",
           segments: [...place, field],
           value: own,
           expected: `${their}, as materials.${other}.pairs.${back}.${field} states`,
-          reason: `"${material.id}" and "${pair.with}" state different numbers for each other.`,
+          reason: `"${material.id}" and "${pair.with}" state different numbers for each other. Where both meet, the number of the side that is named first counts.`,
           fix: "State the measured number on one side alone.",
         });
       }

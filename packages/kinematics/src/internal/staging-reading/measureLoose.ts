@@ -43,7 +43,7 @@ export function measureLoose(report: IReadingReport, segments: ReadingPath, part
   else if (thread !== undefined)
     elements.forEach((_, element: number): void => {
       const way: IAutoMovieVector3 = { x: thread[3 * element]!, y: thread[3 * element + 1]!, z: thread[3 * element + 2]! };
-      if (checkDirection(report, [...segments, "thread", 3 * element], way) && flat !== undefined)
+      if (checkDirection(report, [...segments, "thread", 3 * element], way, false) && flat !== undefined)
         checkNumber(report, [...segments, "thread", 3 * element + 2], way.z, { least: -UNIT_TOLERANCE, most: UNIT_TOLERANCE });
     });
   return density * sum(elements, flat === undefined ? field : "flat", (points: readonly number[], element: number): number => {

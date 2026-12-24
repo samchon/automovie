@@ -5,18 +5,23 @@ import type { IReadingRemedy } from "./IReadingRemedy";
  * a place is shared with the old one.
  *
  * All places are those of the old text. Leaving out goes before changing, and a change
- * inside of what is left out has no effect.
+ * inside of what is left out has no effect. A list that is not there counts as an empty one
+ * when an entry is added to it.
  */
 export function mendText<Text extends object>(text: Text, remedies: readonly IReadingRemedy[]): Text {
   return rebuild(text, remedies, 0) as Text;
 }
 
 function rebuild(value: unknown, remedies: readonly IReadingRemedy[], depth: number): unknown {
-  if (Array.isArray(value))
-    return value.flatMap((entry: unknown, index: number): readonly unknown[] => {
+  if (Array.isArray(value) || (value === undefined && remedies.some(({ at }): boolean => typeof at[depth] === "number"))) {
+    const entries: readonly unknown[] = value as readonly unknown[] ?? [];
+    const last: number = Math.max(entries.length - 1, ...remedies.map(({ at }): number => at[depth] as number));
+    return Array.from({ length: last + 1 }, (_, index: number): readonly unknown[] => {
       const own: readonly IReadingRemedy[] = remedies.filter(({ at }): boolean => at[depth] === index);
-      return own.length === 0 ? [entry] : isLeftOut(own, depth + 1) ? [] : [change(entry, own, depth + 1)];
-    });
+      if (own.length === 0) return entries.slice(index, index + 1);
+      return isLeftOut(own, depth + 1) ? [] : [change(entries[index], own, depth + 1)];
+    }).flat(1);
+  }
   const fields: Record<string, unknown> = { ...value as Record<string, unknown> };
   for (const name of new Set(remedies.map(({ at }): string => `${at[depth]}`))) {
     const own: readonly IReadingRemedy[] = remedies.filter(({ at }): boolean => at[depth] === name);

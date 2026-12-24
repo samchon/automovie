@@ -6,11 +6,16 @@ import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
 import { addFinding } from "./addFinding";
 
-/** Test whether a stated direction has the length 1. An absent one passes. */
+/**
+ * Test whether a stated direction has the length 1. An absent one passes.
+ *
+ * @param mends Whether the direction stands in a field of its own, so that it can be read with the length 1.
+ */
 export function checkDirection(
   report: IReadingReport,
   segments: ReadingPath,
   direction: IAutoMovieVector3 | undefined,
+  mends: boolean = true,
 ): boolean {
   if (direction === undefined) return true;
   const length: number = V.length(direction);
@@ -22,7 +27,7 @@ export function checkDirection(
     expected: `A direction of length 1 within ${UNIT_TOLERANCE}`,
     reason: `${segments[segments.length - 1]} has the length ${length}.`,
     fix: "Divide the direction by its length.",
-    ...(length > 0 ? { remedy: { at: segments, to: V.scale(direction, 1 / length) } } : {}),
+    ...(mends && length > 0 ? { remedy: { at: segments, to: V.scale(direction, 1 / length) } } : {}),
   });
   return false;
 }
