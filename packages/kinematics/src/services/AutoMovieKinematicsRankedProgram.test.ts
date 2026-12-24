@@ -59,4 +59,19 @@ describe("Ranks one inside the other", (): void => {
   test("nothing asked is nothing done", (): void => {
     near(solve(3, []).step, [0, 0, 0]);
   });
+
+  test("without unknowns every row is read from its bounds", (): void => {
+    near(solve(0, [rank([[], []], [1, -2], [3, -1])]).missed[0], [-1, 1]);
+  });
+
+  test("a program without sense is refused where it is wrong", (): void => {
+    const refuse = (ranks: readonly AutoMovieKinematicsRankedProgram.IRank[], weights: readonly number[]): readonly (string | number)[] | undefined => {
+      const answer = AutoMovieKinematicsRankedProgram.solve({ size: 2, ranks, weights: Float64Array.from(weights), start: null, rounds: 50 });
+      return answer.success ? undefined : answer.errors[0]?.segments;
+    };
+    assert.deepEqual(refuse([rank([[1, 0]], [0]), rank([[1, 0], [0, 1]], [0, 2], [0, 1])], [1, 1]), ["ranks", 1, "lower", 1]);
+    assert.deepEqual(refuse([rank([[1]], [0])], [1, 1]), ["ranks", 0, "matrix"]);
+    assert.deepEqual(refuse([], [1, 0]), ["weights", 1]);
+    assert.deepEqual(refuse([], [1]), ["weights"]);
+  });
 });

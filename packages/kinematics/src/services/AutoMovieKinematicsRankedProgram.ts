@@ -1,5 +1,7 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { checkRanks } from "../internal/ranked-program/checkRanks";
+import { solveRanks } from "../internal/ranked-program/solveRanks";
 
 /** Find the step that serves wishes in the order of their ranks. */
 export namespace AutoMovieKinematicsRankedProgram {
@@ -88,9 +90,6 @@ export namespace AutoMovieKinematicsRankedProgram {
    * the first round and with their square for each further one.
    */
   export function solve(props: IProps): IAutoMovieStagingResult<IStep> {
-    // @todo Solve the ranks one inside the other, keep the rows at their bounds
-    // from round to round, and state what each rank misses. The solve of a pose
-    // needs it for each of its rounds.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsRankedProgram.solve", props);
+    return checkRanks(props) ?? { success: true, value: solveRanks(props) };
   }
 }

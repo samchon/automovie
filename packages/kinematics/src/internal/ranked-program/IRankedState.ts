@@ -1,0 +1,79 @@
+import type { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+
+/**
+ * The rows of all ranks and what is settled so far.
+ *
+ * Rows and the unknown vector are held in coordinates that are reflected as
+ * rows are settled. The first `settled` of them are fixed for good, and a row
+ * that was settled has no entry behind them.
+ */
+export interface IRankedState {
+  /** Number of unknowns. */
+  readonly size: number;
+
+  /** First row of each rank, and the number of all rows at the end. */
+  readonly ends: Int32Array;
+
+  /** The rows, scaled and in the reflected coordinates. */
+  readonly rows: Float64Array[];
+
+  /** Least value of each scaled row, without the part that is settled. */
+  readonly least: Float64Array;
+
+  /** Greatest value of each scaled row, without the part that is settled. */
+  readonly most: Float64Array;
+
+  /** Squared length of each scaled row as it came. */
+  readonly given: Float64Array;
+
+  /** Factor that each row was multiplied by, the root of its weight included. */
+  readonly factors: Float64Array;
+
+  /** Factor of each rank without the weights of its rows. */
+  readonly scales: Float64Array;
+
+  /** Where each row stands: 0 free, 1 at a bound, 2 settled. */
+  readonly status: Uint8Array;
+
+  /** The bound of a row: -1 the least value, 1 the greatest. */
+  readonly side: Int8Array;
+
+  /** 1 for a row that never leaves its bound. */
+  readonly held: Uint8Array;
+
+  /** 1 for a row of the rank that is being served, which may be missed. */
+  readonly soft: Uint8Array;
+
+  /** Rows at a bound, in the order in which they entered the factors. */
+  active: number[];
+
+  /** Multiplier of each of them. */
+  multipliers: number[];
+
+  /** Factors of the products of these rows with each other. */
+  factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor;
+
+  /** The unknowns in the reflected coordinates. */
+  readonly vector: Float64Array;
+
+  /** How many of them are fixed for good. */
+  settled: number;
+
+  /** Row that fixed each of them. */
+  readonly columns: number[];
+
+  /** The reflections in their order. */
+  readonly reflections: { readonly at: number; readonly vector: Float64Array; readonly factor: number }[];
+
+  /** By how much each scaled row is missed. */
+  readonly misses: Float64Array;
+
+  /** What each row at a bound costs a weaker rank, in the units of the caller. */
+  readonly pressures: Float64Array;
+
+  /** Changes of the rows at a bound that were made. */
+  changes: number;
+
+  /** Greatest number of such changes. */
+  readonly limit: number;
+}
