@@ -1,0 +1,79 @@
+import type { IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
+
+const LEG = ["hipFlexion", "hipAbduction", "hipTwist", "kneeFlexion", "ankleFlexion", "ankleAbduction"] as const;
+const ARM = ["shoulderAbduction", "shoulderTwist", "elbowFlexion", "forearmTwist"] as const;
+const LIMBS = [["left", LEG], ["right", LEG], ["leftArm", ARM], ["rightArm", ARM]] as const;
+const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
+const ORIGIN = { x: 0, y: 0, z: 0 };
+
+/** A held trunk of a stature on which every coordinate of the limbs is a hinge of its own. */
+function placeSwimmer(stature: number): IAutoMovieStagingBody {
+  const names: readonly string[] = LIMBS.flatMap(([limb, joints]) => joints.map((joint) => `${limb}-${joint}`));
+  return {
+    id: "swimmer", location, fixed: true,
+    start: { in: { type: "world" }, place: { position: ORIGIN, rotation: LEVEL }, values: names.map((of) => ({ of, value: 0 })) },
+    rig: {
+      type: "rig", id: "swimmer", location,
+      links: [
+        { id: "trunk", mass: null, solids: [] },
+        ...names.map((name): IAutoMovieRigLink => ({ id: `${name}Link`, solids: [], mass: { mass: 1, centre: ORIGIN, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: ORIGIN } })),
+      ],
+      joints: names.map((name): IAutoMovieRigJoint => ({
+        id: name, parent: "trunk", child: `${name}Link`, frame: { position: ORIGIN, rotation: LEVEL },
+        motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      })),
+      sites: ([["soles", 0], ["crown", stature]] as const).map(([id, y]) => ({
+        id, surface: { type: "point" as const }, on: { type: "link" as const, id: "trunk", frame: { position: { x: 0, y, z: 0 }, rotation: LEVEL } },
+      })),
+    },
+  };
+}
+
+function tread(stature: number, sign: 1 | -1 = 1) {
+  const joints = <Name extends string>(limb: string, names: readonly Name[]) =>
+    Object.fromEntries(names.map((name) => [name, { of: `${limb}-${name}`, sign }])) as Record<Name, AutoMovieMotionAquatic.ITreadWater.IJoint>;
+  return playActs({
+    seconds: 4, bodies: [placeSwimmer(stature)],
+    statements: [AutoMovieMotionAquatic.treadWater({
+      id: "treads", location, from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3, water: null, stays: null,
+      stature: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 },
+      legs: [{ id: "left", phase: 0, ...joints("left", LEG) }, { id: "right", phase: 0.5, ...joints("right", LEG) }],
+      arms: [{ id: "leftArm", phase: 0, ...joints("leftArm", ARM) }, { id: "rightArm", phase: 0, ...joints("rightArm", ARM) }],
+    })],
+  });
+}
+
+describe("A body that treads water", (): void => {
+  test("the cycle is the measured one at the measured stature and grows with the root of the stature", (): void => {
+    // Gomes et al. 2014: 0.52 s at 1.52 m. Four times the length swings twice as slowly.
+    assertNear(tread(1.52).second("treads/end"), 5 * 0.52, "measured stature", 0.002);
+    assertNear(tread(0.38).second("treads/end"), 5 * 0.26, "a quarter of it", 0.002);
+    assertNear(tread(1.95).second("treads/end"), 5 * 0.589, "a tall swimmer", 0.003);
+  });
+
+  test("the knees bend in opposite phases and both hands scull together", (): void => {
+    const played = tread(1.52);
+    // Oliveira, Figure 5.1: a knee is straightest near 38 and most bent near 138 degrees.
+    for (const [share, left, right] of [[0, 38.9, 137.8], [0.5, 137.8, 38.9]] as const) {
+      const second: number = 0.52 * (2 + share);
+      assertNear(played.value("swimmer", "left-kneeFlexion", second), left, `left knee at ${share}`, 1.5);
+      assertNear(played.value("swimmer", "right-kneeFlexion", second), right, `right knee at ${share}`, 1.5);
+      // Gomes et al.: 65 degrees at the outer turn, 103 at the inner one.
+      for (const arm of ["leftArm", "rightArm"]) assertNear(played.value("swimmer", `${arm}-elbowFlexion`, second), share === 0 ? 65 : 103, `${arm} at ${share}`, 0.5);
+    }
+  });
+
+  test("a rig whose coordinates grow the other way is mirrored in its values", (): void => {
+    const [plain, turned] = [tread(1.52), tread(1.52, -1)];
+    for (const joint of ["left-kneeFlexion", "right-hipTwist", "leftArm-shoulderAbduction"])
+      assertNear(turned.value("swimmer", joint, 1.17), -plain.value("swimmer", joint, 1.17), joint, 1e-6);
+  });
+});
