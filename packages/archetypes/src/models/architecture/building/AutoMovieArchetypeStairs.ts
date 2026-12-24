@@ -103,9 +103,9 @@ export namespace AutoMovieArchetypeStairs {
    *
    * In metres, `riser` is the step height, `tread` the nosing-to-nosing run,
    * `slant` the compiler-resolved hypotenuse of `riser` and `tread`, `width`
-   * the occupancy-selected flight width, `railHeight` the vertical height above
-   * the nosings to the sloped bar's top, `railDiameter` the bar diameter, and
-   * `landing` the depth of the level top along the flight.
+   * the flight width, stated or selected by occupancy, `railHeight` the
+   * vertical height above the nosings to the sloped bar's top, `railDiameter`
+   * the bar diameter, and `landing` the depth of the level top along the flight.
    * `steps` counts the risers and `mass` is kilograms per riser.
    */
   export type Dimension = "slant"
@@ -141,20 +141,20 @@ export namespace AutoMovieArchetypeStairs {
   /**
    * Sets the flight's count, rail sides, occupancy, ID and fixed dimensions.
    *
-   * Select `occupancy` to set the width, and state any other dimension you need
-   * to control. The building code asks for treads of 11 in, 0.279 m (IBC
-   * 1011.5.2), and gives the ranges a seed draws from. An author may state sizes
-   * outside them.
+   * Select `occupancy` to take the width of its class, or state a `width` of your
+   * own, and state any other dimension you need to control. The building code asks
+   * for treads of 11 in, 0.279 m (IBC 1011.5.2), and gives the ranges a seed draws
+   * from. An author may state sizes outside them.
    */
   export interface IParams extends Partial<
-    Record<Exclude<Dimension, "width" | "slant">, number>
+    Record<Exclude<Dimension, "slant">, number>
   > {
     readonly location?: IAutoMovieCompilerLocation;
     tread: number;
     mass: number;
 
     /**
-     * Width class. The seed chooses an omitted class.
+     * Width class. The seed chooses an omitted class where no `width` is stated.
      */
     occupancy?: Occupancy;
 

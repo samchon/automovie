@@ -35,7 +35,7 @@ export function declareDoorbell(
       bevelledBlock(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
-        scaled(0.2, plateDepth),
+        scaled(build.plateBevel, plateDepth),
         build.plateColor,
       ),
       roundPart(

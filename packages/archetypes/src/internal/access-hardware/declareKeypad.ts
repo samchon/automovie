@@ -44,7 +44,7 @@ export function declareKeypad(
   const plateDepth = quantity<Dimension>("plateDepth");
   const keySize = quantity<Dimension>("keySize");
   const keyPitch = quantity<Dimension>("keyPitch");
-  const readerWidth = scaled(0.8, plateWidth);
+  const readerWidth = scaled(build.readerWidth, plateWidth);
   const caps: readonly string[] = KEYS.map(({ id }) => `${id}Cap`);
   const front = {
     out: { x: 0, y: 0, z: 1 },
@@ -60,7 +60,7 @@ export function declareKeypad(
       bevelledBlock(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
-        scaled(0.15, plateDepth),
+        scaled(build.housingBevel, plateDepth),
         build.housingColor,
       ),
       bevelledBlock(

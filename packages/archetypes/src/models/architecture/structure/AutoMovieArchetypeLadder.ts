@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
+import { LADDER_LEANS } from "../../../internal/building-access/LADDER_LEANS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
 import { createLadderArchetype } from "../../../internal/building-access/createLadderArchetype";
 
@@ -18,8 +19,9 @@ export namespace AutoMovieArchetypeLadder {
    *
    * A `fixed` ladder rises vertically. A `leaning` ladder sets its foot a
    * quarter of its working length from the wall toward `-Z` per 29 CFR
-   * 1926.1053(b)(5)(i). Numbered rungs start one spacing above the feet, and
-   * the two rails extend one spacing beyond the final rung.
+   * 1926.1053(b)(5)(i). `lean` states another share. Numbered rungs start one
+   * spacing above the feet, and the two rails extend one spacing beyond the final
+   * rung.
    *
    * @param params Required kind, rung count, clear width, rung diameter and mass
    *   per rung, and optional ID and spacing.
@@ -101,12 +103,24 @@ export namespace AutoMovieArchetypeLadder {
      */
     rungs: number;
 
+    /**
+     * How far the foot stands from the wall, a share of the working length; the
+     * kind's in {@link LEANS} when absent.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    lean?: number;
+
     /** Scene-unique model ID. Defaults to `ladder`. */
     id?: string;
 
     /** Colour of the ladder, as `#rrggbb`. */
     color?: string;
   }
+
+  /** How far the foot of each kind stands from the wall, a share of the working length. */
+  export const LEANS: Readonly<Record<Kind, number>> = LADDER_LEANS;
 
   /**
    * The published rung spacing of each ladder kind.

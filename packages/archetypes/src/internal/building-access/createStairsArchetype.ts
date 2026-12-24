@@ -21,7 +21,7 @@ export function createStairsArchetype(
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const { steps, riser, tread, railHeight, railDiameter, landing, mass, rail } = params;
+  const { steps, riser, tread, width, railHeight, railDiameter, landing, mass, rail } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension> = {
     family: "stairs",
     units: STAIRS_UNITS,
@@ -30,6 +30,7 @@ export function createStairsArchetype(
       steps,
       riser,
       tread,
+      width,
       railHeight,
       railDiameter,
       landing,
@@ -39,6 +40,9 @@ export function createStairsArchetype(
     limits: {
       steps: countLimit(2, "A flight has a step below its landing."),
       tread: authoredLimit("m", "A tread has a depth."),
+      ...(width === undefined
+        ? {}
+        : { width: authoredLimit("m", "A person walks up the flight.") }),
       mass: {
         required: true,
         minimum: 0,
@@ -74,7 +78,10 @@ export function createStairsArchetype(
         : {}),
     },
     choices: {
-      occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES },
+      // A class only decides a width that the author leaves open.
+      ...(width === undefined || params.occupancy !== undefined
+        ? { occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES } }
+        : {}),
       rail: {
         value: rail,
         options: { left: {}, right: {}, both: {}, none: {} },

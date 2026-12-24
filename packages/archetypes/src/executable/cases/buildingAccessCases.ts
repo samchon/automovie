@@ -75,6 +75,25 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "stairs-of-its-own-width": {
+    create: () =>
+      AutoMovieArchetypeStairs.create({
+        steps: 4,
+        width: 2.4,
+        riser: 0.15,
+        tread: 0.3,
+        mass: 40,
+        rail: "none",
+      }),
+    promises: [
+      {
+        name: "the flight is as wide as its author states",
+        read: { type: "size", site: "landing", of: "width" },
+        equals: 2.4,
+        within: 1e-9,
+      },
+    ],
+  },
   "stairs-with-a-deep-landing": {
     create: () =>
       AutoMovieArchetypeStairs.create({
@@ -335,6 +354,26 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "ladder-leaning-as-stated": {
+    create: () =>
+      AutoMovieArchetypeLadder.create({
+        kind: "leaning",
+        lean: 0.5,
+        rungs: 8,
+        spacing: 0.3,
+        width: 0.35,
+        rungDiameter: 0.03,
+        mass: 1,
+      }),
+    promises: [
+      {
+        name: "a rung stands back from the foot by half its way up the ladder",
+        read: { type: "distance", from: { at: {} }, to: { site: "rung4" }, along: "z" },
+        equals: -0.6,
         within: 1e-9,
       },
     ],

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
 import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
 import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
 
@@ -81,7 +82,7 @@ export namespace AutoMovieArchetypeAccessHardware {
     id?: string;
     kind: Kind;
 
-    /** Proportions of the kind's parts; authored ones where absent. */
+    /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
   }
 
@@ -104,6 +105,15 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** Height of a keypad's keys over the plate, a share of the key. */
     keyHeight: number;
+
+    /** Width of a keypad's card reader, a share of the plate's. */
+    readerWidth: number;
+
+    /** Bevel of a keypad's housing, a share of its depth. */
+    housingBevel: number;
+
+    /** Bevel of a doorbell's plate, a share of its depth. */
+    plateBevel: number;
 
     /** Outer diameter of a doorbell's collar, a multiple of the button's. */
     collarOuter: number;
@@ -144,6 +154,9 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Colour of its button, as `#rrggbb`. */
     buttonColor: string;
   }
+
+  /** The authored proportions and colours of hardware whose author states none. */
+  export const BUILD: Readonly<IBuild> = ACCESS_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
