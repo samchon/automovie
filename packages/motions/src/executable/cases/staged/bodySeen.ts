@@ -50,6 +50,12 @@ export namespace bodySeen {
     }, within);
   }
 
+  /** A part is turned to the left of another one, about its upright, by degrees between two bounds. */
+  export function turned(part: IPart, of: IPart, when: IWhen, { least, most }: { readonly least: number; readonly most: number }): IAutoMovieStagingStatement {
+    // The angle to the left side of the other one falls as the part turns to it.
+    return promised(`${nameOf(part)} is turned from ${nameOf(of)} at ${wordOf(when)}`, here(), momentOf(when), { type: "angle", a: frameOf(of), axisA: LEFT, b: frameOf(part), axisB: AHEAD }, { least: 90 - most, most: 90 - least });
+  }
+
   function frameOf(part: IPart): IAutoMovieFrameReference {
     return typeof part === "string" ? onPart("a", part) : part;
   }

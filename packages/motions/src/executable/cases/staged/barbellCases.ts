@@ -1,14 +1,10 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
-import { shifted } from "../../../internal/statement/shifted";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { barLift as lift } from "./barLift";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
@@ -16,12 +12,11 @@ import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
-import { tilted } from "./tilted";
+import { stanceWay } from "./stanceWay";
 import { weightHeld as weight } from "./weightHeld";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPosition = setCase.IPosition;
-type ILift = { readonly also: NonNullable<setCase.ISet["also"]>; readonly feet?: readonly IContact[]; readonly balanced?: setCase.ISet["balanced"]; readonly grip?: number };
 
 /**
  * Lifts of a barbell of 60 kg that lies ahead of the feet. The person bends down to it, grips it and
@@ -106,11 +101,7 @@ function sumoDeadlift(): IStagedCase {
   const down = {
     hips: { y: -0.46, z: -0.27 }, chest: { z: -0.03 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, { x: 0.33 * out(side), y: 0.47 }))],
   } as const;
-  const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => {
-    const sole = onPart("a", `${side}Sole`);
-    // The normal of a sole looks down, so its axes run and turn the other way round.
-    return { a: facing(shifted(held(sole, STAGE_START), { x: -(wide - 0.09) * out(side) }, turnedBy("y", -turn * out(side)))), b: sole, hold: { ...tilted(10), x: ZERO, y: ZERO, z: ZERO }, ...span };
-  };
+  const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * out(side), turn: turn * out(side) }, span);
   const stepping = (side: AutoMovieHumanSide) => ({ hips: { x: -0.06 * out(side), y: -0.02 }, arms: LOOSE, feet: [footRaised(side, { x: 0.12 * out(side), y: 0.05 })] }) as const;
   return setCase("barbell-sumo-deadlift", {
     positions: [
@@ -164,22 +155,6 @@ function cleanAndJerk(): IStagedCase {
       ...splitSeen(n, side), ...onShoulders(`set/caught${n}`), ...onShoulders(`set/returned${n}`), ...SIDES.map((hand) => seen.past(gripOf(hand), onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 })),
       seen.bent(`${side}LowerLeg`, `set/caught${n}`, 50, 110),
     ]),
-  });
-}
-
-/** Bends down to the bar, grips it, stands up with it, takes it to where the exercise begins, and does the exercise. */
-function lift(name: string, begins: "shoulders" | "thighs" | null, moves: readonly IPosition[], { also, feet = STANDS, balanced, grip = GRIP }: ILift): IStagedCase {
-  const at = (y: number, z: number) => ({ feet: [weight.barAt(grip, y, z)] });
-  return setCase(name, {
-    positions: [
-      { ...FLOOR, hands: onSides({ fingers: FINGERS.eased }), feet: [], name: "bends", arrives: 1.1 }, { ...FLOOR, ...at(weight.DISC, AHEAD), name: "grips", arrives: 0.4 },
-      ...(begins === null ? [] : [{ ...HANG, ...at(0.86, 0.14), name: "stands", arrives: 1.1 }]),
-      ...(begins === "shoulders" ? [{ hips: { y: 0.03, z: 0.02 }, arms: LOOSE, hands: GRIPPED, ...at(1.15, 0.18), name: "shrugs", arrives: 0.4 }, { ...RACK, name: "racked", arrives: 0.4 }, { ...RACK, name: "ready", arrives: 0.6 }] : []),
-      ...moves,
-    ],
-    contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }))],
-    balanced: balanced ?? [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: null }],
-    beside: () => [weight.barbell(grip, AHEAD)], also,
   });
 }
 
@@ -266,28 +241,9 @@ function out(side: AutoMovieHumanSide): number {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 const PARTS = ["Heel", "ToePads"] as const;
-const STANDS: readonly IContact[] = SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })));
-const ZERO = { type: "held", value: 0 } as const;
-
-/** Metres between both hands, ahead to the bar on the ground, and up to the bar on the shoulders and over the head. */
-const GRIP: number = 0.6;
-const AHEAD: number = 0.12;
-const SHOULDERS: number = 1.4;
-const OVERHEAD: number = 2.02;
 
 /** Metres by which the feet of a jerk land ahead and behind. */
 const FRONT: number = 0.35;
 const REAR: number = -0.5;
 
-const LOOSE = [0, 5] as const;
-const REACHED = [175, 5] as const;
-const GRIPPED = onSides({ fingers: FINGERS.gripped });
-
-/** The body bent down to the bar with a long back, upright with the bar at the thighs, on the shoulders and over the head. */
-const FLOOR = { hips: { y: -0.38, z: -0.33 }, chest: { z: -0.07 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, weight.DISC, AHEAD)] } as const;
-const HANG = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 0.86, 0.14)] } as const;
-const RACK = { hips: {}, chest: { z: -0.02 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, SHOULDERS, 0.15)] } as const;
-const OVER = { hips: {}, arms: REACHED, hands: GRIPPED, feet: [weight.barAt(GRIP, OVERHEAD, 0.01)] } as const;
-
-/** Down until the hips are at the height of the knees. */
-const SQUAT = { hips: { y: -0.47, z: -0.31 }, chest: { z: -0.12 } } as const;
+const { STANDS, GRIP, AHEAD, SHOULDERS, OVERHEAD, LOOSE, REACHED, GRIPPED, FLOOR, HANG, RACK, OVER, SQUAT } = lift;

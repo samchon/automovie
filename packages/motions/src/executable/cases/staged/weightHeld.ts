@@ -34,9 +34,9 @@ export namespace weightHeld {
     });
   }
 
-  /** One hand round the bar, as a contact of a course. */
-  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">): AutoMovieMotionPassage.ICourse.IContact {
-    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: SHAFT / 2 }, span);
+  /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
+  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number): AutoMovieMotionPassage.ICourse.IContact {
+    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: SHAFT / 2, turn }, span);
   }
 
   /** The middle of the bar at a height, some metres ahead. */
