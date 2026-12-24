@@ -180,6 +180,20 @@ describe("Seconds of all moments", (): void => {
       });
     });
 
+    test("three passes under a period that falls by a tenth of a second in each second", (): void => {
+      const falling: IAutoMovieResolvedDuration.ICurve = {
+        type: "curve", keys: [{ moment: 0, value: 1, rate: -0.1 }, { moment: 5, value: 0.5, rate: -0.1 }],
+      };
+      near(acceptStaged(solve([...free(3), moment(5)], passes(3, falling))).seconds, [0, 0, 1, 1.9, 2.71]);
+    });
+
+    test("a curve that throws its own key to and fro is named with the last two seconds", (): void => {
+      const [error] = refuseStaged(solve(free(2), [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers: curve([0, 0.1], [3, 100]) }]));
+      assert.equal(error.kind, "undecided");
+      assert.ok(error.reason.includes("\"2-3\"") && error.reason.includes("moment 3 moves"));
+      assert.match(error.reason, /it was at [\d.]+ s and then at [\d.]+ s/);
+    });
+
     test("passes that are pressed give way in proportion to the curve", (): void => {
       const count: number = 100;
       const wide: Float64Array = acceptStaged(solve(free(count), passes(count, curve([0, 1.2], [count + 1, 0.6])))).seconds;

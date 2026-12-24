@@ -16,7 +16,7 @@ Moments are numbers, and bounds, wishes, stated seconds, shares, shifts, events 
 | Wishes | WLO+ by Khatib, Morris, Morris and Venable, IJCAI 2003: find the least greatest miss, freeze what cannot do better, repeat. A miss counts in proportion to its wish |
 | Parts that are solved alone | blocks of the network, NetworkX 3.4.2 `_biconnected_dfs` |
 | Events and calls | own rule. The plan without them is solved first, then each is taken in the order of its seconds, keeps all seconds before it and plans the rest again |
-| Wishes that follow a curve | own rule, a fixed point. The plan is solved with the wishes read last, and each curve is read again at the second at which its duration then begins |
+| Wishes that follow a curve | own rule, a fixed point. The durations are first laid one behind the other in the order of their moments, each curve read where its duration then begins, so that one solve is enough where nothing presses them. Otherwise the curves are read again at the seconds of the last solve |
 | Moments at a share | own rule. The longest ways between them become needs of the times around them, borne in proportion to those times |
 | Shifts | own rule. The latest seconds by relaxation backward, then the least seconds above the targets by relaxation forward |
 
@@ -28,9 +28,10 @@ Moments are numbers, and bounds, wishes, stated seconds, shares, shifts, events 
 | 8 rounding steps | the slack has to stand above the rounding of a sum, and equal weights differ by it | 1 | every size |
 | 50 rounds of shares | a count that ends the search. A search that it ends is refused as `undecided` | 1 | every size |
 | 50 rounds of curves | the same. A trial of the method in a plain script needed at most 14 for 0.1 ms, with 10 to 1,000 passes | 1 | every size |
-| tolerance / 8 | what all wishes from curves together may still change when they count as settled | s | every size |
+| tolerance / 8 | what a second may still move when wishes from curves count as settled | s | every size |
+| 50 rounds, 8 sweeps | counts that end the first laying. It is a place to begin and no result, so what they end is settled by the solves behind it | 1 | every size |
 
-A ring that misses more than the tolerance is refused as `conflict` with all its members and the missing seconds. When a need was divided over several times, another division might have held, and the refusal is `undecided`. Seconds that the slack cannot tell apart are refused as `range`. A duration whose moment was due before an event that decides it asks nothing any more and is listed as missed. Wishes that follow a curve need not settle, for example where a curve jumps, and the refusal is then `undecided` with the curve as its cause.
+A ring that misses more than the tolerance is refused as `conflict` with all its members and the missing seconds. When a need was divided over several times, another division might have held, and the refusal is `undecided`. Seconds that the slack cannot tell apart are refused as `range`. A duration whose moment was due before an event that decides it asks nothing any more and is listed as missed. Wishes that follow a curve need not settle, for example where a curve jumps, and the refusal is then `undecided` with the statement of the curve, the moment that still moved and its last two seconds.
 
 - satisfied: true
 

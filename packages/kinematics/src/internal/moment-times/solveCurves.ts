@@ -4,11 +4,12 @@ import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKin
 import type { ICurveWish } from "./ICurveWish";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentSolution } from "./IMomentSolution";
+import { curveFinding } from "./curveFinding";
 import { readCurveWishes } from "./readCurveWishes";
+import { relaxCurves } from "./relaxCurves";
 import { solvePlan } from "./solvePlan";
-import { unsettledFinding } from "./unsettledFinding";
 
-/** Part of the tolerance by which all wishes together may still change. */
+/** Part of the tolerance by which a second may still move. */
 const REST_SHARE = 1 / 8;
 
 /** Rounds after which wishes that follow a curve count as unsettled. */
@@ -18,10 +19,10 @@ const ROUNDS = 50;
  * The seconds of one plan whose wishes may follow curves.
  *
  * Such a wish is the value of its curve at the second at which its duration begins, and that
- * second depends on the wishes before it. So the plan is solved with the wishes that were
- * read last, and they are read again at its seconds, until all of them together change by
- * less than a part of the tolerance. A wish whose duration began before the present second
- * stays as it was read then.
+ * second depends on the wishes before it. First all durations are laid as if nothing pressed
+ * them, each curve read where its duration then begins. When the network of the plan gives the
+ * same seconds, they are right after one solve. Otherwise the curves are read again at the
+ * seconds of the solve, until no second moves by more than a part of the tolerance.
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
@@ -47,19 +48,19 @@ export function solveCurves(
     return solved.success ? { ...solved, value: { ...solved.value, wishes } } : solved;
   };
 
-  // The first seconds only have to order the passes and place the keys.
-  let wishes: ReadonlyMap<number, number> = new Map(curves.map(({ index, curve }: ICurveWish): [number, number] => [index, curve.keys[0]!.value]));
-  let solved: IAutoMovieStagingResult<IMomentSolution> = solve(still, wishes);
+  const rest: number = tolerance * REST_SHARE;
+  // The wishes depend on these moments alone. What else was laid is no second of a solve yet.
+  const read: ReadonlySet<number> = new Set(curves.flatMap(({ from, curve }: ICurveWish): number[] => [from, ...curve.keys.map(({ moment }): number => moment)]));
+  let before: Float64Array = relaxCurves(still, plan, curves, rest);
+  let seconds: Float64Array = before;
   for (let round: number = 0; round < ROUNDS; ++round) {
+    const wishes: ReadonlyMap<number, number> = readCurveWishes(curves, plan, seconds);
+    const solved: IAutoMovieStagingResult<IMomentSolution> = solve(still, wishes);
     if (!solved.success) return solved;
-    const next: ReadonlyMap<number, number> = readCurveWishes(curves, plan, solved.value.seconds, round === 0);
-    const change: number = curves.reduce((sum: number, { index }: ICurveWish): number => {
-      const [before, after]: readonly (number | undefined)[] = [wishes.get(index), next.get(index)];
-      return before === after ? sum : before === undefined || after === undefined ? Infinity : sum + Math.abs(after - before);
-    }, 0);
-    if (change <= tolerance * REST_SHARE) return isMoved ? solve(props, wishes) : solved;
-    wishes = next;
-    solved = solve(still, wishes);
+    [before, seconds] = [seconds, solved.value.seconds];
+    if (seconds.every((second: number, moment: number): boolean =>
+      !(Math.abs(second - before[moment]) > rest) || (round === 0 && !read.has(moment))))
+      return isMoved ? solve(props, wishes) : solved;
   }
-  return solved.success ? { success: false, value: null, errors: [unsettledFinding("curve", tolerance)] } : solved;
+  return { success: false, value: null, errors: [curveFinding(moments, curves, before, seconds)] };
 }
