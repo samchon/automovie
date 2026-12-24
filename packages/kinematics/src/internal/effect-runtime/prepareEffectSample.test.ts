@@ -18,8 +18,8 @@ describe("Effect compiled streams", (): void => {
    *
    * Scenarios:
    *
-   * 1. Materialize sorted cues, refuse unresolved zones and recipes and preserve optional
-   *    events.
+   * 1. Materialize sorted cues, tell each one without a zone, a recipe, a time or a name
+   *    of its own beside the others and preserve optional events.
    * 2. Check shot/film domain-separated seeds, canonical digests and requested
    *    clocks.
    * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
@@ -59,10 +59,16 @@ describe("Effect compiled streams", (): void => {
       },
     ];
 
-    for (const [index, message] of [[2, /effect zone moat/], [3, /effect recipe missing-recipe/]] as const)
-      assert.throws(() => materializeCompiledEffects({
-        type: "shot", world, shot: "shot-1", fixedStepSeconds: 1 / 30, cues: [cues[index]!],
-      }), message);
+    // One cue without a stream takes no other cue with it.
+    const mixed = materializeCompiledEffects({
+      type: "shot", world, shot: "shot-1", fixedStepSeconds: 1 / 30,
+      cues: [...cues, cues[0]!, { ...cues[1]!, id: "empty", end: 0 }],
+    });
+    assert.ok(!mixed.success);
+    assert.deepEqual(mixed.value.map(({ id }) => id), ["a", "b"]);
+    assert.deepEqual(mixed.errors.map(({ value }) => value), ["moat", "ruin", "b", 0]);
+    assert.match(mixed.errors[0]!.reason, /No effect zone is named "moat"/);
+    assert.match(mixed.errors[1]!.reason, /No effect recipe is named "missing-recipe"/);
     const shot: IAutoMovieCompiledEffect[] =
       materializeCompiledEffects({
         type: "shot",
@@ -70,7 +76,7 @@ describe("Effect compiled streams", (): void => {
         shot: "shot-1",
         fixedStepSeconds: 1 / 30,
         cues: cues.slice(0, 2),
-      });
+      }).value;
     assert.deepEqual(shot.map(
         (
           stream: IAutoMovieCompiledEffect,
@@ -148,7 +154,7 @@ describe("Effect compiled streams", (): void => {
         seedOwner: owner,
         fixedStepSeconds: 0.125,
         cues: [cues[1]!],
-      })[0]!;
+      }).value[0]!;
     assert.deepEqual([film.seed, film.fixedStepDuration, film.digest], [
         Number.parseInt(
           nodeCanonicalDigest({
@@ -235,7 +241,7 @@ describe("Effect particle expansion", (): void => {
               intensity: { from: 1, to: 1 },
             },
           ],
-        });
+        }).value;
       return effect;
     }
 
@@ -292,7 +298,7 @@ describe("Effect particles that the budget leaves out", (): void => {
       seedOwner: { production: "production", film: "film" },
       fixedStepSeconds: 0.05,
       cues: [{ id: "smoke", zone: "yard", start: 0, end: 10, intensity: { from: 1, to: 1 } }],
-    })[0]!;
+    }).value[0]!;
   }
 
   test("each live particle is drawn or counted", (): void => {
@@ -346,7 +352,7 @@ describe("Effect particles in the air", (): void => {
       seedOwner: { production: "production", film: "film" },
       fixedStepSeconds: 0.125,
       cues: [{ id: "paper", zone: "yard", start: 0, end: 4, intensity: { from: 1, to: 1 } }],
-    })[0]!;
+    }).value[0]!;
   }
 
   test("a particle states the velocity of its fall, and none once it lies", (): void => {
@@ -403,7 +409,7 @@ describe("Effect off-step cue bounds", (): void => {
             intensity: { from: 1, to: 1 },
           },
         ],
-      })[0]!;
+      }).value[0]!;
     const samples: IAutoMovieEffectSample[] = [0, 1, 2, 3].map(
       (source: number): IAutoMovieEffectSample =>
         prepareEffectSample(flash)(source / 24),
@@ -483,7 +489,7 @@ describe("Effect compiled impact sprays", (): void => {
             end: 30,
             intensity: { from: 1, to: 1 },
           }],
-        });
+        }).value;
       },
     );
     const findings: string[] = [];
@@ -608,7 +614,7 @@ describe("Effect compiled particle retention", (): void => {
               intensity: { from: 1, to: 1 },
             },
           ],
-        })[0]!;
+        }).value[0]!;
       const sample = prepareEffectSample(effect);
       const late: IAutoMovieEffectSample = sample(8);
       const landedLive: boolean = Math.sqrt((2 * height) / 9.81) < 1;

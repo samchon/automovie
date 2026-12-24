@@ -69,7 +69,7 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
       };
     },
   ),
-  effects: (input) => admit("motion.effects", () => materializeCompiledEffects(input)),
+  effects: materializeCompiledEffects,
   effect: (input) => stream("motion.effect", () => {
     const effect = structuredClone(input);
     const { fixedStepDuration, recipe } = effect;

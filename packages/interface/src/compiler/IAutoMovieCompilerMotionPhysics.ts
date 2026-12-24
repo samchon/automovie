@@ -27,10 +27,14 @@ export interface IAutoMovieCompilerMotionPhysics {
     null
   >;
 
-  /** Resolve each cue against its owner and refuse missing or ambiguous recipes and zones. */
+  /**
+   * Bind each cue to its zone and recipe. A cue that repeats an id, holds no time or
+   * names no single zone or recipe has a finding of its own, and the value holds the
+   * streams of all the others.
+   */
   effects(
     input: IAutoMovieMaterializeCompiledEffects.IProps,
-  ): IAutoMovieResult<readonly IAutoMovieCompiledEffect[], IAutoMovieCompilerFinding, null>;
+  ): IAutoMovieResult<readonly IAutoMovieCompiledEffect[], IAutoMovieCompilerFinding>;
 
   /** Bind one compiled stream. Camera distance affects only the displayed particle subset. */
   effect(
