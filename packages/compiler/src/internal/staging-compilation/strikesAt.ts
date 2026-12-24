@@ -11,7 +11,11 @@ import { strikesOf } from "./strikesOf";
 export function strikesAt(timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">): ReadonlyMap<number, readonly IStrike[]> {
   const { statements } = timed.staging;
   const rankOf = ({ statement }: IStrike): number => statements[statement]!.rank ?? Infinity;
-  const pairOf = ({ a, b }: IStrike): string => [`${a.body}/${a.link}`, `${b.body}/${b.link}`].sort().join(" ");
+  // The same two links make one pair, whichever of them strikes.
+  const pairOf = ({ a, b }: IStrike): string => {
+    const [one, other] = [`${a.body}/${a.link}`, `${b.body}/${b.link}`] as const;
+    return one < other ? `${one} ${other}` : `${other} ${one}`;
+  };
   const found: Map<number, IStrike[]> = new Map();
   const all: readonly IStrike[] = [...statements.keys()]
     .flatMap((statement) => strikesOf(timed, statement))

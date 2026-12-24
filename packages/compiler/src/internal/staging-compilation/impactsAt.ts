@@ -80,14 +80,16 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
     [...wanted].flatMap(([{ b: { body } }, { angular }]) => (angular === null ? [] : [[body, angular] as const])),
   );
   const near: readonly IStrike[] = strikes.filter((strike) => arrivesAt(timed, pieces, strike));
-  if (near.length > 0) {
+  // Where no strike gets to its target nothing is pushed.
+  const [first] = near;
+  if (first !== undefined) {
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore();
     if (!pose.success) return { ...pose, value: { met, gains, turnings } };
     const written: ReturnType<typeof writeImpact> = writeImpact(timed, pieces, pose.value, near, near.map((strike) => wanted.get(strike)?.normal ?? null));
     if (!written.success) return { ...written, value: { met, gains, turnings } };
     const { request, bodies, touches, parts } = written.value;
     const impact = AutoMoviePhysicsImpact.resolve({ ...request, wanted: null });
-    const { statement } = near[0]!;
+    const { statement } = first;
     findings.push(...near.flatMap((strike) => strike.findings.map((finding) => placeFinding(staging, strike.statement, finding))));
     findings.push(...findingsOf(impact).map((finding) => placeFinding(staging, statement, { ...finding, segments: [] })));
     if (impact.value) {
@@ -98,7 +100,7 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
         if (asked !== undefined) compare(strike, asked, one?.impulse ?? null);
       }
       for (const [index, one] of bodies.entries()) {
-        const gain: IAutoMovieStagingResult<IStop | null> = gainOf(one, impact.value.bodies[index]!);
+        const gain: IAutoMovieStagingResult<IStop | null> = gainOf(one, impact.value.bodies[index]!, first);
         if (!gain.success) return { ...gain, value: { met, gains, turnings } };
         if (gain.value !== null) gains.push(gain.value);
       }
@@ -150,8 +152,8 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
     })));
   }
 
-  /** What a body gains, or `null` for one that nothing changes. */
-  function gainOf({ pose, joints }: IImpactBody, after: AutoMoviePhysicsImpact.IAfter): IAutoMovieStagingResult<IStop | null> {
+  /** What a body gains, or `null` for one that nothing changes. One that no strike names gets its gain from the first. */
+  function gainOf({ pose, joints }: IImpactBody, after: AutoMoviePhysicsImpact.IAfter, first: IStrike): IAutoMovieStagingResult<IStop | null> {
     const { body } = pose;
     if (staging.bodies[body]!.fixed || [...wanted.keys()].some(({ b }) => b.body === body)) return { success: true, value: null };
     const rates: Float64Array = pose.rates.slice();
@@ -166,7 +168,7 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
     const impulse: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(behind.value.velocity, before.value.velocity), mass);
     const moment: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(behind.value.turning, before.value.turning);
     if (AutoMovieGeometryVector3.length(impulse) <= mass * Number.EPSILON && AutoMovieGeometryVector3.length(moment) <= mass * Number.EPSILON) return { success: true, value: null };
-    const { statement } = near.find(({ a, b }) => a.body === body || b.body === body) ?? near[0]!;
+    const { statement } = near.find(({ a, b }) => a.body === body || b.body === body) ?? first;
     return { success: true, value: { statement, body, second, coordinates: new Int32Array(0), at: centre, impulse, moment } };
   }
 }
