@@ -8,12 +8,12 @@ import type {
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { IRigNames } from "./IRigNames";
-import { addFinding } from "./addFinding";
 import { checkRigChannels } from "./checkRigChannels";
 import { checkRigComfort } from "./checkRigComfort";
 import { checkRigJoints } from "./checkRigJoints";
 import { checkRigLandmarks } from "./checkRigLandmarks";
 import { checkRigLinks } from "./checkRigLinks";
+import { checkRigLoose } from "./checkRigLoose";
 import { checkRigMaterials } from "./checkRigMaterials";
 import { checkRigRelations } from "./checkRigRelations";
 import { closeReport } from "./closeReport";
@@ -43,7 +43,7 @@ export function admitRig(rig: IAutoMovieRig): IAutoMovieStagingResult<IAutoMovie
   const ends: readonly IAutoMovieResolvedRig.IEnd[] = readRigEnds(layout, report);
   const carriers: readonly IAutoMovieResolvedRig.ICarrier[] = readRigCarriers(layout, report);
   const symmetries: readonly IAutoMovieResolvedRig.ISymmetry[] = readRigSymmetries(layout, report);
-  refuseLoose(rig, report);
+  const loose: number = checkRigLoose(layout, report);
   checkRigMaterials(layout, report);
   checkRigRelations(layout, report);
   checkRigLandmarks(layout, report);
@@ -61,18 +61,6 @@ export function admitRig(rig: IAutoMovieRig): IAutoMovieStagingResult<IAutoMovie
         : { ...coordinate, by: { coordinate: other, rows: Float64Array.from(rows.flatMap(({ at, least, most }): readonly number[] => [at, least, most])) } };
     }),
     sites, shares, couplings, ends, carriers, symmetries,
-    mass: masses.includes(null) ? null : masses.reduce((total: number, mass: number | null): number => total + mass!, 0),
-  });
-}
-
-function refuseLoose({ loose }: IAutoMovieRig, report: IReadingReport): void {
-  if (loose === undefined || loose.length === 0) return;
-  addFinding(report, {
-    kind: "unsupported",
-    segments: ["loose"],
-    value: loose.map(({ id }): string => id).join(", "),
-    expected: "A rig without loose parts",
-    reason: "The matter of loose parts is not checked yet, so it cannot be admitted.",
-    fix: "Remove the loose parts until they are.",
+    mass: masses.includes(null) ? null : masses.reduce((total: number, mass: number | null): number => total + mass!, loose),
   });
 }

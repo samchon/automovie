@@ -8,6 +8,7 @@ import { checkDirection } from "./checkDirection";
 import { checkNumber } from "./checkNumber";
 import { checkRigHold } from "./checkRigHold";
 import { checkRotation } from "./checkRotation";
+import { checkSiteOnLoose } from "./checkSiteOnLoose";
 import { checkSurface } from "./checkSurface";
 import { refuseName } from "./refuseName";
 
@@ -21,6 +22,7 @@ export function readRigSites(layout: IRigLayout, report: IReadingReport): readon
     if (known === false)
       refuseName(report, [...segments, "on", "id"], on.id, on.type === "link" ? "a link" : "a loose part",
         Array.from(names.frames).flatMap(([name, { kind }]): readonly string[] => (kind === on.type ? [name] : [])));
+    if (known && on.type === "loose") checkSiteOnLoose(report, [...segments, "on"], on, rig.loose![owner!.index]!);
     if (on.type === "link") checkRotation(report, [...segments, "on", "frame", "rotation"], on.frame.rotation);
     checkSurface(layout, report, [...segments, "surface"], surface, known && on.type === "link" ? owner!.index : -1);
     if (material !== undefined && names.materials.has(material) === false)

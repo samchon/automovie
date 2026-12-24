@@ -35,8 +35,6 @@ export namespace AutoMovieKinematicsRigAdmission {
    * coordinates and the points of loose parts.
    */
   export function admit(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedRig> {
-    // @todo Check the matter of loose parts. A rig with one is refused until then, and
-    // no service can read a cord, a sheet or a soft volume before.
     return admitRig(props.rig);
   }
 }

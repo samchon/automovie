@@ -6,6 +6,8 @@ import type {
   IAutoMovieRigComfort,
   IAutoMovieRigCoupling,
   IAutoMovieRigJoint,
+  IAutoMovieRigLoose,
+  IAutoMovieRigMaterial,
   IAutoMovieRigSymmetry,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -259,6 +261,19 @@ describe("Admission of a rig", (): void => {
     assert.ok(error?.expected.includes("materials.0.pairs.0.friction"));
   });
 
+  test("the rows of a pressed surface grow deeper and stand alone", (): void => {
+    const foam: IAutoMovieRigMaterial.IPressed = { area: 0.03, rows: [{ force: 100, depth: 0.02 }, { force: 100, depth: 0.03 }, { force: 300, depth: 0.05 }], greatest: 0.05 };
+    const admit = (more: Omit<IAutoMovieRigMaterial, "id">) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...drawRig([-1]), materials: [{ id: "foam", ...more }] } });
+    const faults = (more: Omit<IAutoMovieRigMaterial, "id">) => refuseStaged(admit(more)).map(({ kind, segments }) => [kind, segments.slice(2).join(".")]);
+    assert.ok(admit({ pressed: foam }).success);
+    assert.deepEqual(faults({ pressed: foam, compliance: 0 }), [["conflict", "compliance"]]);
+    assert.deepEqual(faults({ pressed: foam, maximumCompression: 0.05 }), [["conflict", "maximumCompression"]]);
+    assert.deepEqual(faults({ pressed: { ...foam, area: 0 } }), [["range", "pressed.area"]]);
+    assert.deepEqual(faults({ pressed: { ...foam, rows: [] } }), [["missing", "pressed.rows"]]);
+    assert.deepEqual(faults({ pressed: { ...foam, rows: [{ force: 100, depth: 0.02 }, { force: 90, depth: 0.02 }] } }), [["range", "pressed.rows.1.force"], ["range", "pressed.rows.1.depth"]]);
+    assert.deepEqual(faults({ pressed: { ...foam, greatest: 0.04 } }), [["range", "pressed.greatest"]]);
+  });
+
   test("a symmetry is a permutation of its own order and keeps the tree", (): void => {
     const mirror: IAutoMovieRigSymmetry = {
       id: "other-side", map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
@@ -310,7 +325,7 @@ describe("Admission of a rig", (): void => {
         ends: [{ ...leg, cadence: -4 }, ...legs],
         carriers: [{ link: "chest", ends: ["wing"] }],
         symmetries: [{ id: "turned", map: { type: "turn", point: { x: 0, y: 0, z: 0 }, axis: { x: 0, y: 3, z: 0 }, angle: 180 }, parts: [], values: [] }],
-        loose: [{ type: "joints", id: "tail", joints: ["loin"] }],
+        loose: [{ type: "joints", id: "tail", joints: ["wing"] }],
         materials: [{ id: "horn", friction: 0.6, restitution: 1.5 }],
         relations: [{ type: "covered", id: "shoe", of: "fore-left-hoof", on: "nowhere", tolerance: 0.001 }],
         landmarks: [{ id: "tips", label: "Tips", points: [{ id: "tip", source: [{ type: "joint", joint: "wing", weight: 1 }] }], layers: [] }],
@@ -319,6 +334,74 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(errors.map(({ segments }) => segments[0]), [
       "links", "joints", "channels", "couplings", "shares", "sites", "ends", "carriers", "symmetries", "loose", "materials", "relations", "landmarks",
     ]);
+  });
+
+  test("a cord, a sheet and a volume weigh what their size and density say", (): void => {
+    const fixed = [{ link: "l0", points: Uint32Array.of(0) }];
+    const matter = { material: "stuff", damping: 0.1, fixed };
+    const cord: IAutoMovieRigLoose = {
+      ...matter, type: "cord", id: "cord", closed: false, radius: 0.01, density: 0.2, stretch: null, bend: 0, twist: 0,
+      rest: Float64Array.of(0, 0, 0, 3, 4, 0, 3, 4, 2),
+    };
+    const sheet: IAutoMovieRigLoose = {
+      ...matter, type: "sheet", id: "sheet", thickness: 0.001, density: 0.3, stretch: 100, shear: 40, bend: 0,
+      rest: Float64Array.of(0, 0, 0, 2, 0, 0, 2, 0, 3, 0, 0, 3), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3),
+    };
+    const volume: IAutoMovieRigLoose = {
+      ...matter, type: "volume", id: "volume", density: 600, stiffness: 1000, contraction: 0.4,
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), tetrahedra: Uint32Array.of(0, 1, 2, 3),
+    };
+    const admit = (loose: readonly IAutoMovieRigLoose[], more: Partial<IAutoMovieRig> = {}) => {
+      const rig: IAutoMovieRig = drawRig([-1, 0]);
+      return AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          ...rig, materials: [{ id: "stuff" }], loose, ...more,
+          links: rig.links.map((link) => ({ ...link, mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 1 }, products: { x: 0, y: 0, z: 0 } } })),
+        },
+      });
+    };
+    const massOf = (...loose: readonly IAutoMovieRigLoose[]): number => acceptStaged(admit(loose)).mass ?? 0;
+    // 7 m of cord, 6 m² of sheet and a sixth of a cubic metre, beside two links of 1 kg.
+    assert.ok(Math.abs(massOf(cord) - 2 - 1.4) < 1e-12);
+    assert.ok(Math.abs(massOf({ ...cord, closed: true }) - 2 - 0.2 * (7 + Math.sqrt(29))) < 1e-12);
+    assert.ok(Math.abs(massOf(sheet) - 2 - 1.8) < 1e-12);
+    assert.ok(Math.abs(massOf(volume) - 2 - 100) < 1e-12);
+
+    const faults = (...loose: readonly IAutoMovieRigLoose[]) => refuseStaged(admit(loose)).map(({ kind, segments }) => [kind, segments.slice(2).join(".")]);
+    assert.deepEqual(faults({ ...cord, density: 0 }), [["range", "density"]]);
+    assert.deepEqual(faults({ ...cord, rest: Float64Array.of(0, 0, 0, 0, 0, 0) }), [["range", "rest"]]);
+    assert.deepEqual(faults({ ...cord, yields: 0.2, breaks: 0.1 }), [["conflict", "yields"]]);
+    assert.deepEqual(faults({ ...cord, material: "nothing" }), [["reference", "material"]]);
+    assert.deepEqual(faults({ ...cord, fixed: [...fixed, { link: "l1", points: Uint32Array.of(0, 9) }] }), [["duplicate", "fixed.1.points.0"], ["range", "fixed.1.points.1"]]);
+    assert.deepEqual(faults({ ...sheet, triangles: Uint32Array.of(0, 1, 4) }), [["range", "triangles.2"]]);
+    assert.deepEqual(faults({ ...volume, tetrahedra: Uint32Array.of(0, 1, 2, 2) }), [["range", "tetrahedra"]]);
+    const over = (id: string, below: string): IAutoMovieRigLoose => ({ ...sheet, id, over: [below] });
+    assert.deepEqual(faults(over("one", "two"), over("two", "one")), [["cycle", "over"], ["cycle", "over"]]);
+
+    // Even matter shears with a third to a half of its resistance to stretching, woven matter as it likes.
+    for (const shear of [100 / 3, 50]) assert.ok(admit([{ ...sheet, shear }]).success);
+    for (const shear of [33, 51]) assert.deepEqual(faults({ ...sheet, shear }), [["conflict", "shear"]]);
+    const thread: Float64Array = Float64Array.of(1, 0, 0, 1, 0, 0);
+    assert.ok(admit([{ ...sheet, shear: 1, thread }]).success);
+    // What keeps every length keeps every angle, unless threads can turn against each other.
+    assert.ok(admit([{ ...sheet, stretch: null, shear: null }]).success);
+    for (const more of [{ stretch: null }, { shear: null }]) assert.deepEqual(faults({ ...sheet, ...more }), [["conflict", "shear"]]);
+    for (const more of [{ stretch: null }, { shear: null }, { across: null }, { across: 20 }]) assert.ok(admit([{ ...sheet, ...more, thread }]).success);
+    assert.deepEqual(faults({ ...sheet, across: 20 }), [["conflict", "across"]]);
+    assert.deepEqual(faults({ ...sheet, across: 0, thread }), [["range", "across"]]);
+    assert.ok(admit([{ ...cord, retardation: 0 }]).success);
+    assert.deepEqual(faults({ ...cord, retardation: -0.1 }), [["range", "retardation"]]);
+    // Only what is closed, and whose outside is outside, holds a pressure.
+    const closed: IAutoMovieRigLoose = { ...sheet, pressure: 200, rest: volume.rest, triangles: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3) };
+    assert.ok(admit([closed]).success);
+    assert.deepEqual(faults({ ...closed, triangles: closed.triangles.slice(3) }), [["conflict", "pressure"]]);
+    assert.deepEqual(faults({ ...closed, triangles: closed.triangles.slice().reverse() }), [["conflict", "pressure"]]);
+
+    const site = (first: number, second: number): Partial<IAutoMovieRig> => ({
+      sites: [{ id: "knot", on: { type: "loose", id: "cord", points: [{ index: 0, weight: first }, { index: 2, weight: second }] }, surface: { type: "point" } }],
+    });
+    assert.ok(admit([cord], site(0.25, 0.75)).success);
+    assert.deepEqual(refuseStaged(admit([cord], site(0.25, 0.7))).map(({ kind }) => kind), ["range"]);
   });
 
   test("a keypoint picture of any body stands on its links and sites, and draws its own points alone", (): void => {
