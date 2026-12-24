@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingBranch } from "./IAutoMoviePlantingBranch";
 import type { IAutoMoviePlantingFoliage } from "./IAutoMoviePlantingFoliage";
@@ -45,4 +46,10 @@ export interface IAutoMoviePlantingState {
    * member transform before checking clearance.
    */
   bounds: IAutoMovieSoftBounds | null;
+
+  /**
+   * What the plant misses of its recipe, such as the branches behind a stated budget.
+   * The plant is what could be grown. Absent when nothing is missed.
+   */
+  findings?: readonly IAutoMovieGeometryError[];
 }
