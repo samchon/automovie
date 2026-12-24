@@ -25,4 +25,4 @@ These margins depend on the size of the body:
 | Planned balance | 0.01 m inside the edge of the support | The planned center of pressure of a moving body | IHMC `CoPTrajectoryParameters` |
 | Balance failure | 0.15 m from the supports, the next one included, and 0.15 m from the planned capture point | The capture point of a moving body | IHMC `WalkingFailureDetectionControlModule` |
 
-They hold for a body of the size of the source's Zulu robot, whose legs measure 0.837 m from hip to ankle. No relation to another size is established, so treat the margins of any other body as missing.
+They hold for a body of the size of the source's Zulu robot, whose legs measure 0.837 m from hip to ankle. No relation to another size is established, so treat the margins of any other body as [missing](../../../../../.agents/skills/development/foreign-source.md#method).
