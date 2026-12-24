@@ -5,10 +5,11 @@ import type { IPhotoSubjectOptions } from "../../photo/IPhotoSubjectOptions";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
 import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
+import { listPhotoMeshEdges } from "./listPhotoMeshEdges";
 
 /**
- * Build the start shapes and leave out what the photos mark and the shapes do
- * not have.
+ * Build the start shapes, list the edges of those with an outline, and leave out
+ * what the photos mark and the shapes do not have.
  *
  * @returns The comparable request with its shapes, or null where the start
  *   values describe no shape.
@@ -31,6 +32,7 @@ export function admitPhotoShapes(
     return found;
   }
   const shown: IPhotoSubjectView[] = [];
+  const topologies: IPhotoFitProblem.ITopology[] = [];
   for (const [i, { camera, landmarks = [], outline }] of views.entries()) {
     const shape: IPhotoSubjectModel.IShape | null = model.evaluate(values, i);
     if (shape === null) {
@@ -47,6 +49,11 @@ export function admitPhotoShapes(
     shapes.push(shape);
     if (outline && !shape.surface)
       errors.push(refusePhotoInput(`$input.views[${i}].outline`, i, "a model with a surface", "Return the surface from evaluate."));
+    if (outline && shape.surface) {
+      const { indices } = shape.surface;
+      if (!topologies.some((one): boolean => one.indices === indices))
+        topologies.push({ indices, edges: listPhotoMeshEdges(indices) });
+    }
     shown.push({
       camera,
       landmarks: landmarks.filter(({ name }, k: number): boolean =>
@@ -60,6 +67,7 @@ export function admitPhotoShapes(
     problem: {
       ...problem,
       views: shown,
+      topologies,
       lengths: lengths.filter((
         { from, to }: IPhotoSubjectOptions.ILength,
         k: number,

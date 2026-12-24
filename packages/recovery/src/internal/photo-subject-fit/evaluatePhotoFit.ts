@@ -6,6 +6,7 @@ import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLos
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 import type { IPhotoFitState } from "./IPhotoFitState";
+import { listPhotoMeshEdges } from "./listPhotoMeshEdges";
 import { measurePhotoOutline } from "./measurePhotoOutline";
 import { projectPhotoSubject } from "./projectPhotoSubject";
 
@@ -57,8 +58,16 @@ export function evaluatePhotoFit(
       );
     }
     if (view.outline) {
-      const gaps: number[] | null = shape.surface
-        ? measurePhotoOutline(camera, shape.surface, view.outline.points)
+      const { surface } = shape;
+      // A model may change its topology on the way, and such a shape has edges of its own.
+      const gaps: number[] | null = surface
+        ? measurePhotoOutline(
+            camera,
+            surface,
+            problem.topologies.find(({ indices }): boolean => indices === surface.indices)?.edges ??
+              listPhotoMeshEdges(surface.indices),
+            view.outline.points,
+          )
         : null;
       if (gaps === null) return null;
       for (const gap of gaps)

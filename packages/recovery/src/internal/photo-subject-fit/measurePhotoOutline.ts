@@ -2,7 +2,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
-import { listPhotoMeshEdges } from "./listPhotoMeshEdges";
+import type { IPhotoMeshEdge } from "./IPhotoMeshEdge";
 import { projectPhotoSubject } from "./projectPhotoSubject";
 
 /**
@@ -13,11 +13,13 @@ import { projectPhotoSubject } from "./projectPhotoSubject";
  * of them in the picture. A point is measured across the nearest such edge, so
  * the distance has a slope where it is zero.
  *
+ * @param edges The edges of the surface.
  * @returns Null when the model shows no outline or lies behind the camera.
  */
 export function measurePhotoOutline(
   camera: IPhotoSubjectView.ICamera,
   surface: NonNullable<IPhotoSubjectModel.IShape["surface"]>,
+  edges: readonly IPhotoMeshEdge[],
   points: readonly Readonly<AutoMovieVector2Tuple>[],
 ): number[] | null {
   const { positions, indices } = surface;
@@ -33,7 +35,7 @@ export function measurePhotoOutline(
   }
   /** Start, unit direction, length and outward side of each outline edge. */
   const rims: number[][] = [];
-  for (const { from, to, faces } of listPhotoMeshEdges(indices)) {
+  for (const { from, to, faces } of edges) {
     const [ax, ay]: AutoMovieVector2Tuple = pixels[from]!;
     const [bx, by]: AutoMovieVector2Tuple = pixels[to]!;
     const length: number = Math.hypot(bx - ax, by - ay);
