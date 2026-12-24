@@ -11,10 +11,11 @@ export function between<Name extends string>(
   second: Readonly<Record<Name, number>>,
   share: number,
 ): Readonly<Record<Name, number>> {
-  const mixed: Record<Name, number> = { ...first };
-  for (const name in first)
-    mixed[name] =
-    (1 -
-    share) * first[name] + share * second[name];
-  return mixed;
+  const names = Object.keys(first) as Name[];
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      (1 - share) * first[name] + share * second[name],
+    ]),
+  ) as Record<Name, number>;
 }
