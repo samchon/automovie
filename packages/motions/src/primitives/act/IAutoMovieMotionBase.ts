@@ -17,12 +17,12 @@ export interface IAutoMovieMotionBase extends Pick<IAutoMovieStagingBase, "body"
   readonly keys: readonly [IAutoMovieMotionBase.IKey, ...IAutoMovieMotionBase.IKey[]];
 
   /**
-   * Seconds from the begin of the act over which the joints come from where they were to the
-   * first key. 0 only where they stand there already.
+   * How long the joints come from where they were to the first key: seconds from the begin of
+   * the act, or the moment at which they are there. 0 only where they stand there already.
    *
    * @minimum 0
    */
-  readonly ramp: number;
+  readonly ramp: NonNullable<IAutoMovieStagingBase["ramp"]>;
 }
 export namespace IAutoMovieMotionBase {
   /** Values at one moment. */

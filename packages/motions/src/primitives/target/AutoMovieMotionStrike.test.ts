@@ -86,9 +86,12 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", location, from: STAGE_START, end: tip, target: worldAt(target), speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
         windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
-        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.5, ...alone,
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" }, ...alone,
+        // Its moments may come from elsewhere, such as from beats.
+        preparation: { ...STAGE_START, offset: 0.6 }, delivery: { ...STAGE_START, offset: 1 }, finish: { ...STAGE_START, offset: 1.5 },
       })],
     });
+    for (const [name, second] of [["turn", 0.6], ["contact", 1], ["end", 1.5]] as const) assertNear(played.second(`blow/${name}`), second, name);
     assertNear(distanceOf(played.frame("arm", "tip", 0.6).position, { x: 0, y: 0.75, z: 0.45 }), 0, "turn");
     assertNear(distanceOf(played.frame("arm", "tip", 1).position, target), 0, "target");
     const speed: number = (played.frame("arm", "tip", 1.0005).position.z - played.frame("arm", "tip", 0.9995).position.z) / 0.001;
@@ -105,7 +108,7 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.swing({
         id: "blow", location, from: STAGE_START, end: onPart("club", "middle"), target: worldAt(reacherTip(0.5, AT)), speed: null,
         windup: { type: "joints", joints: JOINTS }, between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
-        preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone, holds: null,
+        preparation: 0.5, delivery: { ...STAGE_START, offset: 0.9 }, finish: 0.4, ...alone, holds: null,
         grips: [{ a: tip, b: onPart("club", "middle"), hold: { turnX: { type: "kept", at: STAGE_START }, turnY: { type: "kept", at: STAGE_START }, turnZ: { type: "kept", at: STAGE_START } } }],
       })],
     });
@@ -113,6 +116,9 @@ describe("Something that is met with speed", (): void => {
       assertNear(distanceOf(played.frame("club", "middle", second).position, played.frame("arm", "tip", second).position), 0, `grip at ${second}`);
     }
     assertNear(distanceOf(played.frame("club", "middle", 0.9).position, reacherTip(0.5, AT)), 0, "target");
+    // Each joint comes to its turn at its own time before the moment that is named.
+    assertNear(played.value("arm", "lift", 0.6), 45, "turn of the lift", 0.5);
+    assertNear(played.value("arm", "bend", 0.7), -130, "turn of the bend", 0.5);
   });
 
   test("a thrown thing reaches its place by weight alone", (): void => {

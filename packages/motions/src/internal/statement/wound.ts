@@ -14,15 +14,14 @@ import { stated } from "./stated";
  * have to stand at the turn already.
  *
  * @param through Name of the moment.
- * @param lead Seconds from the begin of the act to that moment.
  */
-export function wound(joints: readonly IAutoMovieMotionJointWay[], through: string, lead: number): readonly StatementDraft[] {
+export function wound(joints: readonly IAutoMovieMotionJointWay[], through: string): readonly StatementDraft[] {
   return joints.map(({ coordinate: { body, of, axis }, begins, turn, at: value, share, peak }: IAutoMovieMotionJointWay, index: number): StatementDraft => {
     const key = (when: IAutoMovieInstantReference, wanted: IAutoMovieMotionJointWay["turn"]) => ({ at: when, values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }] });
     return {
       type: "base", id: `joint${index}`, body, during: during(at("begin"), at("end")),
       keys: [key(at(through, -begins), turn), key(at(through), value)],
-      pace: stated({ type: "eased" as const, passes: share, peak }), ramp: lead - begins,
+      pace: stated({ type: "eased" as const, passes: share, peak }), ramp: at(through, -begins),
     };
   });
 }

@@ -19,6 +19,7 @@ import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
+import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
 import { idsOf } from "../../internal/statement/idsOf";
 import { joined } from "../../internal/statement/joined";
@@ -47,29 +48,19 @@ import type { IAutoMovieMotionWindupPlace } from "../act/IAutoMovieMotionWindupP
  * of the pair, which the author states.
  */
 export namespace AutoMovieMotionStrike {
-  /** Seconds of a movement that winds up and goes through a moment. */
+  /** The parts of a movement that winds up and goes through a moment. Seconds hold exactly. */
   export interface ITimes {
-    /**
-     * Seconds from the begin to the turning point.
-     *
-     * @minimum 0
-     */
-    readonly preparation: number;
+    /** When it turns, counted from the begin. */
+    readonly preparation: AutoMovieMotionWhen;
+
+    /** When the contact or the release comes, counted from the turning point, more than 0. */
+    readonly delivery: AutoMovieMotionWhen;
 
     /**
-     * Seconds from the turning point to the contact or the release.
-     *
-     * @exclusiveMinimum 0
+     * When what still moves is at rest, counted from there. A joint is at rest
+     * `begins (1 / share - 1)` seconds behind the contact, and an earlier moment cuts it.
      */
-    readonly delivery: number;
-
-    /**
-     * Seconds after it in which what still moves comes to rest. A joint is at rest
-     * `begins (1 / share - 1)` seconds behind the contact, and a shorter time cuts it.
-     *
-     * @minimum 0
-     */
-    readonly finish: number;
+    readonly finish: AutoMovieMotionWhen;
   }
 
   /** An end that meets a target with speed. */
@@ -193,7 +184,7 @@ export namespace AutoMovieMotionStrike {
    */
   export function launch(props: ILaunch): IAutoMovieStagingGroup {
     return act(props, (given) => {
-      const { thrown, grips, windup, leaves, preparation, delivery } = given;
+      const { thrown, grips, windup, leaves } = given;
       // Behind a turning place the way to the release goes on from there.
       const approach: IAutoMovieStagingApproach = windup.type === "joints" ? { from: at("begin") } : {};
       return {
@@ -202,7 +193,7 @@ export namespace AutoMovieMotionStrike {
         way: [
           ...grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
           ...(windup.type === "joints"
-            ? wound(windup.joints, "release", preparation + delivery)
+            ? wound(windup.joints, "release")
             : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
           ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
           leaves.type === "speed" ? leaving(thrown, leaves, approach) : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
@@ -303,7 +294,7 @@ export namespace AutoMovieMotionStrike {
   }
 
   function times(through: "contact" | "release", { preparation, delivery, finish }: ITimes): readonly StatementDraft[] {
-    return [after("turn", at("begin"), preparation), after(through, at("turn"), delivery), after("end", at(through), finish)];
+    return [follows("turn", at("begin"), preparation), follows(through, at("turn"), delivery), follows("end", at(through), finish)];
   }
 
   /** What outlasts a blow that is called off. */
@@ -314,10 +305,10 @@ export namespace AutoMovieMotionStrike {
     ];
   }
 
-  function blow({ end, target, hold, speed, stiffness, windup, approach, preparation, delivery, ...stance }: Omit<IStrike, "id" | "location">): readonly StatementDraft[] {
+  function blow({ end, target, hold, speed, stiffness, windup, approach, ...stance }: Omit<IStrike, "id" | "location">): readonly StatementDraft[] {
     return [
       ...(windup.type === "joints"
-        ? wound(windup.joints, "contact", preparation + delivery)
+        ? wound(windup.joints, "contact")
         : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
       stated({
         type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
