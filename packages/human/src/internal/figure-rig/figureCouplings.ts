@@ -3,18 +3,23 @@ import type {
   IAutoMovieRigLink,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
 import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { figureTurn } from "./figureTurn";
 
-/** The limits that several joints of the shared tables keep together, and the turns that come with a bend. */
+/**
+ * The limits that several joints of the shared tables keep together, and the turns that come with a bend.
+ *
+ * @param ranges The ranges of the joints of this body, by the name of the bone.
+ */
 export function figureCouplings(
   links: readonly IAutoMovieRigLink[],
+  ranges: Readonly<Partial<Record<string, IHumanJointLimits>>>,
 ): readonly IAutoMovieRigCoupling[] {
   const ids: ReadonlySet<string> = new Set(links.map(({ id }) => id));
   const turns: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_TURNS.flatMap(({ bone, axis }) => {
-    const limits = DEFAULT_HUMANOID_ROM[bone];
+    const limits = ranges[bone];
     const turn = limits && ids.has(bone) ? figureTurn(bone, axis, limits) : null;
     return turn ? [turn.coupling] : [];
   });

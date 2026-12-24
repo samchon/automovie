@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import type { IHumanFigure } from "./IHumanFigure";
@@ -20,17 +19,16 @@ import { girdleLaw } from "./girdleLaw";
  * no girdle, and its arm hangs on the chest.
  */
 export function figureGirdle(
-  { solids, joints, segments, follows }: Pick<IHumanFigure, "solids" | "joints" | "segments" | "follows">,
+  { solids, joints, segments, follows, limits }: Pick<IHumanFigure, "solids" | "joints" | "segments" | "follows" | "limits">,
   side: "left" | "right",
 ): IFigureGirdle | null {
   const arm = `${side}UpperArm` as const;
   const follow = follows.find(({ of }) => of === arm);
   const place = follow && joints.find(({ bone }) => bone === follow.bone);
-  const range = follow &&
-    DEFAULT_HUMANOID_ROM[follow.bone]?.[follow.axis];
-  if (!follow || !place || !range) return null;
+  const range = follow && limits[follow.bone];
+  if (!follow || !place || !range?.[follow.axis]) return null;
   const { bone: id } = follow;
-  const law: IGirdleLaw = girdleLaw(follow, side);
+  const law: IGirdleLaw = girdleLaw(follow, side, range);
   const parent: string = figurePart(solids, arm).carrier.parent!;
   const { origin } = solids.find(
     ({ carrier }) => carrier.bone === parent,

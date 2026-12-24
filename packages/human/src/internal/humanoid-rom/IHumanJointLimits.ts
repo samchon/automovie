@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanJointRange } from "@automovie/interface";
+
 import type { IHumanAngleRange } from "./IHumanAngleRange";
 import type { IHumanFlexedCeiling } from "./IHumanFlexedCeiling";
 import type { IHumanSwingTwistLimit } from "./IHumanSwingTwistLimit";
@@ -35,4 +37,11 @@ export interface IHumanJointLimits {
 
   /** Limit by swing and twist in place of the three angles, for a shoulder. */
   swingTwist?: IHumanSwingTwistLimit | null;
+
+  /**
+   * What is stated of this person. A shoulder with a measured border and a collarbone that goes
+   * with its arm have laws of their own, which only a stated range narrows. Absent, the range is
+   * the usual one.
+   */
+  stated?: Omit<IAutoMovieHumanJointRange, "joint">;
 }

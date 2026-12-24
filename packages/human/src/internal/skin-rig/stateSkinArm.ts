@@ -27,7 +27,7 @@ import type { IClinicalFrame } from "./IClinicalFrame";
  */
 export function stateSkinArm(
   side: "left" | "right",
-  limits: Pick<IHumanJointLimits, "twist">,
+  limits: Pick<IHumanJointLimits, "twist" | "stated">,
   girdle: IGirdleLaw | null,
   { bound, directionOf }: Pick<IClinicalFrame, "bound" | "directionOf">,
 ): ISkinArm {
@@ -61,8 +61,8 @@ export function stateSkinArm(
       ...ball,
       axis,
       side: across,
-      x: { ...ball.x, rest: forward },
-      y: { ...ball.y, rest: aside },
+      x: { ...ball.x, range: ball.x.range && encloseRange(ball.x.range, forward), rest: forward },
+      y: { ...ball.y, range: ball.y.range && encloseRange(ball.y.range, aside), rest: aside },
       twist: {
         ...ball.twist,
         range: ball.twist.range && encloseRange(ball.twist.range, twist),

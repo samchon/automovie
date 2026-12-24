@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
@@ -43,7 +42,7 @@ import { shoulderBall } from "./shoulderBall";
  * joint stands before it, and on the parent of the girdle where there is none.
  */
 export function figureJoints(
-  { solids, person, axes: own }: Pick<IHumanFigure, "solids" | "person" | "axes">,
+  { solids, person, axes: own, limits: ranges }: Pick<IHumanFigure, "solids" | "person" | "axes" | "limits">,
   girdles: readonly IFigureGirdle[],
 ): readonly IAutoMovieRigJoint[] {
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(
@@ -56,7 +55,7 @@ export function figureJoints(
         origin,
         origins.get(parent)!,
       );
-      const limits: IHumanJointLimits | undefined = DEFAULT_HUMANOID_ROM[bone];
+      const limits: IHumanJointLimits | undefined = ranges[bone];
       if (limits === undefined)
         throw new Error(`The table of ranges has no row for ${bone}.`);
       if (bone === "leftUpperArm" || bone === "rightUpperArm") {

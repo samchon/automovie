@@ -2,7 +2,7 @@ import type { IAutoMovieRigShare } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import type { IHumanFigure } from "./IHumanFigure";
 
 /**
  * Turns of the trunk and of the head, each divided over two joints.
@@ -10,8 +10,12 @@ import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
  * A joint takes the share that its range has in the sum of both, so both meet their
  * upper bounds together. This follows from the ranges and was not measured.
  */
-export function figureShares(): readonly IAutoMovieRigShare[] {
+export function figureShares(
+  { limits }: Pick<IHumanFigure, "limits">,
+): readonly IAutoMovieRigShare[] {
   const { SHARES } = AutoMovieHumanRigIds;
+  const share = (id: string, lower: string, upper: string, axis: ClinicalAxis): IAutoMovieRigShare =>
+    divide(limits, id, lower, upper, axis);
   return [
     share(SHARES.trunkFlexion, "spine", "chest", "flexion"),
     share(SHARES.trunkBend, "spine", "chest", "abduction"),
@@ -22,16 +26,18 @@ export function figureShares(): readonly IAutoMovieRigShare[] {
   ];
 }
 
-function share(
+function divide(
+  limits: IHumanFigure["limits"],
   id: string,
   lower: string,
   upper: string,
   axis: ClinicalAxis,
 ): IAutoMovieRigShare {
   const [first, second] = [lower, upper].map(
-    (bone): number => DEFAULT_HUMANOID_ROM[bone]![axis]!.max,
+    (bone): number => limits[bone]![axis]!.max,
   ) as [number, number];
-  const part: number = first / (first + second);
+  // Two joints that both turn no way at all have no ratio, and each keeps a half.
+  const part: number = first + second > 0 ? first / (first + second) : 0.5;
   // The last part is what the first leaves, so both sum to 1 exactly.
   return {
     id,

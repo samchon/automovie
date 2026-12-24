@@ -126,7 +126,7 @@ export function prepareHumanSkin(
   const mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   const jaw: IHumanJawRig = deriveHumanJawRig(mouth, options.jaw, pivot, jawNotes);
   const rig: IHumanDerivedSkinRig = alignHumanSkinJoints(
-    deriveHumanSkinSkeleton(registered, construction, jaw, options.eyeTurn), registered,
+    deriveHumanSkinSkeleton(registered, construction, jaw, options.eyeTurn, options.jointRanges), registered,
   );
   const restBones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
   const jawRest: IAutoMovieResolvedBone = restBones.find(

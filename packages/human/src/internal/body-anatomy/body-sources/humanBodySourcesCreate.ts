@@ -40,7 +40,7 @@ export function humanBodySourcesCreate(
     humanShoulderDatumCreate(measures, headJoints.neck);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...humanBodyBoxDiagnose(measures),
-    ...diagnoseHumanPosture(posture),
+    ...diagnoseHumanPosture(posture, params.body.jointRanges),
   ];
 
   let rests: IHumanLimbRest.IOutput | undefined;

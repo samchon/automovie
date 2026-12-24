@@ -22,6 +22,6 @@ export function deriveHumanTubeRig(
   const registered: IRegisteredHumanSkinRig = registeredHumanSkinRig(skeleton, bind, "tube");
   const jaw: IHumanJawRig = deriveHumanJawRig(options.mouth, options.jaw, registered.jointPositions.get("jaw"));
   return alignHumanSkinJoints(
-    deriveHumanSkinSkeleton(registered, construction, turnJaw(jaw), options.eyeTurn), registered,
+    deriveHumanSkinSkeleton(registered, construction, turnJaw(jaw), options.eyeTurn, options.jointRanges), registered,
   );
 }

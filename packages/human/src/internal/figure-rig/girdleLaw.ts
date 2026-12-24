@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { armBall } from "./armBall";
 import { clinicalDirection } from "./clinicalDirection";
@@ -28,11 +28,16 @@ import { girdleRows } from "./girdleRows";
  * the raised arm alone has it. Directions are those of the figure, whose links stand along its
  * left, up and forward.
  *
+ * A girdle that rises less than the arm would take it goes along only so far, and one that cannot
+ * rise lets the arm rise alone.
+ *
  * @param follow The law of the girdle, settled for the body.
+ * @param limits The ranges of the girdle of this body.
  */
 export function girdleLaw(
   follow: IHumanJointFollow,
   side: "left" | "right",
+  limits: IHumanJointLimits,
 ): IGirdleLaw {
   const { bone: id, axis } = follow;
   const led: string = `${axis}Follows`;
@@ -43,9 +48,14 @@ export function girdleLaw(
       HUMANOID_JOINT_AXES[id] ?? DEFAULT_JOINT_AXES,
     );
   // The arm takes the girdle along within the whole range of the joint.
-  const limits = DEFAULT_HUMANOID_ROM[id]!;
   const [raise, ahead] = [rangeOf(limits[axis]!), rangeOf(limits.flexion!)];
-  const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
+  const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow).map(
+    ({ angle, follower }) => ({
+      // Beyond its end the arm goes on alone, so the angle beside the girdle grows by the rest.
+      angle: angle + Math.max(0, follower - raise.most),
+      follower: Math.min(follower, raise.most),
+    }),
+  );
   /** The way that the arm takes it. */
   const taken: IAutoMovieRigRange = {
     least: Math.min(...rows.map(({ follower }) => follower)),

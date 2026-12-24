@@ -15,7 +15,7 @@ import { humanDigitAxes } from "./humanDigitAxes";
  * Project a registered T onto the joints that move. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
  * The first toe of the path, the root of the hallux, defines the common toes pivot on each side. Fingers and thumbs
- * carry the axes of their own bones. Every joint but the hips states its range.
+ * carry the axes of their own bones. Every joint but the hips states its usual range.
  */
 export function humanHumanoid(
   rig: IAutoMovieHumanSharedSkeleton,

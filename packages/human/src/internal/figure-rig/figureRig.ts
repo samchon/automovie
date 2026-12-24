@@ -79,11 +79,11 @@ export function figureRig(
     ends,
     channels,
     couplings: [
-      ...figureCouplings(links),
+      ...figureCouplings(links, figure.limits),
       ...girdles.flatMap(({ coupling, whole }) => [coupling, whole]),
       ...jaw.couplings,
     ],
-    shares: figureShares(),
+    shares: figureShares(figure),
     carriers: [
       {
         link: "hips",

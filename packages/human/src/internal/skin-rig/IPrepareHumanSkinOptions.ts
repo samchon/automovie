@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFace,
+  IAutoMovieHumanJointRange,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieModel,
@@ -96,6 +97,9 @@ export interface IPrepareHumanSkinOptions {
 
   /** How far this person's eyes turn. Without it the measured adults hold. */
   eyeTurn?: IAutoMovieHumanFace["eyeTurn"];
+
+  /** Joints of this person that go otherwise than usual. Without it all have the usual ranges. */
+  jointRanges?: readonly IAutoMovieHumanJointRange[];
 
   /** This person's own strength of the motions of the face. Without it each is the usual one. */
   gains?: IAutoMovieHumanFace["gains"];

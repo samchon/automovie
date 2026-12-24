@@ -16,9 +16,11 @@ import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import type { IClinicalFrame } from "./IClinicalFrame";
 import type { IHumanBone } from "./IHumanBone";
@@ -57,11 +59,14 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
   const { id, bones, helpers, floors, follows } = skeleton;
   const root: IHumanBone | undefined = bones.find(({ parent }) => parent === null);
   if (root === undefined) throw new Error("The skeleton of a skin has no root.");
+  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = Object.fromEntries(
+    bones.flatMap(({ bone, constraint }) => constraint ? [[bone, constraint]] : []),
+  );
   const girdles: readonly { readonly arm: string; readonly bone: string; readonly law: IGirdleLaw }[] =
     ARMS.flatMap(({ bone: arm, side }) => {
       const follow: IHumanJointFollow | undefined = follows.find(({ of }) => of === arm);
       return follow && bones.some(({ bone }) => bone === follow.bone)
-        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side) }]
+        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, limits[follow.bone] ?? DEFAULT_HUMANOID_ROM[follow.bone]!) }]
         : [];
     });
   const arms: ReadonlyMap<string, ReturnType<typeof stateSkinArm>> = new Map(
@@ -96,7 +101,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
       : [],
   );
   const couplings: readonly IAutoMovieRigCoupling[] = [
-    ...figureCouplings(links),
+    ...figureCouplings(links, limits),
     ...girdles.flatMap(({ arm, law }): readonly IAutoMovieRigCoupling[] => {
       const from = arms.get(arm)?.from;
       return from ? [{ ...law.coupling, from }, law.whole] : [];

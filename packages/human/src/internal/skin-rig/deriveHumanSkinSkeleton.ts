@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeTurn,
+  IAutoMovieHumanJointRange,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,9 +15,9 @@ import type {
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { HUMAN_EYE_LIMIT } from "../eye-rig/HUMAN_EYE_LIMIT";
 import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import type { IHumanBone } from "./IHumanBone";
@@ -33,7 +34,7 @@ import { humanJawConstraint } from "./humanJawConstraint";
  * takes the axes of its segment frame, and the jaw and the eyes, which have no
  * segment, stay parallel to the figure: +X forward, +Y up, +Z right.
  *
- * A bone moves within the humanoid's shared limits, which motion reads too. The
+ * A bone moves within the limits of this person, which motion reads too. The
  * jaw and the eyes keep the ranges of this person, and the root is free. The
  * clinical axes of every other joint come from the performance
  * (`alignHumanSkinJoints`).
@@ -42,12 +43,14 @@ import { humanJawConstraint } from "./humanJawConstraint";
  * @param frames Segment frames of the midline and the right side, and of the left side.
  * @param jaw The jaw's joint and channels.
  * @param eyeTurn How far this person's eyes turn, degrees.
+ * @param jointRanges Joints of this person that go otherwise than usual.
  */
 export function deriveHumanSkinSkeleton(
   { skeleton, jointPositions }: Pick<IRegisteredHumanSkinRig, "skeleton" | "jointPositions">,
   { frames, leftFrames }: Pick<IRegisteredHumanConstruction, "frames" | "leftFrames">,
   jaw: IHumanJawRig,
   eyeTurn?: IAutoMovieHumanEyeTurn,
+  jointRanges?: readonly IAutoMovieHumanJointRange[],
 ): IHumanDerivedSkinRig {
   const placeOf = (bone: string): IAutoMovieVector3 | undefined => {
     const place: AutoMovieVector3Tuple | undefined = jointPositions.get(bone);
@@ -62,11 +65,12 @@ export function deriveHumanSkinSkeleton(
     ["rightEye", { flexion: { min: -up, max: down }, abduction: null, twist: { min: -outer, max: inner } }],
   ]);
 
+  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = humanJointLimits(jointRanges);
   const worlds: Map<string, IAutoMovieRigidTransform> = new Map();
   const jointAxes: Partial<Record<string, IHumanJointAxes>> = {};
   const bones: IHumanBone[] = skeleton.bones.map(({ bone, parent }): IHumanBone => {
     const position: IAutoMovieVector3 | undefined = placeOf(bone);
-    const constraint: IHumanJointLimits | undefined = own.get(bone) ?? DEFAULT_HUMANOID_ROM[bone];
+    const constraint: IHumanJointLimits | undefined = own.get(bone) ?? limits[bone];
     if (position === undefined || constraint === undefined)
       throw new Error(`The registered skin has no place or no limits for ${bone}.`);
     const world: IAutoMovieRigidTransform = { position, rotation: turnOf(bone, frames, leftFrames) };

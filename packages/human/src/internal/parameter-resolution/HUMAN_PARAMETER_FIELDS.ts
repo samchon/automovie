@@ -16,6 +16,7 @@ import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
+import { readHumanJointRanges } from "./readHumanJointRanges";
 
 /**
  * Neutral JSON grammar in author field order.
@@ -104,6 +105,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
         },
       },
       posture: HUMAN_PARAMETER_POSTURE,
+      jointRanges: { type: "record", optional: true, read: readHumanJointRanges },
     },
   },
   head: {

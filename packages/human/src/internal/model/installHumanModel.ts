@@ -15,6 +15,7 @@ import type {
   IAutoMovieGarmentSolver,
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanEyeTurn,
+  IAutoMovieHumanJointRange,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanExtremityDimensions,
@@ -35,6 +36,7 @@ import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
@@ -254,7 +256,7 @@ export function installHumanModel(
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn } = key.input;
+      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn, jointRanges } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
@@ -272,6 +274,7 @@ export function installHumanModel(
         const made = figureRig("human", {
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, face, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
+          limits: humanJointLimits(jointRanges),
           follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
@@ -963,6 +966,7 @@ export function installHumanModel(
                 jaw: hinge?.success ? hinge.value : null,
                 face: face?.success ? humanFaceMarks(face.value.parameters) : null,
                 eyeTurn: face?.success ? face.value.parameters.head?.face?.eyeTurn : undefined,
+                jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
                 rig: rig.value, bones: bones.value,
                 weights: {
                   observations: observations?.length ? observations : undefined,
@@ -1050,6 +1054,8 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly face: IHumanFaceMarks | null;
   /** How far the eyes turn, where the person's own is known. */
   readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
+  /** Joints that go otherwise than usual, where that is stated. */
+  readonly jointRanges: readonly IAutoMovieHumanJointRange[] | undefined;
 }
 
 interface ISection {

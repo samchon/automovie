@@ -106,6 +106,7 @@ export function prepareHumanSkinSurface(
           accuracy: construction.accuracy,
           jaw: head,
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
+          ...(input.parameters.body.jointRanges && { jointRanges: input.parameters.body.jointRanges }),
           ...(head.face.gains && { gains: head.face.gains }),
         },
       }),

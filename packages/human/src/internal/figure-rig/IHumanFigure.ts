@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import type { IHumanFaceMarks } from "../model/IHumanFaceMarks";
 import type { IHumanJawJoint } from "../model/IHumanJawJoint";
@@ -19,6 +20,9 @@ export interface IHumanFigure {
 
   /** Axes that a bone of this body has of its own, by its name. */
   readonly axes: ReadonlyMap<string, IHumanJointAxes>;
+
+  /** The ranges of the joints of this body, by the name of the bone. */
+  readonly limits: Readonly<Partial<Record<string, IHumanJointLimits>>>;
 
   /** How a bone goes along with another one, as the skin of this body reads it. */
   readonly follows: readonly IHumanJointFollow[];
