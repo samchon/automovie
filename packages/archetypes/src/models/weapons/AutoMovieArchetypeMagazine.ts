@@ -7,6 +7,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
+import { MAGAZINE_BUILD } from "../../internal/stage-prop-geometry/MAGAZINE_BUILD";
 import { MAGAZINE_REFERENCE } from "../../internal/stage-prop-geometry/MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUND";
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
@@ -29,7 +30,13 @@ export namespace AutoMovieArchetypeMagazine {
    * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
    * magazine bends forward to its base. Each is an inert prop: a hollow box with
    * a base plate, lips and a follower, and one dummy round on top where it is
-   * full. It has no spring, and nothing in it moves.
+   * full.
+   *
+   * The `follower` goes down under the rounds that are pressed in and comes up as they
+   * leave. Its spring is not drawn, and a staging moves it. Rounds that a staging loads
+   * or feeds are models of their own: the lowest one lies on `column`, each next one its
+   * thickness higher. `AutoMovieMotionHandling.feed` of `@automovie/motions` lets the
+   * slide or the bolt of a gun take the topmost one to the `chamber`.
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
@@ -74,8 +81,12 @@ export namespace AutoMovieArchetypeMagazine {
    * - `grip`: the body, taken from `-X`.
    * - `rest`: the base plate's underside, facing down; coincident with the gun's
    *   `magazine` socket when seated.
+   * - `follower`: the follower, a slider that is pressed down, 0 where the model has it,
+   *   at most halfway down the box.
+   * - `column`: the rear end of the follower's top, facing up with `+Z` along the noses
+   *   of the rounds, riding `follower`.
    */
-  export type Affordance = "feed" | "grip" | "rest";
+  export type Affordance = "feed" | "grip" | "rest" | "follower" | "column";
 
   /**
    * The free dimensions, metres unless stated:
@@ -129,6 +140,18 @@ export namespace AutoMovieArchetypeMagazine {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MAGAZINE_ROUND;
 
+  /** Proportions of the topmost round of a full magazine. */
+  export interface IBuild {
+    /**
+     * The rounding of its nose: at `along`, a share of the nose from its foot, the round
+     * has `closed` by that share of the way from its own width to the tip's.
+     */
+    nose: { along: number; closed: number };
+  }
+
+  /** The proportions of a magazine whose author states none; all of them are authored. */
+  export const BUILD: Readonly<IBuild> = MAGAZINE_BUILD;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -159,6 +182,9 @@ export namespace AutoMovieArchetypeMagazine {
 
     /** The model's id, unique in a scene; `magazine` when absent. */
     id?: string;
+
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

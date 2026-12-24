@@ -33,6 +33,11 @@ const LOADED: readonly IAutoMovieModelConstraint<Dimension>[] = [
     minimum: 0,
     reason: "A round's nose is a part of its length.",
   },
+  {
+    terms: { length: 0.5, followerDrop: -1, roundDiameter: -1, follower: -1, wall: -1 },
+    minimum: 0,
+    reason: "The follower lies in the upper half under the topmost round.",
+  },
 ];
 
 /** Declare a pistol's or a rifle's box magazine for the screen. */
@@ -41,7 +46,7 @@ export function createMagazineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
   const { kind, loaded = false } = params;
-  const { colors: _colors, ...fixed } = params;
+  const { colors: _colors, build: _build, ...fixed } = params;
   const choice = (
     name: AutoMovieArchetypeMagazine.Kind,
   ): ReturnType<typeof specimenChoice<Dimension>> =>

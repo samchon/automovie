@@ -136,6 +136,12 @@ export namespace AutoMovieArchetypeHandgun {
     chamber: number;
     cylinder: number;
 
+    /** A revolver's cartridge: its radius a share of the chamber's diameter, its length one of the cylinder's. */
+    cartridge: { radius: number; length: number };
+
+    /** The front sight's width and its length along the barrel. */
+    post: { width: number; length: number };
+
     /** The height of a revolver's frame. */
     frame: number;
 
@@ -182,6 +188,9 @@ export namespace AutoMovieArchetypeHandgun {
    *   the slide.
    * - `muzzle`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
+   * - `chamber`: the rear end of a pistol's barrel, a socket facing back along `-Z`
+   *   with its `+Z` up, where the slide leaves the round that it takes from the
+   *   magazine.
    * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well once
    *   the channel `magazineRelease` is above 0.
    * - `ejection`: the port in the slide's right wall over the breech, a socket
@@ -214,6 +223,7 @@ export namespace AutoMovieArchetypeHandgun {
     | "frontSight"
     | "muzzle"
     | "magazine"
+    | "chamber"
     | "magazineDrop"
     | "ejection"
     | "hammer"

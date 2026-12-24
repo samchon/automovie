@@ -277,6 +277,17 @@ export function declareLongGun(
         id: "frontSight",
         at: { ...muzzle, offset: { y: sightHeight }, facing: up },
       },
+      ...(muzzleLoaded
+        ? []
+        : [
+            {
+              id: "chamber" as const,
+              at: {
+                ...rear,
+                facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+              },
+            },
+          ]),
       ...port,
       ...action.sites,
     ]),

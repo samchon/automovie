@@ -609,6 +609,23 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     state: { pump: 0.08 },
     promises: [
+      {
+        name: "the chamber opens at the rear end of the barrel",
+        read: {
+          type: "distance",
+          from: { parts: ["barrel"], align: { z: "min" } },
+          to: { site: "chamber" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the chamber opens to the rear",
+        read: { type: "angle", from: { site: "chamber", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
       // The barrel starts at 0.5 m, and the pump's whole stroke clears the port.
       partReaches("breech-block", "z", "max", 0.43),
       {
@@ -727,6 +744,23 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     state: { slide: 0.04, magazineDrop: 0.111 },
     promises: [
+      {
+        name: "the chamber opens at the rear end of the barrel",
+        read: {
+          type: "distance",
+          from: { parts: ["barrel"], align: { z: "min" } },
+          to: { site: "chamber" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the chamber opens to the rear",
+        read: { type: "angle", from: { site: "chamber", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
       // The well is empty, and the magazine's top at its mouth.
       partReaches("magazine", "y", "max", 0),
       partReaches("rounds", "y", "max", -0.001),

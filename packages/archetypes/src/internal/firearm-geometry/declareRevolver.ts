@@ -79,7 +79,7 @@ export function declareRevolver(
           mass: rounds / (CHAMBERS.length - 1),
           shape: {
             type: "strut",
-            radius: 0.48 * e.chambers,
+            radius: e.cartridge.radius * e.chambers,
             from: {
               part: "cylinder",
               align: { z: "min" },
@@ -88,7 +88,7 @@ export function declareRevolver(
             to: {
               part: "cylinder",
               align: { z: "min" },
-              offset: { ...chamberAt(k), z: 0.95 * e.cylinder },
+              offset: { ...chamberAt(k), z: e.cartridge.length * e.cylinder },
             },
           },
         }));
@@ -161,9 +161,10 @@ export function declareRevolver(
         color,
         shape: {
           type: "box",
-          width: 0.003,
+          width: e.post.width,
+          // Its foot is sunk into the barrel, whose top is round.
           height: e.bore - 0.9 * e.barrel,
-          depth: 0.012,
+          depth: e.post.length,
         },
       },
       {

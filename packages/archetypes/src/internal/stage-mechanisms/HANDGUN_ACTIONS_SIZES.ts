@@ -26,6 +26,8 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
   chambers: 0.012,
   chamber: 0.0136,
   cylinder: 0.04,
+  cartridge: { radius: 0.48, length: 0.95 },
+  post: { width: 0.003, length: 0.012 },
   frame: 0.03,
   strap: { width: 0.014, lap: 0.01 },
   spur: 0.045,

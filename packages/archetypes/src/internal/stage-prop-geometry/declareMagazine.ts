@@ -12,12 +12,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { MAGAZINE_BUILD } from "./MAGAZINE_BUILD";
 import { MAGAZINE_COLORS } from "./MAGAZINE_COLORS";
 
 /**
  * A hollow box upright on its base plate, two lips over its open top and a
  * follower between them, under an inert round where it is full. The box bends
- * forward to its base by `curve`.
+ * forward to its base by `curve`, and the follower goes down along the slope of its
+ * upper half, with the round on it.
  */
 export function declareMagazine(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -39,6 +41,7 @@ export function declareMagazine(
   const tip = scaled(0.5, quantity<Dimension>("tipDiameter"));
   const roundLength = quantity<Dimension>("roundLength");
   const { loaded = false } = params;
+  const { nose: ogive } = { ...MAGAZINE_BUILD, ...params.build };
   const colors = { ...MAGAZINE_COLORS, ...params.colors };
   /** Front to back, the same at every height. */
   const deep = difference(quantity<Dimension>("depth"), curve);
@@ -148,9 +151,8 @@ export function declareMagazine(
           { y: 0, outer: round },
           { y: difference(roundLength, nose), outer: round },
           {
-            y: difference(roundLength, scaled(0.4, nose)),
-            // A round nose has closed by five sixteenths here.
-            outer: sum(scaled(0.3125, tip), scaled(0.6875, round)),
+            y: difference(roundLength, scaled(1 - ogive.along, nose)),
+            outer: sum(scaled(ogive.closed, tip), scaled(1 - ogive.closed, round)),
           },
           { y: roundLength, outer: tip },
         ],
@@ -177,7 +179,34 @@ export function declareMagazine(
     draw,
     parts,
     connections,
+    joints: [
+      {
+        id: "follower",
+        kind: "slider",
+        at: {
+          part: "follower",
+          axes: "model",
+          facing: {
+            out: { x: 1, y: 0, z: 0 },
+            along: { x: 0, y: difference(waist, rim), z: upper },
+          },
+        },
+        // Until its foot is where the box takes the rest of its bend.
+        travel: difference(rim, sum(sum(over, follower), waist)),
+        carries: loaded ? ["follower", "round"] : ["follower"],
+        rides: null,
+      },
+    ],
     sites: touching([
+      {
+        id: "column",
+        at: {
+          part: "follower",
+          align: { y: "max", z: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
       {
         id: "feed",
         at: { part: null, offset: { y: length, z: top } },

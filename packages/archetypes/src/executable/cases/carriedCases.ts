@@ -782,6 +782,35 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-magazine-pistol-pressed-down": {
+    create: () =>
+      AutoMovieArchetypeMagazine.create({ kind: "pistol", loaded: true }, 1),
+    state: { follower: 0.02 },
+    promises: [
+      {
+        name: "the follower goes down with the round that lies on it",
+        read: {
+          type: "distance",
+          from: { parts: ["round"], align: { y: "max" } },
+          to: { parts: ["leftLip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: AutoMovieArchetypeMagazine.REFERENCE.pistol.followerDrop! + 0.02,
+        within: 2e-4,
+      },
+      {
+        name: "the column stands on the follower",
+        read: {
+          type: "distance",
+          from: { site: "column" },
+          to: { parts: ["follower"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
   "carried-magazine-rifle-specimen": {
     create: () => magazineOf({}),
     promises: [

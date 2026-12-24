@@ -209,6 +209,16 @@ export function declarePistol(
         rides: null,
       },
       {
+        id: "chamber",
+        at: {
+          part: "barrel",
+          align: { y: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        rides: null,
+      },
+      {
         // A spent case leaves here once the slide is back.
         id: "ejection",
         at: {

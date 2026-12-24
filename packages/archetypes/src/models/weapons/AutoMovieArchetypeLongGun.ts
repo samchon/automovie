@@ -234,6 +234,9 @@ export namespace AutoMovieArchetypeLongGun {
    * - `lever`, `hammer`: a lever action's lever and the hammer that follows it.
    * - `action`: the breech block of a carbine, a shotgun or a lever action, a
    *   slider that opens the ejection port; it follows the pump or the lever.
+   * - `chamber`: the rear end of the barrel of a gun that is loaded there, a socket
+   *   facing back along `-Z` with its `+Z` up, where the bolt or the block leaves the
+   *   round that it takes from the magazine.
    * - `ejection`: the port in the receiver's right wall, a socket facing `-X`,
    *   where a spent case leaves once the block is back.
    */
@@ -261,6 +264,7 @@ export namespace AutoMovieArchetypeLongGun {
     | "lever"
     | "hammer"
     | "action"
+    | "chamber"
     | "ejection";
 
   /**
