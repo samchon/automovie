@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieMotionWake,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -26,7 +26,7 @@ export namespace AutoMoviePhysicsWaterSurface {
    */
   export function prepareWake(
     wake: IAutoMovieMotionWake,
-  ): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieGeometryKernelError<"wake">, null> {
+  ): IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieGeometryKernelError<"wake">, null> {
     return admitKernelResult(sailPrepareWake(wake));
   }
 

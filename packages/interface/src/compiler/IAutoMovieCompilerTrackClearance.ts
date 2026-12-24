@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFind
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionHumanColliders } from "../motion/human/templates/interaction/IAutoMovieMotionHumanColliders";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConstraint";
@@ -22,7 +22,7 @@ export namespace IAutoMovieCompilerTrackClearance {
     track: ITrack;
     /** Zero-based figure group. */
     group: number;
-    segments: readonly IAutoMovieMotionHumanColliders.ISegment[];
+    segments: readonly ISegment[];
     obstacles: readonly IObstacle[];
     /** Permitted penetration in metres. */
     allowance: number;
@@ -31,6 +31,21 @@ export namespace IAutoMovieCompilerTrackClearance {
     to?: number;
     /** Maximum power-of-two subdivision count per key span, default 64. */
     finest?: number;
+  }
+
+  /** Solids that ride one joint. */
+  export interface ISegment {
+    /** The joint they ride. */
+    bone: string;
+
+    /** Place of their frame from the joint at rest, metres. */
+    offset: IAutoMovieVector3;
+
+    /** Turn of their frame at rest. */
+    rotation: IAutoMovieQuaternion;
+
+    /** The solids in that frame. */
+    shapes: readonly IAutoMoviePhysicalShape[];
   }
 
   export interface ITrack {

@@ -9,7 +9,6 @@ export type * from "./IAutoMovieMotionGroundLayer";
 export type * from "./IAutoMovieMotionGroundPlane";
 export type * from "./IAutoMovieMotionGroundSource";
 export type * from "./IAutoMovieMotionHitCue";
-export type * from "./IAutoMovieMotionIndexedCloth";
 export type * from "./IAutoMovieMotionKinematicWindow";
 export type * from "./IAutoMovieMotionLattice";
 export type * from "./IAutoMovieMotionPerformance";

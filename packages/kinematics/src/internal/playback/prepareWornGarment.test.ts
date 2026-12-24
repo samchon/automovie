@@ -8,7 +8,7 @@ import type {
   IAutoMovieCompilerModel as Model,
   IAutoMovieGarmentTopology,
   IAutoMovieMotionGarmentFit,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieModelProducts as Products,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -94,7 +94,7 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
   const { model, reader } = stage(
     { origin: zero, rest: { rest: [], mass: [], indices: [], solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
     { flat: [], panels: [], particles: [], indices: [], masses: [], seams: [], rims: [] }, {});
-  const domain: IAutoMovieMotionIndexedCloth = {
+  const domain: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, id: "coat", units: "meter", rest: [], mass: [], indices: [], states: [],
     anchors: [], colliders: [], wind: null, selfCollision: true, solver: { ...fit.solver, stretchCompliance: 0 },
   };
@@ -172,7 +172,7 @@ test("a garment of a distant wearer is solved by a coarser mesh of its own cut",
     const bound = prepareMaterials(reader, [{ id: "coat", points: {}, frame: root,
       soft: { type: "clothFollow" as const, wearer: "person", cloth: { ...fit, control: { spacing } } } }], ["person"], (given) => {
       input = given;
-      const rest = Float64Array.from((given.domain as IAutoMovieMotionIndexedCloth).rest);
+      const rest = Float64Array.from((given.domain as IAutoMovieIndexedSoftCloth).rest);
       return { success: true, value: { success: true, value: { approach: [], frames: [rest, rest, rest], forces: [], rims: new Map() } } };
     }, undefined, { model, selection: { target: "performance", id: "act" } });
     return { bound, control: input?.worn?.control };
@@ -196,7 +196,7 @@ test("a garment of a distant wearer is solved by a coarser mesh of its own cut",
       ({ id: String(i), points: [from, corners[(i + 1) % 4]!], sampled: true, allowance: 0, opening: "edge" })) }]);
   // Each coarser mesh stands off by its spacing in millimetres.
   const solve = ({ domain, worn }: IReplayInput) => {
-    const { rest } = domain as IAutoMovieMotionIndexedCloth;
+    const { rest } = domain as IAutoMovieIndexedSoftCloth;
     const row = Float64Array.from(rest, (v, i) => i % 3 === 2 ? v + (worn?.control?.spacing ?? 0) / 1000 : v);
     return { success: true as const, value: { success: true as const, value: {
       approach: [], frames: [row, row, row], forces: [], rims: new Map() } } };

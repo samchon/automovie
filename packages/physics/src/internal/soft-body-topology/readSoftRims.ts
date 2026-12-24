@@ -1,13 +1,13 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
 } from "@automovie/interface";
 
 import { placementError } from "../inspection/placementError";
 import { measureSoftDomainPieces } from "./measureSoftDomainPieces";
 
 /** Follow each named rim of a sewn cloth from its marker along the faces' winding. */
-export function readSoftRims(domain: IAutoMovieMotionIndexedCloth): {
+export function readSoftRims(domain: IAutoMovieIndexedSoftCloth): {
   rims: Map<string, number[]>;
   errors: IAutoMovieConstraintError[];
 } {

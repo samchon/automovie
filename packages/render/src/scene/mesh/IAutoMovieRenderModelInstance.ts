@@ -144,8 +144,8 @@ export interface IAutoMovieRenderModelInstance {
 
   /**
    * Turn this instance's leaves in a wind, as `AutoMovieRenderLeaves.prepare`
-   * does, each leafy part on the stem its model publishes in `stems`, such as
-   * the wind of `IAutoMovieMotionMoved`. A model without stems turns nothing.
+   * does, each leafy part on the stem its model publishes in `stems`. A model
+   * without stems turns nothing.
    *
    * Sibling instances keep their leaves still: each leafy part draws a geometry
    * of its own over the shared buffers until the returned object is disposed.

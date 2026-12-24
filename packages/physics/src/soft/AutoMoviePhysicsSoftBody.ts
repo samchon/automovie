@@ -8,7 +8,6 @@ import {
   type IAutoMovieMeshPiece,
   type IAutoMovieModelProducts,
   type IAutoMovieMotionHumanSoftCord,
-  type IAutoMovieMotionIndexedCloth,
   type IAutoMovieMotionLattice,
   type IAutoMovieMotionTextile,
   type IAutoMovieProjectSoftClothSelfContact,
@@ -134,7 +133,7 @@ export namespace AutoMoviePhysicsSoftBody {
 
   /** Bind an admitted history to its original clock without advancing the solver. */
   export function bindReplay(
-    domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+    domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionLattice,
     history: IHistory,
   ): IReplay {
     return bindSoftReplay(domain, history);
@@ -148,7 +147,7 @@ export namespace AutoMoviePhysicsSoftBody {
    * outside the recorded steps throw. Unknown rim names return null.
    */
   export function prepareReplay(
-    domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+    domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionLattice,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   ): IAutoMovieResult<IReplay, IAutoMovieConstraintError, null> {
     return prepareSoftReplay(domain, boundaries);

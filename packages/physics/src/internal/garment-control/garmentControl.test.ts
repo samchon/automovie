@@ -3,7 +3,7 @@ import type {
   IAutoMovieGarmentControl,
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ const control: IAutoMovieGarmentControl = {
 };
 
 /** A level sheet of the fine grid above the ground, held by the given particles. */
-function hang(held: readonly number[]): { domain: IAutoMovieMotionIndexedCloth; worn: Motion.IWorn; boundaries: IAutoMovieSoftBodyBoundarySample[] } {
+function hang(held: readonly number[]): { domain: IAutoMovieIndexedSoftCloth; worn: Motion.IWorn; boundaries: IAutoMovieSoftBodyBoundarySample[] } {
   const topology = grid(FINE);
   const at = (particle: number) => ({ x: topology.flat[particle]!.x, y: HEIGHT, z: topology.flat[particle]!.y });
   return {
@@ -77,7 +77,7 @@ const EDGE: readonly number[] = Array.from({ length: FINE + 1 }, (_, i) => i);
 
 /** Solve one motion in full and by the coarser mesh, and compare them. */
 function certify(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Parameters<typeof certifyGarmentControl>[2],
 ): ReturnType<typeof certifyGarmentControl> {

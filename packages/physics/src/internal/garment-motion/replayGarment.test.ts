@@ -7,7 +7,7 @@ import {
 import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
@@ -25,7 +25,7 @@ const upright = { x: 0, y: 0, z: 0, w: 1 };
 const limb = (x: number): IAutoMovieRigidTransform[] => [{ position: { x, y: 0, z: 0 }, rotation: upright }];
 
 /** A sleeve sewn along one line around an upright limb, held by its upper rim. */
-function sleeve(radius: number): { domain: IAutoMovieMotionIndexedCloth; worn: Omit<Motion.IWorn, "approach" | "frames"> } {
+function sleeve(radius: number): { domain: IAutoMovieIndexedSoftCloth; worn: Omit<Motion.IWorn, "approach" | "frames"> } {
   const flat: { x: number; y: number }[] = [];
   const particles: number[] = [];
   const indices: number[] = [];
@@ -186,7 +186,7 @@ const [SIDE, CELLS, CORNERS]: [number, number, number] = [0.02, 2, 9];
 
 /** Level squares of cloth one above the other at the given heights, on no body. */
 function squares(heights: readonly number[], solver: { dt: number; gravity: number } = { dt: DT, gravity: 0 }): {
-  domain: IAutoMovieMotionIndexedCloth;
+  domain: IAutoMovieIndexedSoftCloth;
   worn: Motion.IWorn;
 } {
   const flat: { x: number; y: number }[] = [];
@@ -370,7 +370,7 @@ function give(
 }
 
 /** The square with other colliders and room for more steps. */
-function beside(cloth: ReturnType<typeof squares>, colliders: IAutoMovieMotionIndexedCloth["colliders"], maxSteps: number = 20): ReturnType<typeof squares> {
+function beside(cloth: ReturnType<typeof squares>, colliders: IAutoMovieIndexedSoftCloth["colliders"], maxSteps: number = 20): ReturnType<typeof squares> {
   return { ...cloth, domain: { ...cloth.domain, colliders, solver: { ...cloth.domain.solver, maxSteps } } };
 }
 
@@ -566,7 +566,7 @@ describe("replayGarment at rest", () => {
 });
 
 describe("replayGarment in local air", () => {
-  const blown = (streams: NonNullable<Motion.IWorn["aerodynamics"]>["streams"], shelter?: number, colliders: IAutoMovieMotionIndexedCloth["colliders"] = []): number => {
+  const blown = (streams: NonNullable<Motion.IWorn["aerodynamics"]>["streams"], shelter?: number, colliders: IAutoMovieIndexedSoftCloth["colliders"] = []): number => {
     const cloth = beside(squares([0]), colliders);
     const aerodynamics = { wind: { mean: { x: 0, y: 0, z: 0 } }, drag: 1.2, lift: 0, twoSided: true, streams, shelter };
     return solve({ ...cloth, worn: { ...cloth.worn, aerodynamics } }, free(10)).frames.at(-1)![3 * 4 + 1]!;
@@ -579,7 +579,7 @@ describe("replayGarment in local air", () => {
   });
 
   it("shelters the cloth in the lee of a body as far as asked", () => {
-    const ball: IAutoMovieMotionIndexedCloth["colliders"] = [{ id: "ball", kind: "sphere", center: { x: SIDE / 2, y: -0.08, z: SIDE / 2 }, radius: 0.05 }];
+    const ball: IAutoMovieIndexedSoftCloth["colliders"] = [{ id: "ball", kind: "sphere", center: { x: SIDE / 2, y: -0.08, z: SIDE / 2 }, radius: 0.05 }];
     const open: number = blown([fan], undefined, ball);
     const half: number = blown([fan], 0.5, ball);
     assert.ok(half < 0.7 * open && half > 0.2 * open, `${half} ${open}`);

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionLattice,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
@@ -18,7 +18,7 @@ import { bindSoftReplay } from "./bindSoftReplay";
 import { prepareSoftBodyBoundaryIntegration } from "./prepareSoftBodyBoundaryIntegration";
 
 export function prepareSoftReplay(
-  domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+  domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionLattice,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
 ): IAutoMovieResult<Soft.IReplay, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
@@ -31,8 +31,6 @@ export function prepareSoftReplay(
       domain,
     );
     if (!checked.success) return checked;
-    if (domain.cuffHandoff)
-      errors.push(placementError("cuffHandoff", domain.id, "resolved hand and foot ownership at the transfer"));
     const named: ReturnType<typeof readSoftRims> = readSoftRims(domain);
     rims = named.rims;
     errors.push(...named.errors);

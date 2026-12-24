@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
   IAutoMovieConstraintError,
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieVector3,
@@ -47,7 +47,7 @@ import { prepareGarmentSurfaces } from "./prepareGarmentSurfaces";
  * apparent forces: the cloth keeps its own velocity, and the body moves under it.
  */
 export function replayGarment(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Motion.IWorn,
   below: readonly Motion.ILayer[] = [],
@@ -106,7 +106,7 @@ export function replayGarment(
     reject("worn.aerodynamics.wind." + wind.axis, wind.value, wind.fix);
   for (
     const name of
-    ["wind","aerodynamics", "pressure", "skin", "tethers", "cuffHandoff"] as const
+    ["wind","aerodynamics", "pressure", "skin", "tethers"] as const
   )
     if (domain[name as keyof typeof domain])
       reject(name, domain[name as keyof typeof domain], "a load that a worn garment has a law for");
@@ -454,7 +454,7 @@ export function replayGarment(
       width,
       origin.slice(row.length / width - worn.topology.masses.length),
     );
-  const whole: IAutoMovieMotionIndexedCloth = {
+  const whole: IAutoMovieIndexedSoftCloth = {
     ...domain,
     rest: Array.from(complete(domain.rest, 3)),
     mass: [...topology.masses],

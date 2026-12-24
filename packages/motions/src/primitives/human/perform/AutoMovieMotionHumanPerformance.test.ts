@@ -2,7 +2,7 @@ import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -55,7 +55,7 @@ function heldBall(id: string, side: "left" | "right"): IAutoMovieMotionPerforman
   };
 }
 
-function indexedCloth(): IAutoMovieMotionIndexedCloth {
+function indexedCloth(): IAutoMovieIndexedSoftCloth {
   return {
     version: 1,
     id: "cloth",

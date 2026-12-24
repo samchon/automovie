@@ -1,12 +1,12 @@
 import type {
   IAutoMovieSoftBodyBoundarySample as Boundary,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionLattice,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
 export interface IReplayInput {
-  domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice;
+  domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionLattice;
   boundaries: Boundary[];
   /** The fitted garment and its moving body, for a layer of a dressing. */
   worn?: Garment.IWorn;

@@ -276,55 +276,7 @@ export namespace IAutoMovieMotionHumanProp {
     | ICompiledSoftDomain;
 
   /** Particle domains ready for the soft-body solver. */
-  export type ICompiledSoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
-
-  /** A sewn panel whose boundary cycles can be named by physical vertex. */
-  export interface IIndexedSoftCloth extends IAutoMovieIndexedSoftCloth {
-    /**
-     * One physical particle on each named boundary cycle. The cycle starts at
-     * that particle and follows the faces' winding. The waistband and the two
-     * cuffs of a garment can be selected independently.
-     */
-    rims?: Readonly<Record<string, number>>;
-
-    /**
-     * Transfer the named cuff pins to the wearer's foot at one film cue.
-     * This uses the authored anchors throughout, with no separate grips on
-     * the cloth. The holder's pin stays settled from the preceding native step
-     * through the cue. The same particle receives its foot-frame target from
-     * the first native step at or after the cue, with its position preserved
-     * to the Engine's refinement tolerance. Unselected pins retain their owners.
-     */
-    cuffHandoff?: ICuffHandoff;
-  }
-
-  /** Transfer hard material pins from displayed hands to a prepared foot. */
-  export interface ICuffHandoff {
-    /** Film second or scheduled cue after insertion and before the film ends. */
-    at: AutoMovieMotionHumanScheduledInstant;
-
-    /** The named material boundary that contains every transferred pin. */
-    rim: string;
-
-    /** IDs of the cuff's existing hand-bound anchors, including its rim marker. */
-    anchors: readonly string[];
-
-    /** The receiving performer, distinct from the holder. */
-    wearer: string;
-
-    /** The receiving foot whose displayed frame carries the cuff. */
-    side: AutoMovieHumanSide;
-
-    /**
-     * The receiver stays stationary by default. A constant-velocity receiver
-     * keeps its local pose and rotation fixed through film end, beginning at
-     * the incoming ankle frame on a native cloth step. Its first pin targets
-     * equal the holder's at the cue. Playback between native steps follows
-     * the same world translation as the displayed foot. Free particles follow
-     * the indexed solver and its authored colliders.
-     */
-    motion?: "stationary" | "constant-velocity";
-  }
+  export type ICompiledSoftDomain = IAutoMovieSoftBodyDomain | IAutoMovieIndexedSoftCloth;
 
   /** Which already placed prop and model line own the endpoints of a soft cord. */
   export interface ISoftSpan {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieFluidSurface,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieMotionMovementSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +23,7 @@ export function playgroundWaterLaw(
   object: IPlaygroundComposition.IObject,
   end: number,
   hull?: playgroundWaterLaw.IHull,
-  preparedOcean?: IAutoMovieMotionMoved.ISurface,
+  preparedOcean?: IAutoMovieMovingSurface,
   preparedModel?: SceneArchetype.Model,
   compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, playgroundWaterLaw.Reader | null> {
@@ -139,7 +139,7 @@ export function playgroundWaterLaw(
       };
       return { success: true, value, warnings };
     }
-    const prepared: IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieError, null> =
+    const prepared: IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieError, null> =
       preparedOcean === undefined ? ocean(declareOcean(law, object), object.subject, session) : { success: true, value: preparedOcean };
     warnings.push(...(prepared.warnings ?? []));
     if (!prepared.success) return { ...prepared, warnings };
@@ -174,7 +174,7 @@ export namespace playgroundWaterLaw {
     law: IPlaygroundOcean;
     object: IPlaygroundComposition.IObject;
     movement: IAutoMovieMotionMovementSurface;
-    surface: IAutoMovieMotionMoved.ISurface;
+    surface: IAutoMovieMovingSurface;
   }
 
   /** A water field must have a matching visible surface and footprint. */
@@ -246,7 +246,7 @@ function ocean(
   movement: IAutoMovieMotionMovementSurface,
   subject: string,
   compiler?: AutoMovieCompiler,
-): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieError, null> {
+): IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieError, null> {
   const moved = PlaygroundConstraintRefusal.located(playMovement(movement, { compiler }), subject);
   return moved.success ? { ...moved, value: moved.value.surface! } : { ...moved, value: null };
 }

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -32,7 +32,7 @@ test("followed cloth keeps the moving world pin, signed load, ordered rim and in
         angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null }],
     } };
   });
-  const cloth: IAutoMovieMotionIndexedCloth = {
+  const cloth: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "panel",
     rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: { edge: 0 },
     solver: { fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 4,
@@ -71,7 +71,7 @@ test("node-bound multi-anchor cloth caches prop reads per step and surfaces unde
   const zero = { x: 0, y: 0, z: 0 };
   const rotation = { ...zero, w: 1 };
   const frame = { position: zero, rotation };
-  const cloth: IAutoMovieMotionIndexedCloth = {
+  const cloth: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "flag",
     rest: [0, 0, 0, 0, 1, 0, 1, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
     solver: {
@@ -159,7 +159,7 @@ test("a cloth hung from a prop's sites follows each site and refuses an unknown 
   const zero = { x: 0, y: 0, z: 0 };
   const rotation = { ...zero, w: 1 };
   const frame = { position: zero, rotation };
-  const cloth: IAutoMovieMotionIndexedCloth = {
+  const cloth: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "curtain",
     rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
     solver: {
@@ -346,7 +346,7 @@ test("timed material grips register moving hand anchors, hold during [start, end
   };
   Object.defineProperty(reader, retainedRigs, { value: new Map([["actor", rig]]) });
 
-  const cord: IAutoMovieMotionIndexedCloth = {
+  const cord: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "cord",
     rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
     solver: {

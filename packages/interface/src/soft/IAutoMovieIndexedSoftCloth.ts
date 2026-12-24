@@ -32,6 +32,13 @@ export interface IAutoMovieIndexedSoftCloth extends Omit<
   /** Packed material UV pairs by particle. Absent coordinates read as zero. */
   uvs?: number[];
 
+  /**
+   * One physical particle on each named boundary cycle. The cycle starts at
+   * that particle and follows the winding of the faces. None is named when
+   * absent.
+   */
+  rims?: Readonly<Record<string, number>>;
+
   /** Fixed-step integration with an XPBD distance constraint on every edge. */
   solver: IAutoMovieIndexedSoftCloth.ISolver;
 }

@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionVehicle } from "../motion/entity/vehicle/IAutoMovieMotionVehicle";
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
 
 /**
@@ -51,7 +50,7 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
   lean: number;
 
   /** The tyre profile the lean corrects for; a knife-edge tyre when absent. */
-  tyre?: IAutoMovieMotionVehicle.ITyre;
+  tyre?: IAutoMovieVehicleTwoWheel.ITyre;
 
   /**
    * The height of the vehicle and rider's centre of mass above the ground,
@@ -70,4 +69,20 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
 
   /** The pedalled drive; unpowered or motor-driven when absent. */
   chain?: IAutoMovieVehicle.IChain<Link>;
+}
+
+/** Named shapes of `IAutoMovieVehicleTwoWheel`. */
+export namespace IAutoMovieVehicleTwoWheel {
+  /** The profile of a tyre, which moves its contact as the vehicle leans. */
+  export interface ITyre {
+    /**
+     * Radius of the crown of the tyre's cross-section, metres.
+     *
+     * @minimum 0
+     */
+    crown: number;
+
+    /** Height of the centre of mass above the ground upright, metres; above `crown`. */
+    height: number;
+  }
 }

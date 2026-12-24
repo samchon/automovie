@@ -7,7 +7,7 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerScope,
   IAutoMovieMotionGarmentFit,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
   IAutoMovieSoftAnchor,
@@ -36,7 +36,7 @@ export function prepareGarmentDomain(
   path: (string | number)[],
   scope?: IAutoMovieCompilerScope["scope"],
   initial?: ReturnType<IAutoMoviePerformanceReader["read"]>,
-): IAutoMovieResult<IAutoMovieMotionIndexedCloth, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<IAutoMovieIndexedSoftCloth, IAutoMovieCompilerFinding, null> {
   const { band } = fit;
   if (band.depth !== undefined && band.depth < 0) return motionFailure("motion.soft", "range", band.depth,
     "a nonnegative depth in metres", "The attachment band extends above its origin.", [...path, "band", "depth"]);

@@ -2,7 +2,7 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerModel,
   IAutoMovieMotionGarmentFit,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionMovementClothFollow,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
@@ -35,9 +35,9 @@ export function prepareFollowedCloth(
   if (start !== 0 || !performers.includes(wearer))
     return { success: false, value: null, errors: [movementFinding(occurrence, "wearer", wearer,
       "The cloth needs the wearer's performance from step zero.")] };
-  let domain: IAutoMovieMotionIndexedCloth;
+  let domain: IAutoMovieIndexedSoftCloth;
   if (cloth.type === "indexed-cloth")
-    domain = structuredClone(cloth) as IAutoMovieMotionIndexedCloth;
+    domain = structuredClone(cloth) as IAutoMovieIndexedSoftCloth;
   else {
     if (cloth.dressing.type !== "reference")
       return { success: false, value: null, errors: [movementFinding(occurrence, "cloth.dressing", cloth.dressing.id,

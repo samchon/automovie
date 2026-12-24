@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieGarmentControl,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
@@ -21,7 +21,7 @@ import { prepareGarmentControl } from "./prepareGarmentControl";
  * closures are worked is solved in full, because both act on its single particles.
  */
 export function replayGarmentControl(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Motion.IWorn,
   control: IAutoMovieGarmentControl,

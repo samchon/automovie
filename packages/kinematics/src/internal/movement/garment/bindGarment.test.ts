@@ -1,7 +1,7 @@
 import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionMovementClothClosure as Closure,
   IAutoMovieMotionMovementClothDressing as Dressing,
   IAutoMoviePerformanceReader as Reader,
@@ -35,7 +35,7 @@ const topology: IAutoMovieGarmentTopology = {
 };
 
 /** The same cloth as a sewn garment that its wearer's body leaves alone. */
-function wear(domain: IAutoMovieMotionIndexedCloth, cuts: NonNullable<Garment.IWorn["cuts"]> = []): IReplayInput {
+function wear(domain: IAutoMovieIndexedSoftCloth, cuts: NonNullable<Garment.IWorn["cuts"]> = []): IReplayInput {
   const boundaries = Array.from({ length: 13 }, (_, step) => ({ step, capsules: [], anchors: [] }));
   return { domain, boundaries, worn: {
     wearer: "actor", topology, stretch: 0.1, clearance: 0.002, solids: [], approach: [[]],
@@ -48,9 +48,9 @@ function wear(domain: IAutoMovieMotionIndexedCloth, cuts: NonNullable<Garment.IW
 
 function placed(
   breadth: number, misses: boolean = false, zip: boolean = false, gravity: number = 0,
-  dress?: (domain: IAutoMovieMotionIndexedCloth) => IReplayInput,
+  dress?: (domain: IAutoMovieIndexedSoftCloth) => IReplayInput,
 ): Reader {
-  const soft: IAutoMovieMotionIndexedCloth = {
+  const soft: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "coat",
     rest: topology.flat.flatMap(({ x, y }, i) => [i < 4 ? x - 2 : x, y, i < 4 ? -0.004 : 0]),
     mass: [...topology.masses], indices: [...topology.indices],
@@ -192,7 +192,7 @@ test("a sewn garment is dressed though the hold gives way to its weight", () => 
 });
 
 test("only a cut that has opened a cuff before its passage ends keeps a limb out of it", () => {
-  const { rest } = retainedPropsOf(placed(0.1))!.declarations[0]!.soft as IAutoMovieMotionIndexedCloth;
+  const { rest } = retainedPropsOf(placed(0.1))!.declarations[0]!.soft as IAutoMovieIndexedSoftCloth;
   /** Dress in the garment, held by every corner so that a lip cannot carry it off. */
   function dress(points: readonly { x: number; y: number }[], start: number) {
     return bindGarment(model, occurrence, change("shirt"), placed(0.1, false, false, 0, (domain) => wear({

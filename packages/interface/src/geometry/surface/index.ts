@@ -8,6 +8,7 @@ export type * from "./IAutoMovieLocateSurfaceCoordinate";
 export type * from "./IAutoMovieLocateSurfaceVertices";
 export type * from "./IAutoMovieMapSurfaceTier";
 export type * from "./IAutoMovieMetaball";
+export type * from "./IAutoMovieMovingSurface";
 export type * from "./IAutoMoviePoseSurfaceNetwork";
 export type * from "./IAutoMoviePrepareBicubicAtlasBoundary64";
 export type * from "./IAutoMoviePrepareBicubicAtlasBoundary64Binding";

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionLattice,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -9,7 +9,7 @@ import { prepareSoftBodyStepAt } from "../soft-body-solver/prepareSoftBodyStepAt
 
 /** Read a retained integration history without visiting the original boundary. */
 export function bindSoftReplay(
-  domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+  domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionLattice,
   history: Soft.IHistory,
 ): Soft.IReplay {
   const { frames, forces, rims } = history;

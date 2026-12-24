@@ -2,7 +2,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,7 +27,7 @@ export namespace AutoMovieGeometryGroundImprint {
    */
   export function field(
     props: IField,
-  ): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieConstraintError, null> {
+  ): IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieConstraintError, null> {
     return prepareImprintField(props);
   }
 

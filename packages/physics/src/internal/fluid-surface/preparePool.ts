@@ -7,7 +7,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
   IAutoMovieFluidSurface,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
@@ -181,7 +181,7 @@ export function preparePool(input: {
   return { ...validation, value: { domain, rest, ocean, wake } };
 }
 type Result<T> = IAutoMovieResult<T, IAutoMovieConstraintError, null>;
-type Field = IAutoMovieMotionMoved.ISurface;
+type Field = IAutoMovieMovingSurface;
 type Surface = IAutoMovieFluidSurface;
 
 type Point = IAutoMovieVector3;

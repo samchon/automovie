@@ -1,3 +1,4 @@
+import type { IAutoMovieMovingSurface } from "../../../geometry/surface/IAutoMovieMovingSurface";
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidSpraySample";
 import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
@@ -31,7 +32,7 @@ export interface IAutoMovieMotionMoved {
   };
 
   /** The displaced ground or water. Absent when the movement moves none. */
-  readonly surface?: IAutoMovieMotionMoved.ISurface;
+  readonly surface?: IAutoMovieMovingSurface;
 
   /** The flying water at a film second. Absent when the movement throws none. */
   readonly spray?: (t: number) => IAutoMovieFluidSpraySample | null;
@@ -172,23 +173,5 @@ export namespace IAutoMovieMotionMoved {
 
     /** World particle positions in metres, packed xyz in the cloth's order. */
     readonly positions: readonly number[];
-  }
-
-  /** A ground or water surface over world X and Z. */
-  export interface ISurface {
-    /** Read the whole surface at one film second. */
-    readonly at: (t: number) => (x: number, z: number) => ISurfacePoint;
-  }
-
-  /** A surface at one world X and Z. */
-  export interface ISurfacePoint {
-    /** World metres. */
-    readonly height: number;
-
-    /** The unit upward normal. */
-    readonly normal: IAutoMovieVector3;
-
-    /** World metres per second; zero for ground at rest. */
-    readonly velocity: IAutoMovieVector3;
   }
 }

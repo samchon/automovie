@@ -1,3 +1,4 @@
+import type { IAutoMovieVehicleTwoWheel } from "../../../entity/IAutoMovieVehicleTwoWheel";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
 /**
@@ -84,19 +85,6 @@ export namespace IAutoMovieMotionVehicle {
     position: IAutoMovieVector3;
   }
 
-  /** A two-wheeler's tyre profile for the lean correction. */
-  export interface ITyre {
-    /**
-     * The radius of the tyre's cross-section crown, metres; nonnegative.
-     *
-     * @minimum 0
-     */
-    crown: number;
-
-    /** The centre of mass's height above the ground upright, metres; above `crown`. */
-    height: number;
-  }
-
   /** A two-wheeler in a steady turn. */
   export interface ILean {
     /** Speed, metres per second. */
@@ -106,7 +94,7 @@ export namespace IAutoMovieMotionVehicle {
     curvature: number;
 
     /** The tyre profile; a knife-edge tyre when absent. */
-    tyre?: ITyre;
+    tyre?: IAutoMovieVehicleTwoWheel.ITyre;
   }
 
   /** A two-wheeler's front fork on a curve. */

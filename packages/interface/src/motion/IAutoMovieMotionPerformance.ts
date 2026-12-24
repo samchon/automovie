@@ -13,7 +13,7 @@ import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionClinicalPose } from "./IAutoMovieMotionClinicalPose";
 import type { IAutoMovieMotionExaggeratedWindow } from "./IAutoMovieMotionExaggeratedWindow";
 import type { IAutoMovieMotionHitCue } from "./IAutoMovieMotionHitCue";
-import type { IAutoMovieMotionIndexedCloth } from "./IAutoMovieMotionIndexedCloth";
+import type { IAutoMovieIndexedSoftCloth } from "../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieMotionKinematicWindow } from "./IAutoMovieMotionKinematicWindow";
 import type { IAutoMovieMotionLattice } from "./IAutoMovieMotionLattice";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
@@ -134,7 +134,7 @@ export namespace IAutoMovieMotionPerformance {
       | IAutoMovieMotionTextile
       | IAutoMovieMotionHumanSoftCord
       | IAutoMovieMotionLattice
-      | IAutoMovieMotionIndexedCloth;
+      | IAutoMovieIndexedSoftCloth;
     /**
      * Let the parts of `subject` that declare how they yield give way. The rigid
      * rest keeps every grip, seat and contact, and the yielding parts follow it

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentControl,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftAnchor,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieVector3,
@@ -22,11 +22,11 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * particle, has nothing to hold it, and `lost` names its particles.
  */
 export function prepareGarmentControl(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   control: IAutoMovieGarmentControl,
 ): {
-  domain: IAutoMovieMotionIndexedCloth;
+  domain: IAutoMovieIndexedSoftCloth;
   boundaries: IAutoMovieSoftBodyBoundarySample[];
   /** Particles of the garment's holds that no held particle of the coarser mesh carries. */
   lost: number[];

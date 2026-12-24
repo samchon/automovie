@@ -84,15 +84,14 @@ export interface IAutoMovieSwivelSeed {
   unreached?: true;
 
   /**
-   * Where a leg's fit aimed its ankle to keep the goal's contact
-   * (`IAutoMovieHumanLimbGoal.contact`) under the foot turn the ankle's range
-   * left it: the aimed point's offset from the goal's point, metres, in the
+   * Where the fit aimed the end joint to keep the goal's contact under the turn
+   * that the joint's range left its link: the aimed point's offset from the goal's point, metres, in the
    * frame of the goal's requested rotation, the fixed point the contact re-aim
-   * reached. A leg's fit continued from the seed starts its re-aim there, so it
+   * reached. A fit continued from the seed starts its re-aim there, so it
    * holds the contact in one fit while the reached turn changes little, and
    * keeps that start only where its swivel stays inside the bracket the seed's
    * continuation refines; otherwise it re-aims from the goal's point. Absent
-   * where the fit kept no contact or is not a leg's.
+   * where the fit kept no contact.
    */
   aim?: IAutoMovieVector3;
 }

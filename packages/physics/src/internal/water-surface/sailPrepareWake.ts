@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieMotionWake,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -15,7 +15,7 @@ import { KELVIN_SLOPE } from "./KELVIN_SLOPE";
 /** Evaluate the elevation law credited in KELVIN_SLOPE and its derivatives. */
 export function sailPrepareWake(
   props: Omit<IAutoMovieMotionWake, "type">,
-): IAutoMovieResult.ISuccess<IAutoMovieMotionMoved.ISurface, never> | IKernelRefusal<"wake"> {
+): IAutoMovieResult.ISuccess<IAutoMovieMovingSurface, never> | IKernelRefusal<"wake"> {
   const { speed, length, height } = props;
   for (const axis of ["speed", "length", "height"] as const)
     if (props[axis] < 0)
@@ -58,7 +58,7 @@ export function sailPrepareWake(
 
   // The pattern translates along +Z. At a fixed column the time derivative
   // is speed times the derivative in run = halfLength - z + speed * t.
-  function point(x: number, z: number): IAutoMovieMotionMoved.ISurfacePoint {
+  function point(x: number, z: number): IAutoMovieMovingSurface.IPoint {
     const lateral: number = Math.abs(x);
     const run: number = halfLength - z;
     const crestRadius: number = (Math.hypot(x, z - bow) * bowWidth) ** 2;

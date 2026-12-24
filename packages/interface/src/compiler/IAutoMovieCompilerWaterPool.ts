@@ -3,7 +3,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
   IAutoMovieFluidSurface,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
@@ -45,12 +45,12 @@ export namespace IAutoMovieCompilerWaterPool {
     readonly domain: IAutoMovieFluidDomain;
     readonly rest: IAutoMovieFluidSurface;
     ocean(
-      surface: IAutoMovieMotionMoved.ISurface,
+      surface: IAutoMovieMovingSurface,
       time: number,
       step: number,
     ): IAutoMovieFluidSurface;
     wake(
-      surface: IAutoMovieMotionMoved.ISurface,
+      surface: IAutoMovieMovingSurface,
       headingDegrees: number,
     ): (root: IAutoMovieVector3, time: number, step: number) =>
       IAutoMovieResult<IAutoMovieFluidSurface, IAutoMovieConstraintError, null>;

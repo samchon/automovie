@@ -7,7 +7,7 @@ import {
 import type {
   IAutoMovieRigidTransform as Frame,
   IAutoMovieConstraintError,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
@@ -41,7 +41,7 @@ const STRIDE: number = 1 / 60;
  * @param spacing Mean metres between neighbouring vertices of the cloth.
  */
 export function prepareGarmentSurfaces(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Motion.IWorn,
   start: Float64Array,

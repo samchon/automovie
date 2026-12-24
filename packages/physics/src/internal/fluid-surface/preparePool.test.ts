@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionMoved } from "@automovie/interface";
+import type { IAutoMovieMovingSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,7 +7,7 @@ import { AutoMoviePhysicsFluid as Fluid } from "../../physics/AutoMoviePhysicsFl
 const center = { x: 3, y: 2, z: 4 };
 const input = { id: "pool", center, width: 6, length: 4, columns: 3, rows: 2,
   depth: 1, fixedStepDuration: 1 / 30, end: 1 };
-function field(read: (x: number, z: number) => number): IAutoMovieMotionMoved.ISurface {
+function field(read: (x: number, z: number) => number): IAutoMovieMovingSurface {
   return { at: () => (x, z) => ({
     height: read(x, z), normal: { x: 0, y: 1, z: 0 }, velocity: { x, y: 0, z },
   }) };

@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGarmentControl,
   IAutoMovieMesh,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
@@ -20,7 +20,7 @@ import { measureGarmentEdges } from "../garment-wear/measureGarmentEdges";
  * @param below The garments under this one as they are shown beside the coarser mesh.
  */
 export function certifyGarmentControl(
-  domain: IAutoMovieMotionIndexedCloth,
+  domain: IAutoMovieIndexedSoftCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Motion.IWorn & Required<Pick<Motion.IWorn, "control">>,
   full: Motion.IHistory,

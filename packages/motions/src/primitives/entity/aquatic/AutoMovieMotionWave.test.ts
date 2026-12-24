@@ -1,6 +1,6 @@
 import type {
   IAutoMovieFluidDomain,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieWaterSurfaceGerstner,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -34,13 +34,13 @@ test("an ocean wave moves the water within its amplitude about the level", (): v
   );
   if (!moved.success)
     assert.fail(moved.errors.map((e) => JSON.stringify(e)).join("\n"));
-  const water: IAutoMovieMotionMoved.ISurface | undefined =
+  const water: IAutoMovieMovingSurface | undefined =
     moved.value.surface;
   assert.ok(water !== undefined, "the wave shows no surface");
   const heights: number[] = [];
   // A deep-water wave 8 m long takes about 2.3 s to pass: 3 s covers it.
   for (let time: number = 0; time <= 3; time += 0.1) {
-    const point: IAutoMovieMotionMoved.ISurfacePoint = water.at(time)(0, 0);
+    const point: IAutoMovieMovingSurface.IPoint = water.at(time)(0, 0);
     heights.push(point.height);
     assert.ok(
       Math.abs(point.height - level) <= amplitude + 1e-9,

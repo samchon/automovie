@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionMoved,
+  IAutoMovieMovingSurface,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import { settleImprint } from "./settleImprint";
 /** Settle each press once, then bind local column histories to film time. */
 export function prepareImprintField(
   props: AutoMovieGeometryGroundImprint.IField,
-): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IAutoMovieMovingSurface, IAutoMovieConstraintError, null> {
   const { level, material: { spacing, compression, repose } } = props;
   const admitted = admitGroundImprintContacts(props, "redistributed");
   if (!admitted.success) return admitted;

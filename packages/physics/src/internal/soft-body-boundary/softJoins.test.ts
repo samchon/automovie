@@ -1,10 +1,10 @@
-import type { IAutoMovieMotionIndexedCloth, IAutoMovieSoftBodyBoundarySample as Boundary } from "@automovie/interface";
+import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodyBoundarySample as Boundary } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMoviePhysicsSoftBody as Soft } from "../../soft/AutoMoviePhysicsSoftBody";
 
-const cloth: IAutoMovieMotionIndexedCloth = {
+const cloth: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth", version: 1, units: "meter", id: "panels",
   rest: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.04, 1, 0, 0.04, 0, 1, 0.04],
   mass: [1, 1, 1, 3, 3, 3], indices: [0, 1, 2, 3, 4, 5],

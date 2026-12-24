@@ -5,7 +5,7 @@ import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -107,7 +107,7 @@ export namespace AutoMoviePhysicsGarmentMotion {
      * The cloth with all its cuts, whose particles every pose lists. A particle that a cut
      * makes lies before it where the cloth it comes from does. Absent: the cloth stayed whole.
      */
-    readonly cut?: { readonly topology: IAutoMovieGarmentTopology; readonly domain: IAutoMovieMotionIndexedCloth };
+    readonly cut?: { readonly topology: IAutoMovieGarmentTopology; readonly domain: IAutoMovieIndexedSoftCloth };
   }
 
   /** A solved garment under another one of the same wearer. */
@@ -141,7 +141,7 @@ export namespace AutoMoviePhysicsGarmentMotion {
    * feel it. They share this one's boundaries and approach poses.
    */
   export function replay(
-    domain: IAutoMovieMotionIndexedCloth,
+    domain: IAutoMovieIndexedSoftCloth,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
     worn: IWorn,
     below: readonly ILayer[] = [],
@@ -159,7 +159,7 @@ export namespace AutoMoviePhysicsGarmentMotion {
    * @param below The garments under this one as they lie beside `shown`.
    */
   export function certify(
-    domain: IAutoMovieMotionIndexedCloth,
+    domain: IAutoMovieIndexedSoftCloth,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
     worn: IWorn & Required<Pick<IWorn, "control">>,
     full: IHistory,

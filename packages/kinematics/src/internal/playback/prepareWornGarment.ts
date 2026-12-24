@@ -12,7 +12,7 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerScope,
   IAutoMovieMotionGarmentFit,
-  IAutoMovieMotionIndexedCloth,
+  IAutoMovieIndexedSoftCloth,
   IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample,
   IAutoMoviePerformanceReader as Reader,
@@ -37,7 +37,7 @@ export function prepareWornGarment(props: {
   reader: Reader;
   wearer: string;
   fit: IAutoMovieMotionGarmentFit;
-  domain: IAutoMovieMotionIndexedCloth;
+  domain: IAutoMovieIndexedSoftCloth;
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[];
   path: (string | number)[];
   scope?: IAutoMovieCompilerScope["scope"];

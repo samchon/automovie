@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionIndexedCloth, IAutoMovieSoftBodyBoundarySample } from "@automovie/interface";
+import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodyBoundarySample } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,7 +7,7 @@ import { bindSoftReplay } from "./bindSoftReplay";
 import { prepareSoftReplay } from "./prepareSoftReplay";
 
 test("a hand pin carries load until released and reads never visit the boundary again", () => {
-  const domain: IAutoMovieMotionIndexedCloth = {
+  const domain: IAutoMovieIndexedSoftCloth = {
     ...sewnSoftPanel(), rims: { outer: 6 },
     anchors: [{ id: "pin", particle: 0, position: null,
       binding: { kind: "actor-bone", actor: "a", bone: "rightHand", offset: { x: 0, y: 0, z: 0 } } }],
