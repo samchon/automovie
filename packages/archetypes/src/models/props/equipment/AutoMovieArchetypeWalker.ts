@@ -69,7 +69,9 @@ export namespace AutoMovieArchetypeWalker {
    * - `tip`: the floor reference at the model's origin, between the legs, a
    *   surface whose `+Y` points down onto the floor.
    * - `leftFold`, `rightFold`: each side frame turning in about its front leg
-   *   until both lie behind the front bar.
+   *   until both lie behind the front bar. A side that stands open is held until
+   *   the channel `leftRelease` or `rightRelease`, which stands for its button,
+   *   is above 0, and locks again when it is unfolded.
    * - `leftWheelSpin`, `rightWheelSpin`: the front wheels' cranks.
    */
   export type Affordance =

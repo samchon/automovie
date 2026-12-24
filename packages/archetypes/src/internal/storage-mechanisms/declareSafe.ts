@@ -11,6 +11,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { SAFE_BUILD } from "./SAFE_BUILD";
 import { declareHollowCase } from "./declareHollowCase";
 
 type Dimension = AutoMovieArchetypeSafe.Dimension;
@@ -32,11 +35,15 @@ const FRAME = [
  * A steel safe with its back at model Z zero: a hollow body, a frame before it
  * and a thick door that fills the frame. The door carries a lever that throws
  * the bolts and a combination dial.
+ *
+ * The bolts hold the shut door until the lever has drawn them in, and the lock
+ * holds the lever level until its combination has been dialled.
  */
 export function declareSafe(
   params: AutoMovieArchetypeSafe.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
+  const build: AutoMovieArchetypeSafe.IBuild = { ...SAFE_BUILD, ...params.build };
   const right: boolean = params.hinge === "right";
   const sign = right ? 1 : -1;
   const free: "min" | "max" = right ? "min" : "max";
@@ -255,6 +262,18 @@ export function declareSafe(
       },
       { type: "apart", things: ["lever", "spindle"], from: ["dial"] },
     ],
+    rig: {
+      channels: [releaseChannel("combination")],
+      couplings: [
+        shutUntilAny<Dimension>("door", [
+          {
+            by: "handle",
+            freed: scaled(build.release, quantity<Dimension>("handleTurn")),
+          },
+        ]),
+        shutUntilAny<Dimension>("handle", [{ by: "combination" }]),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

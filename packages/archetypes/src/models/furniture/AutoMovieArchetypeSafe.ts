@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SAFE_BUILD } from "../../internal/storage-mechanisms/SAFE_BUILD";
 import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
@@ -16,6 +17,10 @@ export namespace AutoMovieArchetypeSafe {
    * The body is centred in X and rests on the floor. The front door fills the
    * opening between the two stiles and two horizontal rails, and behind it the
    * safe is hollow. The lever and the dial ride the door.
+   *
+   * Who opens it raises the channel `combination` above 0, throws the `handle`
+   * and swings the `door`. The shut door is held until then. An open door moves
+   * freely and is held again once it is shut with the handle level.
    *
    * @example
    *   const safe = AutoMovieArchetypeSafe.create({
@@ -122,7 +127,24 @@ export namespace AutoMovieArchetypeSafe {
 
     /** Scene object ID, defaulting to `safe`. */
     id?: string;
+
+    /** How its lock is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** The lock of a safe. */
+  export interface IBuild {
+    /**
+     * The share of the lever's turn up to which the bolts still hold the door.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    release: number;
+  }
+
+  /** The authored lock. */
+  export const BUILD: Readonly<IBuild> = SAFE_BUILD;
 
   /**
    * The sizes until an author states others: AMSEC's BFX6030 outside, its

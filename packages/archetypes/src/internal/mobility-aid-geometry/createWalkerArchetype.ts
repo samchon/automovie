@@ -8,6 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { WALKER_FRAME_BUILD } from "./WALKER_FRAME_BUILD";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -35,7 +37,8 @@ const SIDES = [
 /**
  * A four-legged walking frame with a hand grip along each side and a bar across
  * its front, open toward the user at `-Z`. It rolls on two front wheels, and
- * each side folds in about its front leg.
+ * each side folds in about its front leg. A side that stands open is locked until
+ * its button is pressed.
  */
 export function createWalkerArchetype(
   params: AutoMovieArchetypeWalker.IParams,
@@ -181,6 +184,12 @@ export function createWalkerArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
+    rig: {
+      channels: SIDES.map(({ side }) => releaseChannel(`${side}Release`)),
+      couplings: SIDES.map(({ side }) =>
+        shutUntilAny<Dimension>(`${side}Fold`, [{ by: `${side}Release` }]),
+      ),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
