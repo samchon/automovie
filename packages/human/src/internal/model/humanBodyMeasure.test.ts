@@ -63,6 +63,25 @@ test("hip height needs both centres, without axes, calipers or a mass", (): void
   assert.ok(read.success && Math.abs(read.value - 0.95) < Number.EPSILON);
   for (const stations of [[left], [left, { ...right, source: " " }], [left, { ...right, point: undefined }]])
     assert.ok(!humanBodyMeasure({ type: "joint", name: "hipHeight", stations }).success);
-  assert.ok(!humanBodyMeasure({ type: "pair", name: "footLength", left: 240, right: undefined }).success);
-  assert.ok(!humanBodyMeasure({ type: "pair", name: "handBreadth", left: 90, right: -1 }).success);
+});
+
+test("a number that no field admits leaves the answer to the rest, with a warning", (): void => {
+  const foot = humanBodyMeasure({ type: "pair", name: "footLength", left: 240, right: undefined });
+  assert.ok(foot.success && foot.value === 0.24);
+  assert.deepEqual(foot.warnings?.map(({ path }) => path), ["$.parameters.extremities.feet.right.footLength"]);
+  const hand = humanBodyMeasure({ type: "pair", name: "handBreadth", left: 90, right: -1 });
+  assert.ok(hand.success && hand.value === 0.09);
+  assert.deepEqual(hand.warnings?.map(({ value }) => value), [-1]);
+  const neither = humanBodyMeasure({ type: "pair", name: "footLength", left: undefined, right: -1 });
+  assert.ok(!neither.success && neither.errors.length === 1 && neither.warnings?.length === 2);
+
+  const prior: IAutoMovieHumanSurveyPrior = { type: "mass", ageYears: 30, massKg: 68 };
+  const anatomy = { sex: "female", stature: 1630 } as const;
+  const likely = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy, prior });
+  const read = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy: { ...anatomy, calfCircumference: -5 }, prior });
+  assert.ok(likely.success && read.success && read.value === likely.value);
+  assert.ok(read.warnings?.some(({ path }) => path === "$.body.anatomy.calfCircumference"));
+
+  const mass = humanBodyMeasure({ type: "mass", massKg: 68, prior: undefined, stature: -1 });
+  assert.ok(mass.success && mass.value === 68 && mass.warnings?.length === 1);
 });

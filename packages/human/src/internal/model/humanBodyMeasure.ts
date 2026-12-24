@@ -23,11 +23,18 @@ import { humanMeasurePlaces } from "./humanMeasurePlaces";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { withHumanWarnings } from "./withHumanWarnings";
 
-/** Read one measure of a person, in metres or kilograms, by its row in `HUMAN_MEASURES`. */
+/**
+ * Read one measure of a person, in metres or kilograms, by its row in `HUMAN_MEASURES`.
+ *
+ * A number that its field does not admit counts as the nearest admitted one, or as not stated
+ * where none lies near. The rest then answers: the prior for a tape, the other side for a pair.
+ * A warning names it. Only a measure that nothing gives has no value.
+ */
 export function humanBodyMeasure(
   input: ReturnType<typeof humanMeasureInput> | IStanding,
 ): Result<number> {
   const errors: Errors = [];
+  const warnings: Errors = [];
   switch (input.type) {
     case "standing":
       return checked(input.name, standing(HUMAN_MEASURES[input.name], input.positions), errors);
@@ -58,21 +65,20 @@ export function humanBodyMeasure(
     }
     case "tape": {
       const { field: key, reading }: IHumanMeasure.ITape = HUMAN_MEASURES[input.name];
-      const direct: number | undefined = input.anatomy[key];
-      if (direct !== undefined) {
-        admit(
-          direct,
-          HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields[key],
-          "$.body.anatomy." + key,
-          errors,
-        );
-        return checked(input.name, metres(reading, direct), errors);
-      }
+      const { [key]: stated, ...others } = input.anatomy;
+      const direct: number | undefined = admit(
+        stated,
+        HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields[key],
+        "$.body.anatomy." + key,
+        warnings,
+      );
+      if (direct !== undefined)
+        return withHumanWarnings(warnings, checked(input.name, metres(reading, direct), errors));
       let reason: string = "No survey prior.";
       if (input.prior) {
-        const warnings: Errors = disagreement(input.massKg, input.prior);
+        warnings.push(...disagreement(input.massKg, input.prior));
         const result = estimateHumanBody(
-          input.anatomy,
+          others,
           input.prior,
           undefined,
           key,
@@ -84,37 +90,42 @@ export function humanBodyMeasure(
         if (prediction)
           return withHumanWarnings(warnings, checked(input.name, metres(reading, prediction.value), errors));
         if (!result.success)
-          return { success: false, value: null, errors: [...errors, ...result.errors] };
+          return withHumanWarnings(warnings, { success: false, value: null, errors: result.errors });
         reason = result.value.missing[0]!.reason;
       }
       errors.push(
         humanParameterError("constraint", "$.body.anatomy." + key, key, reason),
       );
-      return { success: false, value: null, errors };
+      return withHumanWarnings(warnings, { success: false, value: null, errors });
     }
     case "head": {
       const { field, reading }: IHumanMeasure.IHead = HUMAN_MEASURES[input.name];
       const path: string = "$.parameters.head." + field;
-      if (input.value === undefined)
-        return { success: false, value: null, errors: [
+      const value: number | undefined =
+        admit(input.value, HUMAN_PARAMETER_FIELDS.head.fields[field], path, warnings);
+      return withHumanWarnings(warnings, value === undefined
+        ? { success: false, value: null, errors: [
           humanParameterError("constraint", path, field, "Missing measurement."),
-        ] };
-      admit(input.value, HUMAN_PARAMETER_FIELDS.head.fields[field], path, errors);
-      return checked(input.name, metres(reading, input.value), errors);
+        ] }
+        : checked(input.name, metres(reading, value), errors));
     }
     case "mass": {
-      if (input.stature !== undefined)
-        admit(input.stature, HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature, "$.body.anatomy.stature", errors);
-      const mass = bodyMass(input.massKg, input.prior, input.stature, errors);
+      const stature: number | undefined =
+        admit(input.stature, HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature, "$.body.anatomy.stature", warnings);
+      const mass = bodyMass(input.massKg, input.prior, stature, errors);
       const result: Result<number> = errors.length
         ? { success: false, value: null, errors }
         : { success: true, value: mass! };
-      return withHumanWarnings(disagreement(input.massKg, input.prior), result);
+      return withHumanWarnings([...warnings, ...disagreement(input.massKg, input.prior)], result);
     }
     case "pair": {
       const row: IHumanMeasure.IPair = HUMAN_MEASURES[input.name];
-      const mm: number = paired(row, input, errors);
-      return checked(input.name, metres(row.reading, mm), errors);
+      const mm: number | undefined = paired(row, input, warnings);
+      return withHumanWarnings(warnings, mm === undefined
+        ? { success: false, value: null, errors: [
+          humanParameterError("constraint", `$.parameters.extremities.${row.part}`, row.field, "Neither side is measured."),
+        ] }
+        : checked(input.name, metres(row.reading, mm), errors));
     }
   }
 }
@@ -154,15 +165,25 @@ function standing(
   return sum / paths.length;
 }
 
+/** A stated number as its field admits it, or `undefined` where nothing usable is stated. */
 function admit(
-  value: number,
+  value: number | undefined,
   rule: IHumanParameterRange | IHumanParameterMeasure,
   path: string,
-  errors: Errors,
-): void {
-  const { admits, expected }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
-  if (!admits(value))
-    errors.push(humanParameterError("measurement", path, expected, "Observation outside its declared domain.", value));
+  warnings: Errors,
+): number | undefined {
+  if (value === undefined) return undefined;
+  const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  if (admits(value)) return value;
+  const near: number | undefined = nearest(value);
+  warnings.push({
+    ...humanParameterError("measurement", path, expected,
+      near === undefined
+        ? "Observation outside its declared domain. It counts as not stated."
+        : `Observation outside its declared domain. It counts as ${near}.`, value),
+    severity: "warning",
+  });
+  return near;
 }
 
 /** What a prior says against a stated weight. The weight counts as the mass, and the prior still predicts the body. */
@@ -205,22 +226,27 @@ function metres(reading: IHumanMeasure.Reading, mm: number): number {
   }
 }
 
+/** The mean of two sides, or the one side that is measured. */
 function paired(
   row: IHumanMeasure.IPair,
   value: { readonly left: number | undefined; readonly right: number | undefined },
-  errors: Errors,
-): number {
+  warnings: Errors,
+): number | undefined {
   const { hands, feet } = HUMAN_PARAMETER_FIELDS.extremities.fields;
+  const sides: number[] = [];
   for (const side of ["left", "right"] as const) {
     const path: string = `$.parameters.extremities.${row.part}.${side}.${row.field}`;
     const one: number | undefined = value[side];
     if (one === undefined)
-      errors.push(humanParameterError("constraint", path, row.field, "Missing sided measurement."));
-    else admit(one, row.part === "hands" ? hands.fields[side].fields[row.field]
-      : feet.fields[side].fields[row.field], path, errors);
+      warnings.push({
+        ...humanParameterError("constraint", path, row.field, "Missing sided measurement. The other side counts for both."),
+        severity: "warning",
+      });
+    const own: number | undefined = admit(one, row.part === "hands" ? hands.fields[side].fields[row.field]
+      : feet.fields[side].fields[row.field], path, warnings);
+    if (own !== undefined) sides.push(own);
   }
-  if (value.left === undefined || value.right === undefined) return Number.NaN;
-  return (value.left + value.right) / 2;
+  return sides.length === 0 ? undefined : sides.reduce((sum, one) => sum + one, 0) / sides.length;
 }
 
 function checked(
