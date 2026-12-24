@@ -1,27 +1,25 @@
 ---
 name: ingest
-description: Decodes media observations and verifies compiler adoption and audio timing.
+description: Decodes external media, reports what it could not read and maps audio time.
 ---
 
 # Media ingest
 
-## Adopt a model or clip
+## Read around faults
 
-### Decode
+Read around an unsupported or malformed part, and report each such part as a finding with its location. End without a result only when nothing can be read. Bound sizes before allocation.
+
+Build test inputs directly from the format specification.
+
+## Interpret the source
 
 Decode source facts before applying a policy. Keep source units, axes, time base and channel targets alongside their locations. Report missing metadata where it affects interpretation.
 
-### Identify joints
+Assign a bone to a joint only from the format's declaration or the naming convention of the tool that wrote the file. Leave any other joint unassigned. For a use that needs one, take the caller's mapping, or leave out that part and name it.
 
-Assign a bone to a joint only from the format's declaration or the naming convention of the tool that wrote the file. Leave any other joint unassigned. Require the caller's mapping for a use that needs one, or refuse that use.
+Submit the decoded observations and the selected profile to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Missing units require an explicit assumption. Without one, leave out the part that needs them and name it. Report each compiler conversion once, including reflected axes.
 
-### Select a conversion policy
-
-Submit decoded observations and the selected profile to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). The profile names accepted conventions and permitted conversions. Missing units require an explicit assumption or a refusal of the affected use. Report each compiler conversion once, including reflected axes.
-
-### Verify the adopted result
-
-Request only the intended result. A readable skeleton can support a clip while the mesh remains unevaluated. Verify the adopted clip at a known rest transform and an asymmetric pose to expose repeated conversion or a reversed axis.
+Verify the adopted clip at a known rest transform and an asymmetric pose to expose repeated conversion or a reversed axis.
 
 ## Map audio time
 
