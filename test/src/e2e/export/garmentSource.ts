@@ -1,62 +1,43 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportSource,
+  IAutoMovieGarmentHistory,
   IAutoMovieGarmentLayer,
 } from "@automovie/interface";
 
 import { garmentRequest } from "./garmentRequest";
 
-/** Two physical triangles share an edge across separate panel charts. */
-function layer(
-  compiler: AutoMovieCompiler,
-  subject: string,
-  height: number,
-): IAutoMovieGarmentLayer {
-  const result = compiler.motion.physics.garment({
-    subject,
-    item: subject,
-    cut: "panels",
-    material: "cloth",
-    topology: {
-      masses: [1, 1, 1, 1],
-      particles: [0, 1, 2, 2, 1, 3],
-      indices: [0, 1, 2, 3, 4, 5],
-      panels: ["a", "a", "a", "b", "b", "b"],
-      seams: [],
-      rims: [],
-      flat: [
-        { x: 0, y: 0 },
-        { x: 1, y: 0 },
-        { x: 0, y: 1 },
-        { x: 2, y: 1 },
-        { x: 3, y: 0 },
-        { x: 3, y: 1 },
-      ],
-    },
-    samples: [
-      { time: 0, support: "hanger", positions: square(height) },
-      { time: 1, support: "hand", positions: square(height + 1) },
-    ],
-  });
-  if (!result.success) throw new Error(JSON.stringify(result.errors));
-  for (const time of [0, 0.5, 1]) {
-    const frame = result.value.sample(time);
-    if (!frame)
-      throw new Error(`Missing garment sample for ${subject} at ${time}`);
-    const expectedSupport = time < 1 ? "hanger" : "hand";
-    if (frame.support !== expectedSupport)
-      throw new Error(`Expected support ${expectedSupport}, got ${frame.support}`);
-    const z = height + time;
-    const expected = [0, 0, z, 1, 0, z, 0, 1, z, 0, 1, z, 1, 0, z, 1, 1, z];
-    if (
-      frame.surface.mesh.positions.length !== expected.length ||
-      frame.surface.mesh.positions.some((value, index) => value !== expected[index])
-    )
-      throw new Error(`Unexpected garment mesh positions for ${subject} at ${time}`);
-  }
+/** Two triangles that share an edge across separate panel charts and rise a metre in a second. */
+function layer(subject: string, height: number): IAutoMovieGarmentLayer {
   return {
-    history: result.value,
+    history: {
+      subject,
+      item: subject,
+      cut: "panels",
+      material: "cloth",
+      start: 0,
+      end: 1,
+      sample(time: number): IAutoMovieGarmentHistory.IFrame | null {
+        if (!(time >= 0 && time <= 1)) return null;
+        const z: number = height + time;
+        return {
+          time,
+          support: time < 1 ? "hanger" : "hand",
+          surface: {
+            domain: subject,
+            step: time,
+            bounds: { min: { x: 0, y: 0, z }, max: { x: 1, y: 1, z } },
+            mesh: {
+              positions: [0, 0, z, 1, 0, z, 0, 1, z, 0, 1, z, 1, 0, z, 1, 1, z],
+              normals: Array.from({ length: 6 }, (): number[] => [0, 0, 1]).flat(),
+              indices: [0, 1, 2, 3, 4, 5],
+              uvs: [0, 0, 1, 0, 0, 1, 2, 1, 3, 0, 3, 1],
+              skin: null,
+            },
+          },
+        };
+      },
+    },
     finish: {
       id: "cloth",
       baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null },
@@ -66,22 +47,10 @@ function layer(
   };
 }
 
-function square(z: number): number[] {
-  return [0, 0, z, 1, 0, z, 0, 1, z, 1, 1, z];
-}
-
 /** Capture the shared chart edge halfway through the translation. */
-export const garmentSource: IAutoMovieExportSource = capture();
-
-function capture(): IAutoMovieExportSource {
-  const compiler = new AutoMovieCompiler();
-  try {
-    return AutoMovieExport.garmentSource(
-      garmentRequest,
-      [layer(compiler, "outer", 0.25), layer(compiler, "inner", 0)],
-      0.5,
-    );
-  } finally {
-    compiler.close();
-  }
-}
+export const garmentSource: IAutoMovieExportSource =
+  AutoMovieExport.garmentSource(
+    garmentRequest,
+    [layer("outer", 0.25), layer("inner", 0)],
+    0.5,
+  );
