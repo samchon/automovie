@@ -15,7 +15,6 @@ import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
 import { sampleBodies } from "./sampleBodies";
 import { stagedFinding } from "./stagedFinding";
-import { tryBodies } from "./tryBodies";
 
 const PRODUCER: string = "AutoMovieKinematicsMotionPlaying.state";
 
@@ -34,8 +33,6 @@ export function readMotionState(
   const motion: IAutoMovieStagedMotion = checked.value;
   const { start, end } = motion.interval;
   const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map(() => true));
-  const refused = tryBodies(playback);
-  if (refused) return refused;
 
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (!(second >= start && second <= end))

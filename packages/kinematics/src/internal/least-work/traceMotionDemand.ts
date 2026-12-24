@@ -19,6 +19,7 @@ import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { wayToLink } from "./wayToLink";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import { wholeBody } from "./wholeBody";
 
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
@@ -209,13 +210,19 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
     met.add(body);
     const { fixed, rig, from, to } = bodies[body]!;
     [from, to].forEach(use);
-    if (fixed || rig.mass === null || rig.mass === 0 || carries[body]!.length === 0) return;
+    if (fixed || rig.mass === 0 || carries[body]!.length === 0 || !weighs(body)) return;
     if (AutoMovieGeometryVector3.length(staging.staging.gravity) === 0) return;
     need([heavyOf(body)], { from, to });
     for (const { relation, others } of carries[body]!) {
       const { span } = demands[relation]!;
-      if (span !== null) need(others.filter((other: number): boolean => bodies[other]!.rig.mass !== null).map(heavyOf), span);
+      if (span !== null) need(others.filter(weighs).map(heavyOf), span);
     }
+  }
+
+  /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */
+  function weighs(body: number): boolean {
+    const { fixed, rig } = bodies[body]!;
+    return rig.mass !== null || (!fixed && weighLinks(rig).masses.some(({ mass }) => mass > 0));
   }
 
   function heavyOf(body: number): IUnknown {

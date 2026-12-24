@@ -40,8 +40,9 @@ export function playMoment(playback: IPlayback, asked: number, facing: AutoMovie
       values, rates, curves[placement.place]!, curves[placement.attitude]!,
       placement.type === "held" ? { ...bodies.get(placement.body)!.links, link: placement.link } : null,
     );
+    const masses: IPlayback["masses"][number] = playback.masses[number]!;
     const swept = AutoMovieKinematicsTreeSweep.sweep({
-      rig: body.rig, want: { ...playback.wants[number]!, velocities: rated }, pose: { body: number, ...root, values: own, rates: ownRates },
+      ...(masses && { masses }), rig: body.rig, want: { ...playback.wants[number]!, velocities: rated }, pose: { body: number, ...root, values: own, rates: ownRates },
     });
     if (!swept.success) throw new Error(swept.errors[0]?.reason ?? `The links of ${body.id} were not placed.`);
     bodies.set(number, { links: swept.value, values: own, rates: ownRates });

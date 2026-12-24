@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedRig, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPlayback } from "./IPlayback";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
@@ -58,8 +59,12 @@ export function prepareStagedMotion(
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
   const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still);
+  const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map(({ rig }, number) =>
+    (computed[number] && wants.get(number)?.mass ? weighLinks(rig) : null));
   return {
     motion, asked, groups, still, curves, coordinates,
+    masses: weighed.map((one) => one && one.masses),
+    findings: weighed.flatMap((one) => one?.findings ?? []),
     wants: motion.bodies.map((_, number) => wants.get(number) ?? {}),
     loose: motion.bodies.map((body, number) => (asked[number] ? spanLoose(body) : [])),
     ...cutSections(motion, computed),

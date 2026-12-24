@@ -276,7 +276,7 @@ describe("How far links move against each other", (): void => {
     assert.throws(() => bend(one, 1.5, 1.4), RangeError);
   });
 
-  test("a change of a holder, a gap, a second movement and wrong numbers are refused with their place", (): void => {
+  test("a body without one known way is left out with its place, and the others stay", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion(1, RIGS);
     const ask = (interval: IAutoMovieMotionInterval, bodies: readonly number[] = [3]): readonly (readonly [string, unknown])[] =>
       refuseStaged(AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "motion", motion }, interval, bodies: Int32Array.from(bodies) })).map(({ kind, value }) => [kind, value]);
@@ -285,6 +285,14 @@ describe("How far links move against each other", (): void => {
     assert.deepEqual(ask({ start: 1, end: 2 }, [4]), [["reference", 4]]);
     assert.deepEqual(ask({ start: 2, end: 1 }).map(([kind]) => kind), ["range"]);
     assert.deepEqual(ask({ start: Number.NaN, end: 1 }).map(([kind]) => kind), ["range"]);
+    // Body 3 changes its holder at 1 s. What it stands on goes on alone.
+    const prepare = (interval: IAutoMovieMotionInterval, ...bodies: readonly number[]) =>
+      AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "motion", motion }, interval, bodies: Int32Array.from(bodies) }).value!;
+    const [some, alone] = [prepare({ start: 0.5, end: 1.5 }, 3, 0), prepare({ start: 0.5, end: 1.5 }, 0)];
+    assert.equal(some.first[3], -1);
+    assert.ok(some.first[0]! >= 0);
+    assert.deepEqual([some.links, place(some, 0.8), vary(some, 0.6, 0.9)], [alone.links, place(alone, 0.8), vary(alone, 0.6, 0.9)]);
+    assert.deepEqual(prepare({ start: 2, end: 1 }, 3).knots, prepare({ start: 1, end: 2 }, 3).knots);
     const { staging, pieces, interval } = raiseBoom(30);
     const solved = (changed: readonly IAutoMovieResolvedPieces[]): readonly string[] =>
       refuseStaged(AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "pieces", staging, pieces: changed }, interval, bodies: Int32Array.of(1) })).map(({ kind }) => kind);

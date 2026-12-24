@@ -1,8 +1,10 @@
-import type { IFrameRates } from "../least-work/IFrameRates";
 import { BOUND_ROUNDING } from "./BOUND_ROUNDING";
 import type { ILinkMaps } from "./ILinkMaps";
+import type { ILinkRates } from "./ILinkRates";
 import type { ISolidSize } from "./ISolidSize";
 import type { MotionBox } from "./MotionBox";
+import { longestImage } from "./longestImage";
+import { matrixSize } from "./matrixSize";
 
 /**
  * Greatest size of `u² (1 - u)² / 24` from 0 to 1: how far a curve leaves the cubic through
@@ -13,9 +15,12 @@ const CUBIC: number = 1 / 384;
 /** Greatest size of the rate of the same polynomial, which bounds the error of the rate. */
 const CUBIC_RATE: number = Math.sqrt(3) / 216;
 
+/** Greatest size of the second rate of the same polynomial. */
+const CUBIC_CHANGE: number = 1 / 12;
+
 /**
  * Widen a box so that a solid of a link stays in it over a section, with the greatest speed
- * of its points and the turning speed of the link.
+ * and acceleration of its points and the turning speed of the link and its change.
  *
  * Every point of the solid moves on a curve whose cubic through both ends stays in the hull
  * of its four control points, which are maps of that point. The derivatives of the link's
@@ -33,8 +38,8 @@ const CUBIC_RATE: number = Math.sqrt(3) / 216;
  *   from the rates of the joints and the lengths behind them. Only the method is taken,
  *   with derivatives up to the fourth.
  */
-export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRates | null, box: MotionBox): void {
-  const { seconds, places, rates: speeds, spins } = maps;
+export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: ILinkRates | null, box: MotionBox): void {
+  const { seconds, places, rates: speeds, spins, changes } = maps;
   const along = (lever: number): readonly [first: number, second: number, fourth: number] => {
     const [first, second, fourth] = [1, 2, 4].map((order) => (rates ? rates.place[order]! + lever * rates.turn[order]! : 0));
     return [first!, second!, fourth!];
@@ -57,7 +62,7 @@ export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRat
     }
   }
 
-  const lengths: readonly number[] = speeds.map((map, index) => longest(size, map, spins[index]!));
+  const lengths: readonly number[] = speeds.map((map, index) => longestImage(size, map, spins[index]!));
   const ends: number = Math.max(lengths[0]!, lengths[lengths.length - 1]!);
   // The rate of the cubic divides a difference of two places by the length of the section.
   const speed: number = rates
@@ -67,6 +72,12 @@ export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRat
   const turn: number = rates ? Math.min(rates.turn[1]!, spin + (seconds / 2) * rates.turn[2]!) : spin;
   box.speed = Math.max(box.speed, (1 + BOUND_ROUNDING) * speed);
   box.turn = Math.max(box.turn, (1 + BOUND_ROUNDING) * turn);
+  if (!rates) return;
+  // The second rate of the cubic divides the same difference by the square of the length.
+  const bent: number = Math.max(...changes.map((map) => longestImage(size, map, matrixSize(map))));
+  const acceleration: number = Math.min(second, bent + CUBIC_CHANGE * squared * fourth + (BOUND_ROUNDING * (far + seconds * first)) / squared);
+  box.acceleration = Math.max(box.acceleration, (1 + BOUND_ROUNDING) * acceleration);
+  box.spin = Math.max(box.spin, (1 + BOUND_ROUNDING) * rates.spin);
 }
 
 /** How far a mapped solid reaches along an axis of the world, forward or back. A map of a control point is no rotation, and the ball is added to what it gives. */
@@ -78,18 +89,4 @@ function reach({ points, radius, disc }: ISolidSize, map: Float64Array, axis: nu
   const squared: number = x * x + y * y + z * z;
   const along: number = x * disc.axis.x + y * disc.axis.y + z * disc.axis.z;
   return sign * shift + most + radius + disc.radius * Math.sqrt(Math.max(0, squared - along * along));
-}
-
-/** The greatest length of a vector that a map gives to a point of the solid. */
-function longest({ points, radius, disc }: ISolidSize, map: Float64Array, spin: number): number {
-  let most: number = 0;
-  for (let at: number = 0; at < points.length; at += 3) {
-    const [x, y, z] = [points[at]!, points[at + 1]!, points[at + 2]!];
-    most = Math.max(most, Math.hypot(
-      map[0]! * x + map[1]! * y + map[2]! * z + map[3]!,
-      map[4]! * x + map[5]! * y + map[6]! * z + map[7]!,
-      map[8]! * x + map[9]! * y + map[10]! * z + map[11]!,
-    ));
-  }
-  return most + spin * (radius + (disc?.radius ?? 0));
 }

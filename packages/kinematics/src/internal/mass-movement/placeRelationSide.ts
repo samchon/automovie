@@ -6,7 +6,6 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedRig,
-  IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -14,6 +13,7 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMovementSource } from "./IMovementSource";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { readLinkFrame } from "./readLinkFrame";
@@ -45,7 +45,7 @@ export function placeRelationSide(
   for (const [body, { rig }] of staging.bodies.entries()) {
     const swept: IAutoMovieStagingResult<Sweep> | null = weighs || read.has(body) ? place(body) : null;
     if (swept && !swept.success && read.has(body)) return swept;
-    links.push(swept?.success ? (weighs ? { ...swept.value, mass: weighLinks(rig, swept.value.frames) } : swept.value) : null);
+    links.push(swept?.success ? (weighs ? { ...swept.value, mass: findCentre(rig, swept.value.frames) } : swept.value) : null);
   }
 
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
@@ -88,15 +88,14 @@ function listCarriers({ staging, schedule, phase }: IMovementSource): readonly A
   });
 }
 
-/** The mass of all links with its centre, or `null` where one of them states none. */
-function weighLinks({ rig, links }: IAutoMovieResolvedRig, frames: Float64Array): AutoMovieKinematicsTreeSweep.IMass | null {
-  let mass: number = 0;
-  let sum: Vector = { x: 0, y: 0, z: 0 };
-  for (const [link, { id }] of links.entries()) {
-    const own: IAutoMovieRigMass | null = rig.links.find((one) => one.id === id)?.mass ?? null;
-    if (own === null) return null;
-    mass += own.mass;
-    sum = V.addScaled(sum, Rigid.preparePoint(readLinkFrame(frames, link))(own.centre), own.mass);
-  }
-  return mass > 0 ? { mass, centre: V.scale(sum, 1 / mass), derivative: new Float64Array(), turning: new Float64Array() } : null;
+/** The mass of all links with its centre. Links that weigh nothing together count alike. */
+function findCentre(rig: IAutoMovieResolvedRig, frames: Float64Array): AutoMovieKinematicsTreeSweep.IMass {
+  const { masses } = weighLinks(rig);
+  const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
+  const shares: readonly number[] = masses.map((one) => (mass > 0 ? one.mass / mass : 1 / masses.length));
+  const centre: Vector = masses.reduce((sum, one, link) => {
+    const { position }: ReturnType<typeof readLinkFrame> = readLinkFrame(frames, link);
+    return V.addScaled(sum, mass > 0 ? Rigid.preparePoint(readLinkFrame(frames, link))(one.centre) : position, shares[link]!);
+  }, { x: 0, y: 0, z: 0 });
+  return { mass, centre, derivative: new Float64Array(), turning: new Float64Array() };
 }

@@ -23,4 +23,10 @@ export interface ILinkMaps {
    * At both ends it is the turning speed, radians per second.
    */
   readonly spins: readonly number[];
+
+  /**
+   * The rate of that rate at both ends: two maps between which it runs straight, or none
+   * when the section has no length.
+   */
+  readonly changes: readonly Float64Array[];
 }

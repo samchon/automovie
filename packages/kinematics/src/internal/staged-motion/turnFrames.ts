@@ -1,13 +1,7 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
-  IAutoMovieResolvedFrame,
-  IAutoMovieRigidTransform,
-  IAutoMovieStagedMotion,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedFrame, IAutoMovieRigidTransform, IAutoMovieStagedMotion } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
 import type { FrameTurner } from "./FrameTurner";
 import { followFrames } from "./followFrames";
@@ -30,13 +24,13 @@ export function turnFrames(
   motion: IAutoMovieStagedMotion,
   frames: readonly IAutoMovieResolvedFrame[],
   paths: readonly (readonly (string | number)[])[],
-): { readonly turners: readonly FrameTurner[]; readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] } {
+): { readonly turners: readonly FrameTurner[]; readonly errors: readonly StagedFinding[] } {
   const seconds: readonly (number | null)[] = motion.instants.map(({ second }) => second);
   const comes = (frame: IAutoMovieResolvedFrame): boolean =>
     frame.type !== "derived" || ((frame.moment < 0 || seconds[frame.moment] !== null) && frame.of.every(comes));
   const links: Map<string, FramePlacer> = new Map();
   const turners: FrameTurner[] = [];
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  const errors: StagedFinding[] = [];
   for (const [index, frame] of frames.entries()) {
     if (!comes(frame)) {
       turners.push(() => null);
@@ -50,13 +44,7 @@ export function turnFrames(
     let placer: FramePlacer | undefined = key === null ? undefined : links.get(key);
     if (!placer) {
       const followed: IAutoMovieResolvedFrame = frame.type === "fixed" ? { ...frame, site: -1, transform: STILL } : frame;
-      const prepared: IAutoMovieStagingResult<FramePlacer> = followFrames(producer, motion, [followed], seconds, [paths[index]!]);
-      if (!prepared.success) {
-        errors.push(...prepared.errors);
-        turners.push(() => null);
-        continue;
-      }
-      placer = prepared.value;
+      placer = followFrames(producer, motion, [followed], seconds, [paths[index]!], errors);
       if (key !== null) links.set(key, placer);
     }
     const place: FramePlacer = placer;

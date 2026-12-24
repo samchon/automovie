@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedLoose } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import type { IFrameRates } from "../least-work/IFrameRates";
 import type { IBoundChain } from "./IBoundChain";
+import type { IEnclosedSection } from "./IEnclosedSection";
 import type { IHeldSpan } from "./IHeldSpan";
 import type { ILinkMaps } from "./ILinkMaps";
+import type { ILinkRates } from "./ILinkRates";
 import type { ISolidSize } from "./ISolidSize";
 import { MotionBox } from "./MotionBox";
 import { boundLinks } from "./boundLinks";
@@ -24,11 +25,11 @@ const HALVINGS: number = 8;
 
 /**
  * Widen the boxes of the links of a body, and that of its loose parts, over a section that
- * has no knot inside. The section is answered in which no bound of an attitude was found, or
- * `null`.
+ * has no knot inside.
  *
  * A stored part in the axes of a link lies in a box there, so it moves as a solid of that
- * link, and its own speed is added.
+ * link, and its own speed is added. To the acceleration its own one is added and that of a
+ * point that moves in turning axes, `2 w v`.
  *
  * @param sizes The solids of each link of the last body, its origin with them.
  */
@@ -41,15 +42,17 @@ export function encloseSection(
   boxes: readonly MotionBox[],
   free: MotionBox,
   halvings: number = HALVINGS,
-): IAutoMovieMotionInterval | null {
+): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
-  const rows: readonly IFrameRates[] | null = seconds > 0 ? boundLinks(chain, interval) : null;
+  const rows: readonly ILinkRates[] | null = seconds > 0 ? boundLinks(chain, interval) : null;
   if (seconds > 0 && !rows) {
     const middle: number = start + seconds / 2;
-    if (halvings === 0 || middle <= start || middle >= end) return interval;
-    return encloseSection(chain, loose, sizes, { start, end: middle }, [sides[0], "left"], boxes, free, halvings - 1)
-      ?? encloseSection(chain, loose, sizes, { start: middle, end }, ["right", sides[1]], boxes, free, halvings - 1);
+    if (halvings === 0 || middle <= start || middle >= end) return { failed: interval, rates: [] };
+    const early: IEnclosedSection = encloseSection(chain, loose, sizes, { start, end: middle }, [sides[0], "left"], boxes, free, halvings - 1);
+    if (early.failed) return early;
+    const late: IEnclosedSection = encloseSection(chain, loose, sizes, { start: middle, end }, ["right", sides[1]], boxes, free, halvings - 1);
+    return late.failed ? late : { failed: null, rates: early.rates.map(([begin], link) => [begin, late.rates[link]![1]]) };
   }
   const [begins, ends] = [placeLast(chain, start, sides[0]), placeLast(chain, end, sides[1])];
   const maps: readonly ILinkMaps[] = sizes.map((_, link) => mapLink(begins, ends, link, seconds));
@@ -64,13 +67,17 @@ export function encloseSection(
       continue;
     }
     const points: Float64Array = boxCorners(own.least, own.most);
-    let lever: number = 0;
-    for (let at: number = 0; at < points.length; at += 3) lever = Math.max(lever, Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
+    let squared: number = 0;
+    for (let at: number = 0; at < points.length; at += 3) squared = Math.max(squared, points[at]! ** 2 + points[at + 1]! ** 2 + points[at + 2]! ** 2);
+    const lever: number = Math.sqrt(squared);
     const carried: MotionBox = new MotionBox();
     encloseSolid({ points, radius: 0, disc: null, lever, arm: lever }, maps[block.link]!, rows && rows[block.link]!, carried);
-    free.join({ least: carried.least, most: carried.most, speed: carried.speed + own.speed });
+    free.join({
+      least: carried.least, most: carried.most, speed: carried.speed + own.speed,
+      acceleration: carried.acceleration + own.acceleration + 2 * carried.turn * own.speed,
+    });
   }
-  return null;
+  return { failed: null, rates: maps.map(({ rates }) => [rates[0]!, rates[rates.length - 1]!]) };
 }
 
 /** The links of the last body of a chain with their velocities. */

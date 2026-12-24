@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,6 +20,13 @@ export namespace AutoMovieKinematicsTreeSweep {
 
     /** What is computed beside the frames. */
     readonly want: IWant;
+
+    /**
+     * The mass of each link by its number, for a caller that sweeps one rig often and
+     * knows them. Absent, they are those that the rig states, and assumed where it
+     * states none.
+     */
+    readonly masses?: readonly IAutoMovieRigMass[];
   }
 
   /** Results beside the frames. An absent one is not computed. */
@@ -68,7 +76,7 @@ export namespace AutoMovieKinematicsTreeSweep {
     /** Kilograms. */
     readonly mass: number;
 
-    /** Centre of mass in the world, metres. */
+    /** Centre of mass in the world, metres. Links that weigh nothing together count alike. */
     readonly centre: IAutoMovieVector3;
 
     /** Three rows with one column for each freedom, like `derivatives`. */
@@ -94,8 +102,9 @@ export namespace AutoMovieKinematicsTreeSweep {
    * because whoever asks may want to know how far outside it leads. A joint at a
    * place where two of its axes agree has a derivative like any other.
    *
-   * With `mass` it refuses a rig that does not state the mass of each link, and
-   * with `velocities` a pose without speeds. The rest has no refusal. The cost
+   * It always has an answer. With `mass`, a link whose mass the rig does not state
+   * weighs as much as its solids in water, and with `velocities`, speeds that the
+   * pose does not state are 0. A warning of the kind `missing` names each. The cost
    * is one step for each link, and for each asked link one for each joint above
    * it.
    */

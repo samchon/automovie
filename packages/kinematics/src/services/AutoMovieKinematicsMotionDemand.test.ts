@@ -224,7 +224,8 @@ describe("Joints that a mass may read at rest", (): void => {
       }
       assert.equal(restedCoordinates(rig, 1e-9).size, 0);
       assert.ok(restedCoordinates(rig, 5e-4).size > 0);
-      assert.equal(restedCoordinates({ ...rig, mass: null }, 1).size, 0);
+      // Without a mass and a solid nothing tells how far the centre goes.
+      assert.equal(restedCoordinates({ ...rig, rig: { ...rig.rig, links: rig.rig.links.map((one) => ({ ...one, mass: null, solids: [] })) } }, 1).size, 0);
     }
   });
 });

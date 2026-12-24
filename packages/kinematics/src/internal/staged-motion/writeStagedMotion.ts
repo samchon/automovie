@@ -12,6 +12,7 @@ import type {
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import { answerWith } from "../staged-answers/answerWith";
 import { CurveList } from "./CurveList";
 import { InstantList } from "./InstantList";
 import type { ReportFinding } from "./ReportFinding";
@@ -82,11 +83,11 @@ export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps
   };
   const close = (whole: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
     const value: IAutoMovieStagedMotion = { ...whole, digest: digestStagedMotion(whole) };
-    return errors.length ? { success: false, value, errors } : { success: true, value };
+    return answerWith(value, errors);
   };
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  if (!player.success) {
-    errors.push(...player.errors);
+  if (!player.value) {
+    if (!player.success) errors.push(...player.errors);
     return close({ ...motion, events: moments });
   }
   const edged: readonly number[] = Array.from(new Set(moments.flatMap(({ kind, relation }) => (relation >= 0 && (kind === "begin" || kind === "end") ? [relation] : []))));

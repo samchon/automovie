@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { ILinkMaps } from "./ILinkMaps";
+import { matrixSize } from "./matrixSize";
 
 const RADIAN: number = Math.PI / 180;
 
@@ -13,16 +14,15 @@ export function mapLink(
   const [first, last] = [placeOf(begin, link), placeOf(end, link)];
   const [leaves, comes] = [rateOf(begin, link, first), rateOf(end, link, last)];
   const spins: readonly [number, number] = [spinOf(begin, link), spinOf(end, link)];
-  if (seconds === 0) return { seconds, places: [first, last], rates: [leaves, comes], spins };
+  if (seconds === 0) return { seconds, places: [first, last], rates: [leaves, comes], spins, changes: [] };
   const third: number = seconds / 3;
   const middle: Float64Array = first.map((one, at) => (last[at]! - one) / third - leaves[at]! - comes[at]!);
-  let squares: number = 0;
-  for (let at: number = 0; at < 12; ++at) if (at % 4 < 3) squares += middle[at]! * middle[at]!;
   return {
     seconds,
     places: [first, first.map((one, at) => one + third * leaves[at]!), last.map((one, at) => one - third * comes[at]!), last],
     rates: [leaves, middle, comes],
-    spins: [spins[0], Math.sqrt(squares), spins[1]],
+    spins: [spins[0], matrixSize(middle), spins[1]],
+    changes: [middle.map((one, at) => (2 * (one - leaves[at]!)) / seconds), comes.map((one, at) => (2 * (one - middle[at]!)) / seconds)],
   };
 }
 

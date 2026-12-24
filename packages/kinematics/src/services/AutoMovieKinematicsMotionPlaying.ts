@@ -19,7 +19,8 @@ export namespace AutoMovieKinematicsMotionPlaying {
 
     /**
      * Numbers of the bodies that are read. Their holders are computed with them.
-     * A body that is not chosen is `absent`. Absent, all bodies are read.
+     * A body that is not chosen is `absent`. A number of no body is told and left out.
+     * Absent, all bodies are read.
      */
     readonly bodies?: Int32Array;
   }
@@ -56,7 +57,7 @@ export namespace AutoMovieKinematicsMotionPlaying {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample> | null> {
     return prepareMotionReader(props);
   }
 

@@ -310,7 +310,9 @@ describe("Playing a motion", (): void => {
       for (const array of [own.frames, own.velocities!, own.values, own.rates!]) array.fill(7);
       assert.deepEqual(some.read({ second, rates: true }), again);
     }
-    assert.equal(refuseStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(4) }))[0]?.kind, "reference");
+    const wrong = AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(4, 3) });
+    assert.deepEqual(refuseStaged(wrong).map(({ kind, segments }) => [kind, segments]), [["reference", ["bodies", 0]]]);
+    assert.deepEqual(wrong.value?.read({ second: 1.5 }), some.read({ second: 1.5 }));
   });
 
   test("seconds in any order, twice, in one batch and from two readers give the same bits", (): void => {

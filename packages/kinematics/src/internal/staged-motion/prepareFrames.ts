@@ -8,28 +8,32 @@ import type {
 
 import type { AutoMovieKinematicsFramePlaying } from "../../services/AutoMovieKinematicsFramePlaying";
 import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IFrameNames } from "../staging-reading/IFrameNames";
 import type { IReadingReport } from "../staging-reading/IReadingReport";
 import type { IRigLayout } from "../staging-reading/IRigLayout";
 import { addFinding } from "../staging-reading/addFinding";
-import { closeReport } from "../staging-reading/closeReport";
 import { layoutRig } from "../staging-reading/layoutRig";
 import { openReport } from "../staging-reading/openReport";
 import { resolveFrame } from "../staging-reading/resolveFrame";
 import type { FramePlacer } from "./FramePlacer";
 import { StagedMoments } from "./StagedMoments";
-import { admitPlainFrame } from "./admitPlainFrame";
 import { followFrames } from "./followFrames";
+import { settleFrame } from "./settleFrame";
 
 const PRODUCER: string = "AutoMovieKinematicsFramePlaying.prepare";
 
+type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsFramePlaying.IRead, readonly (AutoMovieKinematicsFramePlaying.IFrame | null)[]>;
+
 /**
  * Test a motion, find what the names in the asked frames mean in it and prepare their
- * placing. Frames that are stated alike are resolved once and share their place.
+ * placing. Frames that are stated alike are resolved once and share their place. One that
+ * means nothing in the motion has no place at any second.
  */
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
-): IAutoMovieStagingResult<IAutoMovieCompilerReader<AutoMovieKinematicsFramePlaying.IRead, readonly (AutoMovieKinematicsFramePlaying.IFrame | null)[]>> {
+): IAutoMovieStagingResult<Reader, Reader | null> {
   const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check({ motion: props.motion });
   if (!checked.success) return checked;
   const motion: IAutoMovieStagedMotion = checked.value;
@@ -60,15 +64,12 @@ export function prepareFrames(
     const before: IAutoMovieResolvedFrame | null | undefined = known.get(text);
     if (before !== undefined) return before;
     const segments: readonly (string | number)[] = ["frames", index];
-    const found: IAutoMovieResolvedFrame | null = admitPlainFrame(report, segments, reference) ? resolveFrame(names, report, segments, reference) : null;
+    const found: IAutoMovieResolvedFrame | null = resolveFrame(names, report, segments, settleFrame(report, segments, reference));
     known.set(text, found);
     return found;
   });
-  const resolved = closeReport(report, frames.flatMap((one) => (one ? [one] : [])));
-  if (!resolved.success) return resolved;
-
-  const placer: IAutoMovieStagingResult<FramePlacer> = followFrames(PRODUCER, motion, resolved.value, moments.seconds, props.frames.map((_, index) => ["frames", index]));
-  if (!placer.success) return placer;
-  const read = ({ second, side }: AutoMovieKinematicsFramePlaying.IRead) => placer.value(second, side ?? "right");
-  return { success: true, value: { read, batch: (requests) => requests.map(read) } };
+  const told: StagedFinding[] = [...report.errors, ...report.told, ...report.warnings];
+  const placer: FramePlacer = followFrames(PRODUCER, motion, frames, moments.seconds, props.frames.map((_, index) => ["frames", index]), told);
+  const read = ({ second, side }: AutoMovieKinematicsFramePlaying.IRead) => placer(second, side ?? "right");
+  return answerWith({ read, batch: (requests) => requests.map(read) }, told);
 }

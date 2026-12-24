@@ -26,4 +26,25 @@ export interface IAutoMovieStagedBound {
 
   /** Turning speed that no link exceeds, degrees per second. */
   readonly turn: number;
+
+  /**
+   * Acceleration that no point which `speed` covers exceeds between two knots, metres
+   * per second squared. It is 0 for an interval without length, which has no inside.
+   */
+  readonly acceleration: number;
+
+  /**
+   * Greatest change of the turning velocity of a link between two knots, degrees per
+   * second squared.
+   */
+  readonly spin: number;
+
+  /**
+   * What the velocity of one of these points changes at most by all jumps together that
+   * lie inside the interval, metres per second.
+   *
+   * At an impact a velocity jumps, and no acceleration tells it. So a velocity changes over
+   * the interval by at most `acceleration` times its length and this.
+   */
+  readonly leap: number;
 }

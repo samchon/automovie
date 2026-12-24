@@ -173,7 +173,9 @@ describe("Following frames of a motion", (): void => {
     for (const read of [seen(0.5), seen(1, "left"), seen(2)]) assert.deepEqual(read, [true, false, false]);
     for (const read of [seen(1), seen(1.5), seen(2, "left")]) assert.deepEqual(read, [true, true, true]);
     for (const second of [0.5, 1.5, 2.5]) assert.deepEqual(reader.read({ second })[0], alone.read({ second })[0]);
-    const errors = refuseStaged(AutoMovieKinematicsFramePlaying.prepare({ motion: late, frames: [on(0), { type: "held", frame: on(2), at: { type: "instant", id: "start" } }] }));
+    const early = AutoMovieKinematicsFramePlaying.prepare({ motion: late, frames: [on(0), { type: "held", frame: on(2), at: { type: "instant", id: "start" } }] });
+    const errors = refuseStaged(early);
+    for (const second of [0.5, 1.5]) assert.deepEqual(early.value?.read({ second }), [alone.read({ second })[0], null]);
     assert.deepEqual([errors[0]?.kind, errors[0]?.segments, errors[0]?.value], ["reference", ["frames", 1], 0]);
   });
 
@@ -317,13 +319,14 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual(follow(motion).read({ second: 1 }), []);
   });
 
-  test("an unknown site is refused by name", (): void => {
+  test("an unknown site is named and has no place", (): void => {
     const motion: IAutoMovieStagedMotion = acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 4));
-    const errors = refuseStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [{ type: "body", body: "excavator", frame: "no-site" }] }));
-    assert.ok(errors[0]?.reason.includes("no-site"));
+    const answer = AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [{ type: "body", body: "excavator", frame: "no-site" }, { type: "body", body: "excavator" }] });
+    assert.ok(refuseStaged(answer)[0]?.reason.includes("no-site"));
+    assert.deepEqual(answer.value?.read({ second: 1 }), [null, ...follow(motion, { type: "body", body: "excavator" }).read({ second: 1 })]);
   });
 
-  test("what a motion cannot answer is refused at the field that asks for it, all together", (): void => {
+  test("what a motion cannot answer is told at the field that asks for it, all together", (): void => {
     const base: IAutoMovieStagedMotion = carryMotion();
     const motion: IAutoMovieStagedMotion = {
       ...base, instants: [...base.instants, ...[0.5, 1].map((second, pass) => ({ statement: { path: ["walk", "lift"], passes: [pass] }, second }))],
@@ -335,7 +338,7 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual(faults({ type: "base", frame: { type: "body", body: "body-0" }, without: ["holds"] }), ["unsupported frames.0"]);
     assert.deepEqual(at({ type: "instant", id: "never" }), ["reference frames.0.at.id"]);
     assert.deepEqual(at({ type: "instant", id: "nowhere" }), ["reference frames.0.at.id"]);
-    assert.deepEqual(at({ type: "instant", id: "start", offset: -0.1 }), ["reference frames.0.at"]);
+    assert.deepEqual(at({ type: "instant", id: "start", offset: -0.1 }), ["range frames.0.at"]);
     assert.deepEqual(at({ type: "edge", statement: "holds", side: "end" }), ["reference frames.0.at.statement"]);
     assert.deepEqual(at({ type: "instant", id: "lift" }), ["reference frames.0.at.id"]);
     assert.deepEqual(at({ type: "instant", id: "lift", pass: 2 }), ["reference frames.0.at.id"]);
@@ -348,5 +351,14 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual(faults(on(0), on(9), { type: "between", members: [{ frame: on(8), weight: 1 }, { frame: on(0, "tail"), weight: 1 }] }), [
       "reference frames.1.body", "reference frames.2.members.0.frame.body", "reference frames.2.members.1.frame.frame",
     ]);
+    // What cannot be read is left out, and the rest of the frame is followed.
+    const read = (frame: IAutoMovieFrameReference) => AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [frame] }).value!.read({ second: 0.7 })[0];
+    const plain = read({ type: "offset", from: on(0), by, shift: { x: 0.3 } });
+    assert.ok(plain);
+    assert.deepEqual(read({ type: "offset", from: on(0), by, shift: { x: 0.3, y: { type: "range", coordinate: { body: "body-0", of: "slew" }, share: 0.5 } } }), plain);
+    assert.deepEqual(read({ type: "offset", from: on(0), by, shift: { x: 0.3 }, scatter: { seed: 1, distance: NONE, angle: NONE } }), plain);
+    const held = (moment: IAutoMovieInstantReference) => read({ type: "held", frame: on(0), at: moment });
+    assert.deepEqual(held({ type: "instant", id: "start", offset: -0.1 }), held({ type: "instant", id: "start" }));
+    assert.equal(held({ type: "instant", id: "never" }), null);
   });
 });

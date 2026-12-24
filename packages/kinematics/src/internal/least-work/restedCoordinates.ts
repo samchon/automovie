@@ -1,6 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigMass } from "@automovie/interface";
 
+import { weighLinks } from "../tree-sweep/weighLinks";
+
 /**
  * Name the coordinates of a rig that may stand at rest while the centre of its mass is read.
  *
@@ -11,10 +13,13 @@ import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRig
  *
  * @param within Metres by which the centre may differ.
  */
-export function restedCoordinates({ rig, links, coordinates, mass }: IAutoMovieResolvedRig, within: number): ReadonlySet<number> {
+export function restedCoordinates(resolved: IAutoMovieResolvedRig, within: number): ReadonlySet<number> {
+  const { rig, links, coordinates } = resolved;
   // Nobody knows how far what moves by its own mechanics carries its mass.
-  if (mass === null || mass <= 0 || (rig.loose ?? []).length > 0) return new Set();
-  const weights: readonly (IAutoMovieRigMass | null)[] = links.map(({ id }) => rig.links.find((one) => one.id === id)?.mass ?? null);
+  if ((rig.loose ?? []).length > 0) return new Set();
+  const weights: readonly IAutoMovieRigMass[] = weighLinks(resolved).masses;
+  const mass: number = weights.reduce((sum, one) => sum + one.mass, 0);
+  if (mass <= 0) return new Set();
   const slides: readonly number[] = links.map((_, link: number): number =>
     coordinates.reduce((sum: number, one: IAutoMovieResolvedCoordinate): number =>
       one.link === link && one.motion === "slide" ? sum + Math.max(Math.abs(one.least), Math.abs(one.most)) : sum, 0));
@@ -28,8 +33,8 @@ export function restedCoordinates({ rig, links, coordinates, mass }: IAutoMovieR
         const { parent, joint } = links[at]!;
         reach.set(at, reach.get(parent)! + AutoMovieGeometryVector3.length(rig.joints![joint]!.frame.position) + slides[at]!);
       }
-      const own: IAutoMovieRigMass | null = weights[at]!;
-      if (own === null || own.mass === 0) continue;
+      const own: IAutoMovieRigMass = weights[at]!;
+      if (own.mass === 0) continue;
       heavy += own.mass;
       lever = Math.max(lever, reach.get(at)! + AutoMovieGeometryVector3.length(own.centre));
     }

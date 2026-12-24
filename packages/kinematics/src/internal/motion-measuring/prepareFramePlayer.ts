@@ -3,14 +3,15 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieRigMass,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -21,7 +22,7 @@ import { relationsAt } from "./relationsAt";
 import { weighSample } from "./weighSample";
 
 type Sweeps = readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
-type Reader = IAutoMovieStagingResult<IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>>;
+type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;
 
 /**
  * Prepare a motion for the placing of some frames.
@@ -39,15 +40,14 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     parts.flatMap((part) => (part.type === "derived" ? [...part.bodies] : [part.body])).filter((body) => body >= 0),
   );
   const chosen = weighs ? {} : { bodies: Int32Array.from([...named].sort((a, b) => a - b)) };
-  const played: Reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: context.motion, ...chosen });
+  const masses: readonly (readonly IAutoMovieRigMass[])[] | null = weighs ? context.motion.bodies.map(({ rig }) => weighLinks(rig).masses) : null;
+  const played: Reader | null = AutoMovieKinematicsMotionPlaying.prepare({ motion: context.motion, ...chosen }).value;
   const needsBase: boolean = rules.some(({ rule }) => rule.type === "base");
   const laid: Reader | null =
-    needsBase && context.laid ? AutoMovieKinematicsMotionPlaying.prepare({ motion: context.laid, ...chosen }) : null;
+    needsBase && context.laid ? AutoMovieKinematicsMotionPlaying.prepare({ motion: context.laid, ...chosen }).value : null;
 
-  const sweep = (motion: IAutoMovieStagedMotion, reader: Reader, second: number, side: AutoMovieCompilerSide): Sweeps | IMeasureOpen => {
-    if (!reader.success) return openMeasure(reader);
-    return weighSample(motion, reader.value.read({ second, side, rates: true }), weighs);
-  };
+  const sweep = (motion: IAutoMovieStagedMotion, reader: Reader | null, second: number, side: AutoMovieCompilerSide): Sweeps | IMeasureOpen =>
+    (reader ? weighSample(motion, reader.read({ second, side, rates: true }), masses) : { type: "open", missing: "a motion that is not damaged", halve: false });
   const place: IFramePlayer["place"] = (asked, second, side) => {
     const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
     for (const part of asked.flatMap(presentParts)) {
@@ -69,7 +69,7 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     }
     const links: Sweeps | IMeasureOpen = sweep(context.motion, played, second, side);
     if ("type" in links) return links;
-    const bases: Sweeps | IMeasureOpen | null = laid && context.laid && sweep(context.laid, laid, second, side);
+    const bases: Sweeps | IMeasureOpen | null = needsBase && context.laid ? sweep(context.laid, laid, second, side) : null;
     if (bases && "type" in bases) return bases;
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies: context.motion.bodies, relations: relationsAt(context.motion, second, side), loose: [], frames: asked, links, bases, kept,

@@ -49,13 +49,16 @@ export namespace AutoMovieKinematicsFramePlaying {
    * asked frames are computed, so a camera, a light or a sound that follows one
    * place pays for one chain.
    *
-   * A frame that names a moment reads it there. An unknown name is refused with the
-   * field that states it. So is a frame where only a base would have it, because a
-   * motion does not keep its bases.
+   * A frame that names a moment reads it there, and one outside the motion at the nearest
+   * second. A frame with an unknown name is `null` at every second, with an error at the
+   * field that states it. So is one where only a base would have it, because a motion does
+   * not keep its bases. A drawn deviation and a shift that is no plain number are left out
+   * and told. All other frames are followed as if they had been asked alone. Only a damaged
+   * motion has no reader.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>, IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]> | null> {
     return prepareFrames(props);
   }
 }

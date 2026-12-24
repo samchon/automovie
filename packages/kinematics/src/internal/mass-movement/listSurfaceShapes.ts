@@ -106,7 +106,7 @@ function drawGround({ ground: { rule, boundary, holes } }: IAutoMovieRigSolidGro
   const part = open && cutConvex(boundary).length === 1
     ? Crossings.intersectConvexPolygons(boundary.map(({ x, z }) => [x, z] as const), [[left, near], [right, near], [right, far], [left, far]]) : null;
   if (part?.success && part.value.length < 3) return [];
-  const drawn = Meshing.tessellateSurface({
+  const { value: drawn } = Meshing.tessellateSurface({
     id: "ground", kind: "ground", height: rule,
     polygon: part?.success ? part.value.map(([x, z]) => ({ x, y: 0, z })) : lay(boundary),
     holes: part?.success ? [] : holes.map(lay),
