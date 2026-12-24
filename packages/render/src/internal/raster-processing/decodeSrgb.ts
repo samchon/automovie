@@ -1,5 +1,5 @@
 /**
- * The share of light an sRGB value stands for, both in [0, 1].
+ * The share of light an sRGB value stands for, 1 for white and continued beyond it.
  *
  * @reference IEC 61966-2-1:1999, the transfer function of sRGB.
  */

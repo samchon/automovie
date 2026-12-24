@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { decodeSrgb } from "../raster-processing/decodeSrgb";
+
 /**
  * Turn the sRGB values of a texture with more than 8 bits a sample into linear
  * ones, at their own depth.
@@ -63,17 +65,8 @@ function decode<T extends Uint16Array | Float32Array>(
   for (let i: number = 0; i < decoded.length; ++i)
     if (i % channels !== 3)
       decoded[i] =
-        write(THREE.MathUtils.clamp(toLinear(read(data[i]!)), 0, 65504));
+        write(THREE.MathUtils.clamp(decodeSrgb(read(data[i]!)), 0, 65504));
   return decoded;
-}
-
-/**
- * The light of an sRGB value, continued beyond white.
- *
- * @reference IEC 61966-2-1:1999, the transfer function of sRGB.
- */
-function toLinear(value: number): number {
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 }
 
 const LINEAR_SOURCES: WeakMap<
