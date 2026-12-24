@@ -15,5 +15,6 @@ export const SPRINGBOARD_UNITS: Readonly<
   arch: "m",
   deck: "m",
   base: "m",
+  baseLength: "m",
   spring: "m",
 };

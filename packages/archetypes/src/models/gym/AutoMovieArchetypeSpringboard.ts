@@ -52,11 +52,12 @@ export namespace AutoMovieArchetypeSpringboard {
    * - `crest`: from the run-up edge to where the top reaches its height.
    * - `arch`: how far the top bulges over the straight way there.
    * - `deck`, `base`: the thickness of the deck and of the base.
+   * - `baseLength`: the base's length, back from the board's far end.
    * - `spring`: a spring's outer diameter.
    */
   export type Dimension =
     | "length" | "width" | "height" | "mass"
-    | "front" | "crest" | "arch" | "deck" | "base" | "spring";
+    | "front" | "crest" | "arch" | "deck" | "base" | "baseLength" | "spring";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -69,12 +70,18 @@ export namespace AutoMovieArchetypeSpringboard {
     mass: number;
 
     /**
-     * Springs in each of the two rows across the board; three when absent.
+     * Springs in each row across the board; three when absent.
      *
      * @type uint32
      * @minimum 1
      */
     springs?: number;
+
+    /**
+     * Where each row of springs stands, as a share of the way from the run-up edge
+     * to the crest; two authored rows when absent.
+     */
+    rows?: readonly number[];
 
     /** How far the deck turns down on its springs, degrees; authored when absent. */
     press?: number;
