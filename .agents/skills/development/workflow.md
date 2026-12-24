@@ -6,11 +6,9 @@ Run each mission in three steps. Finish each step over the whole scope before st
 2. Develop the whole scope, changing each part together with everything that uses it.
 3. Verify the whole scope in each round.
 
-An early failure hides the failures after it. A fix to one failure can move the failure to a neighbor. Fixing issues one at a time therefore surfaces one failure per round.
-
 ## Rounds
 
-A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any.
+A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any, because an early failure hides the failures after it and a fix can move a failure to a neighbor.
 
 Group the findings by cause as [repair](repair.md#before-editing) describes. Investigate and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
 

@@ -12,11 +12,9 @@ Group a round's findings by cause. Trace each cause and its fix through consumer
 
 ## The fix
 
-Fix each cause at its owner by changing, replacing or deleting the defective logic itself, however much existing code that removes. Never keep a defective path and compensate around it with a new branch, special case, fallback, guard, clamp, retry, flag or adapter.
+Fix each cause at its owner by changing, replacing or deleting the defective logic itself, however much existing code that removes. Never keep a defective path and compensate around it with a new branch, special case, fallback, guard, clamp, retry, flag or adapter. Delete the compensations the fix makes unnecessary, including those that earlier repairs left on the same cause.
 
-Delete the compensations the fix makes unnecessary, including those that earlier repairs left on the same cause.
-
-Read the fix's diff before it lands. A diff that adds code around the defective lines while those lines stay unchanged is a patch, not a fix. Redo it at the defective logic. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
+Read the fix's diff before it lands. A diff that adds code around unchanged defective lines is a patch, not a fix. Redo it at the defective logic. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
 
 ## Verification
 
