@@ -9,7 +9,7 @@ export function createIcePatchArchetype(
   params: AutoMovieArchetypeIcePatch.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  "surface",
+  "top",
   AutoMovieArchetypeIcePatch.Dimension
 > {
   return declareIcePatch(

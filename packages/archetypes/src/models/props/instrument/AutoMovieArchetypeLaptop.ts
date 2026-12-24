@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeLaptop {
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
    *   along `-X`. Its turn is the angle between the display and the deck, from 0,
    *   shut, to the `opening`.
-   * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
+   * - `face`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    * - `lidGrip`: the top centre of the lid's bezel, a precision pinch across the
    *   lid's thickness that rides `hinge`.
    * - `palmRestSteady`: the left palm rest on the strip in front of the keys, a
@@ -83,14 +83,14 @@ export namespace AutoMovieArchetypeLaptop {
   /**
    * The display's affordance ids, both riding `hinge`:
    *
-   * - `screen`: the display at the middle of the lid's face, a surface whose `+Y`
+   * - `face`: the display at the middle of the lid's face, a surface whose `+Y`
    *   points out of the screen toward the user, as large as the build's
    *   `display`, read with its `+X` along the model's `+X`.
    * - `lid`: the display's top edge, a handle the fingers pinch in a precision
    *   grip across the lid's thickness to open or close it, a third of the width
    *   long; the grasp exists at one turn only.
    */
-  export type Display = "screen" | "lid";
+  export type Display = "face" | "lid";
 
   /** A maker's laptop or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;

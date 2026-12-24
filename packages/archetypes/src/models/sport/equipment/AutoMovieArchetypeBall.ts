@@ -77,9 +77,9 @@ export namespace AutoMovieArchetypeBall {
    * - `grip`: the ball as a hand or two take it, at its centre, its height off
    *   the floor the aperture: the diameter, a puck's thickness.
    * - `top`: its highest point, facing up.
-   * - `rim`: a puck's radial side surface, with the disc diameter and thickness.
+   * - `edge`: a puck's radial side surface, with the disc diameter and thickness.
    */
-  export type Affordance = "grip" | "top" | "rim";
+  export type Affordance = "grip" | "top" | "edge";
 
   /**
    * The free dimensions:

@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeDevice {
    * - `pinch`: a lateral pinch across the case near its bottom; a phone and a
    *   remote.
    * - `support`: the lower outer edge braced from below; a camera.
-   * - `screen`: the display, on the front of a phone or tablet and on the back of
+   * - `face`: the display, on the front of a phone or tablet and on the back of
    *   a camera.
    * - `lens`: the lens on a camera's front or a phone's or tablet's back.
    * - `viewfinder`: the window over a camera's screen.

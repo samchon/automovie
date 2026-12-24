@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeIcePatch {
   export function create(
     params: IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<"surface", Dimension> {
+  ): IAutoMovieModelDeclaration<"top", Dimension> {
     return createIcePatchArchetype(params, seed);
   }
 

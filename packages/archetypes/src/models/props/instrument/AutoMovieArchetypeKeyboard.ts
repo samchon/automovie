@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeKeyboard {
    *
    * - `keys`, `homeRow`: the key field and its home row on the deck's top, both
    *   kinds; see `AutoMovieArchetypeDesktopKeyboard.Affordance`.
-   * - `screen`, `lid`: a laptop's display and the lid's top edge; see
+   * - `face`, `lid`: a laptop's display and the lid's top edge; see
    *   `AutoMovieArchetypeLaptop.Display`.
    * - `hinge`, `lidGrip`, `powerButton`, `palmRestSteady`, `trackpad`: a laptop's
    *   other contacts; see `AutoMovieArchetypeLaptop.Affordance`.

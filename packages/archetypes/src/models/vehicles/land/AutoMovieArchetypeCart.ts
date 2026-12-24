@@ -419,7 +419,7 @@ export namespace AutoMovieArchetypeCart {
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
-    "handle",
+    "grip",
     "leftHandle",
     "rightHandle",
     "load",
@@ -429,7 +429,7 @@ export namespace AutoMovieArchetypeCart {
     "seat",
     "footboard",
     "floor",
-    "rim",
+    "edge",
     "chest",
     "pintle",
     "leftSpin",

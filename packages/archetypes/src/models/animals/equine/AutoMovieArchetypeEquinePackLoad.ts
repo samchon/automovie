@@ -62,6 +62,6 @@ export namespace AutoMovieArchetypeEquinePackLoad {
      * Each side's box model, its inner face's centre at its origin, `+Y` out of
      * the pad.
      */
-    models: Readonly<Record<Side, IAutoMovieModelDeclaration<"base">>>;
+    models: Readonly<Record<Side, IAutoMovieModelDeclaration<"rest">>>;
   }
 }

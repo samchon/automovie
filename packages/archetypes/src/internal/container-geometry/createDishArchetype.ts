@@ -15,7 +15,7 @@ export function createDishArchetype(
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  "rim" | "inside" | "body",
+  "edge" | "inside" | "body",
   AutoMovieArchetypeVessel.Dimension
 >;
 
@@ -27,7 +27,7 @@ export function createDishArchetype(
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  "rim" | "inside" | "body" | `rest-${number}`,
+  "edge" | "inside" | "body" | `rest-${number}`,
   AutoMovieArchetypeVessel.Dimension
 >;
 export function createDishArchetype(
@@ -37,7 +37,7 @@ export function createDishArchetype(
   },
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  "rim" | "inside" | "body" | `rest-${number}`,
+  "edge" | "inside" | "body" | `rest-${number}`,
   AutoMovieArchetypeVessel.Dimension
 > {
   const build = { ...VESSEL_BUILDS[kind], ...params.build };
