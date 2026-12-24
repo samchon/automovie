@@ -2,6 +2,7 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
+import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
@@ -21,16 +22,17 @@ const ROUNDS: number = 40;
  *
  * @param joints Joints of the trunk or the limb, in millimetres.
  * @param front Direction that the front axis follows at the first bone.
+ * @param miss Told of each girth that the skin does not reach.
  * @param line Way across the limb onto which a form with a lean turns its sections.
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
-  body: IHumanGirths, line?: AutoMovieVector3Tuple,
+  body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple,
 ): IHumanLimbTube {
   const straight: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
   const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
   const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
-  const skin: IHumanLimbSkin = fitHumanLimb(form, measures);
+  const skin: IHumanLimbSkin = fitHumanLimb(form, measures, miss);
   const { reach, stations } = form;
   const seat: number = reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best, { place }, i) =>

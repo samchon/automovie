@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
@@ -28,14 +29,16 @@ const BORDER: number = 12;
 
 /**
  * Draw the head of one person with its lids, lips, nostrils and ears from the
- * person's measures.
+ * person's measures. The left ear and the left eye stand for both.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param notes Takes what the head does not reach.
  */
 export function drawHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): IHumanFace {
-  const head: IHumanHead = layHumanHead(joints, measures, identity);
+  const head: IHumanHead = layHumanHead(joints, measures, identity, notes);
   const lids: IHumanLidOpening = openHumanLids(joints.leftEye!, identity);
   const mouth: IHumanMouth = closeHumanLips(head, identity);
   const contact = (side: number): AutoMovieVector3Tuple => [side * mouth.half, ...mouth.contact(side)];

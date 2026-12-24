@@ -15,6 +15,7 @@ import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouth
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { noteHumanSides } from "../profile-loft/noteHumanSides";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
 import { HUMAN_SKIN_JOINTS } from "../profile-loft/limb/HUMAN_SKIN_JOINTS";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
@@ -27,7 +28,8 @@ import { humanFinding } from "./humanFinding";
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
- * Every part is drawn from the person's measures round the bind stations.
+ * Every part is drawn from the person's measures round the bind stations. What
+ * the skin was asked for and does not show stands in its diagnostics.
  */
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
@@ -57,13 +59,13 @@ export function prepareHumanSkinSurface(
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
-    const { sketches, face: drawn } = sketchHumanSkin(joints, measures, head);
+    const { sketches, face: drawn, notes } = sketchHumanSkin(joints, measures, head);
     // The lining of the mouth fits the person's own teeth and tongue.
     const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition);
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
     sealHumanLips(drawn.mouth, surface.positions);
     return { success: true, value: registerHumanSurface({
-      surface,
+      surface: { ...surface, notes: [...noteHumanSides(input.parameters), ...notes, ...surface.notes] },
       face, skeleton, bind, sex, eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe), feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };

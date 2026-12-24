@@ -92,7 +92,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     positions[3 * v + 2] = (-x + 12.5 * Math.sin(yaw) * Math.cos(pitch)) / 1000;
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
-    surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25) },
+    surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
     face: registerHumanSkinFace({ landmarks, vermilion }, { ...joints, jaw: joint("jaw") }, "female"),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },

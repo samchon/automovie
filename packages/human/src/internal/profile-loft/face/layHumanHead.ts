@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { placeHumanNeckMiddle } from "../limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
+import { noteHumanGirths } from "../noteHumanGirths";
 import type { IHumanHead } from "./IHumanHead";
 import { measureHumanHead } from "./measureHumanHead";
 
@@ -46,9 +48,11 @@ const STEEPEST: number = 4;
  * lengths and breadths give them.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param notes Takes what the head does not reach.
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
+  notes: IAutoMovieConstructionDiagnostic[],
 ): IHumanHead {
   const joint = (name: string): AutoMovieVector3Tuple => {
     const place: AutoMovieVector3Tuple | undefined = joints[name];
@@ -60,7 +64,7 @@ export function layHumanHead(
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
   const tube: IHumanLimbTube = prepareHumanLimbTube(HUMAN_HEAD_FORM,
     [joint("neck"), placeHumanNeckMiddle(joint("neck"), joint("atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)], [0, 0, 1],
-    { ...measures, headCircumference: head.circumference });
+    { ...measures, headCircumference: head.circumference }, noteHumanGirths(notes, "head"));
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
     .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
   const { goals, stomion, tragion } = measureHumanHead(own, eye[1], measures, head);

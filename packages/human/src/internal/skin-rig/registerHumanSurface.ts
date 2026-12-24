@@ -69,7 +69,7 @@ export function registerHumanSurface(input: {
   return {
     skeleton, bind, mesh, frames,
     options: {
-      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: [],
+      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: surface.notes,
       mouthPieces: buildHumanMouthPieces(face.mouth),
     },
   };

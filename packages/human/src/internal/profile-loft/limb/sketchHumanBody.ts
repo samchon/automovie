@@ -1,7 +1,8 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { noteHumanGirths } from "../noteHumanGirths";
 import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
@@ -58,11 +59,12 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  *
  * @param joints Joints of the person, in millimetres: left, up and forward. `leftShoulder` is the clavicle's joint with the breastbone.
  * @param head The head on the person.
+ * @param notes Takes what the body does not reach.
  * @returns All parts by name. The root of the head lies on the trunk's skin.
  */
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
-  head: ISketch,
+  head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [],
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const at = (names: readonly string[]): AutoMovieVector3Tuple[] => names.map((name) => {
     const joint: AutoMovieVector3Tuple | undefined = joints[name];
@@ -71,11 +73,11 @@ export function sketchHumanBody(
   });
   const [root, atlas]: AutoMovieVector3Tuple[] = at(["neck", "atlas"]);
   const middle: AutoMovieVector3Tuple = placeHumanNeckMiddle(root!, atlas!);
-  const layHip = (hipCircumference: number): readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube] => {
+  const layHip = (hipCircumference: number, told?: IAutoMovieConstructionDiagnostic[]): readonly [trunk: IHumanLimbTube, leg: IHumanLimbTube] => {
     const own: typeof body = { ...body, hipCircumference };
     return [
-      prepareHumanLimbTube(HUMAN_TRUNK_FORM, [...at(["hips", "spine", "chest", "neck"]), middle], AHEAD, own),
-      prepareHumanLimbTube(HUMAN_LEG_FORM, at(["leftUpperLeg", "leftLowerLeg", "leftFoot"]), AHEAD, own),
+      prepareHumanLimbTube(HUMAN_TRUNK_FORM, [...at(["hips", "spine", "chest", "neck"]), middle], AHEAD, own, told && noteHumanGirths(told, "trunk")),
+      prepareHumanLimbTube(HUMAN_LEG_FORM, at(["leftUpperLeg", "leftLowerLeg", "leftFoot"]), AHEAD, own, told && noteHumanGirths(told, "leg")),
     ];
   };
   const { place: seat } = HUMAN_TRUNK_FORM.swellings.buttock!;
@@ -85,12 +87,12 @@ export function sketchHumanBody(
       drawTrunk(bare, [thigh], [seat - BESIDE[0], seat + BESIDE[0]]).rows,
       drawLimb(thigh, bare, ROUND, [thigh.reach.from, thigh.reach.from + BESIDE[1]]).rows,
     ]);
-  }));
+  }, (drawn) => noteHumanGirths(notes, "trunk")(seat, body.hipCircumference, drawn)), notes);
   const arm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_ARM_FORM,
-    at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]), AHEAD, body);
-  const { palm, digits } = sketchHumanHand(joints, body);
+    at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]), AHEAD, body, noteHumanGirths(notes, "arm"));
+  const { palm, digits } = sketchHumanHand(joints, body, notes);
   const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
-  const { sole, parts } = sketchHumanFoot(joints, body, ankle);
+  const { sole, parts } = sketchHumanFoot(joints, body, ankle, notes);
   const neck: number = body.neckCircumference / (2 * Math.PI);
   return {
     trunk: drawTrunk(trunk, [arm, leg]),

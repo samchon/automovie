@@ -46,6 +46,12 @@ test("a join is never narrower than a cell of the part that measures it", (): vo
   assert.deepEqual(thin!.positions, cell!.positions);
 });
 
+test("a part that the assembly does not name is named", (): void => {
+  const notes = (sketches: ReturnType<typeof cross>): string[] => buildHumanSurface(joined(1), sketches).notes.map(({ node }) => node);
+  assert.deepEqual(notes(cross(1)), []);
+  assert.deepEqual(notes({ ...cross(1), tail: rod(0, 1, 9) }), ["tail"]);
+});
+
 test("a part that is missing or has no breadth is refused by name", (): void => {
   const { trunk, arm } = cross(1);
   assert.throws(() => buildHumanSurface(joined(1), { trunk: trunk! }), /Missing part: arm/u);
