@@ -261,6 +261,9 @@ export namespace AutoMovieArchetypeDoubleScull {
 
     /** Diameter of the lock's horns, metres. */
     lock: number;
+
+    /** Diameter of the lock's shank, metres. */
+    shank: number;
   }
 
   /** The colours. */

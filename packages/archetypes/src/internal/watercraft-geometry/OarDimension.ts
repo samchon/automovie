@@ -7,6 +7,7 @@ export type OarDimension =
   | "oarInboard"
   | "loom"
   | "lockBar"
+  | "lockShank"
   | "gripLength"
   | "gripDiameter"
   | "bladeLength"

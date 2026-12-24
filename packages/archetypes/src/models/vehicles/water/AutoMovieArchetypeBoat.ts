@@ -227,7 +227,7 @@ export namespace AutoMovieArchetypeBoat {
    *   over all.
    * - `loom`, `gripDiameter`, `gripLength`, `bladeThickness`: an oar's own sizes.
    * - `lockBar`: the diameter of its lock's horns, which stand clear of the loom by
-   *   half as much.
+   *   half as much, and `lockShank` that of the shank on which it turns.
    * - `oarSweep`: how far an oar turns in its lock to either side of square,
    *   degrees.
    * - `bladeClear`: how high the lifted blade's lower edge stands over the water.
@@ -269,6 +269,7 @@ export namespace AutoMovieArchetypeBoat {
     | "oarLength"
     | "loom"
     | "lockBar"
+    | "lockShank"
     | "gripDiameter"
     | "gripLength"
     | "bladeThickness"

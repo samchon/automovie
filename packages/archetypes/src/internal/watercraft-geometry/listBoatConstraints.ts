@@ -14,25 +14,29 @@ const HULL: readonly Row[] = [
   },
   {
     terms: { length: 1, parallel: -1 },
-    minimum: 0.1,
+    minimum: 0,
+    open: "minimum",
     reason: "The sides close toward both ends.",
   },
 ];
 
 const OARED: readonly Row[] = [
   {
-    terms: { lock: 1, rail: -0.5, loom: -0.5 },
-    minimum: 0.014,
+    // The saddle's middle lies under the oar by its own thickness.
+    terms: { lock: 1, rail: -0.5, loom: -0.5, lockBar: -1.5 },
+    minimum: 0,
     reason: "The lock's saddle fits between the rail and the oar.",
   },
   {
     terms: { oarLength: 1, oarInboard: -1, bladeLength: -1 },
-    minimum: 0.1,
+    minimum: 0,
+    open: "minimum",
     reason: "The blade stands outboard of the lock.",
   },
   {
     terms: { oarInboard: 1, gripLength: -1 },
-    minimum: 0.1,
+    minimum: 0,
+    open: "minimum",
     reason: "The handle ends inboard of the lock.",
   },
 ];
@@ -86,7 +90,7 @@ function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number):
         },
         {
           terms: { length: 0.5, bowSeatAhead: -1, post: -0.5 },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The bow seat stands behind the stem.",
         },
         {
@@ -96,7 +100,7 @@ function seats(rowing: IBoatForm["rowing"], end: Row["terms"], thwarts: number):
             thwartDepth: -1,
             ...end,
           },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The stern seat stands ahead of the stern's end.",
         },
       ];

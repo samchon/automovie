@@ -19,6 +19,7 @@ export function declareOarlock<D extends string>({
   rise,
   loom,
   thick,
+  shank,
   closed,
   color,
 }: IOarlock<D>): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
@@ -37,7 +38,7 @@ export function declareOarlock<D extends string>({
     surface: "steel",
   });
   return [
-    bar("shank", scaled<D>(0.75, thick), about(scaled<D>(-1, rise), 0), about(under, 0)),
+    bar("shank", scaled<D>(0.5, shank), about(scaled<D>(-1, rise), 0), about(under, 0)),
     bar("saddle", horn, about(under, under), about(under, around)),
     bar("horn-0", horn, about(under, under), about(around, under)),
     bar("horn-1", horn, about(under, around), about(around, around)),
@@ -64,6 +65,9 @@ interface IOarlock<D extends string> {
 
   /** Diameter of the saddle and the horns, which leave half of it free round the oar. */
   thick: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** Diameter of the shank. */
+  shank: IAutoMovieModelDeclaration.IBind<number, D>;
 
   /** Whether a keeper closes the horns over the oar. */
   closed: boolean;

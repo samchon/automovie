@@ -158,6 +158,7 @@ export namespace AutoMovieArchetypeScenicShip {
     | "oarInboard"
     | "loom"
     | "lockBar"
+    | "lockShank"
     | "gripLength"
     | "gripDiameter"
     | "bladeLength"

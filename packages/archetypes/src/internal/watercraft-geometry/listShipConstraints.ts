@@ -43,7 +43,8 @@ const SHIP: readonly Row[] = [
   },
   {
     terms: { length: 1, straight: -1 },
-    minimum: 0.5,
+    minimum: 0,
+    open: "minimum",
     reason: "The deck narrows toward both ends.",
   },
   {
@@ -79,7 +80,7 @@ const STEERED: readonly Row[] = [
   },
   {
     terms: { length: 0.5, helmAt: -1, helmAhead: -1, pedestalDepth: -0.5 },
-    minimum: 0.1,
+    minimum: 0,
     reason: "The pedestal stands on the deck.",
   },
 ];
@@ -141,7 +142,8 @@ const HELM: Readonly<Record<IShipForm["helm"], readonly Row[]>> = {
     },
     {
       terms: { houseHeight: 1, houseSill: -1 },
-      minimum: 0.2,
+      minimum: 0,
+      open: "minimum",
       reason: "The house has a window over its front.",
     },
     {
@@ -151,7 +153,7 @@ const HELM: Readonly<Record<IShipForm["helm"], readonly Row[]>> = {
     },
     {
       terms: { length: 0.5, helmAt: -1, houseLength: -0.5 },
-      minimum: 0.1,
+      minimum: 0,
       reason: "The house stands on the deck.",
     },
   ],
@@ -189,12 +191,12 @@ export function listShipConstraints(
               }
             : {
                 terms: { beam: 0.5, walkway: -1, railRadius: -2, mastRadius: -1 },
-                minimum: 0.1,
+                minimum: 0,
                 reason: "The passage runs between the masts and the rail.",
               },
           {
             terms: { sailFoot: 1, railHeight: -1, railRadius: -1 },
-            minimum: 0.1,
+            minimum: 0,
             reason: "The lowest sails hang over the rail.",
           },
         ]
@@ -237,7 +239,7 @@ function rowed(benches: number, aft: number): Row[] {
     },
     {
       terms: { benchFirst: 1, benchDepth: -0.5, lockAft: -1, gate: -0.5 },
-      minimum: 0.1,
+      minimum: 0,
       reason: "The benches stand clear of the boarding gap.",
     },
     {
@@ -253,7 +255,7 @@ function rowed(benches: number, aft: number): Row[] {
         benchDepth: -0.5,
         lockAft: -1,
       },
-      minimum: 0.1,
+      minimum: 0,
       reason: "Every oar's lock stands where the sides run straight.",
     },
     {
@@ -263,8 +265,9 @@ function rowed(benches: number, aft: number): Row[] {
       reason: "The benches stand over the deck.",
     },
     {
-      terms: { lock: 1, loom: -0.5 },
-      minimum: 0.02,
+      // The saddle's middle lies under the oar by its own thickness.
+      terms: { lock: 1, loom: -0.5, lockBar: -1.5 },
+      minimum: 0,
       reason: "The lock's saddle fits between the deck and the oar.",
     },
     {
@@ -281,12 +284,13 @@ function rowed(benches: number, aft: number): Row[] {
         freeboard: -1,
         lock: -1,
       },
-      minimum: 0.1,
+      minimum: 0,
       reason: "The blade reaches the water from its lock.",
     },
     {
       terms: { oarInboard: 1, gripLength: -1 },
-      minimum: 0.1,
+      minimum: 0,
+      open: "minimum",
       reason: "The handle ends inboard of the lock.",
     },
   ];
