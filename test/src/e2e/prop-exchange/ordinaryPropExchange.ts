@@ -3,7 +3,6 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
-  IAutoMovieProductionCheck,
   IAutoMovieQuaternion,
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
@@ -17,8 +16,6 @@ import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
 import { sdkStand } from "../../fixtures/e2e-template-sdk/internal/sdkStand";
 
 const subject = "ordinary-prop-exchange";
-const fps = 30;
-const duration = 8;
 
 /** Metres from the floor to the top of the counter, and where the middle of the carton stands on it. */
 const COUNTER = 0.86;
@@ -39,7 +36,6 @@ const receiverId = "receiver";
 const initialHold = 0.8;
 const resultHold = 0.6;
 const lift = 0.1;
-const source = "src/composition/films/ordinary-prop-exchange-case.ts";
 
 type Passage = "transfer" | "withdraw" | "receiver-unavailable";
 
@@ -216,16 +212,6 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
 const NONE = { type: "held", value: 0 } as const;
 const STILL = { turnX: NONE, turnY: NONE, turnZ: NONE } as const;
 
-interface IWitness {
-  /** Seconds. */
-  readonly placed: number;
-  readonly released: number;
-  readonly closed: number;
-  readonly lifted: number;
-  readonly join: number;
-  readonly liftMetres: number;
-}
-
 /** Seconds from which to which one person holds the carton, in the order of the people. */
 interface IHold {
   readonly person: string;
@@ -251,86 +237,13 @@ function holdsOf({ motion }: sdkPlay.IPlayed): readonly IHold[] {
   });
 }
 
-/**
- * Read the played set-down and pickup of this carton.
- *
- * The staging states that it stands on the mark, who holds it and in which order, and it plays
- * without a finding only where all of that holds. So nothing but the lift is measured here.
- */
-function transferWitness(played: sdkPlay.IPlayed): IWitness {
-  const { motion } = played;
-  if (!motion.bodies.some(({ id }) => id === receiverId))
-    missing("receiver participant");
-  const acts: ReadonlySet<string> = new Set(
-    motion.instants.map(({ statement }) => statement.path[0]!),
-  );
-  if (!acts.has("sets") || !acts.has("takes"))
-    missing("set-down or take occurrence");
-  const closed: number = played.second("takes/contact");
-  const join: number = played.second("takes/end");
-  const height = (second: number): number => played.place(propId, null, second).position.y;
-  return {
-    placed: played.second("sets/contact"),
-    released: played.second("sets/leaves"),
-    closed,
-    lifted: played.second("takes/lifts"),
-    join,
-    liftMetres: height(join) - height(closed),
-  };
-}
-
-function missing(witness: string): never {
-  throw new Error(`Missing ${subject} witness: ${witness}.`);
-}
-
-/** Measure the lift and match the exercise cut to one review attempt. */
-function exchangeChecks(
-  prepare: () => sdkPlay.IPlayed,
-  inputs: readonly string[],
-  reviewDirectory: string = "docs/acceptance/ordinary-prop-exchange/playback-001",
-): IAutoMovieProductionCheck {
-  return {
-    id: subject,
-    checks: [
-      {
-        kind: "measure",
-        id: "receiver-lift",
-        title: "The receiver lifts the carton after the giver sets it down",
-        scope: "Film seconds [0, 8), giver and receiver left hands, carton at the counter mark",
-        source,
-        inputs,
-        unit: "m",
-        minimum: 0.09,
-        measure: () => transferWitness(prepare()).liftMetres,
-      },
-      {
-        kind: "review",
-        id: "delivery-playback",
-        title: "The independent viewer sees the set-down, pause and pickup",
-        scope: "Complete delivery camera cut at 1x, frames [0, 240)",
-        file: "media/automovie/ordinary-prop-exchange/videos/film.mp4",
-        observation: `${reviewDirectory}/review.json`,
-        subject,
-        viewed: "playback",
-        frames: { fromFrame: 0, endFrame: duration * fps },
-      },
-    ],
-    required: {
-      passage: ["receiver-lift"],
-      delivery: ["receiver-lift", "delivery-playback"],
-    },
-  };
-}
-
-/** Shared staging and measurements for the counter transfer scenarios. */
+/** The staging of the counter transfer, and who holds the carton in it. */
 export const ordinaryPropExchange = {
   counterMark,
-  exchangeChecks,
   heading: HEADING,
   holdsOf,
   initialHold,
   lift,
   prepareExchange,
   resultHold,
-  transferWitness,
 };

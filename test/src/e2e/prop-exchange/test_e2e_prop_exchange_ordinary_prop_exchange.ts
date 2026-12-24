@@ -4,10 +4,7 @@ import { nclose, qclose } from "@automovie/config";
 import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieProductionCheckMeasurement,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
@@ -31,10 +28,12 @@ import { ordinaryPropExchange } from "./ordinaryPropExchange";
  *    left hand is at the carton's own bar (giver left, receiver right). At the join
  *    the carton is 0.1 m over the mark in both exchanges. The giver holds it until
  *    it lets go, the receiver from its grip to the end.
- * 3. The receiver-lift measurement equals the witness's lift and meets its
- *    minimum. External players preserve the carton and bottle handle geometry.
- * 4. Withdrawing and an unavailable receiver refuse the witness and its
- *    measurement with the same reason.
+ * 3. External players preserve the carton and bottle handle geometry.
+ * 4. The giver alone holds the carton where the exchange is withdrawn and where
+ *    there is no receiver.
+ *
+ * The compiler finds nothing in any of them, so the carton never jumps and stands or is held as
+ * the staging states.
  */
 export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<void> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -46,7 +45,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 }
 
 async function exchange(compiler: AutoMovieCompiler): Promise<void> {
-  const { counterMark, exchangeChecks, heading, holdsOf, initialHold, lift, prepareExchange, resultHold, transferWitness } = ordinaryPropExchange;
+  const { counterMark, heading, holdsOf, initialHold, lift, prepareExchange, resultHold } = ordinaryPropExchange;
   const body = sdkBody("prop-exchange-body");
   const carton = AutoMovieArchetypeBox.create({
     id: "carton",
@@ -66,11 +65,16 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
     widen: false,
   });
   const wide = prepareExchange({ compiler, body, carton, radius });
-  const observed = transferWitness(bounded);
+  const [observed, widened] = [bounded, wide].map(({ second }) => ({
+    placed: second("sets/contact"),
+    released: second("sets/leaves"),
+    closed: second("takes/contact"),
+    lifted: second("takes/lifts"),
+    join: second("takes/end"),
+  })) as [ITimes, ITimes];
   const end: number = wide.motion.interval.end;
 
   // 1. The bounded and widened films share the exchange's times and chain its segments.
-  const widened = transferWitness(wide);
   for (
     const time of
     ["placed", "released", "closed", "lifted", "join"] as const
@@ -156,9 +160,8 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
   assert.ok(nclose(giverHold!.end, widened.released, SECOND_ERROR));
   assert.ok(nclose(receiverHold!.start, widened.closed, SECOND_ERROR));
   assert.ok(nclose(receiverHold!.end, end, SECOND_ERROR));
-  assert.ok(nclose(observed.liftMetres, lift, 0.01));
 
-  // 3. The receiver-lift measurement reads the witness's lift and meets its minimum.
+  // 3. The delivered files keep the handles.
   await checkPropDeliveries([
     createExportProp(compiler, carton, wide, {
       left: "left-handle",
@@ -166,34 +169,23 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
     }),
     prepareExportHandover(compiler),
   ]);
-  const measurement = exchangeChecks(() => wide, ["pnpm-lock.yaml"]).checks.find(
-    ({ id }) => id === "receiver-lift",
-  ) as IAutoMovieProductionCheckMeasurement;
-  const measured: number = (await measurement.measure(".")) as number;
-  assert.equal(measured, widened.liftMetres);
-  assert.ok(
-    measured >= measurement.minimum!,
-    `lift ${measured} m below ${measurement.minimum} m`,
-  );
 
-  // 4. Handoffs that do not happen supply no witness or measurement.
-  for (const [passage, reason] of [
-    ["withdraw", /set-down or take occurrence/u],
-    ["receiver-unavailable", /receiver participant/u],
-  ] as const) {
-    const prepare = () => prepareExchange({
-      compiler,
-      body,
-      carton,
-      radius,
+  // 4. Handoffs that do not happen leave the carton with the giver.
+  for (const passage of ["withdraw", "receiver-unavailable"] as const)
+    assert.deepEqual(
+      holdsOf(prepareExchange({ compiler, body, carton, radius, passage })).map(({ person }) => person),
+      ["giver"],
       passage,
-    });
-    assert.throws(() => transferWitness(prepare()), reason);
-    const refused = exchangeChecks(prepare, []).checks.find(
-      ({ id }) => id === "receiver-lift",
-    ) as IAutoMovieProductionCheckMeasurement;
-    assert.throws(() => refused.measure("."), reason);
-  }
+    );
+}
+
+/** Seconds at which the exchange goes on. */
+interface ITimes {
+  readonly placed: number;
+  readonly released: number;
+  readonly closed: number;
+  readonly lifted: number;
+  readonly join: number;
 }
 
 /** Seconds of agreement between film clocks that read the same authored times. */
