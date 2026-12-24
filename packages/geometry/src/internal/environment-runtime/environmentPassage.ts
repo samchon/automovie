@@ -302,13 +302,14 @@ export function environmentPassage(
     const path = body[side];
     const land: IAutoMovieRigidTransform = anchor(path);
     const key: string = qualify(path);
-    const opening = pathValue(state.fixtures, path);
+    // What opens and stays in its place is an opening.
+    const opens: boolean = pathValue(state.fixtures, path)?.stops === null;
     const check = body.fit
       ? body.fit.includes(side)
-      : opening?.kind === "opening";
+      : opens;
     const { dx, dz, run, own } = side === "from" ? legs[0]! : legs.at(-1)!;
     if (check) builder.attempt(["entries", id, "content", side], () => {
-      if (opening?.kind !== "opening")
+      if (!opens)
         throw at([side], "Expected a passage opening");
       const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);

@@ -18,13 +18,15 @@ import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { distance, dot } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IBorneThing } from "./IBorneThing";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { affordanceContact } from "./affordanceContact";
 import { contactMisfit } from "./contactMisfit";
 import { lineProbes } from "./lineProbes";
+import { supportLoads } from "./supportLoads";
 import { supportProbes } from "./supportProbes";
 
-/** Measure how staged props bear, hang and keep clear. Each stands as staged either way. */
+/** Measure how staged props bear, weigh, hang and keep clear. Each stands as staged either way. */
 export function environmentProps(
   state: IEnvironmentState,
   report: (fault: EnvironmentFault) => void,
@@ -36,6 +38,7 @@ export function environmentProps(
   const placements = new Map(state.layout.placements.map((p) => [p.id, p]));
   const staged = new Map(state.props.map((prop) => [prop.node, stage(prop)]));
   const contacts = new Map<string, Set<string>>();
+  const borne = new Map<string, IBorneThing>();
   const eps = placeWeldDistance(
     [...staged.values()].flatMap(({ box }) => [box.min, box.max]),
   );
@@ -65,6 +68,12 @@ export function environmentProps(
     const seen: IPathTree<string, true> = { next: new Map() };
     const links = new Set<string>();
     contacts.set(id, links);
+    const bearers: IBorneThing.IBearer[] = [];
+    borne.set(id, {
+      mass: prop.model.body?.mass ?? 0,
+      area: (box.max.x - box.min.x) * (box.max.z - box.min.z),
+      bearers,
+    });
     const environments = new Set<string>();
     for (const [index, relation] of placement.relations.entries()) {
       const { kind, target } = relation;
@@ -107,6 +116,7 @@ export function environmentProps(
           continue;
         }
         links.add(target.prop);
+        bearers.push({ id: target.prop + "/" + site.id, host: target.prop, at, most: site.load ?? null, pressure: null });
         const pose = compose(host.transform, site.frame);
         if (kind !== "on-support") {
           if (relation.site === undefined) continue;
@@ -187,7 +197,8 @@ export function environmentProps(
           (p) => p.support.entryId === building.id && p.support.surfaceId === target.surface,
         );
         if (patch) {
-          const { boundary, holes } = patch.support;
+          const { boundary, holes, surfaceId, load, pressure } = patch.support;
+          bearers.push({ id: surfaceId, host: null, at, most: load, pressure });
           const ground = prepareGroundRule(patch.rule);
           bearing(at, supportProbes(box, boundary, holes), (p) =>
             ground.height(p.x, p.z),
@@ -237,6 +248,7 @@ export function environmentProps(
       }
     }
   }
+  errors.push(...supportLoads(borne));
   const pending = new Set<string>();
   const visited = new Set<string>();
   for (const id of contacts.keys()) visit(id);

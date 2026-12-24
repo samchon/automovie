@@ -1,26 +1,27 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 
 /**
- * Moving assembly at rest. SDFormat FrameSemantics.cc:1745–1783 resolves the parent frame.
+ * A model with joints that a performance moves, at rest in its place. SDFormat
+ * FrameSemantics.cc:1745–1783 resolves the parent frame.
  */
 export interface IAutoMovieEnvironmentFixture {
   /** Environment-relative occurrence, also used by route links. */
   readonly id: string;
 
-  /** Mechanism whose motion is timed by the performance. */
-  readonly kind: "opening" | "carrier";
-
-  /** Car or fill model instance used to look up its joint table. */
+  /** Model instance used to look up its joint table. */
   readonly entryId: string;
 
-  /** Mechanism to world at rest, in metres. */
+  /** Its frame in the world at rest, in metres. */
   readonly frame: IAutoMovieRigidTransform;
 
-  /** Moving leaves in model joint order. */
+  /** Joints of the model that open it, in the order of the model. */
   readonly jointIds: readonly string[];
 
-  /** Stops in authored order. A simple opening has none. */
-  readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[];
+  /**
+   * Places between which the whole travels, in authored order, or `null` where only its
+   * joints move and it stays.
+   */
+  readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[] | null;
 }
 
 /** What a fixture has at a stop, independent of the admission clock. */

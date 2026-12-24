@@ -105,6 +105,22 @@ export interface IAutoMovieSurface {
   material?: AutoMovieModelMaterial;
 
   /**
+   * Greatest weight the patch bears in all, newtons. A finding tells what lies on it with
+   * a larger one. Unknown when omitted, and then nothing is told.
+   *
+   * @exclusiveMinimum 0
+   */
+  load?: number;
+
+  /**
+   * Greatest weight the patch bears on each square metre, newtons, such as thin ice or a
+   * floor of boards. Unknown when omitted.
+   *
+   * @exclusiveMinimum 0
+   */
+  pressure?: number;
+
+  /**
    * Inclusive shot-local second at which this patch becomes eligible for a
    * scoped performer crossing. A generated doorway sets this from its open leaf
    * clearance. Omission leaves a scoped patch eligible throughout. Timeless

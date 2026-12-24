@@ -8,7 +8,7 @@ import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
 import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 
 /**
- * Delegate footprint and ground admission, then check color and availability.
+ * Delegate footprint and ground admission, then check color, limits and availability.
  *
  * Footprint and height responsibilities are separated by the existing surface
  * schema.
@@ -37,6 +37,16 @@ export function validateSurface(
         `${path}.color.a`,
         "a visible ground patch must be opaque",
         alpha,
+      );
+  }
+  for (const limit of ["load", "pressure"] as const) {
+    const value: number | undefined = surface[limit];
+    if (value !== undefined && value <= 0)
+      collector.push(
+        "range",
+        `${path}.${limit}`,
+        "what a surface bears must be positive",
+        value,
       );
   }
   if (surface.availableStart !== undefined && surface.availableStart < 0)

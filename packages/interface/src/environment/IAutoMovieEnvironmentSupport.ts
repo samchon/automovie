@@ -31,6 +31,10 @@ export interface IAutoMovieEnvironmentSupport {
   readonly material: AutoMovieModelMaterial | null;
   /** Explicit acoustic finish takes precedence over a known material mapping. */
   readonly acoustic: AutoMovieAcousticMaterial | null;
+  /** Greatest weight it bears in all, newtons, null if unknown. */
+  readonly load: number | null;
+  /** Greatest weight it bears on each square metre, newtons, null if unknown. */
+  readonly pressure: number | null;
   /** First eligible departure in film seconds, null if unrestricted. */
   readonly availableStart: number | null;
 }

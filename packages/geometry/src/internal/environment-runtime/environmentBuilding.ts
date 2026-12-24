@@ -395,8 +395,8 @@ export function environmentBuilding(
       for (const [i, { run, part }] of (cut ? pieces : [{ run: wall, part: onto(middle) }]).entries())
         record.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
           fill: model && !i ? name : null, profile: { outline: part }, ...(operation && !i ? { operation } : {}) });
-      pathNode(state.fixtures, path).value = { id: key, kind: "opening", entryId: key, frame: base,
-        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] };
+      pathNode(state.fixtures, path).value = { id: key, entryId: key, frame: base,
+        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: null };
       if (!clear) return;
       for (const side of ["left", "right", "head"] as const)
         publish([...path, "clear", side], local(environmentFrame({

@@ -296,7 +296,7 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
     assert.deepEqual(state.links.map(({ from, to }) => [from, to]), [["yard/ferry/stops/near/opening", "yard/ferry/stops/far/opening"]]);
     assert.ok(near(state.links[0]!.length, 10), String(state.links[0]!.length));
     const { stops } = state.fixtures.next.get("ferry")!.value!;
-    assert.deepEqual(stops.map(({ id, occupied, open }) => [id, occupied, open]), [["far", true, true], ["near", false, false]]);
+    assert.deepEqual(stops?.map(({ id, occupied, open }) => [id, occupied, open]), [["far", true, true], ["near", false, false]]);
   }
 });
 

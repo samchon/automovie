@@ -64,6 +64,8 @@ export function environmentPatch(
     surfaceId: entryId + "/" + surface.id,
     kind: surface.kind,
     material: surface.material ?? null,
+    load: surface.load ?? null,
+    pressure: surface.pressure ?? null,
     availableStart: surface.availableStart ?? null,
     acoustic: surface.acoustic ?? materialSound(surface.material) ?? null,
     boundary: surface.polygon.map(lift),

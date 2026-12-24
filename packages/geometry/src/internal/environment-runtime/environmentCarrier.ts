@@ -395,8 +395,8 @@ export function environmentCarrier(
       publish(opening, door);
       if (fill.clear) for (const [name, x, y] of [["left", -fill.clear.x / 2, 0], ["right", fill.clear.x / 2, 0], ["head", 0, fill.clear.y]] as const)
         publish([...opening, "clear", name], inside(environmentFrame({ x: fill.clear.z + x, y, z: 0 })));
-      pathNode(state.fixtures, opening).value = { id: qualify(opening), kind: "opening", entryId: qualify([...key, "doors"]),
-        frame: door, jointIds: fill.operation?.panels.map((panel) => panel.id) ?? [], stops: [] };
+      pathNode(state.fixtures, opening).value = { id: qualify(opening), entryId: qualify([...key, "doors"]),
+        frame: door, jointIds: fill.operation?.panels.map((panel) => panel.id) ?? [], stops: null };
       emit.push(() => {
         builder.place([...key, "doors"], door, model);
         for (const leaf of leafSweeps(fill, inside))
@@ -426,7 +426,6 @@ export function environmentCarrier(
   ): IAutoMovieEnvironmentFixture {
     return {
       id: qualify(key),
-      kind: "carrier",
       entryId: qualify(key),
       frame: pose,
       jointIds: car.car.joints ?? [],

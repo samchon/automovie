@@ -50,11 +50,16 @@ function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieErr
   return requireDrawnFaults(result);
 }
 
-function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentFixture {
-  return requireArchetypeFixture(environmentCompiler.environment.fixture({
+function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentFixture & {
+  readonly stops: readonly IAutoMovieEnvironmentFixture.IStop[];
+} {
+  const fixture: IAutoMovieEnvironmentFixture = requireArchetypeFixture(environmentCompiler.environment.fixture({
     environment,
     path: ["lift"],
   }));
+  const { stops } = fixture;
+  assert.ok(stops);
+  return { ...fixture, stops };
 }
 describe("a lift of the stock elevator", (): void => {
   test("binds the car, landing aperture and call height to the same catalogue draw", (): void => {

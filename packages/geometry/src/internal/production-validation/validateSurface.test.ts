@@ -35,4 +35,9 @@ describe("validateSurface", (): void => {
   test("a negative availability start is refused at its own field", (): void => {
     assert.deepEqual(check({ availableStart: -1 }), [["$s.availableStart", -1]]);
   });
+
+  test("a patch that states what it bears bears something", (): void => {
+    assert.deepEqual(check({ load: 500, pressure: 2_000 }), []);
+    assert.deepEqual(check({ load: 0, pressure: -1 }), [["$s.load", 0], ["$s.pressure", -1]]);
+  });
 });
