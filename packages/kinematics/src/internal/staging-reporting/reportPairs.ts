@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingReportPair } from "@automovie/interface";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairTable } from "../clearance-measuring/IPairTable";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -13,18 +14,28 @@ import { joinPairs } from "./joinPairs";
 import { listedGap } from "./listedGap";
 import { placeUnits } from "./placeUnits";
 import { readPairs } from "./readPairs";
+import { recallPair } from "./recallPair";
 
 /**
- * Tell which bodies came too near to each other, which came near, which could not be decided
- * and of which nobody looked at the distance.
+ * Tell which bodies came too near to each other, which touch as they are stated to, which could
+ * not be decided and of which nobody looked at the distance.
  *
  * Every two bodies that exist at one time are a pair, and each body with itself. Two that both
  * never move are left out, because nothing in the staging changes them. What a pair has to
  * keep changes with time, so the time is cut wherever that can change, and each part is read
  * for itself.
+ *
+ * What the last check has read of a pair is taken from there. A stated touch is read here,
+ * because the check does not keep when it begins and ends.
+ *
+ * @param near Whether pairs are told that came near and kept their distance all the same.
+ *   Then every pair is read here, up to that distance.
+ * @param measured What the last check read of the same movement.
  */
 export function reportPairs(
   context: IMeasureContext,
+  near: boolean,
+  measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
 ): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
@@ -55,6 +66,7 @@ export function reportPairs(
 
     const distance = boundLinks(motion, present, interval);
     const asked: IAskedPair[] = [];
+    const recalled: IPairFinding[] = [];
     // The units stand in the order of the bodies, so the first one of a pair is of the lower body.
     for (const [a, one] of units.entries())
       for (const [step, other] of units.slice(a + 1).entries()) {
@@ -63,16 +75,25 @@ export function reportPairs(
         if (typeof law === "string")
           missing.push(untested(one.body, other.body, null, law));
         else if (
-          law && (law.type === "inside" || distance(one.body, one.link, other.body, other.link) <= listedGap(law))
-        )
-          asked.push({ a, b: a + 1 + step, law });
+          law && (law.type === "inside" || distance(one.body, one.link, other.body, other.link) <= listedGap(law, near))
+        ) {
+          const known = near || law.type === "inside" || (law.type === "solid" && law.statement >= 0)
+            ? null
+            : recallPair(measured, law, one, other, interval);
+          if (known === null) asked.push({ a, b: a + 1 + step, law });
+          else
+            recalled.push(...known.map((found): IPairFinding => ({
+              a: one.body, b: other.body, statement: law.statement, part: nameLinks(context, all, one, other), ...found,
+            })));
+        }
       }
-    if (asked.length === 0) return missing;
+    if (asked.length === 0) return [...missing, ...recalled];
     const placed = placeUnits(motion, units, interval);
     const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
     return [
       ...missing,
-      ...readPairs(placed, asked, interval).map((
+      ...recalled,
+      ...readPairs(placed, asked, interval, near).map((
         { pair, ...found },
       ): IPairFinding => ({
         a: units[pair.a]!.body, b: units[pair.b]!.body, statement: pair.law.statement,

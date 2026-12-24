@@ -9,12 +9,15 @@ import { listedGap } from "./listedGap";
 
 /**
  * Read what each pair keeps over a time, and tell those that break it, that nobody could test
- * and that came near.
+ * and that `listedGap` wants told.
+ *
+ * @param near Whether pairs are told that only came near.
  */
 export function readPairs(
   placed: IPlacedUnits,
   asked: readonly IAskedPair[],
   interval: IAutoMovieMotionInterval,
+  near: boolean,
 ): readonly IReadPair[] {
   const { missing: lacks } = placed;
   const untested = (pair: IAskedPair, missing: string): IReadPair => ({
@@ -34,7 +37,7 @@ export function readPairs(
   const sampled = samplePlaced(
     placed,
     known,
-    ({ law }) => listedGap(law),
+    ({ law }) => listedGap(law, near),
     interval,
   );
   return [
@@ -54,7 +57,7 @@ export function readPairs(
             against: [],
           },
         }));
-      return spansBelow(one, listedGap(pair.law) - slack).map((span) => ({
+      return spansBelow(one, listedGap(pair.law, near) - slack).map((span) => ({
         ...span,
         pair,
         outcome: {

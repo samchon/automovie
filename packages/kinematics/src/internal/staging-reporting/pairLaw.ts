@@ -16,7 +16,8 @@ import type { ITouchLink } from "./ITouchLink";
  * Two links with a common joint overlap by construction and are no pair, unless a relation of
  * their rig asks for them. Then the last meeting that names both counts, then what a touch lets
  * through, and at last the clearance that all share. That one speaks of the drawn surfaces where
- * both links state how far these stand out.
+ * both links state how far these stand out. It does not count between the links of one body,
+ * which are looked at once when its rig is built.
  *
  * Another way is looked for where a distance is to be kept, and around a touch, which itself stays.
  * What is stated to be solid, to stick or to be passed through is led nowhere.
@@ -114,6 +115,7 @@ export function pairLaw(
   ) => depth)), -1, joined.every((
     one,
   ) => leadsAway(one, second)));
+  if (a.body === b.body) return null;
   return clearance ? clear(clearance.margin, -1, null) : "clearance";
 }
 

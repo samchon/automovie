@@ -21,6 +21,8 @@ const READ: number = 1 / 1000;
  * What a body can bear and exert: the force on each of its sites, pressing and pulling, and the
  * strength of each of its coordinates.
  *
+ * @param effort Whether the strengths are asked for. Each of them needs the forces of all links
+ * behind its coordinate at every instant that is read.
  * @param stated Seconds in which the author stated what a meeting does. There the figure would
  * judge that choice and not the motion, so it is not asked.
  */
@@ -28,6 +30,7 @@ export function loadLimits(
   context: IMeasureContext,
   number: number,
   stated: readonly IAutoMovieMotionInterval[],
+  effort: boolean,
 ): readonly IAskedLimit[] {
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
@@ -53,7 +56,7 @@ export function loadLimits(
       ) => [askWithin(sourcePress(context, relations, interval), -pull, Infinity, 0, READ * pull)])]),
     ];
   }) ?? [];
-  const strengths: readonly IAskedLimit[] = [...rig.coordinates.keys()]
+  const strengths: readonly IAskedLimit[] = [...(effort ? rig.coordinates.keys() : [])]
     .filter((coordinate) => coordinateFreedomOf(rig, coordinate)?.strength !== undefined)
     .map((coordinate) =>
       askLimit(nameCoordinate(rig, coordinate), "strength", 1, "share", (

@@ -82,6 +82,16 @@ describe("What a motion shows of its staging", (): void => {
     assert.deepEqual(report(30, writeBoom(30).motion).corrections, []);
   });
 
+  test("the strength of a coordinate is told only when effort is asked for", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const ask = (effort: boolean): readonly string[] => acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: { ...staging, staging: { ...staging.staging, report: effort ? ["effort"] : [] } }, schedule, motion, laid: null, masses: [], held: [], rounds: [], assumed: [],
+      untested: [{ of: { type: "limit", body: "excavator", part: "winch", field: "strength", limit: { value: 1, unit: "share" } }, interval: motion.interval, missing: "a mass" }],
+    })).limits.filter(({ limit }) => limit.field === "strength").map(({ limit }) => limit.part);
+    assert.deepEqual(ask(false), []);
+    assert.ok(ask(true).includes("winch"));
+  });
+
   test("a part that nobody asked for is named as such and not as empty", (): void => {
     const { staging, schedule, motion } = writeBoom(33);
     const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: writeBoom(30).motion, masses: [], held: [], rounds: [], untested: [], assumed: [] }));

@@ -29,10 +29,13 @@ const PAIRED: ReadonlySet<string> = new Set(["clearance", "margin"]);
  *
  * @param untested What the work before could not test. A limit that is read here has its own
  * answer, and only the others are told from there.
+ * @param effort Whether the report is asked for the strength of each coordinate. If not, nothing
+ * is told of it, also not that it could not be tested.
  */
 export function reportLimits(
   basis: IReportBasis,
   untested: readonly AutoMovieKinematicsBaseChecking.IUntested[],
+  effort: boolean,
 ): readonly IAutoMovieStagingReportLimit[] {
   const { context } = basis;
   const { motion, staging } = context;
@@ -50,12 +53,12 @@ export function reportLimits(
       ...ballLimits(context, number),
       ...couplingLimits(context, number),
       ...carrierLimits(basis, number, stated),
-      ...loadLimits(context, number, stated),
+      ...loadLimits(context, number, stated, effort),
     ];
     const handed: readonly IAutoMovieStagingReportLimit[] = untested.flatMap((
       { interval, missing, of },
     ) =>
-      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && !asked.some((
+      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && (effort || of.field !== "strength") && !asked.some((
         { field, part },
       ) => part === of.part && field === of.field)
         ? [{ limit: of, answer: untestedAnswer(interval, null, missing) }]

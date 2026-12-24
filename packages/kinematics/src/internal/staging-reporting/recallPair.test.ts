@@ -1,0 +1,84 @@
+import type { IAutoMovieResolvedClearance } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IPairLaw } from "./IPairLaw";
+import type { ISolidUnit } from "./ISolidUnit";
+import { listedGap } from "./listedGap";
+import { recallPair } from "./recallPair";
+
+const law = (more: Partial<IPairLaw> = {}): IPairLaw => ({
+  type: "clear",
+  isFirstInside: false,
+  gap: 0.1,
+  slack: 0.01,
+  statement: -1,
+  away: true,
+  yields: null,
+  ...more,
+});
+const unit = (body: number, link: number): ISolidUnit => ({
+  body,
+  link,
+  numbers: [0],
+  solids: [],
+});
+
+describe("What the last check has read of a pair", (): void => {
+  const measured = (
+    answer: IAutoMovieResolvedClearance["answer"],
+    interval: IAutoMovieResolvedClearance["interval"],
+    least: number | null,
+    more: Partial<IAutoMovieResolvedClearance> = {},
+  ) => ({
+    away: true,
+    yields: null,
+    clearance: {
+      a: { body: 0, link: 2 },
+      b: { body: 1, link: 3 },
+      statement: -1,
+      gap: 0.1,
+      worst: least === null ? null : interval.start,
+      missing: null,
+      answer,
+      interval,
+      least,
+      ...more,
+    },
+  });
+  const [one, other]: readonly [ISolidUnit, ISolidUnit] = [unit(0, 2), unit(1, 3)];
+  const whole = { start: 0, end: 4 };
+
+  test("a miss is told within the time that is asked, whichever link stands first", (): void => {
+    const known = [measured("below", { start: 1, end: 3 }, 0.04)];
+    for (const [a, b] of [[one, other], [other, one]] as const) {
+      const [found, ...more] = recallPair(known, law(), a, b, { start: 2, end: 4 })!;
+      assert.equal(more.length, 0);
+      assert.deepEqual([found!.interval, found!.least, found!.worst], [{ start: 2, end: 3 }, 0.04, 2]);
+      const { outcome } = found!;
+      assert.ok(outcome.type === "nearest" && Math.abs(outcome.remains.value - 0.06) < 1e-12);
+    }
+  });
+
+  test("a pair that kept its law says nothing, and one that could not be tested says why", (): void => {
+    assert.deepEqual(recallPair([measured("clear", whole, 0.2)], law(), one, other, whole), []);
+    const [found] = recallPair([measured("untested", whole, null, { missing: "a solid" })], law(), one, other, whole)!;
+    assert.deepEqual(found!.outcome, { type: "untested", missing: "a solid" });
+  });
+
+  test("another pair, another gap and another statement are no answer", (): void => {
+    const known = [measured("clear", whole, 0.2)];
+    assert.equal(recallPair(known, law(), one, unit(1, 4), whole), null);
+    assert.equal(recallPair(known, law({ gap: 0.2 }), one, other, whole), null);
+    assert.equal(recallPair(known, law({ statement: 5 }), one, other, whole), null);
+  });
+});
+
+describe("The distance below which a pair is told", (): void => {
+  test("only a stated touch is told unasked, and what came near when it is asked for", (): void => {
+    assert.deepEqual([false, true].map((near) => listedGap(law(), near)), [0.1, 0.2]);
+    const touch = law({ type: "solid", gap: -0.03 });
+    assert.deepEqual([false, true].map((near) => listedGap(touch, near)), [-0.03, 0.02]);
+    assert.deepEqual([false, true].map((near) => listedGap({ ...touch, statement: 4 }, near)), [0.02, 0.02]);
+  });
+});
