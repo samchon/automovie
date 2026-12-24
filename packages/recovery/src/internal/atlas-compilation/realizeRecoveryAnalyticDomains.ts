@@ -1,5 +1,6 @@
 import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
@@ -200,7 +201,7 @@ export function realizeRecoveryAnalyticDomains(
             "A binding requires one saved millimetre curve span and named port",
           );
         bound.add(key);
-        const saved: readonly (readonly number[])[] | undefined = curves.get(
+        const saved: readonly Readonly<AutoMovieVector3Tuple>[] | undefined = curves.get(
           binding.curveName,
         )?.spans[binding.span],
           owner:
