@@ -218,11 +218,10 @@ const PAIR: readonly (readonly [string, string, readonly number[]])[] = [
 ];
 
 /** The head of a person, which must stay inside the picture. */
-function framed(performer: string): IAutoMovieShotRegion {
+function framed(person: string): IAutoMovieShotRegion {
   return {
-    id: performer,
-    performer,
-    joints: ["head"],
+    id: person,
+    frames: [frame(person, "head")],
     hard: { left: 0.05, right: 0.95, top: 0.03, bottom: 0.97 },
     dead: null,
   };

@@ -30,20 +30,17 @@ export function projectStaging(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"staging">,
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
-): Pick<IBinding, "staging" | "performers" | "models"> {
-  const performers: string[] = [];
+): Pick<IBinding, "staging" | "models"> {
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
   for (const { id, rig, replaces: placement } of member.field(
     "bodies",
   )!.value) {
-    performers.push(id);
     if (isDrawn(rig))
       models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
     if (placement) replaces.set(id, placement);
   }
   return {
-    performers,
     models,
     staging: {
       selection,

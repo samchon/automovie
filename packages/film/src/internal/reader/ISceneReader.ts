@@ -18,6 +18,9 @@ export interface ISceneReader {
     second: number,
     side?: AutoMovieCompilerSide,
   ): ISceneReader.ISample | null;
+
+  /** What a camera reads at a film second. Null when the movement does not reach it. */
+  camera(second: number, side?: AutoMovieCompilerSide): ICameraSample | null;
 }
 
 export namespace ISceneReader {
@@ -44,8 +47,8 @@ export namespace ISceneReader {
       readonly radius: number;
       /** What stands still beside the scene. */
       readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
-      /** Id of a body that does not count. */
-      readonly excluded: string | undefined;
+      /** Ids of the bodies that do not count. */
+      readonly excluded: ReadonlySet<string>;
     }): IFilmResult<IAutoMovieCompilerFilm.ISweep>;
   }
 }

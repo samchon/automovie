@@ -39,7 +39,7 @@ export function measureInventoryFeeds(
       let simultaneous: number = 0;
       for (const [k, layer] of key.graphic.layers.entries()) {
         if (layer.kind !== "feed") continue;
-        if (face?.kind !== "surface" || face.width === undefined || face.depth === undefined ||
+        if (!face || face.width === undefined || face.depth === undefined ||
           face.width <= 0 || face.depth <= 0) {
           errors.push(
             inventoryError(

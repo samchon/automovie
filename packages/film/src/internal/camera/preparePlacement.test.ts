@@ -1,10 +1,11 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieShotRegion, IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IStagedFeature } from "../staged/IStagedFeature";
 import type { ICameraSample } from "./ICameraSample";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
@@ -22,24 +23,25 @@ const from: Extract<Placement, { type: "single" }> = {
 const move: Move = { type: "move", start: 1, end: 3, from, to: { ...from, bearing: { x: 1, y: 0, z: 0 } } };
 const inputs: ReturnType<typeof frameInputs> = frameInputs({
   placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
-  subjects: [{ id: "body", performer: "actor", joints: ["top", "base"], hard: null, dead: null }],
+  subjects: [region("body", "actor")],
 });
+
+/** A region of the top and the base of a body. */
+function region(id: string, body: string): IAutoMovieShotRegion {
+  return { id, frames: [{ type: "body", body, frame: "top" }, { type: "body", body, frame: "base" }], hard: null, dead: null };
+}
 
 /** One body for each region, on the x axis. The top of its region lies at `top` from its base. */
 function sample(
   filmSecond: number, places: number | readonly number[], top: IAutoMovieVector3 = { x: 0, y: 2, z: 0 }, framed: ReturnType<typeof frameInputs> = inputs,
 ): ICameraSample {
-  const features: Map<object, IStagedFeature> = new Map();
+  const points: Map<object, IAutoMovieVector3> = new Map();
   for (const [body, keys] of [...framed.regions.values()].entries())
-    for (const [i, key] of keys.entries())
-      features.set(key, { body, link: 0, local: { position: i ? { x: 0, y: 0, z: 0 } : top, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
-  return {
-    filmSecond, features,
-    staged: { bodies: [places].flat().map((x) => ({
-      type: "present", frames: Float64Array.of(x, 0, 0, 0, 0, 0, 1), velocities: null, rates: null, values: new Float64Array(0),
-      loose: [], looseSpeeds: null, cells: [],
-    })) },
-  };
+    for (const [i, key] of keys.entries()) {
+      const x: number = [places].flat()[body]!;
+      points.set(key, i ? { x, y: 0, z: 0 } : { x: x + top.x, y: top.y, z: top.z });
+    }
+  return { filmSecond, place: (key) => points.get(key) ?? null };
 }
 
 test("a move uses both current compositions only inside the shot-local interval", (): void => {
@@ -76,7 +78,7 @@ test("a move uses both current compositions only inside the shot-local interval"
   assert.equal(preparations, 1);
 });
 
-test("a placement that follows no performer needs the clock alone", (): void => {
+test("a placement that follows nothing of the scene needs the clock alone", (): void => {
   const fixed: Extract<Placement, { type: "fixed" }> = {
     type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
@@ -86,11 +88,11 @@ test("a placement that follows no performer needs the clock alone", (): void => 
   };
   const plan: ReturnType<typeof preparePlacement> = preparePlacement(aim, inputs, gate, 10, [10, 14]);
   assert.ok(plan.success);
-  assert.deepEqual(plan.value({ filmSecond: 12, staged: { bodies: [] }, features: new Map() }, NO_PARENT, placeCamera),
+  assert.deepEqual(plan.value({ filmSecond: 12, place: () => null }, NO_PARENT, placeCamera),
     plan.value(sample(12, 5), NO_PARENT, placeCamera));
   assert.deepEqual([fixed, aim].map(framesPerformer), [false, false]);
-  const joint: Placement = { ...aim, target: { type: "joint", performer: "actor", joint: "top" } };
-  assert.deepEqual([from, move, joint].map(framesPerformer), [true, true, true]);
+  const followed: Placement = { ...aim, target: { type: "frame", frame: { type: "body", body: "actor", frame: "top" } } };
+  assert.deepEqual([from, move, followed].map(framesPerformer), [true, true, true]);
 });
 
 test("a move asks only the compositions it needs, and stays where another has no place", (): void => {
@@ -128,8 +130,8 @@ test("a move blends from one region to a pair of regions", (): void => {
   const both: ReturnType<typeof frameInputs> = frameInputs({
     placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
     subjects: [
-      { id: "body", performer: "actor", joints: ["top", "base"], hard: null, dead: null },
-      { id: "other", performer: "second", joints: ["top", "base"], hard: null, dead: null },
+      region("body", "actor"),
+      region("other", "second"),
     ],
   });
   const pair: Extract<Placement, { type: "pair" }> = {

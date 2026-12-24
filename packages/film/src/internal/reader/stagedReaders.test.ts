@@ -45,7 +45,7 @@ function late(): IAutoMovieStagedMotion {
 }
 
 test("a fact of a staging is measured at any joint and any place of any body", (): void => {
-  const flag = { kind: "feature", frame: { type: "site", performer: "post", path: ["flag"] } };
+  const flag = { kind: "feature", frame: { type: "body", body: "post", frame: "flag" } };
   const events: readonly unknown[] = [{ id: "e", predicates: [{ kind: "position", subject: flag }] }];
   const environment: IAutoMovieFilmView["environment"] = { placements: [{ id: "rock", frame: {
     position: { x: 3, y: 4, z: 0 }, rotation: { ...ORIGIN, w: 1 } } }] } as unknown as IAutoMovieFilmView["environment"];

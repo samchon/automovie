@@ -1,14 +1,18 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { linkFrame } from "./linkFrame";
 import { sideVelocity } from "./sideVelocity";
-import { stagedFeature } from "./stagedFeature";
 
 /**
  * Where a contact happens and how fast its two sides close there.
@@ -38,8 +42,11 @@ export function contactPlace(
     side: IAutoMovieResolvedFrame | undefined,
   ): IAutoMovieVector3 | null {
     if (side?.type !== "fixed") return null;
-    return side.body === -1 ? side.transform.position :
-      (stagedFeature(sample, { body: side.body, link: side.link, local: side.transform })?.position ?? null);
+    if (side.body === -1) return side.transform.position;
+    const body: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
+    return body.type === "present" ? AutoMovieGeometryRigidTransform.prepareCompose(
+      linkFrame(body, side.link),
+    )(side.transform).position : null;
   }
   const point: IAutoMovieVector3 | null = event.point ?? locate(sides[0]);
   if (!point) return null;

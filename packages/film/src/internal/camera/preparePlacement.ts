@@ -107,7 +107,7 @@ export function preparePlacement(
       second &&
       place({ type: "pair", gate: fit.gate, projection, points: [first, second] });
   }
-  /** Bind one placement. It follows its performers and its parent at each read. */
+  /** Bind one placement. It follows its regions and its parent at each read. */
   function station(
     goal: IStation,
     path: readonly string[],

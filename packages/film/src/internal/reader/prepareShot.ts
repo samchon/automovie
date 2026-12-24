@@ -35,6 +35,7 @@ import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { isTouch } from "../staged/isTouch";
+import { namedBodies } from "../staged/namedBodies";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import type { ISceneReader } from "./ISceneReader";
 import type { IShotReader } from "./IShotReader";
@@ -124,25 +125,15 @@ export function prepareShot(
     found,
     prepareOptics(request, queries, shot),
   )!;
-  const named: ReturnType<typeof frameInputs> = frameInputs(shot, start);
+  const inputs: ReturnType<typeof frameInputs> = frameInputs(shot, start);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const stage: IAutoMovieFilmView["environment"] = environment &&
     take("scene", "The scene is drawn without its environment.", request.environment.compile(environment));
-  const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, named,
+  const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, inputs,
     stage?.placements ?? [], physical ? clearance.radius : null));
   if (!played) return conclude<IShotReader | null>(null, found);
   const { placed } = played;
   const scene: ISceneReader = stagedScene(request, queries, played);
-  // A region is framed by those of its features that exist.
-  const inputs: ReturnType<typeof frameInputs> = {
-    ...named,
-    regions: new Map(
-      [...named.regions].map(([id, keys]) => [
-        id,
-        keys.filter((key): boolean => played.features.has(key)),
-      ]),
-    ),
-  };
 
   const plan: ReturnType<typeof preparePlacement>["value"] =
     gather(
@@ -304,7 +295,7 @@ export function prepareShot(
         to: pose.position,
         radius,
         obstacles,
-        excluded: "performer" in safe ? safe.performer : undefined,
+        excluded: safe.type === "frame" ? namedBodies(safe.frame) : new Set(),
       });
       if (!swept.success) return give("clearance", swept.errors[0]!.reason);
       sweep = swept.value;
@@ -371,10 +362,10 @@ export function prepareShot(
       ...NOBODY,
     };
     if (follows) {
-      const posed: ISceneReader.ISample | null = scene.read(second, side);
+      const posed: ICameraSample | null = scene.camera(second, side);
       if (!posed)
         return nothing("source", "The requested pose or limit is unavailable.");
-      sample = posed.camera;
+      sample = posed;
     }
     const pose: IAutoMovieResolvedCamera | null = place(sample, second, side);
     return pose ? { success: true, value: { camera: pose, projection: gate } } :
@@ -419,4 +410,4 @@ export function prepareShot(
 }
 
 /** What a camera that follows no body reads of the scene. */
-const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { staged: { bodies: [] }, features: new Map() };
+const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { place: () => null };

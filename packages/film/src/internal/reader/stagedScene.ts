@@ -19,13 +19,17 @@ export function stagedScene(
   queries: ReturnType<typeof filmQueries>,
   scene: IStagedScene,
 ): ISceneReader {
-  const { motion, names, features, placed, links } = scene;
-  return { read: (second, side): ISceneReader.ISample | null => {
-    if (second < motion.interval.start || second > motion.interval.end)
-      return null;
+  const { motion, names, placed, links } = scene;
+  const camera: ISceneReader["camera"] = (second, side) =>
+    second < motion.interval.start || second > motion.interval.end
+      ? null
+      : scene.follow(second, side);
+  return { camera, read: (second, side): ISceneReader.ISample | null => {
+    const followed: ReturnType<typeof camera> = camera(second, side);
+    if (!followed) return null;
     const staged: IAutoMovieStagedSample = scene.read(second, side);
     return {
-      second, camera: { filmSecond: second, ...(side ? { side } : {}), staged, features },
+      second, camera: followed,
       moved: [...placed].flatMap((
         [id, { path, iterations }],
       ): ISceneReader.ISample["moved"][number][] => {
@@ -43,7 +47,7 @@ export function stagedScene(
           queries.push(request, { from, to, radius, shapes: candidates(obstacles, from, to, radius) });
         if (!still.success || !links) return still;
         return { success: true, value: earliestSweep([still.value, sweepStagedCamera(links, staged,
-          { from, to, ball: "camera", excluded: excluded === undefined ? -1 : (names.bodies.get(excluded) ?? -1) })]) };
+          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((id) => names.bodies.get(id) ?? [])) })]) };
       },
     };
   } };

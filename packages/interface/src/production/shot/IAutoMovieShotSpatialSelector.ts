@@ -1,6 +1,4 @@
-import type { IAutoMovieShotSpatialSelectorFormation } from "../formation/IAutoMovieShotSpatialSelectorFormation";
 import type { IAutoMovieShotSpatialSelectorFeature } from "./IAutoMovieShotSpatialSelectorFeature";
-import type { IAutoMovieShotSpatialSelectorLandmark } from "./IAutoMovieShotSpatialSelectorLandmark";
 import type { IAutoMovieShotSpatialSelectorNode } from "./IAutoMovieShotSpatialSelectorNode";
 import type { IAutoMovieShotSpatialSelectorPoint } from "./IAutoMovieShotSpatialSelectorPoint";
 
@@ -11,6 +9,4 @@ import type { IAutoMovieShotSpatialSelectorPoint } from "./IAutoMovieShotSpatial
 export type IAutoMovieShotSpatialSelector =
   | IAutoMovieShotSpatialSelectorNode
   | IAutoMovieShotSpatialSelectorFeature
-  | IAutoMovieShotSpatialSelectorFormation
-  | IAutoMovieShotSpatialSelectorLandmark
   | IAutoMovieShotSpatialSelectorPoint;

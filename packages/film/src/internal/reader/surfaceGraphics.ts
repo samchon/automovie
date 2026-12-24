@@ -50,7 +50,7 @@ export function surfaceGraphics(
       (item): boolean => item.id === surface,
     );
     const face: IAutoMovieAffordance | undefined = faces[0];
-    if (faces.length !== 1 || face?.kind !== "surface" ||
+    if (faces.length !== 1 || !face ||
       face.width === undefined || face.depth === undefined || face.width <= 0 || face.depth <= 0)
       return "The selected affordance has no unique positive surface.";
     if (face.rides === undefined) return null;

@@ -31,4 +31,3 @@ export type * from "./IAutoMovieMaterializeCompiledFormationInventory";
 export type * from "./IAutoMoviePlaceFormationSlot";
 export type * from "./IAutoMovieSampledFormationMotion";
 export type * from "./IAutoMovieShotParticipantFormation";
-export type * from "./IAutoMovieShotSpatialSelectorFormation";

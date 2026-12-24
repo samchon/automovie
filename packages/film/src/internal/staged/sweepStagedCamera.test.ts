@@ -13,15 +13,15 @@ function sweep(way: {
   readonly from?: IAutoMovieVector3;
   readonly to?: IAutoMovieVector3;
   readonly ball?: "camera" | "sight";
-  readonly excluded?: number;
+  readonly excluded?: ReadonlySet<number>;
   readonly body?: IAutoMovieStagedSampleBody;
 }): IAutoMovieCompilerFilm.ISweep {
-  const { from = at(0, 0), to = at(10, 0), ball = "camera", excluded = -1, body = standing(5) } = way;
+  const { from = at(0, 0), to = at(10, 0), ball = "camera", excluded, body = standing(5) } = way;
   const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(
     postMotion(at(0, 0), at(0, 0)), 0.1, { distance: 5e-3, angle: 0.1, time: 1e-4 });
   assert.ok(links.success);
   const prepared: ICameraLinks = links.value;
-  return sweepStagedCamera(prepared, { bodies: [body] }, { from, to, ball, excluded });
+  return sweepStagedCamera(prepared, { bodies: [body] }, { from, to, ball, ...(excluded ? { excluded } : {}) });
 }
 
 function at(x: number, y: number): IAutoMovieVector3 {
@@ -58,7 +58,7 @@ test("a way that begins inside a link has no free part", (): void => {
 });
 
 test("a body that is absent or left out is not in the way", (): void => {
-  assert.deepEqual(sweep({ excluded: 0 }), { type: "clear" });
+  assert.deepEqual(sweep({ excluded: new Set([0]) }), { type: "clear" });
   assert.deepEqual(sweep({ body: { type: "absent" } }), { type: "clear" });
 });
 

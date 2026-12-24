@@ -2,20 +2,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICameraSample } from "./ICameraSample";
 import type { frameInputs } from "./frameInputs";
-import { framePoint } from "./framePoint";
 
+/** World points of a region, of those of its frames that have a place. Null when none has one. */
 export function regionPoints(
-  inputs: ReturnType<typeof frameInputs>,
+  inputs: Pick<ReturnType<typeof frameInputs>, "regions">,
   sample: ICameraSample,
   id: string,
 ): IAutoMovieVector3[] | null {
-  const keys: readonly object[] | undefined = inputs.regions.get(id);
-  if (!keys?.length) return null;
-  const points: IAutoMovieVector3[] = [];
-  for (const key of keys) {
-    const point: IAutoMovieVector3 | null = framePoint(sample, key);
-    if (!point) return null;
-    points.push(point);
-  }
-  return points;
+  const points: IAutoMovieVector3[] = (inputs.regions.get(id) ?? []).flatMap((
+    frame,
+  ) => sample.place(frame) ?? []);
+  return points.length ? points : null;
 }

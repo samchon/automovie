@@ -69,7 +69,7 @@ export function playEvents(
     );
     // Only the facts of the events are asked, so no feature of the camera is looked up.
     staged = gather(found, prepareStagedScene(request, { shot, staging },
-      { points: new Map(), regions: new Map() }, stage?.placements ?? [], null));
+      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null));
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   function add(id: string, local: IRatio, origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {}): void {

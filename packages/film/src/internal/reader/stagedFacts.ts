@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStagedFeature } from "../staged/IStagedFeature";
+import type { ICameraSample } from "../camera/ICameraSample";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { linkFrame } from "../staged/linkFrame";
+import { namedBodies } from "../staged/namedBodies";
 import { stagedBody } from "../staged/stagedBody";
-import { stagedFeature } from "../staged/stagedFeature";
 import type { IFactReader } from "./IFactReader";
 
 /**
@@ -21,20 +21,26 @@ import type { IFactReader } from "./IFactReader";
  * joint. Its rest value stands in the sample like any other one.
  */
 export function stagedFacts(
-  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "features">,
-  sample: Pick<IAutoMovieStagedSample, "bodies" | "second">,
+  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "follow">,
+  sample: Pick<IAutoMovieStagedSample, "bodies" | "second" | "side">,
   environment: IAutoMovieFilmView["environment"],
 ): IFactReader {
-  const { motion, names, features } = scene;
+  const { motion, names } = scene;
+  const followed: ICameraSample = scene.follow(sample.second, sample.side);
   return {
     point(selector): IAutoMovieVector3 | string {
       if (selector.kind === "point") return selector.position;
       if (selector.kind === "feature") {
-        const feature: IStagedFeature | undefined = features.get(selector);
-        return (feature && stagedFeature(sample, feature)?.position) ?? absent(selector.frame.performer);
+        const gone: string | undefined = [...namedBodies(selector.frame)].find((
+          id,
+        ): boolean => {
+          const number: number | undefined = names.bodies.get(id);
+          return number !== undefined &&
+            sample.bodies[number]!.type !== "present";
+        });
+        return followed.place(selector) ??
+          (gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone));
       }
-      if (selector.kind !== "node")
-        return `A place of the kind "${selector.kind}" cannot be measured.`;
       const body: number | null = stagedBody(scene, selector.id);
       if (body !== null) {
         const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;

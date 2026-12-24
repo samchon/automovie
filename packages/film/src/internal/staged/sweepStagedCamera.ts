@@ -22,7 +22,7 @@ import { placeCameraLinks } from "./placeCameraLinks";
  * not passed through.
  *
  * @param ball Which ball of the links moves: the camera's own or a line of sight.
- * @param excluded Number of a body that does not count, or -1.
+ * @param excluded Numbers of the bodies that do not count. Absent, all count.
  * @param allowed Links that may stand in the way, as `body/link`. Absent, none.
  * @returns The first thing in the way. An obstacle is a link, `body/link`.
  */
@@ -33,12 +33,12 @@ export function sweepStagedCamera(
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
     readonly ball: "camera" | "sight";
-    readonly excluded: number;
+    readonly excluded?: ReadonlySet<number>;
     readonly allowed?: ReadonlySet<string>;
   },
 ): IAutoMovieCompilerFilm.ISweep {
   const asked: ICameraLinks["solids"] = links.solids.filter(({ body, id }): boolean =>
-    body !== excluded && bodies[body]!.type === "present" && !allowed?.has(id));
+    !excluded?.has(body) && bodies[body]!.type === "present" && !allowed?.has(id));
   if (!asked.length) return { type: "clear" };
   const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = asked.map(({ link }) =>
     ({ type: "apart", a: links[ball], b: link, gap: 0 }));

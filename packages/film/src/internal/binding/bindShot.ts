@@ -21,6 +21,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { absentSpans } from "../staged/absentSpans";
+import { namedBodies } from "../staged/namedBodies";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { IFilmResult } from "./IFilmResult";
@@ -57,7 +58,7 @@ export function bindShot(
     ),
   );
   if (!projected) return conclude<IBinding | null>(null, found);
-  const { staging, performers, shot } = projected;
+  const { staging, shot } = projected;
   const result: ReturnType<typeof request.staging.compile> = request.staging.compile(
     { staging: staging.selection },
   );
@@ -107,14 +108,9 @@ export function bindShot(
     if (regions.has(region.id))
       fault(["subjects", i, "id"], region.id, "Duplicate region. The first region of this id is framed.");
     regions.add(region.id);
-    const known: boolean = performers.includes(region.performer);
-    if (known) framed.add(region.performer);
-    else fault(["subjects", i, "performer"], region.performer, "The staging has no such body. The region has no points.");
-    if (!region.joints?.length && !region.frames?.length)
+    namedBodies(region.frames, framed);
+    if (!region.frames.length)
       fault(["subjects", i], region.id, "The region has no observation points.");
-    const joints: string[] = [...new Set(region.joints)];
-    if (region.joints && joints.length !== region.joints.length)
-      fault(["subjects", i, "joints"], region.joints, "Duplicate joint. Each joint counts once.");
     function zone(field: "hard" | "dead"): typeof region["hard"] {
       const box: typeof region["hard"] = region[field];
       if (!box || (box.left >= 0 && box.left <= box.right && box.right <= 1 &&
@@ -122,7 +118,7 @@ export function bindShot(
       fault(["subjects", i, field], box, "Invalid closed screen rectangle. The region is not held to it.");
       return null;
     }
-    return { ...region, ...(known ? region.joints && { joints } : { joints: [], frames: [] }), hard: zone("hard"), dead: zone("dead") };
+    return { ...region, hard: zone("hard"), dead: zone("dead") };
   });
 
   const { interval } = compiled.motion;
@@ -161,9 +157,11 @@ export function bindShot(
   a = displayTime(start);
   b = displayTime(end);
   for (const subject of framed) {
-    const body: IAutoMovieStagedBody = compiled.motion.bodies.find(
+    const body: IAutoMovieStagedBody | undefined = compiled.motion.bodies.find(
       ({ id }): boolean => id === subject,
-    )!;
+    );
+    // The preparation of the scene tells every name that does not exist.
+    if (!body) continue;
     const gaps: ReturnType<typeof absentSpans> = absentSpans(body.exists, {
       start: a,
       end: b,

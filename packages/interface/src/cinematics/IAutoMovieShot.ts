@@ -35,11 +35,11 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly type: "shot";
   /** Display label, null for an unnamed shot. */
   readonly name: string | null;
-  /** The scene selects exactly one performance or staging and the environment. */
+  /** The scene selects what plays and the environment around it. */
   readonly scene: IAutoMovieCompilerUse<IAutoMovieScene>;
   /** Half-open film range. Its start is shot second zero. */
   readonly source: IAutoMovieShot.ISource;
-  /** Empty for an establishing shot. Regions can share a performer. */
+  /** Empty for an establishing shot. Regions can share a body. */
   readonly subjects: readonly IAutoMovieShotRegion[];
   /** Source events before trimming, scaling and placing repeated occurrences. */
   readonly events?: readonly IAutoMovieShot.IEvent[];

@@ -1,14 +1,16 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedSample } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IStagedFeature } from "../staged/IStagedFeature";
-
-/** What a camera placement reads at one instant: the clock and what it frames. */
+/** What a camera placement reads at one instant: the clock and the places it follows. */
 export interface ICameraSample {
   readonly filmSecond: number;
+
   /** From which side a jump at this instant is read. Absent, from the right. */
   readonly side?: AutoMovieCompilerSide;
-  /** The bodies of the scene, none for a camera that follows none of them. */
-  readonly staged: Pick<IAutoMovieStagedSample, "bodies">;
-  /** The link and the place in it of each feature that the shot names. */
-  readonly features: ReadonlyMap<object, IStagedFeature>;
+
+  /**
+   * World point of a frame that the shot names, by the object that states it: the frame
+   * of a region, the target of a camera or of a focus, or the selector of a fact. Null
+   * where it has no place, such as on a body that does not exist then.
+   */
+  place(key: object): IAutoMovieVector3 | null;
 }

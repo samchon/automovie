@@ -1,74 +1,13 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedBody, IAutoMovieStagedMotion,
-  IAutoMovieStagedPlacement, IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pointVelocity } from "./pointVelocity";
-import { resolveFeature } from "./resolveFeature";
-import { stagedFeature } from "./stagedFeature";
-
-const UNTURNED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-
-/** The fields of a motion that no reader here looks at. */
-const EMPTY: Omit<IAutoMovieStagedMotion, "bodies"> = {
-  type: "staged-motion", staging: "test", digest: "", interval: { start: 0, end: 10 }, curves: [], orders: [], relations: [], events: [], instants: [],
-};
-
-/** A column that turns about the up axis with a hook on a jib. */
-const CRANE: IAutoMovieRig = {
-  type: "rig", id: "crane", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [],
-  links: [{ id: "base", mass: null, solids: [] }, { id: "column", mass: null, solids: [] }],
-  joints: [{
-    id: "column", parent: "base", child: "column", frame: UNTURNED,
-    motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] },
-  }],
-  sites: [{ id: "hook", on: { type: "link", id: "column", frame: { ...UNTURNED, position: { x: 3, y: 0, z: 0 } } }, surface: { type: "point" } }],
-};
-
-function body(id: string, exists: IAutoMovieStagedBody["exists"], placements: readonly IAutoMovieStagedPlacement[]): IAutoMovieStagedBody {
-  const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: CRANE });
-  assert.ok(rig.success);
-  return { id, rig: rig.value, exists, placements, coordinates: Int32Array.of(-1), still: Float64Array.of(0), loose: [] };
-}
-
-function free(start: number, end: number): IAutoMovieStagedPlacement {
-  return { type: "free", interval: { start, end }, place: 0, attitude: 1 };
-}
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(AutoMovieGeometryVector3.distance(actual, expected) < 1e-12, `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
-
-test("a site with an offset stands on the circle of its distance", (): void => {
-  const motion: Pick<IAutoMovieStagedMotion, "bodies"> = { bodies: [body("crane", [{ start: 0, end: 2 }], [free(0, 2)])] };
-  const names: ReturnType<typeof AutoMovieKinematicsMotionNaming.index> =
-    AutoMovieKinematicsMotionNaming.index({ motion: { ...EMPTY, ...motion } });
-  assert.ok(names.success);
-  const hook = resolveFeature(motion, names.value, { type: "site", performer: "crane", path: ["hook"] }, { x: 0.5, y: 0, z: 0 });
-  assert.ok(hook.success);
-  for (const degrees of [0, 30, 90, 200]) {
-    const half: number = degrees * Math.PI / 360;
-    const place = stagedFeature({ bodies: [{
-      type: "present", velocities: null, values: Float64Array.of(degrees), rates: null, loose: [], looseSpeeds: null, cells: [],
-      frames: Float64Array.of(1, 2, 0, 0, 0, 0, 1, 1, 2, 0, 0, Math.sin(half), 0, Math.cos(half)),
-    }] }, hook.value);
-    assert.ok(place);
-    near(place.position, { x: 1 + 3.5 * Math.cos(2 * half), y: 2, z: -3.5 * Math.sin(2 * half) });
-  }
-  assert.equal(stagedFeature({ bodies: [{ type: "absent" }] }, hook.value), null);
-  const link = resolveFeature(motion, names.value, { type: "joint", performer: "crane", path: ["column"] });
-  assert.ok(link.success);
-  assert.equal(link.value.link, 1);
-  for (const [performer, path] of [["cart", "hook"], ["crane", "wheel"]] as const) {
-    const missing = resolveFeature(motion, names.value, { type: "site", performer, path: [path] });
-    assert.ok(!missing.success);
-    assert.ok(missing.errors[0]!.reason.includes(performer === "cart" ? "crane" : "hook"));
-  }
-});
 
 test("a point of a turning link has the velocity of its circle", (): void => {
   const sample = { frames: Float64Array.of(0, 1, 0, 0, 0, 0, 1), velocities: Float64Array.of(1, 0, 0, 0, 90, 0) };

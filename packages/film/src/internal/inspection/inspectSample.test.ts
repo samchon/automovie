@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -15,7 +15,7 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * post 4 m ahead, 0.5 m below its middle. A wall of the same form stands at a place.
  */
 function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
-  const subjects: readonly unknown[] = [{ id: "hero", performer: "post", hard: null, dead: null, frames: [{ type: "site", path: ["base"] }] }];
+  const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
   const staged: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, { subjects, radius: 0.1 });
   assert.ok(staged.success);

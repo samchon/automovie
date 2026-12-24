@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentCollisionShape,
@@ -16,6 +17,7 @@ import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
 import { candidates } from "../reader/candidates";
+import { namedBodies } from "../staged/namedBodies";
 import { sweepStagedCamera } from "../staged/sweepStagedCamera";
 
 /**
@@ -34,10 +36,10 @@ export function inspectSample(
   instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
 ): IAutoMovieCompilerFilm.ISample {
   const { filmSecond, productionSecond, origin } = instant;
-  const result: ReturnType<typeof reader.read> = reader.read(
-    filmSecond,
-    origin.type === "terminal" ? "left" : undefined,
-  );
+  const side: AutoMovieCompilerSide = origin.type === "terminal"
+    ? "left"
+    : "right";
+  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
   const sample: IAutoMovieCompilerFilm.ISample = {
     ...instant,
     result: "undecided",
@@ -57,7 +59,7 @@ export function inspectSample(
   const points: IAutoMovieVector3[] | null = check.check === "clearance"
     ? [view.camera.position]
     : region
-      ? regionPoints(reader.inputs, { filmSecond, staged: bodies, features: staged.features }, region.id)
+      ? regionPoints(reader.inputs, staged.follow(filmSecond, side), region.id)
       : null;
   if (!points?.length) return sample;
   if (check.check === "focus") {
@@ -99,9 +101,11 @@ export function inspectSample(
     ): boolean =>
       allow.blocker === blocker && !!allow.reason.trim() && time >= allow.interval[0] && time < allow.interval[1]);
   }
-  const target: string | undefined = check.check === "visibility"
-    ? region?.performer
-    : undefined;
+  // What is looked at does not hide itself.
+  const excluded: ReadonlySet<number> = new Set(
+    [...namedBodies(check.check === "visibility" ? region?.frames : undefined)]
+      .flatMap((id) => staged.names.bodies.get(id) ?? []),
+  );
   const from: IAutoMovieVector3 = view.camera.position;
   const radius: number = check.check === "visibility"
     ? 0
@@ -136,8 +140,7 @@ export function inspectSample(
     const allowed: Set<string> = new Set();
     for (;;) {
       sweep = sweepStagedCamera(staged.links, bodies, {
-        from, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed,
-        excluded: target === undefined ? -1 : (staged.names.bodies.get(target) ?? -1),
+        from, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed, excluded,
       });
       if (sweep.type === "clear") break;
       if (sweep.type === "uncertain") return { ...sample, sweep };

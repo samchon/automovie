@@ -15,8 +15,7 @@ export interface IBinding {
   /** What happens in the scene. */
   readonly staging: IBinding.IStaging;
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
-  /** Every body of the staging. */
-  readonly performers: readonly string[];
+  /** Every body of the staging that has a picture. */
   readonly models: readonly {
     readonly id: string;
     readonly selection: IAutoMovieCompilerSelection<IBinding.Subject>;
