@@ -3,8 +3,6 @@ import type { IAutoMovieClip } from "@automovie/interface";
 
 import { prepareEffectSample as effect } from "../internal/effect-runtime/prepareEffectSample";
 import { prepareProjectClipSequence as project } from "../internal/keyframes/clip-playback/prepareProjectClipSequence";
-import { prepareSamplePose as pose } from "../internal/keyframes/motion-sampling/prepareSamplePose";
-import { prepareSampleRoot as root } from "../internal/keyframes/motion-sampling/prepareSampleRoot";
 import { admitSceneOperation } from "../internal/scene-graph/resolve/admitSceneOperation";
 
 type ISampleClipOwner = AutoMovieGeometryKeyframesOperations.ISampleClip;
@@ -17,8 +15,6 @@ export namespace AutoMovieKinematicsSequence {
   /** Bind the selected channels and samples of admitted shot records. */
   export const prepareEffectSample = effect;
   export const prepareProjectClipSequence = admitSceneOperation(project);
-  export const prepareSamplePose = admitSceneOperation(pose);
-  export const prepareSampleRoot = admitSceneOperation(root);
 
   /** The prepared sampling of one clip, its channels by place. */
   export type ISampleClip = ISampleClipOwner;

@@ -10,9 +10,6 @@ import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
  * articulation. validatePose checks the pose against a target rig when invoked;
  * direct kinematics resolution assumes caller admission rather than running
  * that validator itself.
- *
- * A pose is also the building block of motion: a {@link IAutoMovieKeyframe} is a
- * pose plus a timestamp.
  */
 export interface IAutoMoviePose {
   /**

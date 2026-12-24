@@ -6,12 +6,6 @@ import type { IAutoMovieTrack } from "./IAutoMovieTrack";
  * stock shot-field gates restrict cameraMotion and objectMotions to node
  * channels and lightMotions to supported light pointers.
  *
- * IAutoMovieMotion stores semantic pose keyframes referenced by shot
- * performances; Clip stores the flat tracks carried by camera, object and light
- * motion fields. motionToClip lowers clinical articulation into bone-rotation
- * tracks and authored root TRS tracks, so the two representations can coexist
- * in one shot.
- *
  * `prepareSampleClip` reads tracks at one finite query time, clamping to [0,
  * duration] for `loop: "none"`, wrapping a positive duration for `"repeat"` or
  * reflecting it for `"mirror"`. Duration zero samples at time zero. Duplicate
