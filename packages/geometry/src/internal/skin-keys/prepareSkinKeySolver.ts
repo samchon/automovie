@@ -5,6 +5,7 @@ import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
 import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
 import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
 import { INT16_STEPS } from "./INT16_STEPS";
+import { SKIN_TURN_STEPS } from "./SKIN_TURN_STEPS";
 import type { ISkinKeyRequest } from "./ISkinKeyRequest";
 import type { ISkinKeySolver } from "./ISkinKeySolver";
 import type { ISkinKeySource } from "./ISkinKeySource";
@@ -27,13 +28,12 @@ export function prepareSkinKeySolver({
   mesh,
   rest,
   reach,
-  shading,
   index,
 }: ISkinKeySource): ISkinKeySolver {
   const correctives: IAutoMovieMeshSkinCorrectives | undefined =
     mesh.skin?.correctives;
   const strained: boolean = mesh.skin?.strain !== undefined;
-  const { positions, normals }: typeof mesh = mesh;
+  const { positions }: typeof mesh = mesh;
   const correct:
     | ReturnType<typeof prepareSkinOffsets>
     | undefined =
@@ -50,11 +50,9 @@ export function prepareSkinKeySolver({
           rest,
           index === undefined ? undefined : { index },
         ).instantiate();
-  /** Where the strain writes its normals. */
+  /** Where the strain writes what it adds to the normals. */
   const strain: Float64Array | undefined =
-    strained && normals !== null
-      ? new Float64Array(positions.length)
-      : undefined;
+    strained ? new Float64Array(positions.length) : undefined;
   let light:
     | ReturnType<typeof prepareSkinNormals>
     | undefined;
@@ -85,16 +83,9 @@ export function prepareSkinKeySolver({
         : pressed.normalVertices.slice();
     const turns: Float32Array =
       lit.length === 0 ? NO_TURNS : new Float32Array(3 * lit.length);
-    // The turns are laid on the light of the corrected surface.
-    const base: ArrayLike<number> =
-      lit.length === 0 || offsets === undefined
-        ? shading
-        : relight(bones, offsets);
     for (let i: number = 0; i < lit.length; ++i)
-      for (let k: number = 0; k < 3; ++k) {
-        const at: number = 3 * lit[i]! + k;
-        turns[3 * i + k] = strain![at]! - base[at]!;
-      }
+      for (let k: number = 0; k < 3; ++k)
+        turns[3 * i + k] = strain![3 * lit[i]! + k]!;
     return {
       ...pack(offsets),
       shading: NO_STEPS,
@@ -143,40 +134,30 @@ export function prepareSkinKeySolver({
     return out;
   }
 
-  /** Shade the reach of the correctives anew under one pose's displacements. */
-  function relight(
-    bones: ISkinKeyRequest["bones"],
-    offsets: Float64Array,
-  ): Float64Array {
-    turned ??= Float64Array.from(shading);
-    for (let i: number = 0; i < reach.length; ++i)
-      for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
-        turned[k] = shading[k]!;
-    light ??= prepareSkinNormals(mesh, reach, rest);
-    light(bones, offsets, turned);
-    return turned;
-  }
-
   function shade(
     { bones }: ISkinKeyRequest,
     offsets: Float64Array | null,
   ): Int16Array {
     if (correctives === undefined) return NO_STEPS;
-    let source: ArrayLike<number> = shading;
-    if (offsets !== null) {
-      const { moved }: IAutoMovieMeshSkinCorrectives = correctives;
-      spread ??= new Float64Array(positions.length);
-      for (let i: number = 0; i < moved.length; ++i)
-        for (let k: number = 0; k < 3; ++k)
-          spread[3 * moved[i]! +
-          k] = offsets[3 * i +
-          k]!;
-      source = relight(bones, spread);
-    }
     const steps: Int16Array = new Int16Array(3 * reach.length);
+    if (offsets === null) return steps;
+    const { moved }: IAutoMovieMeshSkinCorrectives = correctives;
+    spread ??= new Float64Array(positions.length);
+    for (let i: number = 0; i < moved.length; ++i)
+      for (let k: number = 0; k < 3; ++k)
+        spread[3 * moved[i]! + k] = offsets[3 * i + k]!;
+    turned ??= new Float64Array(positions.length);
+    light ??= prepareSkinNormals(mesh, reach, rest);
+    light(bones, spread, turned);
     for (let i: number = 0; i < reach.length; ++i)
       for (let k: number = 0; k < 3; ++k)
-        steps[3 * i + k] = Math.round(source[3 * reach[i]! + k]! * INT16_STEPS);
+        steps[3 * i + k] = Math.max(
+          -INT16_STEPS,
+          Math.min(
+            INT16_STEPS,
+            Math.round(turned[3 * reach[i]! + k]! * SKIN_TURN_STEPS),
+          ),
+        );
     return steps;
   }
 }

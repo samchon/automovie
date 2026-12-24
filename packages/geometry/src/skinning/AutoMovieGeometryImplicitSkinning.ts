@@ -241,8 +241,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * target weights including the driven ones, before contact. Omit it when
    * the driven targets describe the whole pose.
    *
-   * On a strain mesh with authored normals, pass a source-sized normal
-   * buffer for corrected base directions. Only the entries listed in
+   * On a strain mesh, pass a source-sized buffer in `normals` for what the
+   * displacement adds to the unit normal of the posed surface, carried back
+   * through the blend of each vertex. Only the entries listed in
    * normalVertices are valid, at three times the source vertex index.
    *
    * A draw that already evaluated the skin's `correctives` at this pose passes

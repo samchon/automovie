@@ -1,10 +1,14 @@
 import { accumulateSkinNormals } from "./accumulateSkinNormals";
+import { subtractUnitNormals } from "./subtractUnitNormals";
 
 /**
  * A moved point changes each adjacent face. All three vertices of that
  * face need normals from their complete fans, including rigid neighbours.
  * A second ring supplies positions only. Work on physical points and
  * expand the change set to the original source vertices at the end.
+ *
+ * `normals` receives, at each physical point, the unit normal of `positions`
+ * less that of `before`, the same surface with nothing moved. `read` fills both.
  */
 export function prepareSkinNormalSupport(
   vertex: Int32Array,
@@ -14,17 +18,20 @@ export function prepareSkinNormalSupport(
   selected: Int32Array,
   slots: Int32Array,
   read: (vertices: Int32Array, matrices: number, needed: Uint8Array) => void,
+  before: Float64Array,
   positions: Float64Array,
   normals: Float64Array,
 ) => Int32Array {
   const state: Uint8Array = new Uint8Array(vertex.length);
   const needed: Uint8Array = new Uint8Array(vertex.length);
   const triangles: Int32Array = new Int32Array(faces.length / 3);
+  const others: Float64Array = new Float64Array(3 * vertex.length);
   return (
     moved: readonly number[],
     selected: Int32Array,
     slots: Int32Array,
     read: (vertices: Int32Array, matrices: number, needed: Uint8Array) => void,
+    before: Float64Array,
     positions: Float64Array,
     normals: Float64Array,
   ): Int32Array => {
@@ -61,12 +68,11 @@ export function prepareSkinNormalSupport(
     for (let i: number = 0; i < needed.length; ++i)
       if (needed[i] && !state[i]) extra.push(i);
     if (extra.length) read(Int32Array.from(extra), matrices, needed);
-    accumulateSkinNormals(
-      faces,
-      triangles.subarray(0, count),
-      positions,
-      normals,
-    );
+    const changed: Int32Array = triangles.subarray(0, count);
+    accumulateSkinNormals(faces, changed, positions, normals);
+    accumulateSkinNormals(faces, changed, before, others);
+    for (const i of affected)
+      if (vertex[i] === i) subtractUnitNormals(normals, others, 3 * i);
     return Int32Array.from(affected);
   };
 }

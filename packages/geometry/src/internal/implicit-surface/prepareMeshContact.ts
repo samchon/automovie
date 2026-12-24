@@ -295,7 +295,7 @@ export function prepareMeshContact(
       let missed: ISkinMiss | undefined;
       let extraCount: number = 0;
       const output: Float64Array | undefined =
-        strain === undefined || mesh.normals === null ? undefined : normals;
+        strain === undefined ? undefined : normals;
       const resolved: readonly (number | undefined)[] | undefined =
         (touching || output) && readResolved ? readResolved() : driven;
       const residual: IPostStrainMorph | undefined = extra?.(driven, resolved);
@@ -356,6 +356,7 @@ export function prepareMeshContact(
               selected!,
               slots!,
               readBoundary,
+              local,
               positions,
               output,
             )
@@ -420,6 +421,11 @@ export function prepareMeshContact(
                 boundaryPositions[index]! + residual.vectors[index]!;
             }
           }
+        // Nothing moves these points.
+        for (const vertex of vertices)
+          if (needed[vertex])
+            for (let k: number = 3 * vertex; k < 3 * vertex + 3; ++k)
+              local[k] = boundaryPositions[k]!;
       }
 
       function invert(
@@ -464,19 +470,7 @@ export function prepareMeshContact(
           );
           if (!met) ++flat;
         }
-        if (output && resolved)
-          mesh.targets?.forEach((
-            target: IAutoMovieMeshMorphTarget,
-            i: number,
-          ): void => {
-            const gain: number = resolved[i] ?? 0;
-            if (!gain || target.normals === null) return;
-            for (let k: number = 0; k < target.normals.length; k += 3) {
-              const p: number = 3 * (target.indices?.[k / 3] ?? k / 3);
-              for (let d: number = 0; d < 3; ++d)
-                output[p + d] = output[p + d]! - gain * target.normals[k + d]!;
-            }
-          });
+
         return {
           regions,
           vertices,
@@ -613,34 +607,16 @@ export function prepareMeshContact(
     const nx: number = normals[i]!;
     const ny: number = normals[i + 1]!;
     const nz: number = normals[i + 2]!;
-    if (!nx && !ny && !nz) {
-      for (let d: number = 0; d < 3; ++d)
-        normals[j + d] = mesh.normals![j + d]!;
+    // Undo the direction transform used by the shader, the blend itself.
+    if (determinant === 0) {
+      // The one that lies nearest, or none.
+      normals.fill(0, j, j + 3);
+      if (nx || ny || nz) pressFlatShift(m, base, nx, ny, nz, normals, j);
       return met;
     }
-    // Undo the direction transform used by the shader, the blend itself.
-    let u: number;
-    let v: number;
-    let w: number;
-    if (determinant === 0) {
-      // Flat skin has no normal to undo. Any that lies nearest does.
-      const nearest: Float64Array = new Float64Array(3);
-      pressFlatShift(m, base, nx, ny, nz, nearest, 0);
-      const none: boolean = nearest.every(
-        (value: number): boolean => value === 0,
-      );
-      u = none ? mesh.normals![j]! : nearest[0]!;
-      v = none ? mesh.normals![j + 1]! : nearest[1]!;
-      w = none ? mesh.normals![j + 2]! : nearest[2]!;
-    } else {
-      u = (c00 * nx + c10 * ny + c20 * nz) / determinant;
-      v = (c01 * nx + c11 * ny + c21 * nz) / determinant;
-      w = (c02 * nx + c12 * ny + c22 * nz) / determinant;
-    }
-    const unit: number = 1 / Math.hypot(u, v, w);
-    normals[j] = unit * u;
-    normals[j + 1] = unit * v;
-    normals[j + 2] = unit * w;
+    normals[j] = (c00 * nx + c10 * ny + c20 * nz) / determinant;
+    normals[j + 1] = (c01 * nx + c11 * ny + c21 * nz) / determinant;
+    normals[j + 2] = (c02 * nx + c12 * ny + c22 * nz) / determinant;
     return met;
   }
 }

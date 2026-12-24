@@ -15,7 +15,10 @@ export interface IAutoMovieSkinSurface {
   /** Metres of one step of a corrected displacement. */
   readonly unit: number;
 
-  /** Unit normal of each vertex in the reach of the correctives, xyz in 32,767ths. */
+  /**
+   * What the displacement adds to the unit normal of each vertex in the reach of the correctives,
+   * xyz in 16,383ths. The joints turn it with the vertex. It is zero where nothing is displaced.
+   */
   readonly shading: Int16Array;
 
   /** Vertices that the contact or the strain moved. */
@@ -24,10 +27,10 @@ export interface IAutoMovieSkinSurface {
   /** Displacement of each entry of `vertices`, xyz in metres. */
   readonly shifts: Float64Array;
 
-  /** Vertices that the strain shaded anew. */
+  /** Vertices whose normal the strain changes. */
   readonly shaded: Int32Array;
 
-  /** Change of the normal of each entry of `shaded`, xyz. */
+  /** What the strain adds to the unit normal of each entry of `shaded`, xyz, as in `shading`. */
   readonly turns: Float32Array;
 
   /** What the surface does not meet of its strain. Absent where it meets all. */

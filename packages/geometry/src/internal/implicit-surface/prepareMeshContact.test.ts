@@ -250,7 +250,7 @@ describe("prepareMeshContact", () => {
       );
     });
 
-  test("reconstructs driven positions before expression normals", (): void => {
+  test("reconstructs driven positions and adds what they change of the expressed normals", (): void => {
     const source: IAutoMovieMesh = {
       positions: [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0],
       indices: null,
@@ -321,10 +321,10 @@ describe("prepareMeshContact", () => {
     assert.ok(Math.abs(result.shifts[1]! + 0.0075) < 1e-12);
     assert.ok(Math.abs(result.shifts[2]!) < 1e-12);
     const length: number = Math.hypot(20, 102.5);
+    const before: number = Math.hypot(20, 110);
     for (let i: number = 0; i < 9; i += 3) {
-      const y: number = normals[i + 1]! - (i === 6 ? 0.1 : 0);
-      assert.ok(Math.abs(y + 20 / length) < 1e-12);
-      assert.ok(Math.abs(normals[i + 2]! - 102.5 / length) < 1e-12);
+      assert.ok(Math.abs(normals[i + 1]! - (20 / before - 20 / length)) < 1e-12);
+      assert.ok(Math.abs(normals[i + 2]! - (102.5 / length - 110 / before)) < 1e-12);
     }
   });
 

@@ -73,21 +73,23 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
-   * Prepare the rest normals of a corrected skin for a draw that blends the
-   * joints itself. A normal of the displaced rest shape is wrong at a deep bend,
-   * where that shape folds over itself. These are the normals of the posed
-   * surface, carried back through each vertex's blend, so the draw's own turn
-   * restores them.
+   * Prepare what the folds of a corrected skin add to its normals, for a draw that
+   * blends the joints itself. A normal of the displaced rest shape is wrong at a
+   * deep bend, where that shape folds over itself. So the unit normals of the posed
+   * surface are taken with the folds and without them, and their difference is
+   * carried back through each vertex's blend. The draw turns it by the blend and
+   * adds it to the unit normal of the skin without folds.
    *
    * Copies of a point with the same normal, such as those of a texture seam, get
-   * one normal. A mesh without normals is shaded copy by copy.
+   * one addition. A mesh without normals is read copy by copy.
    *
    * @param mesh A skinned mesh in its rest shape.
-   * @param vertices The vertices to shade.
+   * @param vertices The vertices to read.
    * @param rest The links at rest.
    * @returns The evaluator. `offsets` are what `prepareSkinOffsets` gives for the
-   *   same pose. It writes unit normals into `out`, `[x, y, z, ...]` by source
-   *   vertex, and leaves every other vertex alone.
+   *   same pose. It writes the additions into `out`, `[x, y, z, ...]` by source
+   *   vertex, and leaves every other vertex alone. They are zero away from the
+   *   folds.
    */
   export function prepareSkinNormals(
     mesh: IAutoMovieMesh,

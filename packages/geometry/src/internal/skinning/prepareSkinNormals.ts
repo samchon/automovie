@@ -6,25 +6,28 @@ import type {
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 import { resolveSmoothVertices } from "./resolveSmoothVertices";
 import { restoreSkinOffset } from "./restoreSkinOffset";
+import { subtractUnitNormals } from "./subtractUnitNormals";
 
 /**
- * Prepare the rest normals that a skin's own blend turns into the normals of
- * its posed surface.
+ * Prepare what the displacements of a pose add to the normals of a skin.
  *
  * A bend takes large corrective displacements, and the rest shape folds over
  * itself under them, so its normals say nothing about the posed surface. The
- * normals are taken where the skin is drawn: each posed face adds its cross
- * product to its three corners. The copies of a point that a texture seam split
- * share the faces of all of them (`resolveSmoothVertices`). The inverse of the vertex's blend then carries
- * the sum back, because a shader turns a rest normal by the blend itself.
+ * normals are taken where the skin is drawn, once with the displacements and once
+ * without: each posed face adds its cross product to its three corners. The
+ * copies of a point that a texture seam split share the faces of all of them
+ * (`resolveSmoothVertices`). The difference of the two unit normals is what the
+ * displacements add. It is zero where nothing round a vertex is displaced, so it
+ * ends without a step. The inverse of the vertex's blend carries it back, because
+ * a shader turns it by the blend itself.
  *
  * @param mesh A skinned mesh in its rest shape. Its normals tell a texture seam
  *   from a hard edge.
- * @param vertices The vertices to shade. Faces round them are read whole.
+ * @param vertices The vertices to read. Faces round them are read whole.
  * @param rest The links at rest.
- * @returns The evaluator. It writes unit normals at the listed vertices' source
- *   places in `out`, and leaves a vertex without a face of any area alone.
- *   `offsets` are the pose's displacements (`prepareSkinOffsets`).
+ * @returns The evaluator. It writes the additions at the listed vertices' source
+ *   places in `out`. `offsets` are the pose's displacements
+ *   (`prepareSkinOffsets`).
  * @reference mrdoob three.js r187 (MIT), `src/core/BufferGeometry.js`,
  *   `computeVertexNormals`: the sum of the faces' cross products.
  */
@@ -83,16 +86,17 @@ export function prepareSkinNormals(
     rest,
   );
   const points: Float64Array = new Float64Array(size);
+  const none: Float64Array = new Float64Array(size);
   const sums: Float64Array = new Float64Array(3 * vertices.length);
+  const plain: Float64Array = new Float64Array(3 * vertices.length);
   const blends: Float64Array = new Float64Array(9 * vertices.length);
   const back: Float64Array = new Float64Array(3);
 
   return (posed, offsets, out): void => {
-    const read: ReturnType<typeof evaluate> = evaluate(posed, undefined, offsets);
-    read(vertices, blends, points);
-    read(rim, undefined, points);
-    sums.fill(0);
-    for (let t: number = 0; t < triangles.length; t += 3) add(t);
+    shade(posed, none, plain);
+    shade(posed, offsets, sums, blends);
+    for (let i: number = 0; i < sums.length; i += 3)
+      subtractUnitNormals(sums, plain, i);
     for (let i: number = 0; i < vertices.length; ++i) {
       const sum: number = 3 * slots[smooth[vertices[i]!]!]!;
       back.fill(0);
@@ -105,16 +109,26 @@ export function prepareSkinNormals(
         back,
         0,
       );
-      const [x, y, z]: readonly number[] = [back[0]!, back[1]!, back[2]!];
-      const length: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
-      if (length === 0) continue;
-      const at: number = 3 * vertices[i]!;
-      for (let k: number = 0; k < 3; ++k) out[at + k] = back[k]! / length;
+      out.set(back, 3 * vertices[i]!);
     }
   };
 
+  /** Sum the faces round each listed vertex as the pose places them. */
+  function shade(
+    posed: readonly IAutoMovieResolvedBone[],
+    offsets: Float64Array,
+    into: Float64Array,
+    matrices?: Float64Array,
+  ): void {
+    const read: ReturnType<typeof evaluate> = evaluate(posed, undefined, offsets);
+    read(vertices, matrices, points);
+    read(rim, undefined, points);
+    into.fill(0);
+    for (let t: number = 0; t < triangles.length; t += 3) add(t, into);
+  }
+
   /** Add one posed face to the sums of its corners. */
-  function add(t: number): void {
+  function add(t: number, into: Float64Array): void {
     const a: number = 3 * triangles[t]!;
     const b: number = 3 * triangles[t + 1]!;
     const c: number = 3 * triangles[t + 2]!;
@@ -132,9 +146,9 @@ export function prepareSkinNormals(
     for (let k: number = t; k < t + 3; ++k) {
       const i: number = 3 * targets[k]!;
       if (i < 0) continue;
-      sums[i] = sums[i]! + by * cz - bz * cy;
-      sums[i + 1] = sums[i + 1]! + bz * cx - bx * cz;
-      sums[i + 2] = sums[i + 2]! + bx * cy - by * cx;
+      into[i] = into[i]! + by * cz - bz * cy;
+      into[i + 1] = into[i + 1]! + bz * cx - bx * cz;
+      into[i + 2] = into[i + 2]! + bx * cy - by * cx;
     }
   }
 }

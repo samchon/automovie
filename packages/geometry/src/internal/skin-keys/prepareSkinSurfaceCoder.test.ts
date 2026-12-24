@@ -10,8 +10,7 @@ describe("prepareSkinSurfaceCoder", (): void => {
   /** Any numbers, the same in every run. */
   const any = (i: number): number => (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32;
   const reach: Int32Array = Int32Array.from({ length: count }, (_: unknown, i: number): number => 2 * i + 1);
-  const shading: number[] = Array.from({ length: 6 * count }, (_: unknown, i: number): number => any(i) * 2 - 1);
-  const coder: ISkinSurfaceCoder = prepareSkinSurfaceCoder({ reach, shading });
+  const coder: ISkinSurfaceCoder = prepareSkinSurfaceCoder({ reach });
   const ends: readonly number[] = [-32_768, -32_767, -1, 0, 1, 32_767];
   const surface: ISkinSurface = {
     // Every pair of ends follows another, then any number does.
@@ -43,14 +42,13 @@ describe("prepareSkinSurfaceCoder", (): void => {
     assert.deepEqual(coder.decode(larger.subarray(3, 3 + bytes.length)), { ...surface, offsets: null });
   });
 
-  test("writes a normal beside its rest in zeros", (): void => {
-    const unit: number[] = shading.map((_: number, i: number): number => (i % 3 === 1 ? -1 : 0));
+  test("writes what stays from vertex to vertex in zeros", (): void => {
     const still: ISkinSurface = {
       ...surface,
       corrected: new Int16Array(3 * count).fill(9),
-      shading: Int16Array.from({ length: 3 * count }, (_: unknown, i: number): number => (i % 3 === 1 ? -32_767 : 0)),
+      shading: new Int16Array(3 * count),
     };
-    const bytes: Uint8Array = prepareSkinSurfaceCoder({ reach, shading: unit }).encode(still);
+    const bytes: Uint8Array = coder.encode(still);
     assert.equal(bytes.subarray(-12 * count).filter((byte: number): boolean => byte !== 0).length, 3);
   });
 
@@ -58,7 +56,7 @@ describe("prepareSkinSurfaceCoder", (): void => {
     const bytes: Uint8Array = coder.encode(surface);
     assert.throws((): unknown => coder.decode(bytes.subarray(0, 60)), /length/u);
     assert.throws(
-      (): unknown => prepareSkinSurfaceCoder({ reach: reach.subarray(1), shading }).decode(bytes),
+      (): unknown => prepareSkinSurfaceCoder({ reach: reach.subarray(1) }).decode(bytes),
       /length/u,
     );
   });
