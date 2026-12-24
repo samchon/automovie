@@ -14,8 +14,8 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
  *
  * One rule gives the height at every point: the relief, cut and filled around the
  * pads, the paths and the water. Contact and placement read that rule, and only
- * the drawn mesh samples it. Two grades that ask for different heights at one
- * point are refused with both ids and the difference.
+ * the drawn mesh samples it. Where two grades ask for different heights at one
+ * point, a finding gives both ids and the difference.
  *
  * Anchors lie on the finished ground with `+Y` up:
  *

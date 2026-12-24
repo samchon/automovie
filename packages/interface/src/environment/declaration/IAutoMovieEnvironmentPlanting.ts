@@ -34,7 +34,7 @@ export interface IAutoMovieEnvironmentPlanting {
 
   /**
    * How many stand, drawn at random among the plants that fit; all when absent.
-   * More than fit is refused with their number.
+   * When fewer fit, those stand, and a finding gives their number.
    *
    * @type uint32
    * @minimum 1

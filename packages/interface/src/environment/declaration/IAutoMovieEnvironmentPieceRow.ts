@@ -6,7 +6,7 @@ import type { IAutoMovieEnvironmentPiece } from "./IAutoMovieEnvironmentPiece";
  * Slots of the group's box step from the `-x` end of the starting wall of
  * the room, along `+X` first, one aisle from the walls and from each other. A slot
  * that meets a piece or a free space is passed over. A count beyond the free
- * slots is refused with the number that fits. The group numbered from 1 gives its
+ * slots stands as far as they reach, and a finding gives that number. The group numbered from 1 gives its
  * pieces the names `<id>-<number>/<piece>`.
  */
 export interface IAutoMovieEnvironmentPieceRow {

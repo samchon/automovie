@@ -10,8 +10,8 @@ import type { IAutoMovieEnvironmentRoomSpace } from "./IAutoMovieEnvironmentRoom
  * The frame lies on the floor at the middle of the rectangle about the room. A
  * piece is measured by the box of its model at rest, its front is the model's
  * `+Z`, its left `+X`, and it takes the room as its floor. A piece that meets a
- * wall, another piece or a free space is refused with both ids and the depth; a
- * relation that rests one piece on another is no such meeting. Boxes that only
+ * wall, another piece or a free space stands there all the same, and a finding
+ * gives both ids and the depth; a relation that rests one piece on another is no such meeting. Boxes that only
  * touch do not meet, and neither does a piece that hangs clear above another. A
  * free space or a flight holds the floor under everything.
  *
@@ -39,8 +39,8 @@ export interface IAutoMovieEnvironmentFurnishing {
    * the piece's name: a piece's id, or a group's piece as named in
    * {@link IAutoMovieEnvironmentPieceRow}. A group's piece stands before the
    * groups are laid, so they pass over it, and whatever lies `on` it goes with
-   * it. A name of no piece is refused with every name there is, the pieces first
-   * and then each group's pieces in order.
+   * it. A name of no piece moves nothing, and a finding gives every name there is,
+   * the pieces first and then each group's pieces in order.
    */
   overrides?: Readonly<Record<string, IAutoMovieEnvironmentRelationAt>>;
 }

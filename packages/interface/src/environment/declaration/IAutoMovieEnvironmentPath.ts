@@ -8,8 +8,8 @@ import type { IAutoMovieEnvironmentPathPoint } from "./IAutoMovieEnvironmentPath
  *
  * Each bend is a level landing at its point's height, with mitred borders. It
  * takes the tangent of half the turn times half the width, margin included, off
- * both legs beside it, and a leg that this leaves no length is refused. The way
- * ends at its first and last points, without a margin beyond them.
+ * both legs beside it. A way with a leg that this leaves no length is left out with
+ * a finding. The way ends at its first and last points, without a margin beyond them.
  *
  * It may end on an `open` pad, as at the door of the building that stands there,
  * but crosses no hole, open pad or water.
@@ -37,8 +37,8 @@ export interface IAutoMovieEnvironmentPath {
 
   /**
    * Greatest climb or fall for each metre along the plan, 0 for a level way; no
-   * limit of its own when absent. A steeper leg is refused with its slope, and so
-   * is one that climbs as steeply as its grade's cut or fill.
+   * limit of its own when absent. A steeper leg is laid, and a finding gives its
+   * slope. A way with a leg as steep as its grade's cut or fill is left out.
    *
    * @minimum 0
    */

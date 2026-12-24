@@ -6,8 +6,8 @@ import type { IAutoMovieEnvironmentPassageForm } from "./IAutoMovieEnvironmentPa
  *
  * It starts and ends at the middle of each anchor's landing, at the anchor's
  * height. An end at an opening takes the opening's clear passage, unless `fit`
- * leaves it out: the span meets the wall square, keeps inside the clear width,
- * and is refused otherwise.
+ * leaves it out: the span meets the wall square and keeps inside the clear width.
+ * One that does not is laid as stated, with a finding.
  *
  * Its anchors are `from` and `to`, the middles of its landings.
  */
@@ -24,8 +24,8 @@ export interface IAutoMovieEnvironmentPassage {
   to: readonly [entry: string, ...anchors: string[]];
 
   /**
-   * The ends that must take an opening's clear passage. Such an end is refused
-   * when its anchor is no opening, and an end not listed lands on its anchor
+   * The ends that must take an opening's clear passage. A finding tells when the
+   * anchor of such an end is no opening. An end not listed lands on its anchor
    * alone, with no check of the opening. Absent, every end whose anchor is an
    * opening takes its clear passage.
    *
