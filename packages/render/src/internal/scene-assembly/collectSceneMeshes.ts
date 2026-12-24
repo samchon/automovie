@@ -2,7 +2,7 @@ import type { Mesh, Object3D } from "three";
 
 import { isMesh } from "../three-kinds/isMesh";
 
-/** Preserve Three?s depth-first mesh order, including the root when it is a mesh. */
+/** List the meshes at and below an object, each before those beneath it. */
 export function collectSceneMeshes(root: Object3D): Mesh[] {
   const meshes: Mesh[] = [];
   root.traverse((object: Object3D): void => {

@@ -15,17 +15,15 @@ import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
 import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
 
 /**
- * Project one canonical Engine cloth surface into an owned Three mesh.
- * Positions, normals and UVs become Float32 attributes; installed SDK setIndex
- * chooses index representation. Engine drawn-panel bounds define the sphere and
- * null bounds hide a cord, while required userData.status preserves
- * solved/rest/derived/not-run/unsupported meaning. A supplied material is
- * borrowed, and a missing one is the neutral default with its fault. Compatible
- * buffers update in place; changed dimensions/index width transfer geometry
- * ownership and retire the prior geometry once. Failed retirement blocks
- * further updates and keeps its cause/owner for independent final close.
- * Current maintained consumers are the existing viewer units; no production
- * rendering route or native appearance is certified here.
+ * Draw a soft surface as a mesh that owns its geometry.
+ *
+ * The bounds of the surface give the sphere for culling, and a surface without bounds
+ * is hidden. `userData.status` keeps how the surface was found. A supplied material is
+ * borrowed, and a missing one is the neutral default with its fault.
+ *
+ * An update writes into the buffers while their sizes stay, and otherwise takes a new
+ * geometry and releases the old one. After a failed release every update and
+ * the disposal throw its error.
  */
 export function buildSoftBodyObject(
   props: IBuildSoftBodyObjectProps,

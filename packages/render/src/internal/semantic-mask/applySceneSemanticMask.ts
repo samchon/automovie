@@ -20,8 +20,7 @@ import { unresolvedOf } from "./unresolvedOf";
 /**
  * Paint a built scene with its stable semantic palette.
  *
- * An attached palette assigns stable semantic colours instead of a top-level
- * traversal ramp. The nearest claimed root determines each mesh's identity; a
+ * An attached palette gives each entity the colour of its semantic id. The nearest claimed root determines each mesh's identity; a
  * correctly rebuilt design can preserve those palette colours despite changed
  * traversal order. A mesh no entry claims is painted the reserved background
  * colour so a segmentation consumer never reads a lit beauty surface as a

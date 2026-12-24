@@ -8,7 +8,7 @@ import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMov
 
 /** One shot's compiled effects and fluid features. */
 export interface IAutoMovieRenderShotEffects {
-  /** Effect streams on the shot clock from `materializeCompiledEffects`. */
+  /** Effect streams on the shot clock from the effects of the shot's motion. */
   readonly effects?: readonly IAutoMovieCompiledEffect[];
 
   /** The admitted fluid domains that `fluidFeatures` bind. */
