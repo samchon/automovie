@@ -223,6 +223,20 @@ test("a flat line keeps its width where its first end carries it, square to the 
   }
 });
 
+test("the measured matter of a line reaches the compiled line and changes nothing that is drawn", (): void => {
+  const matter: IAutoMovieModelLine.IMatter = { stretch: null, bend: 0.002, twist: 0, damping: 0.1, source: "test" };
+  const [plain, measured] = [compile([rein]), compile([{ ...rein, matter }])];
+  assert.deepEqual(plain.model.spans.map((line) => line.matter), [null]);
+  assert.deepEqual(measured.model.spans, [{ ...plain.model.spans[0]!, matter }]);
+  assert.deepEqual([measured.model.parts, measured.model.masses], [plain.model.parts, plain.model.masses]);
+  assert.notEqual(measured.key, plain.key);
+  for (const wrong of [{ stretch: 0 }, { bend: -1 }, { twist: -1 }, { damping: -1 }]) {
+    const refused = modelAttempt("model.assembly", () => compile([{ ...rein, matter: { ...matter, ...wrong } }]));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [["lines", 0]]);
+  }
+});
+
 test("missing, negative and unrepresentable line inputs report their own source rows", (): void => {
   const failure = modelAttempt("model.assembly", () => compile([
     { ...rein, id: "missing", from: { part: null, contact: "absent" } },

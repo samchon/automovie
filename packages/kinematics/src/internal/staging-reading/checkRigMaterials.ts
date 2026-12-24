@@ -22,6 +22,7 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
         reason: `"${material.id}" gives way by ${compliance} m for each newton without an end.`,
         fix: "State maximumCompression, or a compliance of 0.",
       });
+    checkPressed(material, segments);
     const seen: Map<string, number> = new Map<string, number>();
     material.pairs?.forEach((pair, number: number): void => {
       const place: ReadingPath = [...segments, "pairs", number];
@@ -58,6 +59,38 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
       }
     });
   });
+
+  /** Test the rows of an indentation test, which stand in place of one compliance. */
+  function checkPressed({ id, pressed, compliance, maximumCompression }: IAutoMovieRigMaterial, segments: ReadingPath): void {
+    if (pressed === undefined) return;
+    const { area, rows, greatest } = pressed;
+    const place: ReadingPath = [...segments, "pressed"];
+    for (const [field, value] of [["compliance", compliance], ["maximumCompression", maximumCompression]] as const)
+      if (value !== undefined)
+        addFinding(report, {
+          kind: "conflict",
+          segments: [...segments, field],
+          value,
+          expected: `No ${field} beside "pressed"`,
+          reason: `"${id}" states twice how it gives way.`,
+          fix: "Keep the measured rows, or remove them.",
+        });
+    checkNumber(report, [...place, "area"], area, { above: 0, unit: "m²" });
+    if (rows.length === 0)
+      addFinding(report, {
+        kind: "missing",
+        segments: [...place, "rows"],
+        expected: "One measured row at least",
+        reason: `"${id}" states no force and no depth.`,
+        fix: "State a row, or remove \"pressed\".",
+      });
+    rows.forEach(({ force, depth }, index: number): void => {
+      const before: IAutoMovieRigMaterial.IPressedRow | undefined = rows[index - 1];
+      checkNumber(report, [...place, "rows", index, "force"], force, { above: 0, least: before?.force, unit: "N" });
+      checkNumber(report, [...place, "rows", index, "depth"], depth, { above: before?.depth ?? 0, unit: "m" });
+    });
+    checkNumber(report, [...place, "greatest"], greatest, { above: 0, least: rows[rows.length - 1]?.depth, unit: "m" });
+  }
 
   function checkResponse({ friction, restitution }: Pick<IAutoMovieRigMaterial, "friction" | "restitution">, segments: ReadingPath): void {
     checkNumber(report, [...segments, "friction"], friction, { least: 0 });

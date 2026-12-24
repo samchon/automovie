@@ -97,6 +97,12 @@ export interface IAutoMovieModelProducts {
   /** Link frames in model metres at rest, or null without an entity rig. */
   readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
 
+  /**
+   * The whole rig of a figure, made by the package that generates the figure. Every
+   * other model refuses it, because its rig follows from its parts and `statedRig`.
+   */
+  readonly rig: Omit<IAutoMovieRig, "location">;
+
   /** What the declaration states for its rig, or null when it states nothing. */
   readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
 

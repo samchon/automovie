@@ -121,6 +121,7 @@ export function modelProduct(
     case "polygonBind":
     case "polygonModules":
     case "profile":
+    case "rig":
     case "section":
     case "skeleton":
     case "skin":

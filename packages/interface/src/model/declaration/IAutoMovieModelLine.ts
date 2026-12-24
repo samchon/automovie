@@ -54,6 +54,13 @@ export interface IAutoMovieModelLine {
    * @minimum 0
    */
   share?: number;
+
+  /**
+   * What was measured of its matter. With it a line that has a `length` can sag,
+   * swing and be pushed aside, and its weight is that of its own mass. Absent,
+   * the line is drawn between its ends and no more.
+   */
+  matter?: IAutoMovieModelLine.IMatter;
 }
 
 /** Where a line is made fast, and how a flat one lies. */
@@ -86,6 +93,40 @@ export namespace IAutoMovieModelLine {
      * fixed to. The width cannot lie along the line itself.
      */
     across: IAutoMovieVector3;
+  }
+
+  /** How the whole cross section of a line resists a change of its shape. */
+  export interface IMatter {
+    /**
+     * Force for each unit of strain, newtons. `null` cannot be stretched.
+     *
+     * @exclusiveMinimum 0
+     */
+    stretch: number | null;
+
+    /**
+     * Resistance to bending, newton square metres. 0 is limp.
+     *
+     * @minimum 0
+     */
+    bend: number;
+
+    /**
+     * Resistance to twisting, newton square metres.
+     *
+     * @minimum 0
+     */
+    twist: number;
+
+    /**
+     * Share of a remaining speed that is lost in a second by its own damping.
+     *
+     * @minimum 0
+     */
+    damping: number;
+
+    /** The publication or test of each value, and what it measured. */
+    source: string;
   }
 
   /** A line's end, optionally held by a site. */

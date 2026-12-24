@@ -293,6 +293,9 @@ export namespace IAutoMovieCompiledModel {
 
     /** Rest length, metres, or `null` for a line that is never slack. */
     length: number | null;
+
+    /** What was measured of its matter, or `null` for a line that is only drawn. */
+    matter: IAutoMovieModelLine.IMatter | null;
   }
 
   /** Where a line is made fast. */

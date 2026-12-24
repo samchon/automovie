@@ -753,6 +753,8 @@ export function installHumanModel(
                 geometry.value.map(({ carrier, shapes }) => [carrier.bone, shapes]),
               ) };
             },
+            // @todo Make the rig of the figure from its joint table, carriers and solids.
+            rig: (): IProjection<"rig"> => unavailable("rig", "a rig that the figure makes"),
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
               if (!member) return unavailable("humanSegments", "a registered Human");

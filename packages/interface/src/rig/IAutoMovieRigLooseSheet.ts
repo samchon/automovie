@@ -23,18 +23,28 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly density: number;
 
   /**
-   * Resistance to stretching, newtons per metre of width.
+   * Resistance to stretching along the first thread, newtons per metre of width.
+   * `null` cannot be stretched.
    *
    * @exclusiveMinimum 0
    */
-  readonly stretch: number;
+  readonly stretch: number | null;
 
   /**
-   * Resistance to shearing, newtons per metre of width.
+   * The same across the first thread. Absent, it equals `stretch`. It needs
+   * `thread`, because a sheet without one is alike in all directions.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly across?: number | null;
+
+  /**
+   * Resistance to shearing, newtons per metre of width. `null` keeps the angle
+   * between the threads.
    *
    * @minimum 0
    */
-  readonly shear: number;
+  readonly shear: number | null;
 
   /**
    * Resistance to bending, newton metres.
@@ -52,7 +62,7 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * Direction of the first thread of each triangle at rest, as x, y, z in turn,
    * for cloth that stretches along its threads and shears across them. Absent, it
    * is alike in all directions, and `shear` must fit `stretch` as it does in even
-   * matter.
+   * matter: from a third to a half of it, and `null` with `null` alone.
    */
   readonly thread?: Float64Array;
 

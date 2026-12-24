@@ -23,6 +23,17 @@ export interface IAutoMovieRigLooseMatter {
   readonly damping: number;
 
   /**
+   * Seconds by which its stress runs ahead of its strain, as in a Kelvin-Voigt
+   * solid: a strain `e` that changes at the rate `e'` is answered like
+   * `e + retardation · e'` at rest. It slows a change of shape in proportion to
+   * the stiffness, while `damping` takes a share of every speed. Both count.
+   * Absent, none.
+   *
+   * @minimum 0
+   */
+  readonly retardation?: number;
+
+  /**
    * Strain beyond which it keeps part of a new shape. Absent, it always returns
    * to its rest shape.
    *

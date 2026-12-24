@@ -44,6 +44,14 @@ export interface IAutoMovieRigMaterial {
   readonly maximumCompression?: number;
 
   /**
+   * How it gives way as a test measured it, for matter whose depth does not grow
+   * evenly with the load, such as foam or a filling. It stands in place of
+   * `compliance` and `maximumCompression`, and the three are never stated
+   * together.
+   */
+  readonly pressed?: IAutoMovieRigMaterial.IPressed;
+
+  /**
    * Seconds in which a compression runs out.
    *
    * @minimum 0
@@ -62,6 +70,55 @@ export interface IAutoMovieRigMaterial {
   readonly pairs?: readonly IAutoMovieRigMaterial.IPair[];
 }
 export namespace IAutoMovieRigMaterial {
+  /**
+   * The rows of an indentation test: a flat face pressed into the matter, and how
+   * deep it stands under each force.
+   *
+   * The force runs straight from nothing at the unpressed surface to the first
+   * row and from row to row. Beyond the last one it goes on as steeply as before
+   * it, and at `greatest` the matter is rigid. A touch of another area carries
+   * the same force for each square metre at the same depth.
+   */
+  export interface IPressed {
+    /**
+     * Area of the face that was pressed in, square metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly area: number;
+
+    /**
+     * The measured rows, each deeper than the one before it.
+     *
+     * @minItems 1
+     */
+    readonly rows: readonly IAutoMovieRigMaterial.IPressedRow[];
+
+    /**
+     * Depth that no force passes, metres. At least that of the last row.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly greatest: number;
+  }
+
+  /** One measured force and its depth. */
+  export interface IPressedRow {
+    /**
+     * Newtons on the whole face. Never less than in the row before.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly force: number;
+
+    /**
+     * Metres below the unpressed surface.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+  }
+
   /**
    * The answer of one pair. One side states it. Two sides that state different
    * numbers are refused.

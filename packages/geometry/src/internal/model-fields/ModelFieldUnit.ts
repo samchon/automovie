@@ -16,4 +16,5 @@ export type ModelFieldUnit =
   | "m/s2"
   | "kg/s2"
   | "kg/m/s2"
+  | "kg*m3/s2"
   | null;

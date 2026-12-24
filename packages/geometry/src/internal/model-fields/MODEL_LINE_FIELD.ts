@@ -23,5 +23,14 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
     color: MODEL_PLACE.word,
     density: MODEL_PLACE.ratio,
     share: MODEL_PLACE.ratio,
+    matter: {
+      fields: {
+        stretch: { number: "N" },
+        bend: { number: "kg*m3/s2" },
+        twist: { number: "kg*m3/s2" },
+        damping: MODEL_PLACE.ratio,
+        source: MODEL_PLACE.word,
+      },
+    },
   },
 };

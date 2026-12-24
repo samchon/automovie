@@ -328,11 +328,13 @@ export declare namespace IAutoMovieCompilerModel {
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">
-        : Name extends "cut"
-          ? IAutoMovieCompilerModel.IInput<"garment">
-          : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
-            ? IAutoMovieCompilerModel.IInput<"dressing">
-            : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+        : Name extends "rig"
+          ? IAutoMovieCompilerModel.IInput<"human" | "skin">
+          : Name extends "cut"
+            ? IAutoMovieCompilerModel.IInput<"garment">
+            : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
+              ? IAutoMovieCompilerModel.IInput<"dressing">
+              : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
   /** One product discriminator, independent of the source's spelling. */
   export interface ISelection<Name extends keyof IAutoMovieModelProducts> {
