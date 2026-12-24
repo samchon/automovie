@@ -102,7 +102,6 @@ export namespace ArchetypeReading {
     /** The field of `IAutoMovieAffordance`. */
     of:
       | "aperture"
-      | "back"
       | "depth"
       | "height"
       | "length"

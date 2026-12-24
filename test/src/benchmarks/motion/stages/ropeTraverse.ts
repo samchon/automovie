@@ -49,7 +49,6 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
     sites: [
       {
         id: "line",
-        kind: "bar",
         at: { part: "span", axes: "model" },
         length: 3.8,
       },

@@ -1,5 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieError,
   IAutoMovieModelPublication,
@@ -37,32 +38,46 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const { id, kind = "site", surface, symmetry, width, depth, height, length } of model.affordances) {
-    if ((kind === "bar" || kind === "handle" || kind === "rein") && symmetry === undefined)
-      findings.push('"' + id + '": ' + kind + " affordance is missing declared symmetry");
-    const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
-    const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
-    const across = linear ? length : area ? width : undefined;
-    const second = kind === "aperture" ? height : area ? depth : undefined;
-    const spread = kind === "site" && surface !== undefined && surface.type !== "point";
-    for (const share of across === undefined && second === undefined && !spread ? [undefined] : [0, 1]) {
-      const site = reader.read({
+  for (const site of model.affordances) {
+    const { id } = site;
+    const spread = siteSpread(site);
+    for (const share of spread.u || spread.v ? [0, 1] : [undefined]) {
+      const read = reader.read({
         type: "site",
         state: {},
         id,
-        u: across === undefined && !spread ? undefined : share,
-        v: second === undefined && !spread ? undefined : share,
+        u: spread.u ? share : undefined,
+        v: spread.v ? share : undefined,
         placement: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
           scale: { x: 1, y: 1, z: 1 },
         },
       });
-      for (const reason of explain(site))
+      for (const reason of explain(read))
         findings.push('"' + id + '" at ' + share + ": " + reason);
     }
   }
   return findings;
+}
+
+/** The axes along which the surface of a site has an extent, from what the site states. */
+function siteSpread(
+  { surface, extent, outline, width, depth, height, length, radius }: IAutoMovieAffordance,
+): { u: boolean; v: boolean } {
+  const points: readonly { readonly x: number; readonly z: number }[] | undefined =
+    surface === undefined
+      ? extent ?? outline
+      : surface.type === "patch" ? surface.outline : surface.type === "line" ? surface.points : [];
+  if (points !== undefined) {
+    const wide = (axis: "x" | "z") => points.some((point) => point[axis] !== points[0]![axis]);
+    return { u: wide("x"), v: wide("z") };
+  }
+  const disc = width === undefined && length === undefined && radius !== undefined;
+  return {
+    u: disc || width !== undefined || length !== undefined,
+    v: disc || width !== undefined && (depth !== undefined || height !== undefined),
+  };
 }
 
 /** The parts weigh what the model weighs. */
