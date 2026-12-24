@@ -34,7 +34,7 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
-  const { bind, skeleton, identity, construction, jaw } = input;
+  const { bind, skeleton, identity, construction } = input;
   if (!bind?.length) return {
     success: false, value: null,
     errors: [humanFinding("human.skin", "unsupported", ["human", "observations"],
@@ -98,7 +98,7 @@ export function prepareHumanSkinSurface(
         options: {
           revision: identity,
           contact: construction.detail === "contact",
-          ...(jaw && { jaw }),
+          jaw: head,
         },
       }),
     };

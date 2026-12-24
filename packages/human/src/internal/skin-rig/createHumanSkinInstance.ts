@@ -33,11 +33,9 @@ import type {
 import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
 import { readHumanFaceStandIn } from "../face-channels/readHumanFaceStandIn";
 import { humanResultFailure } from "../result/humanResultFailure";
-import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
 import { prepareHumanExpression } from "./prepareHumanExpression";
-import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -314,7 +312,6 @@ export function createHumanSkinInstance(
   /** The weights that the skin draws of those asked for, and what it does not draw. */
   function admitExpressions(
     weights: Readonly<Record<string, number>>,
-    pose: IAutoMoviePose,
   ): { drawn: Record<string, number>; warnings: IAutoMovieGeometryError[] } {
     const drawn: Record<string, number> = {};
     const warnings: IAutoMovieGeometryError[] = [];
@@ -333,31 +330,7 @@ export function createHumanSkinInstance(
         warn(`"${name}" names neither a channel that this face shows nor a shape of this skin, so nothing of it is drawn.`, value, "a channel of the face or a shape of this skin");
       else if (drivenTargetNames.has(name))
         warn(`The shape "${name}" follows the pose, so its weight is not drawn.`, value, "a shape that no joint drives");
-      else if (value !== 0 && !supportsHumanJawChannel(prepared.jaw, name))
-        warn(`This jaw has no measured motion for "${name}", so the jaw does not move so.`, value, "a motion with a registered end");
       else drawn[name] = value;
-    }
-    const { jaw } = prepared;
-    const moving: string[] = JAW_CHANNELS.filter(
-      (name) => (drawn[name] ?? 0) > 0,
-    );
-    if (jaw.type === "chord" || !moving.length) return { drawn, warnings };
-    const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-      ({ bone }) => bone === "jaw",
-    );
-    if (joint?.abduction || joint?.twist)
-      warn("The jaw is turned aside by its joint and moved by an expression at once. No place of the two together was measured, so the teeth can pass through each other.", moving.join(", "), "one of the two alone");
-    const held: number = (joint?.flexion ?? 0) / jaw.flexionLimit;
-    const shares: number[] = moving.map((name) => drawn[name]!);
-    if (!admitsHumanJawMix([held, ...shares])) {
-      const kept: number = Math.max(0, 1 - held) /
-        shares.reduce((sum, share) => sum + share, 0);
-      for (const name of moving) drawn[name]! *= kept;
-      warn(
-        `The jaw does not reach its combined motions. Drawn at ${(100 * kept).toFixed(0)} percent: ${moving.join(", ")}.`,
-        moving.join(", "),
-        "motions whose shares of their ends sum to at most one",
-      );
     }
     return { drawn, warnings };
   }
@@ -387,10 +360,7 @@ export function createHumanSkinInstance(
     if (disposed)
       return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
     const posed: ReturnType<typeof admitPose> = admitPose(nextPose);
-    const { drawn, warnings: unmoved } = admitExpressions(
-      nextExpressions,
-      posed.drawn,
-    );
+    const { drawn, warnings: unmoved } = admitExpressions(nextExpressions);
     const warnings: IAutoMovieGeometryError[] = [...posed.warnings, ...unmoved];
     // The patch merge and snapshot reader already own the weight record.
     if (nextPose !== currentPose) currentPose = clonePose(posed.drawn);
@@ -528,14 +498,6 @@ export function createHumanSkinInstance(
     },
   };
 }
-
-/** The channels that move the jaw. */
-const JAW_CHANNELS: readonly string[] = [
-  "jawOpen",
-  "jawLeft",
-  "jawRight",
-  "jawForward",
-];
 
 /** An eye or mouth part's posed positions, cached per pose revision. */
 interface IPosedPart {

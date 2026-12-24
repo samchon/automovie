@@ -93,11 +93,8 @@ const shape = (
 const PIVOT: [number, number, number] = [0.01, 1.52, 0];
 const SIDE: AutoMovieQuaternionTuple = turn([0.6, 0.8, 0], 6);
 const OPEN: AutoMovieQuaternionTuple = turn([0, 0, -1], 20);
-const JAW: IHumanJawRig = {
+const JAW: Pick<IHumanJawRig, "pivot" | "flexionLimit" | "channels"> = {
   pivot: PIVOT,
-  incisor: [0.1, 1.49, 0],
-  headTurn: 0,
-  reach: 0.095,
   flexionLimit: 32,
   channels: [
     {

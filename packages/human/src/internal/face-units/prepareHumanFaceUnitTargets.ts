@@ -13,14 +13,14 @@ import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
  * each target's shifts are carried through the binding (`carryHumanFaceUnits`). The lining
  * follows the complete skin motion later in `prepareHumanJawTargets`.
  *
- * @param input Bound skin, eyelid coverage and optional channel selection.
+ * @param input Bound skin and eyelid coverage.
  * @returns The carried targets, named by their sources.
  */
 export function prepareHumanFaceUnitTargets(
   input: IHumanFaceUnitTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
   const {
-    region, coincident, keep, coordinates, owners, influence,
+    region, coincident, coordinates, owners, influence,
   }: IHumanFaceUnitTargetInput = input;
   const { vertices }: IHumanFaceUnitsBinding = region.binding;
   // Blender 4.5.0 key.cc, key_evaluate_relative, uses shape-key masks
@@ -49,7 +49,5 @@ export function prepareHumanFaceUnitTargets(
       ],
     ),
     coincident,
-    undefined,
-    keep,
   );
 }

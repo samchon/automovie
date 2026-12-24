@@ -4,15 +4,11 @@ import type {
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
-  IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkinCorrectives,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { deflateSync } from "fflate/browser";
 import assert from "node:assert/strict";
@@ -28,6 +24,7 @@ import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTube
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
+import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { skinArchiveMetadata } from "./skinArchiveMetadata";
 
 /** What an archive holds, before the skin is made of it. */
@@ -114,123 +111,22 @@ describe("prepared skin archive", (): void => {
     }
   });
 
-  test("preserves a registered jaw, keyed independently of the chord calibration", (): void => {
+  test("keeps the reach of the jaw, keys it, and refuses one out of range", (): void => {
     const input: Skin.IPrepareOptions = {
       ...options,
       contact: false,
-      jaw: {
-        type: "central-edge-ruler-v2",
-        head: { mouthOpening: 48, mandibularLaterotrusion: 9 },
-        leftCondyle: [0, 1513, -31],
-        rightCondyle: [0, 1567, 41],
-        occlusalForward: [1, 0, 0],
-        opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
-      },
+      jaw: { mouthOpening: 48, mandibularLaterotrusion: 9, mandibularProtrusion: 6, mandibularWidth: 98 },
     };
     const key: string = Skin.identity(mesh, frames, input);
     assert.notEqual(key, Skin.identity(mesh, frames, { ...options, contact: false }));
-    const jaw: NonNullable<Skin.IPrepareOptions["jaw"]> = input.jaw!;
-    assert.notEqual(key, Skin.identity(mesh, frames, {
-      ...input,
-      jaw: { ...jaw, opening: { ...jaw.opening, observation: "repeated" } },
-    }));
-    assert.notEqual(key, Skin.identity(mesh, frames, {
-      ...input,
-      jaw: { ...jaw, opening: { ...jaw.opening, slide: [8, -3] } },
-    }));
-    assert.notEqual(key, Skin.identity(mesh, frames, {
-      ...input,
-      jaw: { ...jaw, opening: { ...jaw.opening, source: "estimated" } },
-    }));
+    assert.notEqual(key, Skin.identity(mesh, frames, { ...input, jaw: { ...input.jaw!, mouthOpening: 47 } }));
     const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, input);
-    assert.equal(cold.jaw.type, "central-edge-ruler-v2");
-    const pivot: IAutoMovieVector3 = cold.restBones.find(
-      (bone: IAutoMovieResolvedBone): boolean => bone.bone === "jaw",
-    )!.worldPosition;
-    assert.ok(Math.abs(pivot.z) > 1e-6);
-    assert.ok(Math.abs(cold.mouth.jaw[0] - 1000 * pivot.x) < 1e-10);
-    assert.ok(Math.abs(cold.mouth.jaw[1] - 1000 * (pivot.y - 0.75 * pivot.z)) < 1e-10);
+    assert.ok(Math.abs(cold.jaw.maximum - 48) < 1e-9);
+    assert.deepEqual([cold.jaw.lateral, cold.jaw.protrusion], [9, 6]);
     const payload: Uint8Array = Skin.encode(cold, key, maximumBytes);
-    const copy: IAutoMovieHumanPreparedSkin = Skin.decode(payload, key, maximumBytes);
-    assert.deepEqual(copy.jaw, cold.jaw);
-    assert.deepEqual(Skin.encode(copy, key, maximumBytes), payload);
-    const altered: Buffer = Buffer.from(payload);
-    const protocol: number = altered.indexOf("central-edge-ruler-v2");
-    assert.ok(protocol >= 8);
-    altered.write("central-edge-ruler-v1", protocol);
-    createHash("sha256").update(altered.subarray(0, -32)).digest().copy(altered, altered.length - 32);
-    assert.throws(() => Skin.decode(altered, key, maximumBytes), /jaw measurement protocol/u);
-    const admitted: string[] = [];
-    for (const field of ["phase", "minimumDistance", "diameter", "reach", "flexionLimit"]) {
-      const damaged: Buffer = Buffer.from(payload);
-      const end: number = 8 + Number(damaged.readBigUInt64LE(0));
-      const header: { __metadata__: Record<string, string> } =
-        JSON.parse(damaged.toString("utf8", 8, end));
-      const skin: string = header.__metadata__.document!;
-      const offset: number = skin.indexOf('"jaw":{"type":"central-edge-ruler-v2"');
-      assert.ok(offset >= 0);
-      const marker: string = '"' + field + '":';
-      const value: number = skin.indexOf(marker, offset) + marker.length;
-      assert.ok(value > offset);
-      const length: number = skin.slice(value).search(/[,}]/u);
-      assert.ok(length >= 5);
-      header.__metadata__.document = skin.slice(0, value) + "1e999" + skin.slice(value + length);
-      damaged.fill(32, 8, end);
-      damaged.write(JSON.stringify(header), 8);
-      createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);
-      try {
-        Skin.decode(damaged, key, maximumBytes);
-        admitted.push(field);
-      } catch (error) {
-        assert.match(String(error), /jaw measurement/u);
-      }
-    }
-    assert.deepEqual(admitted, []);
-    const a: IAutoMovieHumanSkinInstance = cold.instantiate();
-    const b: IAutoMovieHumanSkinInstance = copy.instantiate();
-    try {
-      for (const instance of [a, b]) {
-        for (const name of ["jawLeft", "jawRight", "jawForward"]) {
-          const rest: Float64Array = instance.positions().slice();
-          const result: IAutoMovieHumanSkinInstanceUpdateResult =
-            instance.patch({ expressionWeights: { [name]: 1 } });
-          assert.ok(result.success);
-          assert.deepEqual(result.warnings?.map(({ path, severity }) => [path, severity]),
-            [["$input.expressionWeights", "warning"]]);
-          assert.match(result.warnings![0]!.reason, new RegExp(`no measured motion for "${name}"`, "u"));
-          assert.deepEqual(instance.positions(), rest);
-          assert.equal(instance.patch({ expressionWeights: { [name]: 0 } }).warnings, undefined);
-        }
-        // The joint and the expression open the jaw together no further than its end.
-        const limit: number = (cold.jaw as IAutoMovieHumanPreparedSkinJaw.IInterincisal).flexionLimit;
-        assert.equal(instance.patch({ expressionWeights: { jawOpen: 1 } }).warnings, undefined);
-        const conflict: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
-          joints: [{ bone: "jaw", flexion: limit / 2, abduction: 0, twist: 0 }],
-        });
-        assert.ok(conflict.success);
-        assert.match(conflict.warnings![0]!.reason, /combined.*50 percent/u);
-        assert.equal(instance.snapshot().expressionWeights.jawOpen, 1);
-        const turn = (): number => {
-          const { x, y, z } = instance.resolvedBones().find(({ bone }) => bone === "jaw")!.worldRotation;
-          return Math.hypot(x, y, z);
-        };
-        const shared: number = turn();
-        assert.equal(instance.patch({ joints: [{ bone: "jaw", flexion: 0, abduction: 0, twist: 0 }] }).warnings, undefined);
-        assert.ok(Math.abs(turn() - shared) < 1e-9);
-        // A mixture between the observed ends is reached.
-        const mixed: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
-          joints: [{ bone: "jaw", flexion: limit / 4, abduction: 0, twist: 0 }],
-          expressionWeights: { jawOpen: 0.75 },
-        });
-        assert.ok(mixed.success);
-        assert.equal(mixed.warnings, undefined);
-      }
-      assert.deepEqual(a.partPositions("mouth.teeth.lower"), b.partPositions("mouth.teeth.lower"));
-      assert.deepEqual(a.partPositions("mouth.tongue"), b.partPositions("mouth.tongue"));
-    } finally {
-      a.dispose();
-      b.dispose();
-    }
+    assert.deepEqual(Skin.decode(payload, key, maximumBytes).jaw, cold.jaw);
+    for (const change of [{ reach: 0 }, { flexionLimit: 120 }, { phase: 1e999 }, { diameter: -1 }])
+      assert.throws(() => admitStoredHumanJaw({ ...cold.jaw, ...change }), /jaw measurement/u);
   });
 
   test("restores the same skin and pose independently of the input storage", (): void => {

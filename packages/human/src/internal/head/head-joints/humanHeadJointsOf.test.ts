@@ -70,9 +70,11 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     assert.deepEqual(joints.crown, [joints.skull[0], measures.stature, 0]);
   });
 
-  test("hangs the jaw 13 mm of a mean head ahead of tragion and ends it at the head's height", () => {
-    near(line(joints.tragion, joints.jaw)[0], 13 * head.length / mean.headLength, "hinge");
-    assert.ok(joints.jaw[0] > joints.tragion[0] && joints.jaw[1] > joints.tragion[1]);
+  test("opens the jaw about a point below its hinge and ends it at the head's height", () => {
+    const size: number = head.length / mean.headLength;
+    const hinge: AutoMovieVector3Tuple = [joints.jaw[0] + 0.2 * size, joints.jaw[1] + 32.4 * size, 0];
+    near(line(joints.tragion, hinge)[0], 13 * size, "hinge");
+    assert.ok(hinge[0] > joints.tragion[0] && hinge[1] > joints.tragion[1]);
     near(joints.chin[1], measures.stature - head.height, "chin");
   });
 

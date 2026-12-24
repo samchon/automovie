@@ -12,6 +12,4 @@ export interface IHumanFaceUnitTargetInput {
   owners: readonly string[];
   /** Share of the donor motion replaced by the bound eyelid surface. */
   influence: ReadonlyMap<number, number> | undefined;
-  /** Select a subset of donor channels by name. */
-  keep?: (name: string) => boolean;
 }

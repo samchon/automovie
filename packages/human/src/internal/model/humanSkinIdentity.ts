@@ -20,6 +20,5 @@ export function humanSkinIdentity(
     skeleton: input.skeleton,
     ...(input.bind ? { bind: input.bind } : {}),
     construction: input.construction,
-    ...(input.jaw ? { jaw: input.jaw } : {}),
   });
 }

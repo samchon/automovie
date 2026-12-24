@@ -42,18 +42,14 @@ export function listHumanCaptureMouthActions(
       jaw: request,
     };
   };
-  const widest: number = metric.type === "chord"
-    ? AutoMovieHumanJawPose.opening(prepared, skeleton.bones.find(({ bone }) => bone === "jaw")?.constraint?.flexion?.max ?? 0)
-    : metric.travel;
-  const [left, right]: [number, number] = metric.type === "chord" ? [metric.lateral, metric.lateral] : [metric.left, metric.right];
   return [
     ...[0, 0.25, 0.5, 0.75, 1].map((share) => {
-      const opening: number = share * widest;
+      const opening: number = share * metric.travel;
       return jaw(`opening ${told(opening)} mm`, { opening });
     }),
     ...(metric.protrusion ? [jaw(`protrusion ${told(metric.protrusion)} mm`, { protrusion: metric.protrusion })] : []),
-    ...(left ? [jaw(`left ${told(left)} mm`, { lateralExcursion: left })] : []),
-    ...(right ? [jaw(`right ${told(right)} mm`, { lateralExcursion: -right })] : []),
+    ...(metric.lateral ? [1, -1].map((side) =>
+      jaw(`${side > 0 ? "left" : "right"} ${told(metric.lateral)} mm`, { lateralExcursion: side * metric.lateral })) : []),
     ...listHumanCaptureTongueActions(prepared),
     // ARKit's mouthClose is a seal of its own. The jaw stays open under it.
     // https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/mouthclose

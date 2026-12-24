@@ -84,11 +84,6 @@ test("detached edits refuse before construction, while missing registration repo
     { ...input, bind: [] },
     { ...input, construction: { ...input.construction, detail: "coordinates" } },
     { ...input, parameters: { ...input.parameters, head: { ...input.parameters.head, mouthOpening: 48 } } },
-    { ...input, jaw: {
-      type: "central-edge-ruler-v2", head: { mouthOpening: 48, mandibularLaterotrusion: 9 },
-      leftCondyle: [0, 1540, -45], rightCondyle: [0, 1540, 45], occlusalForward: [1, 0, 0],
-      opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
-    } },
   ];
   for (const edit of edits) {
     const stale: ReturnType<typeof queries.encode> = queries.encode(context, edit);

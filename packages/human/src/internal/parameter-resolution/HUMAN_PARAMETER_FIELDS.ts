@@ -115,6 +115,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       minimumFrontalWidth: { type: "measure", sign: "positive" },
       mouthOpening: { type: "measure", sign: "positive" },
       mandibularLaterotrusion: { type: "measure", sign: "unsigned" },
+      mandibularProtrusion: { type: "measure", sign: "unsigned", optional: true },
       bitragionMentonArc: { type: "measure", sign: "positive", optional: true },
       bitragionSubnasaleArc: { type: "measure", sign: "positive", optional: true },
       submentalInclination: { type: "range", min: -90, max: 90, unit: "degree", optional: true },

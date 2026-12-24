@@ -395,7 +395,6 @@ export namespace IAutoMovieModelProducts {
      */
     readonly bind?: readonly IAutoMovieHumanSharedSkeleton.ILine[];
     readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;
-    readonly jaw?: IAutoMovieHumanInput["jaw"];
   }
 
   /** Completed skin archive owned by the recipient. */

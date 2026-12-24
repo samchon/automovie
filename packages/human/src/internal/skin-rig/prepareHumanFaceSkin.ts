@@ -9,7 +9,6 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
-  IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieJointMotion,
   IAutoMovieMesh,
@@ -55,7 +54,6 @@ import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
-import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
  * Bind the face: the lids, the jaw and the mouth's lining, and the targets and
@@ -88,7 +86,6 @@ export function prepareHumanFaceSkin(
   const stride = 8 as const;
   const tongue: IHumanTongueRig = deriveHumanTongueRig(
     mouth.tongue,
-    jaw.headTurn,
     jawFrame,
     undefined,
     mouth,
@@ -100,7 +97,7 @@ export function prepareHumanFaceSkin(
       rig.restFrames,
     );
 
-  // HM08's face bound to the skin, and its head and jaw weights carried onto
+  // The measured face bound to the skin, and its head and jaw weights carried onto
   // the face, as MPFB2 carries a proxy's weights from its base mesh.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
@@ -296,15 +293,11 @@ export function prepareHumanFaceSkin(
     prepareHumanPhysicalVertices(coincident);
   lap("physical");
 
-  // MakeHuman's face targets, carried from HM08 onto the face; the jaw
+  // The measured face targets, carried onto the face; the jaw
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
   const tCarry: number = emitSubStage === undefined ? 0 : performance.now();
-  const registeredJaw: IAutoMovieHumanPreparedSkin["jaw"] | undefined = jaw.registration?.metric;
   const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
     region,
-    keep: registeredJaw === undefined
-      ? undefined
-      : (name: string): boolean => supportsHumanJawChannel(registeredJaw, name),
     coincident,
     coordinates: mesh.coordinates,
     owners: mesh.owners,

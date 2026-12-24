@@ -18,7 +18,7 @@ import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 test("registered clinical turns keep native arm elevation across a collapsed thorax", () => {
   const frames = createHumanSkinTubeFrames();
-  const jaw = deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth);
+  const jaw = deriveHumanJawRig(createHumanSkinTubeFace().mouth);
   const source = deriveHumanSkinSkeleton(frames, jaw);
   const registered = deriveHumanSkinSkeleton(frames, jaw, "registered", undefined, {
     jointPositions: source.jointPositions,
@@ -47,10 +47,7 @@ test("registered clinical turns keep native arm elevation across a collapsed tho
 
 test("the jaw turns to either side as far as its farthest channel", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
-  const jaw: IHumanJawRig = deriveHumanJawRig(
-    frames.get("eye")!.origin,
-    createHumanSkinTubeFace().mouth,
-  );
+  const jaw: IHumanJawRig = deriveHumanJawRig(createHumanSkinTubeFace().mouth);
   jaw.channels = jaw.channels.map(
     (channel: IHumanJawRig.IChannel, index: number): IHumanJawRig.IChannel => ({
       ...channel, abduction: index === 1 ? -7 : 0, twist: index === 2 ? -5 : 0,
@@ -68,7 +65,7 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
-    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
   for (const { bone, constraint } of rig.skeleton.bones)
     if (!["hips", "jaw", "leftEye", "rightEye"].includes(bone))
@@ -88,7 +85,7 @@ test("an oblique right wrist keeps its side and reflects its axial rotation", ()
   });
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
-    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
   const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
@@ -112,10 +109,7 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
     createHumanSkinTubeFrames();
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
-    deriveHumanJawRig(
-      frames.get("eye")!.origin,
-      createHumanSkinTubeFace().mouth,
-    ),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
   const resolve: ReturnType<
     typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
@@ -159,10 +153,7 @@ test("scales the head pivot's offset below and behind the tragion with the head,
       createHumanSkinTubeFrames(scale);
     const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
       frames,
-      deriveHumanJawRig(
-        frames.get("eye")!.origin,
-        createHumanSkinTubeFace().mouth,
-      ),
+      deriveHumanJawRig(createHumanSkinTubeFace().mouth),
     );
     const bitragion = frames.get("head")!.origin;
     const eye = frames.get("eye")!.origin;
@@ -188,10 +179,7 @@ test("mirrors the sternoclavicular shoulder pivots across the median plane at ev
       createHumanSkinTubeFrames(scale);
     const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
       frames,
-      deriveHumanJawRig(
-        frames.get("eye")!.origin,
-        createHumanSkinTubeFace().mouth,
-      ),
+      deriveHumanJawRig(createHumanSkinTubeFace().mouth),
     );
     const rSh = rig.jointPositions.get("rightShoulder")!;
     const lSh = rig.jointPositions.get("leftShoulder")!;

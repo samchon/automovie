@@ -30,7 +30,7 @@ function restBonesOf(scale: number): IAutoMovieResolvedBone[] {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
-    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
   );
   for (const bone of rig.skeleton.bones)
     for (const axis of ["x", "y", "z"] as const)

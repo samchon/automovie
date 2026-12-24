@@ -938,7 +938,7 @@ export function installHumanModel(
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord, detail: "coordinates",
               }, calibration, skeleton) : null;
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
-                parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
+                parameters: face.value.parameters, bind: face.value.bind,
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
               const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((

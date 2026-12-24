@@ -47,9 +47,6 @@ export namespace AutoMovieHumanJawPose {
    * Absolute ruler distance, including overjet and signed overlap at rest.
    * The two central edge midpoints supply the endpoints in millimetres. It holds
    * at any angle, also at one that the jaw does not reach.
-   *
-   * @throws For a jaw without a measured upper incisal edge, which has no such
-   *   distance.
    */
   export function separation(
     prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
@@ -63,8 +60,7 @@ export namespace AutoMovieHumanJawPose {
    * The distance can have two solutions when the teeth overlap at rest.
    * Use `read` for continuous animation from neutral.
    *
-   * @param prepared The prepared skin. A jaw without a measured upper incisal
-   *   edge opens by the distance from its place at rest.
+   * @param prepared The prepared skin.
    * @param separation Straight interedge distance in millimetres.
    * @returns The articulation for that distance on the opening branch, or for the
    *   nearer end of the branch. Its diagnostics name a distance that is missed.

@@ -85,12 +85,12 @@ export function humanHeadAnatomyResolve(
     mandibularWidth: given.mandibularWidth ?? of("mandibularWidth"),
     minimumFrontalWidth:
       given.minimumFrontalWidth ?? of("minimumFrontalWidth"),
-    // Legacy defaults use the age-18 group of Verkouteren et al. (2022).
-    // Only supplied limits are personal observations. A maximum ruler
-    // separation is distinct from a lower incisor's displacement.
+    // A maximum ruler separation is distinct from a lower incisor's displacement.
     mouthOpening: given.mouthOpening ?? of("mouthOpening"),
     mandibularLaterotrusion:
       given.mandibularLaterotrusion ?? of("mandibularLaterotrusion"),
+    mandibularProtrusion:
+      given.mandibularProtrusion ?? of("mandibularProtrusion"),
     // The person's own measured face inputs pass through when given; absent, each reader keeps its documented default law.
     ...(given.bitragionMentonArc !== undefined
       ? { bitragionMentonArc: Number(given.bitragionMentonArc) }

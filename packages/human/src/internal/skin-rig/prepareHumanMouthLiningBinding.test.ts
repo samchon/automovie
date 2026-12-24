@@ -7,7 +7,6 @@ import type {
 
 import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
 import { HUMAN_TEST_FACES } from "../test/skin-rig/HUMAN_TEST_FACES";
-import { HUMAN_MOUTH_FLOOR } from "./HUMAN_MOUTH_FLOOR";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanMouthLiningBinding on a %s face", (_size, { mouth }): void => {
@@ -57,8 +56,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanMouthLiningBinding 
     const at = (depth: number): number =>
       bind([front - depth * (front - back), low, 0]).share;
     assert.equal(at(0), 1);
-    for (const [depth, share] of HUMAN_MOUTH_FLOOR)
-      assert.ok(Math.abs(at(depth) - share) < 1e-9, `${depth}: ${at(depth)}`);
+    assert.ok(Math.abs(at(0.8) - 0.5) < 1e-9, `${at(0.8)}`);
     assert.equal(at(2), 0);
     for (let k: number = 1; k <= 200; ++k)
       assert.ok(at(k / 100) <= at((k - 1) / 100));

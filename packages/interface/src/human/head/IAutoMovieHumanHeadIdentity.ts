@@ -94,13 +94,19 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Lateral excursion of the lower incisors to one side, millimetres, from the
-   * dental midline. The study reports 9.1 to 10.4 mm. With paired jaw
-   * registration the SDK records the larger of two neutral-corrected
-   * excursions here. A single measurement cannot establish symmetry.
+   * dental midline. The study reports 9.1 to 10.4 mm. Both sides take it.
    *
    * @minimum 0
    */
   mandibularLaterotrusion: number;
+
+  /**
+   * Protrusion of the lower incisors, millimetres: how far the jaw comes forward
+   * from the closed bite. Absent: 8 mm on a mean head, along the head's length.
+   *
+   * @minimum 0
+   */
+  mandibularProtrusion?: number;
 
   /**
    * Bitragion menton arc: the surface arc from tragion to tragion passing under

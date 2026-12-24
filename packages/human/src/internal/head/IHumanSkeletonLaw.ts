@@ -43,7 +43,7 @@ export namespace IHumanSkeletonLaw {
     /** The vertex, over the skull's joint. */
     crown: AutoMovieVector3Tuple;
 
-    /** The middle of the jaw's two hinges. */
+    /** The centre about which the jaw opens. */
     jaw: AutoMovieVector3Tuple;
 
     /** Menton, the jaw's end. */

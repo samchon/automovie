@@ -15,8 +15,8 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { layHumanFace } from "../profile-loft/face/layHumanFace";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
-import { humanSkinFaceAxes } from "../skin-rig/humanSkinFaceAxes";
-import { placeHumanJaw } from "../skin-rig/placeHumanJaw";
+import { HUMAN_SKIN_FACE_AXES } from "../skin-rig/HUMAN_SKIN_FACE_AXES";
+import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanFinding } from "./humanFinding";
@@ -32,7 +32,7 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
  * @param producer Product that asks for the joint. The findings name it.
  */
 export function humanJawJoint(
-  { parameters, bind, jaw: registration }: Pick<IAutoMovieModelProducts.ISkinPreparation, "parameters" | "jaw"> & {
+  { parameters, bind }: Pick<IAutoMovieModelProducts.ISkinPreparation, "parameters"> & {
     readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   },
   producer: string,
@@ -63,18 +63,8 @@ export function humanJawJoint(
       head.face.mouth.dentition,
     );
     const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
-    const eye = (
-      [left, up, forward]: AutoMovieVector3Tuple,
-    ): AutoMovieVector3Tuple => [forward, up, -left];
-    const jaw: IHumanJawRig = placeHumanJaw(
-      mouth,
-      eye(joints.rightEye!),
-      eye(joints.leftEye!),
-      registration,
-      [z, y, -x],
-      jawNotes,
-    );
-    const { flexion, abduction, twist } = humanSkinFaceAxes(jaw).jaw;
+    const jaw: IHumanJawRig = deriveHumanJawRig(mouth, head, [z, y, -x], jawNotes);
+    const { flexion, abduction, twist } = HUMAN_SKIN_FACE_AXES.jaw;
     return {
       success: true,
       value: {

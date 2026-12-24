@@ -23,7 +23,7 @@ import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmen
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawConstraint } from "./humanJawConstraint";
-import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
+import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
@@ -80,7 +80,7 @@ export function deriveHumanSkinSkeleton(
     abduction: { x: 1, y: 0, z: 0 },
     twist: { x: 0, y: 1, z: 0 },
   };
-  const { jaw: jawAxes, leftEye: eyeAxes } = humanSkinFaceAxes(jaw);
+  const { jaw: jawAxes, leftEye: eyeAxes } = HUMAN_SKIN_FACE_AXES;
   // latSign: +1 on right (+Z), -1 on left (-Z).
   function clavicleAxes(latSign: 1 | -1): IAutoMovieJointAxes {
     return {

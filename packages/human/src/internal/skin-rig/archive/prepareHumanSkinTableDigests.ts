@@ -43,11 +43,8 @@ import { HUMAN_PALM_FORM } from "../../profile-loft/limb/HUMAN_PALM_FORM";
 import { HUMAN_TOE_FORMS } from "../../profile-loft/limb/HUMAN_TOE_FORMS";
 import { HUMAN_TRUNK_FORM } from "../../profile-loft/limb/HUMAN_TRUNK_FORM";
 import { HUMAN_CONTACT_MARGIN } from "../../self-contact/HUMAN_CONTACT_MARGIN";
-import { HUMAN_CONDYLE_LAW } from "../HUMAN_CONDYLE_LAW";
-import { HUMAN_JAW_LAW } from "../HUMAN_JAW_LAW";
 import { HUMAN_LIP_CLOSURE } from "../HUMAN_LIP_CLOSURE";
 import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
-import { HUMAN_MOUTH_FLOOR } from "../HUMAN_MOUTH_FLOOR";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SOMA_JOINTS } from "../HUMAN_SOMA_JOINTS";
 import { HUMAN_TONGUE_LAW } from "../HUMAN_TONGUE_LAW";
@@ -138,11 +135,8 @@ export function prepareHumanSkinTableDigests(): (
   function readHeadDigests(): readonly string[] {
     return (headDigests ??= [
       HUMAN_FACE_UNITS_HM08,
-      HUMAN_JAW_LAW,
-      HUMAN_CONDYLE_LAW,
       HUMAN_LIP_CLOSURE,
       HUMAN_LIP_OPENING,
-      HUMAN_MOUTH_FLOOR,
       HUMAN_TONGUE_LAW,
       // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
       HUMAN_MOUTH_PRIOR_TONGUE,

@@ -51,6 +51,19 @@ const ATLAS_SHARE: number = 6 / 7;
 const JAW_FORWARD: number = 13;
 
 /**
+ * The centre about which the jaw opens from that axis, forward and up, mm at the
+ * mean head length: the condyles glide as the jaw opens, so its whole turn runs
+ * about a lower point.
+ *
+ * ESTIMATE: the centre of a wide opening serves every opening. It lies nearer to
+ * the axis in a small one.
+ *
+ * @reference [Mehl et al. 2025](https://doi.org/10.1007/s00784-025-06619-4): near
+ *   a full opening the centre stands 32.4 mm below and 0.2 mm behind the condyle.
+ */
+const JAW_CENTRE: readonly [forward: number, up: number] = [-0.2, -32.4];
+
+/**
  * The globe's radius, mm (Bekerman, Gottlieb and Vaiman 2014, J. Ophthalmol.
  * 503645: 24 mm across in adults of either sex).
  */
@@ -131,7 +144,11 @@ export function humanHeadJointsOf(
     atlas: AutoMovieGeometryCurveMath64.mix(neck, skull, ATLAS_SHARE),
     skull,
     crown: [skull[0], measures.stature, 0],
-    jaw: [tragion[0] + hinge * canthus[0], tragion[1] + hinge * canthus[1], 0],
+    jaw: [
+      tragion[0] + hinge * canthus[0] + JAW_CENTRE[0] * size,
+      tragion[1] + hinge * canthus[1] + JAW_CENTRE[1] * size,
+      0,
+    ],
     chin: [
       tragion[0] + (mean.menton[0] - mean.tragion[0]) * size,
       measures.stature - head.height,

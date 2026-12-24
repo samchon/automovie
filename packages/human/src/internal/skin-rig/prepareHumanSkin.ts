@@ -53,9 +53,9 @@ import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { compactHumanSkin } from "./compactHumanSkin";
+import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
-import { placeHumanJaw } from "./placeHumanJaw";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
@@ -122,21 +122,8 @@ export function prepareHumanSkin(
   const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
   if (registered && !pivot) throw new Error("Missing native jaw pivot.");
   const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
-  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot, jawNotes);
-  let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
-  if (jaw.registration) {
-    // Only the sagittal anatomy carries a 2D pivot. Intersect the
-    // registered rotation axis with z = 0. The rig retains the 3D line.
-    const axis: AutoMovieVector3Tuple = jaw.registration.axes[2];
-    const distance: number = jaw.pivot[2] / axis[2];
-    mouth = {
-      ...mouth,
-      jaw: [
-        (jaw.pivot[0] - axis[0] * distance) * 1000,
-        (jaw.pivot[1] - axis[1] * distance) * 1000,
-      ],
-    };
-  }
+  const mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
+  const jaw: IHumanJawRig = deriveHumanJawRig(mouth, options.jaw, pivot, jawNotes);
   const native: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames, jaw, skeletonId, options.leftFrames, registered,
   );
@@ -156,7 +143,7 @@ export function prepareHumanSkin(
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
-  const jawFrame: Parameters<typeof deriveHumanTongueRig>[2] = {
+  const jawFrame: Parameters<typeof deriveHumanTongueRig>[1] = {
     position: [
       jawRest.worldPosition.x,
       jawRest.worldPosition.y,
@@ -171,7 +158,6 @@ export function prepareHumanSkin(
   };
   const tongue: IHumanTongueRig = deriveHumanTongueRig(
     mouth.tongue,
-    jaw.headTurn,
     jawFrame,
     undefined,
     mouth,
@@ -568,17 +554,6 @@ export function prepareHumanSkin(
     ],
   };
 
-  function incisorShift(
-    channel: IHumanJawRig.IChannel["channel"],
-    axis: 0 | 1 | 2,
-  ): number {
-    return (
-      jaw.channels.find(
-        (c: IHumanJawRig.IChannel): boolean => c.channel === channel,
-      )?.incisorShift[axis] ?? 0
-    );
-  }
-
   const notes: IAutoMovieConstructionDiagnostic[] = [
     ...options.diagnostics ?? [],
     ...jawNotes,
@@ -605,14 +580,7 @@ export function prepareHumanSkin(
     mouthMeshes,
     coordinates,
     owners: mesh.owners,
-    jaw: jaw.registration?.metric ?? {
-      type: "chord",
-      reach: jaw.reach * 1000,
-      protrusion: incisorShift("jawForward", 0) * 1000,
-      lateral:
-        ((incisorShift("jawRight", 2) - incisorShift("jawLeft", 2)) / 2) *
-        1000,
-    },
+    jaw: jaw.metric,
     tongueMotions: tongue.motions,
     mouth,
     constructionDiagnostics: notes,

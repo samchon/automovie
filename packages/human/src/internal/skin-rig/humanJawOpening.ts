@@ -9,6 +9,6 @@ export function humanJawOpening(
   jaw: IAutoMovieHumanPreparedSkinJaw,
   flexion: number,
 ): number {
-  if (jaw.type !== "chord" && flexion === jaw.flexionLimit) return jaw.travel;
+  if (flexion === jaw.flexionLimit) return jaw.travel;
   return 2 * jaw.reach * Math.sin((flexion * Math.PI) / 360);
 }

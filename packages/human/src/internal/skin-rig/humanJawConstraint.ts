@@ -21,7 +21,7 @@ export function humanJawConstraint(
   }
   return {
     flexion: { min: 0, max: flexionLimit },
-    abduction: { min: -abduction, max: abduction },
-    twist: { min: -twist, max: twist },
+    abduction: { min: 0 - abduction, max: abduction },
+    twist: { min: 0 - twist, max: twist },
   };
 }

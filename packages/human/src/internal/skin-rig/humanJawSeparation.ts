@@ -11,9 +11,6 @@ export function humanJawSeparation(
   jaw: IAutoMovieHumanPreparedSkinJaw,
   flexion: number,
 ): number {
-  if (jaw.type === "chord")
-    throw new Error("The jaw has no registered upper incisal edge.");
-
   if (flexion === 0) return jaw.neutral;
   if (flexion === jaw.flexionLimit) return jaw.maximum;
   return humanJawCircleDistance(jaw, flexion * (Math.PI / 180));

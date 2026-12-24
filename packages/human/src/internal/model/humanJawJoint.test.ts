@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
-import { placeHumanJaw } from "../skin-rig/placeHumanJaw";
+import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanJawJoint } from "./humanJawJoint";
@@ -23,19 +23,17 @@ test("the jaw found from the measures is the jaw of the prepared skin", (): void
   const joint: IHumanJawJoint = jointOf(SURVEY);
   const surface: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(SURVEY);
   assert.ok(surface.success, surface.success ? "" : JSON.stringify(surface.errors));
-  const { frames, options } = surface.value;
+  const { options } = surface.value;
   const station = SURVEY.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
   const { x, y, z } = station.position;
-  const jaw: IHumanJawRig = placeHumanJaw(
-    options.mouth, frames.get("eye")!.origin, options.leftFrames!.get("eye")!.origin, undefined, [z, y, -x], [],
-  );
+  const jaw: IHumanJawRig = deriveHumanJawRig(options.mouth, options.jaw, [z, y, -x]);
   assert.deepEqual(joint.pivot, { x, y, z });
   assert.equal(joint.range.flexion.max, jaw.flexionLimit);
   for (const axis of ["abduction", "twist"] as const) {
     assert.equal(joint.range[axis].max, Math.max(...jaw.channels.map((channel) => Math.abs(channel[axis]))));
-    assert.equal(joint.range[axis].min, -joint.range[axis].max);
-    assert.ok(joint.range[axis].max > 0);
+    assert.equal(joint.range[axis].min, 0 - joint.range[axis].max);
   }
+  assert.ok(joint.range.abduction.max > 0);
 });
 
 test("a positive flexion takes the lower incisors down and back about the joint", (): void => {

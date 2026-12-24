@@ -5,7 +5,6 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@a
 import { test } from "vitest";
 
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
-import { admitHumanJawIdentity } from "./admitHumanJawIdentity";
 import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
@@ -40,16 +39,4 @@ test("skin preparation needs a positive finite piece tolerance", (): void => {
       admitSkinConstruction({ detail: "draw", piecesChord }).map(({ segments }) => segments),
       [["piecesChord"]],
     );
-});
-
-test("a skin cannot borrow another head's opening or lateral limit", (): void => {
-  const jaw: Parameters<typeof admitHumanJawIdentity>[1] = {
-    type: "central-edge-ruler-v2", head: { mouthOpening: 48, mandibularLaterotrusion: 9 },
-    leftCondyle: [0, 1540, -45], rightCondyle: [0, 1540, 45], occlusalForward: [1, 0, 0],
-    opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
-  };
-  assert.deepEqual(admitHumanJawIdentity(jaw.head, jaw), []);
-  const borrowed = admitHumanJawIdentity({ mouthOpening: 50, mandibularLaterotrusion: 10 }, jaw);
-  assert.deepEqual(borrowed.map(({ severity }) => severity), ["warning", "warning"]);
-  assert.equal(admitHumanJawIdentity(jaw.head, { ...jaw, opening: { ...jaw.opening, separation: 47 } }).length, 1);
 });

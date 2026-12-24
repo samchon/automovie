@@ -6,7 +6,6 @@ import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnato
 import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanParameters } from "./parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSurveyPrior } from "./parameters/IAutoMovieHumanSurveyPrior";
-import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPreparedSkinJaw";
 
 /** Shared identity for the polygon figure, fitted garments and detailed skin. */
 export type IAutoMovieHumanInput = IIdentity & (
@@ -47,8 +46,6 @@ interface IIdentity extends IAutoMovieCompilerNode {
    * of the same joint record independent stations for registration.
    */
   readonly observations?: readonly IAutoMovieHumanInput.IObservation[];
-  /** Registered condyles and incisor observations belong to the neutral subject. */
-  readonly jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 }
 
 export namespace IAutoMovieHumanInput {

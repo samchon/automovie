@@ -91,7 +91,7 @@ function syntheticLids(eye: IEye = EYES.middle): {
   const frames = createHumanSkinTubeFrames();
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
-    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
     "lids",
   );
   const restBones = AutoMovieGeometryKinematicsOperations.prepareResolvePose(

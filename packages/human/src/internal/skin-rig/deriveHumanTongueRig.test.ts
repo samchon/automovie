@@ -135,10 +135,10 @@ function tipAt(
 }
 
 describe("deriveHumanTongueRig", (): void => {
-  const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
+  const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), JAW);
 
   test("dorsal thickness alone does not change the chain's reach", (): void => {
-    const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, 0, JAW);
+    const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, JAW);
     const neutral: AutoMovieVector3Tuple = tipAt(rig, {});
     const other: AutoMovieVector3Tuple = tipAt(thicker, {});
     for (const protrusion of [-1, 1]) {
@@ -249,7 +249,7 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test.each([0.8, 1, 1.2])("hangs bilateral helpers on a base on the jaw, each after its parent, inside a tongue of size %s", (size: number): void => {
-    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), 0, JAW);
+    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), JAW);
     assert.deepEqual([rig.helpers[0]!.bone, rig.helpers[0]!.parent], ["tongueBase", "jaw"]);
     const seen: Set<AutoMovieSkinJoint> = new Set(["jaw"]);
     for (const helper of rig.helpers) {
@@ -281,13 +281,13 @@ describe("deriveHumanTongueRig", (): void => {
     assert.ok(chain.every((x: number, i: number): boolean => i === 0 || x > chain[i - 1]!));
   });
 
-  test("rests where its tongue does whatever the jaw's frame and the head's turn", (): void => {
+  test("rests where its tongue does whatever the jaw's frame", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],
       rotation: Q.fromAxisAngle([0, 0, 1], 12),
     };
     const a = place(rig, JAW);
-    const b = place(deriveHumanTongueRig(rest(), 7, turned), turned);
+    const b = place(deriveHumanTongueRig(rest(), turned), turned);
     for (const [bone, frame] of a) {
       if (bone === "jaw" || bone === "tongueBase") continue;
       const other = b.get(bone)!;
@@ -297,7 +297,7 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test.each([0.8, 1, 1.2])("moves the tip of a tongue of size %s the way each field names, by a share of its length", (size: number): void => {
-    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), 0, JAW);
+    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), JAW);
     const { tip, back } = rest(size);
     const still = tipAt(rig, {}, size);
     /** In lengths of the tongue. */
@@ -332,7 +332,7 @@ describe("deriveHumanTongueRig", (): void => {
     for (const jaw of [JAW, turned])
       for (const tipTop of [0.5, 4, 8, 14]) {
         const tongue: IAutoMovieHumanTongueRest = { ...rest(), tipTop, floor: -1.5 };
-        const own: IHumanTongueRig = deriveHumanTongueRig(tongue, 0, jaw);
+        const own: IHumanTongueRig = deriveHumanTongueRig(tongue, jaw);
         const read = humanTonguePosePrepare({
           skeleton: { id: "tongue", bones: [], helpers: own.helpers },
           tongueMotions: own.motions,
@@ -380,7 +380,7 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("a tongue put out clears the teeth and the lips of an open mouth and halts in a shut one", (): void => {
     const mouth = mouthOf();
-    const own: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, undefined, mouth);
+    const own: IHumanTongueRig = deriveHumanTongueRig(rest(), JAW, undefined, mouth);
     const [lower, upper] = [readHumanMouthWall(mouth, "lower"), readHumanMouthWall(mouth, "upper")];
     const read = humanTonguePosePrepare({
       skeleton: { id: "tongue", bones: [], helpers: own.helpers }, tongueMotions: own.motions,
@@ -495,7 +495,7 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("scales slides with the tongue's length and keeps the angles", (): void => {
-    const long: IHumanTongueRig = deriveHumanTongueRig(rest(2), 0, JAW);
+    const long: IHumanTongueRig = deriveHumanTongueRig(rest(2), JAW);
     assert.equal(long.motions.length, rig.motions.length);
     rig.motions.forEach((m, i: number): void => {
       const n = long.motions[i]!;

@@ -34,7 +34,7 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * its joint's tongue coordinates. The chain's sagittal offsets and slides
  * share the same length scale. The margin helpers follow the thickness of each
  * section.
- * Each rest frame is the head's, turned by `IHumanJawRig.headTurn`. A helper
+ * Each rest frame is the head's. A helper
  * turns by its flexion, then its abduction, then its twist about its own turned
  * axes (`Rz Ry Rx`), as the law measures them. A row's slide is in the parent's
  * frame, scaled by this tongue's length over the measured one's. The floor of
@@ -48,7 +48,6 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * towards the edges (`prepareHumanTongueWeights`).
  *
  * @param tongue The tongue at rest, millimetres.
- * @param headTurn The head's turn about +Z from the law's, degrees.
  * @param jaw The jaw bone's rest world place, metres, and turn.
  * @param law The tongue's joints and motions.
  * @param mouth The mouth round the tongue. Omitted, the floor is flat and no
@@ -58,7 +57,6 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  */
 export function deriveHumanTongueRig(
   tongue: IAutoMovieHumanTongueRest,
-  headTurn: number,
   jaw: {
     position: readonly number[];
     rotation: AutoMovieQuaternionTuple;
@@ -69,7 +67,6 @@ export function deriveHumanTongueRig(
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
   const scale: number = length / law.length;
-  const z: AutoMovieVector3Tuple = [0, 0, 1];
   const inverse = (q: AutoMovieQuaternionTuple): AutoMovieQuaternionTuple => [
     -q[0],
     -q[1],
@@ -80,10 +77,7 @@ export function deriveHumanTongueRig(
     helper.replace(/^left/, "right") as AutoMovieSkinHelperBone;
 
   // Each helper's rest world place (metres) and turn, the left mirrored.
-  const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle(
-    z,
-    headTurn,
-  );
+  const rotation: AutoMovieQuaternionTuple = [0, 0, 0, 1];
   interface IPlaced {
     helper: AutoMovieSkinHelperBone;
     parent: AutoMovieSkinJoint;
@@ -134,12 +128,7 @@ export function deriveHumanTongueRig(
   // A slide row is in the parent's frame. The root's row is in the head's
   // frame, which the frame of the jaw bone and the base can differ from.
   const slideFrame = (p: IPlaced): AutoMovieQuaternionTuple =>
-    p.parent === "tongueBase"
-      ? Q.multiply(
-          inverse(jaw.rotation),
-          Q.fromAxisAngle(z, headTurn),
-        )
-      : [0, 0, 0, 1];
+    p.parent === "tongueBase" ? inverse(jaw.rotation) : [0, 0, 0, 1];
 
   // Motions, the right mirrored from the left: abduction, twist and the
   // slide's Z change sign, and so does a field that turns toward a side.

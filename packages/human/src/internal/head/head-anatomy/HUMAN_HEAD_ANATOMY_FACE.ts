@@ -22,6 +22,9 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   /** Lateral excursion of the lower incisors at 18 years; Verkouteren 2022: 10.3 and 10.4. */
   mandibularLaterotrusion: { mean: [10.3, 10.4], along: "breadth" },
 
+  /** Protrusion of the lower incisors, about 8 mm; Acta Odontol Scand 1974, doi:10.3109/00016357409002543. */
+  mandibularProtrusion: { mean: [8, 8], along: "length" },
+
   /** Palpebral fissure length en-ex; Weinberg 2016: 27.8 (2.0) and 28.8 (1.9). */
   palpebralFissureLength: { mean: [27.8, 28.8], along: "breadth" },
 

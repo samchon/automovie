@@ -34,7 +34,7 @@ export function prepareArchive(
   host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
-  const { revision, skeletonId, parameters, piecesChord, jaw, contact, includeCoordinates } = spec;
+  const { revision, skeletonId, parameters, piecesChord, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
@@ -56,7 +56,7 @@ export function prepareArchive(
     }, { type: "skinPreparation" }));
     const resolved: number = performance.now();
     if (profiled) report("bind.shape", { elapsed: resolved - start });
-    const input: Parameters<typeof prepareHumanSkinSurface>[0] = { ...preparation, ...(jaw && { jaw }) };
+    const input: Parameters<typeof prepareHumanSkinSurface>[0] = preparation;
     const surface = host?.keep
       ? host.keep("surface", prepareHumanSkinSurface, input)
       : prepareHumanSkinSurface(input);

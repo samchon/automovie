@@ -6,7 +6,6 @@ import type {
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_MOUTH_FLOOR } from "./HUMAN_MOUTH_FLOOR";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
 
 /**
@@ -25,7 +24,7 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * bound above the plane has none of the jaw. The bed of the lower gum and the
  * lining before the incisors' lingual faces are all the jaw's. The rest is the
  * floor of the mouth and the soft tissue beside it, of which the jaw's share
- * falls towards the throat (`HUMAN_MOUTH_FLOOR`), as in the skin beneath it.
+ * falls towards the throat (`FLOOR`), as in the skin beneath it.
  * The share runs from the one to the other within `FADE` lengths of the arch. The lining of
  * the vestibule, between the lips and cheeks and the arches' outer faces, and
  * the cheeks' behind the last molars, is free: the skin's preparation fills it
@@ -168,19 +167,18 @@ function measureLowerArch(
 function prepareFloor(arch: IArch | null): (x: number) => number {
   if (arch === null) return (): number => 1;
   const { front, length }: IArch = arch;
-  return (x: number): number => {
-    const depth: number = (front - x) / length;
-    let [from, share]: readonly [number, number] = HUMAN_MOUTH_FLOOR[0]!;
-    if (depth <= from) return share;
-    for (const [to, next] of HUMAN_MOUTH_FLOOR) {
-      if (depth < to)
-        return share + ((next - share) * (depth - from)) / (to - from);
-      from = to;
-      share = next;
-    }
-    return share;
-  };
+  return (x: number): number =>
+    1 - AutoMovieGeometryUnitStepOperations.smootherstepClamped((front - x) / (FLOOR * length));
 }
+
+/**
+ * Where the floor of the mouth no longer follows the jaw, in lengths of the lower
+ * arch behind the incisors' edge.
+ *
+ * ESTIMATE: the root of the tongue and the hyoid bone, to which the floor's muscles
+ * run from the mandible.
+ */
+const FLOOR: number = 1.6;
 
 function packTeeth(
   teeth: readonly IAutoMovieHumanToothPlacement[],

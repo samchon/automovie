@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHumanParameters,
-  IAutoMovieHumanPreparedSkinJaw,
-} from "@automovie/interface";
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 /**
  * The complete input of one captured skin before any surface exists: one
@@ -26,9 +23,6 @@ export interface IHumanSkinPreparationSpec {
 
   /** The eye and mouth piece tessellation chord in metres. */
   piecesChord: number;
-
-  /** Optional registered jaw observations in the realized mouth's figure frame. */
-  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
   /** Bake and resolve skin contact. */
   contact?: boolean;

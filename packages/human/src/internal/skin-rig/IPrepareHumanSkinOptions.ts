@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
-  IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
@@ -9,6 +8,7 @@ import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanS
 import type { IHumanFaceStations } from "../face-units/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
 import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
+import type { IHumanJawLimits } from "./IHumanJawLimits";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
@@ -92,12 +92,12 @@ export interface IPrepareHumanSkinOptions {
    */
   mouth: IAutoMovieHumanOralAnatomy;
 
-  /** Registered recipient jaw motion. Omission selects the unmeasured chord calibration. */
-  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
+  /** How far this person's jaw goes. Without it the means of adults hold. */
+  jaw?: IHumanJawLimits;
 
   /**
-   * The face's landmarks (millimetres), which register MakeHuman's HM08 face
-   * onto the skin: its targets and its `head` and `jaw` weights.
+   * The face's landmarks (millimetres), which register the measured face units
+   * onto the skin: their targets and their `head` and `jaw` weights.
    */
   faceLandmarks: IHumanFaceStations;
 

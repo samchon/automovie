@@ -5,167 +5,71 @@ import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import type { IHumanJawLimits } from "./IHumanJawLimits";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
+import { humanJawSeparation } from "./humanJawSeparation";
 
-/** A lower central incisor whose edge stands at `edge`, 9 mm above its neck. */
-function central(
-  edge: readonly [number, number],
-  side: 1 | -1,
-): IAutoMovieHumanToothPlacement {
-  return {
-    name: `lower.${side > 0 ? "right" : "left"}.central`,
-    crown: {
-      name: "central",
-      width: 5.4,
-      depth: 5.7,
-      height: 9,
-      neck: 3.5,
-      kind: "incisor",
-    },
-    jaw: "lower",
-    neck: [edge[0], edge[1] - 9, side * 2.7],
-    axis: [0, 1, 0],
-    along: [0, 0, side],
-    out: [1, 0, 0],
-  };
-}
+const LIMITS: IHumanJawLimits = {
+  mouthOpening: 50, mandibularLaterotrusion: 9, mandibularProtrusion: 7, mandibularWidth: 98,
+};
+const { mouth } = createHumanSkinTubeFace();
 
-/** A head whose eyes' midpoint and incisors' edge stand at the given places, mm. */
-function head(
-  eye: readonly [number, number],
-  incisor: readonly [number, number],
-): IHumanJawRig {
-  return deriveHumanJawRig([eye[0], eye[1], 31], {
-    teeth: [central(incisor, 1), central(incisor, -1)],
-  });
-}
-
-function close(
-  actual: readonly number[],
-  expected: readonly number[],
-  tolerance: number,
-  label: string,
-): void {
+function close(actual: readonly number[], expected: readonly number[], tolerance: number, label: string): void {
   actual.forEach((value: number, k: number): void =>
-    assert.ok(
-      Math.abs(value - expected[k]!) <= tolerance,
-      `${label}[${k}]: ${value} vs ${expected[k]}`,
-    ),
-  );
+    assert.ok(Math.abs(value - expected[k]!) <= tolerance, `${label}[${k}]: ${value} vs ${expected[k]}`));
+}
+
+function channel(rig: IHumanJawRig, name: IHumanJawRig.IChannel["channel"]): IHumanJawRig.IChannel {
+  return rig.channels.find((row): boolean => row.channel === name)!;
 }
 
 describe("deriveHumanJawRig", (): void => {
-  const eye: [number, number] = [90, 1594];
-  const incisor: [number, number] = [
-    eye[0] + HUMAN_JAW_LAW.incisor[0],
-    eye[1] + HUMAN_JAW_LAW.incisor[1],
-  ];
-  const rig: IHumanJawRig = head(eye, incisor);
+  const rig: IHumanJawRig = deriveHumanJawRig(mouth, LIMITS);
 
-  test("an observed pivot keeps the donor incisor motion in the residual", (): void => {
-    const pivot: AutoMovieVector3Tuple = [0.01, 1.54, 0.003];
-    const measured: IHumanJawRig = deriveHumanJawRig(
-      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_LAW, pivot,
-    );
-    close(measured.pivot, pivot, 1e-12, "observed hinge in metres");
-    for (const [i, channel] of measured.channels.entries())
-      close(channel.incisorShift, rig.channels[i]!.incisorShift, 1e-12, channel.channel);
+  test("opens about its joint until the incisors stand the measured opening apart", (): void => {
+    close(rig.pivot, [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0], 0, "joint");
+    close(channel(rig, "jawOpen").residual, [0, 0, 0], 0, "slide");
+    close([rig.metric.maximum, humanJawSeparation(rig.metric, rig.flexionLimit)], [50, 50], 1e-9, "opening");
+    assert.ok(humanJawSeparation(rig.metric, 0) === rig.metric.neutral);
   });
 
-  test("an opening about the pivot leaves no residual", (): void => {
-    const measured: IHumanJawRig = deriveHumanJawRig(
-      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_LAW,
-    );
-    close(measured.pivot, [
-      (eye[0] + HUMAN_JAW_LAW.pivot[0]) / 1000,
-      (eye[1] + HUMAN_JAW_LAW.pivot[1]) / 1000,
-      0,
-    ], 1e-12, "pivot in metres");
-    const open: IHumanJawRig.IChannel = measured.channels.find(
-      (c: IHumanJawRig.IChannel): boolean => c.channel === "jawOpen",
-    )!;
-    close(open.residual, [0, 0, 0], 1e-12, "fixed point residual");
+  test("moves the incisors aside and forward by the measured ways", (): void => {
+    const left: IHumanJawRig.IChannel = channel(rig, "jawLeft");
+    const right: IHumanJawRig.IChannel = channel(rig, "jawRight");
+    close([1000 * left.incisorShift[2], 1000 * right.incisorShift[2]], [-9, 9], 1e-9, "aside");
+    close(right.incisorShift.slice(0, 2), left.incisorShift.slice(0, 2), 1e-12, "mirror");
+    close([right.flexion, right.abduction, right.twist], [left.flexion, -left.abduction, -left.twist], 1e-9, "angles");
+    assert.ok(Math.abs(1000 * channel(rig, "jawForward").incisorShift[0] - 7) < 1e-9);
+    // The condyle of the near side keeps its place.
+    const condyle: AutoMovieVector3Tuple = [0, 0.03, -0.049];
+    const moved: AutoMovieVector3Tuple = Q.rotate(left.rotation, condyle);
+    close(moved.map((value, k): number => value + left.residual[k]!), condyle, 1e-12, "condyle");
   });
 
   test("splits each turn into the jaw's angles in the engine's order", (): void => {
-    for (const channel of rig.channels) {
+    for (const { flexion, abduction, twist, rotation, channel: name } of rig.channels) {
       const q: AutoMovieQuaternionTuple = Q.multiply(
-        Q.multiply(
-          Q.fromAxisAngle([1, 0, 0], channel.twist),
-          Q.fromAxisAngle([0, -1, 0], channel.abduction),
-        ),
-        Q.fromAxisAngle([0, 0, -1], channel.flexion),
+        Q.multiply(Q.fromAxisAngle([1, 0, 0], twist), Q.fromAxisAngle([0, -1, 0], abduction)),
+        Q.fromAxisAngle([0, 0, -1], flexion),
       );
-      const sign: number =
-        q[3] * channel.rotation[3] < 0 ? -1 : 1;
-      close(
-        q.map((x: number): number => sign * x),
-        channel.rotation,
-        1e-12,
-        channel.channel,
-      );
+      const sign: number = q[3] * rotation[3] < 0 ? -1 : 1;
+      close(q.map((x: number): number => sign * x), rotation, 1e-12, name);
     }
   });
 
-
-  test("scales slides and reach with the head and keeps its angles", (): void => {
-    const big: IHumanJawRig = head(eye, [
-      eye[0] + 2 * HUMAN_JAW_LAW.incisor[0],
-      eye[1] + 2 * HUMAN_JAW_LAW.incisor[1],
-    ]);
-    assert.ok(Math.abs(big.reach - 2 * rig.reach) < 1e-12);
-    big.channels.forEach((channel: IHumanJawRig.IChannel, i: number): void => {
-      const small: IHumanJawRig.IChannel = rig.channels[i]!;
-      close(
-        [channel.flexion, channel.abduction, channel.twist],
-        [small.flexion, small.abduction, small.twist],
-        1e-9,
-        channel.channel,
-      );
-      close(
-        channel.residual,
-        small.residual.map((x: number): number => 2 * x),
-        1e-12,
-        channel.channel,
-      );
-    });
-  });
-
-  test("a jaw whose incisors stand near its joint opens a quarter turn and says so", (): void => {
+  test("a jaw that cannot open so far opens a quarter turn and says so", (): void => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const near: IHumanJawRig = deriveHumanJawRig(
-      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_LAW,
-      [(incisor[0] - 6) / 1000, (incisor[1] + 8) / 1000, 0], notes,
-    );
-    assert.ok(Math.abs(near.flexionLimit - 90) < 1e-9, `${near.flexionLimit}`);
+    const wide: IHumanJawRig = deriveHumanJawRig(mouth, { ...LIMITS, mouthOpening: 400 }, undefined, notes);
+    assert.ok(Math.abs(wide.flexionLimit - 90) < 1e-9, `${wide.flexionLimit}`);
     assert.equal(notes.length, 1);
-    assert.match(notes[0]!.detail, /stand 10\.00 mm .* opens by 14\.14 mm/u);
   });
 
-  test("mirrors jawRight's angles and lateral shift from jawLeft's", (): void => {
-    const left: IHumanJawRig.IChannel = rig.channels.find(
-      (c: IHumanJawRig.IChannel): boolean => c.channel === "jawLeft",
-    )!;
-    const right: IHumanJawRig.IChannel = rig.channels.find(
-      (c: IHumanJawRig.IChannel): boolean => c.channel === "jawRight",
-    )!;
-    close(
-      [right.flexion, right.abduction, right.twist],
-      [left.flexion, -left.abduction, -left.twist],
-      1e-9,
-      "angles",
-    );
-    close(
-      right.incisorShift,
-      [left.incisorShift[0], left.incisorShift[1], -left.incisorShift[2]],
-      1e-12,
-      "incisor",
-    );
-    assert.ok(left.incisorShift[2] < 0, "jawLeft moves the chin to the left");
+  test("a mouth without teeth still opens", (): void => {
+    const bare: IHumanJawRig = deriveHumanJawRig({ ...mouth, teeth: [] }, LIMITS);
+    assert.ok(Math.abs(bare.metric.maximum - 50) < 1e-9 && bare.metric.neutral === 0);
   });
 });
