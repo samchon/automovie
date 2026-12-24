@@ -1,4 +1,9 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -18,6 +23,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
@@ -222,7 +228,7 @@ export function prepareHumanSkin(
 
   // The registered surface uses the same rest normals as the drawn skin.
   const { positions, indices }: IAutoMovieConstructionRealization.IMesh = mesh;
-  const normals: number[] = computeSmoothNormals(positions, indices);
+  const normals: number[] = smoothNormals(positions, indices);
   lap("normals");
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
@@ -389,7 +395,10 @@ export function prepareHumanSkin(
         const [x, y, z, w]: AutoMovieQuaternionTuple = channel.rotation;
         return {
           name: channel.channel,
-          shift: rotate([-x, -y, -z, w], channel.residual),
+          shift: AutoMovieGeometryVector3.toTuple(AutoMovieGeometryQuaternion.rotateVector(
+            { x: -x, y: -y, z: -z, w },
+            { x: channel.residual[0], y: channel.residual[1], z: channel.residual[2] },
+          )),
         };
       },
     );
@@ -715,7 +724,7 @@ function skinnedMesh(
     tongue === null ? weights : quantizeSkinWeightsU16(weights, 4);
   return {
     positions,
-    normals: computeSmoothNormals(positions, indices),
+    normals: smoothNormals(positions, indices),
     uvs: null,
     indices,
     skin: {
@@ -742,22 +751,6 @@ function skinnedMesh(
   };
 }
 
-/** Turn a vector by a unit quaternion `[x, y, z, w]`. */
-function rotate(
-  q: readonly [number, number, number, number],
-  p: readonly number[],
-): number[] {
-  const [x, y, z, w]: typeof q = q;
-  const tx: number = 2 * (y * p[2]! - z * p[1]!);
-  const ty: number = 2 * (z * p[0]! - x * p[2]!);
-  const tz: number = 2 * (x * p[1]! - y * p[0]!);
-  return [
-    p[0]! + w * tx + (y * tz - z * ty),
-    p[1]! + w * ty + (z * tx - x * tz),
-    p[2]! + w * tz + (x * ty - y * tx),
-  ];
-}
-
 /** A rigid piece's mesh about its bone's rest origin, with smooth normals. */
 function rigidMesh(
   piece: NonNullable<IPrepareHumanSkinOptions["eyePieces"]>[number],
@@ -772,56 +765,16 @@ function rigidMesh(
   const indices: number[] = Array.from(piece.indices);
   return {
     positions: local,
-    normals: computeSmoothNormals(local, indices),
+    normals: smoothNormals(local, indices),
     uvs: null,
     indices,
     skin: null,
   };
 }
 
-function computeSmoothNormals(
-  positions: readonly number[],
-  indices: readonly number[],
-): number[] {
-  const normals: Float64Array = new Float64Array(positions.length);
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const ia: number = indices[i]! * 3;
-    const ib: number = indices[i + 1]! * 3;
-    const ic: number = indices[i + 2]! * 3;
-    const abx: number = positions[ib]! - positions[ia]!;
-    const aby: number = positions[ib + 1]! - positions[ia + 1]!;
-    const abz: number = positions[ib + 2]! - positions[ia + 2]!;
-    const acx: number = positions[ic]! - positions[ia]!;
-    const acy: number = positions[ic + 1]! - positions[ia + 1]!;
-    const acz: number = positions[ic + 2]! - positions[ia + 2]!;
-    const nx: number = aby * acz - abz * acy;
-    const ny: number = abz * acx - abx * acz;
-    const nz: number = abx * acy - aby * acx;
-    normals[ia] = normals[ia]! + nx;
-    normals[ia + 1] = normals[ia + 1]! + ny;
-    normals[ia + 2] = normals[ia + 2]! + nz;
-    normals[ib] = normals[ib]! + nx;
-    normals[ib + 1] = normals[ib + 1]! + ny;
-    normals[ib + 2] = normals[ib + 2]! + nz;
-    normals[ic] = normals[ic]! + nx;
-    normals[ic + 1] = normals[ic + 1]! + ny;
-    normals[ic + 2] = normals[ic + 2]! + nz;
-  }
-  const out: number[] = new Array<number>(positions.length);
-  for (let v: number = 0; v < positions.length; v += 3) {
-    const nx: number = normals[v]!;
-    const ny: number = normals[v + 1]!;
-    const nz: number = normals[v + 2]!;
-    const len: number = Math.hypot(nx, ny, nz);
-    if (len > 1e-12) {
-      out[v] = nx / len;
-      out[v + 1] = ny / len;
-      out[v + 2] = nz / len;
-    } else {
-      out[v] = 0;
-      out[v + 1] = 1;
-      out[v + 2] = 0;
-    }
-  }
-  return out;
+/** Normals of a drawn mesh. A vertex that bounds no area faces up, since a normal needs a length. */
+function smoothNormals(positions: ArrayLike<number>, indices: ArrayLike<number>): number[] {
+  return AutoMovieGeometryPrimitiveMeshingOperations.vertexNormals(positions, indices, UP);
 }
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -5,8 +5,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * vertex. A caller may supply the normal for vertices outside its triangles.
  */
 export function vertexNormals(
-  positions: number[],
-  indices: number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   unusedVertexNormal?: IAutoMovieVector3,
 ): number[] {
   const normals: number[] = new Array<number>(positions.length).fill(0);
