@@ -22,6 +22,7 @@ import type {
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
+import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
@@ -674,7 +675,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(skin.influences, 8);
     assert.equal(skin.strain, undefined);
     if (!contact) assert.equal(prepared.bodyMesh.contact, undefined);
-    assert.equal(prepared.model.rig!.twists!.length, 32);
+    assert.equal(
+      prepared.model.rig!.twists!.length,
+      HUMAN_TWIST_SEGMENTS.flatMap(({ fractions }) => fractions!).length,
+    );
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const maximumBytes: number = 64 * 1024 ** 2;
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);

@@ -85,7 +85,7 @@ export function deriveHumanBodyRig(
       end: segment.spreadsEnd ? tip : null,
       ...(segment.carriesEnd ? { carriesEnd: true } : {}),
     };
-    return segment.fractions.map(
+    return (segment.fractions ?? ENDS).map(
       (fraction: number, i: number): IHumanHelper => ({
         bone: `${bone}Twist${i + 1}`,
         parent: bone,
@@ -104,6 +104,9 @@ export function deriveHumanBodyRig(
     );
   });
 }
+
+/** The helpers of a segment that states no places: one at each end. */
+const ENDS: readonly number[] = [0, 1];
 
 /** A frame in the start bone's axes whose X runs along a nonzero span. */
 function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {

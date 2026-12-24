@@ -199,8 +199,12 @@ describe("weighSkinRows on other bodies", (): void => {
         [["arm", 1 + 0.95 * Math.cos(angle), 0.95 * Math.sin(angle)]],
       );
     });
+    // The rings stand two radii apart. Heat `1 / d²` at one radius from the bone fades along the tube
+    // to `3 - √8`, about a sixth, from ring to ring, so what the bend changes at the joint is 5e-3 of
+    // a share three rings away and 9e-4 four rings away. The armpit ends where that is under 1e-3.
+    const armpit: number = Math.ceil(Math.log(1e-3) / Math.log(3 - Math.sqrt(8)));
     for (let ring: number = 0; ring < RINGS; ++ring) {
-      if (Math.abs(ring - 10) < 4) continue;
+      if (Math.abs(ring - 10) < armpit) continue;
       for (let k: number = 0; k < AROUND; ++k) {
         const [low, ...others] = rows.map((row) => row(AROUND * ring + k).get("arm") ?? 0);
         for (const other of others) assert.ok(Math.abs(other - low!) < 1e-3, `ring ${ring}: ${low} and ${other}`);

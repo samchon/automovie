@@ -15,6 +15,7 @@ import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { stateSkinHelper } from "../skin-rig/stateSkinHelper";
+import { prepareTwistShares } from "../skin-weights/prepareTwistShares";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
@@ -78,10 +79,10 @@ function spanOf(
     .sub(vector(boneOf(bones, start).worldPosition));
 }
 
-test("each limb segment carries its helpers on its own line at SOMA-X's fractions", (): void => {
+test("each limb segment carries its helpers on its own line at the places of its row", (): void => {
   const rest: IAutoMovieResolvedBone[] = restBonesOf(1);
   const helpers: IHumanHelper[] = deriveHumanBodyRig(rest);
-  assert.equal(helpers.length, 2 * 4 * 4);
+  assert.equal(helpers.length, HUMAN_TWIST_SEGMENTS.flatMap(({ fractions }) => fractions!).length);
   assert.equal(
     new Set(helpers.map((helper: IHumanHelper): string => helper.bone)).size,
     helpers.length,
@@ -90,7 +91,7 @@ test("each limb segment carries its helpers on its own line at SOMA-X's fraction
     const start: IAutoMovieResolvedBone = boneOf(rest, segment.start);
     const span: Vector3 = spanOf(rest, segment.start, segment.tip);
     const turn: Quaternion = quaternion(start.worldRotation);
-    segment.fractions.forEach((fraction: number, i: number): void => {
+    segment.fractions!.forEach((fraction: number, i: number): void => {
       const helper: IHumanHelper = helpers.find(
         (candidate: IHumanHelper): boolean =>
           candidate.bone === `${segment.start}Twist${i + 1}`,
@@ -117,6 +118,23 @@ test("a neck shares its twist by one row, with as many helpers as the row has pl
   for (const { parent, segmentTwist } of helpers) {
     assert.equal(parent, "neck");
     assert.deepEqual([segmentTwist!.parent, segmentTwist!.end], ["chest", "head"]);
+  }
+});
+
+test("a row without places spreads its twist evenly from one end to the other", (): void => {
+  const rest: IAutoMovieResolvedBone[] = restBonesOf(1);
+  const helpers: IHumanHelper[] = deriveHumanBodyRig(rest, [
+    { start: "neck", tip: "head", parent: "chest", spreadsEnd: true, carriesEnd: false },
+  ]);
+  const shares = prepareTwistShares(rest, helpers).get("neck")!;
+  const root: Vector3 = vector(boneOf(rest, "neck").worldPosition);
+  const span: Vector3 = spanOf(rest, "neck", "head");
+  for (const way of [0, 0.2, 0.5, 0.9, 1]) {
+    const { x, y, z }: Vector3 = root.clone().addScaledVector(span, way);
+    // Each helper takes the twist by its own fraction, so the shares of the skin make its part of it.
+    const taken: number = shares({ x, y, z }).reduce((sum, { bone, share }) =>
+      sum + share * helpers.find((helper) => helper.bone === bone)!.segmentTwist!.fraction, 0);
+    assert.ok(Math.abs(taken - way) < 1e-9);
   }
 });
 
