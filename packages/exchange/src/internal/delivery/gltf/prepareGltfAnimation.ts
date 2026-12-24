@@ -86,6 +86,21 @@ export function prepareGltfAnimation(
     );
     pending.targets.push({ name, snapshot, tracks: targets });
     if (errors.length) continue;
+    // A node that the first clip opens hidden is hidden in the file at rest as well.
+    const switches: IGltfTrack[] = snapshot || span !== clips[0]
+      ? []
+      : tracks.filter(({ channel }): boolean => channel.path === "scale" && channel.interpolation === "STEP");
+    if (switches.length)
+      pending.defaults.push((): void => {
+        const rows = binding.sample!(span.start, "at");
+        // The film compiler reads the same instant again and reports what is wrong with it.
+        if ("domain" in rows) return;
+        for (const { slot, node } of switches) {
+          const scale: ArrayLike<number> | undefined = rows[slot];
+          if (scale && Array.from(scale).every((value: number): boolean => value === 0))
+            asset.nodes[node]!.scale = [0, 0, 0];
+        }
+      });
     pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
       const inputs: Map<number, { times: Float32Array; accessor: number }[]> =
@@ -150,13 +165,6 @@ export function prepareGltfAnimation(
             for (let c: number = 0; c < rowWidth; ++c)
               flatValues[dst++] = tuple[c]!;
           }
-          // A node that the first clip opens hidden is hidden in the file at rest as well.
-          if (
-            asset.animations.length === 0 &&
-            track.channel.path === "scale" &&
-            valueRows[0]?.every((value: number): boolean => value === 0)
-          )
-            asset.nodes[track.node]!.scale = [0, 0, 0];
           const output: number = appendGltfAnimationStream(
             asset.buffer,
             flatValues,

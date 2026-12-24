@@ -38,7 +38,10 @@ export interface IGltfEvaluation {
    */
   readonly bakes: string[][];
 
-  /** Initial morph values before any animation or pose evaluation. */
+  /**
+   * Morph weights and hidden nodes of the file at rest. They are read before the static
+   * record of the file is taken, which the written file is compared with.
+   */
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */

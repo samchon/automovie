@@ -617,7 +617,8 @@ describe("local glTF animation channels", (): void => {
         const u: number = t * t * (3 - 2 * t);
         const [z, w]: number[] = [half * u, 1 + (half - 1) * u];
         const length: number = Math.hypot(z!, w!);
-        return [[0, 0, z! / length, w! / length]];
+        // A cubic track keeps its keys exactly, so its source states them in binary32.
+        return [[0, 0, Math.fround(z! / length), Math.fround(w! / length)]];
       },
     };
     const sampler: AnimationSampler = (await read(binding)).getRoot().listAnimations()[0]!.listSamplers()[0]!;
