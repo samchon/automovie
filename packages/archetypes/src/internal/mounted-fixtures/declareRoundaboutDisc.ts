@@ -1,81 +1,32 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { authoredDraw } from "../device-parts/authoredDraw";
-import { ROUNDABOUT_DISC_UNITS } from "./ROUNDABOUT_DISC_UNITS";
 
 /**
- * A round platform on the spindle with upright grab bars inboard of its rim,
+ * A round platform that turns on the spindle with upright grab bars inboard of its rim,
  * spaced evenly round it.
  */
 export function declareRoundaboutDisc(
-  params: AutoMovieArchetypeRoundabout.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRoundabout.DiscAffordance,
-  Dimension
+  bars: number,
+): Required<
+  Pick<
+    IAutoMovieModelDeclaration<
+      AutoMovieArchetypeRoundabout.Affordance,
+      Dimension
+    >,
+    "relations" | "parts" | "repeats" | "connections" | "joints" | "sites"
+  >
 > {
-  const {
-    radius,
-    height,
-    deck,
-    inboard,
-    barHeight,
-    barDiameter,
-    gripLength,
-    discMass: mass,
-  } = params;
   const reach = quantity<Dimension>("barReach");
   const top = quantity<Dimension>("barHeight");
   const across = scaled(2, quantity<Dimension>("radius"));
   const grip = quantity<Dimension>("gripLength");
   return {
-    type: "model",
-    location: params.location,
-    id: `${params.id ?? "roundabout"}-disc`,
-    name: "roundabout disc",
-    draw: authoredDraw<Dimension>(
-      "roundaboutDisc",
-      ROUNDABOUT_DISC_UNITS,
-      {
-        radius,
-        height,
-        deck,
-        inboard,
-        barHeight,
-        barDiameter,
-        gripLength,
-        mass,
-      },
-      undefined,
-      [
-        {
-          terms: { height: 1, deck: -1 },
-          minimum: 0.001,
-          reason: "The platform turns above the ground.",
-        },
-        {
-          terms: { radius: 1, inboard: -1 },
-          minimum: 0,
-          reason: "The grab bars stand on their own side of the spindle.",
-        },
-        {
-          terms: { barHeight: 1, gripLength: -1 },
-          minimum: 0,
-          reason: "A hand's hold lies on its bar.",
-        },
-      ],
-      undefined,
-      {
-        barReach: difference(
-          quantity<Dimension>("radius"),
-          quantity<Dimension>("inboard"),
-        ),
-      },
-    ),
     relations: [
       { type: "on", things: ["bar"], of: "platform" },
       { type: "apart", things: ["bar"], from: ["bar"] },
@@ -110,7 +61,7 @@ export function declareRoundaboutDisc(
         tail: "Post",
         at: { part: "platform", align: { y: "max" } },
         course: { type: "circle" },
-        count: params.bars ?? BARS,
+        count: bars,
         sites: touching([
           {
             id: "bar",
@@ -138,6 +89,19 @@ export function declareRoundaboutDisc(
         child: { part: "platform", align: { y: "max" } },
       },
     ],
+    joints: [
+      {
+        id: "disc",
+        kind: "crank",
+        at: { part: null },
+        strength: FREE_AXLE,
+        carries: [
+          "platform",
+          ...Array.from({ length: bars }, (_, k) => `bar${k}Post`),
+        ],
+        rides: null,
+      },
+    ],
     sites: touching([
       {
         id: "platform",
@@ -146,11 +110,7 @@ export function declareRoundaboutDisc(
         depth: across,
       },
     ]),
-    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
 
-type Dimension = AutoMovieArchetypeRoundabout.DiscDimension;
-
-/** Grab bars of a disc whose author states no count: authored. */
-const BARS: number = 4;
+type Dimension = AutoMovieArchetypeRoundabout.Dimension;

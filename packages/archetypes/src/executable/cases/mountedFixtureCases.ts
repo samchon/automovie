@@ -28,9 +28,9 @@ const PLACED: number = 1e-6;
 /** How far the default facets of a round leave it at most, metres. */
 const FACET: number = 1e-3;
 
-/** The seesaw's beam, taken from a 3 m seesaw. */
-function beam() {
-  return AutoMovieArchetypeSeesaw.beam({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 25, column: 10 },  ...PLAYGROUND_INPUTS.seesaw });
+/** A 3 m seesaw. */
+function seesaw() {
+  return AutoMovieArchetypeSeesaw.create({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 25, column: 10 },  ...PLAYGROUND_INPUTS.seesaw });
 }
 
 /** The bell's own parts, and those of the frame it swings in. */
@@ -161,17 +161,14 @@ function tower(
   });
 }
 
-/** The swing's seat, taken from a swing of these dimensions. */
-function seat() {
-  return AutoMovieArchetypeSwing.seat({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 33, column: 10 },  ...SWING_INPUTS });
+/** A swing whose seat hangs 2 m below its pivot. */
+function swing() {
+  return AutoMovieArchetypeSwing.create({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 33, column: 10 },  ...SWING_INPUTS });
 }
 
-/**
- * The roundabout's disc, taken from a 1.5 m radius roundabout whose platform
- * stands 0.2 m high, the top of the band the disc is declared for.
- */
-function disc() {
-  return AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 38, column: 10 },  ...PLAYGROUND_INPUTS.roundabout });
+/** A roundabout of 1.5 m radius whose platform stands 0.2 m high. */
+function roundabout() {
+  return AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 38, column: 10 },  ...PLAYGROUND_INPUTS.roundabout });
 }
 
 /** The directions a site's axis makes with the model's, in degrees. */
@@ -389,8 +386,9 @@ function ownDumpster(
 /** The mounted and playground fixtures' cases. */
 export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   "seesaw-beam-seats": {
-    create: beam,
+    create: seesaw,
     promises: [
+      ...placedAt("beam", { x: 0, y: 0.55, z: 0 }),
       // The seats sit on the beam's middle line toward its two ends, each rider
       // facing the pivot.
       ...placedAt("frontSeat", { x: 0 }),
@@ -456,18 +454,37 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       mirrors("rearRightHandle", "rearLeftHandle", "x"),
     ],
   },
+  "seesaw-front-end-down": {
+    create: seesaw,
+    state: travelEndState("beam"),
+    promises: [
+      travelPromise("beam"),
+      {
+        name: "the lowered end lies on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["beam"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: PLACED,
+      },
+      relative("the rear rider is up", "frontSeat", "rearSeat", "y", { least: 0.5 }),
+    ],
+  },
   "swing-seat-chains": {
-    create: seat,
+    create: swing,
     promises: [
       {
         name: "the seat hangs its pivot height less its clearance below the pivot",
-        read: { type: "dimension", id: "length" },
-        equals: 2,
-        within: 1e-12,
+        read: { type: "distance", from: { site: "swing" }, to: { site: "seat" }, along: "y" },
+        equals: -2,
+        within: 1e-9,
       },
       // The seat contact sits at the middle of its front edge, +Z the way the
       // sitter faces.
-      ...placedAt("seat", { x: 0, y: -2, z: 0.085 }),
+      ...placedAt("seat", { x: 0, y: 0.4, z: 0.085 }),
       facing("seat", "z", "z", 0),
       {
         name: "the seat is as wide as the swing says",
@@ -483,12 +500,24 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       // The chains are gripped the swing's grip height above the seat, at its
       // sides.
-      ...placedAt("leftChain", { x: 0.225, y: -1.4, z: 0 }),
-      ...placedAt("rightChain", { x: -0.225, y: -1.4, z: 0 }),
+      ...placedAt("leftChain", { x: 0.225, y: 1, z: 0 }),
+      ...placedAt("rightChain", { x: -0.225, y: 1, z: 0 }),
+    ],
+  },
+  "swing-seat-back": {
+    create: swing,
+    state: { swing: 30 },
+    promises: [
+      // Two metres of chain at 30 degrees, and the front edge ahead of them.
+      ...placedAt("seat", {
+        x: 0,
+        y: 2.4 - 2 * Math.cos(Math.PI / 6) - 0.085 * 0.5,
+        z: -1 + 0.085 * Math.cos(Math.PI / 6),
+      }),
     ],
   },
   "roundabout-disc-bars": {
-    create: disc,
+    create: roundabout,
     promises: [
       // Four grab bars a quarter turn apart from +Z toward +X, each hold on its
       // upright post's axis inboard of the 1.5 m rim and over the 0.2 m
@@ -524,6 +553,14 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       facing("bar3", "y", "x", 180),
       ...["bar0", "bar1", "bar2", "bar3"].map((bar) => facing(bar, "x", "y", 0)),
       ...placedAt("platform", { x: 0, y: 0.2, z: 0 }),
+    ],
+  },
+  "roundabout-turned-a-quarter": {
+    create: roundabout,
+    state: { disc: 90 },
+    promises: [
+      ...placedAt("bar0", { x: 1.4, z: 0 }),
+      facing("bar0", "y", "x", 0),
     ],
   },
   "bar-high": {

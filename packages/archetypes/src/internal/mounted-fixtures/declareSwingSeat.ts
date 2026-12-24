@@ -5,85 +5,35 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
-import { difference } from "../authored-measures/difference";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { touching } from "../contact-surfaces/touching";
-import { authoredDraw } from "../device-parts/authoredDraw";
-import { SWING_SEAT_UNITS } from "./SWING_SEAT_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSwing.SeatDimension;
+type Dimension = AutoMovieArchetypeSwing.Dimension;
+type Affordance = AutoMovieArchetypeSwing.Affordance;
 
 const CHAINS = [
   { id: "rightChain", link: "rightChainLink", side: "min", x: -0.5 },
   { id: "leftChain", link: "leftChainLink", side: "max", x: 0.5 },
 ] as const;
 
-/**
- * A seat hanging on a chain at each side from the pivot axis, which is the
- * model's origin.
- */
-export function declareSwingSeat(
-  swing: AutoMovieArchetypeSwing.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSwing.SeatAffordance,
-  Dimension
+/** How far the seat swings to either side: beyond level its chains go slack, degrees. */
+const LEVEL: number = 90;
+
+/** A seat that hangs on a chain at each side and swings about the pivot axis. */
+export function declareSwingSeat(): Required<
+  Pick<
+    IAutoMovieModelDeclaration<Affordance, Dimension>,
+    "relations" | "parts" | "connections" | "joints" | "sites"
+  >
 > {
-  const {
-    pivot,
-    clearance,
-    seatWidth: width,
-    seatDepth: depth,
-    seatMass: mass,
-    grip,
-    gripLength,
-    thickness,
-    chainDiameter,
-  } = swing;
-  const across = quantity<Dimension>("width");
-  const deep = quantity<Dimension>("depth");
+  const pivot = quantity<Dimension>("pivot");
+  const across = quantity<Dimension>("seatWidth");
+  const deep = quantity<Dimension>("seatDepth");
   const chain = quantity<Dimension>("chainDiameter");
   return {
-    type: "model",
-    id: swing.id === undefined ? "swingSeat" : `${swing.id}-seat`,
-    location: swing.location,
-    name: "swing seat",
-    draw: authoredDraw<Dimension>(
-      "swingSeat",
-      SWING_SEAT_UNITS,
-      {
-        pivot,
-        clearance,
-        width,
-        depth,
-        mass,
-        grip,
-        gripLength,
-        thickness,
-        chainDiameter,
-      },
-      undefined,
-      [
-        {
-          terms: { clearance: 1, thickness: -1 },
-          minimum: 0.001,
-          reason: "The seat hangs clear of the ground.",
-        },
-        {
-          terms: { pivot: 1, clearance: -1 },
-          minimum: 0.001,
-          reason: "The seat hangs below its pivot.",
-        },
-      ],
-      undefined,
-      {
-        length: difference(
-          quantity<Dimension>("pivot"),
-          quantity<Dimension>("clearance"),
-        ),
-      },
-    ),
     // A hand's whole hold lies on its chain, over the seat and under the pivot.
     relations: CHAINS.map(({ id, link }) => ({
       type: "inside" as const,
@@ -116,7 +66,7 @@ export function declareSwingSeat(
           shape: {
             type: "strut",
             radius: scaled(0.5, chain),
-            from: { part: null, offset: { x: scaled(x, across) } },
+            from: { part: null, offset: { x: scaled(x, across), y: pivot } },
             to: { part: "seat", align: { x: side, y: "max" } },
           },
         }),
@@ -126,9 +76,25 @@ export function declareSwingSeat(
       {
         parent: {
           part: null,
-          offset: { y: scaled(-1, quantity<Dimension>("length")) },
+          offset: { y: quantity<Dimension>("clearance") },
         },
         child: { part: "seat", align: { y: "max" } },
+      },
+    ],
+    joints: [
+      {
+        id: "swing",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: pivot },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: LEVEL,
+        reverse: LEVEL,
+        strength: FREE_AXLE,
+        carries: ["seat", ...CHAINS.map(({ link }) => link)],
+        rides: null,
       },
     ],
     sites: touching([
@@ -137,7 +103,7 @@ export function declareSwingSeat(
           id,
           side,
         }): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelSite<AutoMovieArchetypeSwing.SeatAffordance>,
+          IAutoMovieModelSite<Affordance>,
           Dimension
         > => ({
           id,
@@ -163,6 +129,5 @@ export function declareSwingSeat(
         depth: deep,
       }),
     ]),
-    physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }

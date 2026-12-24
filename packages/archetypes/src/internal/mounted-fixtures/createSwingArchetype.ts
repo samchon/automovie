@@ -8,24 +8,25 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SWING_UNITS } from "./SWING_UNITS";
+import { declareSwingSeat } from "./declareSwingSeat";
 
 type Dimension = AutoMovieArchetypeSwing.Dimension;
 
 const COLOR: string = "#2d6a4f";
 
 const SIDES = [
-  { post: "rightPost", hanger: "rightHanger", side: -1 },
-  { post: "leftPost", hanger: "leftHanger", side: 1 },
+  { post: "rightPost", side: -1 },
+  { post: "leftPost", side: 1 },
 ] as const;
 
-/** Declare a playground swing's fixed frame. */
+/** A seat that swings on two chains under a beam on two posts. */
 export function createSwingArchetype(
   params: AutoMovieArchetypeSwing.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwing.Affordance, Dimension> {
-  const { location, id, seatMass: _seatMass, ...fixed } = params;
+  const { location, id, ...fixed } = params;
+  const seat = declareSwingSeat();
   const pivot = quantity<Dimension>("pivot");
   const half = scaled(0.5, quantity<Dimension>("seatWidth"));
   const post = sum(half, quantity<Dimension>("sideAllowance"));
@@ -51,8 +52,6 @@ export function createSwingArchetype(
         minimum: 0.001,
         reason: "The posts carry the beam.",
       },
-      // The seat and its chains are a model of their own that hangs in this frame,
-      // so the three rows below read the room it needs from the sizes.
       {
         terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
         minimum: 0,
@@ -68,7 +67,13 @@ export function createSwingArchetype(
         minimum: 0,
         reason: "The seat and its chains hang between the posts.",
       },
+      {
+        terms: { mass: 1, seatMass: -1 },
+        minimum: 0,
+        reason: "The seat is a part of the swing's mass.",
+      },
     ]),
+    relations: seat.relations,
     parts: [
       ...SIDES.map(
         ({
@@ -101,11 +106,20 @@ export function createSwingArchetype(
           to: { part: null, offset: { x: post, y: pivot } },
         },
       },
+      ...seat.parts,
     ],
-    sites: touching(SIDES.map(({ hanger, side }) => ({
-      id: hanger,
-      at: { part: null, offset: { x: scaled(side, half), y: pivot } },
-    }))),
-    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
+    connections: seat.connections,
+    joints: seat.joints,
+    sites: seat.sites,
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      shares: [
+        {
+          parts: seat.parts.map((part) => part.id),
+          mass: quantity<Dimension>("seatMass"),
+        },
+      ],
+      material: "steel",
+    },
   };
 }

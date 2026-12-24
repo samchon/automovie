@@ -5,18 +5,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { touching } from "../contact-surfaces/touching";
-import { authoredDraw } from "../device-parts/authoredDraw";
-import { SEESAW_BEAM_UNITS } from "./SEESAW_BEAM_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
 
-type Dimension = AutoMovieArchetypeSeesaw.BeamDimension;
+type Dimension = AutoMovieArchetypeSeesaw.Dimension;
+type Affordance = AutoMovieArchetypeSeesaw.Affordance;
 type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 type Site = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelSite<AutoMovieArchetypeSeesaw.BeamAffordance>,
+  IAutoMovieModelSite<Affordance>,
   Dimension
 >;
 
@@ -42,65 +41,34 @@ const ENDS = [
 ] as const;
 
 /**
- * A beam centred on its pivot, with a seat and a handle bar at each end. Each
- * rider faces the pivot.
+ * A beam that rocks about its pivot until an end meets the ground, with a seat and a
+ * handle bar at each end. Each rider faces the pivot.
  */
-export function declareSeesawBeam(
-  params: AutoMovieArchetypeSeesaw.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSeesaw.BeamAffordance,
-  Dimension
+export function declareSeesawBeam(): Required<
+  Pick<
+    IAutoMovieModelDeclaration<Affordance, Dimension>,
+    "relations" | "connections" | "parts" | "joints" | "sites"
+  >
 > {
-  const {
-    length, beamMass: mass, beamWidth, beamDepth, seatWidth, seatDepth, seatThickness,
-    handleRise, handleInset, handleDiameter, gripOffset, gripLength,
-  } = params;
   const seatTop = sum(scaled(0.5, dim("beamDepth")), dim("seatThickness"));
   const barHeight = sum(seatTop, dim("handleRise"));
   const radius = scaled(0.5, dim("handleDiameter"));
   const halfSpan = sum(dim("gripOffset"), scaled(0.5, dim("gripLength")));
   /** From an end inboard over its seat to its handle. */
   const inboard = sum(dim("seatDepth"), dim("handleInset"));
+  const pivot = { part: null, offset: { y: dim("pivot") } } as const;
+  /** Where one end lies on the ground. */
+  const down = (z: "min" | "max") => ({
+    point: { part: "beam", align: { y: "min" as const, z } },
+    plane: { part: null },
+  });
   return {
-    type: "model",
-    location: params.location,
-    id: `${params.id ?? "seesaw"}-beam`,
-    name: "seesaw beam",
-    draw: authoredDraw<Dimension>(
-      "seesawBeam",
-      SEESAW_BEAM_UNITS,
-      {
-        length, mass, beamWidth, beamDepth, seatWidth, seatDepth, seatThickness,
-        handleRise, handleInset, handleDiameter, gripOffset, gripLength,
-      },
-      undefined,
-      [
-        // An order along the beam: two handles past one another are apart too.
-        {
-          terms: {
-            length: 1,
-            seatDepth: -2,
-            handleInset: -2,
-            handleDiameter: -1,
-          },
-          minimum: 0.001,
-          reason: "The two handles stand on their own sides of the pivot.",
-        },
-        // The holds lie on the bar's axis, level with the post's top, so they
-        // touch the post even where they cross it.
-        {
-          terms: { gripOffset: 1, gripLength: -0.5, handleDiameter: -0.5 },
-          minimum: 0,
-          reason: "Each hand holds the bar on its own side of the post.",
-        },
-      ],
-    ),
     relations: ENDS.flatMap(({ seat, bar }) => [
       { type: "apart" as const, things: [seat], from: [`${bar}Post`, bar] },
       { type: "on" as const, things: [`${bar}Post`], of: "beam" },
     ]),
     connections: [
-      { parent: { part: null }, child: { part: "beam" } },
+      { parent: pivot, child: { part: "beam" } },
       ...ENDS.map(({ seat, tip }) => ({
         parent: { part: "beam", align: { y: "max" as const, z: tip } },
         child: { part: seat, align: { y: "min" as const, z: tip } },
@@ -164,7 +132,25 @@ export function declareSeesawBeam(
         };
       }),
     ],
-    sites: touching(ENDS.flatMap(
+    joints: [
+      {
+        id: "beam",
+        kind: "hinge",
+        at: {
+          ...pivot,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: down("max"),
+        reverse: down("min"),
+        strength: FREE_AXLE,
+        carries: [
+          "beam",
+          ...ENDS.flatMap(({ seat, bar }) => [seat, `${bar}Post`, bar]),
+        ],
+        rides: null,
+      },
+    ],
+    sites: ENDS.flatMap(
       ({ seat, bar, left, right, end, tip }): Site[] => [
         sitting({
           id: seat,
@@ -202,7 +188,6 @@ export function declareSeesawBeam(
           }),
         ),
       ],
-    )),
-    physics: { mass: dim("mass"), material: "steel" },
+    ),
   };
 }
