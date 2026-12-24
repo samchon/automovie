@@ -28,7 +28,10 @@ import { writeMassRecords } from "./writeMassRecords";
 /** Rounding of a second that comes from a few sums. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Part of the tolerance below which two places are one. */
+/**
+ * Share of the tolerance of the scene within which two places are one. To take the one for the
+ * other moves a contact by a thousandth of the miss that the scene allows, at any size of it.
+ */
 const CLOSE: number = 1e-3;
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };

@@ -178,7 +178,10 @@ export function readContactPass(
   return least && most ? { along, least, most } : undefined;
 }
 
-/** Part of the weight of the round body by which a written bound may miss the true one. */
+/**
+ * Share of the weight of the round body by which a written bound may miss the true one. The
+ * bound is compared with loads of the size of that weight. Without weight it is in newtons.
+ */
 const DRAWN: number = 1e-3;
 
 /** Part of its radius below which a round side has no lever about its axis. */

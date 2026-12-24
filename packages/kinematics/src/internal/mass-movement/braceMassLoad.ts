@@ -215,7 +215,7 @@ export function braceMassLoad(
 const PLANES: number = 32;
 
 /**
- * Share of the whole force by which a side force may pass its friction, and a contact its
+ * Share, without a unit, of the whole force by which a side force may pass its friction, and a contact its
  * pull. The region has decided with the round cones before whether the bodies stand.
  */
 const SLIDE: number = 1e-3;
