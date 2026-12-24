@@ -49,7 +49,8 @@ export function readCurveWishes(
     }
     const keyed: IAutoMovieStagedCurve | null = writtenOf(curve);
     if (keyed === null) continue;
-    const second: number = (forward ? ends.get(from) : undefined) ?? seconds[from]!;
+    const solved: number = seconds[from]!;
+    const second: number = (forward ? ends.get(from) : undefined) ?? solved;
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(keyed, second, "right", value);
     wishes.set(index, value[0]!);
     ends.set(to, second + Math.min(most, Math.max(least, value[0]!)));
