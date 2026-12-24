@@ -88,11 +88,15 @@ export namespace AutoMovieArchetypeMagazine {
    * - `basePlate`, `flange`: the base plate's height, and how far it stands out
    *   on either side.
    * - `curve`: how far forward of the top the base lies.
+   * - `upperCurve`: how much of `curve` the upper half bends by; a quarter of it
+   *   when absent.
    * - `lip`, `lipLength`: how far each lip reaches in from the wall, and along it.
    * - `follower`, `followerDrop`: the follower's thickness, and what lies free
    *   between the lips and the follower or the round on it.
    * - `roundDiameter`, `roundLength`, `noseLength`: of a full magazine, its
    *   topmost round and the part of it that narrows.
+   * - `tipDiameter`: across that round's point; a fifth of `roundDiameter` when
+   *   absent.
    * - `rounds`: of a full magazine, the mass of all its rounds, kilograms.
    */
   export type Dimension =
@@ -104,6 +108,7 @@ export namespace AutoMovieArchetypeMagazine {
     | "basePlate"
     | "flange"
     | "curve"
+    | "upperCurve"
     | "lip"
     | "lipLength"
     | "follower"
@@ -111,6 +116,7 @@ export namespace AutoMovieArchetypeMagazine {
     | "roundDiameter"
     | "roundLength"
     | "noseLength"
+    | "tipDiameter"
     | "rounds";
 
   /** What a size no maker publishes is where the author states none, by kind. */

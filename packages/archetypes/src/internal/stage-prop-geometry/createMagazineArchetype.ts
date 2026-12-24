@@ -12,6 +12,7 @@ import { MAGAZINE_REFERENCE } from "./MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "./MAGAZINE_ROUND";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 import { declareMagazine } from "./declareMagazine";
+import { MAGAZINE_LAWS } from "./MAGAZINE_LAWS";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 
@@ -56,7 +57,30 @@ export function createMagazineArchetype(
         units: MAGAZINE_UNITS,
         seed,
         fixed,
+        laws: {
+          ...MAGAZINE_LAWS.box,
+          ...(loaded ? MAGAZINE_LAWS.round : {}),
+        },
         limits: {
+          upperCurve: {
+            required: true,
+            minimum: 0,
+            maximum: "curve",
+            unit: "m",
+            source: "The upper half bends by a part of the curve.",
+          },
+          ...(loaded
+            ? {
+                tipDiameter: {
+                  required: true,
+                  minimum: 0,
+                  maximum: "roundDiameter",
+                  open: "minimum",
+                  unit: "m",
+                  source: "A round narrows to its point.",
+                },
+              }
+            : {}),
           curve: {
             required: true,
             minimum: 0,
@@ -109,6 +133,7 @@ export function createMagazineArchetype(
                         roundDiameter: "A round has a diameter.",
                         roundLength: "A round has a length.",
                         noseLength: "A round has a nose.",
+                        tipDiameter: "A round has a point.",
                         rounds: "The rounds have a mass.",
                       }),
                     },

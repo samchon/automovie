@@ -29,12 +29,14 @@ export function declareMagazine(
   const wall = quantity<Dimension>("wall");
   const plate = quantity<Dimension>("basePlate");
   const curve = quantity<Dimension>("curve");
+  const upper = quantity<Dimension>("upperCurve");
   const lip = quantity<Dimension>("lip");
   const lipLength = quantity<Dimension>("lipLength");
   const follower = quantity<Dimension>("follower");
   const drop = quantity<Dimension>("followerDrop");
   const round = scaled(0.5, quantity<Dimension>("roundDiameter"));
   const nose = quantity<Dimension>("noseLength");
+  const tip = scaled(0.5, quantity<Dimension>("tipDiameter"));
   const roundLength = quantity<Dimension>("roundLength");
   const { loaded = false } = params;
   const colors = { ...MAGAZINE_COLORS, ...params.colors };
@@ -60,17 +62,18 @@ export function declareMagazine(
     ];
   };
   const waist = scaled(0.5, length);
-  // Authored: the upper half bends by a quarter of the curve, the lower by the rest.
+  /** Where the upper half ends its bend and the lower takes the rest. */
+  const bent = sum(top, upper);
   const rows = [
     [plate, foot],
-    [waist, scaled(-0.25, curve)],
+    [waist, bent],
     [rim, top],
   ] as const;
   /** The bend's place at a depth below the rim, on the upper half's slope. */
   const bend = (depth: Length): Length =>
     sum(top, {
       operator: "/",
-      left: { operator: "*", left: depth, right: scaled(0.25, curve) },
+      left: { operator: "*", left: depth, right: upper },
       right: difference(rim, waist),
     });
   /** What stands over the follower: the drop, and a full magazine's round. */
@@ -146,9 +149,10 @@ export function declareMagazine(
           { y: difference(roundLength, nose), outer: round },
           {
             y: difference(roundLength, scaled(0.4, nose)),
-            outer: scaled(0.75, round),
+            // A round nose has closed by five sixteenths here.
+            outer: sum(scaled(0.3125, tip), scaled(0.6875, round)),
           },
-          { y: roundLength, outer: scaled(0.2, round) },
+          { y: roundLength, outer: tip },
         ],
       },
     });
@@ -183,7 +187,7 @@ export function declareMagazine(
         symmetry: "none",
         at: {
           part: null,
-          offset: { y: scaled(0.5, length), z: scaled(-0.25, curve) },
+          offset: { y: scaled(0.5, length), z: bent },
           facing: {
             out: { x: -1, y: 0, z: 0 },
             along: { x: 0, y: 1, z: 0 },

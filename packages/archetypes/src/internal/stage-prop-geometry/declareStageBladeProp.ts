@@ -163,14 +163,15 @@ export function declareStageBladeProp(
   }
   if (binding) {
     const band = quantity<Dimension>("bindingWidth");
+    const bound = scaled(0.5, quantity<Dimension>("bindingDiameter"));
     parts.push({
       id: "binding",
       color: colors.binding,
       shape: {
         type: "tube",
         stations: [
-          { y: scaled(-1, band), outer: scaled(0.56, width) },
-          { y: 0, outer: scaled(0.56, width) },
+          { y: scaled(-1, band), outer: bound },
+          { y: 0, outer: bound },
         ],
       },
     });

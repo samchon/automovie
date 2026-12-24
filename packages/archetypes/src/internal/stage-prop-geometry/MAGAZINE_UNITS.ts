@@ -14,6 +14,7 @@ export const MAGAZINE_UNITS: Readonly<
   basePlate: "m",
   flange: "m",
   curve: "m",
+  upperCurve: "m",
   lip: "m",
   lipLength: "m",
   follower: "m",
@@ -21,5 +22,6 @@ export const MAGAZINE_UNITS: Readonly<
   roundDiameter: "m",
   roundLength: "m",
   noseLength: "m",
+  tipDiameter: "m",
   rounds: "kg",
 };

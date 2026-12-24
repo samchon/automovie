@@ -19,4 +19,5 @@ export const STAGE_BLADE_UNITS: Readonly<
   edgeStart: "m",
   bowReach: "m",
   bindingWidth: "m",
+  bindingDiameter: "m",
 };

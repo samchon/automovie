@@ -29,6 +29,9 @@ export const STAGE_BLADE_PART_LAWS: Readonly<
       ),
     ),
   },
-  binding: { bindingWidth: scaled(0.03, length) },
+  binding: {
+    bindingWidth: scaled(0.03, length),
+    bindingDiameter: scaled(1.12, quantity<Dimension>("bladeWidth")),
+  },
   edge: { edgeStart: scaled(0.3, length) },
 };

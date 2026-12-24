@@ -134,7 +134,8 @@ export namespace AutoMovieArchetypeStageBladeProp {
    * - `edgeStart`: the height at which the striking part begins, of a blade that
    *   cuts.
    * - `bowReach`: a knuckle bow before the handle's axis.
-   * - `bindingWidth`: a binding below the striking part.
+   * - `bindingWidth`, `bindingDiameter`: a binding below the striking part, along
+   *   the blade and across.
    */
   export type Dimension =
     | "length"
@@ -151,7 +152,8 @@ export namespace AutoMovieArchetypeStageBladeProp {
     | "guardDepth"
     | "edgeStart"
     | "bowReach"
-    | "bindingWidth";
+    | "bindingWidth"
+    | "bindingDiameter";
 
   /** The parts and colour of each silhouette where its author says nothing. */
   export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
