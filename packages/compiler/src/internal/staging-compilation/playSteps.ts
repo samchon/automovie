@@ -245,7 +245,8 @@ export function playSteps(
 
     const led: ReturnType<typeof leadTargets> = leadTargets(timed, movement, step);
     if (!led.success) return led;
-    const { targets, plans } = led.value;
+    const { targets, plans, renew } = led.value;
+    ({ timed } = led.value);
     tellUnplaced(timed, step, targets);
     const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, led.value.movement, targets, plans);
     if (!bounds.success) return bounds;
@@ -265,11 +266,11 @@ export function playSteps(
     if (!settled.success) return settled;
     if (settled.value.next !== null) return { success: true, value: settled.value.next };
     const corrected: ReturnType<typeof settleStep> = settleStep(timed, lifted.value, around.value, step, targets, (violations) =>
-      stretchTimes(timed, state, step, violations, solve),
+      stretchTimes(timed, state, step, violations, solve), renew,
     );
     if (!corrected.success) return corrected;
     if (corrected.value.type === "again") return { success: true, value: corrected.value };
-    ({ movement, look } = corrected.value);
+    ({ timed, movement, look } = corrected.value);
     const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap((work) => work.knots);
     // A pose that was solved again says itself what stood against a statement.
     const played: readonly ISolvedKnot[] = [

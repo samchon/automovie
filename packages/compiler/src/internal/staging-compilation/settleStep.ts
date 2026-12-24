@@ -48,6 +48,9 @@ interface ILists {
 
 /** One round with its movement. */
 interface IStepRound extends IRound<ILists> {
+  /** The staging as it was solved. */
+  readonly timed: ITimed;
+
   readonly corrected: ICorrected;
   readonly held: readonly IAutoMovieStagingHeld[];
 
@@ -64,6 +67,9 @@ interface IStepRound extends IRound<ILists> {
 /** The movement of a step, with what stood against the places of its masses. */
 interface ISettled extends ICorrected {
   readonly type: "settled";
+
+  /** The staging as it was solved for this movement. */
+  readonly timed: ITimed;
   readonly held: readonly IAutoMovieStagingHeld[];
 }
 
@@ -89,6 +95,8 @@ interface ISettled extends ICorrected {
  * @param start The movement through the targets of the step.
  * @param led The same movement with the ways around what comes too near.
  * @param stretch Asks for the time that the step still lacks.
+ * @param renew Gives the staging for the poses of another movement, because what a strike is asked for
+ *   depends on its pose. Absent, it stays as it is.
  */
 export function settleStep(
   declared: ITimed,
@@ -97,6 +105,7 @@ export function settleStep(
   step: number,
   targets: readonly IPosedTarget[],
   stretch: (violations: readonly IAutoMovieResolvedViolation[]) => IRetiming,
+  renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed> = () => ({ success: true, value: declared }),
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -106,7 +115,7 @@ export function settleStep(
   if (settled.value.type === "again") return { success: true, value: settled.value };
   const { round, ended } = settled.value;
   round.release();
-  const raised: ReturnType<typeof raiseFrames> = raiseFrames(declared, round.corrected, step);
+  const raised: ReturnType<typeof raiseFrames> = raiseFrames(round.timed, round.corrected, step);
   return {
     success: true,
     value: {
@@ -114,14 +123,17 @@ export function settleStep(
       movement: raised.movement,
       look: raised.look,
       type: "settled",
+      timed: round.timed,
       held: [...round.held, ...raised.held],
       rounds: [...round.corrected.rounds, ...round.rounds, ...ended.flatMap((one) => stopped(declared, one, round)), ...raised.rounds],
     },
   };
 
   function play(best: IStepRound | null, lists: ILists): IAutoMovieStagingResult<IStepRound | IRetimed> {
-    const { timed, release } = holdFindings(declared);
     const read: IMovement = best?.corrected.movement ?? led;
+    const own: IAutoMovieStagingResult<ITimed> = best === null ? { success: true, value: declared } : renew(read);
+    if (!own.success) return own;
+    const { timed, release } = holdFindings(own.value);
     // An influence is measured along the way that the bodies have now, so each round measures it again.
     const outside: IMovement["outside"] = measureOutside(timed, read.pieces, bodiesOfStep(timed, step), start.outside);
     const begin: IMovement = outside === start.outside ? start : { ...start, outside };
@@ -164,6 +176,7 @@ export function settleStep(
         },
         grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
         open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
+        timed: own.value,
         corrected: corrected.value,
         held: moved.value.held,
         tipped: tipped.violations,

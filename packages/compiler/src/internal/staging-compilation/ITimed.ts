@@ -80,6 +80,12 @@ export interface ITimed {
    */
   readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
+  /**
+   * Numbers of the goals that strike a body whose departure is stated, as far as their steps have come.
+   * Their end is turned and asked for the speed that this needs. Absent, none.
+   */
+  readonly struck?: ReadonlySet<number>;
+
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];
 

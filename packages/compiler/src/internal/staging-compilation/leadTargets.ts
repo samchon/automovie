@@ -8,6 +8,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
+import { askStrikes } from "./askStrikes";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
@@ -16,11 +17,19 @@ import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
+import { readPose } from "./readPose";
 import { straightWays } from "./straightWays";
+import { turnStrikes } from "./turnStrikes";
 import { weighTargets } from "./weighTargets";
 
 /** The movement through the targets of one step. */
 interface ILed {
+  /** The staging in which each strike is asked for what its struck body needs. */
+  readonly timed: ITimed;
+
+  /** The same for the poses of another movement. */
+  readonly renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed>;
+
   readonly movement: IMovement;
 
   /** The targets with their poses, in order of time. */
@@ -44,13 +53,21 @@ interface ILed {
  * Each pose hears from the first solve on what bears its body, so none is found that would tip over
  * and has to be found again.
  *
+ * A strike whose struck body leaves as it is stated is turned along the push that this needs before its
+ * pose is solved, and that pose tells the speed with which it has to arrive.
+ *
  * Without such a target the movement stays as it is.
  *
  * @param start The movement with everything that earlier steps have finished.
  */
-export function leadTargets(timed: ITimed, start: IMovement, step: number): IAutoMovieStagingResult<ILed> {
-  const found: readonly ITarget[] = findTargets(timed, step);
-  if (found.length === 0) return { success: true, value: { movement: start, targets: [], plans: [], assumed: [] } };
+export function leadTargets(declared: ITimed, start: IMovement, step: number): IAutoMovieStagingResult<ILed> {
+  const found: readonly ITarget[] = findTargets(declared, step);
+  if (found.length === 0)
+    return { success: true, value: { timed: declared, renew: () => ({ success: true, value: declared }), movement: start, targets: [], plans: [], assumed: [] } };
+  const turned: ReturnType<typeof turnStrikes> = turnStrikes(declared, start, found.flatMap(({ statements }) => statements));
+  if (!turned.success) return turned;
+  const { timed: facing, strikes } = turned.value;
+  let timed: ITimed = facing;
   const ranks: readonly number[] = rankTargets(timed.reads, found);
   const weighed: ReturnType<typeof weighTargets> = weighTargets(timed, start, step, found.map(({ second }) => second));
   if (!weighed.success) return weighed;
@@ -89,6 +106,9 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
     if (!laid.success) return laid;
   }
 
+  const struck: IAutoMovieStagingResult<ITimed> = askStrikes(facing, movement, strikes, (second) => poseAt(movement, second));
+  if (!struck.success) return struck;
+  timed = struck.value;
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
     const one: ReturnType<typeof fitRates> = fitRates(timed, movement, targets, plans, index);
@@ -110,5 +130,19 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement, targets, plans);
   if (!assumed.success) return assumed;
   release();
-  return { success: true, value: { movement, targets, plans, assumed: [...assumed.value, ...beyond] } };
+  const renew: ILed["renew"] = (other) => {
+    if (strikes.length === 0) return { success: true, value: facing };
+    // What stands against a strike was told with its first pose.
+    const again: ReturnType<typeof askStrikes> = askStrikes(
+      { ...facing, passes: { ...facing.passes, tell: () => undefined } }, other, strikes, (second) => poseAt(other, second),
+    );
+    return again.success ? { success: true, value: { ...again.value, passes: facing.passes } } : again;
+  };
+  return { success: true, value: { timed, renew, movement, targets, plans, assumed: [...assumed.value, ...beyond] } };
+
+  /** All bodies as they come to a second. */
+  function poseAt({ pieces }: IMovement, second: number): ReturnType<typeof readPose> {
+    const { passes, staging, schedule: { seconds } } = facing;
+    return readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second, side: second === seconds[0] ? "right" : "left" });
+  }
 }
