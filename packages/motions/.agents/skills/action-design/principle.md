@@ -2,9 +2,8 @@
 
 A primitive declares goals, contacts, constraints, freedoms, clock requirements and effects. A template combines primitives, roles and cues. The compiler does everything else.
 
-Words whose statements differ only by values are one function, and the other words stay in its documentation as search terms.
-
-Expose a missing design choice as an authored parameter. Trace measured action data, such as a physical range, to its source. A value that a study found for some persons is an input, never a default.
+- Words whose statements differ only by values are one function. The other words stay in its documentation as search terms.
+- Expose a missing design choice as an authored parameter. A value that a study found for some persons is an input with its source, never a default.
 
 ## What a template or primitive never holds
 
