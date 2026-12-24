@@ -13,6 +13,8 @@ import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
 import { boundRates } from "./boundRates";
+import { locateFindings } from "./locateFindings";
+import { narrowPose } from "./narrowPose";
 import { placeCarried } from "./placeCarried";
 import { weighUnknowns } from "./weighUnknowns";
 
@@ -54,7 +56,9 @@ interface IMomentRequest {
 export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> {
   const { passes, staging, reads, order, kept } = props;
   const carry = (pose: IAutoMovieResolvedPose): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-    placeCarried({ passes, staging, reads, carried: order.carried, kept, pose });
+    placeCarried({
+      passes, staging, reads, seconds: props.seconds, second: props.second, side: props.side, carried: order.carried, kept, pose,
+    });
 
   const first: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(props.near);
   if (!first.success) return first;
@@ -62,30 +66,31 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
   for (const part of order.parts) {
     const bodies: readonly number[] = part.unknowns.map((unknown) => unknown.body);
+    const { props: asked, widen } = narrowPose({
+      staging,
+      part,
+      second: props.second,
+      side: props.side,
+      seconds: props.seconds,
+      near: pose,
+      ...weighUnknowns({ staging, part, stated: props.stated, bases: props.bases }),
+      guess: props.guess,
+      kept,
+      ways: props.ways.filter((way) => part.statements.includes(way.statement)),
+      moved: [],
+      solids: null,
+      bases: null,
+      masses: props.masses.filter((mass) => mass.bodies.some((body) => bodies.includes(body))),
+      reach: null,
+      rates: props.rates === undefined ? null : boundRates(part.unknowns, props.rates),
+      rounds: ROUNDS,
+    });
     const solved: IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved> = passes.solvePose(
       `${props.unit}/${staging.bodies[bodies[0]!]!.id}`,
-      {
-        staging,
-        part,
-        second: props.second,
-        side: props.side,
-        seconds: props.seconds,
-        near: pose,
-        ...weighUnknowns({ staging, part, stated: props.stated, bases: props.bases }),
-        guess: props.guess,
-        kept,
-        ways: props.ways.filter((way) => part.statements.includes(way.statement)),
-        moved: [],
-        solids: null,
-        bases: null,
-        masses: props.masses.filter((mass) => mass.bodies.some((body) => bodies.includes(body))),
-        reach: null,
-        rates: props.rates === undefined ? null : boundRates(part.unknowns, props.rates),
-        rounds: ROUNDS,
-      },
+      asked,
     );
-    if (!solved.success) return solved;
-    parts.push(solved.value);
+    if (!solved.success) return locateFindings(staging, asked.staging.statements, solved);
+    parts.push(widen(solved.value));
     const answer: IAutoMovieResolvedPose = solved.value.pose;
     const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry({
       bodies: pose.bodies.map((one) => answer.bodies.find((other) => other.body === one.body) ?? one),

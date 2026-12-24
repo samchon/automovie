@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
+import type { IMoving } from "./IMoving";
 import type { IRootCurves } from "./IRootCurves";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -18,17 +19,22 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
 import { cutPieces } from "./cutPieces";
+import { carryMotion } from "./carryMotion";
+import { fitMotion } from "./fitMotion";
 import { fitRoot } from "./fitRoot";
-import { holdTransform } from "./holdTransform";
 import { holderLink } from "./holderLink";
+import { invertMotion } from "./invertMotion";
 import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
 import { moveCurve } from "./moveCurve";
 import { placeLink } from "./placeLink";
 import { placeStarts } from "./placeStarts";
 import { readFrameCurves } from "./readFrameCurves";
+import { readHold } from "./readHold";
 import { readPose } from "./readPose";
+import { relativeMotion } from "./relativeMotion";
 import { relativeTo } from "./relativeTo";
+import { restMotion } from "./restMotion";
 import { rootOnWay } from "./rootOnWay";
 import { rootSections } from "./rootSections";
 import { stagingFinding } from "./stagingFinding";
@@ -144,19 +150,17 @@ function layRoot(
       passes, staging, reads: timed.reads, relation: by, kept,
     });
     if (!had.success) return had;
-    const hold: IAutoMovieRigidTransform | null = holdTransform(staging, by, had.value);
+    const hold: ReturnType<typeof readHold> = readHold(staging, timed.schedule.seconds, by, had.value);
     const [a, b] = relation.frames;
     if (hold === null || a?.type !== "fixed" || b?.type !== "fixed")
       return refuse(
-        "unsupported",
-        `${id} is held at numbers that change over time, and its place is not computed from them yet.`,
-        "Hold it at fixed numbers, or let it follow a path.",
+        "missing",
+        `The numbers at which ${id} is held are known at no second.`,
+        "Hold it at numbers, or at keys whose moments come.",
       );
     const { prepareCompose, inverse } = AutoMovieGeometryRigidTransform;
-    const [bearing, own, link] =
-      a.body === body && (b.body !== body || a.link >= b.link)
-        ? [prepareCompose(b.transform)(inverse(hold)), a.transform, a.link]
-        : [prepareCompose(a.transform)(hold), b.transform, b.link];
+    const isFirst: boolean = a.body === body && (b.body !== body || a.link >= b.link);
+    const [bearer, { transform: own, link }] = isFirst ? [b.transform, a] : [a.transform, b];
     // No joint lies between the held link and the root, so this place never changes.
     const within: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({
       passes,
@@ -176,7 +180,25 @@ function layRoot(
       },
     });
     if (!within.success) return within;
-    return { success: true, value: stand(prepareCompose(bearing)(inverse(prepareCompose(within.value)(own)))) };
+    const beside: IAutoMovieRigidTransform = inverse(prepareCompose(within.value)(own));
+    if (hold.bends.length === 0) {
+      const { at } = hold.at(interval.start, "right");
+      return { success: true, value: stand(prepareCompose(prepareCompose(bearer)(isFirst ? inverse(at) : at))(beside)) };
+    }
+    return fitMotion({
+      interval,
+      bends: hold.bends,
+      read: (second, side) => {
+        const held: IMoving = hold.at(second, side);
+        const root: IMoving = carryMotion(
+          carryMotion(restMotion(bearer), isFirst ? invertMotion(held) : held),
+          restMotion(beside),
+        );
+        return { success: true, value: relativeMotion(restMotion(WORLD.transform), root) };
+      },
+      tolerance: staging.staging.tolerance,
+      name: `The root of ${id}`,
+    });
   }
 
   // Everything else is known in the world and is written in the axes of the holder.

@@ -18,6 +18,7 @@ import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { failMissed } from "./failMissed";
 import { layWays } from "./layWays";
+import { locateFindings } from "./locateFindings";
 import { playMovement } from "./playMovement";
 import { playSteps } from "./playSteps";
 import { readDeclaration } from "./readDeclaration";
@@ -126,5 +127,9 @@ function writeMovement(
   { pieces, masses }: IMovement,
   part: string,
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
-  return passes.writeMotion(`${staging.staging.id}${part}`, { staging, schedule, pieces, masses, loose: [], events: [] });
+  return locateFindings(
+    staging,
+    staging.statements,
+    passes.writeMotion(`${staging.staging.id}${part}`, { staging, schedule, pieces, masses, loose: [], events: [] }),
+  );
 }

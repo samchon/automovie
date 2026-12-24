@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 import type {
   AutoMovieKinematicsPathLaying,
   AutoMovieKinematicsPathPlaying,
@@ -19,7 +20,6 @@ import type { IWay } from "./IWay";
 import { lineCurve } from "./lineCurve";
 import { slopeOnWay } from "./slopeOnWay";
 import { stagingFinding } from "./stagingFinding";
-import { standCurve } from "./standCurve";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
 
@@ -61,7 +61,7 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const turns: IAutoMovieStagingResult<Turns> = turnsOf(way, duration, staging);
+  const turns: IAutoMovieStagingResult<Turns> = turnsOf(props, resolved, interval);
   if (!turns.success) return turns;
   const played: IAutoMovieStagingResult<AutoMovieKinematicsPathPlaying.IPlayed> = passes.playWay(unitOf(staging, way.statement), {
     place: laid.place,
@@ -147,40 +147,50 @@ function timeIn(props: {
   return { success: true, value: { timing: eased.value, slower: Math.max(0, stated - end * laid.length) } };
 }
 
-/** The heading and the bank of a way that keep one number, as curves over its seconds. */
-function turnsOf(way: IWay, duration: number, staging: IAutoMovieResolvedStaging): IAutoMovieStagingResult<Turns> {
-  const { attitude } = way.course.course;
-  if (attitude.type !== "along") return { success: true, value: { heading: null, bank: null } };
-  const { heading, bank } = attitude;
-  const interval: IAutoMovieMotionInterval = { start: 0, end: duration };
-  for (const [name, turn] of [["heading", heading], ["bank", bank]] as const)
-    if (typeof turn === "object")
+/** The heading and the bank of a way as curves over its seconds. */
+function turnsOf(
+  { staging, way, seconds }: Pick<Parameters<typeof playWay>[0], "staging" | "way" | "seconds">,
+  { moments }: IAutoMovieResolvedStatement,
+  { start, end }: IAutoMovieMotionInterval,
+): IAutoMovieStagingResult<Turns> {
+  const { course } = way.path;
+  if (course.type === "rate" || course.attitude.type !== "along") return { success: true, value: { heading: null, bank: null } };
+  // The moments of the interval and of the points stand before those of the turns.
+  const stops: readonly { readonly at?: unknown }[] =
+    course.type === "points" ? course.points : course.type === "surface" ? course.places : [];
+  let next: number = 2 + stops.filter(({ at }) => at !== undefined).length;
+  const turns: { heading: Turns["heading"]; bank: Turns["bank"] } = { heading: null, bank: null };
+  for (const name of ["heading", "bank"] as const) {
+    const turn = course.attitude[name];
+    if (turn === undefined) continue;
+    if (turn === "balanced") {
+      turns.bank = { type: "balanced", fall: AutoMovieGeometryVector3.length(staging.staging.gravity) };
+      continue;
+    }
+    const keys: Int32Array = typeof turn === "number" ? new Int32Array(0) : moments.subarray(next, (next += turn.keys.length));
+    const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write({
+      scalar: turn,
+      seconds: Array.from(keys, (moment) => seconds[moment]! - start),
+      interval: { start: 0, end: end - start },
+    });
+    if (curve === null)
       return {
         success: false,
         value: null,
         errors: [
           stagingFinding({
-            kind: "unsupported",
+            kind: "missing",
             segments: ["course", "attitude", name],
-            value: "curve",
-            expected: "One number for the whole way",
-            reason: `The ${name} of this way changes over time, and that is not computed yet.`,
-            fix: "State one number, or divide the way where it changes.",
+            value: null,
+            expected: "A key at a moment that comes",
+            reason: `No key of the ${name} of this way has a second, so nothing states it.`,
+            fix: "State a key at a moment that happens, or a plain number.",
           }),
         ],
       };
-  return {
-    success: true,
-    value: {
-      heading: typeof heading === "number" ? standCurve("scalar", [heading], interval) : null,
-      bank:
-        bank === "balanced"
-          ? { type: "balanced", fall: AutoMovieGeometryVector3.length(staging.staging.gravity) }
-          : typeof bank === "number"
-            ? standCurve("scalar", [bank], interval)
-            : null,
-    },
-  };
+    turns[name] = curve;
+  }
+  return { success: true, value: turns };
 }
 
 /** The greatest speed of a bank that the rig of the way's link allows, or `null`. */

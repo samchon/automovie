@@ -10,6 +10,7 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { DIRECTIONS } from "./DIRECTIONS";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { locateFindings } from "./locateFindings";
 
 /**
  * Give each direction that rests the number at which it rests, for the relations of a step.
@@ -39,7 +40,7 @@ export function placeRests(timed: ITimed, movement: IMovement, step: number): IA
     `${staging.staging.id}/${step}`,
     { staging, schedule, pieces: movement.pieces },
   );
-  if (!places.success) return places;
+  if (!places.success) return locateFindings(staging, staging.statements, places);
   return {
     success: true,
     value: {

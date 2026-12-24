@@ -6,10 +6,10 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 import { stagingFinding } from "./stagingFinding";
-import { toleranceOf } from "./toleranceOf";
 
 /**
  * Let a base go on from where the way between two targets has led a freedom.
@@ -40,7 +40,7 @@ export function takeOver(props: {
           [pieces.place, tolerance.distance],
           [pieces.attitude, AutoMovieGeometryMath.radians(tolerance.angle) / 2],
         ] as const)
-      : ([[pieces.coordinates[freedom]!, toleranceOf(rig, freedom, tolerance)]] as const)
+      : ([[pieces.coordinates[freedom]!, AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: freedom, tolerance })]] as const)
   ).flatMap(([curve, most]) => (curve === null ? [] : [[curve, most] as const]));
 
   const faded: IAutoMovieStagedCurve[] = [];

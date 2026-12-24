@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
 import type { AutoMovieKinematicsApproachLaying, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
@@ -19,7 +20,6 @@ import { readPose } from "./readPose";
 import { rootSections } from "./rootSections";
 import { standCurve } from "./standCurve";
 import { takeOver } from "./takeOver";
-import { toleranceOf } from "./toleranceOf";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
@@ -93,7 +93,9 @@ export function layApproaches(
               body,
               root: root !== undefined,
               coordinates: Int32Array.from(coordinates),
-              tolerances: Float64Array.from(coordinates, (coordinate) => toleranceOf(rig, coordinate, tolerance)),
+              tolerances: Float64Array.from(coordinates, (coordinate) =>
+                AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }),
+              ),
             },
           ],
           tolerance,
