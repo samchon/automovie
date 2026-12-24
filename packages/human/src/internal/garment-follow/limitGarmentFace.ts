@@ -8,7 +8,7 @@ import { measureGarmentStretch } from "./measureGarmentStretch";
  * @reference H. Wang et al., Multi-resolution isotropic strain limiting, ACM
  *   Trans. Graph. 29(6), 2010: the singular values of a face's deformation are
  *   cut at the limit and its corners moved to match. The faces are taken one
- *   after another on one resolution here.
+ *   after another, and `prepareGarmentPatches` is the coarse resolution.
  */
 export function limitGarmentFace(positions: Float64Array, face: IGarmentFaceLimit): void {
   const { most, least, along: [x, y], first, second } = measureGarmentStretch(positions, face);

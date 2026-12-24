@@ -2,6 +2,7 @@ import type { IIncrementalLdlAddResult as internalIIncrementalLdlAddResult } fro
 import type { IIncrementalLdlFactor as internalIIncrementalLdlFactor } from "../internal/dense-linear-algebra/IIncrementalLdlFactor";
 import type { IIncrementalLdlOptions as internalIIncrementalLdlOptions } from "../internal/dense-linear-algebra/IIncrementalLdlOptions";
 import { prepareBasisGramFactor as internalPrepareBasisGramFactor } from "../internal/dense-linear-algebra/prepareBasisGramFactor";
+import { prepareDenseCholesky as internalPrepareDenseCholesky } from "../internal/dense-linear-algebra/prepareDenseCholesky";
 import { prepareDenseSolver as internalPrepareDenseSolver } from "../internal/dense-linear-algebra/prepareDenseSolver";
 import { prepareIncrementalLdl as internalPrepareIncrementalLdl } from "../internal/dense-linear-algebra/prepareIncrementalLdl";
 import { solveDenseSystem as internalSolveDenseSystem } from "../internal/dense-linear-algebra/solveDenseSystem";
@@ -20,6 +21,8 @@ export namespace AutoMovieGeometryDenseLinearAlgebraOperations {
    * `gnm/shape/gnm_utils.py:329-378`.
    */
   export const prepareBasisGramFactor = internalPrepareBasisGramFactor;
+  /** Factor a symmetric positive-definite matrix, given by its lower triangle, or return `null`. */
+  export const prepareDenseCholesky = internalPrepareDenseCholesky;
   export const prepareDenseSolver = internalPrepareDenseSolver;
   /**
    * Prepare a caller-owned incremental `L D L^T` active-set Gram factorization

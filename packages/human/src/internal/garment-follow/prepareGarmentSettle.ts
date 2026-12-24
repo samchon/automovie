@@ -2,38 +2,49 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import type { IGarmentTouch } from "./IGarmentTouch";
+import type { IGarmentWall } from "./IGarmentWall";
 import { limitGarmentFace } from "./limitGarmentFace";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
+import { prepareGarmentPatches } from "./prepareGarmentPatches";
 
 /** Rounds of the settling. */
 const ROUNDS: number = 240;
 
-/** Rounds between two looks at the surfaces below. */
-const LOOK: number = 12;
+/**
+ * Rounds between two moves of whole patches, after each of which the surfaces
+ * below are looked at again.
+ */
+const EVERY: number = 6;
 
-/** Rounds at the end that also keep the middles of edges and faces clear. */
-const FINISH: number = 3;
+/** Rounds at the end that also keep the middles of edges and faces clear, and no longer draw a held opening. */
+const FINISH: number = 8;
 
 /** Share of an edge's error that one round takes back when it is longer than it was worn. */
 const PULL: number = 1;
 
-/** The same when it is shorter: woven cloth folds before it presses together. */
-const PRESS: number = 0.3;
+/**
+ * The same when it is shorter. Cloth folds before it presses together, and a
+ * greater share here or in `FOLD` keeps taut cloth beside a fold beyond its limit.
+ */
+const PRESS: number = 0.02;
 
 /** Share by which stretched cloth that stands off the skin draws together towards its flat length. */
 const TENSE: number = 1;
 
 /** Share by which two faces return to the angle that they had. */
-const FOLD: number = 0.1;
+const FOLD: number = 0.005;
 
 /** Share of its way back to the skin that a held point takes in one round. */
-const HOLD: number = 0.1;
+const HOLD: number = 0.03;
 
 /** Guess at how fast the plain rounds converge, for the weights of the momentum. */
 const PACE: number = 0.95;
 
-/** Plain rounds before the momentum sets in. */
-const WARM: number = 5;
+/** Plain rounds after a move of the patches before the momentum sets in again. */
+const WARM: number = 1;
+
+/** Share of the fabric's stretch that the rounds aim at, since the skin has the last word in each. */
+const AIM: number = 0.98;
 
 /** Way in metres that a round surface may rise between the samples of the cloth over it. */
 const RISE: number = 0.001;
@@ -58,8 +69,9 @@ const ASIDE: number = 0.004;
  * flat length. While it stands off the skin that stretch draws it in, so tight
  * cloth keeps to the skin. A held opening stays where the skin carries it, and
  * every point is pushed out to its distance from the face of the skin that it
- * belongs to. Momentum between the rounds spares most of them. In
- * the end the middles of the edges and faces are pushed out as well, because a
+ * belongs to. A round carries a pull one edge far, so between them whole patches
+ * of the cloth move, and momentum spares most rounds from one such move to the
+ * next. In the end the middles of the edges and faces are pushed out as well, because a
  * round limb rises between three points that all lie clear of it. A pose
  * depends on no pose before it.
  *
@@ -109,10 +121,11 @@ export function prepareGarmentSettle(props: {
     return worn > 0 ? span * flat! / worn! : span;
   });
 
+  const patches = prepareGarmentPatches({ count, sides, lengths, held: props.held, hold, grip: HOLD });
   const faces: IGarmentFaceLimit[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const face: IGarmentFaceLimit | null = prepareGarmentFaceLimit(chart,
-      [indices[i]!, indices[i + 1]!, indices[i + 2]!], [props.flat[i]!, props.flat[i + 1]!, props.flat[i + 2]!], props.stretch);
+      [indices[i]!, indices[i + 1]!, indices[i + 2]!], [props.flat[i]!, props.flat[i + 1]!, props.flat[i + 2]!], AIM * props.stretch);
     if (face) faces.push(face);
   }
 
@@ -155,19 +168,32 @@ export function prepareGarmentSettle(props: {
   function settle(positions: Float64Array): void {
     const carried: Float64Array = positions.slice();
     const [last, before]: [Float64Array, Float64Array] = [positions.slice(), positions.slice()];
+    const move = patches();
+    const walls: readonly IGarmentWall[] = under.slice(0, 1);
     let weight: number = 1;
     aside.clear.fill(-1);
     for (let round: number = 0; round < ROUNDS; ++round) {
-      if (round % LOOK === 0) look(positions, count);
+      const since: number = round % EVERY;
+      if (round > 0 && since === 0) {
+        const from: Float64Array = positions.slice();
+        move(positions, carried, walls, () => rest(positions, count));
+        // The momentum takes this for a move of the frame and not for speed.
+        for (let i: number = 0; i < positions.length; ++i) {
+          const way: number = positions[i]! - from[i]!;
+          last[i]! += way;
+          before[i]! += way;
+        }
+      }
+      if (since === 0) look(positions, count);
       draw(positions, sides, lengths, least, PULL, PRESS);
       tense(positions);
       draw(positions, bends, spans, folded, FOLD, FOLD);
-      hold(positions, carried);
+      hold(positions, carried, positions);
       for (const face of faces) limitGarmentFace(positions, face);
       push(positions, count);
-      weight = round < WARM ? 1 : round === WARM ? 2 / (2 - PACE ** 2) : 4 / (4 - PACE ** 2 * weight);
+      weight = since < WARM ? 1 : since === WARM ? 2 / (2 - PACE ** 2) : 4 / (4 - PACE ** 2 * weight);
       for (let i: number = 0; i < positions.length; ++i) {
-        if (round >= WARM) positions[i] = before[i]! + weight * (positions[i]! - before[i]!);
+        if (since >= WARM) positions[i] = before[i]! + weight * (positions[i]! - before[i]!);
         before[i] = last[i]!;
         last[i] = positions[i]!;
       }
@@ -241,15 +267,20 @@ export function prepareGarmentSettle(props: {
     }
   }
 
-  /** Draw the held points back to where the skin carried them. */
-  function hold(positions: Float64Array, carried: Float64Array): void {
+  /** Add to `out` the way of the held points back to where the skin carried them. */
+  function hold(positions: Float64Array, carried: Float64Array, out: Float64Array): void {
     for (const i of props.held)
-      for (let axis: number = 3 * i; axis < 3 * i + 3; ++axis) positions[axis]! += HOLD * (carried[axis]! - positions[axis]!);
+      for (let axis: number = 3 * i; axis < 3 * i + 3; ++axis) out[axis]! += HOLD * (carried[axis]! - positions[axis]!);
   }
 
   /** Push the samples off other limbs, then off their own skin and the garments below, which have the last word. */
   function push(positions: Float64Array, end: number): void {
     for (let i: number = 0; i < end; ++i) if (aside.on[i]) lift(positions, aside.planes, i, reach);
+    rest(positions, end);
+  }
+
+  /** Push the samples off their own skin and the garments below. */
+  function rest(positions: Float64Array, end: number): void {
     for (const { planes, on, gaps } of under)
       for (let i: number = 0; i < end; ++i) if (on[i]) lift(positions, planes, i, gaps[i]!);
   }
