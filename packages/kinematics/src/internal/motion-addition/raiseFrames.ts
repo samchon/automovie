@@ -43,7 +43,7 @@ export function raiseFrames(
       for (const { body } of unknowns)
         holders[body] = findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
-      for (const second of raisingSeconds(run, one.keys, held)) {
+      for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
         const near = (side: AutoMovieCompilerSide): IAutoMovieResolvedPose | null =>
           readNear(props, one, second, side, told);
         const [before, after] = [

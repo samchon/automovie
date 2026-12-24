@@ -198,6 +198,9 @@ export namespace AutoMovieKinematicsMotionAddition {
      */
     readonly keys: readonly number[];
 
+    /** Seconds over which the quickest of the additions grows. One that is there at once has 0. */
+    readonly ramp: number;
+
     /** Where the additions want their frames at a second. */
     readonly moved: (
       second: number,
@@ -226,8 +229,8 @@ export namespace AutoMovieKinematicsMotionAddition {
    * An addition ranks behind every wish, so a held link stays where the movement has it, with the
    * same velocity. The limb that ends in it gives way as far as it can, and what this leaves of
    * the addition is played. Before and behind such a time the difference goes over between what
-   * the link allows and what is wanted within a tenth of a second, and the keys in it are left
-   * out. So nothing jumps where a foot is set down.
+   * the link allows and what is wanted as fast as the additions grow or change by themselves, and
+   * the keys in it are left out. So nothing jumps where a foot is set down.
    *
    * What falls short of an addition is told at it as a warning, with the seconds and the size.
    * A second at which a body has no place is told and left out.

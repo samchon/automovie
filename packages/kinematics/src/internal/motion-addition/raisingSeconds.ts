@@ -6,18 +6,25 @@ import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovie
  * Choose the seconds at which the frames of additions are solved.
  *
  * Where a link begins or ends to be held, the difference has to go over from one that moves the
- * link to one that does not. It does so in a short time on the free side, and no key in this
- * time disturbs it.
+ * link to one that does not. It does so on the free side as fast as the additions change by
+ * themselves: over the time in which they grow, or over the mean step between their keys where that
+ * is shorter. No key in this time disturbs it, and two such times share what lies between them.
  *
  * @param keys Seconds that the additions need.
  * @param held The links of the bodies that move.
+ * @param ramp Seconds over which the additions grow. One that is there at once has 0.
  * @returns Rising, with both ends of the interval.
  */
 export function raisingSeconds(
   { start, end }: IAutoMovieMotionInterval,
   keys: readonly number[],
   held: readonly AutoMovieKinematicsMotionAddition.IHeldLink[],
+  ramp: number,
 ): readonly number[] {
+  const step: number = keys.length > 1
+    ? (Math.max(...keys) - Math.min(...keys)) / (keys.length - 1)
+    : 0;
+  const pace: number = Math.min(...[ramp, step].filter((seconds) => seconds > 0));
   const borders: readonly IBorder[] = held.flatMap((one): readonly IBorder[] => {
     const others = held.filter(
       (other) => other !== one && other.body === one.body && other.link === one.link,
@@ -34,7 +41,7 @@ export function raisingSeconds(
     const next: number = Math.min(
       ...borders.map((other) => (other.second - second) * toward).filter((far) => far > 0),
     );
-    const width: number = Math.min(FADE, room, next / 2);
+    const width: number = Math.min(pace, room, next / 2);
     return width > 0 ? [{ second, toward, width }] : [];
   });
   const isFading = (key: number): boolean =>
@@ -53,9 +60,6 @@ export function raisingSeconds(
     end,
   ];
 }
-
-/** Seconds in which a limb goes over from a held place to a free one. A blend this short is no movement of its own. */
-const FADE: number = 0.1;
 
 /** Part of the time of a fade in which a key would lie too near to its end. */
 const APART: number = 0.25;

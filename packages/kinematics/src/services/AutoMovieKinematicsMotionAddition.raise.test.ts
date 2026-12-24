@@ -34,6 +34,7 @@ describe("Additions on frames over a finished movement", (): void => {
     });
   };
   const LIFT: number = 0.03;
+  const RAMP: number = 0.1;
   type Raised = IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]>;
   /** Lift the tip over the chain at rest, by the same height all the time. */
   const raise = (stated: stateBodies.IStated, held: AutoMovieKinematicsMotionAddition.IRaising["held"], keys: readonly number[] = [1, 2, 3]): Raised => {
@@ -47,7 +48,7 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval: { start: 0, end: END }, keys,
+        interval: { start: 0, end: END }, keys, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
         costs: new Float64Array(LINKS + (staging.bodies[0]!.fixed ? 0 : 6)).fill(1),
         moved: () => [{

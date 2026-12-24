@@ -161,6 +161,12 @@ export function raiseFrames(
         bases: basesAt(staging, seconds, (interval.start + interval.end) / 2),
       }).costs,
       keys: bends.flatMap((second, index) => (index === 0 ? [second] : [(bends[index - 1]! + second) / 2, second])),
+      ramp: Math.min(
+        ...group.flatMap(({ targets }) => targets).flatMap(({ statement: number }) => {
+          const { statement } = staging.statements[number]!;
+          return statement.type === "addition" ? [statement.ramp] : [];
+        }),
+      ),
       moved: (second, side) => movedAt(group, second, side),
     };
   }
