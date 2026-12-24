@@ -9,6 +9,7 @@ import type { IPreparedArticulation } from "./IPreparedArticulation";
 import type { ITravelCoupling } from "./ITravelCoupling";
 import type { ITravelJoint } from "./ITravelJoint";
 import type { ITravels } from "./ITravels";
+import type { TellPose } from "./TellPose";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
 import { prepareInvertCoupling } from "./prepareInvertCoupling";
 
@@ -19,7 +20,9 @@ import { prepareInvertCoupling } from "./prepareInvertCoupling";
  * couplings in dependency order, and every value checked against its limit. A
  * follower named without a reversible coupling, a leader given and derived
  * differently, or two followers needing one leader at different values, in
- * either order, is refused.
+ * either order, is refused. A caller that is told of it instead gets every joint
+ * where it was asked to stand: such a follower leaves its coupling, and its
+ * leader keeps the value it had first.
  *
  * A chain resolves to its first leader as MoveIt's `RobotModel::buildMimic`
  * folds a joint that mimics a mimic onto the one it finally follows
@@ -71,8 +74,19 @@ export function prepareResolveTravels<Bone extends string>(
   return (
     travels: readonly (number | undefined)[],
     order: readonly number[],
+    tell?: TellPose,
   ): ReturnType<ITravels> => {
     const given: (number | undefined)[] = [...travels];
+    // Values of followers that left their coupling, and joints whose range was told.
+    const loose: (number | undefined)[] = [];
+    const beyond: Set<number> = new Set();
+    // Whoever is not told gets the first refusal as the answer.
+    const stops = (failure: IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>, at: number): boolean => {
+      if (tell === undefined) return true;
+      for (const { reason, value } of failure.errors)
+        tell(["travels", names[at]!], reason, typeof value === "number" ? value : null);
+      return false;
+    };
     // The stated follower whose chain first set each unstated leader.
     const setters: (number | undefined)[] = [];
     for (const at of order) {
@@ -88,39 +102,56 @@ export function prepareResolveTravels<Bone extends string>(
         first !== null &&
         limit !== null &&
         (value < limit.min || value > limit.max)
-      )
-        return refuse(at, value, "range",
+      ) {
+        const failure = refuse(at, value, "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
           "Set the joint within its declared travel range.",
           { kind: "range", minimum: limit.min, maximum: limit.max, unit },
         );
+        if (stops(failure, at)) return failure;
+        beyond.add(at);
+        // Its leader goes as far as the coupling takes it, and the joint itself further.
+        loose[at] = value;
+        value = Math.min(limit.max, Math.max(limit.min, value));
+      }
       for (
         let coupling: ITravelCoupling | null = placed[at]!.coupling;
         coupling !== null;
         coupling = placed[follower]?.coupling ?? null
       ) {
-        if (coupling.invert === null)
-          return refuse(follower, value, "type",
+        if (coupling.invert === null) {
+          const failure = refuse(follower, value, "type",
             follower === at
               ? `Articulated ${names[at]} is coupled and cannot be set directly`
               : `Articulated ${names[at]} leads back to ${names[follower]}, which is coupled without a way back`,
             "Set the leader or use a reversible follower.",
           );
+          if (stops(failure, at)) return failure;
+          loose[follower] ??= value;
+          break;
+        }
         const inverted: ReturnType<typeof coupling.invert> =
           coupling.invert(value);
-        if (!inverted.success) return inverted;
+        if (!inverted.success) {
+          if (stops(inverted, at)) return inverted;
+          loose[follower] ??= value;
+          break;
+        }
         const derived: number = inverted.value;
         // One leader drives every follower, so a value it already has, stated
         // or derived from another follower, must be the one this chain needs.
         const known: number | undefined = given[coupling.leader];
         if (known !== undefined && known !== derived) {
           const setter: number | undefined = setters[coupling.leader];
-          return refuse(at, travels[at], "type",
+          const failure = refuse(at, travels[at], "type",
             setter === undefined
               ? `Articulated ${names[at]} and its leader ${names[coupling.leader]} conflict`
               : `Articulated ${names[at]} and ${names[setter]} need ${names[coupling.leader]} at different values`,
             "Give the joint and leader consistent values.",
           );
+          if (stops(failure, at)) return failure;
+          loose[follower] ??= value;
+          break;
         }
         given[coupling.leader] = derived;
         setters[coupling.leader] ??= at;
@@ -130,28 +161,32 @@ export function prepareResolveTravels<Bone extends string>(
     }
     const values: (number | undefined)[] = [];
     for (const { at, limit, coupling, unit } of joints) {
-      const value: number =
+      const value: number = loose[at] ?? (
         coupling === null
           ? (given[at] ?? 0)
-          : coupling.apply(values[coupling.leader]!);
-      if (limit !== null && (value < limit.min || value > limit.max))
-        return refuse(at, value, "range",
+          : coupling.apply(values[coupling.leader]!));
+      if (limit !== null && !beyond.has(at) && (value < limit.min || value > limit.max)) {
+        const failure = refuse(at, value, "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
           "Set the joint within its declared travel range.",
           { kind: "range", minimum: limit.min, maximum: limit.max, unit },
         );
+        if (stops(failure, at)) return failure;
+      }
       values[at] = value;
     }
     // An interlocked joint moves only while its holder lies in its free range.
     for (const { at, interlock } of joints) {
       if (interlock === null || values[at] === 0) continue;
       const held: number = values[interlock.at] ?? 0;
-      if (held < interlock.free.min || held > interlock.free.max)
-        return refuse(interlock.at, held, "range",
+      if (held < interlock.free.min || held > interlock.free.max) {
+        const failure = refuse(interlock.at, held, "range",
           `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range [${interlock.free.min}, ${interlock.free.max}]`,
           "Move the holder into its free range before moving the interlocked joint.",
           { kind: "range", minimum: interlock.free.min, maximum: interlock.free.max, unit: placed[interlock.at]!.unit },
         );
+        if (stops(failure, at)) return failure;
+      }
     }
     return { success: true, value: values };
   };

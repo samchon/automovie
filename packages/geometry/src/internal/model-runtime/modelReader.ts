@@ -121,7 +121,7 @@ export function modelReader(
         told.tell("model.reader", "range", segments, reason, value);
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
-      if (request.type === "entityPose") return entity!(request.pose);
+      if (request.type === "entityPose") return entity!(request.pose, (segments, reason, value) => tell(["pose", ...segments], reason, value));
       if (request.type === "sweep") return modelSweep(record, request, state, pose, told);
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));

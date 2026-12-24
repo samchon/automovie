@@ -647,11 +647,19 @@ test("a child-first entity applies a world root separately and keeps model part 
   }, undefined, digestTestContent);
   const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
   const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
-  const [bad, turned] = reader.batch([
-    { type: "entityPose", pose: { root, links: { hinge: identity().rotation }, travels: {} } },
+  const [bad, turned, beyond] = reader.batch([
+    { type: "entityPose", pose: { root, links: { hinge: identity().rotation }, travels: { root: 4 } } },
     { type: "entityPose", pose: { root, links: {}, travels: { hinge: 90 } } },
+    { type: "entityPose", pose: { root, links: {}, travels: { hinge: 180 } } },
   ]);
-  assert.ok(!bad.success && turned.success);
+  assert.ok(!bad.success && turned.success && !beyond.success);
+  // What the rig has no joint for is told and moves nothing.
+  assert.deepEqual(bad.errors.map((error) => error.segments), [["pose", "links", "hinge"], ["pose", "travels", "root"]]);
+  assert.ok(bad.value !== null && beyond.value !== null);
+  assert.ok(Math.abs(bad.value.parts[0]!.transform!.translation.x - 1) < 1e-12);
+  // An angle beyond the range of its joint is drawn as asked and told.
+  assert.deepEqual(beyond.errors.map((error) => [error.segments, error.value]), [[["pose", "travels", "hinge"], 180]]);
+  assert.ok(Math.abs(beyond.value.parts[0]!.transform!.translation.x + 1) < 1e-12);
   assert.deepEqual(turned.value.placement.translation, root.position);
   assert.equal(turned.value.parts[0]!.id, "leaf");
   assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.z + 1) < 1e-12);

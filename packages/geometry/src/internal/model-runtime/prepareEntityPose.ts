@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { TellPose } from "../articulated-rig/TellPose";
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
 import { prepareLines } from "../model-lines/prepareLines";
@@ -10,8 +11,13 @@ import { compose, identity, of } from "../rigid-transforms/transform";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 
-/** Apply each carrier's change from rest in model space. Keep world placement separate. */
-export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotionPose) => IAutoMovieModelEntityPoseSample {
+/**
+ * Apply each carrier's change from rest in model space. Keep world placement separate.
+ *
+ * Each link stands where the pose asks for it, also beyond the range of its joint, and
+ * what the entity does not allow of that is told.
+ */
+export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotionPose, tell: TellPose) => IAutoMovieModelEntityPoseSample {
   const entity = record.model.entity;
   if (!entity) throw new RangeError("Entity pose requires an articulated entity");
   const placed = preparePlacedEntity(entity);
@@ -37,7 +43,9 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
   }
   const read = placed.demand([...links]);
   const root = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
-  const rest = read({ root, travels: {}, links: {} });
+  // The rest is the reference of the changes and no pose that was asked for. A joint whose
+  // range does not hold its rest is told by each pose that leaves it there.
+  const rest = read({ root, travels: {}, links: {} }, () => {});
   const carriers = [...links].map((id: string) => {
     const index: number = placed.places.get(id)!;
     const frame = rest[index]!;
@@ -50,9 +58,9 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
       throw new RangeError(`A part skin cannot also ride ${link}`);
     return placed.places.get(link);
   });
-  return (pose: IAutoMovieMotionPose): IAutoMovieModelEntityPoseSample => {
-    const placement: IAutoMovieTransform = admitRigidTransform(of(pose.root.position, pose.root.rotation));
-    const frames = read({ root, travels: pose.travels, links: pose.links });
+  return (pose: IAutoMovieMotionPose, tell: TellPose): IAutoMovieModelEntityPoseSample => {
+    const placement: IAutoMovieTransform = place();
+    const frames = read({ root, travels: pose.travels, links: pose.links }, tell);
     const changes: IAutoMovieTransform[] = [];
     for (const { index, inverse } of carriers) {
       const frame = frames[index]!;
@@ -60,6 +68,15 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
     }
     const parts: IAutoMovieModelPart[] = lines ? lines(movePart, moveSite).parts : model.parts.map(movePart);
     return { type: "entityPose", placement, parts };
+
+    /** A placement whose turn is none stands at its place without one. */
+    function place(): IAutoMovieTransform {
+      const { position, rotation } = pose.root;
+      const { x, y, z, w } = rotation;
+      if (x !== 0 || y !== 0 || z !== 0 || w !== 0) return admitRigidTransform(of(position, rotation));
+      tell(["root", "rotation"], "The rotation of the root has the length 0 and turns nothing.", null);
+      return admitRigidTransform(of(position, identity().rotation));
+    }
 
     function movePart(part: IAutoMovieModelPart, i: number): IAutoMovieModelPart {
       const index: number | undefined = rows[i];

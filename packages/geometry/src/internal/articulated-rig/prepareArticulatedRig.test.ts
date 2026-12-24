@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader, IAutoMovieJoint, IAutoMovieJointPose, IAutoMovieJointSpherical, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareArticulatedRig } from "./prepareArticulatedRig";
+import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
+import { prepareArticulatedRigReader } from "./prepareArticulatedRigReader";
 
 type Link = IAutoMovieArticulatedRig.IBone<string>;
 type Demand = IAutoMovieArticulatedRigReader.IDemand;
@@ -361,6 +363,35 @@ describe("articulated rig coupling", () => {
     position(placedTravel(demand.read(undefined, undefined, [undefined, 1.5, 2], [1, 2]))[0], -0.5, 0, 0);
     position(placedTravel(demand.read(undefined, undefined, [undefined, 1.5, 2], [2, 1]))[0], -0.5, 0, 0);
     refusedTravel(demand.read(undefined, undefined, [0, -1.5], [0, 1]), "ratio", /ratio and its leader lead conflict/);
+  });
+
+  test("places what was asked and tells every rule it breaks, for whoever wants to be told", () => {
+    const reader = prepareArticulatedRigReader(prepareArticulatedRigBinding({ id: "links", bones: [
+      link("lead", null, slide(X, -2, 2)),
+      link("ratio", "lead", { ...slide(Y, -10, 10), coupling: { type: "ratio", leader: "lead", ratio: -2, offset: 0.5, reversible: true } }),
+      link("ball", "lead", { ...spherical({ type: "clinical", constraint: { flexion: { min: 0, max: 90 }, abduction: null, twist: null } }), locked: ["twist"] }),
+      link("tip", "ball", undefined, frame(0, 1)),
+    ] }));
+    const told: [string, string | number | null][] = [];
+    const place = (travels: readonly (number | undefined)[], order: readonly number[], flexion = 0, twist = 0): readonly (IAutoMovieTransform | undefined)[] => {
+      told.length = 0;
+      return reader.demand().place([undefined, undefined, { flexion, abduction: 0, twist }], frame(), travels, order, (segments, _reason, value) => told.push([segments.join("."), value]));
+    };
+    position(place([1], [0])[1], 1, -1.5, 0);
+    assert.deepEqual(told, []);
+    // Beyond its range a joint stands where it was asked to, and its follower with it.
+    position(place([3], [0])[1], 3, -5.5, 0);
+    assert.deepEqual(told, [["travels.lead", 3]]);
+    // Of a leader and a follower at odds each has its own value.
+    position(place([0, -1.5], [0, 1])[1], 0, -1.5, 0);
+    assert.deepEqual(told, [["travels.ratio", -1.5]]);
+    // The follower goes beyond its range, and the leader to the end of the coupling, which is beyond its own.
+    position(place([undefined, 12], [1])[1], -4.75, 12, 0);
+    assert.deepEqual(told, [["travels.ratio", 12], ["travels.lead", -4.75]]);
+    position(place([], [], 180)[3], 0, -1, 0);
+    assert.deepEqual(told, [["links.ball", 180]]);
+    place([], [], 0, 5);
+    assert.deepEqual(told, [["links.ball", 5], ["links.ball", 5]]);
   });
 
   test("refuses invalid coupling dependencies and writes to one-way followers", () => {

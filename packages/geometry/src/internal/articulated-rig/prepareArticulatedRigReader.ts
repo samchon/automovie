@@ -13,7 +13,9 @@ import type { IArticulatedMotion } from "./IArticulatedMotion";
 import type { IArticulatedMove } from "./IArticulatedMove";
 import type { IArticulatedRigBinding } from "./IArticulatedRigBinding";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
+import type { IToldRigReader } from "./IToldRigReader";
 import type { ITravels } from "./ITravels";
+import type { TellPose } from "./TellPose";
 import { admitRigidTransform } from "./admitRigidTransform";
 import { couplingOrder } from "./couplingOrder";
 import { isScalarJoint } from "./isScalarJoint";
@@ -37,7 +39,7 @@ const add = AutoMovieGeometryVector3.add;
  */
 export function prepareArticulatedRigReader<Bone extends string>(
   binding: IArticulatedRigBinding<Bone>,
-): IAutoMovieArticulatedRigReader<Bone> {
+): IToldRigReader<Bone> {
   const { ordered, bones: names, places, parents } = binding;
   const scalar: readonly boolean[] = ordered.map(
     (node: IPreparedArticulation<Bone>): boolean => isScalarJoint(node.joint),
@@ -73,9 +75,10 @@ export function prepareArticulatedRigReader<Bone extends string>(
     parent: Pick<IAutoMovieTransform, "translation" | "rotation">,
     angles: ArticulatedRotation | undefined,
     travel: number | undefined,
+    tell?: TellPose,
   ): IAutoMovieTransform {
     const node: IPreparedArticulation<Bone> = ordered[k]!;
-    const motion: IArticulatedMotion = motions[k]!(angles, travel);
+    const motion: IArticulatedMotion = motions[k]!(angles, travel, tell);
     const offset: IAutoMovieVector3 = add(
       node.rest.translation,
       rotateVector(node.rest.rotation, motion.translation),
@@ -101,7 +104,7 @@ export function prepareArticulatedRigReader<Bone extends string>(
   // include/ozz/animation/runtime/local_to_model_job.h:86-99).
   function demand(
     only?: readonly Bone[],
-  ): IAutoMovieArticulatedRigReader.IDemand {
+  ): IToldRigReader.IDemand {
     const needed: boolean[] = ordered.map((): boolean => only === undefined);
     for (const bone of only ?? []) {
       const at: number = places.get(bone) ?? -1;
@@ -149,7 +152,26 @@ export function prepareArticulatedRigReader<Bone extends string>(
           throw new RangeError(admitted.errors[0]!.reason);
         return admitted;
       }
-      const values: readonly (number | undefined)[] = admitted.value;
+      const world: readonly (IAutoMovieTransform | undefined)[] = settle(joints, root, admitted.value);
+      return given.length === 0 ? world : { ...admitted, value: world };
+    }
+    function place(
+      joints: readonly (ArticulatedRotation | undefined)[],
+      root: IAutoMovieTransform,
+      travels: readonly (number | undefined)[],
+      order: readonly number[],
+      tell: TellPose,
+    ): readonly (IAutoMovieTransform | undefined)[] {
+      const told: ReturnType<ITravels> = resolveTravels(travels, order, tell);
+      if (!told.success) throw new RangeError(told.errors[0]!.reason);
+      return settle(joints, root, told.value, tell);
+    }
+    function settle(
+      joints: readonly (ArticulatedRotation | undefined)[],
+      root: IAutoMovieTransform | undefined,
+      values: readonly (number | undefined)[],
+      tell?: TellPose,
+    ): readonly (IAutoMovieTransform | undefined)[] {
       const world: (IAutoMovieTransform | undefined)[] = [];
       const origin: IAutoMovieTransform =
           root === undefined
@@ -164,11 +186,11 @@ export function prepareArticulatedRigReader<Bone extends string>(
         const node: IPreparedArticulation<Bone> = ordered[k]!;
         const parent: IAutoMovieTransform =
             node.parent === null ? origin : world[parents[k]!]!;
-        world[k] = placeLink(k, parent, joints[k], values[k]);
+        world[k] = placeLink(k, parent, joints[k], values[k], tell);
       }
-      return given.length === 0 ? world : { ...admitted, value: world };
+      return world;
     }
-    return { read };
+    return { read, place };
   }
 
   function prepareSphericalPath(
