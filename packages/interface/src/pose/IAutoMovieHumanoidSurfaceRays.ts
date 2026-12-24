@@ -3,9 +3,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * A point where a ray leaves a segment's colliders, with their outward normal
  * there.
- *
- * @todo Waits for the engine to read named frames that a rig declares. Then
- *   those frames replace the fixed places of a body here.
  */
 export namespace IAutoMovieHumanoidSurfaceRays {
   /**

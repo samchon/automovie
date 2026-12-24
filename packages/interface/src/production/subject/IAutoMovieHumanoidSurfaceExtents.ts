@@ -2,9 +2,6 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 
 /**
  * Physical-segment bounds reader used to limit humanoid surface-region radii.
- *
- * @todo Waits for the engine to read named frames that a rig declares. Then
- *   those frames replace the fixed places of a body here.
  */
 export namespace IAutoMovieHumanoidSurfaceExtents {
   /**

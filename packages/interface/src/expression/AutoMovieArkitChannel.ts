@@ -10,9 +10,8 @@
  * Reference: Apple ARKit `ARFaceAnchor.blendShapes`,
  * https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapes
  *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
+ * Any other model names channels of its own in its rig, as `IAutoMovieRigChannel`
+ * states them.
  */
 export type AutoMovieArkitChannel =
   // eyes (14)

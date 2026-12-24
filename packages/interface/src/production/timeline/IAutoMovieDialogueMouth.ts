@@ -6,10 +6,6 @@ import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHu
  *
  * Outside every line of the actor the jaw is 0 and the weights are `{ sil: 1
  * }`, which sets no mouth channel, so the authored expression shows.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueMouth {
   /**

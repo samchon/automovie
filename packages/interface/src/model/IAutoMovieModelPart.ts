@@ -9,10 +9,6 @@ import type { IAutoMovieGeometry } from "./IAutoMovieGeometry";
  * its {@link IAutoMovieMeshPartSkin} over sibling rigid parts (`attachedBone`
  * is `null` either way); a _rigid_ part (a prop, a sword, a primitive limb) is
  * parented wholesale to one bone via `attachedBone` and rides its transform.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieModelPart {
   /** Stable id within the model. */

@@ -6,10 +6,6 @@ import type { IAutoMovieJointRotationFrame } from "./IAutoMovieJointRotationFram
 /**
  * Append axis range/ROM violations and a combined swing violation to the
  * caller's collector.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export namespace IAutoMovieValidateJointRom {
   /**

@@ -4,10 +4,6 @@ import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHu
 /**
  * Authored emotion kept apart from the sampled dialogue mouth that layers over
  * it (`mouth-layer-over-authored-expression`).
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueExpressionLayers {
   /** Unchanged authored expression layer. */

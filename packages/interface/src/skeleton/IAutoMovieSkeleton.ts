@@ -7,19 +7,14 @@ import type { IAutoMovieJointSumLimit } from "./IAutoMovieJointSumLimit";
 import type { IAutoMovieJointTurn } from "./IAutoMovieJointTurn";
 
 /**
- * A normalized humanoid skeleton: the rig a pose or motion targets.
+ * The skeleton of a drawn model: the bones that its poses turn and its skin follows.
  *
- * Bone identities, hierarchy, rest transforms and declared ROM define the
- * target of pose and motion channels. Closed humanoid names support shared
- * addressing, but retargeting also needs an admitted mapping and compatible
- * rest basis; this record does not guarantee arbitrary-avatar portability.
+ * A bone has any id. The hierarchy, the rest transforms and the declared ranges say
+ * what a pose may turn. A motion taken from another skeleton also needs a map between
+ * their bones and compatible rest frames.
  *
  * Generated rigs and admitted glTF, GLB or VRM imports share this shape. The
  * ingest suffix gate admits those containers; no FBX path exists.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieSkeleton {
   /** Stable id so poses, motions, and scene nodes can cite this rig. */

@@ -5,10 +5,6 @@ import type { IAutoMoviePose } from "./IAutoMoviePose";
  * Contracts of `AutoMovieGeometryRigOperations.prepareClampPose` and `AutoMovieGeometryRigOperations.prepareClampJointToSkeleton`: a rig's
  * range-of-motion projection of a whole pose, carrying the one-joint clamp it
  * maps and that clamp's angle-taking form.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export namespace IAutoMovieClampPose {
   /** A one-joint clamp under a skeleton, with its angle-taking form. */

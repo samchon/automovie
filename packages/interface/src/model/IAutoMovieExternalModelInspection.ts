@@ -11,9 +11,6 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
  * break its format and names each one in `findings`, with whatever the file lacks
  * for the profile. The result is new and keeps no reference to the bytes. It does
  * not certify complete glTF validity or image decoding.
- *
- * @todo Waits for the engine to map one joint tree to another by data. Then any
- *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalModelInspection {
   /** The use that the caller read the file for. */

@@ -9,10 +9,6 @@
  * - `tongue`: the tongue.
  *
  * Every facial channel lies in one region.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export type AutoMovieFacialRegion =
   | "upperFace"

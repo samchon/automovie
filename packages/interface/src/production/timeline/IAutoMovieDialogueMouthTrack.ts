@@ -10,10 +10,6 @@ import type { IAutoMovieDialogueMouthRange } from "./IAutoMovieDialogueMouthRang
  * first picture, and it crosses into the draw page as JSON. Engine's
  * `sampleDialogueMouth` reads one actor's mouth from it at any
  * second.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueMouthTrack {
   /** Film frames per second; frame `f` stands for film second `f / fps`. */

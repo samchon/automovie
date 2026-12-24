@@ -6,10 +6,6 @@ import type { IAutoMovieDialogueMouthRange } from "./IAutoMovieDialogueMouthRang
  *
  * Before the first range and after the last the mouth is silent; engine's
  * `sampleDialogueVisemeWeights` treats both as `sil` targets.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueVisemeTimeline {
   /** Joined dialogue line identity. */

@@ -17,9 +17,6 @@ import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRec
  * the actual encoder arguments, and an audit when the subject supplied
  * diagnostics. Failed drawing/writing/encoding rejects without returning
  * partial success; prior files remain host-owned.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawnVideoResult {
   /** The subject's frames, in order, each with its second, file and pixel hash. */

@@ -7,24 +7,20 @@ import type { IAutoMovieJointAxes } from "./IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
 
 /**
- * A joint a pose moves beyond the humanoid bones, such as a tongue segment or
+ * A joint a pose moves beside the bones of the skeleton, such as a tongue segment or
  * an eyelid.
  *
  * The helper rides `parent` at `rest`. Its pose in `IAutoMoviePose.helpers`
  * turns it about `axes` by clinical angles, composed after `rest.rotation` as
- * a humanoid bone's articulation is, and slides its origin by a translation in
+ * a bone's articulation is, and slides its origin by a translation in
  * the parent's frame.
  * `IAutoMovieModel.expressionJoints` add to that pose, `follow` adds a
- * share of a humanoid bone's angles where the pose is placed, and the
+ * share of a bone's angles where the pose is placed, and the
  * skeleton's `drivers` add their interpolated articulations. Each angle is
  * clamped to `constraint` and each slide axis to `slide`, then a `closure`
  * stops two helpers where their margins meet and the skeleton's `floors` stop
  * the helpers that rest on them. A helper with
  * `segmentTwist` turns by its share of a limb segment's twist instead.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperBone {
   /**
@@ -41,7 +37,7 @@ export interface IAutoMovieHelperBone {
 
   /**
    * Rest local transform relative to `parent`, metres. Rest scale is ignored,
-   * as it is for a humanoid bone.
+   * as it is for a bone.
    */
   rest: IAutoMovieTransform;
 
@@ -65,7 +61,7 @@ export interface IAutoMovieHelperBone {
   axes?: IAutoMovieJointAxes;
 
   /**
-   * The share of a humanoid bone's angles this helper adds to its own, as an
+   * The share of a bone's angles this helper adds to its own, as an
    * eyelid follows its eye. Omitted or `null`, it follows nothing.
    */
   follow?: IAutoMovieHelperFollow | null;

@@ -5,10 +5,6 @@ import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
  *
  * It serves a pose that leaves this angle open: the joint then takes the angle
  * of the rows. A pose that states it keeps it.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then `bone`, `axis` and `by` name
- *   two coordinates.
  */
 export interface IAutoMovieJointTurn {
   /** The joint. */

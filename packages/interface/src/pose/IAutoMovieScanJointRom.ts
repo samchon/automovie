@@ -1,9 +1,5 @@
 /**
  * What a fault is measured on: one clinical axis, or the combined swing.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export namespace IAutoMovieScanJointRom {
   /**

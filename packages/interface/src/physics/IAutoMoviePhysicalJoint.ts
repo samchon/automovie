@@ -14,10 +14,6 @@ import type { IAutoMoviePhysicalJointAxis } from "./IAutoMoviePhysicalJointAxis"
  * angular axes are locked. An optional swing-twist limit further bounds the
  * joint's rotation in the clinical chart; an anatomical gate (`range`) bounds
  * it in place of the axes.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMoviePhysicalJoint {
   /** Unique profile-local id. */

@@ -3,7 +3,7 @@
  * A helper's place in the spread of a limb segment's twist, as NVIDIA SOMA-X's
  * procedural twist joints spread it.
  *
- * The helper rides the segment's bone, a humanoid `parent`, and its rest X axis
+ * The helper rides the segment's bone `parent`, and its rest X axis
  * runs along the segment. Each channel is the twist about that axis of one
  * bone's turn from rest relative to another's: `inherited` from `parent` to the
  * segment's bone, `local` from the segment's bone to `end`. The helper turns
@@ -13,10 +13,6 @@
  *
  * Reference: NVIDIA SOMA-X (01ab5b5), `soma/procedural_transforms.py`,
  * `SOMAProceduralParameterTransform._aligned_twist_channels_from_world`.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperSegmentTwist {
   /**

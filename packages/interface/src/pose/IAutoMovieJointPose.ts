@@ -2,11 +2,9 @@
 /**
  * The articulation of a single joint, expressed as semantic clinical angles.
  *
- * This is the **LLM-facing** rotation primitive: the one thing the model
- * actually emits to move a body. It deliberately mirrors the axis decomposition
- * of {@link IAutoMovieJointConstraint} (flexion / abduction / twist) so a
- * generated angle can be validated against the joint's ROM by a direct,
- * per-axis comparison. The engine composes these three angles, about the bone's
+ * It has the same three axes as {@link IAutoMovieJointConstraint} (flexion /
+ * abduction / twist), so an angle is compared with the joint's range axis by axis.
+ * The engine composes these three angles, about the bone's
  * local axes and on top of its rest transform, into the quaternion the renderer
  * consumes.
  *
@@ -22,9 +20,9 @@
  * both null and numeric zero and refuses nonzero motion. These declared numeric
  * limits do not certify a complete anatomical or dynamic outcome.
  *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
+ * The axes of the three turns are those that the bone declares, so the words are labels
+ * and no anatomy. A joint that slides, or that has other coordinates, is stated by a
+ * rig, as `IAutoMovieRigJoint`.
  */
 export interface IAutoMovieJointPose {
   /** Which bone this articulation applies to. */

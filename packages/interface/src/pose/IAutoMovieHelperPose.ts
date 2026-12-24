@@ -3,14 +3,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * The articulation of one helper joint the skeleton declares in `helpers`,
  * such as a tongue segment or an eyelid: clinical degrees on the helper's own
- * axes, as {@link IAutoMovieJointPose} is for a humanoid bone, and a slide of
+ * axes, as {@link IAutoMovieJointPose} is for a bone, and a slide of
  * its origin.
  *
  * Each angle is a number or null; null means neutral zero.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperPose {
   /** Which declared helper this articulation applies to. */

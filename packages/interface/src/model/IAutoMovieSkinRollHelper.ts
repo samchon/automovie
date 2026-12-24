@@ -9,10 +9,6 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  * Positive weights follow the source's roll (sibling convention); negative
  * weights counter-rotate a child helper so the proximal limb follows full
  * swing while absorbing `1 + weight` of twist.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieSkinRollHelper {
   /** Helper joint identifier, unique within the skin's helper list. */

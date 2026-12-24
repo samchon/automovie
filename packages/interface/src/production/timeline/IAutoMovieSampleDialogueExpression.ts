@@ -3,10 +3,6 @@ import type { IAutoMovieDialogueVisemeTimeline } from "./IAutoMovieDialogueVisem
 
 /**
  * Inputs of sampling a speaker's dialogue mouth beside the authored expression.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export namespace IAutoMovieSampleDialogueExpression {
   /**

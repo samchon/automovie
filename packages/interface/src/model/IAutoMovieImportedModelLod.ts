@@ -4,9 +4,6 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
 
 /**
  * One manifest-owned imported detail level and its sealed execution facts.
- *
- * @todo Waits for the engine to map one joint tree to another by data. Then any
- *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieImportedModelLod {
   /** Name of the level; the model's list orders the levels. */

@@ -8,10 +8,6 @@
  * targets stay absent. `validateExpression` refuses unknown preset names.
  *
  * Reference: VRM 1.0 expressions, https://vrm.dev/en/vrm/vrm_features/
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export type AutoMovieExpressionPreset =
   // emotion

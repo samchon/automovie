@@ -8,10 +8,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * rides, metres, with every joint at rest. That joint carries the floor. The
  * limit applies to the finished sum of poses, channels, follows and drivers,
  * after each range and closure.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperFloor {
   /** Direction out of the plane. Any length but zero. */

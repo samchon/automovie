@@ -9,10 +9,6 @@ import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHu
  * so the render measures the mouth the subject was handed for the drawn second.
  * A subject reads one form per actor, the one its representation takes, and
  * layers it over the actor's authored expression.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueMouths {
   /**

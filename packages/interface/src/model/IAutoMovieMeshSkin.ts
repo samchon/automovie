@@ -14,10 +14,6 @@ import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
  * Rig rest scale is ignored. A helper pose can stretch its own weighted
  * skin along its local axes about the helper origin. This stretch leaves
  * child joints in their rigid frames.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieMeshSkin {
   /**

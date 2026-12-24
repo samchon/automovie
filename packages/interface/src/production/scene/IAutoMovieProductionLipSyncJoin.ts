@@ -8,10 +8,6 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
  * emission time. The join helper returns metadata and ranges; it neither
  * verifies actor existence nor applies expression. Audio propagation delay is
  * separate from this emission clock.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export type IAutoMovieProductionLipSyncJoin = IAutoMovieResult<
   IAutoMovieProductionLipSyncJoin.IAvailable,

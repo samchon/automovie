@@ -6,9 +6,6 @@
  * anthropometry measures as a height (the tenth rib's) lies between two
  * joints at a share of the segment that differs from body to body, so it is
  * placed by its height and not by a share of the bone.
- *
- * @todo Waits for the engine to read named frames that a rig declares. Then
- *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMovieHumanoidSurfaceRegionsLevel {
   /** Discriminator of a stature level. */

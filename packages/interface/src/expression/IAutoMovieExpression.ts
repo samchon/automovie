@@ -12,10 +12,6 @@ import type { IAutoMovieExpressionLeaving } from "./IAutoMovieExpressionLeaving"
  * one face shows to what the other shows by the outgoing eased progress, and an
  * absent side is neutral. Cubic y controls may overshoot between keys, and the
  * sampler does not gate those magnitudes.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieExpression {
   /** Coarse emotion, viseme or eye intent. */

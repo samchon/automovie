@@ -6,10 +6,6 @@ import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHu
  *
  * Each member is present exactly when the subject read that form, so a figure
  * driven by the jaw is told apart from one driven by visemes.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDrawnMouth {
   /** The actor whose mouth was read. */

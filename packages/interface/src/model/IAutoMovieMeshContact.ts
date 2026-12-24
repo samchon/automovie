@@ -12,10 +12,6 @@ import type { IAutoMovieImplicitRegion } from "../geometry/surface/IAutoMovieImp
  * carried back from the posed shift by the inverse of skinning's linear part
  * at each moved vertex, so the skinned result lands at the projected point.
  * Each query uses the current pose and expression weights.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieMeshContact {
   /** The regions' fields, fitted at rest. */

@@ -12,10 +12,6 @@ import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
  *
  * It serves a pose that says where a limb points and leaves the joint that
  * carries the limb open. A pose that states this joint's angle keeps it.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then `bone` and `axis` name a
- *   coordinate.
  */
 export interface IAutoMovieJointFollow {
   /** The joint that turns along. */

@@ -4,8 +4,7 @@
  * AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis admits
  * values or null and maps null to no rig rotation on that axis.
  *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
+ * They label the three turns of a skeleton's joint, about axes that the joint declares.
+ * A rig names its coordinates itself.
  */
 export type AutoMovieClinicalAxis = "flexion" | "abduction" | "twist";

@@ -13,10 +13,6 @@ import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
  * margins meet where both turns carried them and never cross, whatever sum
  * of channels, follows and poses turned them. Declare it on one helper of the
  * pair.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperClosure {
   /** The helper that closes the fissure from the other side. */

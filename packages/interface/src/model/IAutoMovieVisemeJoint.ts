@@ -15,9 +15,8 @@ import type { AutoMovieViseme } from "../production/timeline/AutoMovieViseme";
  * Reference: Meta, Oculus Lipsync viseme reference, the 15 visemes,
  * https://developers.meta.com/horizon/documentation/unity/audio-ovrlipsync-viseme-reference/.
  *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
+ * A rig states what it does at a sound in `IAutoMovieRig.sounds`, for any body and any
+ * of its joints and channels.
  */
 export interface IAutoMovieVisemeJoint extends IAutoMovieJointMotion {
   /** Viseme whose weight moves the joint. */

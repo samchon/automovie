@@ -6,10 +6,6 @@ import type { IAutoMovieDialogueChannel } from "./IAutoMovieDialogueChannel";
  *
  * Several bindings may share a speaker: a choir or a shouting crowd speaks one
  * line with many mouths.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueSpeakerBinding {
   /** Authored speaker identity carried by the dialogue line. */

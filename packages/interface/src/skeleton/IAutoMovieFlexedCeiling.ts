@@ -8,10 +8,6 @@
  * 5(1):35-46, Table 1); it rotates externally 48.3° extended and 58.9° flexed
  * 90°, its internal rotation unchanged (Ore, Nasic and Riad 2020, Heliyon
  * 6(8):e04713, Table 2, goniometry).
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieFlexedCeiling {
   /**

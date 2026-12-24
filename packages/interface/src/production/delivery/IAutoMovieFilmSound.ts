@@ -16,10 +16,6 @@ import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
  * and cue ids are each unique within the film, because the report, ducking and
  * the viseme join key on them. A film that declares a sound list declares no
  * `delivery.audio.path`: the render refuses both.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieFilmSound {
   /**

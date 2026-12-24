@@ -15,9 +15,6 @@ import type { IAutoMovieResolvedBone } from "./IAutoMovieResolvedBone";
  * borrowed, not cloned. Releasing the reader releases these closures. World
  * coordinates here mean the rig's resolved rest frame in metres, before scene
  * placement.
- *
- * @todo Waits for the engine to read named frames that a rig declares. Then
- *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMovieHumanoidSurfaceReader {
   /**

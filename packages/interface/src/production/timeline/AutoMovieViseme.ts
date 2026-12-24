@@ -6,9 +6,5 @@ import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHu
  * classes `PP` (p b m), `FF` (f v), `TH` (θ ð), `DD` (t d), `kk` (k g), `CH`
  * (tʃ dʒ ʃ ʒ), `SS` (s z), `nn` (n l) and `RR` (r), and the vowels `aa`, `E`,
  * `I`, `O` and `U`.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export type AutoMovieViseme = keyof IAutoMovieHumanVisemeWeights;

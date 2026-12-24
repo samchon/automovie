@@ -11,9 +11,6 @@ import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
  *
  * An angle left at rest (`null`, or a joint the pose does not name) counts with
  * its rest angle. A joint the skeleton lacks counts as zero.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then a term names a coordinate.
  */
 export interface IAutoMovieJointSumLimit {
   /**

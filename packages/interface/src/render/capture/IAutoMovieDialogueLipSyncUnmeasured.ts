@@ -1,8 +1,5 @@
 /**
  * A line listed without a measurement; it does not block publication.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDialogueLipSyncUnmeasured {
   /** Line id. */

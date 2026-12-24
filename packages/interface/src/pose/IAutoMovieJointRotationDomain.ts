@@ -11,10 +11,6 @@ import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConst
  * never clamps a coordinate or changes this domain, so a rotation no chart
  * admits still reports its overshoot downstream. The chain plant passes one
  * domain per joint.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieJointRotationDomain {
   /**

@@ -4,10 +4,6 @@ import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
  * One share of a source bone's angle a helper adds on one of its axes, chosen
  * by the sign of the source angle: the helper adds `positive` times a positive
  * source angle, or `negative` times a negative one.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperFollowTerm {
   /** The source bone's clinical axis read. */

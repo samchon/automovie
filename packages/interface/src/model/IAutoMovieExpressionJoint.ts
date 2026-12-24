@@ -11,11 +11,7 @@ import type { IAutoMovieJointMotion } from "../pose/IAutoMovieJointMotion";
  * is a corrective driven by the
  * joint's angle, so the face is the same whether a pose or the channel moved
  * the joint. The channel keeps its weight for a morph target of the same
- * name, which carries what the joint cannot, such as a humanoid bone's slide.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
+ * name, which carries what the joint cannot, such as a bone's slide.
  */
 export interface IAutoMovieExpressionJoint extends IAutoMovieJointMotion {
   /** ARKit channel whose weight moves the joint. */

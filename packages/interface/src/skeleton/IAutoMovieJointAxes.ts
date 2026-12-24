@@ -15,10 +15,6 @@ import type { AutoMovieJointTwistPlacement } from "./AutoMovieJointTwistPlacemen
  * twist to Y; `AutoMovieGeometryHumanoidJointAxes` turns hip, ankle and toe
  * flexion to −X, so positive flexion swings the thigh forward and lifts the
  * toes.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieJointAxes {
   /** Bone-local axis flexion turns about, the sagittal hinge. */

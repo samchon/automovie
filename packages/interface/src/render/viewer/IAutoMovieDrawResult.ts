@@ -21,9 +21,6 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * It crosses out of the page as JSON, so the picture is text;
  * `decodeDrawPixels` turns it back into a raster on the host. A production
  * scene can attach its findings and coverage from the same evaluated sample.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawResult {
   /** Base64 of `width * height * 4` RGBA bytes, rows from the top. */

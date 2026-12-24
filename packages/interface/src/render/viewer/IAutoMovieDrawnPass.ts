@@ -12,9 +12,6 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * One decoded pass of a sampled subject frame. AutoMovieRenderDrawSession.frame emits
  * records in requested pass order, using the same second, raster and film
  * camera for each; picture storage belongs to the caller.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawnPass {
   /** Id of the pass requested for this picture. */

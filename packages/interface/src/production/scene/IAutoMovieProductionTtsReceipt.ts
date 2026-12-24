@@ -14,10 +14,6 @@ import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMov
  * line and those bytes and names every difference. Another version is read as this
  * one, with a finding. Version 6 lacks `text` and `inferenceArguments`, so record
  * such a line again.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieProductionTtsReceipt {
   /** Receipt schema. */

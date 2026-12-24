@@ -10,10 +10,6 @@
  * `ValidateModel` requires a skeleton declaring `leftEye` and `rightEye`, and
  * each range at least `0` and within both eyes' range of motion in its
  * direction.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieLookAtBone {
   /** Selects bone gaze. */

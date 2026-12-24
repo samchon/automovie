@@ -3,10 +3,6 @@ import type { IAutoMovieHelperPose } from "../pose/IAutoMovieHelperPose";
 /**
  * One example pose of an {@link IAutoMovieHelperDriver}: the source bone's
  * clinical angles there and the helper articulations the driver adds there.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieHelperDriverPose {
   /** Example name, unique within its driver, such as `upperArm.abduction85`. */
