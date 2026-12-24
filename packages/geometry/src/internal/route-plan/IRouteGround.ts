@@ -1,3 +1,5 @@
+import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
+
 import type { IRouteFoot } from "./IRouteFoot";
 
 /** Every ground of a scene, read at points and across gaps. */
@@ -22,6 +24,9 @@ export interface IRouteGround {
    * @returns Null where one side has no rim.
    */
   gap(x: number, z: number, dx: number, dz: number, near: number, reach: number): IRouteGround.IGap | null;
+
+  /** The unit direction of the one way over a ground, or null where every way is open. */
+  onward(ground: number): IAutoMovieEnvironmentPlanPoint | null;
 }
 export namespace IRouteGround {
   export interface IGap {

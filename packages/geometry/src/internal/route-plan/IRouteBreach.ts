@@ -7,7 +7,8 @@ export interface IRouteBreach {
   readonly limit: IAutoMovieRoutePlan.ILimit;
   /**
    * Metres beyond the limit, at most 0 where the limit holds, and Infinity where
-   * no ground follows. A slope counts by its rise over one spacing.
+   * no ground follows. A slope counts by its rise over one spacing, and a way
+   * against the one way of a ground by what one spacing goes back.
    */
   readonly excess: number;
   /** In the unit of the limit, null for a gap without an end. */

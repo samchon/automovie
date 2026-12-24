@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
+  IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { pathValue } from "../path-tree/pathValue";
@@ -52,6 +52,9 @@ export function environmentPassage(
   }
   const owner: string = qualify([id]);
   const world = preparePoint(frame);
+  const { direction = "both" } = body;
+  const onward: IAutoMovieEnvironmentPlanPoint | null = direction === "both" ? null
+    : direction === "from-to" ? { x: dx, z: dz } : { x: -dx, z: -dz };
   const patches: IEnvironmentState.IPatch[] = [];
   const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
   const ends = [portal("from"), portal("to")] as const;
@@ -77,7 +80,7 @@ export function environmentPassage(
       polygon: [left, right, { ...right, y: top, z: b }, { ...left, y: top, z: b }],
       ...(finish.material ? { material: finish.material } : {}),
     }, frame, true);
-    patches.push({ ...patch, ...(headroom === undefined ? {} : { headroom }) });
+    patches.push({ ...patch, ...(headroom === undefined ? {} : { headroom }), ...(onward ? { onward } : {}) });
     const first = world({ x: 0, y: start, z: a });
     const last = world({ x: 0, y: end, z: b });
     const corner = world({ x: 0, y, z: rise > 0 ? a : b });
@@ -86,7 +89,7 @@ export function environmentPassage(
       points: form.type === "stairs" ? [first, corner, last] : [first, last] });
   }
   builder.space(owner, [id], patches);
-  routeLink(state, owner, ends[0], ends[1], sections, body.direction);
+  routeLink(state, owner, ends[0], ends[1], sections, direction);
 
   function portal(side: "from" | "to"): IAutoMovieEnvironmentRouteGraph.IPortal {
     const path = body[side];

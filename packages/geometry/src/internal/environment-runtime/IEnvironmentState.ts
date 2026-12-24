@@ -1,7 +1,7 @@
 import type {
   IAutoMovieBuiltEnvironment, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentFixture,
-  IAutoMovieEnvironmentLightSet, IAutoMovieEnvironmentRouteGraph, IAutoMovieEnvironmentSupport,
+  IAutoMovieEnvironmentLightSet, IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentRouteGraph, IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack, IAutoMovieHeightRule, IAutoMovieMovablePanel, IAutoMoviePropSpec,
   IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBox, IAutoMovieWorldBounds,
   IAutoMovieWallMount, IAutoMovieEnvironmentFinish, IAutoMovieVector3,
@@ -53,5 +53,7 @@ export namespace IEnvironmentState {
     readonly walkable: boolean;
     readonly finish: boolean;
     readonly headroom?: number;
+    /** The one way over it in world XZ, of any length; absent where both are open. */
+    readonly onward?: IAutoMovieEnvironmentPlanPoint;
   }
 }

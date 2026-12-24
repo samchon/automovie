@@ -60,14 +60,19 @@ interface ITried {
  * the order of the greatest excess so far. It ends with the way whose worst place
  * needs the least change, and that place is the answer.
  *
+ * A refusal also holds the way to the placement nearest to the goal that the strict
+ * search reached, with every limit held along it.
+ *
  * @reference Dolgov, Thrun, Montemerlo and Diebel 2010, Path Planning for
  *   Autonomous Vehicles in Unknown Semi-structured Environments: exact poses in
  *   cells, and curves to the goal.
  */
 export function planRoute(
   props: IAutoMovieRoutePlan.IProps,
-): IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, null> {
-  const { scene, spacing, most, clearance = 0 } = props;
+): IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, IAutoMovieRoutePlan.IRoute | null> {
+  const { at = 0, spacing, most, clearance = 0 } = props;
+  const scene: readonly IAutoMovieRoutePlan.IStanding[] = props.scene.filter(({ from, until }) =>
+    (from === undefined || from <= at) && (until === undefined || at < until));
   const { radius, courses: degrees } = props.body.turning;
   if (spacing <= 0) throw new RangeError("The spacing of a route is not positive.");
   if (props.body.shapes.length === 0 || props.body.contacts.length === 0 || degrees.length === 0)
@@ -89,11 +94,10 @@ export function planRoute(
     heading: props.to.heading === undefined ? null : props.to.heading * DEG2RAD,
   };
   const unstarted: IRouteBreach | null = fault(start);
-  if (unstarted !== null) return refuse("start", start, unstarted);
+  if (unstarted !== null) return refuse("start", start, unstarted, null);
   const arrival: IRouteStand = body.settle({ ...goal, heading: goal.heading ?? 0 }, props.to.position.y);
   // A free heading is judged by the ways that arrive.
   const unreached: IRouteBreach | null = goal.heading === null && !body.round ? bare(arrival) : fault(arrival);
-  if (unreached !== null) return refuse("goal", arrival, unreached);
 
   // A turn of one bin moves the farthest point by one spacing, and a curve of one
   // bin is as long as a straight move.
@@ -113,13 +117,17 @@ export function planRoute(
     ];
 
   const strict = search(false);
-  if (strict.end !== null) return { success: true, value: routeOf(strict.end, strict.nodes) };
-  if (!strict.whole) return refuse("unfinished", strict.nearest.stand, null);
+  if (strict.end !== null) return { success: true, value: routeOf(strict.end, strict.nodes, goal) };
+  const { pose: stop } = strict.nearest.stand;
+  const reached: IAutoMovieRoutePlan.IRoute = routeOf(strict.nearest, strict.nodes,
+    { ...stop, heading: body.round ? null : stop.heading });
+  if (unreached !== null) return refuse("goal", arrival, unreached, reached);
+  if (!strict.whole) return refuse("unfinished", strict.nearest.stand, null, reached);
   const open = search(true);
-  if (open.end !== null) return refuse("blocked", open.end.stand, narrowest(open.end, open.nodes));
+  if (open.end !== null) return refuse("blocked", open.end.stand, narrowest(open.end, open.nodes), reached);
   return refuse("blocked", open.nearest.stand, open.whole
     ? { limit: "gap", excess: Infinity, measured: null, bound: props.body.gap, solid: null, pose: open.nearest.stand.pose }
-    : null);
+    : null, reached);
 
   function search(relaxed: boolean): {
     readonly end: INode | null; readonly nodes: readonly INode[]; readonly nearest: INode; readonly whole: boolean;
@@ -129,6 +137,7 @@ export function planRoute(
     const queue: IIndexMinHeap = createIndexMinHeap();
     const closed: Set<string> = new Set();
     let nearest: INode = root;
+    let shortest: number = off(start);
     let arrived: INode | null = null;
     /** Greatest excess that is still worth a try. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
@@ -143,8 +152,11 @@ export function planRoute(
       // An open search promises the least change, which only its order proves.
       if (closed.size === most) return { end: relaxed ? null : arrived, nodes, nearest, whole: false };
       closed.add(cell);
-      if (away(node.stand) < away(nearest.stand)) nearest = node;
-      extend(node, index, aim(pose, goal), true);
+      if (off(node.stand) < shortest) {
+        nearest = node;
+        shortest = off(node.stand);
+      }
+      if (unreached === null) extend(node, index, aim(pose, goal), true);
       for (const move of moves) extend(node, index, [move], false);
     }
     return { end: null, nodes, nearest, whole: true };
@@ -166,6 +178,11 @@ export function planRoute(
       nodes.push(next);
       queue.push(relaxed ? excess : cost + (arrives ? 0 : ahead(stand)), nodes.length - 1);
     }
+  }
+
+  /** Metres from a stand to the goal, on another storey too. */
+  function off(stand: IRouteStand): number {
+    return Math.hypot(away(stand), arrival.y - stand.y);
   }
 
   /** Metres on the plan from a stand to the goal. */
@@ -264,10 +281,11 @@ export function planRoute(
     return worst;
   }
 
-  function routeOf(end: INode, nodes: readonly INode[]): IAutoMovieRoutePlan.IRoute {
+  /** @param last Where the way ends, with the heading that it has to have there. */
+  function routeOf(end: INode, nodes: readonly INode[], last: IAim): IAutoMovieRoutePlan.IRoute {
     const found: readonly ITried[] = follow(start, piecesTo(end, nodes))!;
-    const way: readonly ITried[] = shorten(found) ?? found;
-    const route: IAutoMovieRoutePlan.IPiece[] = body.round ? face(way) : way.map(({ piece, from, leg }) => ({
+    const way: readonly ITried[] = shorten(found, last) ?? found;
+    const route: IAutoMovieRoutePlan.IPiece[] = body.round ? face(way, last.heading) : way.map(({ piece, from, leg }) => ({
       from: placeOf(from), to: placeOf(leg.to),
       course: piece.course * RAD2DEG, length: piece.length, turn: piece.turn * RAD2DEG,
     }));
@@ -279,7 +297,7 @@ export function planRoute(
   }
 
   /** Join the farthest nodes that a cheaper or equal way joins, or null where rounding closes the rest. */
-  function shorten(found: readonly ITried[]): readonly ITried[] | null {
+  function shorten(found: readonly ITried[], last: IAim): readonly ITried[] | null {
     const way: ITried[] = [];
     let at: number = 0;
     while (at < found.length) {
@@ -288,7 +306,7 @@ export function planRoute(
       let to: number = found.length;
       for (; to > at + 1 && next === null; --to) {
         const target: IRouteStand = found[to - 1]!.leg.to;
-        const pieces: readonly IRoutePiece[] = aim(from.pose, to === found.length ? goal : target.pose);
+        const pieces: readonly IRoutePiece[] = aim(from.pose, to === found.length ? last : target.pose);
         const old: number = costOf(found.slice(at, to).map(({ piece }) => piece));
         if (costOf(pieces) > old + ROUNDING) continue;
         const tried: readonly ITried[] | null = follow(from, pieces);
@@ -304,7 +322,7 @@ export function planRoute(
   }
 
   /** Turn a round body on the spot so that it goes by its first course. */
-  function face(way: readonly ITried[]): IAutoMovieRoutePlan.IPiece[] {
+  function face(way: readonly ITried[], last: number | null): IAutoMovieRoutePlan.IPiece[] {
     const course: number = courses[0]!;
     const route: IAutoMovieRoutePlan.IPiece[] = [];
     let heading: number = start.pose.heading;
@@ -312,7 +330,7 @@ export function planRoute(
       turn(from, from.pose.heading + piece.course - course);
       route.push({ from: faced(from), to: faced(leg.to), course: course * RAD2DEG, length: piece.length, turn: 0 });
     }
-    if (goal.heading !== null) turn(way.length ? way[way.length - 1]!.leg.to : start, goal.heading);
+    if (last !== null) turn(way.length ? way[way.length - 1]!.leg.to : start, last);
     return route;
 
     function turn(stand: IRouteStand, to: number): void {
@@ -329,9 +347,10 @@ export function planRoute(
 
   function refuse(
     kind: IAutoMovieRouteError["kind"], stand: IRouteStand, breach: IRouteBreach | null,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieRouteError> {
+    reached: IAutoMovieRoutePlan.IRoute | null,
+  ): IAutoMovieResult.IFailure<IAutoMovieRoutePlan.IRoute | null, IAutoMovieRouteError> {
     const at: IRouteStand = breach === null || breach.pose === stand.pose ? stand : body.settle(breach.pose, stand.y);
-    return { success: false, value: null, errors: [routeError(kind, placeOf(at), breach, most)] };
+    return { success: false, value: reached, errors: [routeError(kind, placeOf(at), breach, most)] };
   }
 
   /** What a body misses where it stands. */

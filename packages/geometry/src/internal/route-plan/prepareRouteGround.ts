@@ -9,10 +9,12 @@ import type { IRouteGround } from "./IRouteGround";
 export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisionShape[]): IRouteGround {
   const grounds = scene.flatMap(({ geometry }) => {
     if (geometry.kind !== "ground") return [];
-    const { boundary, holes, rule } = geometry;
+    const { boundary, holes, rule, onward } = geometry;
+    const length: number = onward === undefined ? 0 : Math.hypot(onward.x, onward.z);
     const rings: readonly (readonly IAutoMovieEnvironmentPlanPoint[])[] = [boundary, ...holes];
     return [{
       rings,
+      onward: onward === undefined || length === 0 ? null : { x: onward.x / length, z: onward.z / length },
       sample: prepareGroundRule(rule).sample,
       inside: prepareSurfaceContainsPoint(boundary),
       // The rim of a hole still bears.
@@ -29,6 +31,7 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
   }
 
   return {
+    onward: (ground) => grounds[ground]!.onward,
     foot(x, z, near, reach) {
       const point = { x, y: 0, z };
       let best: IRouteFoot | null = null;

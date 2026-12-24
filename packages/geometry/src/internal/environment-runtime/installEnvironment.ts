@@ -1,8 +1,9 @@
 import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
-  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
-  IAutoMovieModelPublication, IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRoutePlan,
+  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable, IAutoMovieModelPublication, IAutoMovieModelReader,
+  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
@@ -23,6 +24,9 @@ import { environmentInput } from "./environmentInput";
 import { environmentLayout } from "./environmentLayout";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
+import { environmentScene } from "./environmentScene";
+import { environmentShape } from "./environmentShape";
+import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
 import { terrainDrawing } from "./terrainDrawing";
 import { openingClearances } from "./openingClearances";
@@ -40,6 +44,7 @@ export function installEnvironment(
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
     readonly query: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
     readonly worldKey: string;
+    readonly placements: IAutoMovieCompiledEnvironment["placements"];
   }
   const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
   const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind, "content">({
@@ -189,15 +194,22 @@ export function installEnvironment(
         return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
       },
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
-      route({ environment, ...asked }) {
+      route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
         if (!result.success) return result;
-        const { patches, collisions } = result.value.state;
-        const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([spaceId, surfaceId]);
-        const walkable: ReadonlySet<string> = new Set(patches.filter((patch) => patch.walkable)
-          .map(({ support }) => keyOf(support.spaceId, support.surfaceId)));
-        const scene = collisions.filter(({ geometry }) =>
-          geometry.kind !== "ground" || walkable.has(keyOf(geometry.spaceId, geometry.surfaceId)));
+        const { state, placements } = result.value;
+        const errors = finiteInputs("environment.route", { at, states });
+        if (errors.length) return { success: false, value: null, errors };
+        const selected = environmentAttempt("environment.route", () => environmentStates(placements, states, at));
+        if (!selected.success) return selected;
+        const moved = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
+        for (const [placement, joints] of selected.value) {
+          const shapes = stand(placement, joints);
+          if (!shapes.success) return shapes;
+          moved.set(placement.id, shapes.value);
+        }
+        // The scene holds the second already, so equal scenes share one plan.
+        const scene = environmentScene(state, at, moved);
         const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
         return plan.success ? plan.value : plan;
       },
@@ -254,8 +266,35 @@ export function installEnvironment(
       };
       const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map(({ id, model }) =>
         ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
-      retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value });
+      retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value,
+        placements: snapshot.placements });
       return { success: true, value: snapshot };
+    }
+
+    /** Place the solids of a placed model with its joints at a state. */
+    function stand(
+      { id, frame, model, anchoredParts }: IAutoMovieCompiledEnvironment["placements"][number],
+      state: IAutoMovieModelReader.IState,
+    ): Result<readonly IAutoMovieEnvironmentCollisionShape[]> {
+      if (model === null) return { success: true, value: [] };
+      const rest = request.model.product(model, { type: "solids" });
+      if (!rest.success) return dependent(rest.errors);
+      const reader = request.model.prepare(model, { tables: ["solids"], sites: [] });
+      if (!reader.success) return dependent(reader.errors);
+      const { surfaces, material } = model.model;
+      const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
+      for (const part of Object.keys(rest.value)) {
+        const read = reader.value.read({ type: "solids", state, parts: [part] });
+        if (!read.success) return dependent(read.errors);
+        for (const [index, shape] of read.value.solids.entries())
+          shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material));
+      }
+      return { success: true, value: shapes };
+    }
+
+    function dependent(errors: readonly IAutoMovieCompilerFinding[]): Result<never> {
+      return { success: false, value: null,
+        errors: errors.map((error) => ({ ...error, kind: "dependency", causes: [error] })) };
     }
 
     function resolve(key: Key): Result<IRetained> {

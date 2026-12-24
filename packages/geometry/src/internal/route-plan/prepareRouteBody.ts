@@ -1,5 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieRoutePlan, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentPlanPoint, IAutoMovieQuaternion, IAutoMovieRoutePlan, IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
@@ -14,6 +17,9 @@ import type { IRouteStand } from "./IRouteStand";
 /** Contacts as good as on one line, relative to their spread. */
 const FLAT: number = 1e-12;
 
+/** Greatest angle between a way and the one way of a ground, degrees. */
+const ASIDE: number = 90;
+
 /**
  * Prepare a body for the ground that it goes on.
  *
@@ -21,7 +27,8 @@ const FLAT: number = 1e-12;
  * least squares through their heights. Contacts on one line lean it along that
  * line only, and a single one not at all.
  *
- * @param spacing Metres over which a slope counts against the other limits.
+ * @param spacing Metres over which a slope or a way against the one way of a ground
+ *   counts against the other limits.
  */
 export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRouteGround, spacing: number): IRouteBody {
   const { contacts, step, slope, gap } = body;
@@ -71,6 +78,15 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
     function miss(limit: IRouteBreach["limit"], excess: number, measured: number | null, bound: number): void {
       if (excess > (breach === null ? 0 : breach.excess)) breach = { limit, excess, measured, bound, solid: null, pose };
     }
+    // A turn on the spot goes no way.
+    const goes: boolean = from !== null && turn !== null;
+    const goesX: number = Math.sin(pose.heading + course), goesZ: number = Math.cos(pose.heading + course);
+    function follow(under: number): void {
+      const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0 ? ground.onward(under) : null;
+      if (onward === null) return;
+      const along: number = goesX * onward.x + goesZ * onward.z;
+      miss("direction", -along * spacing, Math.acos(Math.max(-1, Math.min(1, along))) * RAD2DEG, ASIDE);
+    }
     const feet: IRouteFoot[] = contacts.map((contact, index) => {
       const x: number = pose.x + contact.x * cos + contact.z * sin;
       const z: number = pose.z - contact.x * sin + contact.z * cos;
@@ -78,6 +94,8 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
       const expected: number = before === null ? near
         : before.height + before.slopeX * (x - before.x) + before.slopeZ * (z - before.z);
       const found: IRouteFoot | null = ground.foot(x, z, expected, before === null ? 0 : step);
+      if (before !== null) follow(before.ground);
+      if (found !== null && (before === null || found.ground !== before.ground)) follow(found.ground);
       // One ground may bend between two readings, and has no step.
       if (found !== null && (before === null || found.ground === before.ground ||
         Math.abs(found.height - expected) <= step)) {
