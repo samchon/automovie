@@ -136,9 +136,7 @@ export function prepareHumanoidSurfaceRayTools(
           }),
     };
   }
-  // The body's stature, the top of its colliders at rest above the floor
-  // at zero, as `measureAutoMovieHumanoidBody` reads it; read by the first
-  // station placed by a level.
+  // The body's stature: the top of its colliders at rest above the floor at zero.
   let stature: number = -Infinity;
   for (const known of measured) stature = Math.max(stature, known.max.y);
   function station(

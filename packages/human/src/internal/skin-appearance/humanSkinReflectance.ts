@@ -40,8 +40,8 @@ import type { IHumanSkinTissue } from "./IHumanSkinTissue";
  * Admitted pigments reach the 16 mean skin colours of Xiao et al. (2017,
  * "Characterising the variations in ethnic skin colours", Skin Res Technol
  * 23:21-29) within 0.45 CIELAB units on average and 1.3 at most, once the surface's
- * share is added as the instrument saw it. The former Kubelka-Munk dermis
- * under an absorbing filter missed them by 9.7. Unverified: the paper's
+ * share is added as the instrument saw it. A Kubelka-Munk dermis under an
+ * absorbing filter misses them by 9.7. Unverified: the paper's
  * illuminant, taken here as D65. Melanin at zero makes the eumelanin share
  * exactly irrelevant. Callers admit the parameter domains.
  *

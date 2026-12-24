@@ -386,8 +386,9 @@ export function resolveRingModules(
     // CDC tables 39061/DS2 pp. 3, 19).
     // Both measurements are skull maxima. That the brow is their section, that
     // it stands at 0.35 of the way from the joint to the crown and the upper
-    // band at 0.75, and the 0.92 of the former breadth are ESTIMATES without a
-    // source. Preserve the brow's circumference and front edge.
+    // band at 0.75 are ESTIMATES without a source. The section keeps the girth of the
+    // head, and its front stands where that of a section 0.92 of the head's radius
+    // broad does, an ESTIMATE too.
     const vault: IAutoMovieFigureBone.ISection | undefined =
       head.section;
     if (vault !== undefined && (vault.breadth <= 0 || vault.depth <= 0))
@@ -398,12 +399,7 @@ export function resolveRingModules(
       (2 * Math.PI * head.radius) /
       AutoMovieGeometryConicOperations.ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
     const brow: IAutoMovieVector3 = crownAt(0.35);
-    const previousBrow: ISection = section(
-      brow,
-      head.radius,
-      0.92 * head.radius,
-    );
-    brow.z += previousBrow.depth - depth;
+    brow.z += section(brow, head.radius, 0.92 * head.radius).depth - depth;
     const band: number = (0.75 - 0.35) / (1 - 0.35);
     const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
     const topScale: number = Math.sqrt(1 - band * band);
