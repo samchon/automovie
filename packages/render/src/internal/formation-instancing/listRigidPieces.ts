@@ -1,17 +1,16 @@
 import * as THREE from "three";
 
-import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
-import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import type { IRigidPiece } from "./IRigidPiece";
+import { listBatchDraws } from "./listBatchDraws";
 
 /**
  * List what a part draws, so that each piece has one material and one place.
  *
  * A part with several materials gives a piece for each group, and an instanced one a
- * piece for each placement. Morph targets stay at rest. What cannot be
- * drawn in this way is told, with the field of the part, and the rest is listed.
+ * piece for each placement, as does a batch of several shapes. What cannot be drawn in
+ * this way is told, with the field of the part, and the rest is listed.
  */
 export function listRigidPieces(
   mesh: THREE.Mesh,
@@ -19,15 +18,7 @@ export function listRigidPieces(
   tell: (field: string, value: unknown, reason: string, fix: string) => void,
 ): readonly IRigidPiece[] {
   const { geometry, material }: THREE.Mesh = mesh;
-  if (isBatchedMesh(mesh)) {
-    tell(
-      "geometry",
-      mesh.name,
-      "has a nested batch of several shapes, which is left out.",
-      "Supply its shapes as parts of their own.",
-    );
-    return [];
-  }
+
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
     "position",
   );
@@ -41,11 +32,7 @@ export function listRigidPieces(
     return [];
   }
 
-  const morphed: boolean = hasGeometryMorphTargets(geometry) ||
-    readSparseMorphLayout(geometry) !== undefined;
-  if (morphed)
-    tell("geometry.morphAttributes", mesh.name, "has morph-target source geometry, which is drawn without its targets.",
-      "Bake the shape of the mesh before it is instanced.");
+
   const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
     "color",
   );
@@ -57,6 +44,21 @@ export function listRigidPieces(
     tell("geometry.color", { components: color!.itemSize, vertices: color!.count },
       "needs one RGB or RGBA colour per vertex, and is drawn without them.",
       "Supply RGB or RGBA colours for every vertex in the source geometry.");
+  const batched: THREE.BatchedMesh | null = isBatchedMesh(mesh) ? mesh : null;
+  if (
+    (batched !== null && batched.colorsTexture !== null) ||
+    (isInstancedMesh(mesh) && mesh.instanceColor !== null)
+  )
+    tell("instanceColor", mesh.name, "has a nested batch with a colour for each placement, which is drawn in the colour of its material.",
+      "Supply the placements as parts with materials of their own.");
+  if (batched !== null) {
+    const listed: ReturnType<typeof listBatchDraws> = listBatchDraws(batched);
+    if (listed.length === 0)
+      tell("geometry", mesh.name, "has a nested batch that places no shape, so it is left out.",
+        "Place its shapes, or remove it.");
+    return listed.map(({ matrix, range }): IRigidPiece =>
+      ({ mesh, part, matrix, range, material: material as THREE.Material, colorless }));
+  }
 
   const places: readonly THREE.Matrix4[] = isInstancedMesh(mesh)
     ? Array.from({ length: mesh.count }, (_, i): THREE.Matrix4 => {
@@ -65,9 +67,6 @@ export function listRigidPieces(
         return place.premultiply(mesh.matrixWorld);
       })
     : [mesh.matrixWorld];
-  if (isInstancedMesh(mesh) && mesh.instanceColor !== null)
-    tell("instanceColor", mesh.name, "has a nested batch with a colour for each placement, which is drawn in the colour of its material.",
-      "Supply the placements as parts with materials of their own.");
 
   const total: number = geometry.index?.count ?? position.count;
   const from: number = Math.max(geometry.drawRange.start, 0);
@@ -91,5 +90,5 @@ export function listRigidPieces(
     tell("material", (material as THREE.Material[]).length, "has a multi-material source mesh whose groups draw nothing, so it is left out.",
       "Give each material a group of the geometry.");
   return places.flatMap((matrix) => draws.map((draw): IRigidPiece =>
-    ({ ...draw, mesh, part, matrix, colorless, frozen: morphed })));
+    ({ ...draw, mesh, part, matrix, colorless })));
 }

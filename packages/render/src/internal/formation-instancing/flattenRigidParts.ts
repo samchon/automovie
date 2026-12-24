@@ -9,6 +9,8 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IRigidPartRanges } from "./IRigidPartRanges";
 import type { IRigidPiece } from "./IRigidPiece";
+import { bakeMorphShape } from "./bakeMorphShape";
+import { dropLooseVertices } from "./dropLooseVertices";
 import { floatTransformedAttributes } from "./floatTransformedAttributes";
 import { listCycleRows } from "./listCycleRows";
 import { listRigidPieces } from "./listRigidPieces";
@@ -23,10 +25,11 @@ import { writeCycleInfluences } from "./writeCycleInfluences";
  * Each vertex names the rows of a baked cycle that carry it, its part or the
  * joints of its skin.
  *
- * A part that cannot be drawn as it is gives what it can: morph targets
- * rest, and a part that does not fit the others is left out. Each is
- * named by an error beside the value, which is null only where no part can be
- * drawn. Normalize mixed colour and relief presence on owned clones.
+ * Every member keeps the shape that the morph targets of a part give it now.
+ *
+ * A part that cannot be drawn as it is gives what it can, and one that does not
+ * fit the others is left out. Each is named by an error beside the value, which
+ * is null only where no part can be drawn. Normalize mixed colour and relief presence on owned clones.
  * Keep the original materials and leave all borrowed resources unchanged.
  * Intermediate clones retire after the merge or any failure, and a cleanup
  * failure also retires the untransferred merged geometry and keeps every
@@ -79,14 +82,15 @@ export function flattenRigidParts(
   let merged: THREE.BufferGeometry | undefined;
   const { joints }: { readonly joints: readonly (number | null)[] } = listCycleRows(parts);
   try {
-    for (const { mesh, part, matrix, range, frozen, colorless } of pieces) {
+    for (const { mesh, part, matrix, range, colorless } of pieces) {
       const flattened: THREE.BufferGeometry = mesh.geometry.clone();
       geometries.push(flattened);
-      if (frozen) flattened.morphAttributes = {};
+      bakeMorphShape(flattened, mesh.morphTargetInfluences);
       if (colorless) flattened.deleteAttribute("color");
       if (range !== undefined) flattened.setDrawRange(range.start, range.count);
       // Trim before rewinding, so mirrored triples start at the range start.
       trimDrawRange(flattened);
+      if (range !== undefined) dropLooseVertices(flattened);
       floatTransformedAttributes(flattened);
       flattened.applyMatrix4(matrix);
       // A mirroring world matrix reverses screen winding; three draws such a

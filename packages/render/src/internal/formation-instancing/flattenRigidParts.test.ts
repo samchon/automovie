@@ -26,7 +26,7 @@ test("draws each placement of a nested instance draw", (): void => {
   }
 });
 
-test("leaves out a nested multi-draw batch by name and draws its neighbour", (): void => {
+test("draws each placement of a nested multi-draw batch beside its neighbour", (): void => {
   const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   const batch: THREE.BatchedMesh = new THREE.BatchedMesh(2, 24, 36, material);
@@ -36,13 +36,18 @@ test("leaves out a nested multi-draw batch by name and draws its neighbour", ():
     batch.setMatrixAt(batch.addInstance(id), new THREE.Matrix4().makeTranslation(4, 0, 0));
     const result: ReturnType<typeof flattenRigidParts> =
       flattenRigidParts([batch, new THREE.Mesh(geometry, material)], "nested");
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
-    assert.deepEqual(result.value?.materials, [material]);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.materials, [material, material, material]);
     // The neighbour keeps its place among the parts, by which a cycle moves it.
-    assert.equal(result.value.geometry.getAttribute("automoviePart").getX(0), 1);
+    assert.deepEqual([0, 24, 48].map((vertex) => result.value.geometry.getAttribute("automoviePart").getX(vertex)), [0, 0, 1]);
+    result.value.geometry.computeBoundingBox();
+    assert.deepEqual(result.value.geometry.boundingBox!.max.toArray(), [4.5, 0.5, 0.5]);
     result.value.geometry.dispose();
-    assert.equal(flattenRigidParts([batch], "nested").value, null);
+    batch.setVisibleAt(0, false).setVisibleAt(1, false);
+    const none: ReturnType<typeof flattenRigidParts> = flattenRigidParts([batch], "nested");
+    assert.equal(none.value, null);
+    assert.ok(!none.success);
+    assert.deepEqual(none.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
   } finally {
     batch.dispose();
     geometry.dispose();
@@ -369,7 +374,7 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.ok(Math.abs(pos.getY(1) - 2) < 1e-6);
   assert.ok(Math.abs(pos.getZ(1) - 2) < 1e-6);
 
-  // Drawn with its skin, or without its targets and named. Left out: groups that draw nothing.
+  // Drawn with its skin, or in the shape of its targets. Left out: groups that draw nothing.
   const skinned: THREE.SkinnedMesh = new THREE.SkinnedMesh(
     bareGeo,
     new THREE.MeshBasicMaterial(),
@@ -398,10 +403,9 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.deepEqual(refused.value.materials, [skinned.material, morphMesh.material]);
   refused.value.geometry.dispose();
   assert.deepEqual(refused.errors.map((error) => error.path), [
-    "$input.parts[1].geometry.morphAttributes", "$input.parts[2].material",
+    "$input.parts[2].material",
   ]);
-  assert.match(refused.errors[0]!.reason, /morph-target source geometry/u);
-  assert.match(refused.errors[1]!.reason, /multi-material source mesh/u);
+  assert.match(refused.errors[0]!.reason, /multi-material source mesh/u);
   const empty: ReturnType<typeof flattenRigidParts> = flattenRigidParts([], "refuse");
   assert.equal(empty.success, false);
   assert.equal(empty.value, null);
