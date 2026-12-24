@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -45,7 +46,7 @@ const DIP: number = 4 / 27;
 const HARD: number = 1 / 4;
 
 /** Seconds, as a part of a stretch, over which the change of a rate is read. */
-const BESIDE: number = 2 ** -12;
+const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
 
 /** Parts of a whole swing between two knots. The cubic between them errs by a thousandth of it. */
 const SWING: number = 8;

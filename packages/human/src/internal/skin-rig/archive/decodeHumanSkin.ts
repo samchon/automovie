@@ -1,4 +1,4 @@
-import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
+import { AutoMovieGeometryArrayArchiveOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -82,4 +82,4 @@ export function decodeHumanSkin(
 }
 
 /** Bytes that the arrays of one skin may take, as many as the host lets an archive have. */
-const MAXIMUM_ARRAY_BYTES: number = 2 ** 30;
+const MAXIMUM_ARRAY_BYTES: number = AutoMovieGeometryMath.pow(2, 30);

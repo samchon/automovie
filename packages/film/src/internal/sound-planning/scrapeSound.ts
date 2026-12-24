@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieSoundNode,
   IAutoMovieEventSoundGraph,
@@ -28,7 +29,7 @@ export function scrapeSound(
   speeds: readonly IAutoMovieSoundKey[],
 ): IAutoMovieEventSoundGraph {
   const whole: number = Math.sqrt(
-    OCTAVES.reduce((sum, hz): number => sum + hz ** (power + 1), 0) /
+    OCTAVES.reduce((sum, hz): number => sum + AutoMovieGeometryMath.pow(hz, power + 1), 0) /
       OCTAVES.reduce((sum, hz): number => sum + hz, 0),
   );
   return {
@@ -42,7 +43,7 @@ export function scrapeSound(
         type: "sum",
         inputs: OCTAVES.map((hz): AutoMovieSoundNode => ({
           type: "gain",
-          gain: hz ** (power / 2) / whole,
+          gain: AutoMovieGeometryMath.pow(hz, power / 2) / whole,
           input: { type: "filter", pass: "band", hz, q: Math.SQRT2, input: { type: "noise" } },
         })),
       },

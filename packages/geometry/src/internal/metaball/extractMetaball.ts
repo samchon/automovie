@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";
@@ -16,7 +17,7 @@ import { marchMetaballCell } from "./marchMetaballCell";
 import { sampleMetaball } from "./sampleMetaball";
 
 /** Entries that one JavaScript map holds in V8. */
-const MAP_ENTRIES: number = 2 ** 24 - 1;
+const MAP_ENTRIES: number = powBinary64(2, 24) - 1;
 
 /**
  * Traverse support tiles with one lattice identity space for the whole part.

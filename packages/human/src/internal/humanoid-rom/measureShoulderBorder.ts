@@ -10,7 +10,7 @@ const { addScaled, dot, normalize, scale } = AutoMovieGeometryVector3;
 const RAYS: number = 360;
 
 /** Width at which the search for the border ends: half a degree, halved 20 times. */
-const RESOLUTION: number = 0.5 / 2 ** 20;
+const RESOLUTION: number = 0.5 / AutoMovieGeometryMath.pow(2, 20);
 
 /**
  * The shoulder's measured envelope of humeral directions.

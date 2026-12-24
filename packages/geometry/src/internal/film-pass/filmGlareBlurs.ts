@@ -1,5 +1,6 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { filmGlareLevels } from "./filmGlareLevels";
 
 /**
@@ -22,7 +23,7 @@ export function filmGlareBlurs(
 ): { x: number; y: number; deviation: number }[][] {
   const levels: number[] = filmGlareLevels(height, kernels);
   return kernels.map(({ deviation, streak }, index: number) => {
-    const area: number = 4 ** levels[index]!;
+    const area: number = powBinary64(4, levels[index]!);
     function reduced(own: number): number {
       const pixels: number = own * height;
       return area === 1
@@ -60,14 +61,14 @@ function alongLine(
   let passes: number = 1;
   let variance: number = most * most;
   while (variance < deviation * deviation)
-    variance += most ** (2 * ++passes);
+    variance += powBinary64(most, 2 * ++passes);
   const share: number = deviation / Math.sqrt(variance);
   return Array.from({ length: passes }, (_: unknown, index: number) => {
-    const step: number = index === 0 ? 1 : share * most ** index;
+    const step: number = index === 0 ? 1 : share * powBinary64(most, index);
     return {
       x: x * step,
       y: y * step,
-      deviation: (share * most ** (index + 1)) / step,
+      deviation: (share * powBinary64(most, index + 1)) / step,
     };
   });
 }
