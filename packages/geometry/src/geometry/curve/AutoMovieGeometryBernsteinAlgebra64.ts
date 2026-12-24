@@ -26,7 +26,7 @@ import { scaleBernsteinVector } from "../../internal/bernstein-polynomials/scale
  * Degree elevation, multiplication, addition and differentiation preserve the
  * algebraic polynomial before floating-point rounding; no sampled fit or cubic
  * replacement is used. This internal algebra is shared by subdivision,
- * longitudinal grids and the legacy public facade without circular
+ * longitudinal grids and the public facade without circular
  * initialization.
  */
 export namespace AutoMovieGeometryBernsteinAlgebra64 {

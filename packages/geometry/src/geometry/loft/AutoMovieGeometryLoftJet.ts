@@ -17,9 +17,9 @@ import type { IAutoMovieLoftSurfaceJet } from "./IAutoMovieLoftSurfaceJet";
  * layers, `P(s, t) = o(s) + x(s, t) u(s) + z(s, t) v(s)` with coefficient
  * Hermite factors in physical station or a declared pole coordinate, actual
  * analytic frames or the existing component-plane fit, and the actual local
- * source/continuation total2 or legacy phase spline, plus a lift along `w = v x
- * u` and its reliefs along their axes. Each derivative is then the product rule
- * over those factors, each factor's derivative exact:
+ * source/continuation total2 or the coefficients' phase spline, plus a lift
+ * along `w = v x u` and its reliefs along their axes. Each derivative is then
+ * the product rule over those factors, each factor's derivative exact:
  *
  * ```text
  * P_s  = o' + x_s u + x u' + z_s v + z v'
@@ -35,7 +35,8 @@ export namespace AutoMovieGeometryLoftJet {
   /**
    * Whether the actual local interval owners carry physical2 and every layer
    * carries its frame2. Projection curvatures are required only by actual
-   * legacy intervals. This is not complete numeric/regularity validation.
+   * intervals read from the coefficients. This is not complete
+   * numeric/regularity validation.
    */
   export function carries(chain: IAutoMovieLoftChain): boolean {
     return implementation.carries(chain);

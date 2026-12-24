@@ -107,17 +107,17 @@ export namespace AutoMovieGeometryRenderTexture {
    * when its host reports that sampler, an equivalent explicit binding shares
    * the same key. UV channel, offset, scale and rotation do not allocate
    * storage. The source owner adds actual format, type and upload state to this
-   * key.
+   * key. A binding that states no color space takes `unstatedColorSpace`.
    */
   export function autoMovieTextureBindingStateKey(
     binding: AutoMovieTextureBinding,
-    legacyColorSpace: "srgb" | "linear" | "linear-environment",
+    unstatedColorSpace: "srgb" | "linear" | "linear-environment",
     sourceSampler?: IAutoMovieTextureReference["sampler"],
     sourceSamplerState?: string | null,
   ): string {
     return textureBindingStateKeyInternal(
       binding,
-      legacyColorSpace,
+      unstatedColorSpace,
       sourceSampler,
       sourceSamplerState,
     );
@@ -144,8 +144,8 @@ export namespace AutoMovieGeometryRenderTexture {
    * consumer; this is an upper bound, not a census.
    *
    * Missing object identities in a multi-resident closure leave required bytes
-   * unknown. Legacy single-shot facts describe a fresh context. Opaque object
-   * tokens are used only for equality; stable resident owners identify the
+   * unknown. Facts without a resident owner describe a fresh context. Opaque
+   * object tokens are used only for equality; stable resident owners identify the
    * result. PMREM bounds follow r186: a half-float atlas is 3_max(cubeSize,112)
    * by 4_cubeSize, cubeSize=power-of-two floor(width/4). The background cube
    * retains six RGBA color faces of the inherited component type and a
@@ -191,7 +191,7 @@ export namespace AutoMovieGeometryRenderTexture {
 
   /**
    * Sum certified allocation populations without replacing unknown by one.
-   * Omitted counts retain the legacy one-allocation row meaning. Invalid counts
+   * A row without a count stands for one allocation. Invalid counts
    * and unsafe aggregate integers remain unbounded rather than rounded totals.
    */
   export function sumAutoMovieRenderTextureAllocations(

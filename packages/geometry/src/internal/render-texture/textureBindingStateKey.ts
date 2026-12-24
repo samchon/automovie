@@ -7,7 +7,7 @@ import type { ITextureBindingStateKeySampler } from "./ITextureBindingStateKeySa
 
 export function textureBindingStateKey(
   binding: AutoMovieTextureBinding,
-  legacyColorSpace: "srgb" | "linear" | "linear-environment",
+  unstatedColorSpace: "srgb" | "linear" | "linear-environment",
   sourceSampler?: IAutoMovieTextureReference["sampler"],
   sourceSamplerState?: string | null,
 ): string {
@@ -16,7 +16,7 @@ export function textureBindingStateKey(
   const sampler: ITextureBindingStateKeySampler | undefined =
     reference?.sampler ?? sourceSampler;
   return JSON.stringify([
-    reference?.colorSpace ?? legacyColorSpace,
+    reference?.colorSpace ?? unstatedColorSpace,
     sampler === undefined
       ? (sourceSamplerState ?? "source-sampler")
       : [sampler.wrapS, sampler.wrapT, sampler.minFilter, sampler.magFilter],

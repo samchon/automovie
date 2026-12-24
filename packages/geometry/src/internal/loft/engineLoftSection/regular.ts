@@ -30,10 +30,10 @@ export function regular(chain: IAutoMovieLoftChain): boolean {
       (a.sectionSource !== undefined || b.sectionSource !== undefined)
     )
       return false;
-    const legacy: boolean =
+    const basis: boolean =
       law?.kind === "basis" ||
       (law === undefined && chain.nativeSource === undefined);
-    if (legacy && (a.curvatures === undefined || b.curvatures === undefined))
+    if (basis && (a.curvatures === undefined || b.curvatures === undefined))
       return false;
   }
   return true;

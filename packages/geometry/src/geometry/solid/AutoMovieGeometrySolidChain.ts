@@ -14,8 +14,8 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
  *
  * The derivatives are the actual local generating field's total2 combined with
  * frame/lift/relief product rules (`AutoMovieGeometryLoftJet.at`). Qualification
- * requires actual native local2 or complete legacy station/basis2, plus the
- * frame derivatives (`AutoMovieGeometryLoftJet.carries`). Missing required
+ * requires actual native local2 or the complete station/basis2 of the
+ * coefficients, plus the frame derivatives (`AutoMovieGeometryLoftJet.carries`). Missing required
  * physical derivatives refuse the surface rather than turning a finite Point0
  * into a different curve. An unframed layer's exact horizontal frame may be
  * supplied without changing its original scalar owner or compatibility

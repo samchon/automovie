@@ -1,5 +1,5 @@
 /** A coefficient-basis section point and its phase tangent. */
-export interface ILegacyPhaseResult {
+export interface ICoefficientPhaseResult {
   /** In-plane point. */
   p: [number, number];
 

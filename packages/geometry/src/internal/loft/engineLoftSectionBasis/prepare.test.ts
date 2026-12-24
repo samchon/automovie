@@ -15,7 +15,7 @@ const layer = (y: number, v: number): IAutoMovieLoftChain.ILayer => ({
   slopes: [0, 0, 0, 0, 0, 0, 0, 0],
 });
 const chain: IAutoMovieLoftChain = {
-  name: "legacy",
+  name: "basis",
   basis: "spline",
   order: 4,
   rule: "polar",

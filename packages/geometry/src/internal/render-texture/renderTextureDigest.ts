@@ -123,7 +123,7 @@ export function renderTextureDigest(
     addGroup(
       sourceGroups,
       JSON.stringify([
-        source.sourceIdentity === undefined ? "legacy" : "object",
+        source.sourceIdentity === undefined ? "position" : "object",
         source.sourceIdentity ?? position,
       ]),
       position,
@@ -132,7 +132,7 @@ export function renderTextureDigest(
       addGroup(
         textureGroups,
         JSON.stringify([
-          source.textureIdentity === undefined ? "legacy" : "object",
+          source.textureIdentity === undefined ? "position" : "object",
           source.textureIdentity ?? position,
         ]),
         position,

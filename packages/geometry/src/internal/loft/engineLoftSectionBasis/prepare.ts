@@ -56,7 +56,7 @@ export function prepare(
       ),
   );
   if (!rows.every((row: number[]): boolean => row.length === 2 * chain.order))
-    throw new Error("The requested legacy basis rows are incomplete.");
+    throw new Error("The requested basis rows are incomplete.");
   return order === 0
     ? { kind: "value", order: chain.order, rows: [rows[0]!] }
     : {
