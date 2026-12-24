@@ -388,7 +388,23 @@ describe("entityFromModel", (): void => {
         radius: 0.17,
       },
       {
+        id: "spindle",
+        kind: "crank",
+        frame: frame(0, 0.5, 0.17, -90),
+        extent: null,
+        rides: "crank",
+        follows: { type: "ratio", id: "crank", ratio: -1 },
+      },
+      {
         id: "pedal",
+        kind: "pedal",
+        frame: frame(0, 0.5, 0.17, -90),
+        extent: null,
+        rides: "spindle",
+        travel: 0.01,
+      },
+      {
+        id: "bare",
         kind: "pedal",
         frame: frame(0, 0.5, 0.17, -90),
         extent: null,
@@ -422,15 +438,15 @@ describe("entityFromModel", (): void => {
    * Scenarios:
    *
    * 1. A door's hinge (revolute about +Y, 0 to 90°) carrying a handle, a crank
-   *    without travel (continuous) carrying a pedal, and a drawer slider
-   *    following the hinge by a ratio: at several states the handle turns about
-   *    the hinge by the door angle, the drawer slides 0.01 m per degree, and the
-   *    pedal stays on the crank's 0.17 m arm while keeping its orientation
-   *    through its `#level` link.
+   *    without travel (continuous), and a drawer slider following the hinge by a
+   *    ratio: at several states the handle turns about the hinge by the door
+   *    angle and the drawer slides 0.01 m per degree. Of two pedals on the
+   *    crank's 0.17 m arm, the one on a spindle that follows the crank at -1
+   *    keeps its orientation, and the one on the arm itself turns with it.
    * 2. Joint types and ranges follow the kinds: the hinge revolute [0, 90], the
    *    crank continuous, the slider prismatic along +X, the pedal prismatic along
    *    -Y; the hinge's parts ride its link.
-   * 3. Slots follow the contact kinds: the handle and the crank take one grip, the
+   * 3. Slots follow the contact kinds: the handle and each crank take one grip, a
    *    pedal one foot; the hinge offers none.
    * 4. A model that declares its own entity is returned as declared.
    */
@@ -485,7 +501,7 @@ describe("entityFromModel", (): void => {
         `drawer at ${label}`,
       );
       // The pedal stays on the crank's 0.17 m arm about the +X axle through
-      // (0, 0.5, 0) and keeps its rest orientation through its level link.
+      // (0, 0.5, 0) and keeps its rest orientation through its spindle.
       const pedal: IAutoMovieRigidTransform | undefined = sites.pedal;
       const rest: IAutoMovieTransform = model.affordances!.find(
         (affordance: IAutoMovieAffordance): boolean => affordance.id === "pedal",
@@ -497,6 +513,25 @@ describe("entityFromModel", (): void => {
             1e-9 &&
           qclose(pedal.rotation, rest.rotation, 1e-9),
         `pedal at ${label}`,
+      );
+      // The other pedal turns with the arm about the axle, the +Y of the crank.
+      const half: number = (state.crank * Math.PI) / 360;
+      const { x, y, z, w } = rest.rotation;
+      const bare: IAutoMovieRigidTransform | undefined = sites.bare;
+      assert.ok(
+        bare !== undefined &&
+          vclose(bare.position, pedal!.position, 1e-9) &&
+          qclose(
+            bare.rotation,
+            {
+              x: x * Math.cos(half) - z * Math.sin(half),
+              y: y * Math.cos(half) + w * Math.sin(half),
+              z: z * Math.cos(half) + x * Math.sin(half),
+              w: w * Math.cos(half) - y * Math.sin(half),
+            },
+            1e-9,
+          ),
+        `pedal on the arm at ${label}`,
       );
     }
 
@@ -513,8 +548,9 @@ describe("entityFromModel", (): void => {
       root: "fixed",
       door: "revolute",
       crank: "continuous",
-      "pedal#level": "continuous",
+      spindle: "continuous",
       pedal: "prismatic",
+      bare: "prismatic",
       drawer: "prismatic",
     }, "lowered joint types");
     assert.ok(entity.bodies.some(
@@ -526,7 +562,7 @@ describe("entityFromModel", (): void => {
     assert.deepEqual(entity.slots.map(
         (slot: IAutoMovieMotionSlot.ISlot): string =>
           `${slot.site}:${slot.roles[0]}x${slot.capacity}`,
-      ), ["handle:gripx1", "crank:gripx1", "pedal:footx1", "drawer:gripx1"], "lowered slots");
+      ), ["handle:gripx1", "crank:gripx1", "spindle:gripx1", "pedal:footx1", "bare:footx1", "drawer:gripx1"], "lowered slots");
 
     // 4. A declared entity.
     assert.ok(entityFromModel({ ...model, entity }) === entity, "a declared entity is kept");

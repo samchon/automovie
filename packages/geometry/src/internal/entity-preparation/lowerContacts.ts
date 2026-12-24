@@ -11,9 +11,8 @@ import type { ILoweredJoint } from "./ILoweredJoint";
  *
  * A joint hangs on the joint it rides, as a body of MuJoCo `da8449a12f` hangs on
  * the body that encloses it (`src/engine/engine_core_smooth.c`,
- * `mj_kinematics1`). A pedal's plate stays level while its crank carries it
- * round, so a link that follows the crank backwards stands between the two. The
- * turns cancel as MuJoCo's joint equality with the coefficient -1 states them.
+ * `mj_kinematics1`). What stays level while its carrier turns, such as the plate
+ * of a pedal, rides a joint that the model declares to follow that carrier at -1.
  *
  * @param root The root link and its frame in the model.
  * @param contacts The affordances, each with the joint that carries it when it is
@@ -38,31 +37,10 @@ export function lowerContacts(
     const carrier: ILoweredJoint | undefined =
       joint.rides === undefined ? undefined : known.get(joint.rides);
     if (carrier !== undefined) hang(carrier);
-    let parent: string = carrier?.id ?? root.link;
-    let base: IAutoMovieTransform = carrier?.frame ?? root.frame;
-    if (joint.kind === "pedal" && carrier?.kind === "crank") {
-      const level: IAutoMovieTransform = {
-        ...joint.frame,
-        rotation: carrier.frame.rotation,
-      };
-      const bone: string = `${joint.id}#level`;
-      bones.push({
-        bone,
-        parent,
-        rest: relativeRigidTransform(base, level),
-        joint: {
-          type: "continuous",
-          axis: { x: 0, y: 1, z: 0 },
-          coupling: { type: "ratio", leader: carrier.id, ratio: -1 },
-        },
-      });
-      parent = bone;
-      base = level;
-    }
     bones.push({
       bone: joint.id,
-      parent,
-      rest: relativeRigidTransform(base, joint.frame),
+      parent: carrier?.id ?? root.link,
+      rest: relativeRigidTransform(carrier?.frame ?? root.frame, joint.frame),
       joint: joint.joint,
     });
   }

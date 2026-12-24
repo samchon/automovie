@@ -7,7 +7,7 @@ import { entityFromModel } from "./entityFromModel";
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("entityFromModel", (): void => {
-  test("synthesizes a prop entity with crank-levelled pedal coupling, carried part bodies, and slots", (): void => {
+  test("synthesizes a prop entity with one link for each declared joint, carried part bodies, and slots", (): void => {
     const bicycle: IAutoMovieModel = {
       id: "bike",
       name: "Bike",
@@ -46,7 +46,7 @@ describe("entityFromModel", (): void => {
     assert.equal(entity.profile, null);
     assert.deepEqual(
       entity.rig.bones.map((b) => b.bone),
-      ["root", "crank", "pedal#level", "pedal"],
+      ["root", "crank", "pedal"],
     );
     // Root body keeps only uncarried root parts ("frame").
     assert.deepEqual(entity.bodies[0]!.parts, ["frame"]);
