@@ -36,7 +36,10 @@ export function createRockArchetype(
       id: "stone", color: params.color ?? ROCK_COLOR, surface: "stone",
       shape: params.form === "ball"
         ? { type: "sphere", radius }
-        : { type: "stone", diameter, seed: params.outline },
+        : {
+            type: "stone", diameter, seed: params.outline,
+            height: params.height, breadth: params.breadth, corners: params.corners,
+          },
     }],
     connections: [
       { parent: { part: null }, child: { part: "stone", align: { y: "min" } } },
@@ -57,7 +60,7 @@ export function createRockArchetype(
                 },
               },
               grip: "power",
-              aperture: diameter,
+              aperture: params.form === "irregular" ? params.breadth ?? diameter : diameter,
             },
           ]
         : [

@@ -212,6 +212,25 @@ describe("a cobble and a boulder", (): void => {
     }
   });
 
+  test("draws an irregular stone as high and as broad as its author states", (): void => {
+    for (const corners of [undefined, 24]) {
+      const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
+        location: { file: "src/executable/cases/natureModels.test.ts", line: 217, column: 63 },
+        kind: "cobble", form: "irregular", outline: "0123456789abcdef",
+        diameter: 0.2, gravity: 2.65, height: 0.03, breadth: 0.12, corners,
+      })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(rock, {
+        tables: ["extent"], sites: [],
+      }));
+      for (const [axis, size] of [["x", 0.2], ["y", 0.03], ["z", 0.12]] as const)
+        assert.ok(
+          Math.abs(archetypeExtent(reader, axis, ["stone"]).size - size) < 1e-12,
+          `${axis} with ${corners ?? "the default"} corners`,
+        );
+      assert.equal(rock.model.affordances.find(({ id }) => id === "grip")?.aperture, 0.12);
+    }
+  });
+
   test("a concrete slab against stone also lacks a measured pair", (): void => {
     const slab = requireArchetypeFixture(compiler.model.compile({
       type: "model", name: "test slab", id: "slab",

@@ -67,20 +67,46 @@ export namespace AutoMovieArchetypeRock {
     /** The stone's color, `#rrggbb`; {@link COLOR} when absent. */
     color?: string;
     ground?: AutoMovieModelMaterial;
-  } &({ form: "ball" } | { form: "irregular"; outline: string });
+  } & ({ form: "ball" } | IIrregular);
+
+  /** What only an irregular stone states. */
+  export interface IIrregular {
+    form: "irregular";
+
+    /** Sixteen hexadecimal digits that draw the outline. */
+    outline: string;
+
+    /**
+     * From its base to its top, metres, for a slab or a standing stone; as the
+     * drawn outline gives it when absent.
+     */
+    height?: number;
+
+    /**
+     * Along Z, metres, beside the diameter along X; as the drawn outline gives it
+     * when absent.
+     */
+    breadth?: number;
+
+    /**
+     * How many corners are drawn, 4 or more: few make a splinter, many a worn
+     * pebble. Eleven when absent.
+     */
+    corners?: number;
+  }
 
   /**
    * A loose stone: a cobble a hand picks up, or a boulder a person sits on,
    * hides behind or climbs.
    *
-   * An `irregular` stone is one seeded convex stone resting on a
-   * flat base at the origin, its
-   * largest horizontal extent along X and equal to the drawn diameter. `form:
+   * An `irregular` stone is one seeded convex stone resting on a flat base at the
+   * origin, as wide along X as the drawn diameter. Without a `breadth` that is its
+   * largest horizontal extent. `form:
    * "ball"` draws the earlier form, a ball of the drawn diameter resting on its
    * lowest point at the origin. Its mass is its volume at the drawn specific
    * gravity, so a bigger stone is heavier by the cube of its size. A cobble's
    * `grip` closes one hand round it from `-X` at its centroid, with an aperture
-   * of its whole X extent; a boulder's `top` is its highest point, facing up,
+   * of its `breadth`, or of its diameter without one; a boulder's `top` is its highest point, facing up,
    * where a person sits or stands, and its `side` is where a `+Z` ray at half
    * height leaves it, facing out, where one leans or crouches behind it. Its
    * resting material is stone. Naming a support requests a measured pair. A
