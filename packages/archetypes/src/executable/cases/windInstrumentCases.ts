@@ -258,6 +258,82 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     { bellDiameter: 0.35 },
     "tuningSlide",
   ),
+  "windInstrument-flute-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 306, column: 7 },
+        kind: "flute",
+        ...F,
+        build: {
+          flute: {
+            keys: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.keys, leftKey1: 0.15 },
+          },
+        },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the first key stands where its author puts it",
+        read: {
+          type: "distance",
+          from: { site: "leftKey2" },
+          to: { site: "leftKey1" },
+          along: "x",
+        },
+        equals: 0.09 * F.length,
+        within: 1e-6,
+      },
+    ],
+  },
+  "windInstrument-saxophone-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 331, column: 7 },
+        kind: "saxophone",
+        ...S,
+        build: {
+          saxophone: {
+            mouthpiece: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.mouthpiece, length: 0.7 },
+          },
+        },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("mouthpiece", {
+        x: 0,
+        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
+        z: -1.7 * S.neckLength,
+      }),
+    ],
+  },
+  "windInstrument-trumpet-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 354, column: 7 },
+        kind: "trumpet",
+        ...T,
+        build: { trumpet: { bend: 1.8 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the runs of the lead pipe lie two bends apart",
+        read: { type: "extent", parts: ["leadPipe", "leadReturn"], along: "y" },
+        equals: (2 * 1.8 + 1) * T.tubeDiameter,
+        within: 1e-3,
+      },
+    ],
+  },
+  "windInstrument-bend-past-the-caps": {
+    create: () =>
+      AutoMovieArchetypeWindInstrument.create({
+        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 373, column: 7 },
+        kind: "trumpet",
+        ...T,
+        build: { trumpet: { bend: 3.5 } },
+      }),
+    faults: "The tubes meet the valves between their caps.",
+  },
   "windInstrument-keys-on-trumpet": fault(
     "trumpet",
     { keyDiameter: 0.017 },

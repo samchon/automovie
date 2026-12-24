@@ -12,11 +12,10 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { flareBell } from "./flareBell";
+import type { IWindBuild } from "./IWindBuild";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
-
-const BRASS = "#c8a24a";
-const SILVER = "#e8e9ec";
 
 /** Lays a bent tube in the upright plane: its `+X` up, its `+Z` forward. */
 const UPRIGHT = { z: 90 } as const;
@@ -29,6 +28,7 @@ const UPRIGHT = { z: 90 } as const;
  */
 export function declareTrumpet(
   params: AutoMovieArchetypeWindInstrument.IParams,
+  build: IWindBuild.ITrumpet,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -43,10 +43,11 @@ export function declareTrumpet(
   const valveSpacing = quantity<Dimension>("valveSpacing");
   const valveTravel = quantity<Dimension>("valveTravel");
 
-  const cap = scaled(0.1, valveDiameter);
+  const { bore, mouthpiece, hook, valve } = build;
+  const cap = scaled(valve.cap.length, valveDiameter);
   const casingTop = sum(cap, valveHeight);
   const middle = sum(cap, scaled(0.5, valveHeight));
-  const bend = scaled(2, tubeDiameter);
+  const bend = scaled(build.bend, tubeDiameter);
   const upper = sum(middle, bend);
   const lower = difference(middle, bend);
   const side = scaled(0.5, sum(valveDiameter, tubeDiameter));
@@ -55,9 +56,9 @@ export function declareTrumpet(
 
   const front = scaled(0.5, length);
   const back = scaled(-0.5, length);
-  const pipeStart = sum(back, scaled(5, tubeDiameter));
-  const tuningZ = difference(front, scaled(0.6, bellLength));
-  const rearZ = scaled(-0.2, length);
+  const pipeStart = sum(back, scaled(mouthpiece.length, tubeDiameter));
+  const tuningZ = difference(front, scaled(build.slide, bellLength));
+  const rearZ = scaled(-build.rear, length);
   const bellZ = difference(front, bellLength);
 
   const valves = [
@@ -65,6 +66,8 @@ export function declareTrumpet(
     { id: "valve2", z: 0 },
     { id: "valve3", z: valveSpacing },
   ] as const;
+  // @todo No engine function sweeps a hollow section along a curve. Once one can,
+  // the bends are as hollow as the pipes; a torus is a solid bar.
   const halfTurn = (id: string, from: number) => ({
     id,
     shape: {
@@ -74,7 +77,7 @@ export function declareTrumpet(
       arc: { from, to: from + 180 },
       round: true,
     },
-    color: BRASS,
+    color: build.bodyColor,
   });
   return {
     type: "model",
@@ -84,21 +87,21 @@ export function declareTrumpet(
     draw,
     stands: true,
     parts: [
-      rodPart(
+      roundPart(
         "leadPipe",
         tube,
-        { x: right, y: upper, z: pipeStart },
-        { x: right, y: upper, z: tuningZ },
-        BRASS,
-        false,
+        difference(tuningZ, pipeStart),
+        build.bodyColor,
+        scaled(0.5 * bore, tubeDiameter),
       ),
       halfTurn("tuningSlide", 0),
+      // The two runs that end beside a valve are solid, so no open end shows.
       rodPart(
         "leadReturn",
         tube,
         { x: right, y: lower, z: tuningZ },
         { x: right, y: lower, z: valveSpacing },
-        BRASS,
+        build.bodyColor,
         false,
       ),
       rodPart(
@@ -106,127 +109,103 @@ export function declareTrumpet(
         tube,
         { x: side, y: lower, z: scaled(-1, valveSpacing) },
         { x: side, y: lower, z: rearZ },
-        BRASS,
+        build.bodyColor,
         false,
       ),
       halfTurn("bellBow", 180),
-      rodPart(
+      roundPart(
         "bellTail",
         tube,
-        { x: side, y: upper, z: rearZ },
-        { x: side, y: upper, z: bellZ },
-        BRASS,
-        false,
+        difference(bellZ, rearZ),
+        build.bodyColor,
+        scaled(0.5 * bore, tubeDiameter),
       ),
-      {
-        id: "bell",
-        shape: {
-          type: "tube",
-          stations: [
-            {
-              y: 0,
-              outer: scaled(0.5, tubeDiameter),
-              inner: scaled(0.42, tubeDiameter),
-            },
-            {
-              y: scaled(0.3, bellLength),
-              outer: scaled(0.6, tubeDiameter),
-              inner: scaled(0.52, tubeDiameter),
-            },
-            {
-              y: scaled(0.6, bellLength),
-              outer: scaled(0.13, bellDiameter),
-              inner: scaled(0.12, bellDiameter),
-            },
-            {
-              y: scaled(0.85, bellLength),
-              outer: scaled(0.24, bellDiameter),
-              inner: scaled(0.23, bellDiameter),
-            },
-            {
-              y: scaled(0.96, bellLength),
-              outer: scaled(0.38, bellDiameter),
-              inner: scaled(0.37, bellDiameter),
-            },
-            {
-              y: bellLength,
-              outer: scaled(0.5, bellDiameter),
-              inner: scaled(0.49, bellDiameter),
-            },
-          ],
-        },
-        color: "#d7b566",
-      },
+      flareBell({
+        flare: build.bell,
+        foot: tubeDiameter,
+        rim: bellDiameter,
+        length: bellLength,
+        bore,
+        color: build.bellColor,
+      }),
       {
         id: "mouthpiece",
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.6, tubeDiameter) },
-            { y: scaled(3, tubeDiameter), outer: scaled(0.45, tubeDiameter) },
-            { y: scaled(4.2, tubeDiameter), outer: scaled(1.1, tubeDiameter) },
+            { y: 0, outer: scaled(0.5 * mouthpiece.shank, tubeDiameter) },
             {
-              y: scaled(5, tubeDiameter),
-              outer: scaled(1.15, tubeDiameter),
-              inner: scaled(0.7, tubeDiameter),
+              y: scaled(0.6 * mouthpiece.length, tubeDiameter),
+              outer: scaled(0.5 * mouthpiece.throat, tubeDiameter),
+            },
+            {
+              y: scaled(0.84 * mouthpiece.length, tubeDiameter),
+              outer: scaled(0.5 * mouthpiece.back, tubeDiameter),
+            },
+            {
+              y: scaled(mouthpiece.length, tubeDiameter),
+              outer: scaled(0.5 * mouthpiece.rim, tubeDiameter),
+              inner: scaled(0.5 * mouthpiece.cup, tubeDiameter),
             },
           ],
         },
-        color: SILVER,
+        color: build.mouthpieceColor,
       },
       {
         id: "fingerHook",
         shape: {
           type: "torus",
-          radius: scaled(0.8, tubeDiameter),
-          tube: scaled(0.15, tubeDiameter),
-          arc: { from: 0, to: 270 },
+          radius: scaled(hook.radius, tubeDiameter),
+          tube: scaled(hook.wire, tubeDiameter),
+          arc: { from: 0, to: hook.arc },
           round: true,
         },
-        color: BRASS,
+        color: build.bodyColor,
       },
       ...valves.flatMap(({ id }) => [
         roundPart<Dimension>(
           `${id}Casing`,
           scaled(0.5, valveDiameter),
           valveHeight,
-          BRASS,
-          scaled(0.42, valveDiameter),
+          build.bodyColor,
+          scaled(0.5 * valve.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}BottomCap`,
-          scaled(0.52, valveDiameter),
+          scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          BRASS,
+          build.bodyColor,
         ),
         roundPart<Dimension>(
           `${id}TopCap`,
-          scaled(0.52, valveDiameter),
+          scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          BRASS,
-          scaled(0.2, valveDiameter),
+          build.bodyColor,
+          scaled(0.5 * valve.cap.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}Piston`,
-          scaled(0.4, valveDiameter),
+          scaled(0.5 * valve.piston, valveDiameter),
           difference(valveHeight, valveTravel),
-          SILVER,
+          build.pistonColor,
         ),
         roundPart<Dimension>(
           `${id}Stem`,
-          scaled(0.15, valveDiameter),
+          scaled(0.5 * valve.stem, valveDiameter),
           sum(cap, valveTravel),
-          SILVER,
+          build.pistonColor,
         ),
         roundPart<Dimension>(
           `${id}Button`,
-          scaled(0.45, valveDiameter),
-          scaled(0.2, valveDiameter),
-          "#f1efe8",
+          scaled(0.5 * valve.button.width, valveDiameter),
+          scaled(valve.button.height, valveDiameter),
+          build.buttonColor,
         ),
       ]),
     ],
     connections: [
+      placeAt("leadPipe", { x: right, y: upper, z: pipeStart }, undefined, { x: 90 }),
+      placeAt("bellTail", { x: side, y: upper, z: rearZ }, undefined, { x: 90 }),
       placeAt(
         "tuningSlide",
         { x: right, y: middle, z: tuningZ },
@@ -242,8 +221,8 @@ export function declareTrumpet(
         "fingerHook",
         {
           x: right,
-          y: sum(upper, scaled(1.4, tubeDiameter)),
-          z: scaled(2, valveSpacing),
+          y: sum(upper, scaled(hook.above, tubeDiameter)),
+          z: scaled(hook.ahead, valveSpacing),
         },
         undefined,
         UPRIGHT,
@@ -316,8 +295,8 @@ export function declareTrumpet(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         rides: "valve2",
-        width: scaled(0.9, valveDiameter),
-        depth: sum(scaled(2, valveSpacing), scaled(0.9, valveDiameter)),
+        width: scaled(valve.button.width, valveDiameter),
+        depth: sum(scaled(2, valveSpacing), scaled(valve.button.width, valveDiameter)),
       },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },

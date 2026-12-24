@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMo
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { roundPart } from "../device-parts/roundPart";
+import type { IWindBuild } from "./IWindBuild";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 type Key = AutoMovieArchetypeWindInstrument.Key;
@@ -32,11 +33,11 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
  * that these three are right-handed.
  */
 export function hangKey(key: IKey): IHungKey {
-  const { id, diameter } = key;
+  const { id, diameter, build } = key;
   const sleeve = `${id}Sleeve`;
   /** From the rod's axis to the pad's middle and to its far edge. */
-  const middle = scaled(0.6, diameter);
-  const edge = scaled(1.1, diameter);
+  const middle = scaled(build.reach, diameter);
+  const edge = scaled(build.reach + 0.5, diameter);
   const axis = { part: sleeve, align: { y: "center" } } as const;
   const outward = { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } as const;
   const rim = scaled(-1, key.drop);
@@ -44,10 +45,24 @@ export function hangKey(key: IKey): IHungKey {
   return {
     parts: [
       roundPart<Dimension>(id, scaled(0.5, diameter), key.thickness, key.color),
-      roundPart<Dimension>(sleeve, scaled(0.14, diameter), scaled(0.6, diameter), key.color, scaled(0.1, diameter)),
+      roundPart<Dimension>(
+        sleeve,
+        scaled(0.5 * build.sleeve.width, diameter),
+        scaled(build.sleeve.length, diameter),
+        key.color,
+        scaled(0.5 * build.rod, diameter),
+      ),
       ...(hole === undefined
         ? []
-        : [roundPart<Dimension>(`${id}Hole`, scaled(0.42, diameter), hole.depth, hole.color, scaled(0.36, diameter))]),
+        : [
+            roundPart<Dimension>(
+              `${id}Hole`,
+              scaled(0.5 * build.hole.width, diameter),
+              hole.depth,
+              hole.color,
+              scaled(0.5 * build.hole.bore, diameter),
+            ),
+          ]),
     ],
     connections: [
       {
@@ -103,14 +118,15 @@ export function hangKey(key: IKey): IHungKey {
         align: { y: "max" },
         facing: { out: { x: 0, y: 1, z: 0 }, along: key.across },
       },
-      width: scaled(0.7, diameter),
-      depth: scaled(0.7, diameter),
+      width: scaled(build.contact, diameter),
+      depth: scaled(build.contact, diameter),
     },
   };
 }
 
 interface IKey {
   id: Key;
+  build: IWindBuild.IKey;
 
   /**
    * The rod's axis beside the pad, with `+X` along the rod and `+Y` out of the

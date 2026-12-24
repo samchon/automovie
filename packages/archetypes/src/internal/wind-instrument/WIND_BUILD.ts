@@ -1,0 +1,86 @@
+import type { IWindBuild } from "./IWindBuild";
+
+const KEY: IWindBuild.IKey = {
+  reach: 0.6,
+  sleeve: { width: 0.28, length: 0.6 },
+  rod: 0.2,
+  hole: { width: 0.84, bore: 0.72 },
+  contact: 0.7,
+};
+
+/** The build of each kind where its author states none. All of it is authored. */
+export const WIND_BUILD: Readonly<IWindBuild> = {
+  flute: {
+    bore: 0.9,
+    ring: { width: 1.12, length: 0.02, head: 0.18, foot: -0.33, crown: 0.48 },
+    lip: { at: 0.3, width: 1.2, height: 0.15, hole: 0.4, depth: 0.03 },
+    keys: {
+      leftKey1: 0.13,
+      leftKey2: 0.06,
+      leftKey3: -0.01,
+      rightKey1: -0.14,
+      rightKey2: -0.21,
+      rightKey3: -0.28,
+      rightLittleKey: -0.37,
+    },
+    key: KEY,
+    pad: { thickness: 0.25, depth: 0.26, rim: 0.06 },
+    rods: { left: [-0.05, 0.17], right: [-0.41, -0.1] },
+    posts: { over: 0.12, up: 0.3, beside: 0.36 },
+    tubeColor: "#d8dbe0",
+    keyColor: "#c3c7cd",
+    holeColor: "#17171a",
+  },
+  saxophone: {
+    bore: 0.92,
+    bell: [
+      { along: 0.6, open: 0 },
+      { along: 0.85, open: 0.5 },
+    ],
+    brace: { at: 0.5, width: 0.24 },
+    neck: { bend: 0.3, collar: { width: 1.24, length: 0.4, over: 0.2 } },
+    mouthpiece: { length: 0.5, shoulder: 0.2, width: 1.2, tip: 0.5 },
+    strap: { at: 0.6, radius: 0.4, wire: 0.08 },
+    keys: {
+      leftKey1: 0.91,
+      leftKey2: 0.84,
+      leftKey3: 0.77,
+      rightKey1: 0.66,
+      rightKey2: 0.59,
+      rightKey3: 0.52,
+    },
+    key: KEY,
+    pad: { thickness: 0.4, depth: 0.35, out: 0.2, drop: 0.1 },
+    posts: { at: [0.47, 0.715, 0.95], width: 0.16 },
+    bodyColor: "#c8a24a",
+    bellColor: "#d7b566",
+    keyColor: "#e8e9ec",
+    mouthpieceColor: "#17171a",
+  },
+  trumpet: {
+    bore: 0.84,
+    bend: 2,
+    slide: 0.6,
+    rear: 0.2,
+    bell: [
+      { along: 0.3, open: 0.02 },
+      { along: 0.6, open: 0.18 },
+      { along: 0.85, open: 0.42 },
+      { along: 0.96, open: 0.73 },
+    ],
+    mouthpiece: { length: 5, shank: 1.2, throat: 0.9, back: 2.2, rim: 2.3, cup: 1.4 },
+    hook: { radius: 0.8, wire: 0.15, arc: 270, above: 1.4, ahead: 2 },
+    valve: {
+      bore: 0.84,
+      cap: { width: 1.04, length: 0.1, bore: 0.4 },
+      piston: 0.8,
+      stem: 0.3,
+      button: { width: 0.9, height: 0.2 },
+    },
+    bodyColor: "#c8a24a",
+    bellColor: "#d7b566",
+    mouthpieceColor: "#e8e9ec",
+    pistonColor: "#e8e9ec",
+    buttonColor: "#f1efe8",
+  },
+};
