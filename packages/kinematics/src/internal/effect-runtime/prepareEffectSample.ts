@@ -17,12 +17,12 @@ const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 /**
  * Bind a compiled stream once and sample it at any second, in any order.
  *
- * Every live particle is either in the sample or counted under the limit that
- * left it out, so the two together do not depend on the camera.
+ * Every live particle is either in the sample or counted as left out by the
+ * budget.
  */
 export function prepareEffectSample(
   effect: IAutoMovieCompiledEffect,
-): (time: number, cameraDistance?: number) => IAutoMovieEffectSample {
+): (time: number) => IAutoMovieEffectSample {
   const recipe: IAutoMovieEffectRecipe = effect.recipe;
   const step: number = effect.fixedStepDuration;
   const cueSpan: number = Math.max(step, effect.end - effect.start);
@@ -55,13 +55,10 @@ export function prepareEffectSample(
     return Math.floor(product);
   }
 
-  function sampleAt(
-    time: number,
-    cameraDistance: number = 0,
-  ): IAutoMovieEffectSample {
+  function sampleAt(time: number): IAutoMovieEffectSample {
     const stepTime: number = snapFloor(Math.max(0, time), 1 / step) * step;
     if (time < effect.start || time >= effect.end)
-      return { time: stepTime, active: false, intensity: 0, particles: [], omitted: { distance: 0, budget: 0 } };
+      return { time: stepTime, active: false, intensity: 0, particles: [], omitted: 0 };
     const sampledTime: number = Math.max(
       effect.start,
       stepTime < effect.end ? stepTime : time,
@@ -88,28 +85,21 @@ export function prepareEffectSample(
             ),
           );
     const particles: IAutoMovieEffectParticle[] = [];
-    const omitted: IAutoMovieEffectSample.IOmitted = { distance: 0, budget: 0 };
+    let omitted: number = 0;
     const burst = recipe.emission.burst;
     const stop = burst + regularSpawned;
     if (!Number.isSafeInteger(stop))
       throw new RangeError("Unrepresentable particle ordinal.");
     // Visit the original stream in order. Skip the expired prefix without
     // constructing arrays proportional to the entire emission history.
-    const stride = cameraDistance > recipe.budget.lodDistance
-      ? (recipe.budget.lodStride ?? LOD_STRIDE)
-      : 1;
     const first = burst + earliestRegular;
     for (let index = 0; index < stop; ++index) {
       if (index >= burst && index < first) index = first;
       if (index >= stop) break;
       const state: IEffectParticleState | null = stateAt(index, sampledTime);
       if (state === null) continue;
-      if (index % stride !== 0) {
-        ++omitted.distance;
-        continue;
-      }
       if (particles.length >= recipe.budget.maxParticles) {
-        ++omitted.budget;
+        ++omitted;
         continue;
       }
       const { age, lifetime, initial, velocity, landing, settled }: IEffectParticleState = state;
@@ -160,6 +150,3 @@ export function prepareEffectSample(
     return { time: sampledTime, active: true, intensity, particles, omitted };
   }
 }
-
-/** Beyond the distance of its recipe a stream keeps one spawn in so many, unless the recipe states it. */
-const LOD_STRIDE: number = 4;

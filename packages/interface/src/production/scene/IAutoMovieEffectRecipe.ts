@@ -34,7 +34,7 @@ export interface IAutoMovieEffectRecipe {
   /** Deterministic transport. */
   motion: IAutoMovieEffectRecipe.IMotion;
 
-  /** Live-instance and thinning budgets the production states. */
+  /** How many particles the production lets live at once. */
   budget: IAutoMovieEffectRecipe.IBudget;
 
   /** How particles without a material cover what is behind them. */
@@ -174,24 +174,6 @@ export namespace IAutoMovieEffectRecipe {
      * @multipleOf 1
      */
     maxParticles: number;
-
-    /**
-     * Distance from the camera in metres beyond which the stream is thinned.
-     *
-     * @exclusiveMinimum 0
-     * @todo Once the sampler chooses the kept share from a declared smallest
-     *   projected size and the output's height, that size replaces this distance
-     *   and `lodStride`.
-     */
-    lodDistance: number;
-
-    /**
-     * Beyond `lodDistance` one spawn in this number is kept. Omitted is 4.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    lodStride?: number;
   }
 
   /** One step of the `profile` of a particle. */

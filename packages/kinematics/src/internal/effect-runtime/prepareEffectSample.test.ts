@@ -273,7 +273,7 @@ describe("Effect particle expansion", (): void => {
   });
 });
 
-describe("Effect particles that a limit leaves out", (): void => {
+describe("Effect particles that the budget leaves out", (): void => {
   /** A stream of 10 particles a second from second 0, each living 2 s. */
   function stream(
     budget: IAutoMovieEffectRecipe["budget"],
@@ -295,40 +295,32 @@ describe("Effect particles that a limit leaves out", (): void => {
     })[0]!;
   }
 
-  test("each live particle is drawn or counted under its limit", (): void => {
+  test("each live particle is drawn or counted", (): void => {
     // At 5.05 s those born from 3.1 to 5.0 s live, which have the numbers 30 to 49.
-    for (const [budget, camera, drawn, distance, left] of [
-      [{ maxParticles: 64, lodDistance: 30 }, 30, Array.from({ length: 20 }, (_, i) => 30 + i), 0, 0],
-      [{ maxParticles: 8, lodDistance: 30 }, 0, [30, 31, 32, 33, 34, 35, 36, 37], 0, 12],
-      [{ maxParticles: 64, lodDistance: 30 }, 31, [32, 36, 40, 44, 48], 15, 0],
-      [{ maxParticles: 3, lodDistance: 30 }, 31, [32, 36, 40], 15, 2],
-      [{ maxParticles: 64, lodDistance: 30, lodStride: 7 }, 31, [35, 42, 49], 17, 0],
-      [{ maxParticles: 64, lodDistance: 30, lodStride: 1 }, 31, Array.from({ length: 20 }, (_, i) => 30 + i), 0, 0],
-    ] as const) {
-      const sample: IAutoMovieEffectSample = prepareEffectSample(stream(budget))(5.05, camera);
-      assert.deepEqual(sample.particles.map((one) => one.index), [...drawn]);
-      assert.deepEqual(sample.omitted, { distance, budget: left });
+    for (const [maxParticles, drawn] of [[64, 20], [20, 20], [8, 8]] as const) {
+      const sample: IAutoMovieEffectSample = prepareEffectSample(stream({ maxParticles }))(5.05);
+      assert.deepEqual(sample.particles.map((one) => one.index), Array.from({ length: drawn }, (_, i) => 30 + i));
+      assert.equal(sample.omitted, 20 - drawn);
     }
-    assert.deepEqual(prepareEffectSample(stream({ maxParticles: 1, lodDistance: 1 }))(10, 9).omitted, { distance: 0, budget: 0 });
+    assert.equal(prepareEffectSample(stream({ maxParticles: 1 }))(10).omitted, 0);
   });
 
-  test("the camera changes what is drawn and not how many live", (): void => {
+  test("the budget changes what is drawn and not how many live", (): void => {
     for (let seed: number = 0; seed < 50; ++seed) {
-      const effect: IAutoMovieCompiledEffect = stream({ maxParticles: 1 + (seed % 9), lodDistance: 5, lodStride: 1 + (seed % 5) }, (recipe) => {
+      const effect: IAutoMovieCompiledEffect = stream({ maxParticles: 1 + (seed % 9) }, (recipe) => {
         recipe.emission = { rate: 5 + seed, burst: seed % 4, duration: 1 + (seed % 7) };
         recipe.particle.lifetime = { min: 0.5, max: 1 + (seed % 3) };
         recipe.motion.ballistic = { gravity: 1, floor: 0, retainStains: seed % 2 === 0, velocitySpread: { x: 1, y: 2, z: 1 } };
       }, seed);
       const sample = prepareEffectSample(effect);
-      // The compiled stream keeps its seed, so that only the limits differ.
+      // The compiled stream keeps its seed, so that only the budgets differ.
       const whole = prepareEffectSample({
-        ...effect, recipe: { ...effect.recipe, budget: { maxParticles: 100_000, lodDistance: 1_000 } },
+        ...effect, recipe: { ...effect.recipe, budget: { maxParticles: 100_000 } },
       });
-      for (const second of [0, 0.7, 3.3, 9.9])
-        for (const camera of [0, 6]) {
-          const { particles, omitted } = sample(second, camera);
-          assert.equal(particles.length + omitted.distance + omitted.budget, whole(second).particles.length);
-        }
+      for (const second of [0, 0.7, 3.3, 9.9]) {
+        const { particles, omitted } = sample(second);
+        assert.equal(particles.length + omitted, whole(second).particles.length);
+      }
     }
   });
 });
@@ -344,7 +336,7 @@ describe("Effect particles in the air", (): void => {
       wind: { x: 1, y: 0, z: 0 }, rise: 3, turbulence: 0,
       ballistic: { gravity: 9.80665, floor: 0, retainStains: true },
     };
-    recipe.budget = { maxParticles: 16, lodDistance: 100 };
+    recipe.budget = { maxParticles: 16 };
     return materializeCompiledEffects({
       type: "film",
       world: {
@@ -468,7 +460,7 @@ describe("Effect compiled impact sprays", (): void => {
               stainSizeMultiplier: 2.3,
             },
           },
-          budget: { maxParticles: 64, lodDistance: 100 },
+          budget: { maxParticles: 64 },
           blend: "alpha",
         };
         return materializeCompiledEffects({
@@ -585,7 +577,7 @@ describe("Effect compiled particle retention", (): void => {
           turbulence: 0,
           ballistic: { gravity: 9.81, floor: 0, retainStains: true },
         },
-        budget: { maxParticles: 1, lodDistance: 100 },
+        budget: { maxParticles: 1 },
         blend: "alpha",
       };
       const effect: IAutoMovieCompiledEffect =

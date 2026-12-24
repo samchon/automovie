@@ -14,9 +14,6 @@ export function admitEffectTransport(recipe: IAutoMovieEffectRecipe): void {
   const size: IAutoMovieEffectRecipe["particle"]["size"] = recipe.particle.size;
   if (size.end !== undefined && !(size.end >= size.max && size.end < Infinity))
     throw new Error("Invalid effect final particle extent");
-  const stride: number = recipe.budget.lodStride ?? 1;
-  if (!Number.isSafeInteger(stride) || stride < 1)
-    throw new Error("Invalid effect thinning stride");
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
   if (ballistic === undefined) return;

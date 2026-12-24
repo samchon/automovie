@@ -34,12 +34,6 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IEffectTime {
     /** Requested seconds, including instants outside the active window. */
     readonly time: number;
-    /**
-     * View distance in metres. Omit for full detail.
-     *
-     * @minimum 0
-     */
-    readonly cameraDistance?: number;
   }
 
   /** Fixed inputs for applying successive sparse poses to one skeleton. */

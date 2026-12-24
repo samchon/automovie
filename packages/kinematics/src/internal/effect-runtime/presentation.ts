@@ -29,16 +29,12 @@ function admit<T>(producer: string, read: () => T): Result<T> {
 
 function stream<T>(
   producer: string,
-  prepare: () => (time: number, cameraDistance?: number) => T,
+  prepare: () => (time: number) => T,
 ): Result<IAutoMovieCompilerReader<Motion.IEffectTime, Result<T>>> {
   return admit(producer, () => {
     const sample = prepare();
-    function read({ time, cameraDistance }: Motion.IEffectTime): Result<T> {
-      return admit(producer, () => {
-        if (cameraDistance !== undefined && cameraDistance < 0)
-          throw new RangeError("Expected a nonnegative camera distance.");
-        return sample(time, cameraDistance);
-      });
+    function read({ time }: Motion.IEffectTime): Result<T> {
+      return admit(producer, () => sample(time));
     }
     return { read, batch: (requests: readonly Motion.IEffectTime[]) => requests.map(read) };
   });

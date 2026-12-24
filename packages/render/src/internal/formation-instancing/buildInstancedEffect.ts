@@ -107,11 +107,6 @@ export function buildInstancedEffect(
     cap: capacity,
     intensity: 0,
   };
-  const center: THREE.Vector3 = new THREE.Vector3(
-    (effect.bounds.min.x + effect.bounds.max.x) / 2,
-    (effect.bounds.min.y + effect.bounds.max.y) / 2,
-    (effect.bounds.min.z + effect.bounds.max.z) / 2,
-  );
   const cameraPosition: THREE.Vector3 = new THREE.Vector3();
   const particlePosition: THREE.Vector3 = new THREE.Vector3();
   const cameraQuaternion: THREE.Quaternion = new THREE.Quaternion();
@@ -125,10 +120,7 @@ export function buildInstancedEffect(
       }
       camera.getWorldPosition(cameraPosition);
       camera.getWorldQuaternion(cameraQuaternion);
-      const result: ReturnType<typeof reader.read> = reader.read({
-        time,
-        cameraDistance: cameraPosition.distanceTo(center),
-      });
+      const result: ReturnType<typeof reader.read> = reader.read({ time });
       clearDrawFaults(mesh, "effect-unsampled");
       if (!result.success) {
         setDrawFault(mesh, {

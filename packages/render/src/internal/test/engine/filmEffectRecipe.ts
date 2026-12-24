@@ -20,7 +20,7 @@ export function filmEffectRecipe(
       opacity: { min: 0.2, max: 0.6 },
     },
     motion: { wind: { x: 0.1, y: 0, z: 0 }, rise: 0.05, turbulence: 0.01 },
-    budget: { maxParticles: 64, lodDistance: 30 },
+    budget: { maxParticles: 64 },
     blend: "alpha",
   };
 }

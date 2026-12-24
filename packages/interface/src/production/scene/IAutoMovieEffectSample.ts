@@ -25,25 +25,14 @@ export interface IAutoMovieEffectSample {
   intensity: number;
 
   /**
-   * Live particles in spawn order, at most `budget.maxParticles`. Where the
-   * camera is beyond `budget.lodDistance`, only spawns whose index is a multiple
-   * of `budget.lodStride` are kept. Empty when inactive.
+   * Live particles in spawn order, at most `budget.maxParticles`. Empty when
+   * inactive.
    */
   particles: IAutoMovieEffectParticle[];
 
   /**
-   * Live particles that `budget.lodStride` or `budget.maxParticles` left out, so
-   * that a thinned stream can be told.
+   * How many live particles `budget.maxParticles` left out, the youngest ones, so
+   * that an incomplete stream can be told.
    */
-  omitted: IAutoMovieEffectSample.IOmitted;
-}
-export namespace IAutoMovieEffectSample {
-  /** Numbers of particles that were left out, by reason. */
-  export interface IOmitted {
-    /** Left out because the camera is far away. */
-    distance: number;
-
-    /** Left out because the greatest number was reached. */
-    budget: number;
-  }
+  omitted: number;
 }

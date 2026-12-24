@@ -18,7 +18,7 @@ function recipe(): IAutoMovieEffectRecipe {
       opacity: { min: 0.8, max: 0.8, envelope: "constant" },
     },
     motion: { wind: { x: 0, y: 0, z: 0 }, rise: 0, turbulence: 0 },
-    budget: { maxParticles: 128, lodDistance: 100 },
+    budget: { maxParticles: 128 },
     blend: "alpha",
   };
 }
@@ -36,13 +36,6 @@ describe("admitEffectTransport", () => {
     const base = recipe();
     for (const end of [0.03, 20, 2_000])
       admitEffectTransport({ ...base, particle: { ...base.particle, size: { min: 0.02, max: 0.03, end } } });
-    for (const lodStride of [1, 9]) admitEffectTransport({ ...base, budget: { ...base.budget, lodStride } });
-  });
-
-  test("refuses a stride that is no count", () => {
-    const base = recipe();
-    for (const lodStride of [0, -1, 1.5, Infinity])
-      assert.throws(() => admitEffectTransport({ ...base, budget: { ...base.budget, lodStride } }), /Invalid effect thinning stride/, `${lodStride}`);
   });
 
   test("refuses an unknown opacity envelope", () => {
@@ -88,11 +81,10 @@ test("compiled cue reads retain their stream and reject ambiguous dependencies",
   assert.ok(result.success);
   const bound = presentation.effect(result.value[0]!);
   assert.ok(bound.success);
-  const samples = bound.value.batch([{ time: 0 }, { time: 0, cameraDistance: -1 }, { time: 1 }, { time: 0 }]);
+  const samples = bound.value.batch([{ time: 0 }, { time: 1 }, { time: 0 }]);
   assert.equal(samples[0]?.value?.particles.length, 1);
-  assert.equal(samples[1]?.success, false);
-  assert.equal(samples[2]?.value?.active, false);
-  assert.deepEqual(samples[0], samples[3]);
+  assert.equal(samples[1]?.value?.active, false);
+  assert.deepEqual(samples[0], samples[2]);
   input.world.effectZones.push(zone);
   assert.equal(presentation.effects(input).success, false);
   input.world.effectZones.length = 0;
