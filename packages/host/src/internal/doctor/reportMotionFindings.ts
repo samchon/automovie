@@ -1,58 +1,28 @@
 import type { IAutoMovieMotionError } from "@automovie/interface";
 
-/** Group dependent refusals after their first dropped action in each preparation. */
+/**
+ * Write the findings of a preparation under the statement each one names.
+ *
+ * The statements follow in the order in which they were first found, and so do the findings
+ * of one statement.
+ *
+ * @param write Receives each line.
+ * @returns Whether none of them is an error.
+ */
 export function reportMotionFindings(
   errors: readonly IAutoMovieMotionError[],
   write: (line: string) => void,
 ): boolean {
-  interface IGroup {
-    readonly performer: string;
-    readonly act: string;
-    readonly instance: number;
-    readonly errors: IAutoMovieMotionError[];
-  }
-  const byPerformer: Map<string, Map<string, Map<number, IGroup>>> = new Map();
-  const groups: IGroup[] = [];
-  let success: boolean = true;
+  const statements: Map<string, IAutoMovieMotionError[]> = new Map();
   for (const error of errors) {
-    const root: IAutoMovieMotionError.IDroppedAction = error.causedBy ?? error;
-    let byAct: Map<string, Map<number, IGroup>> | undefined =
-      byPerformer.get(root.performer);
-    if (byAct === undefined) {
-      byAct = new Map();
-      byPerformer.set(root.performer, byAct);
-    }
-    let byInstance: Map<number, IGroup> | undefined = byAct.get(root.act);
-    if (byInstance === undefined) {
-      byInstance = new Map();
-      byAct.set(root.act, byInstance);
-    }
-    let group: IGroup | undefined = byInstance.get(root.instance);
-    if (group === undefined) {
-      group = {
-        performer: root.performer,
-        act: root.act,
-        instance: root.instance,
-        errors: [error],
-      };
-      byInstance.set(root.instance, group);
-      groups.push(group);
-    } else group.errors.push(error);
-    if (error.severity === "error") success = false;
+    const found: IAutoMovieMotionError[] | undefined = statements.get(error.path);
+    if (found === undefined) statements.set(error.path, [error]);
+    else found.push(error);
   }
-  for (const group of groups) {
-    write(
-      `motion ${JSON.stringify([group.performer, group.act, group.instance])}`,
-    );
-    for (const error of group.errors.sort((
-      a: IAutoMovieMotionError,
-      b: IAutoMovieMotionError,
-    ): number =>
-      Number(a.causedBy !== undefined) - Number(b.causedBy !== undefined))) {
-      write(
-        `  ${error.causedBy === undefined ? "root" : "cascade"} ${error.severity} ${error.performer} ${error.act} #${error.instance} ${error.path} ${error.reason} ${error.fix}`,
-      );
-    }
+  for (const [path, found] of statements) {
+    write(`motion ${path}`);
+    for (const { severity, kind, reason, fix } of found)
+      write(`  ${severity} ${kind} ${reason} ${fix}`);
   }
-  return success;
+  return errors.every(({ severity }) => severity !== "error");
 }

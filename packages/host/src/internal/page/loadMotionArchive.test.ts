@@ -104,7 +104,7 @@ test("a hit prints the findings of the first preparation again and runs nothing"
         compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "source.ts"),
         bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x");
           globalThis.__automovieMotionProgress({ type: "findings", errors: [{
-            performer: "actor", act: "reach", instance: 1, severity: "error",
+            kind: "parameter", severity: "error",
             path: "hand", reason: "too far", fix: "move closer"
           }] });
           exports.default = [1];`,

@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
 
-test("attributes nested work once, marks only own time over the given budget and groups cascades after their source", (): void => {
+test("attributes nested work once, marks only own time over the given budget and groups findings by their statement", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
     (line: string): void => {
@@ -22,9 +22,6 @@ test("attributes nested work once, marks only own time over the given budget and
     domain: "motion",
     kind: "parameter",
     severity: "error",
-    performer: outer,
-    act: "reach",
-    instance: 1,
     axis: "target",
     feasible: null,
     value: null,
@@ -35,7 +32,7 @@ test("attributes nested work once, marks only own time over the given budget and
   };
   report.observe({
     type: "findings",
-    errors: [{ ...root, act: "hold", instance: 2, causedBy: root }, root],
+    errors: [root, { ...root, severity: "warning", reason: "near limit" }],
   });
   assert.equal(report.finish(), false);
   assert.deepEqual(lines.slice(0, 5), [
@@ -49,8 +46,8 @@ test("attributes nested work once, marks only own time over the given budget and
     lines.filter((line: string): boolean => line.startsWith("motion ")).length,
     1,
   );
-  assert.match(lines[6]!, /root error actor reach/u);
-  assert.match(lines[7]!, /cascade error actor hold/u);
+  assert.match(lines[6]!, /error parameter too far/u);
+  assert.match(lines[7]!, /warning parameter near limit/u);
 });
 
 test("names the work on a staging by its statement and by the part of the work", (): void => {
@@ -100,7 +97,7 @@ test("marks nothing without a budget and refuses an end without its beginning", 
   );
 });
 
-test("independent preparations retain separate roots even when their action ids repeat", (): void => {
+test("independent preparations are reported apart even when their statements repeat", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
     (line: string): void => {
@@ -111,9 +108,6 @@ test("independent preparations retain separate roots even when their action ids 
     domain: "motion",
     kind: "parameter",
     severity: "warning",
-    performer: "actor",
-    act: "reach",
-    instance: 1,
     axis: "target",
     feasible: null,
     value: null,
@@ -132,6 +126,6 @@ test("independent preparations retain separate roots even when their action ids 
     lines.filter((line: string): boolean => line.startsWith("motion ")).length,
     2,
   );
-  assert.match(lines[1]!, /root error .*too far/u);
-  assert.match(lines[3]!, /root warning .*near limit/u);
+  assert.match(lines[1]!, /error parameter too far/u);
+  assert.match(lines[3]!, /warning parameter near limit/u);
 });

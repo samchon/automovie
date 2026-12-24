@@ -5,50 +5,28 @@ import { describe, test } from "vitest";
 import { reportMotionFindings } from "./reportMotionFindings";
 
 function finding(
-  partial: Partial<IAutoMovieMotionError> &
-    Pick<IAutoMovieMotionError, "performer" | "act" | "instance" | "severity">,
+  partial: Pick<IAutoMovieMotionError, "path" | "severity" | "reason">,
 ): IAutoMovieMotionError {
   return {
     domain: "motion",
     kind: "parameter",
     axis: "pose",
     feasible: null,
-    path: "$.actions[0]",
     value: null,
     expected: "a valid pose",
-    reason: "root failure",
-    fix: "adjust action",
+    fix: "adjust it",
     ...partial,
   };
 }
 
 describe("reportMotionFindings", (): void => {
-  test("groups cascades under their dropped root in first-seen order with root before cascades", (): void => {
+  test("groups the findings of one statement in first-seen order", (): void => {
     const lines: string[] = [];
     const ok: boolean = reportMotionFindings(
       [
-        finding({
-          performer: "archer",
-          act: "loose",
-          instance: 2,
-          severity: "warning",
-          causedBy: { performer: "archer", act: "drawBow", instance: 1 },
-          reason: "cascade warning",
-        }),
-        finding({
-          performer: "driver",
-          act: "ride",
-          instance: 0,
-          severity: "warning",
-          reason: "driver note",
-        }),
-        finding({
-          performer: "archer",
-          act: "drawBow",
-          instance: 1,
-          severity: "error",
-          reason: "draw root error",
-        }),
+        finding({ path: "$input.cues[1].at", severity: "warning", reason: "late" }),
+        finding({ path: "$input.cues[0]", severity: "warning", reason: "faint" }),
+        finding({ path: "$input.cues[1].at", severity: "error", reason: "not a number" }),
       ],
       (line: string): void => {
         lines.push(line);
@@ -56,25 +34,18 @@ describe("reportMotionFindings", (): void => {
     );
     assert.equal(ok, false);
     assert.deepEqual(lines, [
-      'motion ["archer","drawBow",1]',
-      "  root error archer drawBow #1 $.actions[0] draw root error adjust action",
-      "  cascade warning archer loose #2 $.actions[0] cascade warning adjust action",
-      'motion ["driver","ride",0]',
-      "  root warning driver ride #0 $.actions[0] driver note adjust action",
+      "motion $input.cues[1].at",
+      "  warning parameter late adjust it",
+      "  error parameter not a number adjust it",
+      "motion $input.cues[0]",
+      "  warning parameter faint adjust it",
     ]);
   });
 
   test("returns true when all findings are warnings", (): void => {
     const lines: string[] = [];
     const ok: boolean = reportMotionFindings(
-      [
-        finding({
-          performer: "archer",
-          act: "ride",
-          instance: 0,
-          severity: "warning",
-        }),
-      ],
+      [finding({ path: "$input.cues[0]", severity: "warning", reason: "faint" })],
       (line: string): void => {
         lines.push(line);
       },

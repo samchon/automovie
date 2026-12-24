@@ -37,7 +37,7 @@ test("motion findings arrive on the caller's stack and stay local across async e
     path.resolve("first.ts"),
     `const report = () => globalThis.__automovieMotionProgress({
        type: "findings", errors: [{
-         performer: "actor", act: "reach", instance: 1, severity: "error",
+         kind: "parameter", severity: "error",
          path: "hand", reason: "too far", fix: "move closer"
        }]
      });
@@ -49,8 +49,8 @@ test("motion findings arrive on the caller's stack and stay local across async e
     (line: string): void => { lines.push(line); },
   );
   const first: string[] = [
-    'motion ["actor","reach",1]',
-    "  root error actor reach #1 hand too far move closer",
+    "motion hand",
+    "  error parameter too far move closer",
   ];
   assert.deepEqual(lines, first);
   assert.equal(host.__automovieMotionProgress, previous);

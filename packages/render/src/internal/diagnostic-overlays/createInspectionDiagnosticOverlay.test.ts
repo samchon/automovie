@@ -230,7 +230,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
       };
       const refusal: IAutoMovieMotionError = {
         domain: "motion", kind: "parameter", severity: "error",
-        path: "actor.hand", performer: "actor", act: "grip", instance: 1,
+        path: "actor.hand",
         axis: "hand", value: 1, expected: "A reachable grip point",
         reason: "The hand falls short", fix: "Bring the grip within reach",
         feasible: null,
@@ -309,7 +309,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     const overlay = createInspectionDiagnosticOverlay();
     const refusal: IAutoMovieMotionError = {
       domain: "motion", kind: "parameter", severity: "error",
-      path: "a.rightHand", performer: "a", act: "handshake", instance: 0,
+      path: "a.rightHand",
       axis: "hand", value: 1, expected: "A reachable hand",
       reason: "The hand falls short", fix: "Stand closer", feasible: null,
       location: { subject: "a", filmTime: 1, point: { x: 0, y: 1, z: 0 } },

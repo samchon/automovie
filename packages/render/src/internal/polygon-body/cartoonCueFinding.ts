@@ -9,9 +9,6 @@ export function cartoonCueFinding(
     ...finding,
     domain: "motion",
     severity: "error",
-    performer: "",
-    act: "cartoonFace",
-    instance: 0,
     ...(at >= 0 ? { location: { filmTime: at } } : {}),
   };
 }

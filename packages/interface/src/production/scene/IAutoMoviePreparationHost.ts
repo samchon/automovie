@@ -3,38 +3,14 @@ import type { IAutoMovieStagingAddress } from "../../staging/report/IAutoMovieSt
 
 /** Optional progress port installed by a preparation host for its own realm. */
 export interface IAutoMoviePreparationHost {
-  /** Start an optional synchronous phase span. Call its closer even on refusal. */
-  __automovieMotionPhase?(
-    phase: IAutoMoviePreparationHost.Phase,
-    performer: string,
-    act: string,
-  ): () => void;
-
   /** Report preparation events synchronously without changing the playback. */
   __automovieMotionProgress?: (event: IAutoMoviePreparationHost.IEvent) => void;
 }
 
 /** Progress messages shared by the Node and browser preparation hosts. */
 export namespace IAutoMoviePreparationHost {
-  /**
-   * Name of a preparation step, supplied by the step itself, such as
-   * `alignment`. A host counts and times whatever steps a take reports.
-   */
-  export type Phase = string;
-
-  /**
-   * A preparation stage, a timed placement, a part of the work on a staging or the
-   * performance's findings.
-   */
-  export type IEvent = IAction | IStage | IStatement | IFindings;
-
-  /** The first message starts an action. Its completion carries elapsed time. */
-  export interface IAction {
-    readonly type: "action";
-    readonly performer: string;
-    readonly act: string;
-    readonly milliseconds?: number;
-  }
+  /** A stage of preparation, a part of the work on a staging, or findings. */
+  export type IEvent = IStage | IStatement | IFindings;
 
   /**
    * One part of the work on a staging. The first message starts it. Its completion
