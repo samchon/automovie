@@ -21,7 +21,7 @@ import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
  *   dart, with one sharp edge, has another subdivision matrix, so its limit
  *   and tangents come from that matrix's eigenvectors
  *   through`subdivisionRingEigenbasis`. An interior vertex of valence two has
- *   no tangent plane and is refused, as is any vanishing normal.
+ *   no tangent plane and takes the normal of its two faces, weighted by area.
  *
  * With two sharp edges the vertex is on a crease, whose limit is the B-spline
  * point `(A + 4 C + B) / 6` of the crease neighbours. Each side's normal
@@ -44,16 +44,16 @@ import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
  * which leave the corner along their edges, oriented by the sector's own
  * winding. A corner sector whose two crease curves leave in one line has no
  * tangent plane the curves determine, and takes the winding-weighted normal
- * of its ring quads instead.
+ * of its ring quads instead. So does every sector whose normal vanishes. Where
+ * these cancel too, as on a sheet folded back onto itself, the normal is
+ * `[0, 0, 0]`.
  *
  * @param ring A one-ring whose sharpness is only 0 or 10.
- * @param vertex Vertex index, for the diagnostic.
  * @returns The limit position, the unit normal of each sector, and each ring
  *   face's sector.
  */
 export function limitSubdivisionRing(
   ring: IAutoMovieSubdivisionRing,
-  vertex: number,
 ): IAutoMovieLimitSubdivisionRing.IResult {
-  return readSubdivisionRingLimit(ring, vertex, subdivisionRingEigenbasis);
+  return readSubdivisionRingLimit(ring, subdivisionRingEigenbasis);
 }

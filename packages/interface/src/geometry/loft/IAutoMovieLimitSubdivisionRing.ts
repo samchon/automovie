@@ -3,8 +3,7 @@
  *
  * Position uses the ring's local metres; normals are unit vectors in the same
  * frame. Sector indices relate faces to their normals. Supply a ring whose edge
- * sharpness is already 0 or 10. Vanishing computed normals cause evaluation to
- * fail. Some sectors use the approximations in IResult.
+ * sharpness is already 0 or 10. Some sectors use the approximations in IResult.
  */
 export namespace IAutoMovieLimitSubdivisionRing {
   /**
@@ -20,8 +19,8 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * 1993), giving one normal. A dart, with one sharp edge, has another
    * subdivision matrix, so its limit and tangents come from that matrix's
    * eigenvectors through `subdivisionRingEigenbasis`. An interior vertex of
-   * valence two has no tangent plane and is refused, as is any vanishing
-   * normal.
+   * valence two has no tangent plane and takes the normal of its two faces,
+   * weighted by area.
    *
    * With two sharp edges the vertex is on a crease, whose limit is the B-spline
    * point `(A + 4 C + B) / 6` of the crease neighbours. Each side's normal
@@ -44,7 +43,7 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * which leave the corner along their edges, oriented by the sector's own
    * winding. A corner sector whose two crease curves leave in one line has no
    * tangent plane the curves determine, and takes the winding-weighted normal
-   * of its ring quads instead.
+   * of its ring quads instead. So does every sector whose normal vanishes.
    *
    * All returned arrays belong to the caller. Smooth-or-infinite sharpness and
    * aligned ring arrays are input premises; the result carries no indication
@@ -59,7 +58,8 @@ export namespace IAutoMovieLimitSubdivisionRing {
 
     /**
      * New unit xyz normal tuples, one per sector between sharp edges, or one
-     * for a smooth/dart fan; orientation follows ring winding.
+     * for a smooth/dart fan; orientation follows ring winding. A sector whose
+     * faces cancel, as on a sheet folded back onto itself, has `[0, 0, 0]`.
      */
     normals: number[][];
 

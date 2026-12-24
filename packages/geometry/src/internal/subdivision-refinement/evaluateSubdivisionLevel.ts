@@ -17,7 +17,7 @@ import { limitSubdivisionLevel } from "../subdivision-ring/limitSubdivisionLevel
  *
  * @param level Completed quad topology and its generating coordinates.
  * @returns Quad surface in the level's cage-local metre frame.
- * @throws Error for a nonquad input level or unresolved limit evaluation.
+ * @throws Error for a nonquad input level.
  */
 export function evaluateSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,

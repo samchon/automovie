@@ -4,9 +4,9 @@ import type { IAutoMovieSubdivisionLevel } from "@automovie/interface";
  * Build sparse frozen-metric bending rows for a quad level.
  *
  * Split every quad on diagonal 0–2. Cotangent stiffness, barycentric area
- * mass and one common energy normalization define the frozen metric. A
- * degenerate triangle or a vertex with no positive area raises an error. Each
- * returned map holds the source vertex coefficients of one row.
+ * mass and one common energy normalization define the frozen metric. A triangle
+ * without area adds nothing, and a vertex among such triangles alone has an empty
+ * row. Each returned map holds the source vertex coefficients of one row.
  */
 export function subdivisionBendingRows(
   level: IAutoMovieSubdivisionLevel,
@@ -58,8 +58,7 @@ export function subdivisionBendingRows(
         : maxC > 1e-150 && maxC < 1e150
           ? Math.sqrt(cx * cx + cy * cy + cz * cz)
           : Math.hypot(cx, cy, cz);
-    if (area2 <= 0)
-      throw new Error("fitting metric contains a degenerate triangle");
+    if (area2 <= 0) return;
     const vertexArea: number = area2 / 6;
     mass[v0] = mass[v0]! + vertexArea;
     mass[v1] = mass[v1]! + vertexArea;
@@ -97,11 +96,9 @@ export function subdivisionBendingRows(
   let scale: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const m: number = mass[i]!;
-    if (m <= 0) throw new Error(`fitting metric vertex ${i} has no area`);
     for (const weight of rows[i]!.values())
       scale += (weight * weight) / m / count;
   }
-  if (scale <= 0) throw new Error("fitting metric has no bending energy");
   for (let i: number = 0; i < count; ++i) {
     const divisor: number = Math.sqrt(mass[i]! * scale);
     const row: Map<number, number> = rows[i]!;

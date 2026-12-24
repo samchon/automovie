@@ -33,7 +33,7 @@ import { stepSubdivisionRing } from "./stepSubdivisionRing";
  *
  * @param level The final level.
  * @returns Packed limit positions, packed unit normals, and each corner's
- *   normal index.
+ *   normal index. A normal that nothing determines is `[0, 0, 0]`.
  */
 export function limitSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,
@@ -88,11 +88,8 @@ export function limitSubdivisionLevel(
     };
     while (ring.sharpness.some((s: number): boolean => s > 0 && s < 10))
       ring = stepSubdivisionRing(ring);
-    const limit: ILimitSubdivisionLevelLimit = readSubdivisionRingLimit(
-      ring,
-      v,
-      basisOf,
-    );
+    const limit: ILimitSubdivisionLevelLimit =
+      readSubdivisionRingLimit(ring, basisOf);
     for (let axis: number = 0; axis < 3; ++axis)
       positions[v * 3 + axis] = limit.position[axis]!;
     const base: number = normals.length / 3;

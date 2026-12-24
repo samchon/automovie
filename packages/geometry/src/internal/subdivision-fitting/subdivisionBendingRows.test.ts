@@ -64,10 +64,15 @@ describe("subdivisionBendingRows", () => {
     }
   });
 
-  test("refuses a triangle of zero area", () => {
+  test("leaves out a triangle of zero area, and a vertex that has no other", () => {
     const level: IAutoMovieSubdivisionLevel = grid(0);
     const collapsed: number[] = level.positions.slice();
     collapsed.splice(3, 3, 0, 0, 0);
-    assert.throws(() => subdivisionBendingRows({ ...level, positions: collapsed }), /degenerate triangle/);
+    const rows: Map<number, number>[] = subdivisionBendingRows({ ...level, positions: collapsed });
+    assert.ok(rows.every((row) => [...row.values()].every((weight) => Number.isFinite(weight))));
+    assert.ok(rows.every((row) => row.size > 0));
+    const point: Map<number, number>[] =
+      subdivisionBendingRows({ ...level, positions: new Array<number>(27).fill(1) });
+    assert.ok(point.every((row) => row.size === 0));
   });
 });

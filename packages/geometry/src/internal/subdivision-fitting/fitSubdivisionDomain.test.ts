@@ -48,6 +48,21 @@ describe("fitSubdivisionDomain", () => {
     assert.ok(result.maximumEqualityError <= 1e-9);
   });
 
+  test("gives the closest fit with its error where constraints contradict each other", () => {
+    // Every control is held, and the limit of the first one is asked elsewhere.
+    // The limit of a held square's corner is (1/6, 1/6, 0), so the target is
+    // 7/6 away on each axis, and least squares leave a part of it at each row.
+    const result: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain({
+      ...anchored,
+      limitTargets: [[-1, -1, 0], null, null, null],
+      regionFaces: new Set(),
+    });
+    assert.equal(result.level.topology.faceOffsets.length, 17);
+    assert.equal(result.converged, false);
+    assert.ok(result.maximumEqualityError > 0.1 && result.maximumEqualityError < 7 / 6, String(result.maximumEqualityError));
+    assert.ok(result.level.positions.every(Number.isFinite));
+  });
+
   test("fits targets on creases of any sharpness", () => {
     // A 3 x 3 vertex grid with one crease through its interior vertex 4.
     const grid: IAutoMovieSubdivisionCage = {

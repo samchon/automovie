@@ -32,8 +32,7 @@ export namespace IAutoMovieFitSubdivisionRegions {
    *
    * Input arrays, maps and sets are borrowed synchronously. The producer
    * validates nonempty disjoint face sets and constraint membership, applies
-   * cage admission and propagates each domain fitter's refusal; it retains no
-   * caller collections.
+   * cage admission and retains no caller collections.
    */
   export interface IProps {
     /** Joined original controls and indexed face-varying UV topology, metres. */
@@ -84,6 +83,9 @@ export namespace IAutoMovieFitSubdivisionRegions {
      * pose validation.
      */
     maximumEqualityError: number;
+
+    /** Whether every solve of every region reached its accuracy. */
+    converged: boolean;
   }
 
   /** Source faces and their borrowed constraints for one local fit. */

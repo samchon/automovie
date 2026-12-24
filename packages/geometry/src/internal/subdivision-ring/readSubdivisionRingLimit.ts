@@ -9,18 +9,20 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ILimitSubdivisionRingBasis } from "./ILimitSubdivisionRingBasis";
 import type { ILimitSubdivisionRingBasisShape } from "./ILimitSubdivisionRingBasisShape";
 import type { ILimitSubdivisionRingSmooth } from "./ILimitSubdivisionRingSmooth";
+import { add } from "./add";
 import { crossTangent } from "./crossTangent";
 import { length } from "./length";
 import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
+import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
 import { limitSubdivisionRingUnit } from "./limitSubdivisionRingUnit";
 import { oriented } from "./oriented";
+import { prepareSubdivisionRingPositionWeights } from "./prepareSubdivisionRingPositionWeights";
 import { side } from "./side";
 import { smoothLimit } from "./smoothLimit";
 import { winding } from "./winding";
 
 export function readSubdivisionRingLimit(
   ring: IAutoMovieSubdivisionRing,
-  vertex: number,
   basisOf: (
     ring: IAutoMovieSubdivisionRing,
   ) => IAutoMovieSubdivisionRingEigenbasis.IResult,
@@ -31,15 +33,42 @@ export function readSubdivisionRingLimit(
   ring.sharpness.forEach((s: number, i: number): void => {
     if (s > 0) sharp.push(i);
   });
-  if (sharp.length <= 1 && edgeCount < 3)
-    throw new Error(
-      `subdivision limit normal at vertex ${vertex} is undefined`,
-    );
+  if (sharp.length <= 1 && edgeCount < 3) {
+    // Two edges span no tangent plane. Their faces still have an area each.
+    const points: number[] = [...ring.centre, ...ring.edges, ...ring.diagonals];
+    const weights: number[] =
+      prepareSubdivisionRingPositionWeights(ring.sharpness, faceCount);
+    const area: number[] = [0, 0, 0];
+    for (let i: number = 0; i < faceCount; ++i)
+      add(
+        area,
+        limitSubdivisionRingCross(
+          sub(limitSubdivisionRingPoint(ring.diagonals, i), ring.centre),
+          sub(
+            limitSubdivisionRingPoint(ring.edges, i + 1),
+            limitSubdivisionRingPoint(ring.edges, i),
+          ),
+        ),
+      );
+    return {
+      position: [0, 1, 2].map((axis: number): number =>
+        weights.reduce(
+          (sum: number, w: number, i: number): number =>
+            sum + w * points[3 * i + axis]!,
+          0,
+        ),
+      ),
+      normals: [limitSubdivisionRingUnit(area, winding(ring, 0, faceCount))],
+      sectors: new Array<number>(faceCount).fill(0),
+    };
+  }
   if (sharp.length === 0) {
     const smooth: ILimitSubdivisionRingSmooth = smoothLimit(ring);
     return {
       position: smooth.position,
-      normals: [limitSubdivisionRingUnit(smooth.normal, vertex)],
+      normals: [
+        limitSubdivisionRingUnit(smooth.normal, winding(ring, 0, edgeCount)),
+      ],
       sectors: new Array<number>(faceCount).fill(0),
     };
   }
@@ -51,7 +80,6 @@ export function readSubdivisionRingLimit(
         oriented(
           limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
           winding(ring, 0, edgeCount),
-          vertex,
         ),
       ],
       sectors: new Array<number>(faceCount).fill(0),
@@ -88,7 +116,6 @@ export function readSubdivisionRingLimit(
         return oriented(
           limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
           turn,
-          vertex,
         );
       }
       if (sharp.length === 2)
@@ -97,14 +124,14 @@ export function readSubdivisionRingLimit(
             sub(edge(lead), edge(trail)),
             crossTangent(ring, lead, trail),
           ),
-          vertex,
+          turn,
         );
       const a: number[] = sub(edge(lead), centre);
       const b: number[] = sub(edge(trail), centre);
       const normal: number[] = limitSubdivisionRingCross(a, b);
       if (length(normal) <= weldDistance(length(a) * length(b)))
-        return limitSubdivisionRingUnit(turn, vertex);
-      return oriented(normal, turn, vertex);
+        return limitSubdivisionRingUnit(turn, normal);
+      return oriented(normal, turn);
     },
   );
   return { position, normals, sectors };

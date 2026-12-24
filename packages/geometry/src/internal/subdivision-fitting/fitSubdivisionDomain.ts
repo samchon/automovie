@@ -13,6 +13,7 @@ import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivision
 import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
 import type { ISubdivisionStencilRows } from "./ISubdivisionStencilRows";
+import { CONTRADICTION_WEIGHT } from "./CONTRADICTION_WEIGHT";
 import { identitySubdivisionStencils } from "./identitySubdivisionStencils";
 import { readSubdivisionStencil } from "./readSubdivisionStencil";
 import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
@@ -31,10 +32,11 @@ import { subdivisionBendingRows } from "./subdivisionBendingRows";
  * The support collar and the refined surface outside the region stay fixed.
  * A limit target on a crease takes the limit mask of that crease. Output
  * contains the generating level, solved coarse controls and largest local
- * equality residual. The caller checks the resulting shape and poses.
+ * equality residual. Constraints that contradict each other are met as closely
+ * as least squares allow. The caller checks the resulting shape and poses.
  *
- * @throws Error for invalid geometry or constraints, incomplete solves or
- *   unrepresentable fitted values.
+ * @throws Error for invalid geometry or constraints, or unrepresentable fitted
+ *   values.
  */
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,
@@ -169,20 +171,47 @@ export function fitSubdivisionDomain(
     linear,
     rows,
   });
+  // Where the constraints allow no solution, each one may be missed, and the
+  // squares of what they miss outweigh the bending.
+  let solveClosest: typeof solve | undefined;
   const bounds: number[] = new Array<number>(rows.length).fill(0);
   const coordinates: number[] = new Array<number>(3 * count).fill(0);
   const iterations: number[] = [];
   let maximumEqualityError: number = 0;
+  let converged: boolean = true;
   for (let axis: number = 0; axis < 3; axis++) {
     for (let i: number = 0; i < equalities.length; i++)
       bounds[i] = equalities[i]!.target[axis]!;
-    const solved: IAutoMovieSolveQuadraticProgram.IResult =
-      solve(bounds);
-    if (solved.status !== 1)
-      throw new Error(`subdivision fitting solve incomplete: ${solved.status}`);
+    let solved: IAutoMovieSolveQuadraticProgram.IResult = solve(bounds);
+    if (solved.status !== 1) {
+      converged = false;
+      solveClosest ??= prepareEqualityQuadraticProgram({
+        diagonal: [
+          ...diagonal,
+          ...equalities.map((): number => CONTRADICTION_WEIGHT),
+        ],
+        linear: [...linear, ...equalities.map((): number => 0)],
+        rows: rows.map(
+          (row: IAutoMovieQuadraticRow, i: number): IAutoMovieQuadraticRow =>
+            i < equalities.length
+              ? {
+                  ...row,
+                  indices: [...row.indices, 2 * count + i],
+                  weights: [...row.weights, -1],
+                }
+              : row,
+        ),
+      });
+      solved = solveClosest(bounds);
+      for (let i: number = 0; i < equalities.length; i++)
+        maximumEqualityError = Math.max(
+          maximumEqualityError,
+          Math.abs(solved.primal[2 * count + i]!),
+        );
+    }
     // This and the following infinity tests detect overflow of this code's own
     // solve and limit evaluation, not an invalid input.
-    if (solved.maximumViolation === Infinity)
+    if (!(solved.maximumViolation < Infinity))
       throw new Error("Subdivision fitting residual must be finite");
     maximumEqualityError = Math.max(
       maximumEqualityError,
@@ -215,6 +244,7 @@ export function fitSubdivisionDomain(
     level: { ...level, positions },
     coarseControls: coordinates.slice(0, 3 * old),
     maximumEqualityError,
+    converged,
     iterations,
   };
 }

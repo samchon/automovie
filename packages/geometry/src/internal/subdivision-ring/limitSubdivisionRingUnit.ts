@@ -1,16 +1,14 @@
 import { length } from "./length";
 
 /*
- * The unit vector along `a`, refusing a vanishing one.
+ * The unit vector along `a`, or along `other` where `a` vanishes, or no length
+ * where both do.
  */
 export function limitSubdivisionRingUnit(
   a: readonly number[],
-  vertex: number,
+  other: readonly number[],
 ): number[] {
-  const size: number = length(a);
-  if (size <= 0)
-    throw new Error(
-      `subdivision limit normal at vertex ${vertex} is undefined`,
-    );
-  return a.map((x: number): number => x / size);
+  const along: readonly number[] = length(a) > 0 ? a : other;
+  const size: number = length(along);
+  return size > 0 ? along.map((x: number): number => x / size) : [0, 0, 0];
 }

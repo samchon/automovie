@@ -32,7 +32,7 @@ export interface IAutoMovieSubdivisionSurface {
   /** Quads as four vertex indices each, in face order. */
   faces: number[];
 
-  /** Packed unit limit normals `[x, y, z, ...]`. */
+  /** Packed unit limit normals `[x, y, z, ...]`; `[0, 0, 0]` where nothing determines one. */
   normals: number[];
 
   /** Four indices into `normals` per quad, aligned with `faces`. */

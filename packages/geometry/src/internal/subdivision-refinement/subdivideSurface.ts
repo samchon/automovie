@@ -20,8 +20,8 @@ import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
  *
  * The returned positions and limit positions are in cage-local metres. Limit
  * normals and indexed UVs are face-varying. UV chart boundaries stay pinned,
- * and the source-face parameters retain their cage identities. Unresolved
- * normals and unrepresentable output arithmetic throw.
+ * and the source-face parameters retain their cage identities. A normal that
+ * nothing determines is `[0, 0, 0]`. Unrepresentable output arithmetic throws.
  *
  * @param props The authored cage and number of refinement levels.
  * @returns The generated surface with positions, normals, UVs and parameters.

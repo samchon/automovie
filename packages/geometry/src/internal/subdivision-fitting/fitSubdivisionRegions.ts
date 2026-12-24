@@ -26,8 +26,8 @@ import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
  * largest local equality residual. The caller checks the resulting shape,
  * intersections and poses.
  *
- * @throws Error for invalid depths, geometry or regions, incomplete fits or
- *   unrepresentable fitted coordinates and residuals.
+ * @throws Error for invalid depths, geometry or regions, or unrepresentable
+ *   fitted coordinates and residuals.
  */
 export function fitSubdivisionRegions(
   props: IAutoMovieFitSubdivisionRegions.IProps,
@@ -59,6 +59,7 @@ export function fitSubdivisionRegions(
   }
   const owned: Set<number> = new Set();
   let maximumEqualityError: number = 0;
+  let converged: boolean = true;
   for (const region of props.regions) {
     const inside: Set<number> = new Set();
     for (const f of region.faces) {
@@ -165,6 +166,7 @@ export function fitSubdivisionRegions(
       maximumEqualityError,
       fitted.maximumEqualityError,
     );
+    converged &&= fitted.converged;
     let crop: IAutoMovieSubdivisionLevel = admitSubdivisionCage({
       positions: controls,
       faces,
@@ -222,5 +224,5 @@ export function fitSubdivisionRegions(
     output.uvs?.some(overflowsBinary64)
   )
     throw new Error("Fitted subdivision arithmetic must remain finite");
-  return { level: output, maximumEqualityError };
+  return { level: output, maximumEqualityError, converged };
 }
