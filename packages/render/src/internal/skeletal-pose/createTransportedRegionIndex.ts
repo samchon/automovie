@@ -16,7 +16,7 @@ import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexRes
  * Derived from `anny` (`8f35dc2`, `rigged_model.py` rest vertex + rest bone
  * co-update), `fcl` (`ae86ecd`, `BVH_model-inl.h` `endReplaceModel(refit)`),
  * and `bullet3` (`d3afe76`, `btGImpactBvh.cpp` bottom-up refit):
- * - When `positionsEdited` is false (only `restTransforms` or `morphDeltas`
+ * - When `positionsEdited` is false (only the rig or `morphDeltas`
  *   changed), the rest surface still sits at the template coordinates, so the
  *   template regions and `baseRegionIndex` are returned verbatim with zero
  *   wrapper overhead.
