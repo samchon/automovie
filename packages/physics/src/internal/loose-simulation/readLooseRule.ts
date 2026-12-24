@@ -10,6 +10,7 @@ import { namesPart } from "./namesPart";
 import { readDampingRatio } from "./readDampingRatio";
 import { readMaterialPair } from "./readMaterialPair";
 import { readSlidingPair } from "./readSlidingPair";
+import { returnOfLayers } from "./returnOfLayers";
 
 /**
  * What counts where neither material tells a number. Both are guesses, and a finding names them once
@@ -31,7 +32,8 @@ const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = {
  *
  * Matter that gives way takes up a blow over its depth. What it loses there follows from the time
  * in which its compression runs out, and only without one from the share of the speed. A share
- * that somebody stated for the pair comes before both.
+ * that somebody stated for the pair comes before both. Measured matter that keeps a part of its depth
+ * gives back no more than the rest, whatever else its material says.
  *
  * Of a solid the caller names its id in `solids`, so that a statement about other ones of its link does
  * not count.
@@ -113,6 +115,10 @@ export function readLooseRule(
       breaks,
     };
   }
+  const stated: boolean = own?.restitution !== undefined;
+  const soft: ISoftness = readSoftness(first, second, stated);
+  /** Share of the speed that measured matter gives back at most. */
+  const returned: number | null = stated ? null : returnOfLayers(soft.layers);
   const guesses: ILooseGuess[] = [];
   const moving: number | null | readonly [number, number] = readSlidingPair(
     first,
@@ -131,6 +137,9 @@ export function readLooseRule(
       second,
       field,
     );
+    const most: number | null = field === "restitution" ? returned : null;
+    if (most !== null && (found === null || typeof found === "number"))
+      return Math.min(found ?? first?.restitution ?? second?.restitution ?? 1, most);
     if (typeof found === "number") return found;
     const value: number = found
       ? found[0]
@@ -146,7 +155,6 @@ export function readLooseRule(
     guesses.push({ field: "sliding", value: slides, stated: moving });
   if (slides !== null && slides > friction)
     guesses.push({ field: "order", value: friction, stated: [friction, slides] });
-  const stated: boolean = own?.restitution !== undefined;
   return {
     statement: named?.statement ?? -1,
     kind: "meets",
@@ -156,7 +164,11 @@ export function readLooseRule(
     guesses,
     stated,
     ratio: readDampingRatio(restitution),
-    ...readSoftness(first, second, stated),
+    ...soft,
+    // The time in which a compression runs out does not know of the work that stays in it.
+    ...(returned !== null && soft.sides
+      ? { sides: [{ ...soft.sides[0], damping: null }, { ...soft.sides[1], damping: null }] as const }
+      : {}),
     rolling,
     still,
     resists: 0,
@@ -169,12 +181,12 @@ type ISoftness = Pick<ILooseRule, "give" | "layers" | "sides">;
 
 /** Give each side one half of a layer that was measured for both together, because nobody tells which one gives way. */
 function shareLayer(
-  { area, rows, greatest }: IAutoMovieRigMaterial.IPressed,
+  whole: IAutoMovieRigMaterial.IPressed,
 ): readonly ILooseLayer[] {
   const pressed: IAutoMovieRigMaterial.IPressed = {
-    area,
-    greatest: greatest / 2,
-    rows: rows.map(({ force, depth }) => ({ force, depth: depth / 2 })),
+    ...whole,
+    greatest: whole.greatest / 2,
+    rows: whole.rows.map(({ force, depth }) => ({ force, depth: depth / 2 })),
   };
   return [
     { side: 0, pressed },
