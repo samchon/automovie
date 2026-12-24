@@ -238,7 +238,7 @@ export function declareRevolver(
       },
       {
         id: "cylinder",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "cylinder",
           align: { z: "min" },

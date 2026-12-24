@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { compose } from "../rigid-transforms/transform";
 import { axis } from "../rigid-transforms/transform/axis";
 import { inverse, rotateVector } from "../rotation/quaternion";
@@ -155,7 +155,7 @@ export function modelJoints(
       parent,
       rest: mount ? compose(invertFrame(mount), frame) : frame,
       parts,
-      axes: [{ channel: "travel", direction, unit: JOINT_TRAITS[kind].turns ? "deg" : "m", range }],
+      axes: [{ channel: "travel", direction, unit: kind === "hinge" ? "deg" : "m", range }],
     });
     if (kind === "hinge" && range)
       affordances.push({
@@ -263,18 +263,18 @@ export function modelJoints(
       ball("twist", y, joint.twist);
     } else {
       const { at, carries, rides, travel: stop, reverse: back, follows, beam, ...spec } = joint;
-      const { turns, way: direction, endless } = JOINT_TRAITS[joint.kind];
+      const { turns, way: direction } = jointTraits(joint);
       const linear: boolean = !turns;
       const travel: number | undefined = reach("travel", stop, 1);
       const declared: number | undefined = reach("reverse", back, -1);
       const { minimum, maximum } = affordanceTravelRange({
-        kind: joint.kind,
+        endless: joint.endless,
         travel,
         reverse: declared,
       });
       // What rolls on goes round without end, so a whole turn is no stop.
       const rolling: boolean = joint.rollingRadius !== undefined && !linear && travel === 360;
-      const range: [number, number] | null = rolling || (travel === undefined && (endless || !!follows))
+      const range: [number, number] | null = rolling || (travel === undefined && (joint.endless || !!follows))
         ? null
         : [minimum ?? 0, maximum ?? 0];
       axes.push({

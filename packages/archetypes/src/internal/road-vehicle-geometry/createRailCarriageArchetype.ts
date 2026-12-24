@@ -490,7 +490,8 @@ function trucks(plan: IPlan): IAutoMovieModelJoint<Affordance>[] {
       ...ENDS.map(
         (axle): IAutoMovieModelJoint<Affordance> => ({
           id: `${name}${axle > 0 ? "Front" : "Rear"}Axle`,
-          kind: "crank",
+          kind: "hinge",
+          endless: true,
           at: {
             part: null,
             offset: {

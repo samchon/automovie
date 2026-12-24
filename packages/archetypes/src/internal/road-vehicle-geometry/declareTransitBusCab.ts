@@ -160,13 +160,15 @@ export function declareTransitBusCab(
     joints: touching([
       {
         id: "wheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: rim,
         carries: ["steering-rim", "steering-spoke"],
         rides: null,
         aperture: wheel.rim,
         radius,
         travel: cab.lock * cab.ratio,
+        reverse: cab.lock * cab.ratio,
       },
       ...treadles.map(({ id, part, heel }): IAutoMovieModelJoint<Affordance> => ({
         id,

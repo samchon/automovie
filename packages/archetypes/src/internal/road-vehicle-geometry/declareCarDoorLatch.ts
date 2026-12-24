@@ -6,6 +6,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import type { CarDimension } from "./CarDimension";
 import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarLayout } from "./ICarLayout";
@@ -94,7 +95,8 @@ export function declareCarDoorLatch(door: {
     joints: [
       {
         id: `${role}InteriorDoorLatch`,
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: lever,
           align: { x: sign > 0 ? "max" : "min" },

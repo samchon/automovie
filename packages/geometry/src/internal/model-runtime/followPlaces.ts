@@ -100,7 +100,7 @@ export function followPlaces(
   const angles: number[] = [0];
   for (const turn of turns)
     angles.push(angles.at(-1)! + dot(turn, direction));
-  push("turn", "crank", direction, angles.map((angle) => angle - angles[still]!));
+  push("turn", "hinge", direction, angles.map((angle) => angle - angles[still]!));
   return joints;
 }
 

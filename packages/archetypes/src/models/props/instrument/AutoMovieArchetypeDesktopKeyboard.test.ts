@@ -49,7 +49,7 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
       assert.ok(side > 0 && Math.abs(front - side) <= 1e-12, `${model} the same margin at the front and the sides`);
       const caps = keyboard.model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
       assert.equal(caps.length, 61, `${model} a cap for every key of the ANSI block`);
-      assert.equal(keyboard.model.affordances.filter(({ kind }) => kind === "button").length, caps.length, `${model} each presses`);
+      assert.equal(keyboard.model.affordances.filter((site) => site.kind === "slider" && site.label === "button").length, caps.length, `${model} each presses`);
       assert.ok(archetypeExtent(keyboard.reader, "z", caps).high < z.high - front && archetypeExtent(keyboard.reader, "x", caps).size < 15 * PITCH, `${model} the caps inside the block`);
       const home = stationerySite(keyboard.model, "homeRow");
       assert.ok(Math.abs(home.frame.translation.z - keys.frame.translation.z) <= 1e-12, `${model} the third of five rows`);

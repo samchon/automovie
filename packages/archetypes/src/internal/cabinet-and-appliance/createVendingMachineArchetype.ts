@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -394,7 +395,9 @@ export function createVendingMachineArchetype(
           IAutoMovieModelJoint<AutoMovieArchetypeVendingMachine.Affordance>
         > => ({
           id,
-          kind: "button",
+          kind: "slider",
+          axis: PRESSED,
+          label: "button",
           at: { part: `${id}-cap`, align: { z: "max" }, facing: { out } },
           travel: keypad.travel,
           carries: [`${id}-cap`],

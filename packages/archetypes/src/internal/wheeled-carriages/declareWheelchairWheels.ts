@@ -136,7 +136,7 @@ export function declareWheelchairWheels(
     joints: touching(sides.flatMap(({ side, sign, place, wheel }) => [
       {
         id: `${side}Spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: place,
         carries: [
           ...wheel.moving,
@@ -157,7 +157,7 @@ export function declareWheelchairWheels(
             {
               // The hoop a hand turns, which goes round with the wheel.
               id: `${side}Rim` as const,
-              kind: "wheel" as const,
+              kind: "hinge" as const,
               at: {
                 part: `handrim-${side}`,
                 axes: "model" as const,

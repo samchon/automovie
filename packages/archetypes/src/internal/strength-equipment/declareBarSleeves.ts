@@ -64,7 +64,7 @@ export function declareBarSleeves(
     joints: sides.map((
       { name, spin, side },
     ): Node<IAutoMovieModelJoint<BarSleeveAffordance>> => ({
-      id: spin, kind: "crank",
+      id: spin, kind: "hinge", endless: true,
       at: {
         part: null, offset: { x: scaled(side, inner) },
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },

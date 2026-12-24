@@ -14,6 +14,7 @@ import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
@@ -310,7 +311,9 @@ export function declareUprightPiano(
           },
           {
             id: button,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
+            label: "pedal",
             at: { part: plate, align: { y: "max" } },
             width: pedal.width,
             depth: pedal.depth,
@@ -381,7 +384,8 @@ export function declareUprightPiano(
       joints: [
         {
           id: "key",
-          kind: "button",
+          kind: "slider",
+          axis: PRESSED,
           at:
             cut === null
               ? { part: id, align: { y: "max" } }

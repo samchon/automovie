@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
@@ -394,7 +395,8 @@ export function createDjDeckArchetype(
     joints: [
       ...platters.map(({ side, spin }) => ({
         id: spin,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: `platter${side}`,
           align: { y: "max" as const },
@@ -409,7 +411,8 @@ export function createDjDeckArchetype(
       })),
       ...knobs.map(({ id }) => ({
         id,
-        kind: "knob" as const,
+        kind: "hinge" as const,
+        label: "knob",
         at: { part: `${id}Knob`, align: { y: "max" as const }, facing: UP },
         travel: knobTravel,
         reverse: knobTravel,
@@ -434,7 +437,9 @@ export function createDjDeckArchetype(
       })),
       ...cues.map(({ id }) => ({
         id,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: { part: `${id}Cap`, align: { y: "max" as const }, facing: UP },
         travel: buttonTravel,
         carries: [`${id}Cap`],

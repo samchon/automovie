@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
@@ -166,7 +167,9 @@ export function createBarcodeScannerArchetype(
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           axes: "model",

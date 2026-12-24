@@ -89,7 +89,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
       joints: [
         {
           id: "frontAxle",
-          kind: "wheel",
+          kind: "hinge",
           at: {
             part: "front-axle",
             axes: "model",
@@ -97,6 +97,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           },
           carries: ["front-axle", "hound-left", "hound-right", "pole-pin"],
           travel: gear.lock,
+          reverse: gear.lock,
           rides: null,
         },
         {

@@ -142,7 +142,8 @@ export function createRollingPin(
       {
         // A crank without a travel rolls on without an end.
         id: "roll",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: null,
           offset: { y: radius },

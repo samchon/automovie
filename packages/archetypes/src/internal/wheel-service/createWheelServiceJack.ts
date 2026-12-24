@@ -262,7 +262,9 @@ export function createWheelServiceJack(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: "pinion-shaft",
           align: { y: "max" },

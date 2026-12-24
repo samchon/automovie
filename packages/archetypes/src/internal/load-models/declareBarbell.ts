@@ -149,7 +149,7 @@ export function declareBarbell(
       child: { part: `discs-${name}`, align: { y: "min" as const } },
     })),
     joints: sides.map(({ name, spin, side }) => ({
-      id: spin, kind: "crank" as const,
+      id: spin, kind: "hinge" as const, endless: true as const,
       at: {
         ...along(scaled(side * 0.5, between)),
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },

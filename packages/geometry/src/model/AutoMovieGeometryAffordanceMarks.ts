@@ -13,15 +13,13 @@ export namespace AutoMovieGeometryAffordanceMarks {
    * The marks of joints and sites.
    *
    * Each gives an arrow from its frame's origin along `+Y`, the way out of the
-   * contact, and, where its kind states a size, the outline of that extent: a
-   * line for a `handle`, `bar`, `ledge`, `rein` and `stirrup`, a rectangle for a
-   * `seat`, `surface`, `pedal` and `aperture`, a circle for a `wheel` and a
-   * `circular-aperture`, a spoke for a `crank` and the whole run of a `slider`.
-   * A site without a kind gives its surface.
+   * contact, and an outline of its extent: the whole run of a joint that slides along
+   * the plane of its contact, the arm of one that turns without end, and else the
+   * surface at which it touches.
    *
    * A mark's path is `<path>/affordance/<id>` and its kind
    * `affordance/<kind>`, or `affordance/site` without one, so a request can
-   * select by model, by site or by kind.
+   * select by model, by site or by kind. Its label names the joint as its author does.
    *
    * @returns One or two marks per joint or site, in world coordinates.
    */

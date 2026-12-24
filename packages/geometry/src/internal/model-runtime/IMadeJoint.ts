@@ -10,7 +10,7 @@ import type { IBentPart } from "./IBentPart";
 export interface IMadeJoint {
   readonly id: string;
 
-  readonly kind: "crank" | "hinge" | "slider";
+  readonly kind: "hinge" | "slider";
 
   /** Gives the joint that it rides, once everything that carries a part is known. */
   readonly parent: () => string | null;

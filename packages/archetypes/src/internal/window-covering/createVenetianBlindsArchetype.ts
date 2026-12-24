@@ -211,7 +211,7 @@ export function createVenetianBlindsArchetype(
       },
       {
         id: "slatTilt",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "wand",
           axes: "model",

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -160,7 +161,9 @@ export function declarePeriodGun<Id extends string>(
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           align: { z: "max" },

@@ -325,9 +325,11 @@ export function createValve(
     joints: touching([
       {
         id: "wheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: hub,
         radius,
+        aperture: rim,
         carries: ["rim", ...spokes.map((spoke) => spoke.id)],
         // As many turns as the screw needs to raise the gate by the bore.
         travel: scaled(360, { operator: "/", left: bore, right: lead }),

@@ -71,10 +71,10 @@ describe("The links of a model", (): void => {
   test("a plate on a joint that follows its arm at -1 keeps its attitude, and one on the arm turns with it", (): void => {
     const turn: IAutoMovieModelProducts.IAxis = { channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: null };
     const press: IAutoMovieModelProducts.IAxis = { channel: "travel", direction: { x: 0, y: -1, z: 0 }, unit: "m", range: [0, 0.05] };
-    const arm = joint("arm", "crank", null, at(0, 1, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), turn);
+    const arm = joint("arm", "hinge", null, at(0, 1, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), turn);
     const source = modelSource({
-      joints: [arm, joint("spindle", "crank", "arm", at(0.2, 0), turn), joint("plate", "pedal", "spindle", at(0, 0), press)],
-      affordances: [{ id: "spindle", kind: "crank", frame: at(0, 0), extent: null, follows: { type: "ratio", id: "arm", ratio: -1 } }],
+      joints: [arm, joint("spindle", "hinge", "arm", at(0.2, 0), turn), joint("plate", "slider", "spindle", at(0, 0), press)],
+      affordances: [{ id: "spindle", kind: "hinge", endless: true, frame: at(0, 0), extent: null, follows: { type: "ratio", id: "arm", ratio: -1 } }],
     });
     const tree = modelTree(source, coupledJoints(source));
     assert.deepEqual([...tree.frames.keys()], ["root", "arm", "spindle", "plate"]);
@@ -88,7 +88,7 @@ describe("The links of a model", (): void => {
     for (const index of [3, 4, 5, 6]) assert.ok(nclose(turned[index]!, rest[index]!, 0.001));
     assert.ok(Math.hypot(turned[0]! - rest[0]!, turned[1]! - rest[1]!, turned[2]! - rest[2]!) > 0.1);
     // The kinds of the joints add nothing: without the joint between, the plate rides the arm.
-    const bare = modelTree({ entity: null, joints: [arm, joint("plate", "pedal", "arm", at(0.2, 0), press)] });
+    const bare = modelTree({ entity: null, joints: [arm, joint("plate", "slider", "arm", at(0.2, 0), press)] });
     assert.deepEqual([...bare.frames.keys()], ["root", "arm", "plate"]);
     const { rotation } = AutoMovieGeometryRigidTransform.prepareRelative(bare.frames.get("arm")!)(bare.frames.get("plate")!);
     assert.ok(nclose(Math.abs(rotation.w), 1, 0.001));

@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
@@ -277,7 +278,9 @@ export function createSelfieStickArchetype(
       },
       {
         id: "shutterButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "shutterCap",
           align: { y: "max" },

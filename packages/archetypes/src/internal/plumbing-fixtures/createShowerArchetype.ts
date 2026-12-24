@@ -200,7 +200,8 @@ export function createShowerArchetype(
     joints: [
       {
         id: "control",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           part: null,
           offset: { x: side, y: controlY, z: knob },

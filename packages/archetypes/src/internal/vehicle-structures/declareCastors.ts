@@ -103,7 +103,8 @@ export function declareCastors<D extends string, Id extends string>(
       ...(row.swivel === null ? [] : [swivelOf(row, row.swivel)]),
       {
         id: row.roll,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: null, offset: { x: row.x, y: row.radius, z: axleOf(row) }, ...AXLE },
         rollingRadius: row.radius,
         strength: FREE_AXLE,

@@ -211,7 +211,7 @@ export function declareSafe(
       {
         // The lever goes down from level and brings the bolts in.
         id: "handle",
-        kind: "knob",
+        kind: "hinge",
         at: {
           ...face(handleHeight, handleInset, handleStand),
           facing: {
@@ -224,7 +224,8 @@ export function declareSafe(
       },
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           ...face(dialHeight, handleInset, dialDepth),
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },

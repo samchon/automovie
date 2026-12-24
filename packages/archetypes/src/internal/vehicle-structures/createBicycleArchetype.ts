@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
@@ -317,7 +318,7 @@ export function createBicycleArchetype(
       },
       {
         id: "frontSpin",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "axle-front", ...AXLE },
         travel: 360,
         rollingRadius: radius,
@@ -326,7 +327,7 @@ export function createBicycleArchetype(
       },
       {
         id: "rearSpin",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "axle-rear", ...AXLE },
         travel: 360,
         rollingRadius: radius,
@@ -335,7 +336,9 @@ export function createBicycleArchetype(
       },
       {
         id: "crank",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: null,
           offset: { x: scaled(0.5, stance), y: bottomBracket },
@@ -347,7 +350,8 @@ export function createBicycleArchetype(
       },
       ...SIDES.map(({ side }) => ({
         id: `${side}Spindle` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const }, ...AXLE },
         rides: "crank" as const,
         follows: { type: "ratio" as const, id: "crank", ratio: -1 },
@@ -355,7 +359,9 @@ export function createBicycleArchetype(
       })),
       ...SIDES.map(({ side, pedal }) => ({
         id: pedal,
-        kind: "pedal" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "pedal",
         at: { part: `pedal-${side}`, align: { y: "max" as const } },
         width: pedalWidth,
         depth: pedalDepth,

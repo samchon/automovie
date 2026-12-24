@@ -108,7 +108,7 @@ export function createTapArchetype(
     joints: [
       {
         id: "lever",
-        kind: "knob",
+        kind: "hinge",
         // On the body's axis, a lever's height above its top.
         at: {
           part: "body",

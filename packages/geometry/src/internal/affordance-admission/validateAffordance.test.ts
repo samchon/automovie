@@ -56,7 +56,7 @@ describe("validateAffordance", (): void => {
     // (test/engine/engine_forward_test.cc). Its tests hold no case of the empty
     // range that mjCJoint::Compile refuses.
     assert.deepEqual(paths({ kind: "slider", travel: 0, reverse: 1 }), []);
-    for (const kind of ["slider", "hinge", "knob", "button", "crank"]) {
+    for (const kind of ["slider", "hinge"]) {
       assert.deepEqual(paths({ kind, travel: 0, reverse: 0.2 }), []);
       assert.deepEqual(paths({ kind, travel: 0.2, reverse: 0 }), []);
       assert.deepEqual(paths({ kind, travel: 0, reverse: 0 }), ["$a.travel"]);

@@ -6,6 +6,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { CarDimension } from "./CarDimension";
@@ -177,7 +178,8 @@ export function declareCarControls(
     joints: touching([
       {
         id: "wheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: rim,
         carries: [
           "steering-rim",
@@ -188,10 +190,13 @@ export function declareCarControls(
         aperture: steering.rim,
         radius,
         travel: { operator: "*", left: 180, right: lockTurns },
+        reverse: { operator: "*", left: 180, right: lockTurns },
       },
       {
         id: "accelerator",
-        kind: "pedal",
+        kind: "slider",
+        axis: PRESSED,
+        label: "pedal",
         at: { part: "pedal-accelerator", align: { y: "max" } },
         carries: [
           "pedal-accelerator",
@@ -206,7 +211,9 @@ export function declareCarControls(
         ({ id, part }) =>
           ({
             id,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
+            label: "pedal",
             at: { part, align: { y: "max" } },
             carries: [part, `${part}-stem`],
             rides: null,

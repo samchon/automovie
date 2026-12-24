@@ -18,8 +18,9 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * rests at a dead centre.
  *
  * At a dead centre, where rod and crank lie in one line, the joint they drive could go
- * either way. A range that goes on from there is refused with the place. A crank that
- * rests at one leads the other joint, so it states the range.
+ * either way. Where a stated range goes on from there, the driven joint stands at the last
+ * place it reached, and a finding names it. A crank that rests at one leads the other
+ * joint, so it states the range.
  *
  * @example
  *   // The crank's pin stays one rod's length from the piston.

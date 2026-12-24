@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { placeAt } from "../device-parts/placeAt";
@@ -309,7 +310,7 @@ export function createCameraStandArchetype(
       },
       {
         id: "pan",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "head",
           axes: "model",
@@ -352,7 +353,9 @@ export function createCameraStandArchetype(
       },
       {
         id: "powerSwitch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "powerKnob",
           align: { y: "max" },

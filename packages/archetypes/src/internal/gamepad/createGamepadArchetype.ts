@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
@@ -338,7 +339,9 @@ export function createGamepadArchetype(
         ...BUTTONS.map(({ id }) => ({ id, part: `${id}Cap` })),
       ].map(({ id, part }) => ({
         id,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: { part, align: { y: "max" as const }, facing: UP },
         travel: buttonTravel,
         carries: [part],

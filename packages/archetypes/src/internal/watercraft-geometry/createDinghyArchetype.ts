@@ -336,9 +336,10 @@ export function createDinghyArchetype(
       // leads it.
       {
         id: "sheetSwing",
-        kind: "wheel",
+        kind: "hinge",
         at: { part: "sheet-block", ...FORWARD },
         travel: sheet.swing,
+        reverse: sheet.swing,
         carries: [],
       },
       {
@@ -361,9 +362,10 @@ export function createDinghyArchetype(
       // A universal joint at the tiller's end carries the extension.
       {
         id: "extensionSwing",
-        kind: "wheel",
+        kind: "hinge",
         at: { part: "tiller", align: { y: "max" }, ...FORWARD },
         travel: extension.swing,
+        reverse: extension.swing,
         carries: [],
       },
       {

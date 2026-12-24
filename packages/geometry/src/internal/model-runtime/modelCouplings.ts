@@ -6,7 +6,6 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { couplingTerms } from "../articulated-rig/couplingTerms";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
@@ -118,7 +117,7 @@ export function modelCouplings(
       if (edge.type !== "ratio") return;
       const leader = byId.get(edge.id)!;
       if (leader.travel === undefined || member.travel === undefined) {
-        if (!JOINT_TRAITS[member.kind].endless || !JOINT_TRAITS[leader.kind].endless)
+        if (!member.endless || !leader.endless)
           throw new RangeError(`Missing travel on transmission ${member.id}`);
       } else {
         const a = low(leader) * edge.ratio;
@@ -162,7 +161,7 @@ export function modelCouplings(
       }
       kept.push(term);
       if (leader.travel === undefined) {
-        if (!JOINT_TRAITS[leader.kind].endless || waiting.some((other) => other.follower === leader)) return null;
+        if (!leader.endless || waiting.some((other) => other.follower === leader)) return null;
         endless ||= term.ratio !== 0;
       } else {
         const a = low(leader) * term.ratio;
@@ -171,7 +170,7 @@ export function modelCouplings(
         max += Math.max(a, b);
       }
     }
-    if (endless && follower.travel === undefined && !JOINT_TRAITS[follower.kind].endless)
+    if (endless && follower.travel === undefined && !follower.endless)
       throw new RangeError(`Missing travel on transmission ${follower.id}`);
     follower.follows = { ...spec, terms: kept };
     // A stated range may end within the sum. A state that goes past it is told.
@@ -199,7 +198,7 @@ export function modelCouplings(
     // It keeps its own ways. Without a stated one it stays at rest, as any other joint does.
     const index = slots.get(follower.id)!;
     const joint = joints[index]!;
-    if (follower.travel === undefined && !JOINT_TRAITS[follower.kind].endless) joints[index] = { ...joint,
+    if (follower.travel === undefined && !follower.endless) joints[index] = { ...joint,
       axes: [{ ...joint.axes[0]!, range: [follower.reverse ? -follower.reverse : 0, 0] }] };
     return false;
   }
@@ -350,11 +349,7 @@ export function modelCouplings(
   ): void {
     admit(site, min, max, entire);
     if (site.travel !== undefined) return;
-    // A joint that goes alike both ways would go as far there without a stated other way.
-    if (
-      JOINT_TRAITS[site.kind].alike ? site.reverse !== undefined || min !== -max : min < 0
-    )
-      site.reverse = 0 - min;
+    if (min < 0) site.reverse = 0 - min;
     site.travel = max || 0;
     const index = slots.get(site.id)!;
     const joint = joints[index]!;

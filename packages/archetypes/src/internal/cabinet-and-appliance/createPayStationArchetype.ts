@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -143,7 +144,9 @@ export function createPayStationArchetype(
         IAutoMovieModelJoint<AutoMovieArchetypePayStation.Affordance>
       > => ({
         id,
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: null,
           offset: { x, y: middle(y), z: face + button.proud },

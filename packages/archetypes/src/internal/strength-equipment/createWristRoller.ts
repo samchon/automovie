@@ -98,7 +98,7 @@ export function createWristRoller(
     joints: touching([
       {
         // The top of the bar comes toward the user as the strap winds up.
-        id: "turn", kind: "knob",
+        id: "turn", kind: "hinge",
         at: { part: null, facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
         travel: { arc: rise, radius: wound },
         carries: ["middle", "grip-left", "grip-right"],

@@ -70,7 +70,8 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     const { model, reader, affordance, site } = prepareArchetype(
       AutoMovieArchetypeRowingMachine.create({ ...gym }),
     );
-    assert.equal(affordance("fan").kind, "crank");
+    const wheel = affordance("fan");
+    assert.ok(wheel.kind === "hinge" && wheel.endless);
     assertNear(affordance("fan").radius!, fan.diameter / 2, "fan");
     assertNear(archetypeExtent(reader, "x", ["fan"]).size, fan.thickness, "fan thickness");
     for (const axis of ["y", "z"] as const) {

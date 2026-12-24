@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
@@ -136,7 +137,9 @@ export function declareCamera(
     joints: [
       {
         id: "button",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "shutterKey", align: { y: "max" } },
         travel,
         carries: ["shutterKey"],

@@ -287,7 +287,8 @@ export function createRangeArchetype(
           knob: place,
         }): Node<IAutoMovieModelJoint<AutoMovieArchetypeRange.Affordance>> => ({
           id: `knob${k}`,
-          kind: "knob",
+          kind: "hinge",
+          label: "knob",
           at: {
             part: "fascia",
             align: { z: "max" },

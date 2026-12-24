@@ -496,7 +496,7 @@ test("a bar ends off the model it is used with, which the compiled bar does not 
 
   assert.throws(() => compile({ ...tool, parts: [{ ...tool.parts[0]!, mass: 1 }, tool.parts[1]!] }));
   assert.throws(() => compile({ ...tool, connections: [{ parent: { part: null }, child: { part: "wheel", contact: "nut" } }] }));
-  assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "crank", at: { part: null }, carries: ["wheel"] }] }));
+  assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "hinge", endless: true, at: { part: null }, carries: ["wheel"] }] }));
 });
 
 test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
@@ -584,7 +584,7 @@ test("failed forms leave out only themselves and what hangs from them, each told
       { id: "leaf", shape: { type: "box", width: 0, height: -1, depth: 1 } },
       { id: "handle", shape: { type: "sphere", radius: 1 } },
       { id: "pin", shape: { type: "sphere", radius: -1 } },
-      { id: "knob", shape: { type: "sphere", radius: 0.5 } },
+      { id: "dial", shape: { type: "sphere", radius: 0.5 } },
     ],
     partIndices: [1, 3, 4, 6],
     connections: [{ parent: { part: "leaf" }, child: { part: "handle" } }],
@@ -599,7 +599,7 @@ test("failed forms leave out only themselves and what hangs from them, each told
   assert.deepEqual(result.errors[2]!.causes, [result.errors[0]]);
   // The knob is the whole of what is left, so it bears the stated mass.
   const { model } = result.value!;
-  assert.deepEqual(model.parts.map(({ id }) => id), ["knob"]);
+  assert.deepEqual(model.parts.map(({ id }) => id), ["dial"]);
   assert.equal(model.properties!.mass, 12);
   assert.equal(compile(panel).model.id, panel.id);
 });
@@ -636,7 +636,7 @@ test("posed solids and replacement frames isolate model-space reads from rest ma
 
 test("a joint that rolls goes round without end, and a dial of one turn stops", (): void => {
   const { joints, model } = compile({ ...panel, joints: (["wheel", "dial"] as const).map((id, i) => ({
-    id, kind: "knob" as const, at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
+    id, kind: "hinge" as const, at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
     carries: [], travel: 360, ...(id === "wheel" && { rollingRadius: 0.3 }),
   })) });
   assert.deepEqual(joints.map(({ id, axes }) => [id, axes[0]!.range]), [["wheel", null], ["dial", [0, 360]]]);
@@ -689,15 +689,15 @@ test("the links of a supplied entity come in any order, and one that cannot move
   const entity: IAutoMovieSuppliedEntity = {
     id: "door", root: { id: "jamb", frame: at(0, 1) },
     joints: [
-      { parent: "hinge", child: "knob", frame: at(0.5), motion: { type: "axes", axes: [] } },
+      { parent: "hinge", child: "dial", frame: at(0.5), motion: { type: "axes", axes: [] } },
       { parent: "jamb", child: "hinge", frame: at(0, -1), motion: swings },
     ],
     bodies: [
       { link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] },
-      { link: "knob", body: { mass: 1, centerOfMass: { x: 0.25, y: 0, z: 0 } }, parts: [], shapes: [] },
+      { link: "dial", body: { mass: 1, centerOfMass: { x: 0.25, y: 0, z: 0 } }, parts: [], shapes: [] },
     ],
-    sites: [{ id: "grip", link: "knob", affordance: grip }],
-    ends: [{ id: "push", from: "knob", site: "grip", rest: at(1) }],
+    sites: [{ id: "grip", link: "dial", affordance: grip }],
+    ends: [{ id: "push", from: "dial", site: "grip", rest: at(1) }],
   };
   const value = suppliedModel({ ...scene, affordances: [], entity }, digestTestContent);
   assert.deepEqual(value.joints.map(({ id, parent, parts }) => [id, parent, parts]), [["hinge", null, ["leaf"]]]);
@@ -1422,10 +1422,10 @@ test("two followers of one table's leader agree and a reversible one uses the sa
     return { leader: 10 * (i - 35), follower: Math.atan(Math.tan(mean) / (1 - offset / 3 * Math.tan(mean))) * 180 / Math.PI };
   });
   const record = compile({ ...panel, joints: [
-    { id: "outer", kind: "wheel", at: { part: null }, carries: [],
+    { id: "outer", kind: "hinge", at: { part: null }, carries: [],
       follows: { type: "table", id: "wheel", table: table(-1) } },
-    { id: "wheel", kind: "wheel", at: { part: null }, carries: [], travel: 350 },
-    { id: "inner", kind: "wheel", at: { part: null }, carries: ["leaf"],
+    { id: "wheel", kind: "hinge", at: { part: null }, carries: [], travel: 350, reverse: 350 },
+    { id: "inner", kind: "hinge", at: { part: null }, carries: ["leaf"],
       follows: { type: "table", id: "wheel", table: table(1), reversible: true } },
   ] });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
@@ -1517,7 +1517,7 @@ test("a turn follows from the arc of a point, and a follower goes its stated way
   const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
     // A point 0.05 m off the axis goes a quarter of its circle.
     { id: "hammer", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: { arc: 0.025 * Math.PI, radius: 0.05 } },
-    { id: "drum", kind: "knob", at: { part: null }, carries: [], ...(travel !== undefined && { travel }),
+    { id: "drum", kind: "hinge", at: { part: null }, carries: [], ...(travel !== undefined && { travel }),
       follows: { type: "stroke", id: "hammer", ...follows } },
   ] });
   const drum = (input: IModelInput, hammer: number): number => {
@@ -1533,6 +1533,23 @@ test("a turn follows from the arc of a point, and a follower goes its stated way
   assert.throws(() => compile({ ...panel, joints: [
     { id: "bolt", kind: "slider", at: { part: null }, carries: ["leaf"], travel: { arc: 0.1, radius: 0.05 } },
   ] }), /has no arc/);
+});
+
+test("a valve, a joystick and a slide along a slanted way are declared by their axis and range alone", (): void => {
+  const slant = { x: 0, y: 1, z: 1 };
+  const record = compile({ ...panel, parts: [...panel.parts, { id: "stick", shape: { type: "sphere", radius: 0.1 } }], joints: [
+    { id: "valve", kind: "hinge", label: "valve", at: { part: null }, carries: [], travel: 720 },
+    { id: "stick", kind: "ball", at: { part: null }, carries: ["stick"], lateral: { x: 1, y: 0, z: 0 },
+      flexion: { min: -20, max: 20 }, abduction: { min: -20, max: 20 }, twist: { min: 0, max: 0 } },
+    { id: "slide", kind: "slider", axis: slant, at: { part: null }, carries: ["leaf"], travel: 1 },
+  ] });
+  const [valve, stick, slide] = record.joints;
+  assert.deepEqual(valve!.axes[0]!.range, [0, 720]);
+  assert.deepEqual(stick!.axes.map(({ range }) => range), [[-20, 20], [-20, 20], [0, 0]]);
+  const { x, y, z } = slide!.axes[0]!.direction;
+  assert.ok(x === 0 && Math.abs(y - Math.SQRT1_2) < 1e-15 && Math.abs(z - Math.SQRT1_2) < 1e-15);
+  assert.throws(() => compile({ ...panel, joints: [{ ...panel.joints[0]!, axis: { x: 0, y: 0, z: 0 } } as IModelInput["joints"][number]] }),
+    /needs a length above 0/);
 });
 
 test("a joint ends the other way where a point it moves meets a plane", (): void => {
@@ -1591,7 +1608,7 @@ test("a joint that several others lead goes by the sum of what each gives it", (
 
 test("a rack goes by its pinion and back, and joints that follow in a ring are told by their names", (): void => {
   const gear = compile({ ...panel, joints: [
-    { id: "pinion", kind: "knob", at: { part: null }, carries: [], travel: 360 },
+    { id: "pinion", kind: "hinge", at: { part: null }, carries: [], travel: 360 },
     { id: "rack", kind: "slider", at: { part: null }, carries: ["leaf"], follows: { type: "ratio", id: "pinion", ratio: 0.02 * Math.PI / 180, reversible: true } },
   ] });
   const reader = modelReader(gear, { tables: ["state"], sites: [] });
@@ -1607,9 +1624,9 @@ test("a rack goes by its pinion and back, and joints that follow in a ring are t
 
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
   const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
-    { id: "knob", kind: "knob", at: { part: null }, carries: [] },
+    { id: "dial", kind: "hinge", at: { part: null }, carries: [] },
     { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"],
-      follows: { type: "ratio", id: "knob", ratio: 0.25, reversible: true } },
+      follows: { type: "ratio", id: "dial", ratio: 0.25, reversible: true } },
     { id: "lift", kind: "hinge", at: { part: null, turn: { x: 90 } }, carries: ["leaf"],
       travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } },
       follows: { type: "loop", id: "rise", point: { part: "leaf", align: { x: "max" } },
@@ -1619,17 +1636,17 @@ test("a screw inherits its range from the arm resting on the rising head", (): v
   assert.ok(Math.abs(reader.joints[2]!.axes[0]!.range![1] - 30) < 1e-12);
   const state = reader.read({ type: "state", state: { lift: [15] } });
   assert.ok(state.success);
-  assert.ok(Math.abs(state.value.state.knob![0]! - 8 * Math.sin(Math.PI / 12)) < 1e-12);
+  assert.ok(Math.abs(state.value.state.dial![0]! - 8 * Math.sin(Math.PI / 12)) < 1e-12);
 });
 
 test("inverse transmission stops stay inside the follower range for either ratio sign", () => {
   const transmission = (ratio: number, travel: number, driver?: number) =>
     compile({ ...panel, joints: [
-      { id: "knob", kind: "knob", at: { part: null }, carries: [],
+      { id: "dial", kind: "hinge", at: { part: null }, carries: [],
         ...(driver !== undefined && { travel: driver }) },
       { id: "rise", kind: "slider", at: { part: null }, carries: ["leaf"],
         travel, reverse: travel,
-        follows: { type: "ratio", id: "knob", ratio, reversible: true } },
+        follows: { type: "ratio", id: "dial", ratio, reversible: true } },
     ] });
   // These are adjacent binary64 numbers bracketing the exact quotient.
   const inside = 2.333333333333333;
@@ -1641,7 +1658,7 @@ test("inverse transmission stops stay inside the follower range for either ratio
     assert.deepEqual(reader.joints[0]!.axes[0]!.range, [-inside, inside]);
     assert.deepEqual(reader.joints[1]!.axes[0]!.range, [-0.7, 0.7]);
     for (const stop of [-inside, inside]) {
-      const result = reader.read({ type: "state", state: { knob: [stop] } });
+      const result = reader.read({ type: "state", state: { dial: [stop] } });
       assert.ok(result.success);
       assert.equal(result.value.state.rise![0], stop * ratio);
     }

@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -216,7 +217,9 @@ export function createAtmArchetype(
     joints: keys.map(
       ({ id }): Node<IAutoMovieModelJoint<AutoMovieArchetypeAtm.Affordance>> => ({
         id,
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: `${id}-cap`, align: { y: "max" } },
         travel: keypad.travel,
         carries: [`${id}-cap`],

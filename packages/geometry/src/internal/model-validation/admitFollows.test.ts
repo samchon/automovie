@@ -11,7 +11,7 @@ const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieA
 const door = affordance({ id: "door", kind: "hinge", travel: 90 });
 
 const paths = (follows: object, own: object = {}, others: IAutoMovieAffordance[] = [door]): string[] => {
-  const follower = { id: "latch", kind: "knob", travel: 45, follows, ...own } as unknown as IAutoMovieAffordanceJoint;
+  const follower = { id: "latch", kind: "hinge", travel: 45, follows, ...own } as unknown as IAutoMovieAffordanceJoint;
   const byId = new Map<string, IAutoMovieAffordance>([...others, follower].map((a): [string, IAutoMovieAffordance] => [a.id, a]));
   const out = new AutoMovieGeometryViolationCollector();
   admitFollows(follower, byId, "$f", out);
@@ -43,9 +43,9 @@ describe("admitFollows", (): void => {
   });
 
   test("an endless leader drives a bounded follower only through a zero ratio", (): void => {
-    const crank = affordance({ id: "crank", kind: "crank" });
-    assert.deepEqual(paths({ id: "crank", type: "ratio", ratio: 2 }, {}, [crank]), ["$f.ratio"]);
-    assert.deepEqual(paths({ id: "crank", type: "ratio", ratio: 0 }, {}, [crank]), []);
+    const arm = affordance({ id: "arm", kind: "hinge", endless: true });
+    assert.deepEqual(paths({ id: "arm", type: "ratio", ratio: 2 }, {}, [arm]), ["$f.ratio"]);
+    assert.deepEqual(paths({ id: "arm", type: "ratio", ratio: 0 }, {}, [arm]), []);
   });
 
   test("a table rises strictly, has two rows and spans the leader's range", (): void => {
@@ -75,7 +75,7 @@ describe("admitFollows", (): void => {
     const loop = affordance({ id: "door", kind: "hinge", travel: 90, follows: { id: "latch", type: "ratio", ratio: 1 } });
     assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, {}, [loop]), ["$f.id"]);
     const out = new AutoMovieGeometryViolationCollector();
-    const latch = affordance({ id: "latch", kind: "knob", travel: 45, follows: { id: "door", type: "ratio", ratio: 0.5 } });
+    const latch = affordance({ id: "latch", kind: "hinge", travel: 45, follows: { id: "door", type: "ratio", ratio: 0.5 } });
     admitFollows(latch as IAutoMovieAffordanceJoint, new Map([["door", loop], ["latch", latch]]), "$f", out);
     assert.match(JSON.stringify(out.items), /latch.*returns to itself through .*door/);
   });

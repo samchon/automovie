@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrum
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
@@ -224,7 +225,9 @@ export function createMouseArchetype(
     joints: [
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}Button` as const,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: {
           ...onTop(
             `${side}ButtonPlate`,
@@ -239,7 +242,8 @@ export function createMouseArchetype(
       })),
       {
         id: "scrollWheel",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: "wheelRim",
           align: { y: "center" },

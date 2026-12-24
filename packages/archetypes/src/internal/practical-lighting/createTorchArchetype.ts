@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { TORCH_MODELS } from "./TORCH_MODELS";
@@ -169,7 +170,9 @@ export function createTorchArchetype(
     joints: [
       {
         id: "switch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           ...side,
           offset: { y: down, z: switchTravel },

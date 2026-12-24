@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeCart {
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
    * ahead of the rear axle, carrying the pole. Each road wheel
-   * spins on a `knob`.
+   * spins on a hinge.
    *
    * Each drawn kind is a name for the parts it has. A carrier without a name here, such
    * as a handcart or a wagonette, is `own` and states those parts itself.

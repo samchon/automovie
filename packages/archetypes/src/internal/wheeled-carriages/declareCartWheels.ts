@@ -66,7 +66,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
     repeats: wheels.flatMap((wheel) => wheel.repeats),
     joints: CART_SIDES.map(({ side }, k) => ({
       id: spins[k]!,
-      kind: "knob",
+      kind: "hinge",
       at: { part: `${prefix}wheel-${side}`, ...AXLE },
       carries: wheels[k]!.moving,
       travel: 360,

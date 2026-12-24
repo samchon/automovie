@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { PEN_COLORS } from "./PEN_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
@@ -117,7 +118,9 @@ export function createPenArchetype(
       ? [
           {
             id: "clickButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: {
               part: "clickButton",
               align: { y: "max" },

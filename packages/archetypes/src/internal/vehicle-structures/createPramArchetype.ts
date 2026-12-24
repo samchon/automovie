@@ -350,7 +350,7 @@ export function createPramArchetype(
     joints: [
       ...wheels.map(({ id, at, radius, rides, wheel }) => ({
         id: `${id}Spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at,
         travel: 360,
         rollingRadius: radius,

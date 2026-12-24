@@ -64,7 +64,7 @@ export interface IAutoMovieAffordanceFace<
 
   /**
    * Radius, metres: with a `length`, of the round body along `+X`; without one, of
-   * a disc or a rim in the XZ plane. For a `crank`, the arm from the axle along
+   * a disc or a rim in the XZ plane. For an `endless` joint, the arm from its axis along
    * `+X`.
    *
    * @exclusiveMinimum 0

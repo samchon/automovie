@@ -140,7 +140,7 @@ export function declareCelloBody(
       },
       {
         id: "endpinScrew",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "endpinScrew",
           align: { y: "max" },

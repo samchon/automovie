@@ -47,6 +47,9 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
   fields: {
     ...MODEL_AFFORDANCE_FIELD.fields,
     kind: MODEL_PLACE.fixed,
+    axis: modelAxesField(null),
+    endless: MODEL_PLACE.fixed,
+    label: MODEL_PLACE.word,
     at: MODEL_ANCHOR_FIELD,
     aperture: MODEL_PLACE.metres,
     depth: MODEL_PLACE.metres,

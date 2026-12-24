@@ -105,7 +105,8 @@ export function createWheelServiceFastener(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: null, ...AXLE },
         carries: ["stem", "clamp", "head"],
       },

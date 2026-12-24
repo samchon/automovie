@@ -49,7 +49,8 @@ export function declareWatchCrown(left: boolean, color: string): {
     },
     joint: {
       id: "crown",
-      kind: "knob",
+      kind: "hinge",
+      label: "knob",
       at: { part: "crown", axes: "model", facing },
       travel: 360,
       carries: ["crown"],

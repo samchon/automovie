@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -214,7 +215,9 @@ export function declareLongGun(
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           align: { z: "max" },

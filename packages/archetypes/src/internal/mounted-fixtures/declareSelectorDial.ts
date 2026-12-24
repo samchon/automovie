@@ -64,7 +64,8 @@ export function declareSelectorDial(
     joints: [
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           part: null,
           offset: { y: height, z: proud },

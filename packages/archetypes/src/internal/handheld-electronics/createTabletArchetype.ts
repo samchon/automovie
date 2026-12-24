@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/Aut
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -107,7 +108,9 @@ export function createTabletArchetype(
     joints: [
       {
         id: "topButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: pressed,
         travel: scaled(topButton.travel, thickness),
         carries: ["topKey"],

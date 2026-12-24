@@ -265,7 +265,8 @@ export function declareLoadingTower(
       );
       joints.push({
         id: `${side}-${end}-wheel`,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...axle(0),
           // Every wheel turns the same way about `+X` as the tower rolls ahead.

@@ -11,6 +11,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
 import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
@@ -326,7 +327,8 @@ export function createMeasuringTape(
       ),
       {
         id: "bladeLock",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: { part: "lockButton", align: { y: "max" } },
         travel: lockTravel,
         carries: ["lockButton"],

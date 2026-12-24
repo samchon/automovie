@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
@@ -96,7 +97,9 @@ export function declareStopButton(pole: {
     joints: [
       {
         id: "stopButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "stop-button",
           align: { y: "max" },

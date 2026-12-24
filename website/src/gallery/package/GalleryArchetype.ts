@@ -125,9 +125,9 @@ export namespace GalleryArchetype {
         ),
 
         affordances: rest.affordances.map(
-          ({ id, kind }): IGalleryView.IAffordance => ({
+          ({ id, kind, label }): IGalleryView.IAffordance => ({
             id,
-            kind: kind ?? null,
+            kind: label ?? kind ?? null,
             color: `#${AutoMovieGeometryAffordanceMarks.color(kind).toString(16).padStart(6, "0")}`,
           }),
         ),

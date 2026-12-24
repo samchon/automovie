@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
@@ -268,7 +269,7 @@ export function declareRowingMachine(
       // A staging turns the fan: faster on the pull, running on in the return. The
       // handle does not drive it.
       ...(fan === undefined ? [] : [{
-        id: "fan", kind: "crank",
+        id: "fan", kind: "hinge", endless: true,
         at: { ...axle, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
         radius: fanRadius,
         carries: ["fan"],
@@ -296,7 +297,8 @@ export function declareRowingMachine(
           name,
         }): Joint => ({
           id: name,
-          kind: "pedal",
+          kind: "slider",
+          axis: PRESSED,
           at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
           width: plateWidth,
           depth: plateHeight,

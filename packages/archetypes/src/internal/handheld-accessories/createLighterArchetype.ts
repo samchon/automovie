@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { drawSmoking } from "./drawSmoking";
@@ -79,7 +80,7 @@ export function createLighterArchetype(
     joints: [
       {
         id: "wheel",
-        kind: "knob",
+        kind: "hinge",
         at: {
           ...top,
           offset: { y: wheel, z: axle },
@@ -90,7 +91,8 @@ export function createLighterArchetype(
       },
       {
         id: "valve",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: pressed,
         travel: quantity("buttonTravel"),
         carries: ["valve"],

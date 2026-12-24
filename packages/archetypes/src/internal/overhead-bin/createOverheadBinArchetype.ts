@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { shutUntil } from "../rig-ties/shutUntil";
 import { OVERHEAD_BIN_BUILD } from "./OVERHEAD_BIN_BUILD";
@@ -301,7 +302,8 @@ export function createOverheadBinArchetype(
       },
       {
         id: "latch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: "latch",
           align: { z: "max" },

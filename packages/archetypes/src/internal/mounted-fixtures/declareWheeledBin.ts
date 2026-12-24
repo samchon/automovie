@@ -213,7 +213,8 @@ export function declareWheeledBin(
       },
       ...SIDES.map(({ side }) => ({
         id: `wheel-${side}` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: null,
           offset: { y: hub, z: axleZ },

@@ -148,7 +148,8 @@ export function createWashbasinArchetype(
     joints: [
       {
         id: "tap",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: mixer(tapHeight, deck),
         carries: [],
         travel: turn,

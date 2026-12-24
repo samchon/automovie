@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { VACUUM_CLEANER_BUILD } from "./VACUUM_CLEANER_BUILD";
 import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
@@ -439,13 +440,14 @@ export function createVacuumCleanerArchetype(
     joints: [
       {
         id: "wheelSpin",
-        kind: "wheel",
+        kind: "hinge",
         at: {
           part: null,
           offset: { x: wheelX, y: wheelRadius, z: neck },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 360,
+        reverse: 360,
         rollingRadius: wheelRadius,
         strength: FREE_AXLE,
         carries: ["wheelLeft", "wheelRight"],
@@ -473,7 +475,9 @@ export function createVacuumCleanerArchetype(
       },
       {
         id: "powerTrigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: null,
           offset: { y: triggerFoot, z: triggerZ },

@@ -152,7 +152,8 @@ export function createWalkerArchetype(
       },
       {
         id: `${side}WheelSpin` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: `${front}Wheel`,
           align: { y: "center" as const },

@@ -125,7 +125,8 @@ export function createSculptingStandArchetype(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: "column", align: { y: "max" } },
         carries: ["disc"],
         strength: FREE_AXLE,

@@ -62,13 +62,15 @@ export function declareWatchHands(color: string): {
     joints: [
       {
         id: "minuteHand",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: clockwise,
         carries: ["minutePointer"],
       },
       {
         id: "hourHand",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: clockwise,
         carries: ["hourPointer"],
         follows: { type: "ratio", id: "minuteHand", ratio: 1 / 12 },

@@ -303,7 +303,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     joints: strings.map(({ id }) => ({
       // A peg turns alone. Its string stays drawn tight.
       id: `${id}Peg` as const,
-      kind: "knob" as const,
+      kind: "hinge" as const,
       at: {
         part: `${id}Peg`,
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

@@ -83,10 +83,11 @@ export function declareControl(
     joints: [
       // Without a stop the lever turns all the way round.
       params.turn === undefined && params.reverse === undefined
-        ? { ...carried, kind: "crank", radius: quantity<Dimension>("radius") }
+        ? { ...carried, kind: "hinge", label: "crank", endless: true, radius: quantity<Dimension>("radius") }
         : {
             ...carried,
-            kind: "knob",
+            kind: "hinge",
+            label: "knob",
             travel:
               params.turn === undefined
                 ? undefined

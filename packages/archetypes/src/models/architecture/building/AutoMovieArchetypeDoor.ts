@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeDoor {
    * runs toward that side. The leaf, its hardware and the hardware's
    * affordances all move with the articulation, so a hand on the handle follows
    * the leaf's arc. The two levers or knobs share one spindle, the `latch`, a
-   * `knob` articulation on the leaf: its travel presses both levers down or
+   * hinge on the leaf: its travel presses both levers down or
    * turns both knobs and draws the latch's bolt out of the jamb. A shut leaf
    * opens only once that bolt is drawn, and stays shut while a deadbolt is out.
    *
@@ -98,8 +98,8 @@ export namespace AutoMovieArchetypeDoor {
    *   the pull bar.
    * - `push`: what a hand takes on the `-Z` face: the lever's arm, the knob, the
    *   push plate of a hinged plate door, or a sliding door's pull bar.
-   * - `latch`: the spindle that joins the two levers or knobs, a `knob`
-   *   articulation on the face its axis points out of; its travel presses both
+   * - `latch`: the spindle that joins the two levers or knobs, a hinge
+   *   on the face its axis points out of; its travel presses both
    *   levers down or turns both knobs, and `pull` and `push` ride it.
    * - `latchBolt`: the latch's bolt, a slider along the leaf that goes in by its
    *   whole throw as `latch` turns to its stop. A shut leaf is held until
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeDoor {
    * - `keyhole`: the optional deadbolt's lock cylinder socket on the `+Z` face,
    *   its `+Y` out along the insertion and turn axis; exists with a deadbolt.
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
-   *   `knob` articulation whose `+Y` points out of the interior face; exists
+   *   hinge whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
    * - `deadbolt`: the deadbolt itself, a slider along the leaf that comes out into
    *   the jamb by its whole throw as `deadboltThumbturn` turns to its stop. It

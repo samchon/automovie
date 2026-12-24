@@ -24,10 +24,8 @@
  *   the lock-to-lock turn to either side, positive to the left.
  * - `frontLeftWheel`, `frontRightWheel`: the front road wheels' steering, each
  *   about the upright through its centre, positive to the left, following
- *   `wheel` by its Ackermann angle, so the
- *   inner wheel of a turn steers more than the outer; a `wheel` articulation
- *   because a road wheel steers to either side of straight, which a `knob`'s
- *   range from 0 does not allow; each rides its wheel's suspension.
+ *   `wheel` by its Ackermann angle, so the inner wheel of a turn steers
+ *   more than the outer; each rides its wheel's suspension.
  * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
  *   `rearRightSuspension`: each road wheel's vertical suspension travel on the
  *   chassis, a slider running up along its frame's `+X`, a positive travel

@@ -180,7 +180,8 @@ export function createInfusionStandArchetype(
           },
           {
             id: "castorRoll",
-            kind: "crank",
+            kind: "hinge",
+            endless: true,
             at: {
               part: null,
               offset: { y: castor / 2, z: axle },

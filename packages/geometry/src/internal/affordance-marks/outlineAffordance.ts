@@ -2,8 +2,8 @@ import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interfa
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import type { ISiteSurface } from "../affordance-admission/ISiteSurface";
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { siteSurface } from "../affordance-admission/siteSurface";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { scale } from "../vectors/vector3/scale";
@@ -20,14 +20,14 @@ export function outlineAffordance(
   affordance: IAutoMovieAffordance,
 ): IAffordanceOutline | null {
   if (affordance.kind !== undefined) {
-    const { travel, radius } = affordance;
-    const traits: IJointTraits = JOINT_TRAITS[affordance.kind];
+    const { travel, radius, endless } = affordance;
+    const traits: IJointTraits = jointTraits(affordance);
     if (!traits.turns && !traits.way.y && travel !== undefined) {
       // The whole run, from the other way's end to the forward one.
       const { minimum, maximum } = affordanceTravelRange(affordance);
       return line(scale(traits.way, minimum!), scale(traits.way, maximum!));
     }
-    if (traits.endless && radius !== undefined)
+    if (endless && radius !== undefined)
       return line({ x: 0, y: 0, z: 0 }, { x: radius, y: 0, z: 0 });
   }
   const { surface, frame }: ISiteSurface = siteSurface(affordance);

@@ -111,7 +111,8 @@ export function createWheelServiceHub(
     joints: [
       {
         id: "spin",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...axle, ...AXLE },
         carries: ["flange", "pilot"],
       },

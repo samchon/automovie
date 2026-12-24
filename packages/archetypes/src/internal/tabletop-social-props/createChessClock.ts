@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 import { layClockReading } from "./layClockReading";
@@ -206,7 +207,9 @@ export function createChessClock(
     joints: players.map(
       (player): Node<IAutoMovieModelJoint<Affordance>> => ({
         id: player.button,
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: `button${player.side}`, align: { y: "max" } },
         travel,
         carries: [`button${player.side}`],

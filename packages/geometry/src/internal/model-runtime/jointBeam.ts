@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
@@ -28,7 +28,7 @@ export function jointBeam(
   placed: ReadonlyMap<string, IModelPlacement>, joint: IAutoMovieModelJointTravel,
   frame: IAutoMovieTransform, beam: IAutoMovieModelJointTravel.IBeam,
 ): IAutoMovieMotionBranch {
-  const { turns, way } = JOINT_TRAITS[joint.kind];
+  const { turns, way } = jointTraits(joint);
   if (!turns) throw new RangeError(`Joint ${joint.id} slides, so nothing bends on it`);
   if (
     beam.density <= 0 ||

@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import type { ILineStop } from "../model-lines/ILineStop";
 import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
@@ -73,14 +73,15 @@ export function mechanismRows(
   const [first, last] = [stops[0]!, stops.at(-1)!];
   const [tip, nock] = first.move.follows ? [first, last] : [last, first];
   // A limb that turns while its string is drawn straight has an exact answer.
-  if (stops.length === 2 && JOINT_TRAITS[follower.kind].turns && !JOINT_TRAITS[leader.kind].turns &&
+  const [draws, bends] = [jointTraits(leader), jointTraits(follower)];
+  if (stops.length === 2 && bends.turns && !draws.turns &&
     !leader.reverse && !tip.move.leads && !nock.move.follows) {
     const pivot = follower.frame.translation;
     const { rows, drive } = lineTransmission(
-      rotateVector(follower.frame.rotation, JOINT_TRAITS[follower.kind].way),
+      rotateVector(follower.frame.rotation, bends.way),
       subtract(tip.at, pivot),
       subtract(nock.at, pivot),
-      rotateVector(leader.frame.rotation, JOINT_TRAITS[leader.kind].way),
+      rotateVector(leader.frame.rotation, draws.way),
       leader.travel,
       reach,
       line.length,
@@ -126,7 +127,7 @@ export function mechanismRows(
   }
 
   function passing({ point, plane, over, id }: IAutoMovieModelCouplingPassing): IAutoMovieAffordanceCoupling.IPoint[] {
-    const { turns, way } = JOINT_TRAITS[leader.kind];
+    const { turns, way } = jointTraits(leader);
     if (turns) throw new RangeError(`A sliding leader is required at ${id}`);
     if (!moved(point.part).leads)
       throw new RangeError("The passing point must ride the slider");
@@ -157,7 +158,7 @@ export function mechanismRows(
     const { minimum, maximum }: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(driver);
     if (driver.travel === undefined || minimum === null || maximum === null)
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
-    const turns: boolean = JOINT_TRAITS[followed.kind].turns;
+    const turns: boolean = jointTraits(followed).turns;
     const { rows, stops }: IClosure.IResult = closureRows({
       miss: leads ? miss : (lead, follow) => miss(follow, lead),
       ends: [minimum, maximum],

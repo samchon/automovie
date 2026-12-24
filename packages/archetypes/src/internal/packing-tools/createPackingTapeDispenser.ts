@@ -391,13 +391,15 @@ export function createPackingTapeDispenser(
     joints: [
       {
         id: "roller",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...shaft(0, rollerY, rollerZ), facing: spin },
         carries: ["roller"],
       },
       {
         id: "tapeRoll",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...shaft(0, hubY, 0), facing: spin },
         // The tape passes both at one speed and turns them opposite ways.
         follows: {

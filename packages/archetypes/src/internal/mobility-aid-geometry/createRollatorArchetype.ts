@@ -343,7 +343,8 @@ export function createRollatorArchetype(
       })),
       ...wheels.map(({ id, swivel }) => ({
         id: `${id}Spin` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: id,
           align: { y: "center" as const },

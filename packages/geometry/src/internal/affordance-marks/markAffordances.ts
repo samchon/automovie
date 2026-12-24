@@ -45,7 +45,7 @@ export function markAffordances({
       const base: Omit<IAutoMovieMark, "shape"> = {
         path: `${path}/affordance/${id}`,
         kind: `affordance/${kind}`,
-        label: `${kind} affordance`,
+        label: `${(affordance.kind && affordance.label) ?? kind} affordance`,
         color: AFFORDANCE_MARK_COLORS[kind],
         flagged: false,
         anchor: null,

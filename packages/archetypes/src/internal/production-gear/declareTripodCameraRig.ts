@@ -336,7 +336,7 @@ export function declareTripodCameraRig(
       },
       {
         id: "focusRing",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "ring",
           align: { y: "center" },

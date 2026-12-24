@@ -108,7 +108,7 @@ export function declareCelloBow(
       {
         // The screw turns alone. The hair is drawn tight, as it is played.
         id: "screwTurn",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "screw",
           axes: "model",

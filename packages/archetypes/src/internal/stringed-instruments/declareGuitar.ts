@@ -355,7 +355,7 @@ export function declareGuitar(
     joints: STRINGS.map(({ id }) => ({
       // A peg turns alone. Its post stands still and its string stays drawn tight.
       id: `${id}Peg` as const,
-      kind: "knob" as const,
+      kind: "hinge" as const,
       at: {
         part: `${id}Peg`,
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

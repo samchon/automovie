@@ -11,11 +11,8 @@ export interface IAutoMovieAffordanceJoint<
   Id extends string = string,
 > extends IAutoMovieAffordancePlace<Id>, IAutoMovieAffordanceDrive {
   /**
-   * Largest movement of an articulated part. Degrees for a `hinge` opening, a
-   * `knob` turn, a `wheel` turn and a `crank` turn (unlimited
-   * when absent). Metres for a `slider` travel along `+X` and a `button`,
-   * `pedal` or `trigger` press or pull along `-Y`. Absent on any joint but a
-   * `crank`, it does not move this way.
+   * Largest movement about or along its `axis`, degrees for a `hinge` and metres for a
+   * `slider`. Absent, it does not move this way, unless it is `endless`.
    *
    * Positive, except that a joint at this end of its run states 0 with a positive
    * `reverse`.
@@ -25,11 +22,9 @@ export interface IAutoMovieAffordanceJoint<
   travel?: number;
 
   /**
-   * Largest movement of an articulated part the other way from rest, reached by a
-   * negative travel: degrees for a turn, such as a double-acting door's swing, metres
-   * for a run, such as a slider's along `-X`. At 0, travel runs from 0 to `travel`,
-   * which is then positive. Absent, a `wheel` turns `travel` to either side and the
-   * others run as at 0.
+   * Largest movement the other way from rest, reached by a negative travel, such as a
+   * double-acting door's swing. At 0 or absent, travel runs from 0 to `travel`, which is
+   * then positive.
    *
    * @minimum 0
    */

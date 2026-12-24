@@ -141,9 +141,11 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
       {
         // Counterclockwise for the helmsman, toward port.
         id: "helmWheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: middle,
         travel: own("wheelTurn"),
+        reverse: own("wheelTurn"),
         carries: wheel.moving,
         rides: null,
         aperture: helm.width,

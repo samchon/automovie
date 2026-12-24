@@ -240,7 +240,8 @@ function declareWheelbarrow(): ICartForm {
     joints: [
       {
         id: "wheelSpin",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...placeCart(0, wheel, axle), ...AXLE },
         rollingRadius: wheel,
         strength: FREE_AXLE,

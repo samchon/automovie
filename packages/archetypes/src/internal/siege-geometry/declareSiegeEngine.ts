@@ -589,7 +589,9 @@ export function declareSiegeEngine(
       },
       {
         id: "winch",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: "winch-shaft",
           align: { y: "max" },

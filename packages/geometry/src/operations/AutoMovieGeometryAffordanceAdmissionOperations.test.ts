@@ -24,10 +24,10 @@ describe("Affordance validation", (): void => {
     assert.deepEqual(
       [
         affordanceTravelRange(
-          affordance("crank"),
+          affordance("hinge", { endless: true }),
         ),
         affordanceTravelRange(
-          affordance("wheel", { travel: 3 }),
+          affordance("hinge", { travel: 3, reverse: 3 }),
         ),
         affordanceTravelRange(
           affordance("hinge", { travel: 90, reverse: 30 }),
@@ -36,10 +36,10 @@ describe("Affordance validation", (): void => {
           affordance("slider", { travel: 0.25 }),
         ),
         affordanceTravelRange(
-          affordance("button", { travel: 0.01, reverse: 1 }),
+          affordance("slider", { travel: 0.01, reverse: 1 }),
         ),
         affordanceTravelRange(
-          affordance("pedal"),
+          affordance("slider"),
         ),
       ],
       [
@@ -47,10 +47,10 @@ describe("Affordance validation", (): void => {
         { minimum: -3, maximum: 3 },
         { minimum: -30, maximum: 90 },
         { minimum: 0, maximum: 0.25 },
-        { minimum: 0, maximum: 0.01 },
+        { minimum: -1, maximum: 0.01 },
         { minimum: 0, maximum: 0 },
       ],
-      "each kind's travel range",
+      "the range of each statement",
     );
   });
 });

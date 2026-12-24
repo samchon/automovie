@@ -57,7 +57,7 @@ export function createSqueezeTubeArchetype(
     joints: [
       {
         id: "cap",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "body",
           align: { y: "max" },

@@ -79,12 +79,13 @@ export function createFingerRingArchetype(
     joints: [
       {
         id: "spin",
-        kind: "wheel",
+        kind: "hinge",
         at: {
           part: null,
           facing: { out: FINGER, along: { x: 1, y: 0, z: 0 } },
         },
         travel: 360,
+        reverse: 360,
         carries: ["band"],
         rides: null,
       },

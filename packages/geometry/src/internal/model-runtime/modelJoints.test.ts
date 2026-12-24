@@ -28,7 +28,7 @@ describe("modelJoints", (): void => {
     const record: IModelRecord = assembleTestModel({
       ...PLAIN,
       parts: [{ id: "link", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
-      joints: [{ id: "wheel", kind: "crank", at: { part: null }, carries: [] }],
+      joints: [{ id: "wheel", kind: "hinge", endless: true, at: { part: null }, carries: [] }],
       repeats: [{
         parts: ["link"],
         course: { type: "places", places: corners.map(([x, y, z]) => ({ part: null, offset: { x, y }, turn: { z } })) },

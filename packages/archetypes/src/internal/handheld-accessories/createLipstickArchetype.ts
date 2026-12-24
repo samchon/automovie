@@ -100,7 +100,7 @@ export function createLipstickArchetype(
     joints: touching([
       {
         id: "twist",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "base",
           align: { y: "min" },

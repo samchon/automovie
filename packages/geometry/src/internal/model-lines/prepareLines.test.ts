@@ -15,7 +15,7 @@ import { prepareLines } from "./prepareLines";
 
 // A 3-4-5 triangle with a grip a quarter of the hypotenuse beyond the origin.
 const rein: IAutoMovieModelLine = {
-  id: "rein", from: { part: null, contact: "hand", overhang: 1.25 },
+  id: "strap", from: { part: null, contact: "hand", overhang: 1.25 },
   to: { part: "bit" }, radius: 0.02, length: 6.25, share: 0,
 };
 // The same rein without a length of its own, which never hangs.
@@ -56,14 +56,14 @@ test("a moving bit changes the grip, span, extent and drawn caps together", (): 
     tables: ["span", "pose", "site", "extent", "mesh"], sites: ["hand"],
   });
   const [before, held, span, pose, extent, mesh, rest, missing] = reader.batch([
-    { type: "mesh", part: "rein", state: {} },
+    { type: "mesh", part: "strap", state: {} },
     { type: "site", id: "hand", placement: identity(), state, u: 0 },
-    { type: "span", line: "rein", state },
+    { type: "span", line: "strap", state },
     { type: "pose", state },
-    { type: "extent", parts: ["rein"], along, state },
-    { type: "mesh", part: "rein", state },
-    { type: "span", line: "rein", state: {} },
-    { type: "extent", parts: ["rein"], along, state, geometry: "solids" },
+    { type: "extent", parts: ["strap"], along, state },
+    { type: "mesh", part: "strap", state },
+    { type: "span", line: "strap", state: {} },
+    { type: "extent", parts: ["strap"], along, state, geometry: "solids" },
   ]);
   assert.ok(before.success && held.success && span.success && pose.success && extent.success);
   assert.ok(mesh.success && rest.success && !missing.success);
@@ -74,7 +74,7 @@ test("a moving bit changes the grip, span, extent and drawn caps together", (): 
   assert.ok(nclose(span.value.span.length, 6.25, 1e-12) && !span.value.span.slack);
   assert.ok(nclose(rest.value.span.length, 5.25, 1e-12) && rest.value.span.slack);
   assert.ok(nclose(extent.value.min, -1.25, 1e-12) && nclose(extent.value.max, 5, 1e-12));
-  cylinder(pose.value.parts, "rein", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
+  cylinder(pose.value.parts, "strap", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
   const vertices: ArrayLike<number> = mesh.value.mesh.positions;
   let low: number = Infinity;
   let high: number = -Infinity;
@@ -119,7 +119,7 @@ test("a new grip placement changes both tails but preserves the measured rest ma
   ]);
   assert.ok(moved.success && !direct.success && !coincident.success);
   const left: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
-  cylinder(moved.value.model.parts, "rein", 4.75, { x: 1.875, y: 4, z: 0 }, left);
+  cylinder(moved.value.model.parts, "strap", 4.75, { x: 1.875, y: 4, z: 0 }, left);
   for (const site of moved.value.model.affordances)
     if (site.id === "hand" || site.id === "nock") assert.ok(vclose(axis(site.frame, "x"), left, 1e-12));
   assert.ok(nclose(moved.value.model.masses.rein!, 2, 1e-12));
@@ -148,7 +148,7 @@ test("a span moves only its anchors and a full pose shares those same reads", ()
   for (let i: number = 0; i < 2; ++i) assert.ok(nclose(pose.span(model.spans[0]!).length, 5.25, 1e-12));
   assert.equal(parts, 1);
   assert.equal(sites, 1);
-  cylinder(pose.parts, "rein", 5.25, { x: 0, y: 1.375, z: 0 }, { x: 0, y: 1, z: 0 });
+  cylinder(pose.parts, "strap", 5.25, { x: 0, y: 1.375, z: 0 }, { x: 0, y: 1, z: 0 });
   assert.ok(vclose(axis(pose.affordances.find((s) => s.id === "hand")!.frame, "x"), { x: 0, y: 1, z: 0 }, 1e-12));
   assert.equal(parts, 1);
   assert.equal(sites, model.affordances.length);

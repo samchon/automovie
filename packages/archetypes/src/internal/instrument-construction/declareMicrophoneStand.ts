@@ -194,7 +194,7 @@ export function declareMicrophoneStand(
       },
       {
         id: "heightClutch",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "heightClutch",
           align: { y: "max" },
@@ -225,7 +225,8 @@ export function declareMicrophoneStand(
             },
             {
               id: "tiltKnob" as const,
-              kind: "knob" as const,
+              kind: "hinge" as const,
+              label: "knob",
               at: {
                 part: "tiltKnob",
                 align: { y: "max" as const },

@@ -63,11 +63,11 @@ describe("The sites of a model", (): void => {
 
   test("a joint that states no surface is no site, and one that states it is marked", (): void => {
     const joints: IModelSource["joints"] = [{
-      id: "spot", kind: "knob", parent: null, rest: frame, parts: [],
+      id: "spot", kind: "hinge", parent: null, rest: frame, parts: [],
       axes: [{ channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
     }];
-    assert.deepEqual(read({ kind: "knob", travel: 90 }, { joints }), []);
-    const [site] = read({ kind: "knob", travel: 90, surface: { type: "point" } }, { joints });
+    assert.deepEqual(read({ kind: "hinge", travel: 90 }, { joints }), []);
+    const [site] = read({ kind: "hinge", travel: 90, surface: { type: "point" } }, { joints });
     assert.ok(site?.on.type === "link");
     assert.deepEqual([site.id, site.on.id], ["spot#contact", "spot"]);
     assert.ok(nclose(site.on.frame.position.y, 0, 0.001));
@@ -75,7 +75,7 @@ describe("The sites of a model", (): void => {
 
   test("a surface and what it holds are those that the contact states", (): void => {
     const surface = { type: "patch", outline: [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 0, z: 1 }] } as const;
-    for (const kind of [undefined, "wheel", "knob"] as const) {
+    for (const kind of [undefined, "hinge", "slider"] as const) {
       const [site] = read({ ...(kind && { kind }), width: 0.8, height: 2, radius: 0.1, symmetry: "round", surface });
       assert.ok(site?.on.type === "link");
       assert.deepEqual([site.surface, site.holds, site.on.frame.position], [surface, undefined, frame.translation]);

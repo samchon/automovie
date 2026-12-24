@@ -145,7 +145,7 @@ export function declareRunnerSled(
       // The runners do not bend. The bar turns and the staging steers the sled.
       {
         id: "steering",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "steeringBar" },
         travel: quantity<Dimension>("steer"),
         reverse: quantity<Dimension>("steer"),

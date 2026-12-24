@@ -319,7 +319,9 @@ export function createSpinningRodArchetype(
     joints: [
       {
         id: "crank",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: "reel",
           offset: { x: side },
@@ -332,7 +334,8 @@ export function createSpinningRodArchetype(
         // One turn of the handle lays `retrieve` of line round the spool. The
         // rotor turns on as long as the handle does, so it has no travel either.
         id: "rotor",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: "spool" },
         carries: ["rotor"],
         rides: null,

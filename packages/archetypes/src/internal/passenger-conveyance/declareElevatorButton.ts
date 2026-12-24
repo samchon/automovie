@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 
 /**
  * One square button in a hole through a flat plate on a wall.
@@ -75,7 +76,9 @@ export function declareElevatorButton(props: {
       },
     ],
     joint: {
-      kind: "button",
+      kind: "slider",
+      axis: PRESSED,
+      label: "button",
       at: {
         part: key,
         align: { z: out === 1 ? "max" : "min" },

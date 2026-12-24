@@ -447,7 +447,8 @@ export function createAircraft(
     joints: [
       {
         id: "propeller",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...hub, facing: { out: { x: 0, y: 0, z: 1 } } },
         carries: ["spinner", "upper-blade", "lower-blade"],
       },
@@ -455,7 +456,8 @@ export function createAircraft(
       ...surfaces.joints,
       ...SIDES.map(([side, sign]) => ({
         id: `${side}Wheel` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: null,
           offset: {
@@ -485,7 +487,8 @@ export function createAircraft(
       },
       {
         id: "noseWheel",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: null,
           offset: { y: form.noseTyreRadius, z: wheelbase },

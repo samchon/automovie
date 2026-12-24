@@ -92,7 +92,8 @@ export function declareRoundaboutDisc(
     joints: [
       {
         id: "disc",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: null },
         strength: FREE_AXLE,
         carries: [

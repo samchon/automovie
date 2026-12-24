@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { CarDimension } from "./CarDimension";
@@ -79,7 +80,9 @@ export function declareCarSteeringFittings(
     joints: touching([
       {
         id: "hornPad",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "horn-pad", align: { y: "max" } },
         carries: ["horn-pad"],
         rides: "wheel",
@@ -97,7 +100,7 @@ export function declareCarSteeringFittings(
       start === "key"
         ? {
             id: "ignition",
-            kind: "knob",
+            kind: "hinge",
             at: { part: starter, align: { y: "max" } },
             travel: ignition.turn,
             carries: [starter],
@@ -106,7 +109,9 @@ export function declareCarSteeringFittings(
           }
         : {
             id: "startButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: { part: starter, align: { y: "max" } },
             travel: buttonPress,
             carries: [starter],

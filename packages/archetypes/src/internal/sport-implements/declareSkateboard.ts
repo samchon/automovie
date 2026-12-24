@@ -171,7 +171,7 @@ export function declareSkateboard(
       // the board, so a deck leaned to one side steers both axles to that side.
       ...trucks.map(({ end }) => ({
         id: `${end}Lean` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: {
           part: `truck-${end}`,
           turn: {
@@ -185,7 +185,7 @@ export function declareSkateboard(
       })),
       ...wheels.map(({ end, side }) => ({
         id: `${end}-${side}-spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: { part: `wheel-${end}-${side}`, ...AXIS },
         travel: 360,
         rollingRadius: scaled(0.5, wheel),

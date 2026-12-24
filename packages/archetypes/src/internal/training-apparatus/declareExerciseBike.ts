@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
@@ -301,7 +302,9 @@ export function declareExerciseBike(
     joints: touching([
       {
         id: "crank",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: null,
           offset: { x: { operator: "*", left: 0.5, right: stance }, y: bracket },
@@ -313,7 +316,7 @@ export function declareExerciseBike(
       // The flywheel turns with the pedals by this ratio. A staging lets both run
       // down together; the wheel does not turn on under still pedals.
       ...(flywheel === undefined ? [] : [{
-        id: "flywheel", kind: "crank",
+        id: "flywheel", kind: "hinge", endless: true,
         at: {
           part: null, offset: { y: bracket, z: ahead },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
@@ -326,7 +329,8 @@ export function declareExerciseBike(
       ...slides,
       ...sides.map(({ side }): Joint => ({
         id: `${side}Spindle`,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: `pedal-${side}`, align: { y: "max" }, axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
@@ -341,7 +345,9 @@ export function declareExerciseBike(
           pedal,
         }): Joint => ({
           id: pedal,
-          kind: "pedal",
+          kind: "slider",
+          axis: PRESSED,
+          label: "pedal",
           at: { part: `pedal-${side}`, align: { y: "max" } },
           width: pedalWidth,
           depth: pedalDepth,

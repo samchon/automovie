@@ -263,7 +263,8 @@ export function createHarpArchetype(
       > => ({
         // A crank without a travel turns on without an end.
         id: string.turn,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...pin(string.index, 0),
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },

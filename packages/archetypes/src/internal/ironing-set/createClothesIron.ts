@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
@@ -305,7 +306,9 @@ export function createClothesIron(
     joints: [
       {
         id: "steamButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: null,
           offset: { y: buttonTop, z: buttonPlace },
@@ -316,7 +319,8 @@ export function createClothesIron(
       },
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           part: null,
           offset: {

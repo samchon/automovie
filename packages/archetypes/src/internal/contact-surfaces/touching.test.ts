@@ -77,24 +77,18 @@ test("an opening stands on its lower edge, square to its way through", (): void 
   assert.ok(Math.abs(2 * (y * z + w * x) - 1) <= 1e-15);
 });
 
-test("a round face keeps its radius at every corner and a wheel closes its rim", (): void => {
-  const faces = [
-    touched({ id: "bore", at, radius: 0.03 }).surface,
-    pressed({ ...moves, id: "press", kind: "button", at, radius: 0.03 }).surface,
-  ];
-  for (const face of faces) {
-    const corners = reaches(face);
-    assert.ok(corners.length > 2);
-    for (const corner of corners) assert.ok(Math.abs(corner - 0.03) <= 1e-15);
-  }
-  const { surface } = pressed({ ...moves, id: "rim", kind: "wheel", at, radius: 0.2, aperture: 0.03 });
+test("a round face keeps its radius at every corner and a rim with a thickness is closed", (): void => {
+  const corners = reaches(touched({ id: "bore", at, radius: 0.03 }).surface);
+  assert.ok(corners.length > 2);
+  for (const corner of corners) assert.ok(Math.abs(corner - 0.03) <= 1e-15);
+  const { surface } = pressed({ ...moves, id: "rim", kind: "hinge", at, radius: 0.2, aperture: 0.03 });
   assert.ok(surface?.type === "line");
   assert.equal(surface.closed, true);
   assert.equal(surface.radius, 0.015);
 });
 
-test("a pedal is a rectangle about its middle", (): void => {
-  assert.deepEqual(pressed({ ...moves, id: "foot", kind: "pedal", at, width: 0.1, depth: 0.2 }).surface, {
+test("a tread is a rectangle about its middle", (): void => {
+  assert.deepEqual(pressed({ ...moves, id: "foot", kind: "slider", at, width: 0.1, depth: 0.2 }).surface, {
     type: "patch",
     outline: [{ x: -0.05, z: -0.1 }, { x: 0.05, z: -0.1 }, { x: 0.05, z: 0.1 }, { x: -0.05, z: 0.1 }],
   });
@@ -136,6 +130,6 @@ test("a size that only the compiler measures leaves the surface unstated", (): v
     { id: "wall", symmetry: "none", at, length: 1, aperture: { through: "rail" } },
   ];
   for (const site of touching(sites)) assert.equal(site.surface, undefined, site.id);
-  const plain: Joint = { ...moves, id: "press", kind: "button", at };
+  const plain: Joint = { ...moves, id: "press", kind: "slider", at };
   assert.deepEqual(pressed(plain), plain);
 });

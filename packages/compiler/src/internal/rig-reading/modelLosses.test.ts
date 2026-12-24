@@ -11,7 +11,7 @@ import { modelMaterials } from "./modelMaterials";
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
 function contact(id: string, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
-  return { id, kind: "knob", frame, extent: null, ...given };
+  return { id, kind: "hinge", frame, extent: null, ...given };
 }
 
 describe("What a rig cannot carry of a model", (): void => {
@@ -39,7 +39,7 @@ describe("What a rig cannot carry of a model", (): void => {
     assert.deepEqual(modelLosses(modelSource({
       affordances: [contact("dial", { travel: 30 })],
       joints: [{
-        id: "dial", kind: "knob", parent: null, rest: frame, parts: [],
+        id: "dial", kind: "hinge", parent: null, rest: frame, parts: [],
         axes: [{ channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 30] }],
       }],
     }), []), []);

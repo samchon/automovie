@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -108,7 +109,9 @@ export function declareKeypad(
     ],
     joints: KEYS.map(({ id }) => ({
       id,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: { part: `${id}Cap`, align: { z: "max" as const }, facing: front },
       travel: quantity<Dimension>("travel"),
       carries: [`${id}Cap`],

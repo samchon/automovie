@@ -213,8 +213,8 @@ describe("The rig of a declaration", (): void => {
 
   test("a wheel of 20 teeth turns one of 40 half as far the other way", (): void => {
     const rig = rigOf({ ...crate, id: "gears", joints: [
-      { id: "small", kind: "knob", at: { part: null }, carries: ["block"], travel: 360 },
-      { id: "large", kind: "knob", at: { part: null, offset: { x: 3 } }, carries: [], follows: { type: "ratio", id: "small", ratio: -20 / 40 } },
+      { id: "small", kind: "hinge", at: { part: null }, carries: ["block"], travel: 360 },
+      { id: "large", kind: "hinge", at: { part: null, offset: { x: 3 } }, carries: [], follows: { type: "ratio", id: "small", ratio: -20 / 40 } },
     ] });
     assert.deepEqual(rig.couplings, [{
       type: "sum", id: "large#follows",

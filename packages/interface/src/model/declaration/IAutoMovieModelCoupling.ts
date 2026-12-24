@@ -11,7 +11,7 @@ import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStr
  * or for a `stroke` as a ratio.
  *
  * Of a joint and its leader, the one that states no `travel` takes the range the
- * coupling gives it. An unlimited crank gives none, and a `table` states its own
+ * coupling gives it. An endless joint gives none, and a `table` states its own
  * range.
  */
 export type IAutoMovieModelCoupling =

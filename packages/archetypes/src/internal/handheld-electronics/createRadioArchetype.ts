@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
@@ -134,7 +135,9 @@ export function createRadioArchetype(
     joints: [
       {
         id: "talk",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: pressed,
         travel: scaled(talk.travel, thickness),
         carries: ["talkKey"],
@@ -142,7 +145,8 @@ export function createRadioArchetype(
       },
       ...knobs.map((knob) => ({
         id: knob.id,
-        kind: "knob" as const,
+        kind: "hinge" as const,
+        label: "knob",
         at: { part: `${knob.id}Knob`, align: { y: "max" as const } },
         travel: knob.travel,
         carries: [`${knob.id}Knob`, `${knob.id}Pointer`],

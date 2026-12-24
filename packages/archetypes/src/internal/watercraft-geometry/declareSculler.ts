@@ -247,7 +247,7 @@ export function declareSculler(
         >[] => [
           {
             id: `${name}Sweep`,
-            kind: "wheel",
+            kind: "hinge",
             at: {
               ...about(0, 0),
               facing: {
@@ -256,6 +256,7 @@ export function declareSculler(
               },
             },
             travel: own("oarSweep"),
+            reverse: own("oarSweep"),
             carries: ["shank", "saddle", "horn-0", "horn-1", "keeper"].map(
               (part) => `lock-${name}-${part}`,
             ),

@@ -310,7 +310,8 @@ export function createWashingMachineArchetype(
       },
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           ...knob,
           offset: { x: -dial.inset, y: -panel / 2, z: dial.length },
@@ -324,7 +325,8 @@ export function createWashingMachineArchetype(
       {
         // The motor turns it either way without end.
         id: "drum",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...entry,
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },

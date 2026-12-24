@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { CarDimension } from "./CarDimension";
@@ -158,7 +159,9 @@ export function declareCarCabin(
           }
         : {
             id: "parkingBrakeButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: { part: "parking-button", align: { y: "max" } },
             travel: l.d.buttonPress,
             carries: ["parking-button"],

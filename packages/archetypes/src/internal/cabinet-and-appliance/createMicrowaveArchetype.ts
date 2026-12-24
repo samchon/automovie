@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
@@ -191,7 +192,9 @@ export function createMicrowaveArchetype(
       },
       ...keys.map(({ id }) => ({
         id,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: {
           part: `${id}-cap`,
           align: { z: "max" as const },

@@ -118,12 +118,13 @@ export function declareOar<Id extends string, D extends string>({
     joints: [
       {
         id: ids.sweep,
-        kind: "wheel",
+        kind: "hinge",
         at: {
           ...about(0, 0),
           facing: { out: { x: 0, y: -sign, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: own("oarSweep"),
+        reverse: own("oarSweep"),
         carries: lock.map(({ id }) => id),
       },
       {

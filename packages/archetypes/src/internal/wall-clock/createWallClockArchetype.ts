@@ -152,20 +152,23 @@ export function createWallClockArchetype(
     joints: [
       {
         id: "secondHand",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: clockwise,
         carries: ["secondPointer"],
       },
       {
         id: "minuteHand",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: clockwise,
         carries: ["minutePointer"],
         follows: { type: "ratio", id: "secondHand", ratio: 1 / 60 },
       },
       {
         id: "hourHand",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: clockwise,
         carries: ["hourPointer"],
         follows: { type: "ratio", id: "secondHand", ratio: 1 / 720 },

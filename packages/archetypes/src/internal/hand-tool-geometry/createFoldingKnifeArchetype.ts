@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -253,7 +254,8 @@ export function createFoldingKnifeArchetype(
       },
       {
         id: "stud",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: "blade",
           align: { z: "max" },

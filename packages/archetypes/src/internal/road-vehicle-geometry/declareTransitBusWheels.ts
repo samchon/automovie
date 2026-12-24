@@ -84,7 +84,7 @@ export function declareTransitBusWheels(
             : [
                 {
                   id: steer,
-                  kind: "wheel" as const,
+                  kind: "hinge" as const,
                   at: {
                     ...centre,
                     facing: {
@@ -108,7 +108,7 @@ export function declareTransitBusWheels(
               ]),
           {
             id: spin,
-            kind: "knob",
+            kind: "hinge",
             at: { ...centre, ...AXLE },
             carries: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
             rides: steer,

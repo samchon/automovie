@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { circleOutline } from "../device-parts/circleOutline";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareSwitchPlate } from "./declareSwitchPlate";
@@ -41,7 +42,9 @@ export function declarePushButton(
     joints: [
       {
         id: "press",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { ...front, facing: { out: { x: 0, y: 0, z: 1 } } },
         travel: quantity<Dimension>("travel"),
         carries: ["face"],

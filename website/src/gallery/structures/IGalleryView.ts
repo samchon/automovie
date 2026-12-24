@@ -45,7 +45,7 @@ export namespace IGalleryView {
     /** The id an action attaches to. */
     id: string;
 
-    /** What the contact is for, such as `seat` or `hinge`; null when the site states none. */
+    /** What people call the joint, or else whether it is a `hinge` or a `slider`; null for a site that does not move. */
     kind: string | null;
 
     /**

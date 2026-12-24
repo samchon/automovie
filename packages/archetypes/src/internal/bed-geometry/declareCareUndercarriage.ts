@@ -228,7 +228,8 @@ export function declareCareUndercarriage(
           },
           {
             id: `caster${k}Roll`,
-            kind: "crank",
+            kind: "hinge",
+            endless: true,
             at: {
               part: null,
               offset: {

@@ -108,7 +108,7 @@ export function declareFireHydrant(
     joints: [
       {
         id: "nut",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "nut", align: { y: "max" } },
         carries: ["nut"],
         rides: null,

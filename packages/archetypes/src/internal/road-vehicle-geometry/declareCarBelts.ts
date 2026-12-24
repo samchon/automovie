@@ -7,6 +7,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { SEATBELT_TONGUE_REFERENCE } from "../seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -137,7 +138,9 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
     ],
     joints: rows.map(({ id, name }) => ({
       id: `${id}SeatbeltRelease` as const,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: { part: `belt-button-${name}`, align: { y: "max" as const } },
       carries: [`belt-button-${name}`],
       rides: null,

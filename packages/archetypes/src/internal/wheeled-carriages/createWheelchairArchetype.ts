@@ -9,6 +9,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -187,7 +188,8 @@ export function createWheelchairArchetype(
             : []),
           {
             id: `${side}Footplate`,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
             at: { part: `footplate-${side}`, align: { y: "max" } },
             carries: [],
             width: at.halfSeat,

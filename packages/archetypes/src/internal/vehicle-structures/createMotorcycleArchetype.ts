@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
@@ -609,7 +610,7 @@ export function createMotorcycleArchetype(
       },
       {
         id: "frontSpin",
-        kind: "knob",
+        kind: "hinge",
         at: { part: null, offset: { y: frontRadius, z: axle }, ...AXLE },
         travel: 360,
         rollingRadius: frontRadius,
@@ -618,7 +619,7 @@ export function createMotorcycleArchetype(
       },
       {
         id: "rearSpin",
-        kind: "knob",
+        kind: "hinge",
         at: { part: null, offset: { y: rearRadius, z: rearAxle }, ...AXLE },
         travel: 360,
         rollingRadius: rearRadius,
@@ -629,7 +630,8 @@ export function createMotorcycleArchetype(
         ? [
             {
               id: "floorboard" as const,
-              kind: "pedal" as const,
+              kind: "slider" as const,
+              axis: PRESSED,
               at: { part: "floorboard", align: { y: "max" as const } },
               width: boardWidth,
               depth: boardDepth,
@@ -638,7 +640,8 @@ export function createMotorcycleArchetype(
           ]
         : sides.map(({ side, sign }) => ({
             id: `${side}Footrest` as const,
-            kind: "pedal" as const,
+            kind: "slider" as const,
+            axis: PRESSED,
             at: {
               part: `peg-${side}`,
               offset: { x: sign * build.footrest.clear, y: peg },

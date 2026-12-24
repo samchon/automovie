@@ -132,7 +132,8 @@ export function declareJumpRope(
         : [
             {
               id: "ropeTurn",
-              kind: "crank",
+              kind: "hinge",
+              endless: true,
               at: {
                 part: null,
                 facing: {

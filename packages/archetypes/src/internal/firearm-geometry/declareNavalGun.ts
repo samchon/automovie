@@ -210,7 +210,8 @@ export function declareNavalGun(
           Dimension
         > => ({
           id: truck.spin,
-          kind: "crank",
+          kind: "hinge",
+          endless: true,
           at: {
             part: truck.id,
             axes: "model",

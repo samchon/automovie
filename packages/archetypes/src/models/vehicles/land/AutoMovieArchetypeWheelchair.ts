@@ -25,8 +25,8 @@ export namespace AutoMovieArchetypeWheelchair {
    * by the parts a diffusion model needs: the two big spoked rear wheels, whose
    * handrims stand at the overall width, the small front casters, the seat and
    * its reclined back, the armrests and the push handles rising behind. Each rear
-   * wheel spins on a `knob` about its axle, and a self-propelled chair's handrim,
-   * the `wheel` a hand turns, rides it, so a hand on the rim goes round with the
+   * wheel spins on a hinge about its axle, and a self-propelled chair's handrim,
+   * the wheel a hand turns, rides it, so a hand on the rim goes round with the
    * wheel. Each front caster turns about its pin and rolls in its fork.
    *
    * @param params The kind, its read model or `specimen` for a chair of the

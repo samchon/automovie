@@ -104,7 +104,8 @@ export function createPotteryWheelArchetype(
     joints: [
       {
         id: "head",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...stand, offset: { y: headThickness } },
         carries: ["head"],
       },

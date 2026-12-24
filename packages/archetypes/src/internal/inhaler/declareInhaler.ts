@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
@@ -80,7 +81,8 @@ export function declareInhaler(
     joints: [
       {
         id: "canister",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: "canister",
           align: { y: "max" },

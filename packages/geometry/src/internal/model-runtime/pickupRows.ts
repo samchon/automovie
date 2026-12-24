@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
 import { jointMoves } from "./jointMoves";
@@ -21,8 +21,8 @@ export function pickupRows(
   const carrier = (id: string): string | null | undefined => joints.get(
     id,
   )?.parent;
-  const leading: IJointTraits = JOINT_TRAITS[leader.kind];
-  const lifted: IJointTraits = JOINT_TRAITS[follower.kind];
+  const leading: IJointTraits = jointTraits(leader);
+  const lifted: IJointTraits = jointTraits(follower);
   if (leading.turns || lifted.turns)
     throw new RangeError(`Both joints must slide where ${spec.id} picks up ${follower.id}`);
   if (!jointMoves(leader.id, spec.point.part, owners, carrier) ||

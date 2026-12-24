@@ -118,7 +118,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
             : [
                 {
                   id: steer,
-                  kind: "wheel",
+                  kind: "hinge",
                   at: { ...centre, facing: { out: UP, along: AHEAD } },
                   carries: [],
                   rides: `${id}Suspension`,
@@ -136,7 +136,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
               ]),
           {
             id: `${id}Spin`,
-            kind: "knob",
+            kind: "hinge",
             at: { ...centre, ...AXLE },
             carries: [`wheel-${name}`, `hub-${name}`],
             rides: steer ?? `${id}Suspension`,

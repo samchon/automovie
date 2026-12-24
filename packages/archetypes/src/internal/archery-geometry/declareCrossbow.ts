@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
@@ -262,7 +263,9 @@ export function declareCrossbow(
         ? ([
             {
               id: "crank",
-              kind: "crank",
+              kind: "hinge",
+              label: "crank",
+              endless: true,
               at: {
                 ...arm,
                 // The middle of the grip, where the hand holds it.
@@ -310,7 +313,9 @@ export function declareCrossbow(
       ),
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           axes: "model",

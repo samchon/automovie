@@ -130,7 +130,7 @@ export function createLandmine(
         rides: "swing",
       },
       {
-        id: "spin", kind: "crank",
+        id: "spin", kind: "hinge", endless: true,
         at: {
           part: null, offset: { y: pivot, z: back },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },

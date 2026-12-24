@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
 import { STYLUS_COLORS } from "./STYLUS_COLORS";
@@ -173,7 +174,9 @@ export function createStylusArchetype(
     joints: [
       {
         id: "sideButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "button", align: { y: "max" } },
         travel: { dimension: "buttonTravel" },
         carries: ["button"],

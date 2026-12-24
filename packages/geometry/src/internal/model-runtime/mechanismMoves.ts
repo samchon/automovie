@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JOINT_TRAITS } from "../affordance-admission/JOINT_TRAITS";
+import { jointTraits } from "../affordance-admission/jointTraits";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { add, addScaled, subtract } from "../vectors/vector3";
 import { modelPartName } from "./modelPartName";
@@ -61,8 +61,9 @@ interface IMove {
   readonly along: (way: IAutoMovieVector3, travel: number) => IAutoMovieVector3;
 }
 
-function moveOf({ kind, frame }: IAutoMovieAffordanceJoint, index: 0 | 1): IMove {
-  const { turns, way } = JOINT_TRAITS[kind];
+function moveOf(joint: IAutoMovieAffordanceJoint, index: 0 | 1): IMove {
+  const { frame } = joint;
+  const { turns, way } = jointTraits(joint);
   const direction: IAutoMovieVector3 = rotateVector(frame.rotation, way);
   if (!turns)
     return { index, place: (at, travel) => addScaled(at, direction, travel), along: (along) => along };

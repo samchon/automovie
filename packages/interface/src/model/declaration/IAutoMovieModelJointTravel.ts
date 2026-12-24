@@ -6,9 +6,8 @@ import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 /**
  * A joint that moves about or along one axis.
  *
- * `AutoMovieModelJointKind` gives the axis each kind moves about or along. A
- * joint without `travel` takes the range a coupling gives it. Without one it
- * stays at rest, except a `crank`, which is then unlimited.
+ * A joint without `travel` takes the range a coupling gives it. Without one it
+ * stays at rest, unless it is `endless`.
  *
  * Follows `RevoluteJoint` and `LinearJoint` of build123d's `joints.py`.
  *

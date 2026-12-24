@@ -127,7 +127,7 @@ describe("markAffordances", (): void => {
       markAffordances({
         path: "car",
         bounds: BOUNDS,
-        affordances: [site({ kind: "wheel", radius: 0.2, travel: 90 })],
+        affordances: [site({ kind: "hinge", radius: 0.2, travel: 90, reverse: 90 })],
       })[1],
     );
     for (let i: number = 0; i < points.length; i += 3)

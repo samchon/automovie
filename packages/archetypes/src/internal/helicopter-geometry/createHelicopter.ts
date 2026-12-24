@@ -358,7 +358,8 @@ export function createHelicopter(
     joints: [
       {
         id: "mainRotor",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: hub,
         carries: ["rotor-hub"],
         rides: null,
@@ -366,7 +367,8 @@ export function createHelicopter(
       {
         // One gearbox drives both, so a state names the main rotor alone.
         id: "tailRotor",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...tailHub,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },

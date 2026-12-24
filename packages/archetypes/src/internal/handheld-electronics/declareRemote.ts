@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/Aut
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -92,7 +93,9 @@ export function declareRemote(
     ],
     joints: round.map(({ id }) => ({
       id,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: {
         part: `${id}Cap`,
         align: { y: "max" as const },

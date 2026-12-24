@@ -38,10 +38,10 @@ test("a rod keeps a slider its length from the pin of a crank", (): void => {
   // The crank rests at its dead centre, 0.05 m toward the slider, so it leads.
   const record: IModelRecord = linkage({ pin: [0.05, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
-    hinge("crank", [0, 0], ["pin"], { travel: 90,
+    hinge("arm", [0, 0], ["pin"], { travel: 90,
       follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, reversible: true } }),
   ]);
-  const stroke = modelReader(record, { tables: ["state"], sites: [] }).read({ type: "state", state: { crank: [90] } });
+  const stroke = modelReader(record, { tables: ["state"], sites: [] }).read({ type: "state", state: { arm: [90] } });
   assert.ok(stroke.success);
   assert.ok(nclose(0.2 - stroke.value.state.stroke![0]!, Math.sqrt(0.15 ** 2 - 0.05 ** 2), 1e-12));
 });
@@ -67,11 +67,11 @@ test("the shortest link of a four-bar linkage turns the whole way round with eve
   const joint = [0.1 + across, Math.sqrt(0.3 ** 2 - across ** 2)] as const;
   const ground = [0.3, 0] as const;
   const record: IModelRecord = linkage({ pin, tip: joint, end: joint }, [
-    hinge("crank", [0, 0], ["pin"], { travel: 360 }),
+    hinge("arm", [0, 0], ["pin"], { travel: 360 }),
     hinge("rocker", ground, ["tip"], {
-      follows: { type: "loop", id: "crank", point: { part: "tip" }, against: { part: "pin" } } }),
-    hinge("coupler", pin, ["end"], { rides: "crank",
-      follows: { type: "loop", id: "crank", point: { part: "end" }, against: { part: null, offset: { x: ground[0] } } } }),
+      follows: { type: "loop", id: "arm", point: { part: "tip" }, against: { part: "pin" } } }),
+    hinge("coupler", pin, ["end"], { rides: "arm",
+      follows: { type: "loop", id: "arm", point: { part: "end" }, against: { part: null, offset: { x: ground[0] } } } }),
   ]);
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const turn = (angle: number, [x, y]: readonly [number, number], [cx, cy]: readonly [number, number]): readonly [number, number] => {
@@ -84,7 +84,7 @@ test("the shortest link of a four-bar linkage turns the whole way round with eve
   // The turn about +Z is the turn of the hinge, whose axis looks the other way or the same.
   const sense: number = Math.sign(rotateVector(record.model.affordances[0]!.frame.rotation, { x: 0, y: 1, z: 0 }).z);
   for (const { leader } of rows) {
-    const read = reader.read({ type: "state", state: { crank: [leader] } });
+    const read = reader.read({ type: "state", state: { arm: [leader] } });
     assert.ok(read.success);
     const { rocker, coupler } = read.value.state;
     const tip = turn(sense * rocker![0]!, joint, ground);
@@ -99,33 +99,33 @@ test("the shortest link of a four-bar linkage turns the whole way round with eve
 
 test("a loop is refused where it cannot go on, where nothing leads it and where a third joint opens it", (): void => {
   const crank = (follows: object, travel?: number): IAutoMovieModelJoint =>
-    hinge("crank", [0, 0], ["pin"], { ...(travel !== undefined && { travel }),
+    hinge("arm", [0, 0], ["pin"], { ...(travel !== undefined && { travel }),
       follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, ...follows } });
   const slider = (rest: object = {}): IAutoMovieModelJoint =>
     ({ id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null, ...rest });
   const places = { pin: [0.05, 0], block: [0.2, 0], table: [0, 0] } as const;
   // A slider at the dead centre of its crank could turn it either way.
-  assert.throws(() => linkage(places, [slider({ travel: 0.05 }), crank({})]), /stroke cannot lead crank beyond 0,/);
+  assert.throws(() => linkage(places, [slider({ travel: 0.05 }), crank({})]), /stroke cannot lead arm beyond 0,/);
   assert.throws(() => linkage(places, [slider(), crank({})]), /must state its range/);
   assert.throws(() => linkage(places, [slider({ rides: "bed" }), crank({}, 90),
     { id: "bed", kind: "slider", at: { part: null }, carries: ["table"], rides: null, travel: 1 }]), /since bed moves a part of it alone/);
-  assert.throws(() => linkage(places, [slider(), crank({ point: { part: null } }, 90)]), /crank must move the point/);
+  assert.throws(() => linkage(places, [slider(), crank({ point: { part: null } }, 90)]), /arm must move the point/);
   // A crank that is longer than its rod can only turn until the rod stands square to the slider's way.
   assert.throws(() => linkage({ pin: [0.15, 0], block: [0.2, 0] }, [slider(), crank({}, 90)]),
-    /crank cannot lead stroke beyond 19\.4/);
+    /arm cannot lead stroke beyond 19\.4/);
 });
 
 test("a linkage keeps what it reaches, and its follower stands still beyond a dead centre", (): void => {
   const issues: ModelIssues = new ModelIssues();
   const record: IModelRecord = linkage({ pin: [0.15, 0], block: [0.2, 0] }, [
     { id: "stroke", kind: "slider", at: { part: null, offset: { x: 0.2 }, turn: { z: 180 } }, carries: ["block"], rides: null },
-    hinge("crank", [0, 0], ["pin"], { travel: 90,
+    hinge("arm", [0, 0], ["pin"], { travel: 90,
       follows: { type: "loop", id: "stroke", point: { part: "pin" }, against: { part: "block" }, reversible: true } }),
   ], (input) => assembleModel(input, (shape, physical) => issues.take(modelForms({ shape, physical })), digestTestContent, issues));
-  assert.match(issues.errors.map(({ reason }) => reason).join(" / "), /crank cannot lead stroke beyond 19\.4/);
+  assert.match(issues.errors.map(({ reason }) => reason).join(" / "), /arm cannot lead stroke beyond 19\.4/);
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = (angle: number): number => {
-    const read = reader.read({ type: "state", state: { crank: [angle] } });
+    const read = reader.read({ type: "state", state: { arm: [angle] } });
     assert.ok(read.success);
     return read.value.state.stroke![0]!;
   };

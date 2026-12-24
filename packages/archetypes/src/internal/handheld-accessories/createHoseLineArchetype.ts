@@ -245,19 +245,21 @@ export function createHoseLineArchetype(
         : [
             {
               id: "flex",
-              kind: "wheel",
+              kind: "hinge",
               at: bend,
               travel: flex,
+              reverse: flex,
               carries: ["knuckle"],
             } as const,
             {
               id: "flexPitch",
-              kind: "wheel",
+              kind: "hinge",
               at: {
                 ...bend,
                 facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
               },
               travel: flex,
+              reverse: flex,
               carries: ["hose"],
               rides: "flex",
             } as const,
