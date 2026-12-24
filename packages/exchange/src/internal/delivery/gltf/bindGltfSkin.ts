@@ -249,7 +249,7 @@ export function bindGltfSkin(
   if ("correctives" in skin && skin.correctives)
     outcomes.push({
       source, destination: null, feature: "correctives", status: "unsupported",
-      evidence: [{ type: "unknown", metric: "position-m", reason: "No pose-driven network in glTF." }],
+      evidence: [{ type: "unknown", metric: "position-m", reason: "glTF cannot even out the folds of a posed skin." }],
     });
   return index;
 

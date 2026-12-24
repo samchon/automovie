@@ -447,28 +447,23 @@ describe("joint hierarchy and inverse binds", (): void => {
     assert.ok(mass?.type === "measured" && mass.maximum === 0.25);
   });
 
-  test.each(["glb", "gltf"] as const)("reports a corrective network that is omitted without a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
+  test.each(["glb", "gltf"] as const)("reports the folds of a skin that are omitted without a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
     model.skeleton = { id: "rig", bones: [
       { bone: "hips", parent: null, rest: transform(0), constraint: null },
       { bone: "spine", parent: "hips", rest: transform(1), constraint: null },
     ] };
-    const still: IAutoMovieResolvedBone["worldRotation"] = { x: 0, y: 0, z: 0, w: 1 };
     mesh.skin = {
       joints: ["hips", "spine"],
       boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       correctives: {
-        network: {
-          vertices: 1,
-          hidden: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(1), values: Float32Array.of(1) },
-          output: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
-          blend: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
-        },
-        joints: [{ bone: "spine", parent: "hips", before: still, after: still }],
-        swings: [], turns: [0, 0, 0, 1], carriers: ["spine"], moved: [1],
-        places: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
+        moved: [1],
+        folds: [{
+          center: { x: 0, y: 0, z: 0 }, radius: { x: 1, y: 1, z: 1 }, share: 1, passes: 1, from: 0.5, to: 1,
+          swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 0, z: 1 } }],
+        }],
       },
     };
     let releases: number = 0;
