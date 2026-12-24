@@ -18,9 +18,6 @@ export function adult(id: string, person: IAdult): IAutoMovieHumanInput {
   return {
     type: "human",
     id,
-    // @todo The compiler has no build step that writes the position of a
-    // declaration. Once it has one, no example states a position.
-    location: { file: "src/examples/adult.ts", line: 16, column: 1 },
     massKg,
     prior: { type: "mass", ageYears, massKg },
     parameters: { body: { anatomy: { sex, stature } }, ...DETAILS[sex] },

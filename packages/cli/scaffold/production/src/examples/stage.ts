@@ -1,7 +1,7 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
+  AutoMovieHumanSide,
   IAutoMovieDeclaration,
+  IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieMotionStance } from "@automovie/motions";
 
-import { moment } from "./frame";
+import { beside, facing, frame, moment } from "./frame";
 
 /**
  * People and things on a level floor, and what they do.
@@ -21,7 +21,7 @@ import { moment } from "./frame";
  * world with the axes of the world.
  */
 export function stage(props: IStage): IStaged {
-  const { id, location, people, things, end, statements } = props;
+  const { id, people, things, end, statements } = props;
   return {
     declarations: [
       ...people.map(({ human }): IAutoMovieDeclaration => human),
@@ -30,21 +30,19 @@ export function stage(props: IStage): IStaged {
     staging: {
       type: "staging",
       id,
-      location,
       tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
       gravity: { x: 0, y: -9.81, z: 0 },
       clearance: null,
       end,
       bodies: [
-        floor(location),
-        ...standing(people, location),
-        ...things.map((thing): IAutoMovieStagingBody => lying(thing, location)),
+        floor(),
+        ...people.map(standing),
+        ...things.map(lying),
       ],
       statements: [
         {
           type: "instant",
           id: START.id,
-          location,
           at: { type: "second", second: 0 },
         },
         ...statements,
@@ -55,6 +53,20 @@ export function stage(props: IStage): IStaged {
 
 /** The first moment of every stage. */
 export const START = moment("start");
+
+/** The top of the floor. */
+export const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
+
+/** Where one foot stands when the body is at a place: a hand's breadth aside. */
+export function footprint(
+  { x, z, facing: turned }: ISpot,
+  side: AutoMovieHumanSide,
+): IAutoMovieFrameReference {
+  return beside(beside(FLOOR, { x, z, turn: turned }), {
+    x: side === "left" ? 0.1 : -0.1,
+    z: 0.04,
+  });
+}
 
 /** The acts of a beat say everything, and its stance adds nothing. */
 export const UNSTATED: IAutoMovieMotionStance = {
@@ -69,7 +81,6 @@ export const UNSTATED: IAutoMovieMotionStance = {
 /** Who and what there is, and what happens. */
 export interface IStage {
   readonly id: string;
-  readonly location: IAutoMovieCompilerLocation;
   readonly people: readonly IPerson[];
   readonly things: readonly IThing[];
 
@@ -111,50 +122,23 @@ export interface IStaged {
   readonly staging: IAutoMovieStaging;
 }
 
-/**
- * People whose soles are on the floor.
- *
- * @todo The start of a body places its hips, so the height of the hips is read
- *   from the rig. Once a start can place a sole, no rig is read here.
- */
-function standing(
-  people: readonly IPerson[],
-  location: IAutoMovieCompilerLocation,
-): readonly IAutoMovieStagingBody[] {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    return people.map(({ human, at }): IAutoMovieStagingBody => {
-      const rig = compiler.model.product(human, { type: "rig" });
-      if (!rig.success) throw new Error(JSON.stringify(rig.errors));
-      const heel = rig.value.ends?.find((one) => one.id === "leftHeel");
-      if (heel === undefined) throw new Error(`${human.id} has no heel.`);
-      const { x, z, facing } = at;
-      return {
-        id: human.id,
-        location,
-        rig: { type: "reference", target: "human", id: human.id, location },
-        start: {
-          in: { type: "world" },
-          place: {
-            position: { x, y: -heel.rest.position.y, z },
-            rotation: upright(facing),
-          },
-        },
-      };
-    });
-  } finally {
-    compiler.close();
-  }
+/** A person whose sole is on the floor. The body follows from there. */
+function standing({ human, at }: IPerson): IAutoMovieStagingBody {
+  return {
+    id: human.id,
+    rig: { type: "reference", target: "human", id: human.id },
+    start: {
+      in: facing(footprint(at, "left")),
+      frame: "leftSole",
+      place: { position: { x: 0, y: 0, z: 0 }, rotation: upright(0) },
+    },
+  };
 }
 
-function lying(
-  { model, at, fixed }: IThing,
-  location: IAutoMovieCompilerLocation,
-): IAutoMovieStagingBody {
+function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
   return {
     id: model.id,
-    location,
-    rig: { type: "reference", target: "model", id: model.id, location },
+    rig: { type: "reference", target: "model", id: model.id },
     ...(at === null
       ? {}
       : {
@@ -171,12 +155,11 @@ function lying(
 }
 
 /** Ten metres of wood to each side. */
-function floor(location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
+function floor(): IAutoMovieStagingBody {
   const [half, depth] = [10, 0.5];
   const level: IAutoMovieQuaternion = upright(0);
   return {
     id: "floor",
-    location,
     fixed: true,
     start: {
       in: { type: "world" },
@@ -185,7 +168,6 @@ function floor(location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
     rig: {
       type: "rig",
       id: "floor",
-      location,
       materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0 }],
       links: [
         {

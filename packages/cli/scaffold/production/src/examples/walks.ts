@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
@@ -14,7 +13,7 @@ import {
 import type { IAutoMovieMotionPlacing } from "@automovie/motions";
 
 import { beside, facing, frame, moment, stood } from "./frame";
-import { START, UNSTATED } from "./stage";
+import { FLOOR, footprint, START, UNSTATED } from "./stage";
 import type { ISpot } from "./stage";
 
 /**
@@ -26,7 +25,7 @@ import type { ISpot } from "./stage";
  * end of the staging, or until `until`.
  */
 export function walks(props: IWalk): readonly IAutoMovieStagingGroup[] {
-  const { id, person, location, from, places, seconds, first, arms } = props;
+  const { id, person, from, places, seconds, first, arms } = props;
   const steps: number = places.length;
   const place = (index: number): ISpot =>
     places[Math.min(Math.max(index, 0), steps - 1)]!;
@@ -102,7 +101,6 @@ export function walks(props: IWalk): readonly IAutoMovieStagingGroup[] {
   const swing: number = ((1 - SHARED) * seconds) / 2;
   const walk: IAutoMovieStagingGroup = AutoMovieMotionPassage.course({
     id,
-    location,
     from,
     ...(props.until === undefined ? {} : { until: props.until }),
     contacts,
@@ -139,7 +137,6 @@ export function walks(props: IWalk): readonly IAutoMovieStagingGroup[] {
 export interface IWalk {
   readonly id: string;
   readonly person: string;
-  readonly location: IAutoMovieCompilerLocation;
 
   /** When the weight begins to leave the first foot. */
   readonly from: IAutoMovieInstantReference;
@@ -175,7 +172,6 @@ export function ahead(
 /** A person stands in balance on the places that both feet have. */
 export function stands(
   person: string,
-  location: IAutoMovieCompilerLocation,
   until: IAutoMovieInstantReference | null,
 ): IAutoMovieStagingGroup {
   const bears = (site: string) => ({
@@ -185,7 +181,6 @@ export function stands(
   });
   return AutoMovieMotionContact.bear({
     id: `${person}Stands`,
-    location,
     from: START,
     ends: [bears("leftSole"), bears("rightSole")],
     lasts: until,
@@ -195,8 +190,6 @@ export function stands(
 }
 
 type ICourseBeat = AutoMovieMotionPassage.ICourse.IBeat;
-
-const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
 
 /** Seconds in which the weight leaves the first foot. */
 const LOAD: number = 0.35;
@@ -214,17 +207,6 @@ const FLAT: IAutoMovieDirections = {
   turnZ: { type: "bounded", least: -10, most: 10 },
 };
 
-/** Where one foot stands when the body is at a place: a hand's breadth aside. */
-function footprint(
-  { x, z, facing: turned }: ISpot,
-  side: AutoMovieHumanSide,
-): IAutoMovieFrameReference {
-  return beside(beside(FLOOR, { x, z, turn: turned }), {
-    x: side === "left" ? 0.1 : -0.1,
-    z: 0.04,
-  });
-}
-
 /** Everything stays as it was at a moment. */
 function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
   const kept = { type: "kept", at } as const;
@@ -233,7 +215,7 @@ function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
 
 /** Each arm goes ahead with the foot of the other side. */
 function swinging(
-  { id, person, location, seconds, first }: IWalk,
+  { id, person, seconds, first }: IWalk,
   { degrees, count }: { readonly degrees: number; readonly count: number },
 ): IAutoMovieStagingGroup {
   // A pass begins as the first foot leaves, which lands at this share of it.
@@ -251,7 +233,6 @@ function swinging(
   };
   return AutoMovieMotionPosture.groove({
     id: `${id}Arms`,
-    location,
     from: moment(`${id}/off1`),
     voices: [
       {

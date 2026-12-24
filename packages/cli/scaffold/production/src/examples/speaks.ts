@@ -1,7 +1,6 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   AutoMovieViseme,
-  IAutoMovieCompilerLocation,
   IAutoMovieProductionPhonemeChunk,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -22,7 +21,6 @@ import { START } from "./stage";
  */
 export function speaks(
   { speaker, line, language, start, words }: ILine,
-  location: IAutoMovieCompilerLocation,
 ): IAutoMovieStagingGroup {
   const { timeline } = AutoMovieFilmSound.joinDialogueVisemes({
     line: {
@@ -55,7 +53,6 @@ export function speaks(
     throw new Error(`The line "${line}" has no sounds.`);
   return AutoMovieMotionSignal.speak({
     id: `${line}Mouth`,
-    location,
     from: { ...START, offset: start },
     body: speaker,
     shapes: SHAPES,

@@ -1,5 +1,4 @@
 import { AutoMovieArchetypePhone } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import {
   AutoMovieMotionContact,
   AutoMovieMotionPosture,
@@ -14,16 +13,6 @@ import type { IWears } from "./shows";
 import { stage, START, UNSTATED } from "./stage";
 import type { IStaged } from "./stage";
 import { stands } from "./walks";
-
-/**
- * @todo The compiler has no build step that writes the position of a
- *   declaration. Once it has one, no example states a position.
- */
-const location: IAutoMovieCompilerLocation = {
-  file: "src/examples/livingBeat.ts",
-  line: 51,
-  column: 1,
-};
 
 /** Seconds in which the phone comes up, stays to be read and goes down. */
 const READS = { rise: 0.45, stay: 2, sink: 0.45 } as const;
@@ -53,12 +42,11 @@ export function livingBeat(): IStaged {
   const inhaled: IWears = { "chest.flexion": -4 };
   return stage({
     id: "livingBeat",
-    location,
     people: [{ human: adult("ana", WOMAN), at: { x: 0, z: 0, facing: 0 } }],
     things: [
       {
         model: AutoMovieArchetypePhone.create(
-          { id: "phone", location, model: "iphone16" },
+          { id: "phone", model: "iphone16" },
           1,
         ),
         at: null,
@@ -66,12 +54,11 @@ export function livingBeat(): IStaged {
       },
     ],
     statements: [
-      stands("ana", location, null),
-      ...lives("ana", location, [1.1, 3.2]),
+      stands("ana", null),
+      ...lives("ana", [1.1, 3.2]),
       // Nobody stands quite still. The slow drift is small.
       AutoMovieMotionPosture.layOver({
         id: "drifts",
-        location,
         from: START,
         on: [
           {
@@ -93,7 +80,6 @@ export function livingBeat(): IStaged {
       // The hand leads the phone, whose back lies on the root of the fingers.
       AutoMovieMotionContact.hold({
         id: "holds",
-        location,
         from: START,
         a: beside(frame("phone", "grip"), { turn: 37 }),
         b: facing(beside(palm, { y: 0.004, z: 0.03 })),
@@ -105,9 +91,8 @@ export function livingBeat(): IStaged {
       // Before the chest and a little to the right, the screen toward the face.
       AutoMovieMotionReach.bring({
         id: "reads",
-        location,
         from: { ...START, offset: 2 },
-        end: frame("phone", "screen"),
+        end: frame("phone", "face"),
         target: rotated(
           beside(stood(frame("ana", "chest"), START), {
             x: -0.02,
@@ -126,7 +111,6 @@ export function livingBeat(): IStaged {
       }),
       AutoMovieMotionReach.through({
         id: "sinks",
-        location,
         from: moment("reads/end"),
         targets: [
           {
@@ -140,7 +124,6 @@ export function livingBeat(): IStaged {
       shows({
         id: "bends",
         person: "ana",
-        location,
         from: moment("reads/begin"),
         rows: passing({ "head.flexion": 18 }, [
           READS.rise,
@@ -151,23 +134,20 @@ export function livingBeat(): IStaged {
       ...looks({
         id: "readsWith",
         person: "ana",
-        location,
         from: moment("reads/begin"),
-        toward: frame("phone", "screen"),
+        toward: frame("phone", "face"),
         arrives: 0.3,
         lasts: moment("reads/end"),
       }),
       shows({
         id: "starts",
         person: "ana",
-        location,
         from: moment("sinks/end"),
         rows: passing(SURPRISED, [0.15, 0.45, 0.35]),
       }),
       shows({
         id: "sighs",
         person: "ana",
-        location,
         from: moment("starts/end"),
         rows: [
           { after: 0, wears: {} },

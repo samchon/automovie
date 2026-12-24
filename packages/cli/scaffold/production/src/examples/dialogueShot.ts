@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDeclaration,
   IAutoMovieSequence,
   IAutoMovieShotRegion,
@@ -14,16 +13,6 @@ import { endOf, SAMPLE_RATE, speaks } from "./speaks";
 import type { ILine } from "./speaks";
 import { stage, START } from "./stage";
 import { stands } from "./walks";
-
-/**
- * @todo The compiler has no build step that writes the position of a
- *   declaration. Once it has one, no example states a position.
- */
-const location: IAutoMovieCompilerLocation = {
-  file: "src/examples/dialogueShot.ts",
-  line: 97,
-  column: 1,
-};
 
 /** Film frames a second. */
 const RATE: number = 24;
@@ -97,7 +86,6 @@ const PLEASED: IWears = {
 export function dialogueShot(): IDialogue {
   const { declarations, staging } = stage({
     id: "dialogueStaging",
-    location,
     people: [
       { human: adult("ana", WOMAN), at: { x: 0, z: 0, facing: 0 } },
       { human: adult("ben", MAN), at: { x: 0, z: APART, facing: 180 } },
@@ -108,36 +96,32 @@ export function dialogueShot(): IDialogue {
         ([id, second]): IAutoMovieStagingStatement => ({
           type: "instant",
           id,
-          location,
           at: { type: "second", second },
         }),
       ),
       ...PAIR.flatMap(([person, partner, blinks]) => [
-        stands(person, location, null),
-        ...lives(person, location, blinks),
+        stands(person, null),
+        ...lives(person, blinks),
         ...looks({
           id: `${person}Looks`,
           person,
-          location,
           from: START,
           toward: frame(partner, "face"),
           arrives: 0.3,
           lasts: null,
         }),
       ]),
-      speaks(ASK, location),
-      speaks(ANSWER, location),
+      speaks(ASK),
+      speaks(ANSWER),
       shows({
         id: "asks",
         person: ASK.speaker,
-        location,
         from: moment("accent", -0.3),
         rows: passing(ASKING, [0.3, 0.2, 0.4]),
       }),
       shows({
         id: "nods",
         person: ANSWER.speaker,
-        location,
         from: moment("accent"),
         rows: [
           { after: 0, wears: {} },
@@ -148,7 +132,6 @@ export function dialogueShot(): IDialogue {
       shows({
         id: "pleases",
         person: ASK.speaker,
-        location,
         from: moment("answer"),
         rows: passing(PLEASED, [0.3, 1.5, 0.5]),
       }),
@@ -161,48 +144,42 @@ export function dialogueShot(): IDialogue {
     sequence: {
       type: "sequence",
       id: "dialogue",
-      location,
       name: "Dialogue",
       rate: { numerator: RATE, denominator: 1 },
       entries: [
         {
           type: "play",
           id: "twoShot",
-          location,
           playbackRate: 1,
           trim: null,
           transition: null,
           shot: {
             type: "shot",
             id: "twoShot",
-            location,
             name: "Two shot",
             scene: {
               type: "scene",
               id: "dialogue",
-              location,
               name: null,
               staging,
               environment: null,
             },
             source: {
-              start: { type: "second", seconds: 0, location },
-              end: { type: "second", seconds: CUES.cut, location },
+              start: { type: "second", seconds: 0 },
+              end: { type: "second", seconds: CUES.cut },
             },
             subjects: [framed("ana"), framed("ben")],
             placement: {
               type: "fixed",
-              location,
               // Beside the middle of the pair at chin height, turned to them.
               frame: {
                 position: { x: AWAY, y: 1.45, z: APART / 2 },
                 rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
               },
             },
-            solve: { type: "track", location },
+            solve: { type: "track" },
             // A 35 mm lens on a full frame sensor, cropped to 16 by 9.
             lens: {
-              location,
               focalLength: 35,
               sensorWidth: 36,
               sensorHeight: (36 * 9) / 16,
@@ -211,16 +188,15 @@ export function dialogueShot(): IDialogue {
               near: 0.1,
               far: 100,
             },
-            focus: { type: "distance", location, metres: AWAY },
+            focus: { type: "distance", metres: AWAY },
             exposure: {
-              location,
               aperture: 4,
               // A shutter open for half of each frame.
               shutter: 1 / (2 * RATE),
               iso: 400,
               circleOfConfusion: 0.03,
             },
-            clearance: { type: "refuse", radius: 0.1, location },
+            clearance: { type: "refuse", radius: 0.1 },
             lightSet: null,
           },
         },
@@ -245,10 +221,9 @@ const PAIR: readonly (readonly [string, string, readonly number[]])[] = [
 function framed(performer: string): IAutoMovieShotRegion {
   return {
     id: performer,
-    location,
     performer,
     joints: ["head"],
-    hard: { location, left: 0.05, right: 0.95, top: 0.03, bottom: 0.97 },
+    hard: { left: 0.05, right: 0.95, top: 0.03, bottom: 0.97 },
     dead: null,
   };
 }

@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
@@ -18,16 +17,6 @@ import type { IWears } from "./shows";
 import { stage, START, UNSTATED } from "./stage";
 import type { ISpot, IStaged } from "./stage";
 import { ahead, stands, walks } from "./walks";
-
-/**
- * @todo The compiler has no build step that writes the position of a
- *   declaration. Once it has one, no example states a position.
- */
-const location: IAutoMovieCompilerLocation = {
-  file: "src/examples/socialDuet.ts",
-  line: 58,
-  column: 1,
-};
 
 /** Metres along the walk: where Ben waits, where Ana stops, where both go. */
 const WAIT: number = 2.4;
@@ -60,7 +49,6 @@ export function socialDuet(): IStaged {
     walks({
       id: `${person}Strolls`,
       person,
-      location,
       from: moment("hands/contact"),
       places: ahead({ x, z: MEET, facing: 0 }, LEAVE, STEPS),
       seconds: (LEAVE - MEET) / STEPS / STROLL,
@@ -69,19 +57,17 @@ export function socialDuet(): IStaged {
     });
   return stage({
     id: "socialDuet",
-    location,
     people: [
       { human: adult("ana", WOMAN), at: { x: 0, z: 0, facing: 0 } },
       { human: adult("ben", MAN), at: { x: 0, z: WAIT, facing: 180 } },
     ],
     things: [],
     statements: [
-      ...lives("ana", location, [1.7, 5.2, 9.1]),
-      ...lives("ben", location, [0.9, 3.1, 8.2]),
+      ...lives("ana", [1.7, 5.2, 9.1]),
+      ...lives("ben", [0.9, 3.1, 8.2]),
       ...walks({
         id: "comes",
         person: "ana",
-        location,
         from: START,
         until: moment("anaStrolls/begin"),
         places: ahead({ x: 0, z: 0, facing: 0 }, MEET, 4),
@@ -89,10 +75,9 @@ export function socialDuet(): IStaged {
         first: "left",
         arms: 18,
       }),
-      stands("ben", location, moment("joins/begin")),
+      stands("ben", moment("joins/begin")),
       AutoMovieMotionSocial.hug({
         id: "hugs",
-        location,
         from: moment("comes/end"),
         // Of each pair of arms one lies higher and the other one lower.
         holds: [
@@ -128,7 +113,6 @@ export function socialDuet(): IStaged {
       // One whispered sentence, three centimetres off the ear.
       AutoMovieMotionTouch.touch({
         id: "whispers",
-        location,
         from: moment("hugs/end"),
         ends: [
           {
@@ -159,14 +143,12 @@ export function socialDuet(): IStaged {
       shows({
         id: "listens",
         person: "ben",
-        location,
         from: moment("whispers/begin"),
         rows: passing({ "head.abduction": 8 }, [0.8, 1.4, 0.6]),
       }),
       ...walks({
         id: "joins",
         person: "ben",
-        location,
         from: moment("whispers/end"),
         until: moment("benStrolls/begin"),
         places: ROUND,
@@ -176,7 +158,6 @@ export function socialDuet(): IStaged {
       }),
       AutoMovieMotionContact.rest({
         id: "hands",
-        location,
         from: moment("joins/end"),
         a: frame("ana", "rightPalm"),
         b: frame("ben", "leftPalm"),
@@ -189,7 +170,6 @@ export function socialDuet(): IStaged {
         shows({
           id: `${person}Closes`,
           person,
-          location,
           from: moment("hands/begin"),
           rows: [
             { after: 0, wears: {} },

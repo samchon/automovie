@@ -1,8 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieErrorFeasible,
-} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -10,7 +6,6 @@ import { basename, resolve } from "node:path";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
 import type { IDialogue } from "../../../scaffold/production/src/examples/dialogueShot";
-import { findingReport } from "../../../scaffold/production/src/examples/findingReport";
 import type { IStaged } from "../../../scaffold/production/src/examples/stage";
 
 /** The shipped folder of examples. */
@@ -37,24 +32,7 @@ describe("the examples of a new production", (): void => {
 
   for (const file of readdirSync(EXAMPLES)) {
     const name: string = basename(file, ".ts");
-    test(`${name} states its position and reaches everything it declares`, async (): Promise<void> => {
-      const path: string = resolve(EXAMPLES, file);
-      const lines: string[] = readFileSync(path, "utf8").split(/\r?\n/u);
-      const stated: string | undefined = lines
-        .join("\n")
-        .match(/file: "([^"]+)",\s*line: (\d+)/u)
-        ?.slice(1)
-        .join(":");
-      if (stated !== undefined)
-        assert.equal(
-          stated,
-          `src/examples/${file}:${
-            lines.findIndex((line: string): boolean =>
-              line.startsWith(`export function ${name}(`),
-            ) + 1
-          }`,
-        );
-
+    test(`${name} reaches everything it declares`, async (): Promise<void> => {
       const example: unknown = (
         await import(`../../../scaffold/production/src/examples/${name}.ts`)
       )[name];
@@ -73,7 +51,9 @@ describe("the examples of a new production", (): void => {
       for (const staging of stagingsOf(made)) {
         const compiled = compiler.staging.compile({ staging });
         if (!compiled.success)
-          assert.fail(findingReport(compiled.errors).join("\n"));
+          assert.fail(
+            compiled.errors.map(AutoMovieCompiler.describe).join("\n"),
+          );
       }
     });
   }
@@ -88,39 +68,6 @@ describe("the examples of a new production", (): void => {
         });
       });
 
-  test("findingReport names the place, the fix and the accepted values", (): void => {
-    assert.deepEqual(
-      findingReport([
-        found({ kind: "range", minimum: 0, maximum: null, unit: "m" }),
-      ]),
-      [
-        "src/beat.ts:7 < src/film.ts:3 statements.0.ramp: The ramp is negative.\n" +
-          "  expected 0 or more, received -0.01\n" +
-          "  State a ramp of 0 or more.\n" +
-          "  accepts 0 to any m",
-      ],
-    );
-    assert.equal(findingReport([found()])[0]!.includes("accepts"), false);
-  });
-
-  test("findingReport writes open, whole and empty choices", (): void => {
-    const accepts = (feasible: IAutoMovieErrorFeasible): string =>
-      findingReport([found(feasible)])[0]!.split("\n").at(-1)!.trim();
-    assert.equal(
-      accepts({ kind: "range", minimum: 0, maximum: 4, unit: "", open: "minimum", whole: true }),
-      "accepts above 0 to 4, whole numbers only",
-    );
-    assert.equal(
-      accepts({ kind: "range", minimum: null, maximum: 2, unit: "s", open: "both" }),
-      "accepts any to below 2 s",
-    );
-    assert.equal(
-      accepts({ kind: "alternatives", values: ["left", "right"] }),
-      "accepts left, right",
-    );
-    assert.equal(accepts({ kind: "alternatives", values: [] }), "accepts no other value");
-  });
-
   /** What an example plays: its staging, or those of the shots of its film. */
   function stagingsOf(made: IStaged | IDialogue): IStaged["staging"][] {
     if ("staging" in made) return [made.staging];
@@ -131,27 +78,5 @@ describe("the examples of a new production", (): void => {
       assert.ok(scene.staging.type === "staging");
       return [scene.staging];
     });
-  }
-
-  /** A finding of the compiler with the values that it accepts. */
-  function found(feasible?: IAutoMovieErrorFeasible): IAutoMovieCompilerFinding {
-    return {
-      domain: "compiler",
-      kind: "range",
-      severity: "error",
-      path: "statements.0.ramp",
-      producer: "staging",
-      segments: ["statements", 0, "ramp"],
-      sources: [
-        { file: "src/beat.ts", line: 7, column: 3 },
-        { file: "src/film.ts", line: 3, column: 1 },
-      ],
-      iterations: [],
-      value: -0.01,
-      expected: "0 or more",
-      reason: "The ramp is negative.",
-      fix: "State a ramp of 0 or more.",
-      ...(feasible === undefined ? {} : { feasible }),
-    };
   }
 });
