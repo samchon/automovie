@@ -18,6 +18,6 @@ Two constants stand in `checkCurve.ts`. The length of a quaternion is 1 within 1
 
 `AutoMovieKinematicsMotionChecking.test.ts` walks a motion in which an excavator holds a horse, the horse a person and the person a slab. It breaks each kind of number in turn and expects one finding with its path, cuts and extends each kind of array, and shifts placements, orders and events. A refused motion names a member that does not exist, or lacks a number that a reader would use, so no reader could play it. Loose parts and curves that repeat are refused as not read yet, in `findUnsupported.ts`.
 
-Unproven: the rigs of these tests come from `AutoMovieKinematicsRigAdmission.admit`, whose body is missing, so the tests have not passed. Written motions wait for `AutoMovieKinematicsStagingReading.read` and `AutoMovieKinematicsPhaseCut.cut`. Repair: write those bodies.
+Unproven: two tests check written stagings and need `AutoMovieKinematicsStagingReading.read` and `AutoMovieKinematicsPhaseCut.cut`, whose bodies are missing. Repair: write those bodies and run the tests.
 
 - satisfied: false

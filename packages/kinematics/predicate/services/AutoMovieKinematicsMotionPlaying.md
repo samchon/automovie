@@ -20,6 +20,6 @@ The service has no constant, no tolerance and no limit that could end its work. 
 
 `AutoMovieKinematicsMotionPlaying.test.ts` plays an excavator, a horse, a person and a slab that hold each other, on drawn curves with times of their own. It compares values and rates with their polynomials from both sides of each knot, velocities with the slopes of the frames, and the place of a held body with its curve three holders deep. A wheel that rolls has a lowest point at rest and a highest one at twice its speed. Further tests change the order of reading, choose bodies, begin and end a body and a relation, play a motion without length and scale all lengths by 0.01 and 100. The refusals are those of the check of the form and a number of a body that the motion does not have.
 
-Unproven: the frames of the links come from `AutoMovieKinematicsTreeSweep.sweep` and the rigs from `AutoMovieKinematicsRigAdmission.admit`. Both bodies are missing, so the service refuses and the tests have not passed. Repair: write those bodies.
+Unproven: four tests play written stagings and need `AutoMovieKinematicsStagingReading.read` and `AutoMovieKinematicsPhaseCut.cut`, whose bodies are missing. Loose parts and curves that repeat are not played yet, as `findUnsupported.ts` says. Repair: write those bodies and run the tests.
 
 - satisfied: false
