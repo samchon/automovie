@@ -15,7 +15,7 @@ Author and verify the performance kinematically on coarse models. By default a p
 
 Enable detail on the same entity only for a commissioned delivery. Use 2D images, external meshes or crafted forms only when they are supported and commissioned.
 
-A commission may end at a screenplay, a film-generation hint on video for the staging and motion of every required scene, a standalone asset or a finished video. Inspect the commissioned artifact and report unverified stages.
+A commission may end at a screenplay, a film-generation hint on video for the staging and motion of every required scene, a standalone asset or a finished video.
 
 ### Authorable capability
 
