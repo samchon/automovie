@@ -450,7 +450,7 @@ describe("The pose of one moment", (): void => {
     let inward: number = 0;
     for (const [joint, field, sign] of [[0, "most", 1], [2, "least", -1]] as const)
       for (const [vy, vz] of [[0.3, 0.2], [-0.3, -0.2], [0.1, -0.4], [-0.1, 0.4]] as const) {
-        const rig: IAutoMovieRig = plane(LENGTHS, { [joint]: { range: { least: -170, most: 170, [field]: BASE[joint]! } } });
+        const rig: IAutoMovieRig = plane(LENGTHS, { [joint]: { range: { least: -170, most: 170, [field]: BASE[joint]! }, rest: BASE[joint]! } });
         const stated = stateBodies({
           bodies: [{ rig, fixed: true, values: joints(BASE) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, ...endOf(BASE)) }],
           statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
@@ -642,7 +642,7 @@ describe("The pose of one moment", (): void => {
       assert.ok(answersOf(stated, solved, "keeps").every(({ outcome, pair }) => outcome.type === "met" && pair >= 0));
       const missed = answersOf(stated, solved, "asked");
       assert.ok(missed.some(({ outcome }) => outcome.type === "nearest"));
-      assert.ok(againstOf(missed).includes("keeps"));
+      assert.ok(againstOf(missed).includes("keeps"), `${JSON.stringify(missed)} at ${valuesOf(solved)}`);
       assert.equal(solved.firm, null);
     }
   });

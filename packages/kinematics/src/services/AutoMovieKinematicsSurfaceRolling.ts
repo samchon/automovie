@@ -27,7 +27,7 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     /** Seconds within the relation at which the round side is asked, in any order. */
     readonly at: Float64Array;
 
-    /** From which side a change at one of them is read. */
+    /** From which side a change at one of them is read. The begin and the end of the relation are read from within. */
     readonly side: AutoMovieCompilerSide;
 
     /**

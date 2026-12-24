@@ -58,7 +58,7 @@ const alone = (group: AutoMovieKinematicsMassMovement.IGroup): AutoMovieKinemati
 const beyond = (answer: ReturnType<typeof move>): { readonly value: number; readonly drawn: AutoMovieKinematicsMassMovement.IMovement } => {
   const [error] = refuseStaged(answer);
   const [drawn] = answer.value.groups;
-  assert.equal(error?.kind, "missed");
+  assert.equal(error?.kind, "missed", error?.reason);
   assert.ok(drawn && drawn.masses.length > 0);
   return { value: Number(error?.value), drawn };
 };
@@ -229,7 +229,7 @@ describe("Movement of a common mass", (): void => {
       if (answer.success) continue;
       // The law of the inverted pendulum asks for contacts that reach 3 % farther.
       const { drawn, value } = beyond(answer);
-      assert.ok(Math.abs(value - 0.03 * 0.13 * size) < 2e-3 * size);
+      assert.ok(Math.abs(value - 0.03 * 0.13 * size) < 2e-3 * size, `${value} m at a size of ${size} m`);
       balance(drawn.masses, size);
     }
   });

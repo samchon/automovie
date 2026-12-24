@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieResolvedStatement, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsSurfaceRolling } from "../../services/AutoMovieKinematicsSurfaceRolling";
 import { refuseWay } from "../path-laying/refuseWay";
@@ -32,7 +32,9 @@ export function followRolling({ staging, seconds, pieces, statement, at, side, t
   const whole: number = Math.min(end, Math.max(...pieces.map(({ interval }): number => interval.end))) - begin;
   const read = prepareRolling(staging, pieces, pair, { start: begin, end: Math.max(begin, ...times) }, whole, turns);
   const places = times.map((second: number): AutoMovieKinematicsSurfaceRolling.IPlace | null => {
-    const there = typeof read === "string" ? read : read(second, side);
+    // Nothing lies before the begin of the touch, and nothing behind its end.
+    const facing: AutoMovieCompilerSide = second <= begin ? "right" : second >= end ? "left" : side;
+    const there = typeof read === "string" ? read : read(second, facing);
     if (typeof there === "string") {
       findings.push(...refuse("missing", "A movement of both sides since they began to touch", there, "Lay the movement of both sides first.").errors);
       return null;

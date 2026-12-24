@@ -53,9 +53,10 @@ export function shareHeldLoad(
   if (!cone || (!bearing.length && !beyond) || (V.length(force) <= PRECISION * unit && V.length(moment) <= PRECISION * unit * length)) return loads;
 
   const placed: readonly ILevelContact[] = bearing.map((contact) => contacts[contact]!);
-  const least: readonly IContactLoad[] | undefined = measureMassLoads(
+  // Where every contact has a known force, nothing is left to share, and what is missing is laid on them below.
+  const least: readonly IContactLoad[] | undefined = placed.length ? measureMassLoads(
     placed, readContactWrench({ mass: 0, gravity: NONE, acceleration: NONE, turning: moment, force: V.scale(force, -1), moment: NONE }), about, near,
-  );
+  ) : [];
   if (least) {
     for (const [index, contact] of bearing.entries()) loads[contact] = least[index]!;
     if (!beyond) return loads;

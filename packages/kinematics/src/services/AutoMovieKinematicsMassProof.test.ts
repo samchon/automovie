@@ -377,8 +377,8 @@ describe("Support over an interval", (): void => {
       })).map(({ reserve }) => reserve));
     };
     // 147 newtons on corners at 0.283 metres hold up to 41.6 newton metres times the friction.
-    assert.ok(spin(0.5, 10) > 0);
-    assert.ok(spin(0.5, 10) < 0.2);
+    const left: number = spin(0.5, 10);
+    assert.ok(left > 0 && left < 0.2, `${left} m`);
     assert.equal(spin(0.5, 25), -Infinity);
   });
 
