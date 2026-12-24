@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { IHandCustody } from "./IHandCustody";
+import type { ICustodyWindows } from "./ICustodyWindows";
 import { projectAttentionSpans } from "./projectAttentionSpans";
 import { projectInspectionRefusal } from "./projectInspectionRefusal";
 import { projectInspectionWindows } from "./projectInspectionWindows";
@@ -18,7 +18,7 @@ export function preparePerformanceInspection(
   request: NonNullable<IAutoMovieRenderFilmProduction["inspectionPerformance"]>,
   production: IAutoMovieProductionReader | undefined,
   frameAt: (second: number) => number,
-): { custody: IHandCustody; diagnostics: ReturnType<typeof projectMotionDiagnostics> } {
+): { custody: ICustodyWindows; diagnostics: ReturnType<typeof projectMotionDiagnostics> } {
   const { source, attention, paths } = request;
   let play: Parameters<typeof projectInspectionWindows>[2];
   let performance: IAutoMoviePerformanceReader;

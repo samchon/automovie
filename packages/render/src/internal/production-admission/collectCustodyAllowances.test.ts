@@ -8,10 +8,11 @@ import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRende
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { collectCustodyAllowances } from "./collectCustodyAllowances";
 import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 
-describe("collectHumanCustodyAllowances and grouped prop contact binding", (): void => {
+describe("collectCustodyAllowances and grouped prop contact binding", (): void => {
   test("admits shallow hand-to-ball touch during active humanPerformance custody while keeping deep and post-release penetrations as blocking errors", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
@@ -60,7 +61,7 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
     assert.ok(hold.success && hold.value);
     const custody = {
       paths: { miyagi: "actor.miyagi" },
-      windows: [{ ...hold.value, carrier: "miyagi", prop: "basketball", site: "gripRight" }],
+      windows: [{ ...hold.value, carrier: "miyagi", prop: "basketball", bone: "rightHand" as const }],
     };
 
     function runAt(filmTime: number, overlapMetres: number) {
@@ -110,6 +111,12 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
       const releasedErrors = released.findings.filter((f) => f.code === "scene-penetration");
       assert.equal(releasedErrors.length, 1);
       assert.equal(isBlockingInspectionFinding(releasedErrors[0]!), true);
+
+      // Any bone carries, with what hangs from it, and so does a carrier without one.
+      const window = custody.windows[0]!;
+      const permits = (bone: "rightLowerArm" | "leftHand" | null): number =>
+        collectCustodyAllowances(scene, { ...custody, windows: [{ ...window, bone }] }).length;
+      assert.deepEqual([permits("rightLowerArm"), permits("leftHand"), permits(null)], [1, 0, 2]);
 
       // Grouped prop passed directly to selectPlacedChecks({ grips }) binds its child ball mesh.
       const checks = AutoMovieRenderInspection.selectPlacedChecks({

@@ -1,0 +1,55 @@
+import type { IAutoMovieProductionReader, IAutoMovieStagingReportPair } from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { createTestProduction } from "../test/engine/createTestProduction";
+import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
+import { collectStagedAllowances } from "./collectStagedAllowances";
+import { listStagedContacts } from "./listStagedContacts";
+
+function pair(a: string, b: string, depth: number, change: object = {}): IAutoMovieStagingReportPair {
+  return {
+    a, b, meeting: { path: ["hold"], passes: [] }, least: { value: -depth, unit: "m" },
+    answer: { interval: { start: 1, end: 3 }, part: null, worst: 1, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "proof" } },
+    ...change,
+  };
+}
+
+describe("contacts of staged bodies", (): void => {
+  test("permits the drawn parts of any two bodies to touch while a met statement lets them", (): void => {
+    const root: THREE.Scene = new THREE.Scene();
+    const bodies: ReadonlyMap<string, THREE.Group> = new Map((["crane", "crate"] as const).map((id, i): [string, THREE.Group] => {
+      const group: THREE.Group = new THREE.Group();
+      group.name = id;
+      for (let part: number = 0; part <= i; ++part) {
+        const mesh: THREE.Mesh = new THREE.Mesh();
+        mesh.name = `part${part}`;
+        group.add(mesh);
+      }
+      root.add(group);
+      return [id, group];
+    }));
+    // The film shows the staging from its second 2 on, for four seconds.
+    const production: IAutoMovieProductionReader = createTestProduction([{ shot: "yard", start: 2, duration: 4 }]);
+    const contacts = listStagedContacts([
+      pair("crane", "crate", 0.002),
+      pair("crate", "crate", 0),
+      pair("crane", "crate", 0.5, { meeting: null }),
+      pair("crane", "crate", 0.5, { answer: { interval: { start: 1, end: 3 }, part: null, worst: null, outcome: { type: "untested", missing: "solids" } } }),
+      pair("crane", "bird", 0),
+    ], (interval) => {
+      const seen = production.project("play-0", interval);
+      assert.ok(seen.success);
+      return seen.value;
+    });
+    assert.deepEqual(contacts.map(({ a, b }): string => `${a} ${b}`), ["crane crate", "crate crate", "crane bird"]);
+    const found = collectStagedAllowances(root, contacts, (id): THREE.Object3D | undefined => bodies.get(id));
+    // One part of the crane meets both of the crate, those meet each other, and nothing shows the bird.
+    assert.equal(found.length, 3);
+    assert.equal(new Set(found.map(({ first, second }): string => `${first} ${second}`)).size, 3);
+    assert.deepEqual(found.map(({ maxPenetration }) => maxPenetration),
+      [0.002 + DRAWN_CONTACT_DEPTH, 0.002 + DRAWN_CONTACT_DEPTH, DRAWN_CONTACT_DEPTH]);
+    assert.ok(found.every(({ startSeconds, endSeconds }): boolean => startSeconds === 0 && endSeconds === 1));
+  });
+});

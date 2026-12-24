@@ -286,9 +286,10 @@ export function prepareSceneModel(
           }
           clearDrawFaults(group, "rig-stale");
           rest(skeleton);
-          const { bare, silent, loose, write, prepare }: IAutoMovieRenderBodyBinding =
+          const { object, bare, silent, loose, write, prepare }: IAutoMovieRenderBodyBinding =
             bindStagedBody(built, body);
           return {
+            object,
             bare,
             silent,
             loose,

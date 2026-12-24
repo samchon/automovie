@@ -2,12 +2,17 @@ import type {
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
+  IAutoMovieSceneCollision,
   IAutoMovieSequenceDisplay,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import type { Object3D } from "three";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
+import type { IStagedContact } from "../production-admission/IStagedContact";
+import { collectStagedAllowances } from "../production-admission/collectStagedAllowances";
+import { listStagedContacts } from "../production-admission/listStagedContacts";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import type { IFilmBodies } from "./IFilmBodies";
 
@@ -30,6 +35,7 @@ export function prepareFilmBodies(
   if (!staged.size) return undefined;
   const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(production);
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
+  const touches: Map<string, readonly IStagedContact[]> = new Map();
   let shown: string | null = null;
   let diagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> = { findings: [], coverage: [] };
 
@@ -37,6 +43,15 @@ export function prepareFilmBodies(
     let models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> | undefined = plays.get(entryId);
     if (!models) plays.set(entryId, models = bodiesOf(entryId));
     return models;
+  }
+  function contactsOf(entryId: string): readonly IStagedContact[] {
+    let contacts: readonly IStagedContact[] | undefined = touches.get(entryId);
+    if (!contacts) {
+      const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
+      touches.set(entryId, contacts = compiled ? listStagedContacts(compiled.report.pairs,
+        (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
+    }
+    return contacts;
   }
   function write(entryId: string, { motion, sample }: IAutoMovieFilmView.IStaged): void {
     const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
@@ -84,5 +99,10 @@ export function prepareFilmBodies(
       else if (layer.value.view.staged) write(shown, layer.value.view.staged);
     },
     diagnostics: (): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => diagnostics,
+    allowances: (root): readonly IAutoMovieSceneCollision.IAllowance[] => {
+      if (shown === null) return [];
+      const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(shown);
+      return collectStagedAllowances(root, contactsOf(shown), (id): Object3D | undefined => Object.hasOwn(models, id) ? models[id]!.object : undefined);
+    },
   };
 }

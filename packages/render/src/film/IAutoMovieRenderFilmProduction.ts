@@ -350,11 +350,12 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 export namespace IAutoMovieRenderFilmProduction {
   /**
    * What draws one body of a staging: a binding of `AutoMovieRenderBody.bind`, or
-   * its player for a skin that is prepared before the film plays.
+   * its player for a skin that is prepared before the film plays. Without `object`
+   * its touches with other bodies are checked as if nobody had stated them.
    */
   export interface IStagedBody
     extends Pick<IAutoMovieRenderBodyPlayer, "write">,
-      Partial<Pick<IAutoMovieRenderBodyBinding, "bare" | "silent" | "loose">> {}
+      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent" | "loose">> {}
 
   /** The film's worn garments and the rule that chooses their levels. */
   export interface IGarments {

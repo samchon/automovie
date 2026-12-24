@@ -6,7 +6,7 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 
-import type { IHandCustody } from "./IHandCustody";
+import type { ICustodyWindows } from "./ICustodyWindows";
 
 /** Project the selected play once, keeping measurement duration on its original clock. */
 export function projectInspectionWindows(
@@ -14,7 +14,7 @@ export function projectInspectionWindows(
   observations: readonly IAutoMovieCompilerFilm.IAttentionSpan[],
   play?: { production: IAutoMovieProductionReader; entryId: string },
 ): {
-  windows: IHandCustody["windows"];
+  windows: ICustodyWindows["windows"];
   spans: readonly (IAutoMovieCompilerFilm.IAttentionSpan & { clipped: boolean })[];
   errors: IAutoMovieCompilerFinding[];
 } {
@@ -26,13 +26,11 @@ export function projectInspectionWindows(
     if (!result.success) errors.push(...result.errors);
     return result.value;
   }
-  const windows: IHandCustody["windows"][number][] = [];
-  for (const { prop, carrier, site, bone, interval } of source.custody) {
-    if (!((site === "gripLeft" && bone === "leftHand") ||
-          (site === "gripRight" && bone === "rightHand"))) continue;
+  const windows: ICustodyWindows["windows"][number][] = [];
+  for (const { prop, carrier, bone, interval } of source.custody) {
     const visible = project(interval);
     if (visible) windows.push({
-      prop, carrier, site, start: visible.start, end: visible.end, endInclusive: visible.endInclusive,
+      prop, carrier, bone, start: visible.start, end: visible.end, endInclusive: visible.endInclusive,
     });
   }
   const spans: (IAutoMovieCompilerFilm.IAttentionSpan & { clipped: boolean })[] = [];

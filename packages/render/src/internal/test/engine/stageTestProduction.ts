@@ -34,7 +34,7 @@ export function stageTestProduction(
   }
   const staged: Pick<IAutoMovieProductionReader, "staging" | "layer" | "frame"> = {
     staging: (entryId) => plays[entryId]
-      ? { success: true, value: { motion: motionOf(entryId), report: {} } } as unknown as ReturnType<IAutoMovieProductionReader["staging"]>
+      ? { success: true, value: { motion: motionOf(entryId), report: { pairs: [] } } } as unknown as ReturnType<IAutoMovieProductionReader["staging"]>
       : production.staging(entryId),
     layer: (entryId, second) => {
       const read: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(entryId, second);

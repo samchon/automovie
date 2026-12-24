@@ -227,7 +227,7 @@ export function selectFilmSubject<VerdictSource>(
             custody: observed.custody,
           }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
-          ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics }),
+          ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
           sample,
         });
       };

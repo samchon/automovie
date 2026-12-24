@@ -1,4 +1,5 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import { AutoMovieHumanoidBoneParents } from "@automovie/human";
+import type { AutoMovieHumanoidBone, IAutoMovieSceneCollision } from "@automovie/interface";
 import type { Bone, Mesh, Object3D } from "three";
 
 import { isDisplayed } from "../camera-inspection/isDisplayed";
@@ -9,28 +10,28 @@ import { resolveContactMeshes } from "../inspection-identity/resolveContactMeshe
 import { isBone } from "../three-kinds/isBone";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
+import type { ICustodyWindows } from "./ICustodyWindows";
 
-import type { IHandCustody } from "./IHandCustody";
-
-interface IHandPart {
+interface ICarrierPart {
   readonly mesh: Mesh;
   readonly joints?: readonly string[];
 }
 
-const HAND_PREFIX: Record<"left" | "right", RegExp> = {
-  left: /^human\.polygon\.left(?:Hand|Thumb|Index|Middle|Ring|Little)/u,
-  right: /^human\.polygon\.right(?:Hand|Thumb|Index|Middle|Ring|Little)/u,
-};
+/** Name of the group that a body of rigid modules draws a bone in, before the bone. */
+const MODULE: string = "human.polygon.";
 
 /**
- * Derive shallow hand-prop contact allowances from a mounted human performance's
- * projected custody windows. Only active hold windows admit up
- * to 15 mm of surface contact as `permitted-contact`; deep overlaps and
- * non-custody contacts remain confirmed `scene-penetration` errors.
+ * Permit a carried prop to touch what carries it while it does.
+ *
+ * The bone of the socket carries it with every bone that hangs from it, such as a
+ * hand with its fingers. A carrier without a bone carries it with all of its parts.
+ * Up to `DRAWN_CONTACT_DEPTH` is a `permitted-contact`. A deeper overlap, and any
+ * contact outside these windows, stays a confirmed `scene-penetration`.
  */
-export function collectHumanCustodyAllowances(
+export function collectCustodyAllowances(
   root: Object3D,
-  source: IHandCustody,
+  source: ICustodyWindows,
 ): readonly IAutoMovieSceneCollision.IAllowance[] {
   if (!source.windows.length) return [];
   const pathMap = source.paths;
@@ -74,29 +75,33 @@ export function collectHumanCustodyAllowances(
   }
   if (propsById.size === 0) return [];
 
-  const handCache: Map<string, readonly IHandPart[]> = new Map();
-  function handPartsOf(
+  const carrierCache: Map<string, readonly ICarrierPart[]> = new Map();
+  function carrierPartsOf(
     subject: string,
-    side: "left" | "right",
-  ): readonly IHandPart[] {
-    const cacheKey: string = `${subject}\u0000${side}`;
-    const existing: readonly IHandPart[] | undefined = handCache.get(cacheKey);
+    bone: AutoMovieHumanoidBone | null,
+  ): readonly ICarrierPart[] {
+    const cacheKey: string = `${subject}\u0000${bone}`;
+    const existing: readonly ICarrierPart[] | undefined = carrierCache.get(cacheKey);
     if (existing !== undefined) return existing;
     const actorRoot: Object3D | undefined =
       actorsById.get(subject) ?? root.getObjectByName(subject);
     if (actorRoot === undefined || !isDisplayed(root, actorRoot)) {
-      handCache.set(cacheKey, []);
+      carrierCache.set(cacheKey, []);
       return [];
     }
-    const parts: IHandPart[] = [];
+    if (bone === null) {
+      const whole: readonly ICarrierPart[] = resolveContactMeshes(root, undefined, actorRoot, undefined)
+        .map((mesh: Mesh): ICarrierPart => ({ mesh }));
+      carrierCache.set(cacheKey, whole);
+      return whole;
+    }
+    const parts: ICarrierPart[] = [];
     const seen: Set<Mesh> = new Set();
-    const pattern: RegExp = HAND_PREFIX[side];
-    const handBoneName: string = `${side}Hand`;
     const walk: Object3D[] = [actorRoot];
     while (walk.length > 0) {
       const node: Object3D = walk.pop()!;
       if (!node.visible || readCollisionIntangible(node)) continue;
-      if (pattern.test(node.name)) {
+      if (node.name.startsWith(MODULE) && hangsFrom(node.name.slice(MODULE.length), bone)) {
         const direct: Mesh | undefined = POLYGON_CONTACT_PARTS.get(node);
         if (
           direct !== undefined &&
@@ -120,12 +125,12 @@ export function collectHumanCustodyAllowances(
       }
       if (isSkinnedMesh(node) && !seen.has(node) && isDisplayed(root, node)) {
         const bones: readonly Bone[] | undefined = node.skeleton?.bones;
-        const handBone: Bone | undefined = bones?.find(
-          (b: Bone): boolean => b.name === handBoneName,
+        const socket: Bone | undefined = bones?.find(
+          (b: Bone): boolean => b.name === bone,
         );
-        if (handBone !== undefined) {
+        if (socket !== undefined) {
           const jointNames: string[] = [];
-          const boneStack: Object3D[] = [handBone];
+          const boneStack: Object3D[] = [socket];
           while (boneStack.length > 0) {
             const b: Object3D = boneStack.pop()!;
             if (isBone(b) && b.name.length > 0) jointNames.push(b.name);
@@ -141,13 +146,12 @@ export function collectHumanCustodyAllowances(
       for (let i: number = node.children.length - 1; i >= 0; --i)
         walk.push(node.children[i]!);
     }
-    handCache.set(cacheKey, parts);
+    carrierCache.set(cacheKey, parts);
     return parts;
   }
 
   const out: IAutoMovieSceneCollision.IAllowance[] = [];
-  for (const { carrier, prop, site, start, end, endInclusive } of source.windows) {
-    if (site !== "gripLeft" && site !== "gripRight") continue;
+  for (const { carrier, prop, bone, start, end, endInclusive } of source.windows) {
     const propNode = propsById.get(prop);
     if (propNode === undefined) continue;
     const propMeshes: readonly Mesh[] = resolveContactMeshes(
@@ -160,18 +164,18 @@ export function collectHumanCustodyAllowances(
     const propPaths: readonly string[] = propMeshes.map((mesh: Mesh): string =>
       readRenderInspectionEntityPath({ root, object: mesh, frontiers }),
     );
-    for (const handPart of handPartsOf(carrier, site === "gripLeft" ? "left" : "right")) {
-      const handPath = readRenderInspectionEntityPath({ root, object: handPart.mesh, frontiers });
+    for (const part of carrierPartsOf(carrier, bone)) {
+      const path: string = readRenderInspectionEntityPath({ root, object: part.mesh, frontiers });
       for (const propPath of propPaths) {
-        if (handPath === propPath) continue;
+        if (path === propPath) continue;
         out.push({
-          first: handPath,
+          first: path,
           second: propPath,
           startSeconds: start,
           endSeconds: end,
           endInclusive,
-          maxPenetration: MAX_CUSTODY_PENETRATION,
-          ...(handPart.joints === undefined ? {} : { firstJoints: handPart.joints }),
+          maxPenetration: DRAWN_CONTACT_DEPTH,
+          ...(part.joints === undefined ? {} : { firstJoints: part.joints }),
         });
       }
     }
@@ -179,4 +183,9 @@ export function collectHumanCustodyAllowances(
   return out;
 }
 
-const MAX_CUSTODY_PENETRATION: number = 0.015;
+/** Whether a bone is another one or hangs from it. */
+function hangsFrom(name: string, bone: AutoMovieHumanoidBone): boolean {
+  let at: AutoMovieHumanoidBone | null | undefined = name as AutoMovieHumanoidBone;
+  while (at && at !== bone) at = AutoMovieHumanoidBoneParents[at];
+  return at === bone;
+}

@@ -49,9 +49,9 @@ describe("preparePerformanceInspection", (): void => {
     ] as const) {
       const result = projectInspectionWindows(source, observations, { production, entryId });
       assert.deepEqual(result.errors, []);
-      assert.deepEqual(result.windows, [{
-        prop: "ball", carrier: "stiff", site: "gripRight", start, end, endInclusive: terminal,
-      }]);
+      assert.deepEqual(result.windows, (["rightHand", null] as const).map((bone) => ({
+        prop: "ball", carrier: "stiff", bone, start, end, endInclusive: terminal,
+      })));
       const read = projectAttentionSpans(result.spans, { stiff: "actor.stiff" }, frameAt);
       const witness = read(end, undefined, true).findings[0]!.witness;
       assert.deepEqual(witness.interval, { start, end });

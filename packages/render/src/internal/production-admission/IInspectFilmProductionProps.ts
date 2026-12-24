@@ -1,12 +1,14 @@
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
 } from "@automovie/interface";
+import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
-import type { IHandCustody } from "./IHandCustody";
+import type { ICustodyWindows } from "./ICustodyWindows";
 import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /**
@@ -45,14 +47,17 @@ export interface IInspectFilmProductionProps {
   /** Located attention-pose warnings derived from the mounted performance. */
   attentionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
 
-  /** Hand contact windows projected by the retained edit. */
-  custody?: IHandCustody;
+  /** When a performer carries a prop, projected by the retained edit. */
+  custody?: ICustodyWindows;
 
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** What the last placement could not show of the bodies of a staged play. */
   bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+
+  /** Where the bodies of the staged play that is shown touch by a statement. */
+  bodyAllowances?: (root: Object3D) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /**
    * Milliseconds that the checks of a viewer sample may take, a quarter of a

@@ -1,4 +1,5 @@
 import type { AutoMovieCompilerSide, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type { Object3D } from "three";
 
 /**
  * Draws the samples of a motion whose skin is prepared.
@@ -8,6 +9,9 @@ import type { AutoMovieCompilerSide, IAutoMovieStagedSampleBody } from "@automov
  * frames, channels and driven shapes are those of the sample.
  */
 export interface IAutoMovieRenderBodyPlayer {
+  /** The drawn model. */
+  readonly object: Object3D;
+
   /**
    * Draw the sample of a second of the motion. Until its keys are there, and outside
    * the prepared seconds, the skin is solved for it.

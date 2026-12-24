@@ -85,19 +85,21 @@ export function bindStagedBody(
     // Culling, shadows and picking follow the new pose.
     invalidateSkinnedPose(target.object);
   }
+  const { object }: { readonly object: THREE.Object3D } = target;
   return {
+    object,
     bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map(({ id }): string => id),
     silent: outputs.silent,
     loose: (rig.rig.loose ?? []).map(({ id }): string => id),
     write: (sample): void => write(sample, (values): void => skin?.draw(values)),
     prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
       if (!skin) return {
-        done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
+        object, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
         write: (sample): void => write(sample, (): void => undefined),
       };
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
-      return { done, ready, stop, write: (sample, second, side): void => write(sample, (values): void => player.draw(values, second, side)) };
+      return { object, done, ready, stop, write: (sample, second, side): void => write(sample, (values): void => player.draw(values, second, side)) };
     },
   };
 }
