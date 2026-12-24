@@ -11,4 +11,6 @@ Keep source units, axes, time base and channel targets with the decoded facts, a
 
 Assign a bone to a joint only from the format's declaration or the naming convention of the tool that wrote the file. For any other joint, take the caller's mapping, or leave out that part and name it.
 
+Admit generated media as fixed bytes with their provenance, never as output that AutoMovie can reproduce.
+
 Apply no delay correction to the WAVE decoder's resampled output. Phoneme boundaries in an admitted speech receipt stay in source samples after resampling, so supply both rates.
