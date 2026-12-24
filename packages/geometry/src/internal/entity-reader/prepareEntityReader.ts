@@ -1,4 +1,5 @@
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import type { AutoMovieGeometryPhysicalShapeRay } from "../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieLinkBody,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionSlot,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -15,13 +17,13 @@ import type { IPlacedEntity } from "../entity-preparation/IPlacedEntity";
 import type { IPlacedFrames } from "../entity-preparation/IPlacedFrames";
 import { prepareCompose } from "../entity-preparation/prepareCompose";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
+import { preparePhysicalShapeSurface } from "../physical-shape/ray/preparePhysicalShapeSurface";
 
 import type { ILinkReading } from "./ILinkReading";
 import type { IPlacedPart } from "./IPlacedPart";
 import type { ISegmentEnds } from "./ISegmentEnds";
 import type { ISegmentFace } from "./ISegmentFace";
 import { prepareReadSegmentFace } from "./prepareReadSegmentFace";
-import { prepareSegmentColliders } from "./prepareSegmentColliders";
 
 const add = AutoMovieGeometryVector3.add;
 const scale = AutoMovieGeometryVector3.scale;
@@ -80,18 +82,23 @@ export function prepareEntityReader<Link extends string>(
   const links: readonly ILinkReading[] = placed.links.map(
     (bone: Link, at: number): ILinkReading => {
       const children: readonly number[] = placed.children[at]!;
-      const body: IAutoMovieLinkBody<Link> | undefined =
+      // Only a link with one child has a segment, whose sides are read. The reader
+      // answers from the shapes as they are now, whatever the caller changes later.
+      const shapes: readonly IAutoMoviePhysicalShape[] =
         children.length === 1
-          ? plan.entity.bodies.find(
-              (own: IAutoMovieLinkBody<Link>): boolean => own.link === bone,
-            )
-          : undefined;
+          ? plan.entity.bodies
+              .filter(
+                (own: IAutoMovieLinkBody<Link>): boolean => own.link === bone,
+              )
+              .flatMap(
+                (own: IAutoMovieLinkBody<Link>): IAutoMoviePhysicalShape[] =>
+                  structuredClone(own.shapes),
+              )
+          : [];
+      let surface: AutoMovieGeometryPhysicalShapeRay.Surface | undefined;
       return {
         children,
-        colliders:
-          body === undefined
-            ? undefined
-            : prepareSegmentColliders(body.shapes),
+        surface: () => (surface ??= preparePhysicalShapeSurface(shapes)),
       };
     },
   );
@@ -185,12 +192,8 @@ export function prepareEntityReader<Link extends string>(
         };
       const refusal: string =
         `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`;
-      if (reading.colliders === undefined)
-        return (): never => {
-          throw new RangeError(refusal);
-        };
       const surfaceOf: ISegmentFace = prepareReadSegmentFace(
-        reading.colliders,
+        reading.surface(),
         share,
         face,
       );

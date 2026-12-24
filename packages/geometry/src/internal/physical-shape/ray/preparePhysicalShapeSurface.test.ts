@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+
+import { preparePhysicalShapeSurface } from "./preparePhysicalShapeSurface";
+
+const p = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+function ball(id: string, position: IAutoMovieVector3, radius: number): IAutoMoviePhysicalShape {
+  return { id, material: "steel", kind: "sphere", radius, transform: { position, rotation: IDENTITY } };
+}
+
+function box(id: string, position: IAutoMovieVector3, halfExtents: IAutoMovieVector3, rotation = IDENTITY): IAutoMoviePhysicalShape {
+  return { id, material: "steel", kind: "box", halfExtents, transform: { position, rotation } };
+}
+
+function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(Math.abs(actual[axis] - expected[axis]) <= 1e-12, `${axis}: ${actual[axis]} against ${expected[axis]}`);
+}
+
+describe("preparePhysicalShapeSurface", () => {
+  // A chassis with a wheel at each corner: a body that carries four others.
+  const surface = preparePhysicalShapeSurface([
+    box("chassis", p(0, 1, 0), p(1, 0.25, 2)),
+    ball("mast", p(0, 2, 0), 0.5),
+  ]);
+
+  it("reads every side of a body, the outermost shape first", () => {
+    const side = surface(p(0, 1, 0), p(1, 0, 0))!;
+    assert.equal(side.shape, "chassis");
+    assert.ok(Math.abs(side.distance - 1) <= 1e-12);
+    near(side.point, p(1, 1, 0));
+    near(side.normal, p(1, 0, 0));
+    // Upward the ball stands over the roof, so its top answers.
+    const top = surface(p(0, 1, 0), p(0, 1, 0))!;
+    assert.equal(top.shape, "mast");
+    near(top.point, p(0, 2.5, 0));
+    near(top.normal, p(0, 1, 0));
+    const floor = surface(p(0, 1, 0), p(0, -1, 0))!;
+    assert.equal(floor.shape, "chassis");
+    near(floor.point, p(0, 0.75, 0));
+  });
+
+  it("reads a slanting direction of any length", () => {
+    // From the centre of the box along (3, 0, 4) / 5 the side x = 1 is met at 5 / 3 m, z = 4 / 3.
+    const hit = surface(p(0, 1, 0), p(30, 0, 40))!;
+    assert.ok(Math.abs(hit.distance - 5 / 3) <= 1e-12);
+    near(hit.point, p(1, 1, 4 / 3));
+    near(hit.normal, p(1, 0, 0));
+  });
+
+  it("reads a turned box by its own planes", () => {
+    // An eighth of a turn about Y brings an edge of the square to the front, sqrt(2) m away.
+    const eighth: IAutoMovieQuaternion = { x: 0, y: Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) };
+    const hit = preparePhysicalShapeSurface([box("post", p(0, 0, 0), p(1, 1, 1), eighth)])(p(0.5, 0, 0), p(0, 0, 1))!;
+    near(hit.point, p(0.5, 0, Math.SQRT2 - 0.5));
+    near(hit.normal, p(Math.SQRT1_2, 0, Math.SQRT1_2));
+  });
+
+  it("has nothing where no shape lies that way", () => {
+    assert.equal(surface(p(0, 1, 5), p(0, 0, 1)), undefined);
+    assert.equal(surface(p(0, 9, 5), p(1, 0, 0)), undefined);
+    assert.equal(preparePhysicalShapeSurface([])(p(0, 0, 0), p(1, 0, 0)), undefined);
+    // Seen from the same point the other way, the body is met on its near side.
+    const back = preparePhysicalShapeSurface([ball("ball", p(0, 0, 0), 1)])(p(0, 0, 0.5), p(0, 0, 1))!;
+    assert.ok(Math.abs(back.distance - 0.5) <= 1e-12);
+  });
+
+  it("names a shape that has no surface", () => {
+    assert.throws(
+      () => preparePhysicalShapeSurface([box("chassis", p(0, 0, 0), p(1, 1, 1)), ball("bad", p(0, 0, 0), -1)]),
+      (error: unknown) => error instanceof RangeError && /bad/u.test(error.message),
+    );
+  });
+});

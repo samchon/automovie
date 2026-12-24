@@ -113,6 +113,31 @@ describe("prepareEntityReader", (): void => {
     assert.throws((): unknown => reader.segment("lower", 0.5, undefined), /0 children/);
   });
 
+  test("names a shape without a surface when a side is asked, and still reads the axis", (): void => {
+    const [body] = entity.bodies;
+    const reader = prepareEntityReader({
+      ...plan,
+      entity: {
+        ...entity,
+        bodies: [{
+          ...body!,
+          shapes: [
+            ...body!.shapes,
+            {
+              kind: "sphere",
+              id: "burr",
+              material: "steel",
+              radius: -1,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+            },
+          ],
+        }],
+      },
+    });
+    assert.deepEqual(reader.segment("upper", 0.5, undefined)(2).position, { x: 2, y: 0, z: 1 });
+    assert.throws((): unknown => reader.segment("upper", 0.5, "left")(2), /burr/);
+  });
+
   test("uses plan.root directly for root, fixed links, fixed sites, and fixed segments without calling plan.pose", (): void => {
     let poseCalls: number = 0;
     let rootCalls: number = 0;
