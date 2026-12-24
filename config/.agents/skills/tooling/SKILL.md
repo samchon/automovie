@@ -15,7 +15,7 @@ Load one instance of each module for all bundled test files of a run.
 
 - Share a workspace source between test files as one chunk.
 - Leave an installed package to Node, resolved from the source that imports it. A bundled copy is a second instance, so an addon can install into a different `three`.
-- Declare each installed package a source imports in the `dependencies` or `devDependencies` of that source's package. The runner bundles a package that no reached manifest declares there.
+- Declare each installed package a source imports in the manifest of that source's package. The runner bundles a package that no reached manifest declares.
 
 Give a source that reads its own location or calls `require` its original path, so it finds the files beside it.
 
@@ -49,9 +49,7 @@ Add a helper here only when it is pure, used by several packages and independent
 
 Inspect the public surface twice with the same entry contracts: from sources before emission and from emitted declarations after it.
 
-Resolve each exported symbol through aliases and merged namespaces to its declarations. Refuse a public name whose declaration lies in a test, an executable, a bin or a file the package excludes from publication. Report internal aliases and local declarations so a reviewer sees what an entry exposes.
-
-Refuse relative imports that cross package folders, including dynamic imports and import types in tests.
+Resolve each exported symbol through aliases and merged namespaces to its declarations. Refuse a public name whose declaration is not published. Report internal aliases and local declarations so a reviewer sees what an entry exposes.
 
 ## Predicate policy
 
@@ -61,7 +59,7 @@ Write each statement in a `predicate/` document, never in a source file. Give ea
 
 Satisfy the contract in code before ending a section of its statement with `- satisfied: true`. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
-Give each package with statements a `scripts/satisfied.ts`, and run it in the package's `evidence` script after the Evidence checker, joined with `&&`.
+Run the check of `- satisfied: true` in the `evidence` script of each package with statements, after the Evidence checker.
 
 ## Unused files
 
