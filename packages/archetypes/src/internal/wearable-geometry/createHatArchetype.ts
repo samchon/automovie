@@ -21,6 +21,7 @@ export function createHatArchetype(
       return createBaseballCap(params, seed);
     case "beanie":
       return createBeanie(params, seed);
+    case "brimHat":
     default:
       return createBrimHat(params, seed);
   }
