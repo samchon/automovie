@@ -1,0 +1,87 @@
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+
+import type { ITimed } from "./ITimed";
+import { needsTime } from "./needsTime";
+
+/** The time of one body in one step. */
+interface IOpen extends IAutoMovieMotionInterval {
+  readonly body: number;
+}
+
+/**
+ * Cut the spans of a check to what one step may move.
+ *
+ * What an earlier step has finished stays, so a correction grows out of nothing behind it.
+ * A span that goes on into a later step is solved up to the cut alone. Behind the cut its
+ * correction fades, and the later step starts from there. A span that needs a body whose
+ * turn has not come waits for it.
+ */
+export function cutSpans(
+  { staging, schedule, steps }: ITimed,
+  step: number,
+  { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
+): readonly IAutoMovieResolvedSpan[] {
+  const timesOf = (from: number, to: number): readonly IOpen[] =>
+    steps.slice(from, to).flatMap(({ stretches }) =>
+      stretches.map((one) => ({
+        body: one.body,
+        start: schedule.seconds[one.from]!,
+        end: schedule.seconds[one.to]!,
+      })),
+    );
+  const now: readonly IOpen[] = timesOf(step, step + 1);
+  const later: readonly IOpen[] = timesOf(step + 1, steps.length);
+
+  return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
+    const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {
+      const parts: readonly IOpen[] = now.filter((one) => one.body === body && meet(one, span.interval));
+      return parts.length === 0
+        ? []
+        : [
+            {
+              body,
+              start: Math.min(...parts.map(({ start }) => start)),
+              end: Math.max(...parts.map(({ end }) => end)),
+            },
+          ];
+    });
+    if (own.length === 0) return [];
+    const start: number = Math.max(span.interval.start, ...own.map((one) => one.start));
+    const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
+    if (cut < start) return [];
+    const moves = (body: number): boolean => own.some((one) => one.body === body);
+    if (span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && meet(one, { start, end: cut }))))
+      return [];
+
+    const mended: Int32Array = span.violations.filter((number) => {
+      const { worst } = violations[number]!;
+      return start <= worst && worst <= cut && !needsTime(violations[number]!);
+    });
+    if (mended.length === 0) return [];
+    const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);
+    const isAfter = (second: number): boolean => (isBegun && start > span.interval.start ? second > start : second >= start);
+    const seconds: ReadonlySet<number> = new Set([
+      ...span.seconds.filter((second) => isAfter(second) && second <= cut),
+      // What another body reads at the cut is a solved second and never one of a cubic.
+      ...(cut < span.interval.end ? [cut] : []),
+    ]);
+    return [
+      {
+        ...span,
+        interval: { start, end: span.interval.end },
+        violated: { start: Math.max(start, span.violated.start), end: Math.min(cut, span.violated.end) },
+        violations: mended,
+        seconds: seconds.size === 0 ? Float64Array.of(violations[mended[0]!]!.worst) : Float64Array.from(seconds).sort(),
+        unknowns: span.unknowns.filter(({ body }) => moves(body)),
+      },
+    ];
+  });
+}
+
+/** Whether two times share more than a border. One without length shares its second. */
+function meet(a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): boolean {
+  const start: number = Math.max(a.start, b.start);
+  const end: number = Math.min(a.end, b.end);
+  return start < end || (start === end && (a.start === a.end || b.start === b.end));
+}

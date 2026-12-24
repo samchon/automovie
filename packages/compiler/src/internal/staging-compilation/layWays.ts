@@ -1,0 +1,167 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+  IAutoMovieRigidTransform,
+  IAutoMovieRigSurface,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+
+import type { IPasses } from "./IPasses";
+import type { IWay } from "./IWay";
+import { limitWay } from "./limitWay";
+import { locateStatement } from "./locateStatement";
+import { placeAtStart } from "./placeAtStart";
+import { timeWay } from "./timeWay";
+import { unitOf } from "./unitOf";
+
+type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
+
+/**
+ * Lay every declared path in space and find its least seconds.
+ *
+ * A course of two points and more begins at the first of them. One that states a single
+ * place, or a route, begins where the body's start puts its frame. A way whose points
+ * alone decide its pace is laid over time, once their moments have seconds, so its thing
+ * does not halt at them.
+ */
+export function layWays(props: {
+  readonly passes: IPasses;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly reads: IAutoMovieResolvedReads;
+}): IAutoMovieStagingResult<readonly IWay[]> {
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  const ways: IWay[] = [];
+  props.staging.statements.forEach((resolved: IAutoMovieResolvedStatement, statement: number): void => {
+    if (resolved.statement.type !== "path" || resolved.statement.course.type === "rate") return;
+    const way: IAutoMovieStagingResult<IWay> = layWay(props, statement, resolved, resolved.statement, resolved.statement.course);
+    if (way.success) {
+      ways.push(way.value);
+      return;
+    }
+    const here: readonly (string | number)[] = locateStatement(props.staging.staging.statements, resolved.address);
+    errors.push(...way.errors.map((error) => ({ ...error, segments: [...here, ...error.segments] })));
+  });
+  return errors.length > 0 ? { success: false, value: null, errors } : { success: true, value: ways };
+}
+
+function layWay(
+  { passes, staging, reads }: Parameters<typeof layWays>[0],
+  statement: number,
+  resolved: IAutoMovieResolvedStatement,
+  path: IWay["path"],
+  whole: Course,
+): IAutoMovieStagingResult<IWay> {
+  const [frame, within] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
+  const start: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> = beginOf(passes, staging, frame, within, whole);
+  if (!start.success) return start;
+
+  // The first of several points is the begin and no longer a point of the course.
+  const leads: boolean = whole.type === "points" && whole.points.length > 1;
+  const stated: readonly (number | null)[] = momentsOf(resolved, whole).slice(leads ? 1 : 0);
+  // Only a keyed pace leaves the time to the points. The end of the way is known without.
+  const all: boolean = path.pace.type === "keyed" && stated.slice(0, -1).every((moment) => moment !== null);
+  const open: IWay = {
+    statement,
+    path,
+    frame,
+    in: within,
+    course: {
+      type: "course",
+      course: leads && whole.type === "points" ? { ...whole, points: whole.points.slice(1) } : whole,
+      start: start.value,
+      seconds: null,
+      surface: surfaceOf(staging, whole, within),
+      heights: null,
+    },
+    moments: all ? Int32Array.from(stated.map((moment) => moment ?? resolved.to)) : null,
+    marks: stated.flatMap((moment, point): readonly (readonly [number, number])[] =>
+      moment === null || (point === stated.length - 1 && moment === resolved.to) ? [] : [[point, moment]],
+    ),
+    laid: null,
+    along: [],
+    shortest: null,
+  };
+  if (all) return { success: true, value: open };
+
+  const laid: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> = passes.layWay(unitOf(staging, statement), {
+    way: open.course,
+    tolerance: staging.staging.tolerance,
+  });
+  if (!laid.success) return laid;
+  const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay({
+    passes,
+    staging,
+    reads,
+    way: open,
+    laid: laid.value,
+  });
+  if (!along.success) return along;
+  const way: IWay = { ...open, laid: laid.value, along: along.value };
+  // Without any limit there is no least duration, and the way takes the time it is given.
+  if (path.pace.type !== "fastest" && !along.value.some(isLimited)) return { success: true, value: way };
+  const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay({
+    passes,
+    staging,
+    way,
+    laid: laid.value,
+    duration: null,
+    marks: [],
+  });
+  return shortest.success ? { success: true, value: { ...way, shortest: shortest.value } } : shortest;
+}
+
+/** Where a course begins, in the frame in which it is stated. */
+function beginOf(
+  passes: IPasses,
+  staging: IAutoMovieResolvedStaging,
+  frame: IAutoMovieResolvedFrame,
+  within: IAutoMovieResolvedFrame,
+  course: Course,
+): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> {
+  if (course.type !== "points" || course.points.length === 1) {
+    const at: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeAtStart({ passes, staging, frame, within });
+    return at.success ? { success: true, value: { at: at.value, along: null, bend: null, rate: null } } : at;
+  }
+  const first: (typeof course.points)[number] = course.points[0]!;
+  const speed: number = first.velocity === undefined ? 0 : AutoMovieGeometryVector3.length(first.velocity);
+  const rate: IAutoMovieVector3 | null = first.velocity !== undefined && speed > 0 ? first.velocity : null;
+  return {
+    success: true,
+    value: {
+      at: {
+        position: first.place,
+        // Only keys state an attitude. Any other one follows from the way itself.
+        rotation: course.attitude.type === "keyed" ? course.attitude.keys[0]!.rotation : AutoMovieGeometryQuaternion.identity(),
+      },
+      along: rate === null ? null : AutoMovieGeometryVector3.scale(rate, 1 / speed),
+      bend: null,
+      rate,
+    },
+  };
+}
+
+/** The moment of each point in the order of the course, `null` where it states none. */
+function momentsOf(resolved: IAutoMovieResolvedStatement, course: Course): readonly (number | null)[] {
+  if (course.type === "route") return course.pieces.map(() => null);
+  const points: readonly { readonly at?: unknown }[] = course.type === "points" ? course.points : course.places;
+  // Both moments of the interval stand before those of the course. A point without one has
+  // no place in that list.
+  let next: number = 2;
+  return points.map(({ at }) => (at === undefined ? null : resolved.moments[next++]!));
+}
+
+function surfaceOf(staging: IAutoMovieResolvedStaging, course: Course, on: IAutoMovieResolvedFrame): IAutoMovieRigSurface | null {
+  if (course.type !== "surface" || on.type !== "fixed" || on.site === -1) return null;
+  return (staging.bodies[on.body]!.rig.rig.sites ?? [])[on.site]!.surface;
+}
+
+function isLimited(track: AutoMovieKinematicsPathTiming.ITrack): boolean {
+  return track.speed !== null || track.acceleration !== null || track.braking !== null || track.jerk !== null;
+}

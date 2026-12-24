@@ -1,0 +1,87 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+
+import type { IApproachPlan } from "./IApproachPlan";
+import type { IMovement } from "./IMovement";
+import type { IPosedTarget } from "./IPosedTarget";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import type { ITarget } from "./ITarget";
+import type { ITimed } from "./ITimed";
+import { assumeApproaches } from "./assumeApproaches";
+import { findTargets } from "./findTargets";
+import { fitRates } from "./fitRates";
+import { layApproaches } from "./layApproaches";
+import { planApproaches } from "./planApproaches";
+import { poseTarget } from "./poseTarget";
+import { rankTargets } from "./rankTargets";
+
+/** The movement through the targets of one step. */
+interface ILed {
+  readonly movement: IMovement;
+
+  /** The targets with their poses, in order of time. */
+  readonly targets: readonly IPosedTarget[];
+
+  /** What was decided for the author. */
+  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+}
+
+/**
+ * Lead what no base states through every pose that a statement asks for.
+ *
+ * Every target gets a pose of its own near the rest of the rig, and then each joint goes from
+ * one to the next. An inner point is led first, so an outer one finds its way there. Speeds
+ * at the targets come last, because they are measured against the ways without them.
+ *
+ * Without such a target the movement stays as it is.
+ *
+ * @param start The movement with everything that earlier steps have finished.
+ */
+export function leadTargets(timed: ITimed, start: IMovement, step: number): IAutoMovieStagingResult<ILed> {
+  const found: readonly ITarget[] = findTargets(timed, step);
+  if (found.length === 0) return { success: true, value: { movement: start, targets: [], assumed: [] } };
+  const ranks: readonly number[] = rankTargets(timed.reads, found);
+  let movement: IMovement = start;
+  let targets: readonly IPosedTarget[] = [];
+  let plans: readonly IApproachPlan[] = [];
+  let beyond: ILed["assumed"] = [];
+
+  const lay = (): IAutoMovieStagingResult<null> => {
+    const laid: ReturnType<typeof layApproaches> = layApproaches(timed, start, targets, plans);
+    if (!laid.success) return laid;
+    ({ movement, beyond } = laid.value);
+    return { success: true, value: null };
+  };
+  for (let pass: number = 0; pass <= Math.max(...ranks); ++pass) {
+    const posed: IPosedTarget[] = [...targets];
+    const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
+    for (const [index, target] of found.entries()) {
+      if (ranks[index] !== pass) continue;
+      const one: ReturnType<typeof poseTarget> = poseTarget(timed, movement.pieces, target, targets, solved);
+      if (!one.success) return one;
+      if (one.value === null) continue;
+      posed.push(one.value);
+      solved.push(one.value.knot);
+    }
+    targets = posed.sort((a, b) => a.second - b.second);
+    plans = planApproaches(timed, step, targets);
+    const laid: IAutoMovieStagingResult<null> = lay();
+    if (!laid.success) return laid;
+  }
+
+  const fitted: IPosedTarget[] = [...targets];
+  for (const index of targets.keys()) {
+    const one: ReturnType<typeof fitRates> = fitRates(timed, movement.pieces, targets, plans, index);
+    if (!one.success) return one;
+    fitted[index] = one.value.target;
+    plans = one.value.plans;
+  }
+  if (fitted.some((one, index) => one !== targets[index])) {
+    targets = fitted;
+    const laid: IAutoMovieStagingResult<null> = lay();
+    if (!laid.success) return laid;
+  }
+  const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement.pieces, targets, plans);
+  if (!assumed.success) return assumed;
+  return { success: true, value: { movement, targets, assumed: [...assumed.value, ...beyond] } };
+}

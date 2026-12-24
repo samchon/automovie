@@ -1,0 +1,79 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { ITimed } from "./ITimed";
+import { carryRoots } from "./carryRoots";
+import { stagingFinding } from "./stagingFinding";
+
+/** The movement before anything is solved. */
+interface ILaidBase {
+  /** One entry for each body with what its bases state alone. */
+  readonly stated: readonly IAutoMovieResolvedPieces[];
+
+  /** The same with a place for each root at every second. */
+  readonly pieces: readonly IAutoMovieResolvedPieces[];
+}
+
+/**
+ * Lay what is stated: bases, ways, and the places of what rests or is held.
+ *
+ * A base whose root lies on a way of its body is laid over that way, so the way is found
+ * before it.
+ */
+export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
+  const { passes, staging, schedule } = timed;
+  const both: ReadonlySet<number> = new Set(
+    staging.statements.flatMap(({ statement, bodies }): readonly number[] =>
+      statement.type === "base" && statement.root !== undefined && hasWay(timed, bodies[0]!) ? [bodies[0]!] : [],
+    ),
+  );
+  let carried: readonly IAutoMovieResolvedPieces[] = [];
+  if (both.size > 0) {
+    const resting: readonly IAutoMovieResolvedPieces[] = [...both].map((body): IAutoMovieResolvedPieces => {
+      const { rig, start, from, to } = staging.bodies[body]!;
+      return {
+        body,
+        interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! },
+        holder: -1,
+        place: null,
+        attitude: null,
+        coordinates: rig.coordinates.map(() => null),
+        still: start?.values ?? Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      };
+    });
+    const ways: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, resting, [], both);
+    if (!ways.success) return ways;
+    carried = ways.value;
+    for (const body of both)
+      if (carried.filter((one) => one.body === body).length > 1)
+        return {
+          success: false,
+          value: null,
+          errors: [
+            stagingFinding({
+              kind: "unsupported",
+              segments: ["bodies", body],
+              value: staging.bodies[body]!.id,
+              expected: "A base over a way that nothing interrupts",
+              reason: `${staging.bodies[body]!.id} passes from one holder to another while its base lies on a way.`,
+              fix: "End the base where the holder changes.",
+            }),
+          ],
+        };
+  }
+  const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.layBase(staging.staging.id, {
+    staging,
+    schedule,
+    carried,
+  });
+  if (!stated.success) return stated;
+  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stated.value, []);
+  if (!pieces.success) return pieces;
+  return { success: true, value: { stated: stated.value, pieces: pieces.value } };
+}
+
+function hasWay({ ways }: ITimed, body: number): boolean {
+  return ways.some(({ way: { frame } }) => frame.type === "fixed" && frame.body === body && frame.link === 0);
+}

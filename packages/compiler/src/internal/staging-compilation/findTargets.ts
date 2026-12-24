@@ -1,0 +1,117 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedReads,
+} from "@automovie/interface";
+
+import type { IRootSection } from "./IRootSection";
+import type { IStated } from "./IStated";
+import type { ITarget } from "./ITarget";
+import type { ITimed } from "./ITimed";
+import { activeAt } from "./activeAt";
+import { basesAt } from "./basesAt";
+import { freedBy } from "./freedBy";
+import { rootSections } from "./rootSections";
+import { statedBy } from "./statedBy";
+import { statementInterval } from "./statementInterval";
+
+/**
+ * Find the seconds at which one step needs a pose that no base states.
+ *
+ * Such a second is the moment of a wish, or the begin or the end of a relation or a path,
+ * when it reads a joint without a base there. A wish asks for a pose also when it reads a
+ * root that nothing places. A relation or a path does not do so by the root alone, because
+ * the mass places that root and the joints follow.
+ *
+ * @param step Number of the step. A second that an earlier one has finished is not asked again.
+ */
+export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
+  const { staging, reads, schedule, steps } = timed;
+  const { seconds } = schedule;
+  const sections: readonly IRootSection[] = rootSections(timed, true);
+  const isNow = (body: number, second: number): boolean => {
+    const begin: number = seconds[staging.bodies[body]!.from]!;
+    return steps[step]!.stretches.some((one) => {
+      const from: number = seconds[one.from]!;
+      return one.body === body && (from < second || (from === second && second === begin)) && second <= seconds[one.to]!;
+    });
+  };
+
+  const asked: Map<number, number[]> = new Map();
+  for (const [number, { statement }] of staging.statements.entries()) {
+    if (statement.type !== "goal" && statement.type !== "relation" && statement.type !== "path") continue;
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    for (const second of new Set([start, end])) asked.set(second, [...(asked.get(second) ?? []), number]);
+  }
+
+  return [...asked]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([second, statements]): readonly ITarget[] => {
+      const bases: readonly number[] = basesAt(staging, seconds, second);
+      const stated: IStated = statedBy(staging, bases);
+      const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
+      const active: readonly number[] = [...activeAt(staging, seconds, second)];
+
+      /** What gives a root its place just before the second, or at the first one of its body. */
+      const giver = (body: number): IRootSection["by"] | null =>
+        sections.find(({ body: other, interval: { start, end } }) => {
+          const isFirst: boolean = start === seconds[staging.bodies[body]!.from]!;
+          return other === body && (start < second || (isFirst && start === second)) && second <= end;
+        })?.by ?? null;
+      const isUnplaced = (body: number): boolean =>
+        staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
+      const isWished = (body: number): boolean =>
+        active.some(
+          (number) =>
+            staging.statements[number]!.statement.type === "goal" &&
+            reads.statements[number]!.may.some((one) => one.body === body && one.root),
+        );
+      const isFree = (body: number): boolean =>
+        !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
+
+      const movable = ({ may }: IAutoMovieResolvedReads.IStatement): readonly IAutoMovieResolvedPart.IUnknown[] =>
+        may.flatMap(({ body, root, coordinates }): readonly IAutoMovieResolvedPart.IUnknown[] => {
+          if (!isNow(body, second)) return [];
+          const { rig } = staging.bodies[body]!;
+          return [
+            {
+              body,
+              // A body that a relation holds whole follows its holder, and the order has to know it.
+              root: root && (typeof giver(body) === "number" || isFree(body)),
+              coordinates: coordinates.filter(
+                (one) => freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+              ),
+            },
+          ];
+        });
+      const needs: readonly number[] = statements.filter((number) =>
+        movable(reads.statements[number]!).some(
+          ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((one) => !stated(body, one)),
+        ),
+      );
+      if (needs.length === 0) return [];
+      const open: ITarget["open"] = unite(active.flatMap((number) => movable(reads.statements[number]!)));
+      const roots: ITarget["roots"] = open.flatMap(({ body, root }) => (root && isFree(body) ? [body] : []));
+      return [{ second, statements: needs, open, roots }];
+    });
+}
+
+/** One entry for each body with everything that any entry names, in rising order. */
+function unite(unknowns: readonly IAutoMovieResolvedPart.IUnknown[]): readonly IAutoMovieResolvedPart.IUnknown[] {
+  const roots: Set<number> = new Set();
+  const all: Map<number, Set<number>> = new Map();
+  for (const { body, root, coordinates } of unknowns) {
+    if (root) roots.add(body);
+    const own: Set<number> = all.get(body) ?? new Set();
+    all.set(body, own);
+    for (const coordinate of coordinates) own.add(coordinate);
+  }
+  return [...all]
+    .map(([body, own]): IAutoMovieResolvedPart.IUnknown => ({
+      body,
+      root: roots.has(body),
+      coordinates: Int32Array.from(own).sort(),
+    }))
+    .filter(({ root, coordinates }) => root || coordinates.length > 0)
+    .sort((a, b) => a.body - b.body);
+}

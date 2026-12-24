@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
@@ -10,6 +9,9 @@ import type {
   IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { compileStaging } from "../internal/staging-compilation/compileStaging";
+import { registerPasses } from "../internal/staging-compilation/registerPasses";
 
 /** Join all parts of the engine to the compilation of a staging. */
 export namespace AutoMovieCompilerStagingCompilation {
@@ -76,8 +78,15 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    // @todo Register the parts in the order above and hand each one the results
-    // of the earlier ones. Every production compiles its stagings through it.
-    return (_context, request) => AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerStagingCompilation.install", { ...props, ...request });
+    // @todo Loose parts, influences, additions, events, late choices, ways around obstacles
+    // and the state of an earlier motion are refused by name until their parts are called.
+    const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
+    return (context, { staging, continues }) =>
+      compileStaging({
+        passes: passes(context),
+        staging,
+        continues: continues ?? null,
+        rig: (reference) => props.rig(context, reference),
+      });
   }
 }
