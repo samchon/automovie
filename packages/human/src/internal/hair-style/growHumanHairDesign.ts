@@ -27,6 +27,7 @@ import { blendHumanHairGuides } from "./blendHumanHairGuides";
 import { curlHumanHair } from "./curlHumanHair";
 import { fitHumanHairShell } from "./fitHumanHairShell";
 import { frameHumanHair } from "./frameHumanHair";
+import { holdHumanHair } from "./holdHumanHair";
 import { layHumanHairLock } from "./layHumanHairLock";
 import { layHumanHairTail } from "./layHumanHairTail";
 import { measureHumanHairPart } from "./measureHumanHairPart";
@@ -36,6 +37,7 @@ import { partHumanHairDesign } from "./partHumanHairDesign";
 import { plaitHumanHair } from "./plaitHumanHair";
 import { prepareHumanHairGuides } from "./prepareHumanHairGuides";
 import { readHumanHairLine as read } from "./readHumanHairLine";
+import { stepHumanHair } from "./stepHumanHair";
 import { trimHumanHair } from "./trimHumanHair";
 
 /**
@@ -328,11 +330,15 @@ export function growHumanHairDesign(
       free ? radius : radius / (1 - (rope === null ? COAT : ROOTS)),
       tie === null ? Infinity : BOUND * (tie.bun === null && tie.rope !== null ? tie.rope.thickness : tie.tail) / 1000,
     );
+    // Each point makes for its own place by the length of its step, turned out of the skin.
+    const before: Float64Array = path.slice(0, 3);
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       if (k > 0) {
-        skin.clear(path, 3 * k, 0.0005 + (margin - 0.0005) * ease(0, 0.17, t));
-        if (lock.down !== 0) body.clear(path, 3 * k, margin + 0.001, lock.down);
+        const step: number = Math.hypot(path[3 * k]! - before[0]!, path[3 * k + 1]! - before[1]!, path[3 * k + 2]! - before[2]!);
+        for (let axis: number = 0; axis < 3; ++axis) before[axis] = path[3 * k + axis]!;
+        stepHumanHair(path, 3 * k, step);
+        holdHumanHair(path, 3 * k, step, skin, body, 0.0005 + (margin - 0.0005) * ease(0, 0.17, t), lock.down);
       }
       // One hair stands for many behind its tie, and on the head those that end there lie beside it.
       const seen: number = tie !== null && t * whole < lock.held ? Math.min(FINE, radius, thick) : thick;

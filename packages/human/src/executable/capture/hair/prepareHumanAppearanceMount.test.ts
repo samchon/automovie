@@ -132,6 +132,7 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   const skin: ISkin = {
     get revision(): string { return revision(); },
     bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
+    skeleton: { id: "rig", bones },
     // The cranial box ends at the chin.
     mouth: { menton: [0, -125] },
   };

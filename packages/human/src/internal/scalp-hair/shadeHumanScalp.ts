@@ -16,9 +16,13 @@ import { fitHumanVertexField } from "./fitHumanVertexField";
  * the neck, so its vertices take the values that draw it best between them. The share
  * of the skin that its hair covers takes the colour of the hair first.
  *
+ * The shade is that of the rest pose, so it holds only where the skin moves with the hair.
+ * Elsewhere, as on the neck, the drawing works it out for each pose.
+ *
  * @param mesh Skin at rest, figure metres, its vertices in any order. Without
  *   normals its faces give them. Copies of a vertex along a seam take one value.
  * @param reach Light that the cut leaves for a point of the skin.
+ * @param rides Share of a vertex that moves with the hair, zero to one.
  * @param dye Share of the skin that hair covers and three factors of its colour, or
  *   omitted to leave the colour of the skin.
  * @returns Three factors per vertex.
@@ -26,6 +30,7 @@ import { fitHumanVertexField } from "./fitHumanVertexField";
 export function shadeHumanScalp(
   mesh: Pick<IAutoMovieMesh, "colors" | "indices" | "normals" | "physicalVertices" | "positions">,
   reach: IHumanHairShade["reach"],
+  rides: (vertex: number) => number,
   dye?: { readonly cover: ReturnType<typeof coverHumanScalp>; readonly factors: readonly [number, number, number] },
 ): number[] {
   const { colors, positions }: typeof mesh = mesh;
@@ -77,7 +82,7 @@ export function shadeHumanScalp(
     const mixed: number = dyed === null
       ? own
       : own + dyed[v]! * (Math.min(1, dye!.factors[i % 3]!) - own);
-    out[i] = (1 - dark[v]!) * mixed;
+    out[i] = (1 - rides(v) * dark[v]!) * mixed;
   }
   return out;
 }

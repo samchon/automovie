@@ -91,6 +91,7 @@ test("both sides of a seam darken alike and skin away from the hair keeps its co
   const out: number[] = shadeHumanScalp(
     { positions, indices, normals: null, colors },
     ([x]: readonly [number, number, number]): number => Math.abs(x - middle) < CELL ? 0.4 : 1,
+    (): number => 1,
   );
   assert.equal(copies.size, SIDE + 1);
   for (const [a, b] of copies) {

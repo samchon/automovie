@@ -42,6 +42,7 @@ import { coverHumanScalp } from "../scalp-hair/coverHumanScalp";
 import { drawHumanHairStroke } from "../scalp-hair/drawHumanHairStroke";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
+import { rideHumanBone } from "../scalp-hair/rideHumanBone";
 import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
 import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
@@ -351,7 +352,7 @@ export function prepareHumanAppearanceModel(
       geometry: {
         type: "mesh",
         mesh: Object.assign(copyPreparedMesh(mesh), {
-          colors: shadeHumanScalp(viewPreparedMesh(mesh), reach, {
+          colors: shadeHumanScalp(viewPreparedMesh(mesh), reach, rideHumanBone(skin, "head"), {
             cover: coverHumanScalp(strands, centre),
             factors: [tint.r / base.r, tint.g / base.g, tint.b / base.b],
           }),

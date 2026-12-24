@@ -1,5 +1,7 @@
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
+import { holdHumanHair } from "./holdHumanHair";
+import { stepHumanHair } from "./stepHumanHair";
 
 /**
  * Round the bends of a hair that rests on the body.
@@ -47,31 +49,17 @@ export function roundHumanHair(
           sum += (near + 1 - Math.abs(other - k)) * ways[3 * other + axis]!;
         path[at + axis] = path[at - 3 + axis]! + sum;
       }
-      keep(path, at, step);
+      stepHumanHair(path, at, step);
       for (let turn: number = 0; turn < TURNS; ++turn) {
         shell.clear(path, at, margin);
         // Hair that stays in the body after some turns slides to its side.
         if (body.clear(path, at, margin, side) && turn >= TURNS / 2)
           path[at]! += 0.5 * step * side;
-        keep(path, at, step);
+        stepHumanHair(path, at, step);
       }
+      holdHumanHair(path, at, step, shell, body, margin, side);
     }
   }
-}
-
-/** Put a point at one step from the point before it. */
-function keep(path: Float64Array, at: number, step: number): void {
-  const size: number = Math.hypot(
-    path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!,
-  ) || 1;
-  for (let axis: number = 0; axis < 3; ++axis)
-    path[at +
-      axis] =
-      path[at - 3 +
-      axis]! + step * (path[at +
-      axis]! -
-      path[at - 3 +
-      axis]!) / size;
 }
 
 /** Length to each side over which a lock is stiff, metres. */

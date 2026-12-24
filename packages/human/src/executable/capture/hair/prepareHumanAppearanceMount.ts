@@ -41,7 +41,7 @@ import { prepareHumanScalpShade } from "./prepareHumanScalpShade";
  *   a skinned head, or a drawn body that does not match the prepared skin.
  */
 export function prepareHumanAppearanceMount(
-  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "lidMargins" | "restBones" | "revision">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "lidMargins" | "restBones" | "revision" | "skeleton">,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanAppearanceMount {
@@ -93,7 +93,7 @@ export function prepareHumanAppearanceMount(
     pose.copy(body.matrixWorld).invert().multiply(head.matrixWorld).multiply(inverse).multiply(bind);
     return new THREE.Quaternion().setFromRotationMatrix(pose);
   });
-  const shade: IHumanScalpShade = prepareHumanScalpShade(body, bodyMesh, readSource);
+  const shade: IHumanScalpShade = prepareHumanScalpShade(body, skin, readSource);
   let shownHair: IAutoMovieHumanScalpHair | undefined;
   let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
