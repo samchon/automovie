@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -53,9 +53,7 @@ export function prepareHumanLashRow(
   ]).point);
   const arcs: number[] = [0];
   for (let i: number = 1; i < front.length; ++i)
-    arcs.push(arcs[i - 1]! + Math.hypot(
-      front[i]![0] - front[i - 1]![0], front[i]![1] - front[i - 1]![1], front[i]![2] - front[i - 1]![2],
-    ));
+    arcs.push(arcs[i - 1]! + V.distance(front[i]!, front[i - 1]!));
   const span: number = arcs.at(-1)! -
     law.medialExclusion -
     law.lateralExclusion;

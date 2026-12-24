@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovi
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
+import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { HumanLimbTape } from "./HumanLimbTape";
@@ -42,11 +43,7 @@ export function sketchHumanFoot(
   ankle: Pick<IHumanLimbTube, "girdle">, notes: IAutoMovieConstructionDiagnostic[],
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
   const [joint, ball, big, little]: AutoMovieVector3Tuple[] =
-    ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => {
-      const at: AutoMovieVector3Tuple | undefined = joints[name];
-      if (!at) throw new RangeError(`Missing joint: ${name}`);
-      return at;
-    });
+    ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => readHumanJoint(joints, name));
   const heel: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
   const foot: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, noteHumanGirths(notes, "foot"), V.sub(big!, little!));

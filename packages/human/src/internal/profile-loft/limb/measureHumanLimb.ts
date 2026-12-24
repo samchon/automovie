@@ -26,8 +26,8 @@ export function measureHumanLimb(
   };
   return {
     girths,
-    swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, over, tissue, bone }]) => {
-      const radius: number = (over ? body[over[0]] - body[over[1]] : Spline.evaluate(girthAt, place)) / (2 * Math.PI);
+    swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, tissue, bone }]) => {
+      const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
       return [name, tissue ? raiseHumanMark({
         tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
       }) : height * radius];

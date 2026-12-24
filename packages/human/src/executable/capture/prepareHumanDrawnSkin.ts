@@ -3,6 +3,7 @@ import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanDrawnSkin } from "./IHumanDrawnSkin";
+import { listHumanBodyPieces } from "./listHumanBodyPieces";
 import type { prepareHumanDrawSource } from "./prepareHumanDrawSource";
 
 /**
@@ -38,9 +39,8 @@ export function prepareHumanDrawnSkin(
   const count: number =
     bodyMesh.positions.length / 3;
   // Morph regions keep the body's identity local transform, so every piece reads in one frame.
-  const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
-    (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
-      (part === body || part.userData.automovieMorphRegion === true),
+  const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
+    (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,
   );
   // Each piece's vertex mapping and count, which a contact copy shares.
   const sources: unknown[] = pieces.map(

@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../../skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import type { IHumanSkinPreparationSpec } from "../../skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../../skin-rig/archive/digestHumanSkinSpec";
 import { createHumanTubeConstruction } from "./createHumanTubeConstruction";
@@ -27,7 +27,7 @@ export async function prepareArchive(
     archive: AutoMovieHumanPreparedSkin.encode(
       prepared,
       identity,
-      AutoMovieGeometryMath.pow(1024, 3),
+      HUMAN_SKIN_ARCHIVE_LIMIT,
     ),
   };
 }

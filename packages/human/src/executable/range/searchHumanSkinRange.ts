@@ -8,7 +8,6 @@
  * poses of each joint are printed beside the worst of the poses that the
  * whole-body inspection draws. A reading beyond that one names a pose to draw.
  */
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -17,6 +16,7 @@ import type {
 } from "@automovie/interface";
 import { readFileSync } from "node:fs";
 
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../../internal/skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAPTURE_STANCES } from "../capture/HUMAN_CAPTURE_STANCES";
@@ -104,7 +104,7 @@ function load(name: string, file?: string, identity?: string): IAutoMovieHumanPr
         parameters: bareHumanParameters(person.parameters),
         contact: true,
       });
-  return AutoMovieHumanPreparedSkin.decode(made.archive, made.identity, AutoMovieGeometryMath.pow(1024, 3));
+  return AutoMovieHumanPreparedSkin.decode(made.archive, made.identity, HUMAN_SKIN_ARCHIVE_LIMIT);
 }
 
 function tell({ name, loss }: ILoss, measure: keyof IHumanJointSkinLoss): string {

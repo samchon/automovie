@@ -4,6 +4,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovi
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { noteHumanGirths } from "../noteHumanGirths";
+import { readHumanJoint } from "../readHumanJoint";
 import { reflectHumanJoints } from "../reflectHumanJoints";
 import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
@@ -76,11 +77,7 @@ export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "hipBreadth" | "buttockDepth">,
   head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [],
 ): Readonly<Record<string, IHumanSkinSketch>> {
-  const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => {
-    const joint: AutoMovieVector3Tuple | undefined = own[name];
-    if (!joint) throw new RangeError(`Missing joint: ${name}`);
-    return joint;
-  });
+  const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   const [hips, neckRoot, atlas]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas"]);
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
   const mirror: typeof joints | null = reflectHumanJoints(joints);

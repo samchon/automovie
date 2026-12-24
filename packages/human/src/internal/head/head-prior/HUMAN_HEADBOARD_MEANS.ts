@@ -18,7 +18,6 @@ export const HUMAN_HEADBOARD_MEANS = [
     infraorbitaleAhead: 78.7,
     ectocanthus: [153.5, 111.5],
     zygion: [128.5, 126.3],
-    frontotemporale: [166.1, 84],
     gonion: [106.4, 181.9],
   },
   {
@@ -33,7 +32,6 @@ export const HUMAN_HEADBOARD_MEANS = [
     infraorbitaleAhead: 81.9,
     ectocanthus: [160.1, 118.2],
     zygion: [132.6, 131.2],
-    frontotemporale: [174.5, 90.4],
     gonion: [117.6, 197.9],
   },
 ] as const;

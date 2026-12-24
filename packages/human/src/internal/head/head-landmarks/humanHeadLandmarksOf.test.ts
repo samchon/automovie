@@ -69,6 +69,12 @@ function chord(a: Readonly<Point>, b: Readonly<Point>): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
+/** Where the chin's circular turn from pogonion to menton faces forward and down at 45 degrees. */
+function gnathion({ pogonion, menton }: IHumanHeadLandmarks): Point {
+  const drop: number = (1 - Math.SQRT1_2) * (pogonion[1] - menton[1]);
+  return [pogonion[0] - drop, menton[1] + drop];
+}
+
 function near(actual: number, expected: number, label: string): void {
   assert.ok(nclose(actual, expected, TOLERANCE), `${label}: ${actual} vs ${expected}`);
 }
@@ -118,7 +124,7 @@ describe("humanHeadLandmarksOf", () => {
       near(m.pogonion[0] - m.glabella[0], -10 * scale, "pg ahead of g");
       near(m.pogonion[1] - m.menton[1], 18 * scale, "pg above me");
       near(m.menton[1], (STATURE - 225) * scale, "me");
-      near(chord(m.nasion, m.gnathion), 120 * scale, "n-gn");
+      near(chord(m.nasion, gnathion(m)), 120 * scale, "n-gn");
       near(chord(m.nasion, m.subnasale), 50 * scale, "n-sn");
       near(chord(m.nasion, m.pronasale), 47 * scale, "n-prn");
       near(chord(m.subnasale, m.pronasale), 20 * scale, "sn-prn");
@@ -160,7 +166,7 @@ describe("humanHeadLandmarksOf", () => {
     near(m.subnasale[1] - m.stomion[1], 24, "sto below sn");
     near(m.labraleSuperius[0] - m.subnasale[0], 1.2, "ls ahead of sn");
     near(m.labraleInferius[0] - m.subnasale[0], -1.2, "li ahead of sn");
-    near(chord(m.nasion, m.gnathion), 144, "n-gn");
+    near(chord(m.nasion, gnathion(m)), 144, "n-gn");
     near(chord(m.labraleSuperius, m.stomion), 8.4, "ls-sto");
     near(chord(m.labraleInferius, m.stomion), 10.8, "li-sto");
     assert.throws(
@@ -194,7 +200,6 @@ describe("humanHeadLandmarksOf", () => {
       near((m.tragion[1] - m.zygion[1]) / (m.tragion[1] - m.menton[1]), zygion[1], "zy below t");
       near(m.gonion[0] / m.menton[0], gonion[0], "go ahead of t");
       near((m.tragion[1] - m.gonion[1]) / (m.tragion[1] - m.menton[1]), gonion[1], "go below t");
-      assert.ok(m.frontal[1] > m.glabella[1] && m.frontal[0] < m.glabella[0]);
     }
   });
 

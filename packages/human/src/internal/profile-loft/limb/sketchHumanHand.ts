@@ -7,6 +7,7 @@ import type {
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
+import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
@@ -30,13 +31,7 @@ export function sketchHumanHand(
   notes: IAutoMovieConstructionDiagnostic[],
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
-    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map(
-      (name) => {
-        const joint: AutoMovieVector3Tuple | undefined = joints[name];
-        if (!joint) throw new RangeError(`Missing joint: ${name}`);
-        return joint;
-      },
-    );
+    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => readHumanJoint(joints, name));
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));

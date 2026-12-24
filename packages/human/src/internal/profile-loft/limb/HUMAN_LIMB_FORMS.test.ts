@@ -52,9 +52,8 @@ describe.each(Object.entries(FORMS) as [IForms, IHumanLimbForm][])("the form of 
   const lifts: Readonly<Record<string, number>> = measureHumanLimb(form, F1).swellings;
 
   test("names a tissue for every row, and only a fold goes in", () => {
-    for (const [name, { tissue, height, over }] of rows) {
+    for (const [name, { tissue, height }] of rows) {
       assert.ok(tissue, name);
-      assert.equal(over, undefined, name);
       assert.ok(height > 0, name);
       assert.equal(Math.sign(lifts[name]!), tissue === "fold" ? -1 : 1, name);
     }

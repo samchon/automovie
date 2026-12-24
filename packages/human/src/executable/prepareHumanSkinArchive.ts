@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
@@ -7,6 +6,7 @@ import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../internal/skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { HUMAN_CONTACT_WORK } from "../internal/self-contact/HUMAN_CONTACT_WORK";
 import type { IHumanWorkDivision } from "../internal/self-contact/IHumanWorkDivision";
@@ -78,9 +78,8 @@ export function prepareArchive(
       },
     }, identity);
     const bound: number = performance.now();
-    // The cache host accepts up to one GiB per archive.
     const archive: Uint8Array = encodeHumanSkin(
-      prepared, identity, AutoMovieGeometryMath.pow(1024, 3),
+      prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT,
       { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },
     );
     if (construction)

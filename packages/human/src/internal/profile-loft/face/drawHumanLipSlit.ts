@@ -1,6 +1,7 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanMouth } from "./IHumanMouth";
 
 const DETAIL: number = 0.7;
@@ -33,9 +34,9 @@ export function drawHumanLipSlit(
   const end: AutoMovieVector3Tuple = [TIP * mouth.half, up, ahead - POINT * width];
   return {
     detail: DETAIL,
-    start: reflect(end),
+    start: reflectHumanPoint(end),
     end,
-    rows: [...left.slice(1).reverse().map((row) => row.map(reflect)), ...left],
+    rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left],
   };
 }
 /** Its end as a share of the way to the corner, and how far that lies behind the contact as a share of the mouth's width. */
@@ -46,9 +47,3 @@ const PARTED: number = 0.0266;
 
 /** Way over which its front rounds off, as a share of the mouth's width. */
 const ROUND: number = 0.0152;
-
-function reflect(
-  [left, up, ahead]: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [-left, up, ahead];
-}

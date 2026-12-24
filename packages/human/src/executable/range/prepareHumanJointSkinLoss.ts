@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
@@ -123,15 +124,13 @@ function spreadOf(positions: ArrayLike<number>, points: readonly number[]): numb
 /** A face's normal, twice its area long. */
 function normalOf(positions: ArrayLike<number>, corners: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const [a, b, c] = corners.map((v) => at(positions, v)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const [wx, wy, wz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+  return V.cross(V.sub(b, a), V.sub(c, a));
 }
 
 /** Cosine between two normals. A face without area has none, so it counts as open. */
 function cosine(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  const length: number = Math.hypot(...a) * Math.hypot(...b);
-  return length === 0 ? 1 : (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / length;
+  const length: number = V.norm(a) * V.norm(b);
+  return length === 0 ? 1 : V.dot(a, b) / length;
 }
 
 function at(positions: ArrayLike<number>, v: number): AutoMovieVector3Tuple {

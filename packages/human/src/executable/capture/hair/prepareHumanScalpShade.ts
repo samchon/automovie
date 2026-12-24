@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { IHumanScalpHair } from "../../../internal/scalp-hair";
 import { rideHumanBone } from "../../../internal/scalp-hair/rideHumanBone";
 import { shadeHumanScalp } from "../../../internal/scalp-hair/shadeHumanScalp";
+import { listHumanBodyPieces } from "../listHumanBodyPieces";
 import type { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanScalpShade } from "./IHumanScalpShade";
 
@@ -42,9 +43,8 @@ export function prepareHumanScalpShade(
       if (crop === null) return;
       const { positions, normals, indices }: IAutoMovieMesh = skin.bodyMesh;
       const light: number[] = shadeHumanScalp({ positions, normals, indices }, crop.shade.reach, rideHumanBone(skin, "head"));
-      for (const piece of [body, ...body.children]) {
+      for (const piece of listHumanBodyPieces(body)) {
         if (!(piece instanceof THREE.SkinnedMesh)) continue;
-        if (piece !== body && piece.userData.automovieMorphRegion !== true) continue;
         const attribute: unknown = piece.geometry.getAttribute("color");
         if (!(attribute instanceof THREE.BufferAttribute) || held.has(attribute)) continue;
         const source: Int32Array | undefined = readSource(piece.geometry) as Int32Array | undefined;

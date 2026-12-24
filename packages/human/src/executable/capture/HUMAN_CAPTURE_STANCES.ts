@@ -1,3 +1,4 @@
+import { HUMAN_CAPTURE_SEATED_FLEXION } from "./HUMAN_CAPTURE_SEATED_FLEXION";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 import { gradeHumanCaptureJoint } from "./gradeHumanCaptureJoint";
 
@@ -12,11 +13,8 @@ const THUMB: HumanCaptureStance = {
 /** The forearm held forward, so that the trunk does not hide the hand. */
 const HELD: HumanCaptureStance = { rightLowerArm: [0.6] };
 
-/**
- * Hip and knee of a seated person, 88 degrees each as shares of ranges of 120 and 150: Snijders et al. 2006, Table 1.
- * https://www.sciencedirect.com/science/article/pii/S0268003305002135
- */
-const [HIP, KNEE]: readonly [number, number] = [0.73, 0.59];
+/** Hip and knee of a seated person as shares of ranges of 120 and 150 degrees. */
+const [HIP, KNEE]: readonly [number, number] = [HUMAN_CAPTURE_SEATED_FLEXION / 120, HUMAN_CAPTURE_SEATED_FLEXION / 150];
 
 /**
  * The poses that the pictures of a person show, by name. A one-sided pose moves

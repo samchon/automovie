@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanFaceRegion } from "./IHumanFaceRegion";
@@ -32,29 +32,19 @@ export function shareHumanLidSkin(
   const lower: Float64Array = new Float64Array(positions.length / 3);
   for (const side of [1, -1] as const) {
     const { globe, endocanthion, exocanthion }: IHumanFaceSideStations = sideHumanFaceStations(stations, side);
-    const a: AutoMovieVector3Tuple = away(exocanthion, endocanthion);
-    const b: AutoMovieVector3Tuple = away(globe, endocanthion);
-    const normal: AutoMovieVector3Tuple = [
-      a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
-    ];
+    const normal: AutoMovieVector3Tuple = V.cross(V.sub(exocanthion, endocanthion), V.sub(globe, endocanthion));
     const up: number = normal[1] < 0 ? -1 : 1;
     for (const v of region.vertices) {
       const out: number = side * positions[3 * v + 2]!;
       if (out <= 0) continue;
-      const [x, y, z]: AutoMovieVector3Tuple = away(
-        [positions[3 * v]!, positions[3 * v + 1]!, out], globe,
-      );
-      const angle: number = Math.atan2(y, x) * 180 / Math.PI;
-      if (up * (x * normal[0] + y * normal[1] + z * normal[2]) >= 0)
+      const from: AutoMovieVector3Tuple = V.sub([positions[3 * v]!, positions[3 * v + 1]!, out], globe);
+      const angle: number = Math.atan2(from[1], from[0]) * 180 / Math.PI;
+      if (up * V.dot(from, normal) >= 0)
         upper[v] = AutoMovieGeometryUnitStepOperations.smoothstepBetween(BROW[1], BROW[0], angle);
       else lower[v] = AutoMovieGeometryUnitStepOperations.smoothstepBetween(CHEEK[1], CHEEK[0], angle);
     }
   }
   return { upper, lower };
-}
-
-function away(p: AutoMovieVector3Tuple, from: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [p[0] - from[0], p[1] - from[1], p[2] - from[2]];
 }
 
 /** Degrees above the centre of the globe at which the share of the upper lid begins to fall and ends. */

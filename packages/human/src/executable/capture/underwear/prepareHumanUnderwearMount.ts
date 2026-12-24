@@ -6,6 +6,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { listHumanBodyPieces } from "../listHumanBodyPieces";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
@@ -36,9 +37,8 @@ export function prepareHumanUnderwearMount(
   const revision: number = instance.shapeRevision;
   const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice);
   const posed: Float64Array = new Float64Array(skin.coordinates.length);
-  const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
-    (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
-      (part === body || part.userData.automovieMorphRegion === true),
+  const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
+    (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,
   );
   // Render may split a source row across more than one morph region.
   // Inspect every drawn copy instead of choosing whichever was visited last.

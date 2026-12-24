@@ -46,12 +46,9 @@ export function interpolateHumanBrowGuide(
     const step: number = arc[i + 1]! - arc[i]!;
     const t: number = AutoMovieGeometryMath.clamp((s - arc[i]!) / step, 0, 1);
     function hermite(axis: 0 | 1): number {
-      return (
-        (1 + 2 * t) * (1 - t) * (1 - t) * stations[i]![axis] +
-        t * (1 - t) * (1 - t) * step * gradient(i, axis) +
-        t * t * (3 - 2 * t) * stations[i + 1]![axis] -
-        t * t * (1 - t) * step * gradient(i + 1, axis)
-      );
+      return AutoMovieGeometryMath.prepareCubicHermiteValue(
+        stations[i]![axis], gradient(i, axis), stations[i + 1]![axis], gradient(i + 1, axis), step,
+      )(t);
     }
     return [
       hermite(0),

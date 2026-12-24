@@ -3,24 +3,14 @@ import type { AutoMovieHumanHairColor } from "@automovie/interface";
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
 import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
+import { readHumanCaptureView } from "../readHumanCaptureView";
 import type { IHumanHairFrame } from "./IHumanHairFrame";
 
 /** Fixed light, lens and crop. Isolate coverage, tint, projection and motion. */
 export function listHumanHairFrames(): IHumanHairFrame[] {
-  const d: number = Math.SQRT1_2;
-  const front: IHumanCaptureBodyView = {
-    name: "front",
-    direction: [0, 0, 1],
-    up: [0, 1, 0],
-  };
-  const views: IHumanCaptureBodyView[] = [
-    front,
-    { name: "right", direction: [-1, 0, 0], up: [0, 1, 0] },
-    { name: "rear", direction: [0, 0, -1], up: [0, 1, 0] },
-    { name: "oblique", direction: [-d, 0, d], up: [0, 1, 0] },
-    { name: "crown", direction: [0, 1, 0], up: [0, 0, -1] },
-    { name: "grazing", direction: [0, d, d], up: [0, d, -d] },
-  ];
+  const views: IHumanCaptureBodyView[] =
+    ["front", "right", "back", "front-right", "above", "front-above"].map(readHumanCaptureView);
+  const front: IHumanCaptureBodyView = views[0]!;
   const action: IHumanCaptureAction = faceHumanCaptureAction("neutral", {});
   const absent: IHumanHairFrame = {
     name: "absent",

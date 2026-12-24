@@ -72,8 +72,6 @@ export namespace IHumanLimbForm {
     readonly bone?: HumanBoneBreadth;
     /** Without a tissue a share of the mean radius of the skin at the place. A hollow is then negative. */
     readonly height: number;
-    /** Two girths, the larger one first. The height is then a share of the difference of their radii. */
-    readonly over?: readonly [HumanLimbTape, HumanLimbTape];
     /** Where the height has fallen to 1/e: towards the first joint and away from it in bones, and round the limb in degrees. */
     readonly above: number;
     readonly below: number;

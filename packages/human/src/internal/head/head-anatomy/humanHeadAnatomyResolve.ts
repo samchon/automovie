@@ -31,6 +31,8 @@ export function humanHeadAnatomyResolve(
   const k: 0 | 1 = body.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const S: number = body.stature;
   const given: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
+  const stated: Partial<IAutoMovieHumanHeadIdentity> =
+    Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as Partial<IAutoMovieHumanHeadIdentity>;
   const likely: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
     { ...readHumanMeasures(params), stature: S },
     body.sex,
@@ -76,6 +78,8 @@ export function humanHeadAnatomyResolve(
     });
   }
   return {
+    // A measure that no estimate stands for passes through where it was taken. Its reader keeps a law for the rest.
+    ...stated,
     length,
     cephalicIndex,
     circumference: likely.headCircumference.value,
@@ -91,87 +95,6 @@ export function humanHeadAnatomyResolve(
       given.mandibularLaterotrusion ?? of("mandibularLaterotrusion"),
     mandibularProtrusion:
       given.mandibularProtrusion ?? of("mandibularProtrusion"),
-    // The person's own measured face inputs pass through when given; absent, each reader keeps its documented default law.
-    ...(given.bitragionMentonArc !== undefined
-      ? { bitragionMentonArc: Number(given.bitragionMentonArc) }
-      : {}),
-    ...(given.bitragionSubnasaleArc !== undefined
-      ? { bitragionSubnasaleArc: Number(given.bitragionSubnasaleArc) }
-      : {}),
-    ...(given.submentalInclination !== undefined
-      ? { submentalInclination: Number(given.submentalInclination) }
-      : {}),
-    ...(given.subnasaleAheadOfGlabella !== undefined
-      ? { subnasaleAheadOfGlabella: Number(given.subnasaleAheadOfGlabella) }
-      : {}),
-    ...(given.glabellaAheadOfNasion !== undefined
-      ? { glabellaAheadOfNasion: Number(given.glabellaAheadOfNasion) }
-      : {}),
-    ...(given.glabellaAboveNasion !== undefined
-      ? { glabellaAboveNasion: Number(given.glabellaAboveNasion) }
-      : {}),
-    ...(given.pogonionAheadOfGlabella !== undefined
-      ? { pogonionAheadOfGlabella: Number(given.pogonionAheadOfGlabella) }
-      : {}),
-    ...(given.pogonionAboveMenton !== undefined
-      ? { pogonionAboveMenton: Number(given.pogonionAboveMenton) }
-      : {}),
-    ...(given.tragionNasionDepth !== undefined
-      ? { tragionNasionDepth: Number(given.tragionNasionDepth) }
-      : {}),
-    ...(given.tragionSubnasaleDepth !== undefined
-      ? { tragionSubnasaleDepth: Number(given.tragionSubnasaleDepth) }
-      : {}),
-    ...(given.tragionGnathionDepth !== undefined
-      ? { tragionGnathionDepth: Number(given.tragionGnathionDepth) }
-      : {}),
-    ...(given.upperLipProtrusion !== undefined
-      ? { upperLipProtrusion: Number(given.upperLipProtrusion) }
-      : {}),
-    ...(given.lowerLipProtrusion !== undefined
-      ? { lowerLipProtrusion: Number(given.lowerLipProtrusion) }
-      : {}),
-    ...(given.bitragionBreadth !== undefined
-      ? { bitragionBreadth: Number(given.bitragionBreadth) }
-      : {}),
-    ...(given.exocanthionBelowNasion !== undefined
-      ? { exocanthionBelowNasion: Number(given.exocanthionBelowNasion) }
-      : {}),
-    ...(given.interpupillaryDistance !== undefined
-      ? { interpupillaryDistance: Number(given.interpupillaryDistance) }
-      : {}),
-    ...(given.corneaBehindNasion !== undefined
-      ? { corneaBehindNasion: Number(given.corneaBehindNasion) }
-      : {}),
-    ...(given.nasalBridgeLength !== undefined
-      ? { nasalBridgeLength: Number(given.nasalBridgeLength) }
-      : {}),
-    ...(given.tragionTopOfHead !== undefined
-      ? { tragionTopOfHead: Number(given.tragionTopOfHead) }
-      : {}),
-    ...(given.upperFacialHeight !== undefined
-      ? { upperFacialHeight: Number(given.upperFacialHeight) }
-      : {}),
-    ...(given.upperLipHeight !== undefined
-      ? { upperLipHeight: Number(given.upperLipHeight) }
-      : {}),
-    ...(given.bitragionCoronalArc !== undefined
-      ? { bitragionCoronalArc: Number(given.bitragionCoronalArc) }
-      : {}),
-    ...(given.cervicalArrowApexBehindTragion !== undefined
-      ? {
-          cervicalArrowApexBehindTragion: Number(
-            given.cervicalArrowApexBehindTragion,
-          ),
-        }
-      : {}),
-    ...(given.cervicalArrowApexBelowTragion !== undefined
-      ? {
-          cervicalArrowApexBelowTragion: Number(
-            given.cervicalArrowApexBelowTragion,
-          ),
-        }
-      : {}),
     face: {
       eyePair: {
         left: eye(given.face?.eyePair?.left),

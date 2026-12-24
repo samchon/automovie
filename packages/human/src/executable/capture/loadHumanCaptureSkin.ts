@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../../internal/skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { PREPARED_SKIN_PRODUCER } from "../../internal/skin-rig/archive/PREPARED_SKIN_PRODUCER";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { tellHumanSkinStage } from "./tellHumanSkinStage";
@@ -34,8 +34,6 @@ export async function loadHumanCaptureSkin(
   ) as AutoMovieHumanPreparedSkin.IPrepareSpec;
   if (host.location?.hostname !== "127.0.0.1")
     throw new Error("Prepared human skin requires the local capture host (127.0.0.1).");
-  // The local capture host accepts up to one GiB per archive.
-  const maximumBytes: number = AutoMovieGeometryMath.pow(1024, 3);
   // The last phase remains visible if a page times out before the final report.
   function phase(name: string): void {
     tellHumanSkinStage(wire.revision, name, undefined, host);
@@ -59,7 +57,7 @@ export async function loadHumanCaptureSkin(
     )
       return null;
     const length: number = Number(response.headers.get("Content-Length"));
-    if (!Number.isSafeInteger(length) || length <= 0 || length > maximumBytes) {
+    if (!Number.isSafeInteger(length) || length <= 0 || length > HUMAN_SKIN_ARCHIVE_LIMIT) {
       await response.body?.cancel();
       throw new Error("Invalid prepared skin download size");
     }
@@ -72,7 +70,7 @@ export async function loadHumanCaptureSkin(
   ): IAutoMovieHumanPreparedSkin {
     phase("decode");
     const restored: IAutoMovieHumanPreparedSkin =
-      AutoMovieHumanPreparedSkin.decode(archive, identity, maximumBytes);
+      AutoMovieHumanPreparedSkin.decode(archive, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
     phase(hit);
     return restored;
   }

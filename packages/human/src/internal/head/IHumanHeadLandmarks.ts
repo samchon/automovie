@@ -30,17 +30,11 @@ export interface IHumanHeadLandmarks {
   /** Menton. */
   menton: IHumanHeadLandmarks.P2;
 
-  /** Gnathion, where the chin's turn faces forward and down. */
-  gnathion: IHumanHeadLandmarks.P2;
-
   /** The middle of the two tragia. */
   tragion: IHumanHeadLandmarks.P2;
 
   /** Zygion. */
   zygion: IHumanHeadLandmarks.P2;
-
-  /** Frontotemporale. */
-  frontal: IHumanHeadLandmarks.P2;
 
   /** Gonion. */
   gonion: IHumanHeadLandmarks.P2;

@@ -9,6 +9,7 @@ import { humanHairMaterial } from "../../../internal/hair-material/humanHairMate
 import type { IHumanHairAtlas, IHumanHairPicture } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
 import type { IHumanHairSurface } from "./IHumanHairSurface";
+import { buildHumanHairTexture } from "./buildHumanHairTexture";
 
 /**
  * Borrow one immutable surface per requested colour, for a head of strands or
@@ -37,11 +38,7 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
   function paint(surface: IAutoMovieMaterial, pictures: Record<string, IHumanHairPicture>): IHumanHairSurface {
     check();
     const textures: Record<string, THREE.DataTexture> = {};
-    for (const [name, { width, height, shade }] of Object.entries(pictures)) {
-      const texture: THREE.DataTexture = textures[name] = new THREE.DataTexture(shade, width, height);
-      texture.generateMipmaps = true;
-      texture.anisotropy = 8;
-    }
+    for (const [name, picture] of Object.entries(pictures)) textures[name] = buildHumanHairTexture(picture);
     const material: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
       surface, ({ asset }: IAutoMovieTextureReference): THREE.Texture | undefined => textures[asset],
     );

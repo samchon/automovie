@@ -6,6 +6,7 @@ import type {
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
 import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
+import { readHumanCaptureView } from "../readHumanCaptureView";
 import type { IHumanLashFrame } from "./IHumanLashFrame";
 
 /**
@@ -14,18 +15,8 @@ import type { IHumanLashFrame } from "./IHumanLashFrame";
  * standard pair, then repeat the first cell to show replay.
  */
 export function listHumanLashFrames(): IHumanLashFrame[] {
-  const d: number = Math.SQRT1_2;
-  const front: IHumanCaptureBodyView = {
-    name: "front",
-    direction: [0, 0, 1],
-    up: [0, 1, 0],
-  };
-  const views: IHumanCaptureBodyView[] = [
-    front,
-    { name: "right profile", direction: [-1, 0, 0], up: [0, 1, 0] },
-    { name: "above", direction: [0, d, d], up: [0, d, -d] },
-    { name: "below", direction: [0, -d, d], up: [0, d, d] },
-  ];
+  const views: IHumanCaptureBodyView[] = ["front", "right", "front-above", "front-below"].map(readHumanCaptureView);
+  const front: IHumanCaptureBodyView = views[0]!;
   function action(
     name: string,
     weights: Readonly<Record<string, number>>,
@@ -66,8 +57,8 @@ export function listHumanLashFrames(): IHumanLashFrame[] {
   frames.push(
     { ...standard, name: "left 0, right 10", lashPair: pair(0, 10) },
     { ...standard, name: "left 6, right 12", lashPair: pair(6, 12) },
-    // The invalid side is refused alone; the right side still draws.
-    { ...standard, name: "left 16 refused", lashPair: pair(16, 10) },
+    // A length outside the range grows as the nearest one inside it.
+    { ...standard, name: "left 16 as 15", lashPair: pair(16, 10) },
   );
   for (const color of [
     "darkBrown", "brown", "lightBrown", "blond", "auburn", "red", "gray", "white",

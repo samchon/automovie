@@ -5,12 +5,10 @@ import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
+import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
-
-/** Drop of a circular chin's 45-degree point under its foremost one, per radius. */
-const SAGITTA: number = 1 - Math.SQRT1_2;
 
 /**
  * Place a person's face landmarks from their own head measures.
@@ -35,14 +33,6 @@ export function humanHeadLandmarksOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
   function proportion(pair: HumanSexPair<number>): number {
     return pair[own];
-  }
-  /** Mean distance of `a` ahead of `b`, at this head's length. */
-  function ahead(a: Landmark, b: Landmark): number {
-    return ((mean[a][0] - mean[b][0]) * head.length) / mean.headLength;
-  }
-  /** Mean share of the way from `a` to `b` at which `p` stands, `0` forward or `1` down. */
-  function share(p: Landmark, a: Landmark, b: Landmark, axis: 0 | 1): number {
-    return (mean[p][axis] - mean[a][axis]) / (mean[b][axis] - mean[a][axis]);
   }
 
   const vertex: number = measures.stature;
@@ -117,7 +107,6 @@ export function humanHeadLandmarksOf(
   }
 
   const mentonPoint: P2 = placed([pgx - turn, menton]);
-  const gnathion: P2 = placed([pgx - SAGITTA * turn, menton + SAGITTA * turn]);
   return {
     glabella: placed([gx, g]),
     nasion: [nx, n],
@@ -128,25 +117,17 @@ export function humanHeadLandmarksOf(
     labraleInferius: placed(li),
     pogonion: placed([pgx, pg]),
     menton: mentonPoint,
-    gnathion,
     tragion: [tragionX, tragionY],
     zygion: [
-      tragionX + share("zygion", "tragion", "sellion", 0) * depth,
-      tragionY - share("zygion", "tragion", "menton", 1) * (tragionY - menton),
-    ],
-    frontal: [
-      nx + gx - ahead("glabella", "frontotemporale"),
-      g + ((mean.glabella[1] - mean.frontotemporale[1]) / mean.glabella[1]) * (vertex - g),
+      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * depth,
+      tragionY - shareHumanHeadboard(mean, "zygion", "tragion", "menton", 1) * (tragionY - menton),
     ],
     gonion: [
-      tragionX + share("gonion", "tragion", "menton", 0) * (mentonPoint[0] - tragionX),
-      tragionY - share("gonion", "tragion", "menton", 1) * (tragionY - menton),
+      tragionX + shareHumanHeadboard(mean, "gonion", "tragion", "menton", 0) * (mentonPoint[0] - tragionX),
+      tragionY - shareHumanHeadboard(mean, "gonion", "tragion", "menton", 1) * (tragionY - menton),
     ],
   };
 }
 
 /** A landmark's forward place and height. */
 type P2 = [number, number];
-
-/** A landmark of the survey's mean heads. */
-type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength" | "infraorbitaleAhead">;

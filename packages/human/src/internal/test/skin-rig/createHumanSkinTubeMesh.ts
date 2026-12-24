@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -39,8 +40,8 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
   ): AutoMovieVector3Tuple[] {
     const helper: AutoMovieVector3Tuple =
       Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const u: AutoMovieVector3Tuple = normalize(cross(axis, helper));
-    const w: AutoMovieVector3Tuple = cross(axis, u);
+    const u: AutoMovieVector3Tuple = V.unit(V.cross(axis, helper))!;
+    const w: AutoMovieVector3Tuple = V.cross(axis, u);
     const out: AutoMovieVector3Tuple[] = [];
     for (let k: number = 0; k < segments; ++k) {
       const phase: number = (2 * Math.PI * k) / segments;
@@ -69,16 +70,8 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
     first: number | null,
     mirror: boolean,
   ): number {
-    const axis: AutoMovieVector3Tuple = normalize([
-      end[0] - start[0],
-      end[1] - start[1],
-      end[2] - start[2],
-    ]);
-    const length: number = Math.hypot(
-      end[0] - start[0],
-      end[1] - start[1],
-      end[2] - start[2],
-    );
+    const axis: AutoMovieVector3Tuple = V.unit(V.sub(end, start))!;
+    const length: number = V.distance(start, end);
     const rings: number = Math.max(2, Math.ceil(length / 0.01) + 1);
     const o: number = ownerOf(owner);
     const own: number = first === null ? 0 : 1;
@@ -126,20 +119,4 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
     tube(`auricle${suffix}`, [0, 1.55, 0.13], [0, 1.6, 0.14], (): number => 0.012, 12, null, mirror);
   }
   return { positions, indices, coordinates, owners };
-}
-
-function cross(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function normalize(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const n: number = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / n, v[1] / n, v[2] / n];
 }

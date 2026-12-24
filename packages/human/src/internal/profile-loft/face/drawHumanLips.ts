@@ -6,6 +6,7 @@ import {
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
+import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 
@@ -53,7 +54,7 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
   const far: number = mouth.half + mouth.breadth;
   const [corner] = mouth.contact(1);
   const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - behind(mouth, reach.at(-1)!) / 2];
-  return { detail: DETAIL, start: reflect(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflect)), ...left] };
+  return { detail: DETAIL, start: reflectHumanPoint(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left] };
 }
 
 /** Depth of the body behind the border. */
@@ -109,8 +110,4 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
       return [mix(0), mix(1)];
     }),
   ];
-}
-
-function reflect([left, up, ahead]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [-left, up, ahead];
 }

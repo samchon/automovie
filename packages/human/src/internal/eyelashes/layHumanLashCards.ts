@@ -115,8 +115,8 @@ function turn(line: readonly AutoMovieVector3Tuple[]): number {
   const first: AutoMovieVector3Tuple = V.sub(line[1]!, line[0]!);
   const last: AutoMovieVector3Tuple = V.sub(line.at(-1)!, line.at(-2)!);
   const between: number = Math.atan2(
-    Math.hypot(...V.cross(first, last)),
-    first[0] * last[0] + first[1] * last[1] + first[2] * last[2],
+    V.norm(V.cross(first, last)),
+    V.dot(first, last),
   );
   return between * (line.length - 1) / Math.max(1, line.length - 2);
 }
@@ -128,13 +128,13 @@ function square(line: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
     first,
     unit(V.sub(line.at(-1)!, line.at(-2)!)),
   );
-  if (Math.hypot(...axis) > 1e-6) return unit(axis);
+  if (V.norm(axis) > 1e-6) return unit(axis);
   return unit(V.cross(first, Math.abs(first[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0]));
 }
 
+/** Direction of a vector. One without length stays as it is. */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const size: number = Math.hypot(...a) || 1;
-  return [a[0] / size, a[1] / size, a[2] / size];
+  return V.unit(a) ?? a;
 }
 
 /** Free space beside a lash, about one radius over it, metres. */

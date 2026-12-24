@@ -45,12 +45,12 @@ export function shapeHumanLimb(
         const off: number = place - swelling.place;
         const along: number = off / (off < 0 ? swelling.above : swelling.below);
         if (along > SPANS || along < -SPANS) continue;
-        const round: number = turnBetween(direction, swelling.direction) / swelling.width;
+        const round: number = AutoMovieGeometryMath.shortestDegrees(direction - swelling.direction) / swelling.width;
         if (round > SPANS || round < -SPANS) continue;
         radius += height * Math.exp(-along * along - round * round);
       }
       if (mound) for (const at of [mound.direction, 180 - mound.direction])
-        radius += mound.height * moundHumanBreast(mound, turnBetween(direction, at), place - mound.place);
+        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - at), place - mound.place);
       return radius * round.reduce((share, end) => share * closeHumanLimb(end, place), 1);
     },
   };
@@ -60,10 +60,4 @@ export function shapeHumanLimb(
 function closeHumanLimb({ from, to, power }: IHumanLimbForm.IRound, place: number): number {
   const way: number = Math.min(1, Math.max(0, (place - from) / (to - from)));
   return AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow(way, power), 1 / power);
-}
-
-/** Shortest turn from one direction to another, in degrees. */
-function turnBetween(to: number, from: number): number {
-  const turn: number = (to - from) % 360;
-  return turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn;
 }
