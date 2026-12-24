@@ -1,4 +1,3 @@
-export type * from "./AutoMovieGrammarStyleIntent";
 export type * from "./IAutoMovieCompiledShotSource";
 export type * from "./IAutoMovieMaterializeCompiledEffectsShot";
 export type * from "./IAutoMovieShotContract";
@@ -15,4 +14,3 @@ export type * from "./IAutoMovieShotSpatialSelector";
 export type * from "./IAutoMovieShotSpatialSelectorFeature";
 export type * from "./IAutoMovieShotSpatialSelectorNode";
 export type * from "./IAutoMovieShotSpatialSelectorPoint";
-export type * from "./IAutoMovieShotStoryTime";

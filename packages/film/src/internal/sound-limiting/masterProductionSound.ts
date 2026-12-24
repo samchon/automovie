@@ -1,13 +1,16 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMasterProductionSound,
   IAutoMovieProductionSoundAnalysis,
   IAutoMovieRenderedProductionSound,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { peakDecibels } from "../loudness-metering/peakDecibels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
@@ -20,11 +23,12 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  *
  * The mix is measured, scaled by the gain that it lacks, limited and measured
  * again. What the limiter took is added to the gain until the master lies within
- * the tolerance of the plan, which one correction usually does.
+ * the tolerance of the plan, which one correction usually does. A master that
+ * the ceiling or silence keeps from its target is given with a finding.
  */
 export function masterProductionSound(
   props: IAutoMovieMasterProductionSound.IProps,
-): IAutoMovieRenderedProductionSound {
+): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   const { loudness }: IAutoMovieRenderedProductionSound = props.rendered;
   const mix: Float32Array = props.rendered.pcm;
   const { channels, layout, sampleRate }: typeof props.plan = props.plan;
@@ -95,19 +99,31 @@ export function masterProductionSound(
     prepareSoundSampleClock(props.plan),
     measured,
   );
-  if (
-    mixLufs !== null &&
-    (analysis.integratedLoudness === null ||
-      Math.abs(analysis.integratedLoudness - loudness.intent.integratedLufs) >
-        loudness.intent.toleranceLu)
-  )
-    throw new Error(
-      `Production sound master measures ${analysis.integratedLoudness?.toFixed(2) ?? "below the absolute gate"} LUFS after a ${gainDb.toFixed(2)} dB gain and true-peak limiting to ${loudness.ceilingDbtp} dBTP, missing the ${loudness.intent.integratedLufs} LUFS target by more than ${loudness.intent.toleranceLu} LU.`,
-    );
-  return {
+  const value: IAutoMovieRenderedProductionSound = {
     pcm,
     analysis,
     loudness: { ...loudness, master: { mixLufs, gainDb, limiterGainDb } },
+  };
+  if (
+    mixLufs === null ||
+    (analysis.integratedLoudness !== null &&
+      Math.abs(analysis.integratedLoudness - loudness.intent.integratedLufs) <=
+        loudness.intent.toleranceLu)
+  )
+    return { success: true, value };
+  return {
+    success: false,
+    value,
+    errors: [
+      productionSoundFinding(
+        "range",
+        "$input.rendered.loudness.intent.integratedLufs",
+        analysis.integratedLoudness,
+        `${loudness.intent.integratedLufs} LUFS within ${loudness.intent.toleranceLu} LU under ${loudness.ceilingDbtp} dBTP.`,
+        `The master measures ${analysis.integratedLoudness?.toFixed(2) ?? "below the absolute gate"} LUFS after a ${gainDb.toFixed(2)} dB gain and true-peak limiting to ${loudness.ceilingDbtp} dBTP.`,
+        "Give the mix more sustained sound, lower the target or raise the true-peak ceiling.",
+      ),
+    ],
   };
 }
 

@@ -1,10 +1,8 @@
 import type { IAutoMovieShotReviewFrame } from "../capture/IAutoMovieShotReviewFrame";
 import type { IAutoMovieNamedState } from "../scene/IAutoMovieNamedState";
 import type { IAutoMovieSceneEvidence } from "../scene/IAutoMovieSceneEvidence";
-import type { AutoMovieGrammarStyleIntent } from "./AutoMovieGrammarStyleIntent";
 import type { IAutoMovieShotEventContract } from "./IAutoMovieShotEventContract";
 import type { IAutoMovieShotParticipant } from "./IAutoMovieShotParticipant";
-import type { IAutoMovieShotStoryTime } from "./IAutoMovieShotStoryTime";
 
 /**
  * Source-bound shot obligations measured against compiled performance, camera
@@ -38,22 +36,6 @@ export interface IAutoMovieShotContract {
    * @exclusiveMinimum 0
    */
   durationSeconds: number;
-
-  /**
-   * Where this shot's local time zero lands on the production story clock.
-   *
-   * Omitted means the shot asserts nothing about story time, which is the
-   * default. Events of two shots can be compared in story time only when both
-   * are pinned. Pinning is independent of the edit: the pin says when the shot
-   * happened, never where it is cut. No package reads the pin at present.
-   */
-  storyTime?: IAutoMovieShotStoryTime;
-
-  /**
-   * Unique deliberate film-grammar exceptions. Each value suppresses only its
-   * corresponding heuristic diagnostic; unrelated facts remain visible.
-   */
-  styleIntent?: AutoMovieGrammarStyleIntent[];
 
   /** Unique required actor and formation ids; formations must already exist. */
   participants: IAutoMovieShotParticipant[];

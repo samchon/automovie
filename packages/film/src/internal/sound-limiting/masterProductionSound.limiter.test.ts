@@ -41,7 +41,7 @@ function gainAt(limiter: IAutoMovieLoudnessIntent.ILimiter | undefined): (second
     assets: new Map([["bed", bed]]),
     loudness: { integratedLufs: -23, toleranceLu: 0.5, maximumTruePeakDbtp: -1, ...(limiter && { limiter }) },
   });
-  const { pcm }: IAutoMovieRenderedProductionSound = masterProductionSound({ plan, rendered });
+  const { pcm }: IAutoMovieRenderedProductionSound = masterProductionSound({ plan, rendered }).value;
   const level = (start: number): number => {
     let energy: number = 0;
     for (let i: number = 0; i < 48; ++i) energy += pcm[2 * (start + i)]! ** 2;

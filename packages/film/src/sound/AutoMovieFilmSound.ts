@@ -10,10 +10,8 @@ import {
   type IAutoMovieHumanVisemeWeights,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
-  type IAutoMovieLowerFilmSoundEvents,
   type IAutoMovieMasterProductionSound,
   type IAutoMovieMeasureLipSyncLag,
-  type IAutoMovieMixFilmSound,
   type IAutoMovieProductionPhonemesToVisemes,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
@@ -37,7 +35,6 @@ import { masterProductionSound as masterProductionSoundInternal } from "../inter
 import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
-import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
 import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
 import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
 import { soundSpectrogram as soundSpectrogramInternal } from "../internal/sound-rasters/soundSpectrogram";
@@ -123,42 +120,15 @@ export namespace AutoMovieFilmSound {
   }
 
   /**
-   * Lowers the events and footfalls a film's played shots realize onto its
-   * frame grid, heard from each shot's camera, for render's `mixFilmSound`.
-   *
-   * The frame count is a nonnegative safe integer. An entry that extends past
-   * the film contributes only the events on frames the film actually draws.
-   *
-   * @throws {Error} When the frame clock is invalid, an entry plays an
-   *   undeclared shot, or the compiled shot's sound evidence is inconsistent.
+   * Masters a rendered mix to its integrated loudness and true-peak targets. A master
+   * that still misses its loudness is given with a finding that tells by how much.
    */
-  export function lowerFilmSoundEvents(
-    props: IAutoMovieLowerFilmSoundEvents.IProps,
-  ): IAutoMovieMixFilmSound.IEvents {
-    const lowered: IAutoMovieResult<
-      IAutoMovieMixFilmSound.IEvents,
-      IAutoMovieConstraintError,
-      IAutoMovieMixFilmSound.IEvents | null
-    > = lowerFilmSoundEventsInternal(props);
-    if (lowered.success) return lowered.value;
-    throw new Error(lowered.errors[0]!.reason);
-  }
-
-  /** Lower independent played events and retain findings from refused sounds. */
-  export function prepareFilmSoundEvents(
-    props: IAutoMovieLowerFilmSoundEvents.IProps,
-  ): IAutoMovieResult<
-    IAutoMovieMixFilmSound.IEvents,
-    IAutoMovieConstraintError,
-    IAutoMovieMixFilmSound.IEvents | null
-  > {
-    return lowerFilmSoundEventsInternal(props);
-  }
-
-  /** Masters a rendered mix to its integrated loudness and true-peak targets. */
   export function masterProductionSound(
     props: IAutoMovieMasterProductionSound.IProps,
-  ): IAutoMovieRenderedProductionSound {
+  ): IAutoMovieResult<
+    IAutoMovieRenderedProductionSound,
+    IAutoMovieConstraintError
+  > {
     return masterProductionSoundInternal(props);
   }
 

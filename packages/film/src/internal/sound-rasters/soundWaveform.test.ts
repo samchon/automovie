@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieCompiledShotSource,
   IAutoMovieProductionSoundPlan,
   IAutoMovieProductionSoundRaster,
   IAutoMovieRenderedProductionSound,
@@ -9,30 +8,17 @@ import type {
 
 import { namedFacts } from "../test/archetypes/namedFacts";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
-import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
-import { productionSoundContract } from "../test/engine/productionSoundContract";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
 import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
-import { lowerFilmSoundEvents } from "../sound-planning/lowerFilmSoundEvents";
 import { soundSpectrogram } from "./soundSpectrogram";
 import { soundWaveform } from "./soundWaveform";
 
 describe("soundWaveform", (): void => {
   test("actual mixed PCM becomes opaque evidence rasters with bounded drawable rows", (): void => {
-    const source: IAutoMovieCompiledShotSource = productionSoundCompiled();
-    // A three-second film whose first two seconds play the sound shot.
-    const film = { fps: 20, totalFrames: 60 };
-    const lowered: ReturnType<typeof lowerFilmSoundEvents> = lowerFilmSoundEvents({
-      ...film,
-      film: "film",
-      entries: [{ entry: 0, shot: "sound-shot", start: 0, played: 2, offset: 0 }],
-      shots: new Map([
-        ["sound-shot", { contract: productionSoundContract(), compiled: source }],
-      ]),
-    });
-    assert.ok(lowered.success);
+    // A film of six seconds with one contact and one line.
     const plan: IAutoMovieProductionSoundPlan = {
-      ...createSoundPropagationTestInputs().planOf(film, lowered.value),
+      ...createSoundPropagationTestInputs().eventPlan(),
+      totalFrames: 60,
       dialogue: [
         {
           id: "line",

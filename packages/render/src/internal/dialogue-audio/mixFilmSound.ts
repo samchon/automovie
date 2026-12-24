@@ -223,8 +223,9 @@ export async function mixFilmSound(
       assets,
       ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
     });
-  const rendered: IAutoMovieRenderedProductionSound =
+  const master: ReturnType<typeof AutoMovieFilmSound.masterProductionSound> =
     AutoMovieFilmSound.masterProductionSound({ plan, rendered: mix.value });
+  const rendered: IAutoMovieRenderedProductionSound = master.value;
   const frames: number = rendered.pcm.length / plan.channels;
   const channels: Float32Array[] = Array.from({ length: plan.channels }, (
     _: unknown,
@@ -249,6 +250,7 @@ export async function mixFilmSound(
   };
   warnings.push(...(mix.warnings ?? []));
   if (!mix.success) errors.push(...mix.errors);
+  if (!master.success) errors.push(...master.errors);
   return errors.length === 0
     ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) }
     : {
