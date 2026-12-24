@@ -1,3 +1,3 @@
-import { createLintConfig } from "./src/lint/createLintConfig.ts";
+import { CONFIG_LINT } from "./src/internal/lint/CONFIG_LINT.ts";
 
-export default createLintConfig(__dirname);
+export default CONFIG_LINT;
