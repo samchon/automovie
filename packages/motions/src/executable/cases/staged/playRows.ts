@@ -11,7 +11,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
  * Row number `n` is the moment `key<n>` of the act.
  */
 export function playRows(id: string, start: number, rows: readonly [playRows.IRow, ...playRows.IRow[]]): IAutoMovieStagingGroup {
-  const [first, ...others] = rows.map(([when, shown]) => ({ when, values: valuesOf(shown) }));
+  const [first, ...others] = rows.map(([when, shown]) => ({ when, values: playRows.valuesOf(shown) }));
   return AutoMovieMotionPosture.play({
     id, location: here(), from: at(STAGE_START.id, start), body: "a", pace: { type: "keyed" }, keys: [first!, ...others],
   });
@@ -23,12 +23,13 @@ export namespace playRows {
 
   /** Seconds since the row before, and what shows then. */
   export type IRow = readonly [when: number, shown: IShown];
-}
 
-function valuesOf(shown: playRows.IShown): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
-  const [first, ...others] = Object.entries(shown).map(([key, value]): IAutoMovieStagingValue => {
-    const [of, axis] = key.split(".") as [string, string?];
-    return axis === undefined ? { of, value } : { of, axis, value };
-  });
-  return [first!, ...others];
+  /** What shows as values of a base of any person. */
+  export function valuesOf(shown: IShown): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
+    const [first, ...others] = Object.entries(shown).map(([key, value]): IAutoMovieStagingValue => {
+      const [of, axis] = key.split(".") as [string, string?];
+      return axis === undefined ? { of, value } : { of, axis, value };
+    });
+    return [first!, ...others];
+  }
 }

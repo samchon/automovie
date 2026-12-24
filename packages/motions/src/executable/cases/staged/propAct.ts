@@ -190,6 +190,18 @@ export namespace propAct {
     return AutoMovieMotionContact.press({ id, location: here(), from, end: typeof end === "string" ? onPart("a", end) : end, sites: [first!, ...others], hold, force, clear });
   }
 
+  /** An end of the person touches places at moments that are stated, each for as many seconds: `contact0`, `leave0` and so on. */
+  export function pressesAt(
+    id: string, from: IAutoMovieInstantReference, end: IAutoMovieFrameReference, sites: readonly [IPressedAt, ...IPressedAt[]], lasts: number,
+    { clear, hold }: { readonly clear: number; readonly hold: IAutoMovieDirections },
+  ): IAutoMovieStagingGroup {
+    const [first, ...others] = sites.map((site) => ({ ...site, lasts }));
+    return AutoMovieMotionContact.press({ id, location: here(), from, end, sites: [first!, ...others], hold, force: null, clear });
+  }
+
+  /** What is touched, and when. */
+  export type IPressedAt = Pick<AutoMovieMotionContact.IPress.ISite, "on" | "when">;
+
   /** An end that moves a joint of a thing. */
   export interface IDrives {
     readonly id: string;
