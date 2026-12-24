@@ -342,6 +342,26 @@ describe("A free body", (): void => {
     near(read(inside, 1).speed.z, 0.5, 1e-6);
   });
 
+  test("a ball meets a side at the root of its way, an edge behind it, and another ball at their radii", (): void => {
+    const [radius, end] = [0.1, 2];
+    // Against a plate that is turned about Z and slides along X, the way across it is a parabola.
+    for (const [degrees, slide] of [[0, 0], [20, 0], [-35, 1.5]]) {
+      const [sine, cosine] = [Math3.sin(Math3.radians(degrees)), Math3.cos(Math3.radians(degrees))];
+      const plate = floor({ keeps: false, place: line("place", [0, 0, 0], [slide, 0, 0]), attitude: line("attitude", [0, 0, Math3.sin(Math3.radians(degrees / 2)), Math3.cos(Math3.radians(degrees / 2))], []) });
+      const { stopped } = fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(0, 3), vector(0.5)), solids: [plate] });
+      const [a, b, c] = [-4.905 * cosine, -(0.5 - slide) * sine, 3 * cosine - radius];
+      near(stopped!.second, (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a), 1e-9);
+    }
+    // Beside the plate the plane of its top is passed first, and the edge is met later or never.
+    const table = floor({ keeps: false, solid: block(vector(1, 0.5, 1), vector(0, -0.5)) });
+    const beside = (x: number): AutoMoviePhysicsFlight.IFlight => fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(x, 1), zero), solids: [table] });
+    assert.equal(beside(1.1001).stopped, null);
+    // Its centre is 0.06 m beside the edge, so it lies 0.08 m above it at the touch.
+    near(beside(1.06).stopped!.second, Math.sqrt((2 * 0.92) / 9.81), 1e-6);
+    const other = floor({ keeps: false, solid: { kind: "sphere", id: "other", material: "stone", radius: 0.4, transform: { position: vector(0.3), rotation: still } } });
+    near(fly({ body: ball(radius, 1, 0.4), interval: { start: 0, end }, start: closed(vector(0, 3), zero), solids: [other] }).stopped!.second, Math.sqrt((2 * 2.6) / 9.81), 1e-9);
+  });
+
   test("a body that is no ball, and a ball on an edge, are handed on at the touch", (): void => {
     const body: AutoMoviePhysicsFlight.IBody = { ...slab, solids: [block(vector(0.1, 0.1, 0.2), zero)] };
     const box = fly({ body, start: closed(vector(0, 1.32625), zero), solids: [floor()] });

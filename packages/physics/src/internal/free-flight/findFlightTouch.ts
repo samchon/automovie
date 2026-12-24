@@ -3,6 +3,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import { boundMove } from "./boundMove";
+import { findBallEntry } from "./findBallEntry";
 import { placeMove } from "./placeMove";
 import { readGap } from "./readGap";
 
@@ -12,10 +13,15 @@ const MOST: number = 65_536;
 /** Seconds between two poses of a search where no proof was found. A picture lasts forty times as long. */
 const STEP: number = 1 / 960;
 
+/** Share of the slack below which a gap at the second of a closed form is rounding, so the touch is there. */
+const MET: number = 1 / 1_048_576;
+
 /**
  * Find the first touch of the body with some solids along its stored curves.
  *
- * It is proven that nothing is met before. Then the second at which the gap is 0 is found
+ * A ball meets the even side of a solid that does not turn, or another ball, at a root of a
+ * polynomial, so nothing has to be searched for. Where it comes to an edge, and for every other
+ * shape, it is proven that nothing is met before. Then the second at which the gap is 0 is found
  * by halving between the last pose that is apart and the first that is not. Where no proof
  * is found, the touch is looked for pose by pose, and that is told.
  *
@@ -58,11 +64,24 @@ export function findFlightTouch(
   };
 
   let first: IFlightTouch | null = null;
+  const open: [solid: number, from: number][] = [];
+  for (const [solid, from] of among) {
+    if (from >= to) continue;
+    const entry: number | null = findBallEntry(given, move, solid, from, to);
+    if (entry === null) continue;
+    const there: IFlightTouch | null = entry > from ? read(solid, entry) : null;
+    if (!there || there.gap > MET * slack) {
+      open.push([solid, entry]);
+      continue;
+    }
+    const touch: IFlightTouch = there.gap > 0 ? there : approach(read(solid, from), entry);
+    if (!first || touch.second < first.second) first = touch;
+  }
   // Earlier begins come first, and what a found touch lies before need not be tested.
-  for (const from of [...new Set(among.map(([, second]) => second))].sort((a, b) => a - b)) {
+  for (const from of [...new Set(open.map(([, second]) => second))].sort((a, b) => a - b)) {
     const last: number = first ? first.second : to;
     if (from >= last) break;
-    const own: readonly number[] = among.flatMap(([solid, second]) => (second === from ? [solid] : []));
+    const own: readonly number[] = open.flatMap(([solid, second]) => (second === from ? [solid] : []));
     const proven = AutoMoviePhysicsClearanceProof.prove({
       bodies: links!, domain: [{ from, to: last }], slack, resolution: Float64Array.of(finest), until: "first", most: MOST,
       pairs: own.map((solid) => ({ type: "apart", a: solid + 1, b: 0, gap: 0 })),
