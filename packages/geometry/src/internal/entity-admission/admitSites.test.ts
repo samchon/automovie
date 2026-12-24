@@ -15,7 +15,7 @@ const makeSite = (
   link,
   affordance: {
     id: affordanceId,
-    kind: "seat",
+   
     frame: {
       translation: { x: 1, y: 2, z: 3 },
       rotation: IDENTITY,

@@ -58,7 +58,6 @@ export namespace AutoMovieArchetypeStageStoneProp {
     | "form"
     | "sizes"
     | "material"
-    | "grip"
     | "mass"
     | "gravity"
     | "dragCoefficient"

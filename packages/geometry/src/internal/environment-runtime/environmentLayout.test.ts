@@ -251,7 +251,7 @@ function crates(...owners: readonly string[]): {
   const parts = [{ id: "box", name: null, material: null, attachedBone: null,
     geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
     transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
-  const affordances = [{ id: "deck", kind: "surface", extent: null, width: 1, depth: 0.8,
+  const affordances = [{ id: "deck", extent: null, width: 1, depth: 0.8,
     frame: { translation: { x: 0, y: 1, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
   const models: IEnvironmentInput["models"] = { next: new Map() };
   // The layout reads no more of a publication and its scene than this.

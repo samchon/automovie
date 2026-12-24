@@ -156,7 +156,7 @@ describe("modelJoints", (): void => {
     const record: IModelRecord = assembleTestModel({
       ...PLAIN,
       parts: [{ id: "cushion", shape: box(2) }],
-      sites: [{ id: "top", kind: "surface", at: { part: "cushion", align: { y: "max" } } }],
+      sites: [{ id: "top", at: { part: "cushion", align: { y: "max" } } }],
       formings: [{
         id: "sink", part: "cushion", by: { of: "press" },
         rows: [{ at: 0 }, { at: 1, shape: box(1), sites: [{ site: "top", at: { part: null, offset: { y: 0.5 } } }] }],

@@ -13,7 +13,7 @@ const handle = affordance({
   travel: 180,
   follows: { id: "door", type: "ratio", ratio: 2, reversible: true },
 });
-const deck = affordance({ id: "deck", kind: "surface" });
+const deck = affordance({ id: "deck" });
 // A two-joint follow cycle has no free degree.
 const a = affordance({ id: "a", kind: "knob", travel: 1, follows: { id: "b", type: "ratio", ratio: 1, reversible: true } });
 const b = affordance({ id: "b", kind: "knob", travel: 1, follows: { id: "a", type: "ratio", ratio: 1, reversible: true } });

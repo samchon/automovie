@@ -636,7 +636,6 @@ export function assembleModel(
   const rig = entity
     ? {
         bones: entity.rig.bones,
-        profile: entity.profile,
         effectors: entity.effectors,
       }
     : null;

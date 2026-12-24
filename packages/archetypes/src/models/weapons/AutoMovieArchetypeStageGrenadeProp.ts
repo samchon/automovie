@@ -55,7 +55,6 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
     | "form"
     | "sizes"
     | "material"
-    | "grip"
     | "diameter"
     | "length"
     | "mass"

@@ -15,7 +15,7 @@ const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "reader", mod
     id, name: null, baseColor: { r: value, g: value, b: value, a: 1, hex: null }, metallic: 0, roughness: 1,
     emissive: null, opacity: 1, baseColorTexture: null,
   })),
-  affordances: [{ kind: "surface", id: "face", width: 1, depth: 1, extent: null, frame: {
+  affordances: [{ id: "face", width: 1, depth: 1, extent: null, frame: {
     translation: { x: 0, y: 0.025, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
   } }],
 } }];

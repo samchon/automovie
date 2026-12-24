@@ -58,7 +58,7 @@ describe("articulationTravel", (): void => {
 
   test("an unknown or non-articulating joint has no travel", (): void => {
     assert.equal(articulationTravel(all, {}, "missing"), null);
-    const deck = affordance({ id: "deck", kind: "surface" });
+    const deck = affordance({ id: "deck" });
     assert.equal(articulationTravel([...all, deck], {}, "deck"), null);
   });
 });

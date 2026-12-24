@@ -22,7 +22,7 @@ describe("prepareArticulationInput", (): void => {
   });
 
   test("an unknown or non-articulating id refuses every value as a bad reference", (): void => {
-    const deck = affordance({ id: "deck", kind: "surface" });
+    const deck = affordance({ id: "deck" });
     for (const id of ["missing", "deck"]) {
       const result = prepareArticulationInput([door, deck], id)(1);
       assert.ok(!result.success);

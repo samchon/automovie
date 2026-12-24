@@ -62,7 +62,6 @@ export namespace AutoMovieArchetypeStageRoundProp {
     | "diameter"
     | "mass"
     | "material"
-    | "grip"
     | "dragCoefficient"
     | "restitution"
     | "ground"

@@ -101,9 +101,9 @@ describe("a lift of the stock elevator", (): void => {
           (site) =>
             display
               .find(({ placement }) => placement === `yard/lift/${part}`)
-              ?.model.affordances?.find(({ id }) => id === site)?.kind,
+              ?.model.affordances?.find(({ id }) => id === site)?.id,
         ),
-        ["surface", "surface"],
+        ["floor", "sill"],
         part,
       );
     const deck = environmentAnchor(place, "lift", "stops", "deck");

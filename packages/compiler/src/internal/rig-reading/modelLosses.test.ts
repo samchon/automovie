@@ -21,9 +21,9 @@ describe("What a rig cannot carry of a model", (): void => {
         contact("dial", { follows: { type: "ratio", id: "shaft", ratio: 2, reversible: false } }),
         contact("latch", { travel: 30 }),
         contact("bolt", { travel: 2 }),
-        contact("rail", { kind: "bar", symmetry: "half" }),
+        contact("rail", { symmetry: "half" }),
         contact("strap", {
-          kind: "handle", symmetry: "half", aperture: 0.2, surface: { type: "point" },
+          symmetry: "half", aperture: 0.2, surface: { type: "point" },
           surfaceFrame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
         }),
       ],

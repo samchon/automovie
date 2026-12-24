@@ -16,7 +16,7 @@ describe("validateAffordanceArticulation", (): void => {
     assert.deepEqual(
       paths([
         { id: "hinge", kind: "hinge", travel: 90, parts: ["door"] },
-        { id: "shelf", kind: "surface", rides: "hinge", materialPart: "door" },
+        { id: "shelf", rides: "hinge", materialPart: "door" },
       ]),
       [],
     );
@@ -29,8 +29,8 @@ describe("validateAffordanceArticulation", (): void => {
     );
   });
 
-  test("a non-travelling kind binds no parts, and each part rides one articulation", (): void => {
-    assert.deepEqual(paths([{ id: "seat", kind: "seat", parts: ["door"] }]), ["$a[0].parts"]);
+  test("a place binds no parts, and each part rides one articulation", (): void => {
+    assert.deepEqual(paths([{ id: "seat", parts: ["door"] }]), ["$a[0].parts"]);
     assert.deepEqual(
       paths([
         { id: "a", kind: "hinge", travel: 90, parts: ["door"] },
@@ -41,23 +41,23 @@ describe("validateAffordanceArticulation", (): void => {
   });
 
   test("a carrier must be another travelling affordance", (): void => {
-    assert.deepEqual(paths([{ id: "deck", kind: "surface", rides: "missing" }]), ["$a[0].rides"]);
+    assert.deepEqual(paths([{ id: "deck", rides: "missing" }]), ["$a[0].rides"]);
     assert.deepEqual(paths([{ id: "deck", kind: "hinge", travel: 1, rides: "deck" }]), ["$a[0].rides"]);
     assert.deepEqual(
       paths([
-        { id: "seat", kind: "seat" },
-        { id: "deck", kind: "surface", rides: "seat" },
+        { id: "seat" },
+        { id: "deck", rides: "seat" },
       ]),
       ["$a[1].rides"],
     );
   });
 
-  test("a cavity's gate must be a joint of the model", (): void => {
+  test("a room's gate must be a joint of the model", (): void => {
     const gated = (gate: string): string[] =>
       paths([
         { id: "hinge", kind: "hinge", travel: 90, parts: ["lid"] },
-        { id: "seat", kind: "seat" },
-        { id: "inside", kind: "cavity", gate },
+        { id: "seat" },
+        { id: "inside", gate },
       ]);
     assert.deepEqual(gated("hinge"), []);
     assert.deepEqual(gated("seat"), ["$a[2].gate"]);

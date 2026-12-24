@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
     | "bowReach"
     | "bindingWidth";
 
-  /** The parts, hold and colour of each silhouette where its author says nothing. */
+  /** The parts and colour of each silhouette where its author says nothing. */
   export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
     STAGE_BLADE_PROFILES;
 

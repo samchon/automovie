@@ -10,7 +10,7 @@ const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICU
 
 /**
  * Admit a model's articulation references: every `parts` id names a part of
- * the model, sits on an articulation kind and is claimed once; every cavity's
+ * the model, sits on a joint and is claimed once; every room's
  * `gate` names an articulation; every `rides`
  * and every `follows` chain is independently acyclic; and each coupling names
  * another articulation, gives one finite ratio or a table spanning its
@@ -48,7 +48,7 @@ export function validateAffordanceArticulation(
         affordance.materialPart,
       );
 
-    // Parts move only with a kind that travels, exist in the model and ride one articulation.
+    // Parts move only with a joint, exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
       if (
         !ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0
@@ -56,7 +56,7 @@ export function validateAffordanceArticulation(
         collector.push(
           "type",
           `${ap}.parts`,
-          `a "${affordance.kind ?? "plain"}" affordance does not travel and must not bind parts`,
+          "a place does not travel and must not bind parts",
           affordance.parts,
         );
       affordance.parts.forEach((part: string, k: number): void => {
@@ -111,7 +111,7 @@ export function validateAffordanceArticulation(
       collector.push(
         "type",
         `${ap}.rides`,
-        `rides "${affordance.rides}" names a "${carrier.kind ?? "plain"}" affordance, which does not travel`,
+        `rides "${affordance.rides}" names a place, which does not travel`,
         affordance.rides,
       );
       return;

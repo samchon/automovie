@@ -25,7 +25,7 @@ const panel: IModelInput = {
   provenance: { models: {}, bands: {}, figures: {}, units: {} },
   parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 3 } }],
   connections: [{ parent: { part: null }, child: { part: "leaf", align: { x: "min" } } }],
-  sites: [{ id: "pull", kind: "handle", at: { part: "leaf", align: { x: "max" } } }],
+  sites: [{ id: "pull", at: { part: "leaf", align: { x: "max" } } }],
   joints: [{ id: "hinge", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90 }],
   materials: [], images: [], fragments: [], lines: [], physics: { mass: 12, material: "wood" },
 };
@@ -60,7 +60,7 @@ test("a drawn rail retains unequal span boundaries and carries its bank into dis
       outer: [{ x: -0.1, y: -0.2 }, { x: 0.1, y: -0.2 }, { x: 0.1, y: 0.2 }, { x: -0.1, y: 0.2 }],
       course: { segments: 2, along: { join: "straight", tilt: [0, 90, 0],
         points: [0, 1, 5].map((z) => ({ x: 0, y: 0, z })) } } } }],
-    sites: [{ id: "turn", kind: "surface", at: { part: "rail", station: { distance: 1 } } }],
+    sites: [{ id: "turn", at: { part: "rail", station: { distance: 1 } } }],
   };
   const record = compile(track);
   const rail = record.model.parts[0]!.geometry;
@@ -73,7 +73,7 @@ test("a drawn rail retains unequal span boundaries and carries its bank into dis
   assert.ok(Math.abs(rotateVector(rotation, { x: 1, y: 0, z: 0 }).z - 1) < 1e-12);
   assert.ok(Math.abs(rotateVector(rotation, { x: 0, y: 1, z: 0 }).x + 1) < 1e-12);
   assert.throws(() => compile({ ...track, sites: [
-    { id: "end", kind: "surface", at: { part: "rail", station: { distance: 6 } } },
+    { id: "end", at: { part: "rail", station: { distance: 6 } } },
   ] }));
 });
 
@@ -85,7 +85,7 @@ test("a bent handle takes its thickness from the mass its head leaves, and is he
         outer: [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }],
         course: { along: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }, { x: 0, y: 6, z: 4 }], join: "straight" } } } },
     ],
-    sites: [{ id: "grip", kind: "surface", at: { part: "handle", station: { distance: 7 } } }],
+    sites: [{ id: "grip", at: { part: "handle", station: { distance: 7 } } }],
   });
   const [, ...bars] = record.model.parts;
   assert.equal(bars.length, 2);
@@ -105,9 +105,9 @@ test("an elastic strut binds its tip, hand, line and child joint to the measured
     parts: [{ id: "pole", shape: { type: "strut", radius: 0.02,
       from: { part: null }, to: { part: null, offset: { y: 5 } } } }],
     sites: [
-      { id: "tip", kind: "surface", at: { part: "pole", align: { y: "min" } }, materialPart: "pole" },
-      { id: "hand", kind: "handle", at: { part: "pole", offset: { y: 1 } }, materialPart: "pole" },
-      { id: "cut", kind: "surface", at: { part: { path: ["pole"], feature: 2 }, align: { y: "max" } } },
+      { id: "tip", at: { part: "pole", align: { y: "min" } }, materialPart: "pole" },
+      { id: "hand", at: { part: "pole", offset: { y: 1 } }, materialPart: "pole" },
+      { id: "cut", at: { part: { path: ["pole"], feature: 2 }, align: { y: "max" } } },
     ],
     joints: [{ id: "catch", kind: "hinge", carries: [], at: { part: "pole", offset: { y: -1 } } }],
   };
@@ -154,12 +154,12 @@ test("a loft station intersects the actual tapered face at a fractional section"
     parts: [{ id: "beam", shape: { type: "loft", outer: [
       { y: 0, radius: 1, segments: 4 }, { y: 2, radius: 3, segments: 4 },
     ] } }],
-    sites: [{ id: "edge", kind: "surface", at: { part: "beam", station: { section: 0.5, angle: 45 } } }],
+    sites: [{ id: "edge", at: { part: "beam", station: { section: 0.5, angle: 45 } } }],
   };
   const { point, normal } = compile(beam).contacts[0]!;
   assert.ok(Math.hypot(point.x - 1, point.y - 1, point.z - 1) < 1e-12);
   assert.ok(Math.abs(normal.y + 1 / Math.sqrt(3)) < 1e-12);
-  assert.throws(() => compile({ ...beam, sites: [{ id: "end", kind: "surface", at: {
+  assert.throws(() => compile({ ...beam, sites: [{ id: "end", at: {
     part: "beam", station: { section: 2 },
   } }] }));
 });
@@ -222,11 +222,11 @@ test("a cuff measures its open disc at the site plane, including the supporting 
 
 test("aperture height follows the site's Y axis and preserves distances between anchors", (): void => {
   const record = compile({ ...panel, sites: [
-    { id: "across", kind: "aperture", at: { part: "leaf", align: { x: "min" },
+    { id: "across", at: { part: "leaf", align: { x: "min" },
       facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, height: { part: "leaf" } },
-    { id: "vertical", kind: "aperture", at: { part: "leaf", align: { y: "min" } },
+    { id: "vertical", at: { part: "leaf", align: { y: "min" } },
       height: { between: [{ part: "leaf", align: { y: "min" } }, { part: "leaf", align: { y: "max" } }] } },
-    { id: "wall", kind: "aperture", at: { part: "leaf" }, height: { through: "leaf" } },
+    { id: "wall", at: { part: "leaf" }, height: { through: "leaf" } },
   ] });
   const reader = modelReader(record, { tables: ["site"], sites: ["across", "vertical", "wall"] });
   const [across, vertical, wall] = reader.batch([
@@ -243,13 +243,13 @@ test("aperture height follows the site's Y axis and preserves distances between 
 test("a surface takes its sizes from a part along its own axes", (): void => {
   const at = { part: "leaf" };
   const model = compile({ ...panel, sites: [
-    { id: "edge", kind: "handle", at, surface: { type: "span", length: { part: "leaf" }, radius: { part: "leaf" } } },
-    { id: "sharp", kind: "ledge", at, surface: { type: "span", length: 0.4 } },
-    { id: "face", kind: "surface", at, surface: { type: "rectangle", width: { part: "leaf" }, depth: { part: "leaf" } } },
+    { id: "edge", at, surface: { type: "span", length: { part: "leaf" }, radius: { part: "leaf" } } },
+    { id: "sharp", at, surface: { type: "span", length: 0.4 } },
+    { id: "face", at, surface: { type: "rectangle", width: { part: "leaf" }, depth: { part: "leaf" } } },
     // A quarter turn about +X lays the +Z of the surface along the height of the leaf.
-    { id: "turned", kind: "aperture", at, surface: { type: "rectangle", width: 1, depth: { part: "leaf" } },
+    { id: "turned", at, surface: { type: "rectangle", width: 1, depth: { part: "leaf" } },
       surfaceFrame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
-    { id: "stated", kind: "hook", at, surface: { type: "point" } },
+    { id: "stated", at, surface: { type: "point" } },
   ] }).model;
   const [edge, sharp, face, turned, stated] = ["edge", "sharp", "face", "turned", "stated"]
     .map((id) => model.affordances.find((one) => one.id === id)?.surface);
@@ -265,9 +265,9 @@ test("a surface takes its sizes from a part along its own axes", (): void => {
 
 test("collapsed and unresolved opening heights report their own sites", (): void => {
   const result = modelAttempt("model.assembly", () => compile({ ...panel, sites: [
-    { id: "zero", kind: "aperture", at: { part: null }, height: 0 },
-    { id: "absent", kind: "aperture", at: { part: null }, height: { part: "missing" } },
-    { id: "flat", kind: "aperture", at: { part: null }, height: { between: [{ part: null }, { part: null }] } },
+    { id: "zero", at: { part: null }, height: 0 },
+    { id: "absent", at: { part: null }, height: { part: "missing" } },
+    { id: "flat", at: { part: null }, height: { between: [{ part: null }, { part: null }] } },
   ] }));
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((issue) => issue.segments), [["sites", 0], ["sites", 1], ["sites", 2]]);
@@ -277,7 +277,7 @@ test("a bore measures just the two tube walls ahead of its origin", (): void => 
   const record = compile({ ...panel, joints: [], connections: [],
     parts: [{ id: "tube", shape: { type: "tube", segments: 8, stations: [
       { y: -1, inner: 1, outer: 2 }, { y: 1, inner: 1, outer: 2 },
-    ] } }], sites: [{ id: "vent", kind: "surface", at: { part: null, offset: { x: -4, z: 0.25 },
+    ] } }], sites: [{ id: "vent", at: { part: null, offset: { x: -4, z: 0.25 },
       facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, depth: { through: "tube" } }],
   });
   assert.ok(Math.abs(record.model.affordances[0]!.depth! - 2) < 1e-12);
@@ -287,7 +287,7 @@ test("a farthest point follows the model axis across a quarter-turned shaft", ()
   const record = compile({ ...panel, connections: [], joints: [],
     parts: [{ id: "shaft", shape: { type: "strut", radius: 0.01,
       from: { part: null }, to: { part: null, offset: { x: 3 } } } }],
-    sites: [{ id: "end", kind: "surface", at: { part: "shaft", farthest: { x: 1, y: 0, z: 0 } } }],
+    sites: [{ id: "end", at: { part: "shaft", farthest: { x: 1, y: 0, z: 0 } } }],
   });
   assert.ok(Math.abs(record.contacts[0]!.point.x - 3) < 1e-12);
 });
@@ -387,7 +387,7 @@ test("the supported area comes from the top polygon rather than the widest loft 
     parts: [{ id: "lid", shape: { type: "loft", outer: [
       { y: 0, segments: 8, radius: 4 }, { y: 1, segments: 8, radius: { x: 2, z: 1 } },
     ] } }],
-    sites: [{ id: "top", kind: "surface", at: { part: "lid", align: { y: "max" } },
+    sites: [{ id: "top", at: { part: "lid", align: { y: "max" } },
       outline: "face", cover: { clear: [] } }],
   });
   const top = record.model.affordances[0]!;
@@ -400,7 +400,7 @@ test("a seat on the rim of a horizontal branch has the bending arm of its axial 
   const record = compile({ ...panel, joints: [], connections: [],
     parts: [{ id: "limb", shape: { type: "strut", radius: 0.1, from: { part: null },
       to: { part: null, offset: { z: 2 } } } }],
-    sites: [{ id: "seat", kind: "seat", materialPart: "limb",
+    sites: [{ id: "seat", materialPart: "limb",
       at: { part: null, offset: { y: 0.1, z: 1.5 } },
       bears: { rupture: 50000000, root: { part: null, offset: { z: 0.5 } } } }],
   });
@@ -425,7 +425,7 @@ test("an assembly moves its joints, collision and measured mass without parsing 
         location: { file: "assembleModel.test.ts", line: 56, column: 54 } } } }],
     joints: [],
     connections: [{ child: { part: "unit" }, parent: { part: null, offset: { x: 3 } } }],
-    sites: [{ id: "edge", kind: "handle", at: { part: { path: ["unit", "leaf"] }, align: { x: "max" } } }],
+    sites: [{ id: "edge", at: { part: { path: ["unit", "leaf"] }, align: { x: "max" } } }],
   });
   assert.equal(model.model.properties?.mass, 24);
   assert.equal(model.model.properties?.centerOfMass.x, 2);
@@ -450,7 +450,7 @@ test("a bar ends off the model it is used with, which the compiled bar does not 
   const wheel = compile({ ...panel, id: "wheel", joints: [],
     parts: [{ id: "tyre", shape: { type: "cylinder", height: 0.2, radius: 0.3 } }],
     connections: [{ parent: { part: null }, child: { part: "tyre", align: { y: "min" } } }],
-    sites: [{ id: "bolt", kind: "socket", at: { part: null, offset: { y: 0.05, z: 0.1 } } }],
+    sites: [{ id: "bolt", at: { part: null, offset: { y: 0.05, z: 0.1 } } }],
   });
   const tool: IModelInput = {
     ...panel, id: "tool", stands: true, joints: [], sites: [], assemblies: { 0: wheel },
@@ -501,7 +501,7 @@ test("a part's own friction and give reach the product through a nested model, u
   const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [],
     physics: { material: "wood" }, parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
       location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
-    sites: [{ id: "pull", kind: "handle", at: { part: "unit" } }] });
+    sites: [{ id: "pull", at: { part: "unit" } }] });
   const id = model.features.find((f) => f.source.path.length === 2)!.partId;
   assert.deepEqual(modelProduct(model, { type: "friction", part: id, against: "rubber" }),
     { static: 0.7, kinetic: 0.5, source: "wet" });
@@ -520,7 +520,7 @@ test("a cord and what lies on it keep their names through a nested model", (): v
       { id: "lash", shape: { type: "path", points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], radius: 0.01 }, yields: cord },
       { id: "bead", shape: { type: "sphere", radius: 0.02 } },
     ],
-    sites: [{ id: "pull", kind: "handle", at: { part: "lash" } }] };
+    sites: [{ id: "pull", at: { part: "lash" } }] };
   const child = compile(rope);
   assert.deepEqual(child.model.yields, { lash: cord });
   const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [], sites: [],
@@ -767,7 +767,7 @@ test("a preparation goes on without a site or a table that the model does not ha
 
 test("a posed seat uses its front edge, local offset and moving mass centre", (): void => {
   const record = compile({ ...panel, sites: [
-    { id: "seat", kind: "seat", at: { part: "leaf" }, width: 2, depth: 1 },
+    { id: "seat", at: { part: "leaf" }, width: 2, depth: 1 },
   ] });
   const reader = modelReader(record, { tables: ["site", "distance"], sites: ["seat"] });
   const state = { hinge: [90] };
@@ -820,7 +820,7 @@ test("a station on a circumscribed arc reaches the built corner or edge", (): vo
     parts: [{ id: "rim", shape: { type: "path", radius: 0.1, points: [
       { center: { x: 0, y: 0 }, radii: { x: 1, y: 1 }, from: 0, to: 180, segments: 2, touch: "face" },
     ] } }],
-    sites: [90, 45].map((angle) => ({ id: String(angle), kind: "surface" as const,
+    sites: [90, 45].map((angle) => ({ id: String(angle),
       at: { part: "rim", station: { arc: 0, angle } } })),
   });
   const [corner, edge] = record.model.affordances;
@@ -936,7 +936,7 @@ test("a declared breaking energy needs a fragment layout at assembly", (): void 
 
 test("an inclined cast stops at the first forward plane or sphere", (): void => {
   const record = compile({ ...panel, sites: [{
-    id: "head", kind: "handle", at: { part: "leaf", cast: {
+    id: "head", at: { part: "leaf", cast: {
       from: { part: null, turn: { x: -35 } },
       stop: [{ distance: 5, from: { part: null } }, { plane: { part: null, offset: { y: 1 } } }],
     } },
@@ -1165,7 +1165,7 @@ test("every named material answers with its record, and a part's own friction st
 
 test("a transfer tests the full convex path, even when both endpoints miss a closing door", (): void => {
   const record = compile({ ...panel, sites: [...panel.sites, {
-    id: "shelf", kind: "cavity", width: 1, height: 2, depth: 1, retention: "lid-closed", gate: "hinge",
+    id: "shelf", width: 1, height: 2, depth: 1, retention: "lid-closed", gate: "hinge",
     at: { part: null, offset: { x: 1, z: -2 } },
   }] });
   const reader = modelReader(record, { tables: ["cavity"], sites: ["shelf"] });
@@ -1256,7 +1256,7 @@ test("a repeated handle follows the same course frame as its post and preserves 
         to: { part: null, offset: { z: 1, y: 1 } } },
     }], repeats: [{ parts: ["bar"], separator: "", tail: "Post", count: 4,
       course: { type: "circle" }, at: { part: "platform", align: { y: "max" } },
-      sites: [{ id: "bar", kind: "handle", at: { part: null, offset: { z: 1, y: 0.5 } } }],
+      sites: [{ id: "bar", at: { part: null, offset: { z: 1, y: 0.5 } } }],
     }],
   });
   assert.deepEqual(record.model.parts.map((p) => p.id), ["platform", "bar0Post", "bar1Post", "bar2Post", "bar3Post"]);
@@ -1270,7 +1270,7 @@ test("a repeated handle follows the same course frame as its post and preserves 
 
 test("an open line omits the final rail, retains its last post and resolves per-copy mass", (): void => {
   const record = compile({ ...panel, joints: [], connections: [], physics: { material: "steel" },
-    sites: [{ id: "last", kind: "handle", at: { part: "post", copy: "last" } }],
+    sites: [{ id: "last", at: { part: "post", copy: "last" } }],
     parts: [{ id: "post", shape: { type: "box", width: 0.1, height: 0.5, depth: 0.1 } }, {
       id: "rail", shape: { type: "strut", radius: 0.05, from: { part: "post" }, to: { part: "post", copy: "next" } },
     }], repeats: [{ parts: ["post", "rail"], first: 1, step: 2, mass: 3,
@@ -1284,7 +1284,7 @@ test("an open line omits the final rail, retains its last post and resolves per-
 test("copies stand on a list of places and fill its first ones where fewer are asked for", (): void => {
   const filled = (count?: number): IModelRecord => compile({ ...panel, joints: [], connections: [],
     parts: [{ id: "block", shape: { type: "box", width: 4, height: 1, depth: 4 } }], sites: [],
-    repeats: [{ first: 1, ...(count !== undefined && { count }), sites: [{ id: "slot", kind: "socket", at: { part: null, offset: { y: 0.5 } } }],
+    repeats: [{ first: 1, ...(count !== undefined && { count }), sites: [{ id: "slot", at: { part: null, offset: { y: 0.5 } } }],
       course: { type: "places", places: [
         { part: "block", align: { y: "max" }, offset: { x: -1 } }, { part: null, offset: { y: 3 }, turn: { z: 90 } }, { part: null },
       ] } }] });
@@ -1609,7 +1609,7 @@ test("a rotated wearer moves local parts and both forms of site exactly once", (
   const bones = [{ bone: "wrist", parent: "arm", rest: frame }, { bone: "arm", parent: null, rest: root }];
   const mount = mountFrame(plan, bones, []);
   const model = compile({ ...panel, mount, sites: [
-    ...panel.sites, { id: "wear", kind: "socket", at: { part: null } },
+    ...panel.sites, { id: "wear", at: { part: null } },
   ] });
   assert.deepEqual(model.model.affordances.find((a) => a.id === "wear")!.frame.translation, { x: 3, y: 2, z: 5 });
   assert.deepEqual(model.model.affordances.find((a) => a.id === "pull")!.frame.translation, { x: 1, y: 2, z: 5 });
@@ -1626,14 +1626,14 @@ test("a trunk has distinct forward entry, final exit, nearest point and undomed 
       from: { part: null, offset: { z: -3 } }, to: { part: null, offset: { z: 3 } },
     } }],
     sites: [
-      { id: "entry", kind: "surface", at: { part: "trunk", cast: {
+      { id: "entry", at: { part: "trunk", cast: {
         from: { part: null, offset: { y: 4 } }, toward: { x: 0, y: -1, z: 0 },
       } } },
-      { id: "exit", kind: "surface", at: { part: "trunk", cast: {
+      { id: "exit", at: { part: "trunk", cast: {
         from: { part: "trunk", station: { at: 0.25 } }, toward: { x: 0, y: -1, z: 0 }, stop: "exit",
       } } },
-      { id: "nearest", kind: "surface", at: { part: "trunk", nearest: { part: null, offset: { x: 4 } } } },
-      { id: "billet", kind: "surface", at: { part: "trunk", station: { at: 0.5, angle: -60 } } },
+      { id: "nearest", at: { part: "trunk", nearest: { part: null, offset: { x: 4 } } } },
+      { id: "billet", at: { part: "trunk", station: { at: 0.5, angle: -60 } } },
     ],
   };
   const [entry, exit, nearest, billet] = compile(body).model.affordances.map((site) => site.frame.translation);
@@ -1647,7 +1647,7 @@ test("an opening supplies the grip centre, section perimeter and available limb 
   const ring = (x: number, y: number) => [{ x, y }, { x: -x, y }, { x: -x, y: -y }, { x, y: -y }];
   const record = compile({ ...panel, joints: [], connections: [],
     parts: [{ id: "rim", shape: { type: "extrusion", outer: ring(3, 4), holes: [ring(2, 2)], depth: 0.5 } }],
-    sites: [{ id: "grip", kind: "handle",
+    sites: [{ id: "grip",
       at: { part: "rim", limb: { hole: 0, side: "x-min", face: "z-min" } } }],
   });
   const grip = record.model.affordances[0]!;
@@ -1661,7 +1661,7 @@ test("clockwise path stations use the measured girth independently of chord coun
     parts: [{ id: "chain", shape: { type: "path", radius: 0.01, closed: true, points: [{
       center: { x: 0, y: 1 }, radii: { x: 2, perimeter: 4 * Math.PI }, from: 0, to: -360, segments: 5,
     }] } }],
-    sites: [{ id: "pendant", kind: "hook", at: { part: "chain", station: { arc: 0, angle: 270 } } }],
+    sites: [{ id: "pendant", at: { part: "chain", station: { arc: 0, angle: 270 } } }],
   });
   assert.deepEqual(record.contacts[0]!.point, { x: 0, y: -1, z: 0 });
   assert.ok(Math.abs(record.contacts[0]!.normal.y + 1) < 1e-12);
@@ -1672,8 +1672,8 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
     parts: [{ id: "stone", shape: { type: "stone", seed, diameter } }],
     connections: [{ parent: { part: null }, child: { part: "stone", align: { y: "min" } } }],
     physics: { density: 2700, material: "stone", rests: "stone", ground: "concrete" },
-    sites: [{ id: "top", kind: "surface", at: { part: "stone", farthest: { x: 0, y: 1, z: 0 } } },
-      { id: "side", kind: "surface", at: { part: "stone", cast: { from: { part: "stone", align: { y: "center" } },
+    sites: [{ id: "top", at: { part: "stone", farthest: { x: 0, y: 1, z: 0 } } },
+      { id: "side", at: { part: "stone", cast: { from: { part: "stone", align: { y: "center" } },
         toward: { x: 0, y: 0, z: 1 }, stop: "exit" } } }],
   });
   const seed = "00000000000003ff";
@@ -1843,7 +1843,7 @@ test("named and numbered attachments choose the same segment for sites and lines
   const record = compile({ ...panel, physics: null, joints: [], connections: [],
     parts: [{ id: "path", features: { last: 1 }, shape: { type: "path", radius: 0.01,
       points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 2, z: 0 }] } }],
-    sites: [{ id: "grip", kind: "handle", at: { part: { path: ["path"], feature: "last" } } }],
+    sites: [{ id: "grip", at: { part: { path: ["path"], feature: "last" } } }],
     lines: [{ id: "cord", from: { part: { path: ["path"], feature: 1 } }, to: { part: null }, radius: 0.01 }],
   });
   const end = record.model.spans[0]!.from;

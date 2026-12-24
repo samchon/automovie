@@ -9,8 +9,7 @@ import type {
  * The surface that a contact of a model states, in the frame of its site, or `null` where it
  * states none.
  *
- * A stated outline is a surface too. The other sizes of a contact serve the reader of its
- * kind and shape nothing here.
+ * A stated outline is a surface too. The other sizes of a contact shape nothing here.
  */
 export function siteSurface(
   { extent, outline, surface }: IAutoMovieAffordance,

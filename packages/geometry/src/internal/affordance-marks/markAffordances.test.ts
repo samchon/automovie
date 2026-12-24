@@ -19,7 +19,7 @@ const BOUNDS: IAutoMovieSubjectBox = {
 function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
   return {
     id: "site",
-    kind: "surface",
+   
     frame: {
       translation: { x: 0, y: 1, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -55,7 +55,7 @@ describe("markAffordances", (): void => {
       path: "cup",
       affordances: [
         site({
-          kind: "socket",
+         
           frame: {
             translation: { x: 0, y: 1, z: 0 },
             rotation: { x: QUARTER, y: 0, z: 0, w: QUARTER },
@@ -72,7 +72,7 @@ describe("markAffordances", (): void => {
     });
     assert.equal(others.length, 0, "a point contact has no extent");
     assert.equal(arrow!.path, "cup/affordance/site");
-    assert.equal(arrow!.kind, "affordance/socket");
+    assert.equal(arrow!.kind, "affordance/site");
     assert.ok(arrow!.shape.type === "arrows");
     near([...arrow!.shape.origins], [5, 1, 0]);
     near([...arrow!.shape.vectors], [0, 0, 0.2]);
@@ -82,7 +82,7 @@ describe("markAffordances", (): void => {
     const lengths: number[] = [0.01, 100, -Infinity].map((size: number): number => {
       const [mark]: IAutoMovieMark[] = markAffordances({
         path: "subject",
-        affordances: [site({ kind: "hook" })],
+        affordances: [site({})],
         bounds: { min: { x: -size, y: -size, z: -size }, max: { x: size, y: size, z: size } },
       });
       assert.ok(mark?.shape.type === "arrows");
@@ -98,7 +98,7 @@ describe("markAffordances", (): void => {
       affordances: [
         site({ id: "seat", surfaceFrame: { position: { x: 0, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           surface: { type: "patch", outline: [{ x: -0.2, z: 0.25 }, { x: 0.2, z: 0.25 }, { x: 0.2, z: -0.25 }, { x: -0.2, z: -0.25 }] } }),
-        site({ id: "top", kind: "surface", width: 0.4, depth: 0.5 }),
+        site({ id: "top", width: 0.4, depth: 0.5 }),
       ],
     });
     const depths: number[][] = [marks[1], marks[3]].map(

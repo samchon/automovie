@@ -7,37 +7,29 @@ import type { IAutoMovieRigSurfaceLine } from "../rig/IAutoMovieRigSurfaceLine";
 import type { IAutoMovieRigSurfacePatch } from "../rig/IAutoMovieRigSurfacePatch";
 import type { IAutoMovieRigSurfacePoint } from "../rig/IAutoMovieRigSurfacePoint";
 import type { IAutoMovieDirections } from "../staging/term/IAutoMovieDirections";
-import type { AutoMovieAffordanceKind } from "./AutoMovieAffordanceKind";
-import type { AutoMovieGripKind } from "./AutoMovieGripKind";
+import type { AutoMovieModelJointKind } from "./AutoMovieModelJointKind";
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
 
 /**
- * A semantic contact point an object declares in its model-local frame, where
- * another body may rest, grab, plug or hang, independent of any bone.
+ * A place of a compiled model that others touch, or a joint that moves its parts.
  *
- * Bone attachments couple to a posed skeleton; an affordance marks a
- * model-local contact for prop anchoring and support. Human action laws read
- * the optional dimensions named below, and each field names the kinds that read
- * it. Engine admission checks dimension positivity and resolves references.
- *
- * @todo Waits for the engine to use any declared site and joint with any
- *   effector whose shape and load fit. Then a site with its contact shape, or a
- *   joint, replaces this type.
+ * It states where it lies, how large it is and what it bears. What touches it, and
+ * how, is the matter of a motion, so any body whose own surface fits may use it: a
+ * hand, a jaw, a hook or another object.
  */
 export interface IAutoMovieAffordance<Id extends string = string> {
   /** Stable id, unique within the model; action targets cite it by this. */
   id: Id;
 
   /**
-   * How an articulation moves, or what a contact is for. Drives which fields
-   * apply (see `extent`). Absent, it is no articulation, and offers what its
+   * What moves, when this is a joint. Absent, it is a place, and offers what its
    * `surface` and its `holds` say.
    */
-  kind?: AutoMovieAffordanceKind;
+  kind?: AutoMovieModelJointKind;
 
   /**
    * The contact frame in model-local space: `translation` is the contact point,
-   * `rotation` orients it with `+Y` out of a stack-top face or socket mouth.
+   * `rotation` orients it with `+Y` out of the face or the mouth.
    * Seating aligns two frames coincident.
    *
    * A `surface` showing a picture, sign or label lies on the outer surface; a
@@ -80,39 +72,30 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * `strength` of a rig's coordinate: newton metres for a turn, newtons for a
    * slide. A `most` of 0 both ways is an axle that turns freely. Absent, it is
    * unknown. Where the `rig` of an `entity` states a strength for the same
-   * coordinate, that one counts. Other kinds ignore it.
+   * coordinate, that one counts.
    */
   strength?: IAutoMovieRigStrength;
 
   /**
-   * Stack-top support points in the affordance-local XZ plane: at least three
-   * noncollinear finite points; `y` is ignored. `propSupportFace` takes their
-   * convex hull. Other kinds require `null`. No toppling judgment is wired.
+   * Points of a support in the XZ plane of the frame, in any order, or `null` for
+   * none; `y` is ignored. Their convex hull is its surface.
    *
    * @minItems 3
    */
   extent: IAutoMovieVector3[] | null;
 
   /**
-   * How a hand holds a `handle`, `bar`, `slider`, `knob`, `wheel` or `rein`;
-   * the power grip when absent. Other kinds ignore it.
-   */
-  grip?: AutoMovieGripKind;
-
-  /**
-   * The object's width across the grip, in metres, positive: the diameter a
-   * power or hook grip wraps, or the thickness a precision or lateral grip
-   * pinches. The hand pre-shapes to it plus a safety margin during the reach
-   * (Jeannerod 1984). Absent, a grasping law reads the object's collider.
+   * Thickness along the frame's `Z` of what closes on it has to go round, metres,
+   * such as the diameter of a bar whose length runs along `+X`. Absent, it is
+   * unknown.
    *
    * @exclusiveMinimum 0
    */
   aperture?: number;
 
   /**
-   * Positive depth in metres. For a `seat`, runs from the front edge back along
-   * `-Z`; for a `surface`, `pedal`, `stirrup` or `cavity`, the extent along `+Z`
-   * centred on the frame; for a `socket`, inward against `+Y`. Other kinds ignore it.
+   * Size along the frame's `Z`, metres, centred on it unless a `surface` says
+   * where it lies.
    *
    * @exclusiveMinimum 0
    */
@@ -126,110 +109,61 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   materialPart?: string;
 
   /**
-   * A `seat`'s backrest height above the sitting surface, in metres, positive;
-   * absent for a backless seat.
-   *
-   * @exclusiveMinimum 0
-   */
-  back?: number;
-
-  /**
-   * Whether the seat serves fixed task geometry, such as a thwart whose height
-   * the oarlocks set. The sitting law then uses the actor's joint reach rather
-   * than an ergonomic height range.
-   */
-  workingSeat?: boolean;
-
-  /**
-   * Whether a `seat` is sat astride, a leg on either side, as a saddle. Absent
-   * or `false`, both legs go ahead of the seat. The sitting law reads it to
-   * choose how the body mounts and where the legs hang.
-   */
-  astride?: boolean;
-
-  /**
-   * The seat's side the sitter mounts from, its own left or right; absent or
-   * `either` serves both sides. A horse is mounted from its left by convention.
-   */
-  mount?: "left" | "right" | "either";
-
-  /**
-   * The affordance each foot of a `seat`'s sitter rests on, keyed by side; each
-   * id names an affordance of the same object. A side with no entry rests on
-   * nothing of the object; an id the object lacks is refused.
-   */
-  footrests?: Partial<Record<"left" | "right", string>>;
-
-  /**
-   * The affordance each hand of a `seat`'s sitter holds while mounting and
-   * sitting, keyed by side; each id names an affordance of the same object. A
-   * side with no entry holds nothing; an unknown id is refused.
-   */
-  handholds?: Partial<Record<"left" | "right", string>>;
-
-  /**
-   * Positive length in metres. For a `handle`'s grip, a `bar`, a `ledge` or a
-   * `rein`'s held run, along `+X` centred on the frame; for a `stirrup`, the
-   * strap length along `+Y`. Other kinds ignore it.
+   * Length along the frame's `+X`, metres, centred on it.
    *
    * @exclusiveMinimum 0
    */
   length?: number;
 
   /**
-   * Positive extent in metres along `+X`, centred on the frame, for a `seat`,
-   * `surface`, `pedal` plate, `stirrup` tread, `aperture` opening or `cavity`.
-   * Other kinds ignore it.
+   * Size along the frame's `+X`, metres, centred on it.
    *
    * @exclusiveMinimum 0
    */
   width?: number;
 
   /**
-   * Drawable outline of a graphic-bearing `surface` in its frame's XZ plane, in
-   * metres; `y` ignored. A simple polygon of at least three points within the
-   * `width` by `depth` rectangle; surface graphics are clipped to it. Absent,
-   * the outline is the whole rectangle. Other kinds leave it absent.
+   * Drawable outline in the frame's XZ plane, metres; `y` is ignored. A simple
+   * polygon of at least three points within the `width` by `depth` rectangle;
+   * surface graphics are clipped to it. Absent, the outline is the whole rectangle.
    *
    * @minItems 3
    */
   outline?: IAutoMovieVector3[];
 
   /**
-   * `aperture` or `cavity` clear height along `+Y` from the frame, in metres,
-   * positive; other kinds ignore it.
+   * Clear height along the frame's `+Y`, metres, of an opening or a room that
+   * stands on the frame.
    *
    * @exclusiveMinimum 0
    */
   height?: number;
 
   /**
-   * Id of the articulation of this model that opens and closes a `cavity`, such
-   * as a lid's hinge or a drawer's slider. Other kinds leave it absent.
+   * Id of the joint of this model that opens and closes a room, such as a lid's
+   * hinge or a drawer's slider. Absent, nothing closes it.
    */
   gate?: string;
 
   /**
-   * What keeps a load in a `cavity`, which declares it: nothing but its own
-   * weight (`open`), the closed `gate` (`lid-closed`), or a fitted tray or foam
-   * (`insert`). Other kinds leave it absent.
+   * What keeps a load in a room: nothing but its own weight (`open`), the closed
+   * `gate` (`lid-closed`), or a fitted tray or foam (`insert`). Absent, it is no
+   * room that holds a load.
    */
   retention?: "open" | "lid-closed" | "insert";
 
   /**
-   * Positive radius in metres; other kinds ignore it. For a `crank`, the arm
-   * length from axle to site along `+X`; for a `wheel`, the rim radius in the
-   * XZ plane; for a `bar`, the cross-section radius about `+X` (absent:
-   * hand-sized); for a tool `socket`, the contact radius (absent: a point).
+   * Radius, metres: with a `length`, of the round body along `+X`; without one, of
+   * a disc or a rim in the XZ plane. For a `crank`, the arm from the axle along
+   * `+X`.
    *
    * @exclusiveMinimum 0
    */
   radius?: number;
 
   /**
-   * Most weight a `bar`, `ledge`, `seat` or `surface` bears at its frame before
-   * failing, in newtons, positive; absent, the contact bears any load. A
-   * support law refuses a stance that exceeds it.
+   * Most weight it bears at its frame before it fails, newtons. Absent, it is
+   * unknown and nothing is told of a heavier one.
    *
    * @exclusiveMinimum 0
    */
@@ -239,9 +173,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * Largest movement of an articulated part. Degrees for a `hinge` opening, a
    * `knob` turn, a `wheel` turn and a `crank` turn (unlimited
    * when absent). Metres for a `slider` travel along `+X` and a `button`,
-   * `pedal` or `trigger` press or pull along `-Y`. Absent on any articulation
-   * but a `crank`, the articulation does not move this way. Other kinds ignore
-   * it.
+   * `pedal` or `trigger` press or pull along `-Y`. Absent on any joint but a
+   * `crank`, it does not move this way. A place has none.
    *
    * Positive, except that a joint at this end of its run states 0 with a positive
    * `reverse`.
@@ -263,32 +196,14 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Ids of the model's parts that move rigidly with this articulation's travel,
-   * such as a door leaf on its hinge. Applies to `hinge`, `slider`, `knob`,
-   * `button`, `trigger`, `crank`, `wheel` and `pedal`. Each id belongs to at
-   * most one affordance. Absent or empty, the articulation moves no geometry.
+   * such as a door leaf on its hinge. Each id belongs to at most one joint. Absent or empty, the articulation moves no geometry.
    */
   parts?: string[];
 
   /**
-   * What the frame's `+Y` is on a working affordance. `along` is the direction
-   * the object runs toward this point out of its end, such as a muzzle's bore
-   * or a torch's beam; `normal` is the outward normal of a working face, such
-   * as a bat's strike face or a shield's face. Every working affordance
-   * declares it; other contacts leave it absent.
-   */
-  direction?: "along" | "normal";
-
-  /**
-   * How a `handle`'s, `bar`'s or `rein`'s grip repeats as the hand turns about
-   * `+X`: `round` at any turn (bottle, rung, rope); `half` after half a turn,
-   * with two equal faces (flat handle); `none` at one turn only (pistol grip,
-   * mug handle). Every `handle`, `bar` and `rein` declares it.
-   *
-   * On a working `surface`, optional contact-orientation symmetry of the
-   * modeled face about its local `+Y` axis (its working normal or `along`
-   * axis): `round` for an axisymmetric circular end, `half` at half a turn,
-   * `none` at one turn only. It describes contact orientation only and supplies
-   * no drive torque or slot-engagement law. Other kinds leave it absent.
+   * How the place repeats as what touches it turns: `round` at any turn, `half`
+   * after half a turn, `none` or absent at one turn only. It turns about `+X` where
+   * it is a line or states an `aperture`, and about `+Y` elsewhere.
    */
   symmetry?: "round" | "half" | "none";
 

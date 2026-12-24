@@ -5,7 +5,6 @@
 export const DIMENSIONS: readonly (
   | "aperture"
   | "depth"
-  | "back"
   | "length"
   | "width"
   | "height"
@@ -16,7 +15,6 @@ export const DIMENSIONS: readonly (
 )[] = [
   "aperture",
   "depth",
-  "back",
   "length",
   "width",
   "height",

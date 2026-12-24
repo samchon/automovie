@@ -31,8 +31,8 @@ function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
     connections: [{ child: { part: "bit" }, parent: { part: null, offset: { y: 4 } } }],
     joints: [{ id: "slide", kind: "slider", at: { part: null }, carries: ["bit"], travel: 3 }],
     sites: [
-      { id: "hand", kind: "rein", symmetry: "round", at: { part: null }, length: 2.5 },
-      { id: "nock", kind: "socket", at: { part: "bit" } },
+      { id: "hand", symmetry: "round", at: { part: null }, length: 2.5 },
+      { id: "nock", at: { part: "bit" } },
     ],
     physics: { mass: 8, material: "wood" }, entity: { effectors: [] },
     lines, materials: [], images: [], fragments: [],

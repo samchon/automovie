@@ -1,3 +1,4 @@
+import type { AutoMovieModelJointKind } from "../AutoMovieModelJointKind";
 import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
@@ -5,7 +6,7 @@ import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 /**
  * A joint that moves about or along one axis.
  *
- * `AutoMovieAffordanceKind` gives the axis each kind moves about or along. A
+ * `AutoMovieModelJointKind` gives the axis each kind moves about or along. A
  * joint without `travel` takes the range a coupling gives it. Without one it
  * stays at rest, except a `crank`, which is then unlimited.
  *
@@ -28,15 +29,7 @@ export interface IAutoMovieModelJointTravel<
   | "beam"
 > {
   /** What moves. */
-  kind:
-    | "hinge"
-    | "slider"
-    | "knob"
-    | "button"
-    | "trigger"
-    | "crank"
-    | "wheel"
-    | "pedal";
+  kind: AutoMovieModelJointKind;
 
   /** The joint's frame at rest. */
   at: IAutoMovieModelAnchor;

@@ -197,8 +197,6 @@ export function placeAssembly(
         ...(materialPart && { materialPart }),
         ...(gate && { gate }),
         ...(followed && leader && { follows: { ...followed, id: leader } }),
-        ...(site.footrests && { footrests: sides(site.footrests) }),
-        ...(site.handholds && { handholds: sides(site.handholds) }),
       });
     }
     for (const contact of child.contacts) {
@@ -232,14 +230,6 @@ export function placeAssembly(
     if (!id)
       issues.tell("model.assembly", "reference", path, `Missing assembly contact ${name}`, name);
     return id;
-  }
-
-  function sides(
-    input: Partial<Record<"left" | "right", string>>,
-  ): Partial<Record<"left" | "right", string>> {
-    const left = input.left && contactId(input.left);
-    const right = input.right && contactId(input.right);
-    return { ...(left && { left }), ...(right && { right }) };
   }
 
   /** The new name of a member of the child, or none, which is told. */

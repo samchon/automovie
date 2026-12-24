@@ -77,11 +77,7 @@ export function modelSite(
   // A site that states nothing of its form is as long and as thick as the limb or link it lies on.
   if (!surface && !cover && !extent && !outline && width === undefined && depth === undefined && height === undefined) {
     if (limbLength !== undefined) result.length ??= limbLength;
-    if (limbAperture !== undefined && result.aperture === undefined) {
-      if (site.grip === "precision" || site.grip === "lateral")
-        throw new RangeError("Specify the aperture for a precision or lateral grip");
-      result.aperture = limbAperture;
-    }
+    if (limbAperture !== undefined) result.aperture ??= limbAperture;
     const support = part === null ? undefined : layout.placed.get(part);
     if (support?.element.shape.type === "torus" && result.length === undefined)
       result.length = torusPlan(support.element.shape).chord;

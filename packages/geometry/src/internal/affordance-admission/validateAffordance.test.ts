@@ -24,20 +24,20 @@ const square = [
 ];
 
 describe("validateAffordance", (): void => {
-  test("admits a point-like affordance and a stack top with a face", (): void => {
-    assert.deepEqual(paths({ kind: "seat", depth: 0.4 }), []);
-    assert.deepEqual(paths({ kind: "stack-top", extent: square }), []);
+  test("admits a place with a size and one with an extent", (): void => {
+    assert.deepEqual(paths({ depth: 0.4 }), []);
+    assert.deepEqual(paths({ extent: square }), []);
   });
 
   test("refuses a non-unit frame rotation and a nonpositive scale", (): void => {
     assert.deepEqual(
-      paths({ kind: "seat", frame: { ...frame, rotation: { x: 0, y: 0, z: 0, w: 2 }, scale: { x: 1, y: 0, z: 1 } } }),
+      paths({ frame: { ...frame, rotation: { x: 0, y: 0, z: 0, w: 2 }, scale: { x: 1, y: 0, z: 1 } } }),
       ["$a.frame.rotation", "$a.frame.scale.y"],
     );
   });
 
   test("a stated dimension is positive", (): void => {
-    assert.deepEqual(paths({ kind: "seat", depth: 0 }), ["$a.depth"]);
+    assert.deepEqual(paths({ depth: 0 }), ["$a.depth"]);
     assert.deepEqual(paths({ radius: 0 }), ["$a.radius"]);
     assert.deepEqual(paths({ radius: 0.1 }), []);
   });
@@ -66,7 +66,7 @@ describe("validateAffordance", (): void => {
   });
 
   test("an extent has three or more non-collinear points, whatever the site is for", (): void => {
-    assert.deepEqual(paths({ kind: "seat", extent: square }), []);
+    assert.deepEqual(paths({ extent: square }), []);
     assert.deepEqual(paths({ extent: square.slice(0, 2) }), ["$a.extent"]);
     assert.deepEqual(
       paths({ extent: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] }),

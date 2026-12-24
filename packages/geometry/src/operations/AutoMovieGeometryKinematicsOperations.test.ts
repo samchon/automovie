@@ -94,7 +94,7 @@ describe("prepareEntity", () => {
     const site = {
       id: "toString",
       link: root.bone,
-      affordance: { id: "toString", kind: "handle", frame: root.rest, extent: null },
+      affordance: { id: "toString", frame: root.rest, extent: null },
     } as const;
     authored.bodies = [body, { ...body }];
     authored.sites = [{ ...site, link: "missing" }];

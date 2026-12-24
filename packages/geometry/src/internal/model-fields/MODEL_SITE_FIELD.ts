@@ -20,7 +20,6 @@ const SIZE: ModelField.ISlots<IAutoMovieModelSite.Size> = {
 export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
   fields: {
     ...MODEL_AFFORDANCE_FIELD.fields,
-    kind: MODEL_PLACE.fixed,
     surface: {
       types: {
         ...MODEL_SURFACE_FIELD.types,

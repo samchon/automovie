@@ -27,7 +27,7 @@ export function touching(
   contacts: readonly (Joint | Site)[],
 ): readonly (Joint | Site)[] {
   return contacts.map((contact): Joint | Site => {
-    if (contact.kind === "ball" || contact.surface !== undefined)
+    if (("kind" in contact && contact.kind === "ball") || contact.surface !== undefined)
       return contact;
     if (isJoint(contact)) {
       // The link that a joint moves is the frame of its point already.

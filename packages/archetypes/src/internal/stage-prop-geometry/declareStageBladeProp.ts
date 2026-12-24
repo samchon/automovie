@@ -34,7 +34,7 @@ const OCTAGON: number = 1 - Math.SQRT1_2;
 export function declareStageBladeProp(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageBladeProp.IParams,
-  { guard, color, hold, cuts, bow, binding }: AutoMovieArchetypeStageBladeProp.IForm,
+  { guard, color, cuts, bow, binding }: AutoMovieArchetypeStageBladeProp.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
   const length = quantity<Dimension>("length");
@@ -189,7 +189,6 @@ export function declareStageBladeProp(
         part: "grip",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: hold,
       aperture: gripDiameter,
       length: gripLength,
     },

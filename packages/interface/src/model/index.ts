@@ -1,10 +1,9 @@
-export type * from "./AutoMovieAffordanceKind";
 export type * from "./AutoMovieAssetOrigin";
 export type * from "./AutoMovieExternalModelIngestProfile";
 export type * from "./AutoMovieExternalModelResourceResolver";
-export type * from "./AutoMovieGripKind";
 export type * from "./AutoMovieImportedModelLodLevel";
 export type * from "./AutoMovieImportedModelProfile";
+export type * from "./AutoMovieModelJointKind";
 export type * from "./AutoMovieMorphTargetDriverFactor";
 export type * from "./IAutoMovieAffordance";
 export type * from "./IAutoMovieAffordanceCoupling";

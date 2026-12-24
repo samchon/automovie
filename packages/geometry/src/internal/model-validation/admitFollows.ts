@@ -31,7 +31,7 @@ export function admitFollows(
     collector.push(
       "type",
       fp,
-      `a "${follower.kind}" affordance does not travel and cannot follow another`,
+      "a place does not travel and cannot follow a joint",
       follows,
     );
     return;

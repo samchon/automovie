@@ -282,7 +282,6 @@ export function declareBoat({
           edge,
           faces,
           narrows,
-          works,
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
           Dimension

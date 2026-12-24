@@ -11,9 +11,9 @@ const upright: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** A quarter turn about the vertical. */
 const quarter: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
 
-function site(id: string, kind: IAutoMovieAffordance["kind"], at: IAutoMovieVector3,
+function site(id: string, at: IAutoMovieVector3,
   rest: Partial<IAutoMovieAffordance> = {}): IAutoMovieAffordance {
-  return { id, kind, extent: null, frame: { translation: at, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...rest };
+  return { id, extent: null, frame: { translation: at, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...rest };
 }
 
 /** A host of 2 x 1 x 2 m at the origin and a guest box of 0.2 m staged above it. */
@@ -27,7 +27,7 @@ function faults(host: IAutoMovieAffordance, relation: Pick<IAutoMoviePropRelatio
   const state = {
     props: [
       prop("host", [host], { x: 1, y: 1, z: 1 }, []),
-      prop("guest", [site("back", "surface", { x: 0, y: 0.1, z: 0 })], { x: 0.1, y: 0.2, z: 0.1 },
+      prop("guest", [site("back", { x: 0, y: 0.1, z: 0 })], { x: 0.1, y: 0.2, z: 0.1 },
         [{ ...relation, target: { kind: "prop-affordance", prop: "host", affordance: host.id } }]),
     ],
     layout: { placements: [
@@ -45,10 +45,10 @@ test("a thing rests on any face, line or point of another", () => {
   const rest = { kind: "on-support" } as const;
   const at = (x: number, y: number, z: number = 0): IAutoMovieVector3 => ({ x, y, z });
   for (const [host, height, off] of [
-    [site("top", "stack-top", at(0, 1), { extent: [at(-1, 0, -1), at(1, 0, -1), at(0, 0, 1)] }), 1, 3],
-    [site("saddle", "seat", at(0, 1), { width: 1, depth: 0.5 }), 1, 3],
-    [site("rail", "bar", at(0, 1), { length: 1, radius: 0.02 }), 1.02, 3],
-    [site("nail", "hook", at(0, 1)), 1, 3],
+    [site("top", at(0, 1), { extent: [at(-1, 0, -1), at(1, 0, -1), at(0, 0, 1)] }), 1, 3],
+    [site("saddle", at(0, 1), { width: 1, depth: 0.5 }), 1, 3],
+    [site("rail", at(0, 1), { length: 1, radius: 0.02 }), 1.02, 3],
+    [site("nail", at(0, 1)), 1, 3],
   ] as const) {
     assert.deepEqual(faults(host, rest, at(0, height)), [], host.id);
     assert.match(faults(host, rest, at(0, height + 0.5))[0]!, /^Support gap is 0\.5/, host.id);
@@ -57,7 +57,7 @@ test("a thing rests on any face, line or point of another", () => {
 });
 
 test("a thing's site meets the contact it is attached to, but for the free motion", () => {
-  const post: IAutoMovieAffordance = site("post", "handle", { x: 0, y: 1, z: 0 });
+  const post: IAutoMovieAffordance = site("post", { x: 0, y: 1, z: 0 });
   const seated: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0 };
   assert.deepEqual(faults(post, { kind: "attached", site: "back" }, seated), []);
   assert.match(faults(post, { kind: "attached", site: "back" }, { x: 0, y: 1.1, z: 0 })[0]!, /lies 0\.2/);

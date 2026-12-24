@@ -28,10 +28,10 @@ describe("admitFollows", (): void => {
   });
 
   test("only an articulation follows, and only another articulation", (): void => {
-    assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, { kind: "seat" }), ["$f"]);
+    assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, { kind: undefined }), ["$f"]);
     assert.deepEqual(paths({ id: "gone", type: "ratio", ratio: 0.5 }), ["$f.id"]);
     assert.deepEqual(paths({ id: "latch", type: "ratio", ratio: 0.5 }), ["$f.id"]);
-    assert.deepEqual(paths({ id: "seat", type: "ratio", ratio: 0.5 }, {}, [affordance({ id: "seat", kind: "seat" })]), ["$f.id"]);
+    assert.deepEqual(paths({ id: "seat", type: "ratio", ratio: 0.5 }, {}, [affordance({ id: "seat" })]), ["$f.id"]);
   });
 
   test("a coupling that drives the follower past its range is refused once", (): void => {

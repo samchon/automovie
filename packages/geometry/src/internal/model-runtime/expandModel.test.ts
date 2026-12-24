@@ -30,7 +30,7 @@ test("copies the rest of a model beside a repeat that cannot be read", (): void 
   const line = { type: "line", along: "x", align: "min" } as const;
   const { model, path } = expandModel({
     ...BASE, parts: [POST, { ...POST, id: "rail" }, { ...POST, id: "floor" }],
-    sites: [{ id: "top", kind: "surface", at: { part: "floor" } }],
+    sites: [{ id: "top", at: { part: "floor" } }],
     repeats: [
       { parts: ["post", "ghost"], count: 2, spacing: 2, course: line },
       { parts: ["rail"], count: 0, spacing: 2, course: line },
@@ -45,7 +45,8 @@ test("copies the rest of a model beside a repeat that cannot be read", (): void 
 /**
  * 1. A strap names the part it goes round in `round`, and each copy goes round
  *    its own post.
- * 2. A seat's footrests name sites of the same copy.
+ * 2. A room's gate names the joint of the same copy, and one that is not repeated
+ *    by its own name.
  */
 test("renames a part and a contact whatever field names them", (): void => {
   const { model } = expandModel({
@@ -56,9 +57,10 @@ test("renames a part and a contact whatever field names them", (): void => {
     } }],
     repeats: [{
       parts: ["post", "strap"], count: 2, spacing: 2, course: { type: "line", along: "x", align: "min" },
+      joints: [{ id: "lid", kind: "hinge", at: { part: "strap" }, carries: ["strap"], rides: null, travel: 90 }],
       sites: [
-        { id: "seat", kind: "seat", at: { part: "post" }, footrests: { left: "rest", right: "floor" } },
-        { id: "rest", kind: "ledge", at: { part: "post" } },
+        { id: "room", at: { part: "post" }, gate: "lid" },
+        { id: "hall", at: { part: "post" }, gate: "door" },
       ],
     }],
   }, none());
@@ -66,8 +68,8 @@ test("renames a part and a contact whatever field names them", (): void => {
   assert.deepEqual(straps.map(({ shape }) =>
     shape.type === "strap" && "round" in shape && [shape.round, shape.plane.part, shape.to.part]),
     [["post-0", "post-0", "post-0"], ["post-1", "post-1", "post-1"]]);
-  assert.deepEqual(model.sites.filter(({ footrests }) => footrests).map(({ id, footrests }) => [id, footrests]),
-    [["seat0", { left: "rest0", right: "floor" }], ["seat1", { left: "rest1", right: "floor" }]]);
+  assert.deepEqual(model.sites.map(({ id, gate }) => [id, gate]),
+    [["room0", "lid0"], ["hall0", "door"], ["room1", "lid1"], ["hall1", "door"]]);
 });
 
 /**
@@ -81,8 +83,8 @@ test("renames only this model's own name in a path and takes the copy it asks fo
     ...BASE,
     parts: [POST, { ...POST, id: "floor" }],
     sites: [
-      { id: "far", kind: "surface", at: { part: { path: ["post", "post"] }, copy: "last" } },
-      { id: "clear", kind: "surface", at: { part: "floor" }, cover: { clear: ["post", "floor"] } },
+      { id: "far", at: { part: { path: ["post", "post"] }, copy: "last" } },
+      { id: "clear", at: { part: "floor" }, cover: { clear: ["post", "floor"] } },
     ],
     repeats: [{ parts: ["post"], count: 3, spacing: 2, course: { type: "line", along: "x", align: "min" } }],
   }, none());

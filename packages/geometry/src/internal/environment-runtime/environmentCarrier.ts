@@ -363,7 +363,7 @@ export function environmentCarrier(
         emit.push(() => {
           const part: Path = [...key, "landing"];
           const { scene, shapes } = environmentMass(qualify(part), { type: "mass", outline, height: thickness, finish });
-          scene.affordances = floors.map(([name, from, to, across]) => ({ id: name, kind: "surface", extent: null,
+          scene.affordances = floors.map(([name, from, to, across]) => ({ id: name, extent: null,
             width: across, depth: to - from, frame: of({ x: 0, y: thickness, z: (from + to) / 2 }, environmentFrame().rotation) }));
           builder.built(part, before(environmentFrame({ x: 0, y: -thickness, z: 0 })), scene, shapes, finish.material);
           builder.space(spaceId, key, floors.map(([name, from, to, across]) => ({

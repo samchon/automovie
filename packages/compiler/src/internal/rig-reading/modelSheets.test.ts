@@ -15,7 +15,7 @@ import { modelRig } from "./modelRig";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const contact = (id: string, y: number, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance => ({
-  id, kind: "surface", extent: null, surface: { type: "point" }, frame: { translation: { x: 0.1, y, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...given,
+  id, extent: null, surface: { type: "point" }, frame: { translation: { x: 0.1, y, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } }, ...given,
 });
 const box = (id: string, y: number, height: number, depth: number): IAutoMoviePhysicalShape => ({
   kind: "box", id, material: "canvas", halfExtents: { x: 0.2, y: height / 2, z: depth / 2 },

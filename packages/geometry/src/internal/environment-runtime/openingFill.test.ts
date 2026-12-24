@@ -33,7 +33,7 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
     rest: { translation: { x: 0.45, y: 1, z: 0.02 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
     axes: [{ channel: "travel", range: kind === "hinge" ? [0, 180] : [0, 0.9], unit: kind === "hinge" ? "deg" : "m",
       direction: kind === "hinge" ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 } }] };
-  const affordances = [{ id: "way", kind: "aperture", extent: null, width: clear.width, height: 2,
+  const affordances = [{ id: "way", extent: null, width: clear.width, height: 2,
     frame: { translation: { x: clear.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } } }];
   // The layout reads no more of a publication and its scene than this.
   return { publication: { key: "door", model: { id: "door", surfaces: {}, material: "wood" } },

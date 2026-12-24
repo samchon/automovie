@@ -28,7 +28,7 @@ const xz = (points: [number, number][]): IAutoMovieVector3[] =>
   points.map(([x, z]) => ({ x, y: 0, z }));
 
 // A 2 m wide, 1 m deep surface: x in [-1, 1], z in [-0.5, 0.5].
-const table = { id: "top", kind: "surface", width: 2, depth: 1 };
+const table = { id: "top", width: 2, depth: 1 };
 
 describe("validateOutline", (): void => {
   test("admits a simple ring inside the rectangle, its corners included", (): void => {
@@ -38,7 +38,7 @@ describe("validateOutline", (): void => {
   test("holds an outline to the sizes that the site states, whatever the site is for", (): void => {
     const ring = xz([[0, 0], [1.5, 0], [0, 0.75]]);
     const at = (host: object): unknown[] => run(host, ring).map(([, path]) => path);
-    assert.deepEqual(at({ id: "seat", kind: "seat", width: 2, depth: 1 }), ["$o[1].x", "$o[2].z"]);
+    assert.deepEqual(at({ id: "seat", width: 2, depth: 1 }), ["$o[1].x", "$o[2].z"]);
     assert.deepEqual(at({ id: "top", depth: 1 }), ["$o[2].z"]);
     assert.deepEqual(at({ id: "top", width: 2 }), ["$o[1].x"]);
     assert.deepEqual(at({ id: "top" }), []);

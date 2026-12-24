@@ -8,7 +8,7 @@ const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieA
 const part = (id: string, over: object = {}): IAutoMovieModelPart =>
   ({ id, attachedBone: null, geometry: { type: "box" }, ...over }) as unknown as IAutoMovieModelPart;
 
-const deck = affordance({ id: "deck", kind: "surface", rides: "lid" });
+const deck = affordance({ id: "deck", rides: "lid" });
 const lid = affordance({ id: "lid", kind: "hinge", parts: ["panel"] });
 const panel = part("panel");
 
@@ -26,12 +26,12 @@ describe("surfaceCarrier", (): void => {
 
   test("what rides nothing has no carrier", (): void => {
     assert.equal(surfaceCarrier(lid, [lid], [panel]), undefined);
-    assert.equal(surfaceCarrier(affordance({ id: "deck", kind: "surface" }), [lid], [panel]), undefined);
+    assert.equal(surfaceCarrier(affordance({ id: "deck" }), [lid], [panel]), undefined);
   });
 
   test("the ridden joint must be one articulation", (): void => {
     assert.equal(surfaceCarrier(deck, [lid, lid], [panel]), undefined);
-    assert.equal(surfaceCarrier(deck, [affordance({ id: "lid", kind: "seat", parts: ["panel"] })], [panel]), undefined);
+    assert.equal(surfaceCarrier(deck, [affordance({ id: "lid", parts: ["panel"] })], [panel]), undefined);
     assert.equal(surfaceCarrier(deck, null, [panel]), undefined);
   });
 

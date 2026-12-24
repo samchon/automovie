@@ -5,7 +5,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieAffordanceKind,
+  AutoMovieModelJointKind,
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
@@ -360,7 +360,7 @@ describe("Affordance validation", (): void => {
 
   test("affordanceTravelRange is the range an articulation may travel", (): void => {
     function affordance(
-      kind: AutoMovieAffordanceKind,
+      kind: AutoMovieModelJointKind,
       extra: Partial<IAutoMovieAffordance> = {},
     ): IAutoMovieAffordance {
       return {

@@ -52,7 +52,6 @@ export namespace AutoMovieArchetypeStageBallProp {
     | "id"
     | "form"
     | "material"
-    | "grip"
     | "diameter"
     | "mass"
     | "dragCoefficient"

@@ -1,5 +1,5 @@
 import type {
-  AutoMovieAffordanceKind,
+  AutoMovieModelJointKind,
   IAutoMovieAffordance,
   IAutoMovieMark,
   IAutoMovieMarkAffordances,
@@ -37,7 +37,7 @@ export function markAffordances({
   return affordances.flatMap(
     (affordance: IAutoMovieAffordance): IAutoMovieMark[] => {
       const { id }: IAutoMovieAffordance = affordance;
-      const kind: AutoMovieAffordanceKind | "site" = affordance.kind ?? "site";
+      const kind: AutoMovieModelJointKind | "site" = affordance.kind ?? "site";
       const frame: IAutoMovieTransform =
         placement === undefined
           ? affordance.frame

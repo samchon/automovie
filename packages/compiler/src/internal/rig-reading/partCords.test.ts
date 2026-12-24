@@ -38,7 +38,7 @@ function bar(id: string, from: IAutoMovieVector3, to: IAutoMovieVector3, radius:
 }
 
 const contact = (id: string, x: number, y: number): IAutoMovieAffordance => ({
-  id, kind: "surface", extent: null, surface: { type: "point" }, frame: frame(x, y, 0),
+  id, extent: null, surface: { type: "point" }, frame: frame(x, y, 0),
 });
 
 const give: IAutoMovieModelYieldCord = {

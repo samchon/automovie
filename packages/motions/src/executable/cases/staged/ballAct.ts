@@ -48,7 +48,7 @@ export namespace ballAct {
   /** A ball whose middle is at a place of the world, and the speed that it has there. */
   export function flying(kind: IKind, { x, y, z }: IAutoMovieVector3, linear?: IAutoMovieVector3, id: string = "ball"): IPlacedModel {
     const { body, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeBall.create({ location: here(), id, kind, grip: kind === "basketball" || kind === "football" || kind === "volleyball" ? "two-hand" : "power" }, 1), at: { x, y: y - RADIUS[kind], z },
+      declaration: AutoMovieArchetypeBall.create({ location: here(), id, kind }, 1), at: { x, y: y - RADIUS[kind], z },
     });
     const { start } = body;
     return { ...placed, body: start === undefined || linear === undefined ? body : { ...body, start: { ...start, velocity: { linear } } } };

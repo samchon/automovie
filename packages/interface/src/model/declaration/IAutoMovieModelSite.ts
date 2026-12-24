@@ -6,16 +6,14 @@ import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A place something touches: a seat, a grip, a ledge, a top others stand on.
+ * A place that something touches, of whatever use: it states where it lies, its
+ * surface and what it bears, and a motion says what touches it and how.
  *
  * The site follows the joint that carries the part its anchor names, unless
  * `rides` states another. A size may name a part instead of repeating a number
  * that the part's shape already has.
  *
  * @template Id The model's joint and site ids.
- * @todo Waits for the engine to use any declared site and joint with any
- *   effector whose shape and load fit. Then a site with its contact shape, or a
- *   joint, replaces this type.
  */
 export interface IAutoMovieModelSite<
   Id extends string = string,
@@ -40,25 +38,6 @@ export interface IAutoMovieModelSite<
   | "strength"
   | "surface"
 > {
-  /**
-   * What the place is for, for a reader that still asks. Absent, the place offers
-   * what its `surface` and its `holds` say, to whatever fits them.
-   */
-  kind?:
-    | "stack-top"
-    | "handle"
-    | "socket"
-    | "hook"
-    | "seat"
-    | "surface"
-    | "bar"
-    | "ledge"
-    | "stirrup"
-    | "rein"
-    | "aperture"
-    | "circular-aperture"
-    | "cavity";
-
   /**
    * The surface at which it touches, as the affordance takes it, or one whose
    * sizes parts give.
@@ -103,8 +82,8 @@ export interface IAutoMovieModelSite<
 
   /**
    * Size along the site's `+X`, metres, as the affordance takes it. Absent on a
-   * `handle` or `bar` whose anchor's part is a `torus`, it is the length of one
-   * of the torus's straight segments, and on a `limb` the length of the limb.
+   * `torus`, it is the length of one of its straight segments, and on a `limb` the
+   * length of the limb.
    */
   length?: IAutoMovieModelSite.Size;
 
@@ -118,10 +97,9 @@ export interface IAutoMovieModelSite<
   height?: IAutoMovieModelSite.Size;
 
   /**
-   * Width across the grip, metres, as the affordance takes it; a part gives its
-   * size along the site's `+Z`. Absent on a `handle` or `bar` on a `limb`, it is
-   * the diameter of the circle with the perimeter of the limb's section; a
-   * `precision` or `lateral` grip there must state it.
+   * Thickness that what closes on it goes round, metres, as the affordance takes it;
+   * a part gives its size along the site's `+Z`. Absent on a `limb`, it is the
+   * diameter of the circle with the perimeter of the limb's section.
    */
   aperture?: IAutoMovieModelSite.Size;
 

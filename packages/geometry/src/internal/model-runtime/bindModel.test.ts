@@ -91,7 +91,7 @@ test("asks for every choice of a list", (): void => {
  * 3. The same product with a length is no angle.
  */
 test("takes a direction of any length and a rate over a ratio", (): void => {
-  const at = (angle: object): object => ({ sites: [{ id: "edge", kind: "surface", at: {
+  const at = (angle: object): object => ({ sites: [{ id: "edge", at: {
     part: "bar", station: { at: 0.5, angle }, facing: { out: { x: 0, y: rise, z: 1 } } } }] });
   const { input, issues } = bind(at({ operator: "*", left: 180, right: half }));
   assert.deepEqual(issues.errors, []);

@@ -58,7 +58,7 @@ function machine(id: string, chains: readonly IChain[]): IAutoMovieModelDeclarat
       ]),
     ],
     sites: chains.map(({ id }) => ({
-      id: id + "-end", kind: "surface", at: { part: id + "-lower", align: { y: "min" } }, surface: { type: "point" },
+      id: id + "-end", at: { part: id + "-lower", align: { y: "min" } }, surface: { type: "point" },
     })),
   };
 }

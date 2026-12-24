@@ -361,7 +361,7 @@ test("a computed product is shared by what it reads, whoever asks and whatever e
   } });
   const fresh = new AutoMovieCompiler({ capacity: 0 });
   const named = (id: string, align: "x" | "y"): IAutoMovieModelDeclaration => ({
-    ...box(2), id, sites: [{ id: "pull", kind: "handle", at: { part: "shape", align: { [align]: "max" } } }],
+    ...box(2), id, sites: [{ id: "pull", at: { part: "shape", align: { [align]: "max" } } }],
   });
   try {
     for (const source of [compiler, fresh]) assert.ok(source.replace([named("one", "x"), named("two", "x")]).success);

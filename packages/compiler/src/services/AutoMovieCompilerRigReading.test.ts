@@ -44,8 +44,8 @@ const flap: IAutoMovieModelDeclaration = {
   ...crate, id: "flap",
   joints: [{ id: "swing", kind: "hinge", at: { part: null, offset: { x: 0.5, y: 1 }, turn: { z: 90 } }, carries: ["block"], travel: 80, reverse: 10 }],
   sites: [
-    { id: "grip", kind: "surface", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, surface: { type: "rectangle", width: 0.1, depth: 0.2 } },
-    { id: "foot", kind: "surface", at: { part: null, offset: { z: 2 } }, surface: { type: "point" } },
+    { id: "grip", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, surface: { type: "rectangle", width: 0.1, depth: 0.2 } },
+    { id: "foot", at: { part: null, offset: { z: 2 } }, surface: { type: "point" } },
   ],
 };
 
