@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
@@ -15,7 +16,12 @@ const CORNERS = [
   { id: "backRightCorner", x: "min", z: "min", out: -1 },
 ] as const;
 
-/** A towel or a sheet flat on the floor, or a flag on its staff. */
+/**
+ * A towel or a sheet flat on the floor, or a flag on its staff.
+ *
+ * A measured cloth is limp. A flag is fast to its staff along its hoist, and
+ * nothing holds a towel or a sheet.
+ */
 export function createCloth(
   params: AutoMovieArchetypeCloth.IParams,
   seed?: number,
@@ -67,6 +73,7 @@ export function createCloth(
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
         color: model === "towel" ? "#d9ccb4" : "#e9edf2",
+        ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
       },
     ],
     connections: [
@@ -117,6 +124,7 @@ export function createCloth(
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#b8322a",
         massPer: { squareMetre: arealMass, across: "y" },
+        ...sheetOf(params.sheet, "z", ["hoist"]),
       },
     ],
     connections: [
@@ -142,6 +150,17 @@ export function createCloth(
         grip: "power",
         aperture: staffDiameter,
         length: clear,
+      },
+      {
+        id: "hoist",
+        kind: "surface",
+        at: {
+          part: "panel",
+          align: { y: "min", z: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width,
+        depth: staffDiameter,
       },
     ]),
     physics: { material: "fabric" },

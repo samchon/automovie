@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
@@ -21,9 +22,9 @@ export namespace AutoMovieArchetypeCloth {
    *
    * The part `panel` is the cloth at rest, flat and unstrained. Its own frame
    * has `+X` along the `width`, `+Z` along the `length` and `+Y` out of the
-   * front face; a flag is sewn to its staff along the panel's `-Z` edge. A soft
-   * law draping the cloth reads that frame and the sides, thickness and areal
-   * mass in `dimensions`.
+   * front face; a flag is sewn to its staff along the panel's `-Z` edge. With its
+   * measured `sheet` the cloth is limp, its warp along the `length`. Without, it is
+   * a stiff panel.
    *
    * @param params The measured specimen and its source.
    * @param seed Optional seed recorded with the draw.
@@ -62,13 +63,16 @@ export namespace AutoMovieArchetypeCloth {
    * - `grip`: a flag's clear staff below the panel, a handle the carrying hands
    *   hold anywhere along it in a power grip round the staff's diameter, `+X`
    *   up the staff.
+   * - `hoist`: a flag's edge along its staff, where it is sewn on, a surface on the
+   *   panel's back, `+X` along the `width`.
    */
   export type Affordance =
     | "frontLeftCorner"
     | "frontRightCorner"
     | "backLeftCorner"
     | "backRightCorner"
-    | "grip";
+    | "grip"
+    | "hoist";
 
   /**
    * The free dimensions, metres unless stated:
@@ -101,6 +105,9 @@ export namespace AutoMovieArchetypeCloth {
     length: number;
     thickness: number;
     arealMass: number;
+
+    /** What was measured of the cloth; stiff when absent. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   } & (
     | { model: "towel" | "sheet" }
     | { model: "flag"; staffLength: number; staffDiameter: number; staffMass: number }
