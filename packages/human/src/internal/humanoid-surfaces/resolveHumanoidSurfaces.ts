@@ -9,7 +9,6 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -22,12 +21,12 @@ import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
-import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { regionSurfaceRay } from "./regionSurfaceRay";
+import { isHumanoidSurfaceMirror } from "./isHumanoidSurfaceMirror";
 import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
@@ -192,7 +191,7 @@ export function resolveHumanoidSurfaces(
   }
   Object.assign(
     regions,
-    humanoidDigitSurfaces({ at, local, surface }, profile),
+    humanoidDigitSurfaces({ at, local, surface }, profile, skeleton.bones),
   );
   const thorax = bounds("chest");
   sockets.back = local(
@@ -206,59 +205,25 @@ export function resolveHumanoidSurfaces(
     humanoidSurfaceExtents(regions, at, bounds);
   for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
     regions[name] = { ...regions[name], radius: radii[name] };
-  // The stock profile names its visible heel hull from the subtalar module.
-  // These feet admit independent dimensions. Use their own sites when the
-  // difference exceeds surface rounding, and retain exact mirrors otherwise.
-  const leftFootSites: readonly AutoMovieHumanoidSocket[] = [
-    "heelLeft",
-    "ballLeft",
-    "toeLeft",
-    "soleLeft",
-    "instepLeft",
-  ];
-  const stockFoot: boolean = profile.segments.some(
-    (segment: IHumanoidSurfaceSegment): boolean =>
-      segment.bone === "leftFoot" &&
-      segment.shapes.some(
-        (shape: IAutoMoviePhysicalShape): boolean =>
-          shape.kind === "hull" &&
-          (shape.id === "leftSubtalar" ||
-            shape.id.startsWith("leftSubtalar.")),
-      ),
-  );
-  const sidedFeet: boolean =
-    stockFoot &&
-    leftFootSites.some((name: AutoMovieHumanoidSocket): boolean => {
-      const left: IAutoMovieVector3 = sockets[name].point;
-      const twin: AutoMovieHumanoidSocket = name.replace(
-        /Left$/,
-        "Right",
-      ) as AutoMovieHumanoidSocket;
-      const right: IAutoMovieVector3 = sockets[twin].point;
-      return (
-        Math.hypot(left.x + right.x, left.y - right.y, left.z - right.z) >
-        SURFACE_BOUNDARY
-      );
-    });
+  // Each side of a body has its own measures, so a left frame that differs
+  // from the mirrored right one stays. One that differs by rounding alone
+  // becomes the exact mirror.
   for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[]) {
-    if (sidedFeet && (name === "heelLeft" || name === "soleLeft")) continue;
     const right: AutoMovieHumanoidRegion | undefined =
       resolveHumanoidSurfaceTwin(name);
-    if (right !== undefined)
-      regions[name] =
-        resolveHumanoidSurfaceMirrored(
-          regions[right],
-        );
+    if (right === undefined) continue;
+    const mirror: IAutoMovieHumanoidSurfaces.IFrame =
+      resolveHumanoidSurfaceMirrored(regions[right]);
+    if (isHumanoidSurfaceMirror(regions[name], mirror)) regions[name] = mirror;
   }
-  for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[])
-    if (
-      name.endsWith("Left") &&
-      (!sidedFeet || !leftFootSites.includes(name))
-    )
-      sockets[name] =
-        resolveHumanoidSurfaceMirrored(
-          sockets[name.replace(/Left$/, "Right") as AutoMovieHumanoidSocket],
-        );
+  for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[]) {
+    if (!name.endsWith("Left")) continue;
+    const mirror: IAutoMovieHumanoidSurfaces.IFrame =
+      resolveHumanoidSurfaceMirrored(
+        sockets[name.replace(/Left$/, "Right") as AutoMovieHumanoidSocket],
+      );
+    if (isHumanoidSurfaceMirror(sockets[name], mirror)) sockets[name] = mirror;
+  }
   // A median frame is its own mirror image, so its lateral components are
   // nought to the bit: a left act mirrored to the right reads the very
   // frame a right act does, whatever the rounding of the rays.

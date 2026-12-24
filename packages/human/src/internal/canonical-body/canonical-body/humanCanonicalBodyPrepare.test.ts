@@ -372,6 +372,55 @@ test("plants each foot's sites on its own hull extremes and carriers", () => {
   }
 });
 
+test("each hand has the sites of its own measures, and equal hands are exact mirrors", () => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  const left = { handBreadth: 90, handLength: 185, palmLength: 108, thumbLength: 65 };
+  input.extremities = { hands: { left, right: { ...left } } };
+  const even: IAutoMovieHumanoidSurfaces.ISurfaces = surfaces(humanCanonicalBodyPrepare(input, { id: "even", mass: 68 }));
+  left.handLength = 200;
+  left.palmLength = 116;
+  const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(input, { id: "uneven", mass: 68 });
+  const uneven: IAutoMovieHumanoidSurfaces.ISurfaces = surfaces(body);
+  for (const name of ["palm", "indexTip", "thumbPad"] as const) {
+    const [own, twin] = [even.regions[`${name}Left`].point, even.regions[`${name}Right`].point];
+    assert(Object.is(own.x, -twin.x) && Object.is(own.y, twin.y) && Object.is(own.z, twin.z), `${name} of equal hands`);
+    assert(vclose(uneven.regions[`${name}Right`].point, twin, TOLERANCE), `${name} of the unchanged hand`);
+    assert(
+      AutoMovieGeometryVector3.distance(uneven.regions[`${name}Left`].point, own) > 0.0001,
+      `${name} of the longer hand`,
+    );
+  }
+  // The palm's site lies halfway along the hand's own middle metacarpal.
+  for (const [side, suffix] of [["left", "Left"], ["right", "Right"]] as const) {
+    const knuckle: IAutoMovieVector3 = segment(body, `${side}MiddleProximal`).neutral.position;
+    const reach: number = knuckle.x - segment(body, `${side}Hand`).neutral.position.x;
+    assert(nclose(uneven.sockets[`palm${suffix}`].point.x, reach / 2, TOLERANCE), `${side} palm`);
+  }
+});
+
+test("the pad of a thumb faces the fingers and theirs face the floor", () => {
+  const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(
+    M_AVERAGE.params, { id: "pads", mass: M_AVERAGE.mass });
+  const { regions }: IAutoMovieHumanoidSurfaces.ISurfaces = surfaces(body);
+  for (const [side, suffix] of [["left", "Left"], ["right", "Right"]] as const) {
+    const thumb: IAutoMovieVector3 = segment(body, `${side}ThumbDistal`).neutral.position;
+    const index: IAutoMovieVector3 = segment(body, `${side}IndexProximal`).neutral.position;
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(index, thumb);
+    assert(regions[`thumbPad${suffix}`].normal.z * across.z > 0, `${side} thumb`);
+    assert(regions[`indexPad${suffix}`].normal.y < -0.9, `${side} index`);
+  }
+});
+
+test("a head's brow keeps the breadth and length that a person states", () => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  for (const cephalicIndex of [72, 90]) {
+    input.head.cephalicIndex = cephalicIndex;
+    const { bones } = humanCanonicalBodyPrepareDisplay(humanCanonicalBodyPrepare(input, { id: "vault", mass: 68 }));
+    const brow = AutoMovieGeometryHumanoidRings.resolve(bones).find(({ bone }) => bone === "head")!.rings[1]!;
+    assert(nclose(brow.breadth / brow.depth, cephalicIndex / 100, TOLERANCE));
+  }
+});
+
 test("toe flexion turns the toe site about its joint and keeps the sole", () => {
   const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(
     M_AVERAGE.params,
