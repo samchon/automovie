@@ -7,6 +7,11 @@ import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantRefere
  * one that breaks, is cut or is poured.
  *
  * Mass, momentum and place are handed over. A sum that differs is reported.
+ *
+ * A coordinate that has the same id, axis, unit and motion in the rig that ends and in the one
+ * that begins keeps its value and its rate, so a body that goes on in another form goes on in
+ * its pose. Every other coordinate begins at its rest value and stands still.
+ * When several bodies end, the one counts whose frame the new body stands at.
  */
 export interface IAutoMovieStagingChangeReplace extends IAutoMovieCompilerNode {
   /** The variant. */

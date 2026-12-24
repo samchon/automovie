@@ -5,12 +5,13 @@ import { clampNumber } from "./clampNumber";
 
 /** Fields that a rig may leave out, by the list of the rig in which they stand. */
 const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
-  links: new Set(["drawn", "flow", "round"]),
+  links: new Set(["drawn", "flow", "round", "sides"]),
   joints: new Set([
     "rangeBy", "comfort", "stiffness", "damping", "friction", "speed", "acceleration", "strength", "byValue", "bySpeed", "braking", "border", "twistBySwing",
   ]),
   channels: new Set(["speed", "tolerance"]),
-  sites: new Set(["material", "rolls", "holds", "load", "pull"]),
+  couplings: new Set(["holds"]),
+  sites: new Set(["material", "rolls", "turns", "holds", "load", "pull"]),
   ends: new Set(["bend", "cadence", "push", "hangs"]),
   carriers: new Set(["speed", "acceleration", "braking", "turn", "turnAcceleration", "roll", "power"]),
   symmetries: new Set(["preferred"]),
@@ -21,7 +22,7 @@ const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
 
 /** Lists inside of the parts of a rig whose other entries keep their meaning without one. */
 const LISTS: Readonly<Record<string, ReadonlySet<string>>> = {
-  links: new Set(["solids"]),
+  links: new Set(["solids", "sides"]),
   joints: new Set(["axes", "twistBySwing"]),
   shares: new Set(["parts"]),
   sites: new Set(["points"]),

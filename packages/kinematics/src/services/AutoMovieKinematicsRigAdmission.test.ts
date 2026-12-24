@@ -389,6 +389,34 @@ describe("Admission of a rig", (): void => {
     ]);
   });
 
+  test("turns of a site, sides of a flow and what a gear bears are read, and each fault of them is named", (): void => {
+    const rig: IAutoMovieRig = drawRig([-1, 0, 0, 0]);
+    const [root, ...others] = rig.links;
+    assert.ok(root);
+    const site: NonNullable<IAutoMovieRig["sites"]>[number] = {
+      id: "handle", on: { type: "link", id: "l1", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, surface: { type: "point" },
+    };
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const admit = (more: Partial<IAutoMovieRig>): Admitted => AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, ...more } });
+    const faults = (more: Partial<IAutoMovieRig>): readonly unknown[] => refuseStaged(admit(more)).map(({ kind, segments }) => [kind, segments.join(".")]);
+
+    assert.ok(admit({ sites: [{ ...site, turns: { about: up, count: 2 } }] }).success);
+    assert.deepEqual(faults({ sites: [{ ...site, turns: { about: { ...up, x: 1 }, count: 2 } }] }), [["range", "sites.0.turns.about"]]);
+    for (const count of [1, 2.5]) assert.deepEqual(faults({ sites: [{ ...site, turns: { about: up, count } }] }), [["range", "sites.0.turns.count"]]);
+
+    const blown = (out: IAutoMovieVector3, face: number): Partial<IAutoMovieRig> => ({ links: [{ ...root, flow: { face: 0.4, sides: [{ out, face }] } }, ...others] });
+    assert.ok(admit(blown(up, 1.4)).success);
+    assert.deepEqual(faults(blown({ ...up, y: 2 }, 1.4)), [["range", "links.0.flow.sides.0.out"]]);
+    assert.deepEqual(faults(blown(up, -1)), [["range", "links.0.flow.sides.0.face"]]);
+
+    const sum = (holds: string): Partial<IAutoMovieRig> => ({
+      couplings: [{ type: "sum", id: "gear", terms: ["j1", "j2"].map((of) => ({ coordinate: { of }, factor: 1 })), range: { least: 0, most: 0 }, holds: { of: holds } }],
+    });
+    const [gear] = acceptStaged(admit(sum("j2"))).couplings;
+    assert.ok(gear?.type === "sum" && gear.holds === gear.coordinates[1]);
+    assert.deepEqual(faults(sum("j3")), [["reference", "couplings.0.holds"]]);
+  });
+
   test("a cord, a sheet and a volume weigh what their size and density say", (): void => {
     const fixed = [{ link: "l0", points: Uint32Array.of(0) }];
     const matter = { material: "stuff", damping: 0.1, fixed };

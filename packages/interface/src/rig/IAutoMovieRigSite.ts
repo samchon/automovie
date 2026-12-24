@@ -30,6 +30,13 @@ export interface IAutoMovieRigSite {
   readonly rolls?: IAutoMovieVector3;
 
   /**
+   * How it repeats when it is turned, such as a flat handle after half a turn. A relation
+   * that holds that turn takes the nearest of the equal places at its begin and keeps it.
+   * Absent, it fits at one turn only. One that fits at any turn leaves it open in `holds`.
+   */
+  readonly turns?: IAutoMovieRigSite.ITurns;
+
+  /**
    * What a relation with this site holds when the relation does not state it.
    * Absent, a relation holds all six directions.
    */
@@ -60,6 +67,20 @@ export interface IAutoMovieRigSite {
   readonly habit?: readonly IAutoMovieVector3[];
 }
 export namespace IAutoMovieRigSite {
+  /** The turns after which a site is the same again. */
+  export interface ITurns {
+    /** Unit axis through the origin of the site, in its frame. */
+    readonly about: IAutoMovieVector3;
+
+    /**
+     * How often it fits in one whole turn, evenly spread.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    readonly count: number;
+  }
+
   /** The part that carries the site. */
   export type IOwner = IAutoMovieRigSiteOnLink | IAutoMovieRigSiteOnLoose;
 }

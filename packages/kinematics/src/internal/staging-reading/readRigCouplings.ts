@@ -39,7 +39,7 @@ export function readRigCouplings(layout: IRigLayout, report: IReadingReport): re
   checkCoordinateRings(layout, report, leaders, (follower: number): ReadingPath => ["couplings", tables[follower]!, "leader"], "their value");
   return couplings;
 
-  function readSum({ terms, range }: IAutoMovieRigCouplingSum, segments: ReadingPath): IAutoMovieResolvedRig.ISum | null {
+  function readSum({ terms, range, holds }: IAutoMovieRigCouplingSum, segments: ReadingPath): IAutoMovieResolvedRig.ISum | null {
     const before: number = report.errors.length;
     const found: number[] = [];
     const factors: number[] = [];
@@ -57,13 +57,16 @@ export function readRigCouplings(layout: IRigLayout, report: IReadingReport): re
         high += factor * (factor > 0 ? most : least);
       }
     });
+    const held: number | null = holds === undefined ? null : findRigCoordinate(layout, report, [...segments, "holds"], holds);
+    if (held !== null && found.includes(held) === false)
+      refuse("reference", [...segments, "holds"], holds!.of, "A coordinate of the sum", `"${holds!.of}" is no term of the sum, so the sum bears nothing of it.`, "Name one of the terms.");
     if (report.errors.length > before) return null;
     if (low > range.most || high < range.least)
       refuse("conflict", [...segments, "range"], [range.least, range.most], `A range that meets the possible sums from ${low} to ${high}`, "No pose reaches the range of the sum.", "Widen the range of the sum or those of its coordinates.");
-    return { type: "sum", coordinates: Int32Array.from(found), factors: Float64Array.from(factors), least: range.least, most: range.most };
+    return { type: "sum", coordinates: Int32Array.from(found), factors: Float64Array.from(factors), least: range.least, most: range.most, ...(held === null ? {} : { holds: held }) };
   }
 
-  function readTable({ leader, follower, rows }: IAutoMovieRigCouplingTable, segments: ReadingPath, index: number): IAutoMovieResolvedRig.ITable | null {
+  function readTable({ leader, follower, rows, holds }: IAutoMovieRigCouplingTable, segments: ReadingPath, index: number): IAutoMovieResolvedRig.ITable | null {
     const rising: boolean = checkRising(report, [...segments, "rows"], "leader", rows.map((row): number => row.leader), 2);
     const first: number | null = findRigCoordinate(layout, report, [...segments, "leader"], leader);
     const second: number | null = findRigCoordinate(layout, report, [...segments, "follower"], follower);
@@ -78,7 +81,7 @@ export function readRigCouplings(layout: IRigLayout, report: IReadingReport): re
     const values: readonly number[] = rows.map((row): number => row.follower);
     if (Math.min(...values) > to.most || Math.max(...values) < to.least)
       refuse("conflict", [...segments, "rows"], [Math.min(...values), Math.max(...values)], `Values that meet the follower's range from ${to.least} to ${to.most}`, "No value of the table can be taken.", "Widen the follower's range or correct the rows.");
-    return { type: "table", leader: first, follower: second, rows: Float64Array.from(rows.flatMap((row): readonly number[] => [row.leader, row.follower])) };
+    return { type: "table", leader: first, follower: second, rows: Float64Array.from(rows.flatMap((row): readonly number[] => [row.leader, row.follower])), ...(holds === undefined ? {} : { holds }) };
   }
 
   function readLoop({ a, b, hold }: IAutoMovieRigCouplingLoop, segments: ReadingPath): IAutoMovieResolvedRig.ILoop | null {
