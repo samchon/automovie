@@ -114,10 +114,6 @@ const VARIANTS: Readonly<
     highJump: { kind: "highJump", ...SPORT_INPUTS.highJump },
     poleVault: { kind: "poleVault", ...SPORT_INPUTS.poleVault },
   },
-  AutoMovieArchetypeKeyboard: {
-    keyboard: { kind: "keyboard", ...KEYBOARD_INPUTS.keyboard },
-    laptop: { kind: "laptop", ...KEYBOARD_INPUTS.laptop },
-  },
   AutoMovieArchetypeLongTool: LONG_TOOL_INPUTS,
   AutoMovieArchetypeMobilityAid: {
     cane: MOBILITY_INPUTS.cane,
@@ -315,6 +311,8 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
+  AutoMovieArchetypeDesktopKeyboard: KEYBOARD_INPUTS.keyboard,
+  AutoMovieArchetypeLaptop: KEYBOARD_INPUTS.laptop,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
   AutoMovieArchetypeFootballFlag: SPORT_INPUTS.footballFlag,
   AutoMovieArchetypeGroomingBrush: { mass: 0.2, backThickness: 0.02 },
