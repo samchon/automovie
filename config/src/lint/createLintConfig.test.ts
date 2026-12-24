@@ -19,6 +19,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../packages/geometry/src",
     "../../packages/geometry/lib/index",
     "../../website/scripts",
+    "../test/fixtures",
     "../../../test/src/internal/skin/checkSkinReadback",
     "../../website/src",
     "../geometry/lib/index",
@@ -28,8 +29,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     assert.ok(restricted(specifier), specifier);
   for (const specifier of [
     "../testing/helpers",
-    "../test/fixtures",
-    "../../website/WebsiteAddress",
+    "../../config/ConfigAddress",
     "../geometry/library",
     "./src/local",
     "../src/internal/photo-training/trainFaceFit",

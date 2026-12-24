@@ -109,6 +109,10 @@ export function buildLintConfig(
                 ]
               : []),
             {
+              regex: "^(\\.\\./)+(packages|test|website)/",
+              message: "Import the workspace by its package name instead.",
+            },
+            {
               // A folder of the package may be named like another member, so the
               // path must enter a folder that only the member has.
               regex: `^(\\.\\./)+(${[
