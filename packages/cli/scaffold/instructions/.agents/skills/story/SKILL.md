@@ -5,7 +5,6 @@ description: Researches, plans, writes and repairs a film's narrative.
 
 # Story
 
-
 | Read | To |
 | --- | --- |
 | [Routes](routes.md) | Choose authorship and the passes a screenplay needs |

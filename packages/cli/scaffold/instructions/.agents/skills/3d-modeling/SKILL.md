@@ -5,7 +5,6 @@ description: Selects, builds and verifies models for a production.
 
 # 3D modeling
 
-
 | Read | To |
 | --- | --- |
 | [Entity work](../development/entities.md) | Choose a subject's form and commissioned detail |
