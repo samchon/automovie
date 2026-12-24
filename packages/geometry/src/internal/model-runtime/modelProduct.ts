@@ -7,6 +7,7 @@ import { prepareEntity } from "../entity-preparation/prepareEntity";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
+import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { materialId } from "../physical-material/materialId";
 import { physicalMaterial } from "../physical-material/physicalMaterial";
 import { cross, length, subtract } from "../vectors/vector3";
@@ -64,7 +65,12 @@ export function modelProduct(
     case "surface":
       if (Object.hasOwn(model.surfaces, demand.part)) return surfaceOf(demand.part);
       throw new RangeError(`No measured surface for ${demand.part}`);
-    case "substances": return Object.fromEntries([...new Set(Object.values(model.surfaces))].map((id) => [id, substanceOf(id)]));
+    case "substances": {
+      // A supplied model names materials on its solids alone, and only a common name has a record.
+      const solid: readonly string[] = Object.values(record.solids).flatMap((shapes) => shapes.map((shape) => shape.material))
+        .filter((id) => Object.hasOwn(COMMON_MATERIALS, id));
+      return Object.fromEntries([...new Set([...Object.values(model.surfaces), ...solid])].map((id) => [id, substanceOf(id)]));
+    }
     case "frictions": return model.frictions;
     case "yields": return model.yields;
     case "moment": return moment(Object.keys(record.moments), demand.point, demand.direction);
