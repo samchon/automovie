@@ -36,7 +36,7 @@ Compose a compound event, such as an explosion, from these parts and a flame cue
 
 Author a flame cue on the shot at the flame frame of each lit candle, lantern, torch, lighter or fire ring. Bind it to the practical light that flame motivates.
 
-Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track, `IAutoMovieSurfaceGraphicTrack`. Show another staged camera's view with a feed layer. Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills).
+Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track, `IAutoMovieSurfaceGraphicTrack`. Show another staged camera's view with a feed layer. Letter only from font sources the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). Where the `font` of a text lacks letters, name further ones in its `fallbacks`, in the order to ask them.
 
 ## Detail
 
