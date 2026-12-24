@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
@@ -24,13 +25,14 @@ const TIPS = [
 /**
  * A springy arch standing on its two tips, open between them.
  *
- * The arch is stiff and does not widen. The author sets it to the head that
- * wears it.
+ * With its `spread` stated the arch widens evenly from its top, by the channel
+ * `spread`. Without it the arch is stiff.
  */
 export function createHeadband(
   params: AutoMovieArchetypeHairClip.IHeadbandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { spread, ...sizes } = params;
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
   return {
@@ -42,7 +44,7 @@ export function createHeadband(
       family: "hairClip",
       units: HAIR_CLIP_UNITS,
       seed,
-      fixed: params,
+      fixed: sizes,
       choices: { kind: { value: "headband", options: HAIR_CLIP_LIMITS } },
     },
     parts: [
@@ -68,12 +70,19 @@ export function createHeadband(
         surface: "plastic",
       },
     ],
+    ...bentByShare<Dimension>({
+      name: "spread",
+      part: "arch",
+      about: { x: 0, y: 0, z: 1 },
+      sag: spread,
+      length: scaled(2, quantity("height")),
+      held: 0.5,
+    }),
     stands: true,
     sites: touching([
       ...TIPS.map(
         ({ id, sign, angle }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: "arch",
@@ -90,7 +99,6 @@ export function createHeadband(
       ),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "arch",
           station: { arc: 0, angle: 90 },

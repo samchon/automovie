@@ -139,7 +139,8 @@ export namespace AutoMovieArchetypeScenicContainer {
    * Supported `top` on a lid or cap and supported `inside` on the floor of the
    * hollow. `lid` is the hold of a lid and `hatch` that of the pod's hatch,
    * `hinge` turns the coffer's lid or the hatch and `lift` raises the coil
-   * basket's lid. An open form has `inside` alone.
+   * basket's lid. An open form has `inside` alone. A coil basket declared in pieces
+   * has `edge` on its mouth and `seat` under its lid.
    */
   export type Affordance =
     | "top"
@@ -147,7 +148,9 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "lid"
     | "hatch"
     | "hinge"
-    | "lift";
+    | "lift"
+    | "edge"
+    | "seat";
 
   /**
    * Exterior width along X, depth along Z and height along Y in metres, and

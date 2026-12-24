@@ -11,15 +11,17 @@ import { placeAt } from "../device-parts/placeAt";
 /**
  * A plate on the rim with a lip inside the wall and a knob on a stem, which
  * lifts straight up.
+ *
+ * @param rim Where the plate lies, the vessel's rim when absent.
  */
 export function declareVesselLid(
   build: AutoMovieArchetypeVessel.ILidBuild,
   wall: number,
+  rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>("height"),
 ): Required<
   Pick<Model, "parts" | "connections" | "joints" | "relations" | "sites">
 > {
   const { plate, lip, slack, knob, lift } = build;
-  const rim = quantity<Dimension>("height");
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const outer = difference<Dimension>(radius, wall + slack);
   const post = (id: string, across: number, height: number, color: string) =>
@@ -78,7 +80,6 @@ export function declareVesselLid(
     sites: [
       {
         id: "lid",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lid-knob",

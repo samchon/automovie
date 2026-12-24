@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
@@ -34,13 +35,16 @@ const SIDES = [
  * Headphones standing on their cups. An arch slides up out of two arms that
  * stand on the cups, and each cup turns about its own arm.
  *
- * The arch is stiff and does not widen over a head. The author sets it to the
- * wearer.
+ * With its `spread` stated the arch widens evenly from its top, by the channel
+ * `spread`, and carries the arms with their cups on its two ends. The arms then slide
+ * down out of it in place of the arch going up. Without it the arch is stiff.
  */
 export function createHeadphonesArchetype(
   params: AutoMovieArchetypeHeadphones.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { spread, ...sizes } = params;
+  const springy: boolean = spread !== undefined;
   const width = quantity("width");
   const cupDiameter = quantity("cupDiameter");
   const cupDepth = quantity("cupDepth");
@@ -166,18 +170,37 @@ export function createHeadphonesArchetype(
     ],
   );
   const joints: Node<IAutoMovieModelJoint<Affordance>>[] = [
-    {
-      id: "headbandStretch",
-      kind: "slider",
-      at: {
-        part: null,
-        offset: { y: top },
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-      },
-      travel: stretch,
-      carries: ["band", "crownPad", "sleeveLeft", "sleeveRight"],
-      rides: null,
-    },
+    ...(springy
+      ? SIDES.map(
+          ({ side }): Node<IAutoMovieModelJoint<Affordance>> => ({
+            id: side === "Left" ? "headbandStretch" : "headbandStretchRight",
+            kind: "slider",
+            at: {
+              part: "band",
+              station: { arc: 0, angle: side === "Left" ? 0 : 180 },
+              axes: "model",
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            ...(side === "Left"
+              ? { travel: stretch }
+              : { follows: { type: "ratio", id: "headbandStretch", ratio: 1 } }),
+            carries: [`arm${side}`],
+          }),
+        )
+      : [
+          {
+            id: "headbandStretch",
+            kind: "slider",
+            at: {
+              part: null,
+              offset: { y: top },
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+            },
+            travel: stretch,
+            carries: ["band", "crownPad", "sleeveLeft", "sleeveRight"],
+            rides: null,
+          } as const,
+        ]),
     ...SIDES.map(
       ({ side, sign }): Node<IAutoMovieModelJoint<Affordance>> => ({
         id: side === "Left" ? "cupSwivel" : "cupSwivelRight",
@@ -194,25 +217,27 @@ export function createHeadphonesArchetype(
           ? { travel: quantity("swivel") }
           : { follows: { type: "ratio", id: "cupSwivel", ratio: 1 } }),
         carries: [`cup${side}`, `cushion${side}`],
-        rides: null,
+        rides: !springy
+          ? null
+          : side === "Left"
+            ? "headbandStretch"
+            : "headbandStretchRight",
       }),
     ),
   ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "headWear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: difference(top, crownPad) },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      rides: "headbandStretch",
+      rides: springy ? null : "headbandStretch",
     },
     {
       // The band lies behind the neck there, so the neck runs along the front.
       id: "neckWear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: cupDiameter },
@@ -221,7 +246,6 @@ export function createHeadphonesArchetype(
     },
     {
       id: "headband",
-      kind: "handle",
       symmetry: "half",
       at: {
         part: null,
@@ -231,13 +255,12 @@ export function createHeadphonesArchetype(
       grip: "power",
       aperture: scaled(2, crownPad),
       length: armX,
-      rides: "headbandStretch",
+      rides: springy ? null : "headbandStretch",
     },
     ...SIDES.flatMap(
       ({ side, sign }): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
           id: side === "Left" ? "leftCup" : "rightCup",
-          kind: "handle",
           symmetry: "half",
           at: {
             part: `cup${side}`,
@@ -253,7 +276,6 @@ export function createHeadphonesArchetype(
         },
         {
           id: side === "Left" ? "leftEarSeat" : "rightEarSeat",
-          kind: "socket",
           at: {
             part: `cushion${side}`,
             axes: "model",
@@ -276,7 +298,7 @@ export function createHeadphonesArchetype(
       family: "headphones",
       units: HEADPHONES_UNITS,
       seed,
-      fixed: params,
+      fixed: sizes,
       limits: {
         ...authoredLimits(HEADPHONES_UNITS, {
           width: "The pads leave room for a head between them.",
@@ -336,6 +358,15 @@ export function createHeadphonesArchetype(
     parts,
     connections,
     joints,
+    ...bentByShare<Dimension>({
+      name: "spread",
+      part: "band",
+      about: { x: 0, y: 0, z: 1 },
+      sag: spread,
+      length: scaled(2, bandHeight),
+      held: 0.5,
+      carries: ["crownPad", "sleeveLeft", "sleeveRight"],
+    }),
     sites: touching(sites),
     stands: true,
     physics: {

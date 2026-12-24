@@ -1,7 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
+import {
+  createCookingPotArchetype,
+  createCookingPotLid,
+} from "../../../internal/container-geometry/createCookingPotArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
@@ -30,6 +36,47 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /**
+   * Build the lid of a pot as a thing of its own, standing on its lip.
+   *
+   * It is on when its `seat` coincides with the `edge` of an open pot of the same
+   * `diameter`. The lid that `lid: true` closes a pot with only lifts along its axis,
+   * and no hand can lay it aside.
+   *
+   * @param params The pot's diameter, the lid's own mass, and optional scene ID, wall
+   *   and build. The ID defaults to `lid`.
+   * @returns The admitted model or independent authored input findings.
+   */
+  export function createLid(
+    params: AutoMovieArchetypeCookingPot.ILidParams,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCookingPot.Affordance,
+    AutoMovieArchetypeCookingPot.Dimension
+  > {
+    return createCookingPotLid(params);
+  }
+
+  /** Parameters of a lid of its own. */
+  export interface ILidParams {
+    /** Source position of the authored model declaration. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `lid`. */
+    id?: string;
+
+    /** The outside rim span of the pot it closes, metres. */
+    diameter: number;
+
+    /** The lid's mass, kilograms. */
+    mass: number;
+
+    /** Thickness of that pot's wall, metres; that of the saucepan's build when absent. */
+    wall?: number;
+
+    /** What the lid is made to, over the one of `AutoMovieArchetypeVessel.BUILDS`. */
+    build?: Partial<AutoMovieArchetypeVessel.ILidBuild>;
+  }
+
+  /**
    * The kinds:
    *
    * - `saucepan`: a saucepan with a single long handle.
@@ -45,7 +92,8 @@ export namespace AutoMovieArchetypeCookingPot {
 
   /**
    * Opening `edge` and floor `inside`, plus one `grip` or opposed `leftHandle`
-   * and `rightHandle`. A `lid` adds the knob `lid` and its rise `lift`.
+   * and `rightHandle`. A `lid` adds the knob `lid` and its rise `lift`. A lid of its own
+   * has the knob and `seat`, the underside of its plate.
    */
   export type Affordance =
     | "grip"
@@ -54,7 +102,8 @@ export namespace AutoMovieArchetypeCookingPot {
     | "rightHandle"
     | "edge"
     | "lid"
-    | "lift";
+    | "lift"
+    | "seat";
 
   /** A pot by its kind: `saucepan` or `stockpot`, its sizes, build and lid. */
   export type IParams =

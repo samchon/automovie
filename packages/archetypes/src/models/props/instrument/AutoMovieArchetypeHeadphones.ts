@@ -41,7 +41,9 @@ export namespace AutoMovieArchetypeHeadphones {
    * - `leftCup`, `rightCup`: the hand grips across the cups' outer faces.
    * - `headband`: the carry grip at the top.
    * - `leftEarSeat`, `rightEarSeat`: the face of each pad, facing inward.
-   * - `headbandStretch`: the band sliding up out of its arms.
+   * - `headbandStretch`: the band sliding up out of its arms. On a band with a
+   *   `spread` the left arm slides down out of it, and the right one follows as
+   *   `headbandStretchRight`.
    * - `cupSwivel`: the left cup turning flat, its pad away from the chin, which
    *   the right cup follows as `cupSwivelRight`.
    */
@@ -54,6 +56,7 @@ export namespace AutoMovieArchetypeHeadphones {
     | "leftEarSeat"
     | "rightEarSeat"
     | "headbandStretch"
+    | "headbandStretchRight"
     | "cupSwivel"
     | "cupSwivelRight";
 
@@ -62,8 +65,6 @@ export namespace AutoMovieArchetypeHeadphones {
    * the rise from the top of the cups to the band's middle line, `bandThickness`
    * the band's radius and `stretch` how far the band slides up. `cupDepth` does
    * not count the pad. `swivel` is in degrees and `mass` in kilograms.
-   *
-   * The band keeps its shape: it neither widens over a head nor presses on it.
    */
   export type AuthoredDimension =
     | "width"
@@ -96,6 +97,12 @@ export namespace AutoMovieArchetypeHeadphones {
     padThickness?: number;
     /** Radius of the band's padding; 1.5 of `bandThickness` when left out. */
     crownPad?: number;
+
+    /**
+     * How far each cup goes outward at the most, metres. The channel `spread` then
+     * widens the band from 0 to 1; stiff when absent.
+     */
+    spread?: number;
   }
 
   /** Every measurement's unit. */

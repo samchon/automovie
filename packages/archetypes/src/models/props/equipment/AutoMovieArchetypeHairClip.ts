@@ -110,6 +110,12 @@ export namespace AutoMovieArchetypeHairClip {
     kind: "bobbyPin";
     /** Depth of each crimp across the pin; 0.3 of `width` when left out. */
     crimp?: number;
+
+    /**
+     * How far the tip of the straight prong parts from the crimped one at the most,
+     * metres. The channel `spread` then opens the pin from 0 to 1; stiff when absent.
+     */
+    spread?: number;
   }
 
   /** The headband's parameters. */
@@ -117,6 +123,12 @@ export namespace AutoMovieArchetypeHairClip {
     extends IBase, Record<"width" | "height" | "thickness" | "mass", number> {
     /** Selects the headband. */
     kind: "headband";
+
+    /**
+     * How far each tip goes outward at the most, metres. The channel `spread` then
+     * widens the arch from 0 to 1; stiff when absent.
+     */
+    spread?: number;
   }
 
   /** Parameters of any kind. */

@@ -6,6 +6,7 @@ import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
@@ -27,8 +28,8 @@ const CRIMPS = [
 /**
  * A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`.
  *
- * The wire is stiff, so the prongs do not part. Hair lies between them as they
- * stand.
+ * With its `spread` stated the straight prong parts from the crimped one at the bend,
+ * by the channel `spread`. Without it the wire is stiff.
  */
 export function createBobbyPin(
   params: AutoMovieArchetypeHairClip.IBobbyParams,
@@ -37,6 +38,7 @@ export function createBobbyPin(
   AutoMovieArchetypeHairClip.Affordance,
   AutoMovieArchetypeHairClip.Dimension
 > {
+  const { spread, ...sizes } = params;
   const width = quantity("width");
   const length = quantity("length");
   const thickness = quantity("thickness");
@@ -51,12 +53,12 @@ export function createBobbyPin(
       family: "hairClip",
       units: HAIR_CLIP_UNITS,
       seed,
-      fixed: params,
+      fixed: sizes,
       choices: { kind: { value: "bobbyPin", options: HAIR_CLIP_LIMITS } },
-      laws: openLaws<AutoMovieArchetypeHairClip.Dimension>(params, {
+      laws: openLaws<AutoMovieArchetypeHairClip.Dimension>(sizes, {
         crimp: scaled(0.3, width),
       }),
-      limits: statedLimits(params, HAIR_CLIP_UNITS, {
+      limits: statedLimits(sizes, HAIR_CLIP_UNITS, {
         crimp: "A crimp stands in from its prong.",
       }),
       constraints: [
@@ -109,10 +111,19 @@ export function createBobbyPin(
         child: { part: "wire" },
       },
     ],
+    // The half round between the prongs, past the straight one.
+    ...bentByShare<AutoMovieArchetypeHairClip.Dimension>({
+      name: "spread",
+      part: "wire",
+      about: { x: 0, y: 0, z: -1 },
+      sag: spread,
+      start: difference(length, half),
+      length: scaled(Math.PI, half),
+      held: "last",
+    }),
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -125,7 +136,6 @@ export function createBobbyPin(
       },
       {
         id: "tip",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: tube, z: length },

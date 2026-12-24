@@ -138,8 +138,8 @@ export namespace AutoMovieArchetypeVessel {
    * The `edge` opening and physically supported `inside` floor. Bowls, ashtrays
    * and vases add `body`. A saucepan uses `grip`, and a stockpot uses
    * `leftHandle` at `+X` and `rightHandle` at `-X`. A pot's lid is held by the
-   * knob `lid` and raised by `lift`. `rest-0` on are the notches of an ashtray's
-   * rim, the first between `+X` and `+Z`.
+   * knob `lid` and raised by `lift`; a pot lid of its own has `seat`. `rest-0` on are
+   * the notches of an ashtray's rim, the first between `+X` and `+Z`.
    */
   export type Affordance =
     | "edge"
@@ -150,6 +150,7 @@ export namespace AutoMovieArchetypeVessel {
     | "rightHandle"
     | "lid"
     | "lift"
+    | "seat"
     | `rest-${number}`;
 
   /** The wall and floor every vessel has. */

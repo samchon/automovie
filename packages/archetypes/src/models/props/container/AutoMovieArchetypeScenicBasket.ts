@@ -38,8 +38,17 @@ export namespace AutoMovieArchetypeScenicBasket {
   /**
    * The inner floor `inside` of either basket. A coil basket adds `top` on its
    * lid, `lid`, where two hands take the lid's rim, and `lift`, which raises it.
+   *
+   * In pieces the open basket has `edge`, its mouth, and the lid `seat`, the edge that
+   * lies on it. The lid is on when the two coincide.
    */
-  export type Affordance = "inside" | "top" | "lid" | "lift";
+  export type Affordance = "inside" | "top" | "lid" | "lift" | "edge" | "seat";
+
+  /**
+   * What of a coil basket is declared: the `whole`, whose lid only lifts along its
+   * axis, or as two things the `open` basket and its `lid`, which a hand lays aside.
+   */
+  export type Piece = "whole" | "open" | "lid";
 
   /** How a coil basket is made; shares are of its outside sizes. */
   export interface ICoilBuild {
@@ -118,6 +127,14 @@ export namespace AutoMovieArchetypeScenicBasket {
   /** Sizes and mass of a coil basket, all of them needed, and its build. */
   export interface ICoilBasket extends AutoMovieArchetypeScenicContainer.IBase {
     kind: "coilBasket";
+
+    /**
+     * The piece that is declared. The sizes are those of the whole basket for each, and
+     * the mass is the piece's own.
+     *
+     * @default "whole"
+     */
+    piece?: Piece;
 
     /** What the basket is made to, over {@link BUILDS}. */
     build?: Partial<ICoilBuild>;
