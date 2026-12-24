@@ -56,6 +56,9 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The partner, the two regions that meet and the window.
    * @returns The entry.
+   * @todo Waits for a region of one body that is led against a region of another
+   *   over planted feet. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function enter<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
@@ -78,6 +81,9 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The window and the outcome; the forces decide it when absent.
    * @returns The answer, which emits `braced` or `kuzushi`.
+   * @todo Waits, for the outcome `drawn`, for a body that goes along with a force
+   *   until its base breaks. Then this declaration plays as it stands; today the
+   *   compiler answers a push alone.
    */
   export function respond<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanForce.IRespond<Instant>, "over">,
@@ -93,6 +99,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The window, the thrower and the two regions that meet.
    * @returns The answer, which emits `kuzushi` and `release`.
+   * @todo Waits for a body that turns over a moving fulcrum of another one. Then
+   *   this declaration plays as it stands; today the compiler refuses it.
    */
   export function pivot<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,

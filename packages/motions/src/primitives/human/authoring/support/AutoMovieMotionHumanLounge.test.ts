@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,9 +6,8 @@ import {
   actingAt, actingDuring, actingEvent, actingOrder,
 } from "../../../../executable/cases/feature/actingCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
-import {
-  AutoMovieMotionHumanLounge as Lounge, AutoMovieMotionHumanObject, AutoMovieMotionHumanSeatedTransitions,
-} from "../../../../index";
+import { satDown } from "../../../../executable/cases/internal/satDown";
+import { AutoMovieMotionHumanLounge as Lounge, AutoMovieMotionHumanSeatedTransitions } from "../../../../index";
 import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
@@ -20,13 +18,7 @@ const location = here();
 /** A site of the armchair. */
 const site = (name: string): IAutoMovieMotionFrameTarget => ({ type: "site", entity: "chair", site: name });
 
-/** The sitting surface below the crease of the knee, and how far behind the ankles the chair stands, metres. */
-const SEATS = {
-  "m-average": { seatHeight: 0.45, behind: 0.36 },
-  "f-small": { seatHeight: 0.4, behind: 0.33 },
-} as const;
-
-/** Play a lounging in an armchair the performer sat down in before. */
+/** Play a lounging in an armchair of the performer's own size that they sat down in before. */
 function findings(
   name: string,
   body: "m-average" | "f-small",
@@ -34,22 +26,17 @@ function findings(
   promises: readonly IMotionFeaturePromise[],
 ): string[] {
   const { clock, operation } = Lounge.prepareLounge(props);
-  const { seatHeight, behind } = SEATS[body];
-  return playHumanOperand({
-    name, location, performers: [{ subject: "a", body }], phases: clock,
-    props: [AutoMovieMotionHumanObject.prop({
-      id: "chair", location,
-      subject: AutoMovieArchetypeSeat.create({ location, kind: "armchair", mass: 22, seatWidth: 0.48, seatHeight }, 1),
-      frame: { position: { x: 0, y: 0, z: -behind }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      fixed: true,
-    })],
-    before: (chain) => chain.play({
-      id: "sit", location,
-      ...AutoMovieMotionHumanSeatedTransitions.sit({
-        seat: { type: "site", entity: "chair", site: "seat" }, descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5,
+  return playHumanOperand.feature({
+    name, location, performers: [{ subject: "a", body }],
+    fitted: (measure) => ({ props: satDown(measure, "armchair").props }),
+    composition: playHumanOperand.compose({
+      location, phases: clock,
+      before: (chain) => chain.play({
+        id: "sit", location,
+        ...AutoMovieMotionHumanSeatedTransitions.sit({ ...satDown.SITTING, seat: { carrier: "chair", point: "seat" } }),
       }),
+      declare: () => [operation],
     }),
-    declare: () => [operation],
     promises,
   }, session);
 }
@@ -85,7 +72,8 @@ describe("AutoMovieMotionHumanLounge", () => {
       base: "seated", posture: { pitch: -10, joints: {} }, settle: 0.9, hold: 1, leave: 0.8,
       feet: {
         left: {
-          on: { type: "world", transform: { position: { x: 0.12, y: 0, z: 0.45 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          // The hip sits a thigh behind the ankles, so a leg of 0.86 m reaches some 0.3 m ahead of the stance.
+          on: { type: "world", transform: { position: { x: 0.12, y: 0, z: 0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
           lift: 0.03,
         },
       },
@@ -141,8 +129,9 @@ describe("AutoMovieMotionHumanLounge", () => {
   test("a hand laid on a place past the arm is refused on its arm", () => {
     assert.deepEqual(findings("lounge-past-the-arm", "m-average", {
       base: "seated", posture: { pitch: -10, joints: {} }, settle: 0.9, hold: 1,
-      wraps: [{
-        side: "right",
+      // A hand wraps round the body itself alone, so a place in the scene is one it bears against.
+      against: [{
+        effector: { type: "hand", side: "right" },
         on: { type: "world", transform: { position: { x: 0, y: 1, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       }],
     }, [{ type: "refuse", axis: "right" }]), []);

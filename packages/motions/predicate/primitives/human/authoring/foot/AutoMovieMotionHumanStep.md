@@ -74,7 +74,7 @@ The number of steps is not counted at this place.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies go up four steps with either foot first: both soles rise by the flight's height, the last landing comes with the author's step period, and they stand. The way down, a rail and one step at a time are not played.
+Two bodies have to go up four steps with either foot first: both soles rise by the flight's height, the last landing comes after five of the author's step periods, and they stand. The case fails while the compiler's own law turns the free foot and the shins too fast. The way down, a rail and one step at a time are not played.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ It ties the operation to the names of its events.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declared lengths are compared, and the climb of two bodies runs on them and lands when four step periods are over. A climb of another count is not timed.
+The declared lengths are compared, and the climb of two bodies runs on them and lands when five step periods are over. A climb of another count is not timed.
 
 - satisfied: false
 
@@ -102,7 +102,7 @@ The declared lengths are compared, and the climb of two bodies runs on them and 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One footfall across the other's line is declared: metres past that line and foot lengths behind the other foot, or in front of it, are the author's. Weight and hips move in the compiler.
+One footfall across the other's line is declared: metres past that line and foot lengths behind the other foot, or in front of it, are the author's. The weight is kept on the standing foot from the departure to the landing, and the compiler moves the hips there.
 
 - satisfied: true
 
@@ -242,9 +242,9 @@ Both feet have to land beyond a kerb in the prepared film, and the body has to e
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The locomotion is put on a clock of one phase that lasts as long as it does.
+The locomotion is put on a clock of one phase that lasts as long as it does. A distance and an azimuth from the entry are declared too, and the compiler refuses such a route; the function's `@todo` waits for it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -254,7 +254,7 @@ The start and end of the act stand in for the window that the author leaves out.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies walk the stated distance ahead and backward on this clock and end standing. Cycles in place and other modes are not played.
+Two bodies have to walk the stated distance ahead and backward on this clock and end standing. The case fails until the compiler takes such a route. Cycles in place and other modes are not played.
 
 - satisfied: false
 
@@ -262,9 +262,9 @@ Two bodies walk the stated distance ahead and backward on this clock and end sta
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The place, those on the way and the manner are declared, each as world metres or as a frame of the scene, which the compiler looks up. Everything between the first and the last footfall is the travel planner's.
+The place, those on the way and the manner are declared, each as world metres or as a frame of the scene, which the compiler looks up. Everything between the first and the last footfall is the travel planner's. Where the walk ends turned across the way, the planner lets one foot graze the other; the function's `@todo` waits for turning steps that keep clear.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -274,7 +274,7 @@ A bare point becomes an unturned world frame, and the options of the gait are ga
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies go by a place at the side, end within five centimetres of the goal and face as told, and a frame of the scene is passed on as itself. A limp, a width and an unevenness are not read.
+Two bodies have to go by a place at the side, end within five centimetres of the goal and face as told, and a frame of the scene is passed on as itself. The walk fails until the turning steps keep clear. A limp, a width and an unevenness are not read.
 
 - satisfied: false
 
@@ -302,9 +302,9 @@ Two bodies take a step to either side: both feet go the stated way and the left 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The soles slide down a plane with a friction coefficient. The speed is integrated from the slope by the compiler.
+The soles slide down a plane with a friction coefficient. The speed follows from the slope and is the compiler's to find. It refuses this slide today; the function's `@todo` waits for a body that slides on its contacts under gravity and friction.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -314,7 +314,7 @@ It fixes the bearing part to the soles.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-From rest both soles of two bodies go down the incline by half of g times the slope less the friction, within two centimetres. A friction that holds the body is not tried.
+From rest both soles of two bodies have to go down the incline by half of g times the slope less the friction, within two centimetres. The case fails until the compiler slides them. A friction that holds the body is not tried.
 
 - satisfied: false
 

@@ -77,24 +77,24 @@ export namespace AutoMovieMotionHumanStep {
   /**
    * Step one foot across the other, behind it as a curtsy begins or in front of it.
    *
-   * A level walk clears the floor by about 0.015 m (Killeen et al. 2017).
+   * A level walk clears the floor by about 0.015 m (Killeen et al. 2017). The
+   * weight goes onto the other foot before the step and stays there, so give it
+   * about a second before `leave`.
    *
    * @param props The stepping foot, how far it passes the other's line, lands
    *   behind it and rises, and the instants.
-   * @returns The crossed stance.
+   * @returns The crossed stance, with the weight on the foot that stayed.
    */
   export function cross<Instant extends string>(props: ICross<Instant>): IAutoMovieMotionHumanPartFootwork<Instant> {
     return AutoMovieMotionHumanBase.footwork({
       start: props.start,
       end: props.time,
       lift: props.lift,
-      weight: [
-        {
-          time: props.leave,
-          side: props.side === "left" ? "right" : "left",
-          share: 1,
-        },
-      ],
+      weight: [props.leave, props.time].map((time) => ({
+        time,
+        side: props.side === "left" ? "right" : "left",
+        share: 1,
+      })),
       steps: [
         {
           side: props.side,
@@ -139,6 +139,9 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param props The foot, its travel in metres and the instants.
    * @returns The lunge.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states two footfalls and a sink; today the compiler has a
+   *   law for this act alone.
    */
   export function lunge<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.ILunge<Instant>, "phases">,
@@ -163,6 +166,9 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The destination, the places passed, the pace, the facing and the
    *   manner.
    * @returns The travel on a clock as long as it takes.
+   * @todo Waits, for a `face` across the way, for turning steps whose feet keep
+   *   clear of each other. Then this declaration plays as it stands; today one
+   *   foot grazes the other as the body turns.
    */
   export function prepareWalk(props: IWalk): IAutoMovieMotionHumanTimedOperation<
     "travel",
@@ -260,6 +266,9 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The travel, the first foot's window, how the other follows, and
    *   any turn, change of lead or repetition.
    * @returns The footwork, which publishes `step1`, `step2` and on.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the footfalls of both feet; today the compiler has
+   *   a law for this act alone.
    */
   export function shuffle<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IShuffle<Instant>, "phases">,
@@ -273,6 +282,10 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The flight, the pattern, the lead foot, the prop, the rail and
    *   the arrival.
    * @returns The climb, which ends with both feet on the last tread.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states one footfall on each tread; today the compiler has
+   *   a law for this act alone, which turns an unloaded foot too far down and
+   *   lets the shins jump.
    */
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IClimb<Instant>, "phases">,
@@ -313,6 +326,9 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param props The locomotion without its window.
    * @returns The locomotion on its own clock.
+   * @todo Waits, for `straight`, for a route that is stated by a distance and an
+   *   azimuth from the entry. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function prepareLocomote(
     props: Omit<IAutoMovieMotionHumanPartStepLocomote.IProps<"start" | "end">, "start" | "end">,
@@ -357,6 +373,9 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param props The plane, the friction coefficient and the window.
    * @returns The slide.
+   * @todo Waits for a body that slides on its contacts under gravity and
+   *   friction. Then this declaration plays as it stands; today the compiler
+   *   refuses it.
    */
   export function slip<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.ISlip<Instant>, "phases">,
@@ -369,6 +388,9 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param props The landings, the first foot, the instants and any grips.
    * @returns The step, which publishes `lead` and `boarded`.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states one footfall in the frame of each support; today
+   *   the compiler has a law for this act alone.
    */
   export function board<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IBoard<Instant>, "phases">,

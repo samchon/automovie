@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One `support` operation comes back with its clock. It lists the parts that bear, the places they bear on and the authored posture at each instant. The outcome is a body at ease against its supports, on its seat or on its feet. Finding the joints that put the back, the forearms and the soles onto those places is the compiler's work, and so is the balance over them.
+One `support` operation comes back with its clock. It lists the parts that bear, the places they bear on and the authored posture at each instant. The outcome is a body at ease against its supports, on its seat or on its feet. Finding the joints that put the back, the forearms and the soles onto those places is the compiler's work, and so is the balance over them. It solves one contact of the trunk today, so a back that bears together with the seat is refused; the `@todo` at the function waits for a solve over several.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -14,9 +14,9 @@ The settling, the stay and the way back are the author's seconds. The helper add
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The suite `AutoMovieMotionHumanLounge.test.ts` sits two bodies down in an armchair as high as the crease of their knee and slumps each into the backrest, twice. It asks for the seconds of the settling and of the stay, a chest that goes back and comes forward again, an open contact of the back while it lounges, a pelvis that never leaves the seat and a seated end. Another play stretches the left leg out on the floor and draws it back while the right sole stays. A hand laid on a place six metres away must be refused on that arm.
+The suite `AutoMovieMotionHumanLounge.test.ts` sits two bodies down in an armchair of their own size and slumps each into the backrest, twice; that play fails until the compiler solves the back and the seat together. It asks for the seconds of the settling and of the stay, a chest that goes back and comes forward again, an open contact of the back while it lounges, a pelvis that never leaves the seat and a seated end. Another play stretches the left leg out on the floor and draws it back while the right sole stays. A hand laid on a place six metres away must be refused on that arm. A hand wrapped round a part of the body itself is not played.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/human/authoring/support/AutoMovieMotionHumanLounge.ts#AutoMovieMotionHumanLounge.bear
 

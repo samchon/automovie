@@ -82,7 +82,7 @@ Its unit test covers only the traverse built on it. The ladder, tree and apparat
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Pushing off, drifting and catching are stated for a weightless body. The drift is a straight line that the compiler integrates. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+Pushing off, drifting and catching are stated for a weightless body. The drift between them is a straight line of the free body. The compiler refuses the kind today; the `@todo` at the function waits for a free body that goes from one contact to the next.
 
 - satisfied: false
 
@@ -202,7 +202,7 @@ It is played in the same test as `entered`, with the root held, on one body. An 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A route in the air, a window and a landing are stated. The body's place between the points is interpolated by the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+A route in the air, a window and a landing are stated. The body's place between the points is left to the compiler, which refuses the kind today; the `@todo` at the function waits for a body that hangs on a led line.
 
 - satisfied: false
 
@@ -214,7 +214,7 @@ Not even the speed is given here.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On two bodies the root goes the whole route forward and up, with the feet off the floor and an airborne end. A route with a bend and a landing are not played.
+On two bodies the root goes the whole route forward and up, with the feet off the floor and an airborne end; the case fails until the compiler flies a body. A route with a bend and a landing are not played.
 
 - satisfied: false
 
@@ -262,9 +262,9 @@ Two bodies sit, squat and stand up from the floor, with the seat bearing at the 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-What the feet stand on, with its path and strokes, gives the movement of the body. Lean and speed are the compiler's.
+What the feet stand on, with its path and strokes, gives the movement of the body. Lean and speed are the compiler's. It plays only a slide on the body that ends a flight and refuses a deck under the feet; the `@todo` at the function waits for that.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -282,7 +282,7 @@ The sliding body in the shared test goes through it. Boards and skates are ridde
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Stances with their holds and instants are listed. The body hangs below them as gravity and the grips allow. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+Stances with their holds and instants are listed. The body hangs below them as gravity and the grips allow. The compiler refuses the kind today; the `@todo` at the function waits for contacts that are planned from goals under balance.
 
 - satisfied: false
 
@@ -322,9 +322,9 @@ After a kneel on one knee two bodies keep hips and neck in place and end kneelin
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Feet and knees are contacts with their own windows, and the hands may rest on the thighs. The way down is solved over these contacts.
+Feet and knees are contacts with their own windows, and the hands may rest on the thighs. The way down is to be solved over these contacts. The compiler does not bring the weight over the standing foot before the other leaves, so the balance refuses it; the `@todo` at the function waits for supports that take the weight first.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -334,7 +334,7 @@ Which foot steps back follows from the lead. The windows are the author's instan
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On either side and on two bodies the leading knee reaches the floor when it is told, stays there, and the other sole does not move. The posture of the trunk and another floor are not read.
+On either side and on two bodies the leading knee reaches the floor when it is told, stays there, and the other sole does not move; the case fails until the weight is shifted first. The posture of the trunk and another floor are not read.
 
 - satisfied: false
 
@@ -394,7 +394,7 @@ The order is the author's and is not checked against a study.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies go over the knees and one hip onto the back, which bears from `supine` on. Another route and the other side are not played.
+Two bodies go over the knees and one hip onto the back, which bears from `supine` on; the case fails until such contacts are planned. Another route and the other side are not played.
 
 - satisfied: false
 
@@ -422,7 +422,7 @@ The primitive is only admitted. The floor suite plays a bed in both directions t
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A low goal for a palm, a hand that braces and a strategy are given. How the knees and the back share the way is decided by the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+A low goal for a palm, a hand that braces and a strategy are given. How the knees and the back share the way is left to the compiler, which refuses the kind today; the `@todo` at the function waits for contacts that are planned from goals under balance.
 
 - satisfied: false
 
@@ -434,7 +434,7 @@ The depth is not stated and not computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-With either hand and on two bodies the palm is at the low point at the deepest instant, the hips sink and come back over soles that stay. Only the squat is played, without a hand that braces and without a point out of reach.
+With either hand and on two bodies the palm is at the low point at the deepest instant, the hips sink and come back over soles that stay; the case fails until the compiler plays the kind. Only the squat is played, without a hand that braces and without a point out of reach.
 
 - satisfied: false
 
@@ -542,7 +542,7 @@ The gymnastics template times its giant swings by it. The unit test only declare
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A lying body moves until its region meets the partner's, then stays with it. The slide is solved against the other body. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+A lying body moves until its region meets the partner's, then stays with it. The slide against the other body is left to the compiler, which refuses the kind today; the `@todo` at the function waits for a region that is led against a region.
 
 - satisfied: false
 
@@ -582,9 +582,9 @@ Two bodies come onto their hands and go the stated distance feet first in the st
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One, two or both knees go down and may come up again on the reversed list of phases. The body over them is solved.
+One, two or both knees go down and may come up again on the reversed list of phases. The body over them is to be solved. It is built on `kneelDown` and waits with it for supports that take the weight before another leaves.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -662,7 +662,7 @@ The timed form is compared with `sitDown`, which is what the films play. The cro
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Two half periods of one swing make its clock, there and back. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+Two half periods of one swing make its clock, there and back. It is built on `swing` and waits with it for a free body that turns about its grips.
 
 - satisfied: false
 
@@ -822,9 +822,9 @@ Two bodies that have sat down keep hips and neck in place and end seated. A stan
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A target posture in a live frame, with points on the way, is reached within a window. The path of the body is interpolated by the compiler.
+A target posture in a live frame, with points on the way, is reached within a window. The path of the body is left to the compiler, which refuses the kind today; the `@todo` at the function waits for a whole posture in a moving frame.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -854,7 +854,7 @@ The bend of the trunk on the way down is the author's, or `SEAT_LEAN` where none
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On two bodies and two heights of a seat the hips come down onto it at the contact over soles that stay, and a larger lean bends the trunk further on the way. Crossed legs, footrests and a seat out of reach are not played.
+On two bodies, each on a chair of its own size, the hips come down onto it at the contact over soles that stay, and a larger lean bends the trunk further on the way. Crossed legs, footrests and a seat out of reach are not played.
 
 - satisfied: false
 
@@ -862,9 +862,9 @@ On two bodies and two heights of a seat the hips come down onto it at the contac
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A body part slides with a first velocity and a friction coefficient. Where it stops is found by the compiler.
+A body part slides with a first velocity and a friction coefficient. Where it stops is left to the compiler, which plays only the slide that ends a flight; the `@todo` at the function waits for a slide of its own.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -962,7 +962,7 @@ The shared test admits a swim. The aquatic template is the one that swims. The w
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Grips, an amplitude and a window are stated. The body falls and rises about the grips as gravity has it. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+Grips, an amplitude and a window are stated. The body falls and rises about the grips as gravity has it. The compiler refuses the kind today; the `@todo` at the function waits for a free body that turns about its grips.
 
 - satisfied: false
 

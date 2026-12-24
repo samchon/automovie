@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPartEnteredStanding,
@@ -18,11 +18,11 @@ import {
 } from "../../../../executable/cases/feature/actingCase";
 import type { IMotionFeaturePoint } from "../../../../executable/cases/feature/IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { satDown } from "../../../../executable/cases/internal/satDown";
 import {
   AutoMovieMotionHumanBase as Base,
   AutoMovieMotionHumanChain as Chain,
   AutoMovieMotionHumanEntry as Entry,
-  AutoMovieMotionHumanObject,
 } from "../../../../index";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
@@ -69,12 +69,8 @@ function admit<P extends string>(
   return performance;
 }
 
-/** The bodies a base is played on, with a seat each reaches with its soles down, metres. */
-const SEATS = {
-  "m-average": { seatHeight: 0.45, behind: 0.36 },
-  "f-small": { seatHeight: 0.4, behind: 0.33 },
-} as const;
-type Body = keyof typeof SEATS;
+/** The bodies a base is played on. */
+type Body = "m-average" | "f-small";
 const BODIES: readonly Body[] = ["m-average", "f-small"];
 
 const HIPS: IMotionFeaturePoint = { type: "joint", bone: "hips" };
@@ -83,16 +79,9 @@ const UP = { x: 0, y: 1, z: 0 } as const;
 const AHEAD = { x: 0, y: 0, z: 1 } as const;
 const SITE = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-/** The armchair one body sits down on, its front toward the performer's back. */
-const armchair = (body: Body) => AutoMovieMotionHumanObject.prop({
-  id: "chair", location,
-  subject: AutoMovieArchetypeSeat.create({
-    location, kind: "armchair", mass: 22, seatWidth: 0.48, seatHeight: SEATS[body].seatHeight,
-  }, 1),
-  frame: { position: { x: 0, y: 0, z: -SEATS[body].behind }, rotation: IDENTITY },
-  fixed: true,
-});
-const CHAIR = { type: "site", entity: "chair", site: "seat" } as const;
+/** The chair of the sitter's own size that a body sits down on, its front edge over their heels. */
+const chairOf = (measure: IAutoMovieBodyMeasure): readonly IAutoMovieMotionPerformance.IProp[] => satDown(measure).props;
+const CHAIR = { carrier: "chair", point: "seat" } as const;
 
 /** Play an operation as what carries the body, twice, and list every promise it breaks. */
 function carried<P extends string>(
@@ -101,13 +90,13 @@ function carried<P extends string>(
   operation: IAutoMovieMotionHumanOperand<P | "start" | "end">,
   phases: readonly IAutoMovieMotionHumanPhases.IPhase<P>[],
   promises: readonly IMotionFeaturePromise[],
-  props?: IAutoMovieMotionPerformance["props"],
+  props?: typeof chairOf,
   before: readonly IAutoMovieMotionHumanPlay[] = [],
 ): string[] {
   return playHumanOperand.feature({
     name: `${name}-${body}`, location, promises,
     performers: [{ subject: "a", body }],
-    ...(props === undefined ? {} : { props }),
+    ...(props === undefined ? {} : { fitted: (measure: IAutoMovieBodyMeasure) => ({ props: props(measure) }) }),
     composition: [...before, borne(name, operation, phases)].reduce(
       (chain, play, i) => chain.play({ ...play, location, id: i === before.length ? "act" : `before${i}` }),
       Chain.subject("a"),
@@ -163,7 +152,7 @@ describe("AutoMovieMotionHumanBase", () => {
 
   test("sitDown lowers the hips onto the seat over soles that stay, for any body", () => {
     for (const body of BODIES)
-      assert.deepEqual(carried("sit", body, sitting(35), SITTING, seated, [armchair(body)]), [], body);
+      assert.deepEqual(carried("sit", body, sitting(35), SITTING, seated, chairOf), [], body);
   });
 
   test("sitDown bends the trunk on the way down as far as it is told", () => {
@@ -171,7 +160,7 @@ describe("AutoMovieMotionHumanBase", () => {
     for (const [lean, range] of [[50, { minimum: Math.sin(35 * Math.PI / 180) }], [20, { maximum: Math.sin(20 * Math.PI / 180) }]] as const)
       assert.deepEqual(carried(`sit-lean-${lean}`, "m-average", sitting(lean), SITTING, [
         { type: "past", as: "share", point: NECK, of: HIPS, along: AHEAD, during: actingAt("forward"), ...range },
-      ], [armchair("m-average")]), [], `${lean} degrees`);
+      ], chairOf), [], `${lean} degrees`);
   });
 
   test("lap declares the partner's thighs as the seat, with the author's lean and rest", () => {
@@ -184,7 +173,7 @@ describe("AutoMovieMotionHumanBase", () => {
     admit(operation, SITTING);
   });
 
-  /** Sitting down on the armchair, as an action before the one under test. */
+  /** Sitting down on the chair, as an action before the one under test. */
   const sat = borne("sit", sitting(35), SITTING);
 
   /** Lying down on the back over the knees and the right hip, as an action before. */
@@ -214,10 +203,10 @@ describe("AutoMovieMotionHumanBase", () => {
         const composition = (plays: readonly IAutoMovieMotionHumanPlay[]) => plays.reduce(
           (chain, play, i) => chain.play({ ...play, location, id: i === plays.length - 1 ? "act" : `before${i}` }), Chain.subject("a"));
         const performers = [{ subject: "a", body }];
-        const props = [armchair(body)];
         const held = borne(name, base, hold);
         assert.deepEqual(playHumanOperand.feature({
-          name: `held-${name}-${body}`, location, performers, props, composition: composition([before, held]),
+          name: `held-${name}-${body}`, location, performers, composition: composition([before, held]),
+          ...(kind === "seated" ? { fitted: (measure: IAutoMovieBodyMeasure) => ({ props: chairOf(measure) }) } : {}),
           promises: [stays(HIPS), stays(NECK), { type: "end", base: kind }],
         }), [], `${name}, ${body}`);
         const refused = motionSession().motion.author.prepare(admit(base, hold));
@@ -252,7 +241,6 @@ describe("AutoMovieMotionHumanBase", () => {
 
   test("standUp and scoot leave the seat at seatOff, the one to its feet and the other along the seat", () => {
     for (const body of BODIES) {
-      const props = [armchair(body)];
       assert.deepEqual(carried("stand-up", body, Base.standUp<"lean" | "seatOff" | "standing" | "start" | "end">({
         times: { seatOff: "seatOff", standing: "standing" },
       }), [{ name: "lean", length: 0.9 }, { name: "seatOff", length: 1.25 }, { name: "standing", length: 0.35 }], [
@@ -261,7 +249,7 @@ describe("AutoMovieMotionHumanBase", () => {
         { type: "travel", point: HIPS, measure: "height", from: actingEvent("start"), to: actingEvent("standing"), minimum: 0.25 },
         ...SOLES.map((sole) => stays(sole)),
         { type: "end", base: "standing" },
-      ], props, [sat]), [], body);
+      ], chairOf, [sat]), [], body);
       assert.deepEqual(carried("scoot", body, Base.scoot<"lean" | "seatOff" | "seatContact" | "start" | "end">({
         times: { seatOff: "seatOff", seatContact: "seatContact" }, by: 0.05, side: "left",
       }), [{ name: "lean", length: 0.2 }, { name: "seatOff", length: 0.5 }, { name: "seatContact", length: 0.3 }], [
@@ -270,7 +258,7 @@ describe("AutoMovieMotionHumanBase", () => {
         { type: "contact", part: "seat", open: true, during: actingAt("start", "seatContact", "end") },
         ...SOLES.map((sole) => stays(sole)),
         { type: "end", base: "seated" },
-      ], props, [sat]), [], body);
+      ], chairOf, [sat]), [], body);
     }
   });
 
@@ -367,15 +355,23 @@ describe("AutoMovieMotionHumanBase", () => {
 
   test("supportOnClock takes both feet off the floor for the flight and lands on them", () => {
     const feet = [{ effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } }] as const;
-    const hop = Base.supportOnClock<"crouch" | "up" | "down" | "start" | "end">({
+    // A flight of 0.3 s leaves the floor at g t / 2 = 1.47 m/s. A push of 0.25 s that starts at rest and never
+    // backs up needs a third of 1.47 m/s times 0.25 s, 0.12 m; a crouch by 0.085 of the stature is 0.13 m or more.
+    const crouched = { pitch: 0, roll: 0, yaw: 0, lift: -0.085, joints: {} } as const;
+    const hop = Base.supportOnClock<"crouch" | "push" | "up" | "down" | "absorbed" | "start" | "end">({
       stances: [{ time: "start", contacts: feet }, { time: "up", contacts: [] }, { time: "down", contacts: feet }],
       flights: [{ start: "up", end: "down" }],
-      keys: [{ time: "up", posture: "entered", stop: false }, { time: "down", posture: "entered", stop: false }],
+      keys: [
+        { time: "push", posture: crouched, stop: true },
+        { time: "up", posture: "entered", stop: false }, { time: "down", posture: "entered", stop: false },
+        { time: "absorbed", posture: crouched, stop: true }, { time: "end", posture: "entered" },
+      ],
       balance: "free", ends: "standing",
     });
     for (const body of BODIES)
       assert.deepEqual(carried("hop", body, hop, [
-        { name: "crouch", length: 0.4 }, { name: "up", length: 0.3 }, { name: "down", length: 0.4 },
+        { name: "crouch", length: 0.5 }, { name: "push", length: 0.25 }, { name: "up", length: 0.3 },
+        { name: "down", length: 0.25 }, { name: "absorbed", length: 0.5 },
       ], [
         {
           type: "height", bones: ["leftFoot", "rightFoot"], minimum: 0,
@@ -417,13 +413,14 @@ describe("AutoMovieMotionHumanBase", () => {
   });
 
   const KNEELING = [
-    { name: "stepBack", length: 0.5 }, { name: "lowering", length: 0.5 },
+    // The weight goes onto the staying foot before the other one steps back.
+    { name: "shift", length: 1 }, { name: "stepBack", length: 0.5 }, { name: "lowering", length: 0.5 },
     { name: "kneeContact", length: 0.5 }, { name: "settled", length: 1 },
   ] as const;
   const onKnee = (lead: AutoMovieHumanSide) => {
     const trail = lead === "left" ? "right" : "left";
     return {
-      operation: Base.kneelDown<"stepBack" | "lowering" | "kneeContact" | "settled" | "start" | "end">({
+      operation: Base.kneelDown<"shift" | "stepBack" | "lowering" | "kneeContact" | "settled" | "start" | "end">({
         lead, knees: "one", posture: {},
         times: { start: "stepBack", stepped: "lowering", contact: "kneeContact", settled: "settled" },
       }),

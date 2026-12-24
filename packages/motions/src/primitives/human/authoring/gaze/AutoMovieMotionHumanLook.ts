@@ -36,6 +36,9 @@ export namespace AutoMovieMotionHumanLook {
   /**
    * Tilt the head toward one shoulder and back, alone or over a look.
    *
+   * @todo A roll past the neck waits for a goal whose shortfall is reported. Today
+   *   the compiler cuts it to the range of the joints and says nothing.
+   *
    * @param props The interval and the roll in degrees, fixed or a range read at
    *   the performer's skill.
    * @returns The tilt.
@@ -50,6 +53,10 @@ export namespace AutoMovieMotionHumanLook {
    * Point a bone or a held prop at a target: an arm, a torch, a muzzle.
    *
    * For a hand that must arrive at a point use `AutoMovieMotionHumanReach.arm`.
+   *
+   * @todo Waits for a goal on the direction of an axis that the joints from `root`
+   *   on share. Then this declaration plays as it stands; today the compiler has no
+   *   law for a part `aim` that stands alone.
    *
    * @param props The interval, the pointed axis, the first joint that may turn
    *   and the target.

@@ -154,7 +154,9 @@ describe("AutoMovieMotionHumanStep", () => {
           const moved: IMotionFeaturePoint = soleOf(side);
           const planted: IMotionFeaturePoint = soleOf(side === "left" ? "right" : "left");
           assert.deepEqual(stepped(`cross-${side}-${behind}`, body, operation, [
-            { name: "ready", length: 0.4 }, { name: "leave", length: 0.6 }, { name: "land", length: 0.4 },
+            // The weight goes some 0.1 m to the side. Within a second that takes 0.6 m/s2 at most, and the pressure
+            // under the feet then lies some 6 cm beyond the centre of mass, still inside the standing foot.
+            { name: "ready", length: 1 }, { name: "leave", length: 0.6 }, { name: "land", length: 0.4 },
           ], [
             // The performer's left is +X, so the left foot crosses toward -X.
             {
@@ -206,7 +208,8 @@ describe("AutoMovieMotionHumanStep", () => {
         });
         assert.deepEqual(stepped(`approach-${gap}`, body, operation, clock.phases, [
           {
-            type: "apart", on: "floor", a: ROOT, b: { type: "world", point: { x: 0, y: 0.9, z: 2 } },
+            // The gap is measured from the front of the chest.
+            type: "apart", on: "floor", a: { type: "region", region: "sternum" }, b: { type: "world", point: { x: 0, y: 0.9, z: 2 } },
             during: actingAt("end"), minimum: gap - 0.05, maximum: gap + 0.05,
           },
           { type: "end", base: "standing" },
@@ -290,8 +293,8 @@ describe("AutoMovieMotionHumanStep", () => {
             type: "travel", point, measure: "height", from: actingEvent("start"), to: actingEvent("end"),
             minimum: 4 * 0.17 - SITE, maximum: 4 * 0.17 + SITE,
           })),
-          // Four steps in 0.6 s each reach the last tread before the body settles.
-          { type: "last", from: actingEvent("start"), to: actingEvent("arrived"), minimum: 4 * 0.6 - 0.6, maximum: 4 * 0.6 + 0.6 },
+          // Four treads and the foot that is brought beside the other on the last one take 0.6 s each.
+          { type: "last", from: actingEvent("start"), to: actingEvent("arrived"), minimum: 5 * 0.6 - 0.05, maximum: 5 * 0.6 + 0.05 },
           { type: "end", base: "standing" },
         ]), [], `${body}, ${lead}`);
       }

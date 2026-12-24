@@ -30,6 +30,10 @@ export namespace AutoMovieMotionHumanLounge {
    * Every support bears from `lounging`. The body sets out for its entered posture at
    * `leaving` when `leave` is given.
    *
+   * @todo A back that bears together with the seat waits for a solve of one body over
+   *   several contacts of its trunk. Then this declaration plays as it stands; today
+   *   the compiler refuses the second of them.
+   *
    * @param props The posture, its supports and the seconds.
    * @returns The support, bound from `start` to `end`, and its clock.
    */

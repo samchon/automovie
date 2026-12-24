@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A bone or held prop, an axis and a target are named. The joints from the stated root on turn until the axis points there.
+A bone or held prop, an axis and a target are named. The joints from the stated root on are to turn until the axis points there. The compiler has no law for a pointed axis that stands alone and refuses it; the `@todo` at the function waits for one.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -14,9 +14,9 @@ No angle towards the target is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The line ahead of the head points at a place to the left and to the right while it is held, and is let go, on two bodies. A place straight behind is refused.
+The line ahead of the head points at a place to the left and to the right while it is held, and is let go, on two bodies. A place straight behind is refused. The case fails until the compiler has the law, and only then does the refusal speak of the neck. A held prop is not pointed.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.ts#AutoMovieMotionHumanLook.at
 
@@ -82,9 +82,9 @@ The first turn must send the speaker's eyes to the addressee and the second the 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A roll to one shoulder within a window is stated on top of whatever the head does. The neck and head share it in the compiler.
+A roll to one shoulder within a window is stated on top of whatever the head does. The neck and head share it in the compiler. A roll past their range is cut without a word; the `@todo` at the function waits for a goal whose shortfall is reported.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -94,6 +94,6 @@ The degrees may stay a range, to be read by skill later.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies tilt to either side: the ear on that side comes down by what the degrees ask, the head turns by the yaw beside it, and both are given back. A tilt past the neck is refused.
+Two bodies tilt to either side: the ear on that side comes down by what the degrees ask, the head turns by the yaw beside it, and both are given back. A tilt past the neck must be refused, and that part fails while the compiler cuts it silently.
 
 - satisfied: true

@@ -82,9 +82,9 @@ A blow of the lead and one of the rear hand find their sides from the stance the
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Two footfalls, a sinking of the hips, a tucked neck and a turned trunk are declared for both possible leads. Which one applies, and the legs for it, are the compiler's.
+Two footfalls, a sinking of the hips, a tucked neck and a turned trunk are declared for both possible leads. Which one applies, and the legs for it, are the compiler's. The library's own marks for the feet are laid along the line to the opponent, and the compiler does not resolve a frame of that kind; the `@todo` at `fightPlaces.stance` waits for it. Marks in any other frame play.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -94,6 +94,6 @@ The rear foot is the other one than the lead. Targets, depth and turn come from 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On either lead and two bodies the rear foot is set while the lead one stands, then the lead foot goes ahead of it, the hips sink, and both soles stay. A glove out of reach refuses the guard.
+On either lead and two bodies the rear foot is set while the lead one stands, then the lead foot goes ahead of it, the hips sink, and both soles stay. A glove out of reach refuses the guard. The case stands on the library's marks and fails until their frame is resolved.
 
 - satisfied: true

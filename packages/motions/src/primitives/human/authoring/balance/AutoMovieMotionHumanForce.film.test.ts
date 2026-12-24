@@ -79,8 +79,9 @@ describe("forces between bodies in the film", () => {
   test("a push is swayed out over planted feet when it is small and stepped out when it is not", () => {
     for (const body of BODIES) {
       assert.deepEqual(alone("absorb", body, answered({ outcome: "absorb", push: { speed: 0.15 } }), [
-        // Pushed from ahead, the hips give way behind and come back.
-        { type: "travel", point: HIPS, from: actingEvent("start"), to: { type: "share", from: actingEvent("start"), to: actingEvent("end"), share: 0.3 }, along: AHEAD, maximum: -0.01 },
+        // Pushed from ahead, the body gives way behind until it stands again. Over a sole that bears no more than 0.1 m
+        // behind the centre of mass it brakes by at most g / 1 m * 0.1 m, and 0.15 m/s then take 0.011 m to stop.
+        { type: "travel", point: HIPS, from: actingEvent("start"), to: actingEvent("end"), along: AHEAD, minimum: -0.05, maximum: -0.01 },
         { type: "travel", point: HIPS, from: actingEvent("start"), to: actingEvent("end"), maximum: 0.05 },
         actingMoves("soleLeft", "start", "end", { maximum: SITE }), actingMoves("soleRight", "start", "end", { maximum: SITE }),
         { type: "end", base: "standing" },

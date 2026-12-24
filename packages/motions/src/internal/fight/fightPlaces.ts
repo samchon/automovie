@@ -82,6 +82,10 @@ export namespace fightPlaces {
   /**
    * Both soles of a stance on the line to an opponent: hip wide, a little over two half
    * shoulder widths long, the toes turned 15 degrees in front and 45 behind.
+   *
+   * @todo Waits for a frame whose axes follow the line from the performer to a named
+   *   place. Then these marks are laid as they stand; today the compiler does not
+   *   resolve the axes `stance`.
    */
   export function stance(
     lead: AutoMovieHumanSide, facing: IAutoMovieMotionHumanGuard.ITake<string>["facing"],
