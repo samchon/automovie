@@ -117,6 +117,35 @@ describe("Whose movement is settled first", (): void => {
     assert.deepEqual(order([1]), [[[0], []], [[1], [[0, 0, 2]]], [[1], []], [[], [[0, 2, 3]]]]);
   });
 
+  /** An addition on a joint of one body that trails the same joint of another one. */
+  const trail = (id: string, body: string, leader: string, from: string, to: string, delay?: number): IAutoMovieStagingStatement => {
+    const of = (one: string) => ({ body: one, of: "forearm" });
+    return {
+      type: "addition", id, location, during: { type: "interval", from: at(from), to: at(to) }, ramp: 0,
+      on: [{ type: "coordinate", coordinate: of(body), factor: 1, ...(delay === undefined ? {} : { delay }) }],
+      law: { type: "lag", of: of(leader), delay: 0.2 },
+    };
+  };
+
+  test("a body that trails a joint of another one waits for it, whichever is named first", (): void => {
+    assert.deepEqual(spans([trail("follows", "one", "two", "early", "late")]), [[[1, 0, 3]], [[0, 0, 3]]]);
+    assert.deepEqual(spans([trail("follows", "two", "one", "early", "late")]), [[[0, 0, 3]], [[1, 0, 3]]]);
+  });
+
+  test("two that trail each other are one step, or follow the time when they do it apart", (): void => {
+    assert.deepEqual(spans([trail("one-follows", "one", "two", "early", "late"), trail("two-follows", "two", "one", "early", "late")]), [[[0, 0, 3], [1, 0, 3]]]);
+    assert.deepEqual(spans([trail("one-follows", "one", "two", "start", "early"), trail("two-follows", "two", "one", "late", "last")]),
+      [[[1, 0, 1]], [[0, 0, 3]], [[1, 1, 3]]]);
+  });
+
+  test("one that is ahead of what it follows waits for it beyond its own end", (): void => {
+    const pair = (delay: number): readonly IAutoMovieStagingStatement[] =>
+      [trail("one-follows", "one", "two", "start", "early", delay), goal("reaches", "two", "one", "last")];
+    // The second body goes to the first one at 3 s, and is trailed up to 1 s. Half a second ahead it is needed up to the next moment, 2 s.
+    assert.deepEqual(spans(pair(0)), [[[1, 0, 1]], [[0, 0, 3]], [[1, 1, 3]]]);
+    assert.deepEqual(spans(pair(-0.5)), [[[1, 0, 1]], [[1, 1, 2]], [[0, 0, 3]], [[1, 2, 3]]]);
+  });
+
   test("two that ignore each other have one stretch each", (): void => {
     const steps = orderOf(read([]));
     assert.equal(steps.length, 2);

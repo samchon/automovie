@@ -1,13 +1,16 @@
 import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
 import type { IAutoMovieResolvedOrder, IAutoMovieResolvedPart, IAutoMovieResolvedReads, IAutoMovieResolvedStaging } from "@automovie/interface";
 
+import type { IAdditionSides } from "./IAdditionSides";
 import type { ISetReadings } from "./ISetReadings";
+import { additionSides } from "./additionSides";
 import { orderSolve } from "./orderSolve";
 
 /**
  * Tell which bodies need each other while some statements hold together.
  *
  * Bodies in one part, or in a ring of parts, or under one common mass are solved together.
+ * An addition decides nothing in a solve, but the bodies that it moves need those that it reads.
  *
  * @param open Everything that may move.
  * @param active Numbers of the statements that hold.
@@ -29,6 +32,11 @@ export function readSet(
   });
   for (const { body, statement } of carried) move(statement, [body], bodiesOf(statement));
   for (const statement of given) {
+    const sides: IAdditionSides | null = additionSides(staging, statement);
+    if (sides !== null) {
+      move(statement, sides.changed, sides.read);
+      continue;
+    }
     const targets: readonly number[] = reads.statements[statement]!.ends.filter(({ target }): boolean => target).map(({ body }): number => body);
     move(statement, bodiesOf(statement).filter((body: number): boolean => targets.includes(body) === false), targets);
   }

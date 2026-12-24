@@ -5,11 +5,13 @@ import { pushedBodies } from "../least-work/pushedBodies";
 import { listUnknowns } from "../staging-reading/listUnknowns";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IActiveSet } from "./IActiveSet";
+import type { IAdditionSides } from "./IAdditionSides";
 import type { IBodyReading } from "./IBodyReading";
 import type { IBodyReadings } from "./IBodyReadings";
 import type { IContactWait } from "./IContactWait";
 import type { ISetReadings } from "./ISetReadings";
 import { activeSets } from "./activeSets";
+import { additionSides } from "./additionSides";
 import { beginsAsItIs } from "./beginsAsItIs";
 import { frameBodies } from "./frameBodies";
 import { hangingMoments } from "./hangingMoments";
@@ -40,6 +42,7 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts, req
   const movedFor: Map<number, readonly number[]> = new Map<number, readonly number[]>();
   addStarts();
   addInfluences();
+  addAhead();
   addSets(activeSets(intervals.map((one, statement: number): IAutoMovieMotionInterval | null =>
     (statements[statement]!.statement.type === "influence" || isHanging(statements[statement]!) ? null : one)), late));
   requests.forEach(addRequest);
@@ -72,6 +75,26 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts, req
         if (body === reader) continue;
         const last: number = start < end ? end : seconds[bodies[reader]!.to]!;
         readings.push({ reader, body, from: start, to: last, closed: false, at: start < end ? null : start, mutual: start < end && pushed.has(body) });
+      }
+    });
+  }
+
+  /**
+   * What is ahead of the law of an addition needs those that the law reads beyond its own end,
+   * no further than they last. A body is cut at moments alone, so they are read up to the
+   * next one.
+   */
+  function addAhead(): void {
+    statements.forEach((one: IAutoMovieResolvedStatement, statement: number): void => {
+      const interval: IAutoMovieMotionInterval | null = intervals[statement]!;
+      const sides: IAdditionSides | null = additionSides(staging, statement);
+      if (sides === null || sides.ahead === 0 || interval === null || isHanging(one)) return;
+      for (const reader of sides.changed) for (const body of sides.read) {
+        if (body === reader) continue;
+        const stated: number = seconds[bodies[body]!.to]!;
+        const last: number = Number.isNaN(stated) ? seconds[1]! : stated;
+        const at: number = Math.min(last, ...Array.from(seconds).filter((second: number): boolean => second >= interval.end + sides.ahead));
+        readings.push({ reader, body, from: interval.start, to: interval.end, closed: true, at, mutual: false });
       }
     });
   }
@@ -167,6 +190,7 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts, req
     const { ends, may, unknowns } = reads.statements[statement]!;
     if (one.statement.type === "condition") return [];
     if (one.statement.type === "influence") return pushedBodies(one);
+    if (one.statement.type === "addition") return additionSides(staging, statement)!.changed;
     if (may.length > 0) return may.map(({ body }): number => body);
     return unknowns.map(({ body }): number => body).filter((body: number): boolean => ends.some((end): boolean => end.target && end.body === body) === false);
   }
