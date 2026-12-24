@@ -1,32 +1,19 @@
-import type {
-  IAutoMovieResolvedFrame,
-  IAutoMovieResolvedStaging,
-  IAutoMovieResolvedStatement,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import { locateStatement } from "./locateStatement";
-import { muteStatement } from "./muteStatement";
 import { stagingFinding } from "./stagingFinding";
 
-/** A staging that can be played, with what of the declared one is not in it. */
-interface IOmitted {
-  /** The same object when nothing had to be left out of it. */
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly findings: readonly IPasses.IFinding[];
-}
-
 /**
- * Leave out of a staging what no written part of the engine calculates, and name each piece.
+ * Name each piece of a staging that no written part of the engine calculates.
  *
  * Each of these would change the motion. So it is played without them, and an author reads
  * what is missing from it. What only judges is not among them, because the report says of it
  * that it was not tested.
  *
- * Most of them need no change, because nothing that solves reads them. A statement about a
- * place that nobody can read goes as a whole.
+ * None of them needs a change of the staging, because nothing that solves reads them.
  */
-export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
+export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasses.IFinding[] {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
   // changes, events, choices that times decide, and the search of a way around.
   const findings: IPasses.IFinding[] = [];
@@ -48,26 +35,18 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   });
   if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
     tell(["clearance"], staging.staging.id, "A way around what comes too near");
-  const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((resolved) => {
-    const { statement, address, frames, cuts } = resolved;
+  for (const resolved of staging.statements) {
+    const { statement, address, cuts } = resolved;
     const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
     const what: string | null = missingOf(resolved);
     if (what !== null) tell(segments, statement.type, what);
     if (statement.type === "path" && cuts.length > 0) tell(segments, statement.type, "The place on a way at which a group is called off");
-    if (statement.type !== "condition" && frames.some((frame) => leavesOut(frame) || readsBase(frame))) {
-      tell(segments, statement.type, frames.some(leavesOut) ? "A place without some statements" : "A place that a body would have by its base alone");
-      return muteStatement(resolved);
-    }
-    return resolved;
-  });
+  }
   for (const choice of staging.choices)
     tell(locateStatement(staging.staging.statements, choice.address), "choice", "A choice that is made while the staging runs");
   for (const cycle of staging.cycles)
     tell(locateStatement(staging.staging.statements, cycle.address), "cycle", "A cycle whose number of passes follows from its times");
-  return {
-    staging: statements.every((one, number) => one === staging.statements[number]) ? staging : { ...staging, statements },
-    findings,
-  };
+  return findings;
 }
 
 /** What of a statement has no computation yet, or `null`. */
@@ -108,16 +87,6 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
 /** Whether a rate is stated for several coordinates and no part of it for each. */
 function isUndivided({ statement, coordinates }: IAutoMovieResolvedStatement): boolean {
   return statement.type === "path" && statement.course.type === "rate" && coordinates[0]!.coordinates.length > 1 && coordinates[0]!.shares === null;
-}
-
-/** Whether a frame is read from a movement without some of its statements. */
-function leavesOut(frame: IAutoMovieResolvedFrame): boolean {
-  return frame.type === "derived" && (frame.statements.length > 0 || frame.of.some(leavesOut));
-}
-
-/** Whether a frame is read from what the bases state, without any correction. */
-function readsBase(frame: IAutoMovieResolvedFrame): boolean {
-  return frame.type === "derived" && (frame.rule.type === "base" || frame.of.some(readsBase));
 }
 
 /** How many links have a solid, over all bodies. */

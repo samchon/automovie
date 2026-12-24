@@ -57,11 +57,11 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
 
 /** Lay the bases over the ways of their roots, then what runs at a rate, and find what is added. */
 function layStated(timed: ITimed, unit: string, carried: readonly IAutoMovieResolvedPieces[]): IAutoMovieStagingResult<IStatedLayer> {
-  const { passes, staging, schedule } = timed;
+  const { passes, staging, schedule, tracks } = timed;
   const based: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = locateFindings(
     staging,
     staging.statements,
-    passes.layBase(unit, { staging, schedule, carried }),
+    passes.layBase(unit, { staging, schedule, carried, tracks }),
   );
   if (!based.success) return based;
   const stated: IAutoMovieResolvedPieces[] = [];

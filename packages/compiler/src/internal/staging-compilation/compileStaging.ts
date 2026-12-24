@@ -46,8 +46,8 @@ export function compileStaging(props: {
   if (read.value === null) return answer(findingsOf(read), null);
   const { staging, reads } = read.value;
   // A frame that leaves out no statement is one of the movement that is played.
-  const { staging: calculated, findings: omitted } = omitMissing(silenceStatements(staging, new Set()));
-  const later: IPasses.IFinding[] = [...omitted];
+  const calculated: IAutoMovieResolvedStaging = silenceStatements(staging, new Set());
+  const later: IPasses.IFinding[] = [...omitMissing(calculated)];
   if (continues !== null)
     later.unshift(
       stagingFinding({

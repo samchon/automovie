@@ -57,7 +57,7 @@ interface IJudged {
  */
 export function nextDecision(props: {
   readonly staging: IAutoMovieResolvedStaging;
-  readonly timed: Pick<ITimed, "staging" | "schedule">;
+  readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
   readonly cut: number | null;
   readonly motion: () => IAutoMovieStagedMotion | null;
   readonly leg: Pick<ILeg, "second" | "passed" | "locks">;
@@ -137,6 +137,7 @@ export function nextDecision(props: {
       staging: timed.staging,
       schedule: timed.schedule,
       motion: measured,
+      tracks: timed.tracks ?? [],
       statement: event,
       interval: { start, end },
       side: "right",

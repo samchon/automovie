@@ -31,7 +31,7 @@ import { stagingFinding } from "./stagingFinding";
  */
 export function decideAt(props: {
   readonly staging: IAutoMovieResolvedStaging;
-  readonly timed: Pick<ITimed, "staging" | "schedule">;
+  readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
   readonly motion: IAutoMovieStagedMotion;
   readonly decision: IDecision;
 }): IAutoMovieStagingResult<readonly IAutoMovieResolvedDecision[], readonly IAutoMovieResolvedDecision[]> {
@@ -109,6 +109,7 @@ export function decideAt(props: {
       staging: known,
       schedule,
       motion,
+      tracks: timed.tracks ?? [],
       statement: condition,
       interval: { start: second, end: second },
       side: "left",

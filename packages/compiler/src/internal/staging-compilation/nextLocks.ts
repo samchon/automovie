@@ -34,7 +34,7 @@ interface INextLocks {
  */
 export function nextLocks({ staging, timed, motion, leg, finished }: {
   readonly staging: IAutoMovieResolvedStaging;
-  readonly timed: Pick<ITimed, "staging" | "schedule">;
+  readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
   readonly motion: () => IAutoMovieStagedMotion | null;
   readonly leg: Pick<ILeg, "second" | "locks">;
   readonly finished: Float64Array;
@@ -63,6 +63,7 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
       staging: timed.staging,
       schedule: timed.schedule,
       motion: measured,
+      tracks: timed.tracks ?? [],
       statement: asked,
       interval: { start, end },
       side: "right",

@@ -123,7 +123,7 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ more: [later] })), []);
   });
 
-  test("a place that the base alone gives is told for a movement and not for a judgement", (): void => {
+  test("a place that the base alone gives is read, for a movement and for a judgement", (): void => {
     const goal: IAutoMovieStagingStatement = {
       type: "goal", id: "stays", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("half") },
       aim: { type: "frame", in: alone, frame: onBody("block") },
@@ -132,7 +132,7 @@ describe("What no written part of the engine calculates", (): void => {
       type: "condition", id: "near", location: TRIAL_LOCATION, when: whole,
       that: { type: "within", measure: { type: "distance", from: alone, to: onBody("block") }, within: { most: 1 } },
     };
-    assert.deepEqual(uncalculated(stage({ more: [goal] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [goal] })), []);
     assert.deepEqual(uncalculated(stage({ more: [condition] })), []);
   });
 
