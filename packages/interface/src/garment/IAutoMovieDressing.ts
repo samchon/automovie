@@ -34,7 +34,7 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
    * Articulation of the wearer for fitting, by the rig of its skin. A few values
    * open the space needed for a garment without changing skin or cloth
    * thickness. Omit for bind rest. Only a person and a skin take one: a stated surface, and
-   * that of any other body, already stand as they are.
+   * that of any other body, are dressed as they stand, and a warning tells it.
    */
   readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /** Innermost first. Empty removes all layers. */

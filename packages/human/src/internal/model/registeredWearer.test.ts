@@ -26,7 +26,9 @@ test("a body of a generator of the caller is dressed on the surface that this ge
     if (!worn.success) assert.fail(JSON.stringify(worn.errors));
     assert.deepEqual(worn.value.body[0]!.positions, Array.from(surface.positions));
     const turned = compiler.model.product({ ...dressing, stance: [{ joint: "hip", channel: "flexion", value: 0.1 }] } as unknown as IAutoMovieDressing, { type: "wearer" });
-    assert.ok(!turned.success);
+    assert.ok(turned.success);
+    assert.deepEqual(turned.value.positions, surface.positions);
+    assert.deepEqual(turned.warnings?.map(({ segments }) => segments.at(-1)), ["stance"]);
   } finally {
     compiler.close();
   }
