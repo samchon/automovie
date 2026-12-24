@@ -1,6 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidSocket } from "../../skeleton/AutoMovieHumanoidSocket";
 
 /**
  * Keep one point of a sole or hand on its support while a clip plays on
@@ -77,7 +76,7 @@ export interface IAutoMovieRetargetSiteContact {
 }
 export namespace IAutoMovieRetargetSiteContact {
   /** The contact points a leg or an arm can hold. */
-  export type Site = Exclude<AutoMovieHumanoidSocket, "seat" | "back">;
+  export type Site = Exclude<string, "seat" | "back">;
 
   /** How a contact came out. */
   export interface IReport {

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Declare one hand chain's inclusive contact window in source-clip seconds;
@@ -12,13 +11,13 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMovieRetargetHandContact {
   /** Hand end-effector bone held on its source contact. */
-  hand: AutoMovieHumanoidBone;
+  hand: string;
 
   /** Chain-root segment (upper arm). */
-  upper: AutoMovieHumanoidBone;
+  upper: string;
 
   /** Mid segment (forearm). */
-  lower: AutoMovieHumanoidBone;
+  lower: string;
 
   /** Inclusive contact-window start, seconds on the clip's own clock. */
   start: number;

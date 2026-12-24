@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * The articulation of a single joint, expressed as semantic clinical angles.
@@ -29,7 +28,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  */
 export interface IAutoMovieJointPose {
   /** Which bone this articulation applies to. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Sagittal degrees: flexion (+), extension (-); null is the rest angle. */
   flexion: number | null;

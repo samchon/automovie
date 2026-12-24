@@ -5,7 +5,6 @@ import type { IAutoMovieRestFrame } from "../../../pose/IAutoMovieRestFrame";
 import type { IAutoMovieSkeletonTopology } from "../../../pose/IAutoMovieSkeletonTopology";
 import type { IAutoMovieSwivelNear } from "../../../pose/IAutoMovieSwivelNear";
 import type { IAutoMovieSwivelSeed } from "../../../pose/IAutoMovieSwivelSeed";
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMoviePlantChain } from "../../chain/IAutoMoviePlantChain";
@@ -39,10 +38,10 @@ export interface IAutoMovieFitChainToTargetProps {
    * Optional clinical axes used consistently by IK, ROM, and FK, under any axes
    * the skeleton's bones declare.
    */
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /** Optional clinical rest frames used consistently by IK, ROM, and FK. */
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
 
   /**
    * Prior corrected pose used only to stabilize equal-residual bend branches;

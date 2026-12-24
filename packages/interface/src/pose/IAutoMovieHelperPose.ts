@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBone";
 
 /**
  * The articulation of one helper joint the skeleton declares in `helpers`,
@@ -15,7 +14,7 @@ import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBon
  */
 export interface IAutoMovieHelperPose {
   /** Which declared helper this articulation applies to. */
-  bone: AutoMovieSkinHelperBone;
+  bone: string;
 
   /** Degrees about the helper's flexion axis; null is neutral zero. */
   flexion: number | null;

@@ -1,6 +1,5 @@
 import type { IAutoMovieClip } from "../../../core/IAutoMovieClip";
 import type { IAutoMovieRestFrame } from "../../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieImportedNodeBoneMapping } from "../../retarget/IAutoMovieImportedNodeBoneMapping";
@@ -35,14 +34,14 @@ export interface IAutoMovieImportedNodeMotionProps {
    * Optional source-rig clinical axes, falling back to the canonical humanoid
    * table; a source bone's own declared axes take precedence.
    */
-  sourceJointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  sourceJointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /**
    * Optional source clinical rest frames, falling back to the canonical
    * humanoid table.
    */
   sourceRestFrames?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    Record<string, IAutoMovieRestFrame>
   >;
 
   /**

@@ -5,7 +5,6 @@ import type { IAutoMovieJointPose } from "../../pose/IAutoMovieJointPose";
 import type { IAutoMovieJointRotationDomain } from "../../pose/IAutoMovieJointRotationDomain";
 import type { IAutoMovieJointRotationFrame } from "../../pose/IAutoMovieJointRotationFrame";
 import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBone } from "../../skeleton/IAutoMovieBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSolveDistalTwist } from "../schedule/IAutoMovieSolveDistalTwist";
@@ -32,7 +31,7 @@ export namespace IAutoMoviePrepareChainFit {
      * (`AutoMovieCoreKinematics.prepareJointRomScan`).
      */
     overshoot(
-      bone: AutoMovieHumanoidBone,
+      bone: string,
     ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number;
 
     /**
@@ -41,29 +40,29 @@ export namespace IAutoMoviePrepareChainFit {
      * null for a bone the gate does not hold.
      */
     rotatedOvershoot(
-      bone: AutoMovieHumanoidBone,
+      bone: string,
     ): ((rotation: IAutoMovieQuaternion) => number) | null;
 
     /** Actual skeleton record; an absent bone is remembered too. */
-    bone(bone: AutoMovieHumanoidBone): IAutoMovieBone | undefined;
+    bone(bone: string): IAutoMovieBone | undefined;
 
     /**
      * Effective ROM, sharing the geometry's already prepared upper/lower
      * domains.
      */
-    domain(bone: AutoMovieHumanoidBone): IAutoMovieJointRotationDomain;
+    domain(bone: string): IAutoMovieJointRotationDomain;
 
     /**
      * Existing basisOf/orientation nullish default at the original diagnostic
      * path; failures are not cached.
      */
-    basis(bone: AutoMovieHumanoidBone, path: string): IAutoMovieJointAxes;
+    basis(bone: string, path: string): IAutoMovieJointAxes;
 
     /**
      * Direct clinical conversion's undefined-only default; runtime null must
      * still fail even after a lenient default read.
      */
-    jointBasis(bone: AutoMovieHumanoidBone, path: string): IAutoMovieJointAxes;
+    jointBasis(bone: string, path: string): IAutoMovieJointAxes;
 
     /**
      * A bone's prepared record composer on its `jointBasis` and the given rest
@@ -72,7 +71,7 @@ export namespace IAutoMoviePrepareChainFit {
      * composer a bone.
      */
     composer(
-      bone: AutoMovieHumanoidBone,
+      bone: string,
       frame: IAutoMovieRestFrame | undefined,
     ): (
       joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
@@ -83,7 +82,7 @@ export namespace IAutoMoviePrepareChainFit {
      * clamped.
      */
     clamp(
-      bone: AutoMovieHumanoidBone,
+      bone: string,
     ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
 
     /**
@@ -123,7 +122,7 @@ export namespace IAutoMoviePrepareChainFit {
      * Hinged scoring's first reference record, distinct from free-bend/FK
      * last-record semantics.
      */
-    reference(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null;
+    reference(bone: string): IAutoMovieQuaternion | null;
 
     /** Admit the fixed non-negative weight at its original first-use point. */
     referenceWeight(): number;

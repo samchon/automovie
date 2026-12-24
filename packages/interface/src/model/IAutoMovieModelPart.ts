@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieGeometry } from "./IAutoMovieGeometry";
 
 /**
@@ -37,7 +36,7 @@ export interface IAutoMovieModelPart {
    * rigid attachment and ignores skin deformation; admission does not enforce
    * exclusion.
    */
-  attachedBone: AutoMovieHumanoidBone | null;
+  attachedBone: string | null;
 
   /**
    * Local transform of the part relative to its attachment (bone or model

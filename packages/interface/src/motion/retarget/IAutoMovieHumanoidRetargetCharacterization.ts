@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieRetargetContactPolicy } from "./AutoMovieRetargetContactPolicy";
 import type { AutoMovieRetargetFacing } from "./AutoMovieRetargetFacing";
 import type { AutoMovieRetargetRomPolicy } from "./AutoMovieRetargetRomPolicy";
@@ -33,5 +32,5 @@ export interface IAutoMovieHumanoidRetargetCharacterization {
   contactPolicy: AutoMovieRetargetContactPolicy;
 
   /** Bones that had to exist in both rigs for this retarget operation. */
-  requiredBones: AutoMovieHumanoidBone[];
+  requiredBones: string[];
 }

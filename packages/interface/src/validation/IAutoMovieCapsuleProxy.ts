@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Humanoid-bone capsule shared by body, validation, and soft-contact systems.
@@ -11,10 +10,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  */
 export interface IAutoMovieCapsuleProxy {
   /** Humanoid bone at the first end of the actor-local segment. */
-  from: AutoMovieHumanoidBone;
+  from: string;
 
   /** Humanoid bone at the second end of the actor-local segment. */
-  to: AutoMovieHumanoidBone;
+  to: string;
 
   /**
    * Finite strictly positive radius in meters.

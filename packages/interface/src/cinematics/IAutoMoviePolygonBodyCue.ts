@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMoviePolygonBodyCueBend } from "./IAutoMoviePolygonBodyCueBend";
 import type { IAutoMoviePolygonBodyCueDetach } from "./IAutoMoviePolygonBodyCueDetach";
 
@@ -28,7 +27,7 @@ export namespace IAutoMoviePolygonBodyCue {
      * or jaw branches.
      */
     readonly bone: Exclude<
-      AutoMovieHumanoidBone,
+      string,
       "leftEye" | "rightEye" | "jaw"
     >;
 

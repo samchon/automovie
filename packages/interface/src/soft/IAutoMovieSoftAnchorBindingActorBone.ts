@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * The `kind: "actor-bone"` variant of `IAutoMovieSoftAnchorBinding`.
@@ -15,7 +14,7 @@ export interface IAutoMovieSoftAnchorBindingActorBone {
   actor: string;
 
   /** Humanoid bone that owns the local point. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Bone-local anchor offset in meters. */
   offset: IAutoMovieVector3;

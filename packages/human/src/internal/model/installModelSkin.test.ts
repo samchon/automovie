@@ -196,7 +196,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const { frames, joints: landmarks } = wearer.value.neutral;
   assert.ok(frames);
   for (const [bone, frame] of Object.entries(frames))
-    assert.ok(V.distance(frame.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+    assert.ok(V.distance(frame!.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
   for (const side of ["left", "right"] as const) {
     const knee = landmarks[`${side}LowerLeg`]!;
     const ankle = landmarks[`${side}Foot`]!;

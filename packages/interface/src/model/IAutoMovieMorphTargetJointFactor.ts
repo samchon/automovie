@@ -1,5 +1,4 @@
 import type { IAutoMovieDrivenCurve } from "../core/IAutoMovieDrivenCurve";
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 
 /**
  * A factor of a morph target's weight that follows one clinical joint angle.
@@ -17,7 +16,7 @@ export interface IAutoMovieMorphTargetJointFactor {
   type: "joint";
 
   /** Humanoid bone or skeleton helper whose angle is read. */
-  bone: AutoMovieSkinJoint;
+  bone: string;
 
   /** Clinical axis read from that bone's joint pose, in degrees. */
   axis: "flexion" | "abduction" | "twist";

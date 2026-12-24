@@ -1,7 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
@@ -44,10 +43,10 @@ export namespace IAutoMovieCurlChainUntilContact {
     step?: number;
 
     /** Clinical axes, as `resolvePose` takes them. */
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
     /** Clinical rest frames, as `resolvePose` takes them. */
-    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
 
     /** Topology of the same skeleton, reused across evaluations. */
     topology?: IAutoMovieSkeletonTopology;
@@ -64,7 +63,7 @@ export namespace IAutoMovieCurlChainUntilContact {
   /** One closing chain, a digit. */
   export interface IChain {
     /** Its bones from proximal to distal, each the parent of the next. */
-    bones: readonly AutoMovieHumanoidBone[];
+    bones: readonly string[];
 
     /**
      * The distal phalanx's end in the last bone's rest frame relative to its
@@ -105,7 +104,7 @@ export namespace IAutoMovieCurlChainUntilContact {
   /** The overlap one capsule shares with a named chain bone in the neutral rig. */
   export interface IRestOverlap {
     /** The one chain bone eligible for this overlap. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /**
      * Maximum depth within the common root region, metres and positive.
@@ -147,7 +146,7 @@ export namespace IAutoMovieCurlChainUntilContact {
   /** One chain's outcome. */
   export interface IChainResult {
     /** The input chain's bone array, retained by reference in the result. */
-    bones: readonly AutoMovieHumanoidBone[];
+    bones: readonly string[];
 
     /** Each joint's final flexion, degrees. */
     flexion: number[];

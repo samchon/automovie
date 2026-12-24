@@ -294,6 +294,7 @@ test("the donor signed mesh sharing its rest topology answers as a fresh build o
   const from: AutoMovieVector3Tuple[] = [];
   const to: AutoMovieVector3Tuple[] = [];
   for (const at of Object.values(source.landmarks)) {
+    if (!at) continue;
     from.push(at);
     to.push([
       at[0] + 0.02 * Math.sin(7 * at[1]),

@@ -1,7 +1,5 @@
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanContactWindow } from "../human/contact/IAutoMovieMotionHumanContactWindow";
 
 /**
@@ -20,8 +18,8 @@ import type { IAutoMovieMotionHumanContactWindow } from "../human/contact/IAutoM
  *   resources, replaces this type.
  */
 export interface IAutoMovieMotionCoupling<
-  Link extends string = AutoMovieHumanoidBone,
-  Region extends string = AutoMovieHumanoidRegion,
+  Link extends string = string,
+  Region extends string = string,
 > {
   /** The bearing role's name. */
   bearer: string;
@@ -66,7 +64,7 @@ export namespace IAutoMovieMotionCoupling {
    * A further bearer's anchor frame in the first bearer's anchor frame at the
    * key pose, with the bone that anchors it.
    */
-  export interface IBearerFrame<Link extends string = AutoMovieHumanoidBone> {
+  export interface IBearerFrame<Link extends string = string> {
     /**
      * Further bearer's anchor position in the first bearer's anchor frame,
      * metres.
@@ -125,7 +123,7 @@ export namespace IAutoMovieMotionCoupling {
   }
 
   /** One contact of a borne body on its bearer. */
-  export interface IContact<Region extends string = AutoMovieHumanoidRegion> {
+  export interface IContact<Region extends string = string> {
     /** The borne body's part. */
     part: IAutoMovieMotionHumanContactWindow["part"];
 
@@ -158,7 +156,7 @@ export namespace IAutoMovieMotionCoupling {
   }
 
   /** The on object of {@link IContact}. */
-  export interface IContactOn<Region extends string = AutoMovieHumanoidRegion> {
+  export interface IContactOn<Region extends string = string> {
     /** Name of the bearer role supplying this contact surface. */
     role: string;
     /** The bearer's region on which the carried body bears. */

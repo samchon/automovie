@@ -1,6 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
-import type { AutoMovieSkinJoint } from "./AutoMovieSkinJoint";
 
 /**
  * A floor that a chain of helpers rests on and never passes, as the tongue
@@ -55,7 +53,7 @@ export namespace IAutoMovieHelperFloor {
   /** A helper of the chain. */
   export interface IJoint {
     /** Name of the helper. */
-    bone: AutoMovieSkinHelperBone;
+    bone: string;
 
     /**
      * Least height of the joint over the plane. A joint that rests lower keeps
@@ -139,7 +137,7 @@ export namespace IAutoMovieHelperFloor {
     position: IAutoMovieVector3;
 
     /** Joints that carry it: the one that carries the plane, or helpers on it. */
-    joints: AutoMovieSkinJoint[];
+    joints: string[];
 
     /** Share of each joint. They sum to one. */
     weights: number[];

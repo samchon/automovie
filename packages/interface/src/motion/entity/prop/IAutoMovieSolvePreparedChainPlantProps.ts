@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieRestFrame } from "../../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMoviePreparedChainPlant } from "../../chain/IAutoMoviePreparedChainPlant";
 
@@ -21,10 +20,10 @@ export interface IAutoMovieSolvePreparedChainPlantProps {
   target: IAutoMovieVector3;
 
   /** Caller clinical axes used for quaternion inversion and final FK. */
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /** Caller sign/neutral conversion used by the same semantic controls. */
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
 
   /** Chosen model-frame bend-plane normal; omission uses the analytic default. */
   bendNormal?: IAutoMovieVector3;

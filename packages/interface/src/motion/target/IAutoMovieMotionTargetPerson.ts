@@ -1,5 +1,4 @@
 import type { IAutoMovieHumanoidSurfaces } from "../../pose/IAutoMovieHumanoidSurfaces";
-import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 
 /**
  * A region of another subject's body, committed to at the action's commit
@@ -15,7 +14,7 @@ export interface IAutoMovieMotionTargetPerson {
   /** The other subject's id. */
   subject: string;
   /** The region aimed at. */
-  region: AutoMovieHumanoidRegion;
+  region: string;
   /**
    * Where on the region, from its point across its tangent plane, laid on the
    * body's curved surface rather than the flat plane: the surface point and its

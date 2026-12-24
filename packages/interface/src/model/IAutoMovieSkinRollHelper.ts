@@ -1,6 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBone";
 
 /**
  * One VRM 1.0 `VRMC_node_constraint`-style roll-constrained helper joint on a
@@ -18,13 +16,13 @@ import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBon
  */
 export interface IAutoMovieSkinRollHelper {
   /** Helper joint identifier, unique within the skin's helper list. */
-  name: AutoMovieSkinHelperBone;
+  name: string;
 
   /** Humanoid bone this helper is parented to in the rig hierarchy. */
-  parent: AutoMovieHumanoidBone;
+  parent: string;
 
   /** Humanoid bone whose local twist around `rollAxis` drives this helper. */
-  source: AutoMovieHumanoidBone;
+  source: string;
 
   /** Rest-pose local transform relative to `parent`, metres. */
   rest: IAutoMovieTransform;

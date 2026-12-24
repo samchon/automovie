@@ -1,5 +1,4 @@
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Each bone's rigid motion from rest to the current pose in arrays, from
@@ -16,7 +15,7 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMovieBoneBuffer {
   /** The rest bones' names, in the order `update` expects the posed list. */
-  bones: readonly AutoMovieHumanoidBone[];
+  bones: readonly string[];
 
   /**
    * Index of a bone in the rest list.
@@ -25,7 +24,7 @@ export interface IAutoMovieBoneBuffer {
    * @returns Its index
    * @throws Error when the rest list lacks the bone
    */
-  index(bone: AutoMovieHumanoidBone): number;
+  index(bone: string): number;
 
   /**
    * Take each bone's motion from rest to `posed`.

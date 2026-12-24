@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * One joint of any rig numerically projected into the delivered frame, with a
@@ -19,7 +18,7 @@ export interface IAutoMoviePoseKeypoint {
   joint: string;
 
   /** The human bone of that name. Left out for every other joint. */
-  bone?: AutoMovieHumanoidBone;
+  bone?: string;
 
   /** Normalized horizontal position, `0` at the left edge, `1` at the right. */
   x: number;

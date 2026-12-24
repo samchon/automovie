@@ -1,5 +1,4 @@
 import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
-import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
 
 /**
  * Where a helper meets the helper that closes a fissure with it, as the upper
@@ -21,7 +20,7 @@ import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
  */
 export interface IAutoMovieHelperClosure {
   /** The helper that closes the fissure from the other side. */
-  opposite: AutoMovieSkinHelperBone;
+  opposite: string;
 
   /** The clinical axis both helpers close about. */
   axis: AutoMovieClinicalAxis;

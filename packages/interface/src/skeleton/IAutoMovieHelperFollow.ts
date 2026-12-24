@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 import type { IAutoMovieHelperFollowTerm } from "./IAutoMovieHelperFollowTerm";
 
 /**
@@ -17,7 +16,7 @@ import type { IAutoMovieHelperFollowTerm } from "./IAutoMovieHelperFollowTerm";
  */
 export interface IAutoMovieHelperFollow {
   /** Humanoid bone whose pose angles the helper follows. */
-  source: AutoMovieHumanoidBone;
+  source: string;
 
   /** The shares added; an empty list follows nothing. */
   terms: IAutoMovieHelperFollowTerm[];

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 import type { IAutoMovieHelperDriverPose } from "./IAutoMovieHelperDriverPose";
 import type { IAutoMovieHelperDriverSplit } from "./IAutoMovieHelperDriverSplit";
 
@@ -31,7 +30,7 @@ export interface IAutoMovieHelperDriver {
   name: string;
 
   /** The humanoid bone whose rotation from its rest is read. */
-  source: AutoMovieHumanoidBone;
+  source: string;
 
   /**
    * Compare the whole rotation or one component. The strings `swing` and

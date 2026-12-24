@@ -1,4 +1,3 @@
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 import type { IAutoMovieMeshSkinCorrectives } from "./IAutoMovieMeshSkinCorrectives";
 import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
 
@@ -36,7 +35,7 @@ export interface IAutoMovieMeshSkin {
    * name anatomical pivots, humanoid bones, skeleton helpers or roll
    * helpers declared in `rollHelpers`.
    */
-  joints: AutoMovieSkinJoint[];
+  joints: string[];
 
   /**
    * Optional VRM 1.0 roll-constrained helper joints derived from humanoid bones

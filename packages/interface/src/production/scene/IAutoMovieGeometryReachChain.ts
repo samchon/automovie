@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * The joints that a reach question may move, and the point it brings near.
@@ -12,10 +11,10 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMovieGeometryReachChain {
   /** First joint that turns. It is `end` itself or carries it. */
-  base: AutoMovieHumanoidBone;
+  base: string;
 
   /** Last joint that turns. */
-  end: AutoMovieHumanoidBone;
+  end: string;
 
   /**
    * The point to bring near, in metres in the frame of `end`, such as the tip

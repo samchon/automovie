@@ -1,6 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
-import type { AutoMovieSkinJoint } from "./AutoMovieSkinJoint";
 import type { IAutoMovieHelperClosure } from "./IAutoMovieHelperClosure";
 import type { IAutoMovieHelperFollow } from "./IAutoMovieHelperFollow";
 import type { IAutoMovieHelperSegmentTwist } from "./IAutoMovieHelperSegmentTwist";
@@ -33,13 +31,13 @@ export interface IAutoMovieHelperBone {
    * Helper identifier, unique among the skeleton's helpers and the roll
    * helpers of its skins.
    */
-  bone: AutoMovieSkinHelperBone;
+  bone: string;
 
   /**
    * The humanoid bone or helper this helper rides. A parent helper precedes
    * its children in `IAutoMovieSkeleton.helpers`.
    */
-  parent: AutoMovieSkinJoint;
+  parent: string;
 
   /**
    * Rest local transform relative to `parent`, metres. Rest scale is ignored,

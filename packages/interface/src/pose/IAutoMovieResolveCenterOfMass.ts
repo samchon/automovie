@@ -1,13 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * A body's mass model. One segment's mass point.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export namespace IAutoMovieResolveCenterOfMass {
   /** A body's mass model. */
@@ -22,7 +17,7 @@ export namespace IAutoMovieResolveCenterOfMass {
   /** One segment's mass point. */
   export interface ISegment {
     /** The bone it rides. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /** Kilograms. */
     mass: number;

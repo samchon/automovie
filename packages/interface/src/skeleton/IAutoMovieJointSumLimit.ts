@@ -1,5 +1,4 @@
 import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 
 /**
  * A limit that several joints share: the bounds of a weighted sum of joint
@@ -39,7 +38,7 @@ export namespace IAutoMovieJointSumLimit {
   /** One joint angle of a sum. */
   export interface ITerm {
     /** The joint. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /** Which of its angles. */
     axis: AutoMovieClinicalAxis;

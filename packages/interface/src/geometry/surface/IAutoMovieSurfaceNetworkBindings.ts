@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSweepBinding } from "../sweep/IAutoMovieSweepBinding";
 
 /**
@@ -21,14 +20,14 @@ export interface IAutoMovieSurfaceNetworkBindings {
   sweeps?: Record<string, IAutoMovieSweepBinding>;
 
   /** Existing free point-node names to rigid-motion bones. */
-  nodes?: Record<string, AutoMovieHumanoidBone>;
+  nodes?: Record<string, string>;
 
   /**
    * Existing curve names to bones carrying through points, normals and
    * directions.
    */
-  curves?: Record<string, AutoMovieHumanoidBone>;
+  curves?: Record<string, string>;
 
   /** Existing ring names to bones carrying pinned positions. */
-  rings?: Record<string, AutoMovieHumanoidBone>;
+  rings?: Record<string, string>;
 }

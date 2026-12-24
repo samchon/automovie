@@ -1,8 +1,6 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
@@ -22,10 +20,6 @@ import type {
 
 /**
  * Demand independent projections of a declared or supplied model.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieCompilerModel {
   /**
@@ -152,8 +146,7 @@ export declare namespace IAutoMovieCompilerModel {
      * clearing the fixed thumb root. Moving digits still require a pose.
      */
     readonly site:
-      | AutoMovieHumanoidSocket
-      | AutoMovieHumanoidRegion
+      | string
       | "palmBearingLeft"
       | "palmBearingRight";
   }

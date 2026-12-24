@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Particles of worn cloth skinned to one actor's bones, each kept within a
@@ -61,7 +60,7 @@ export namespace IAutoMovieSoftSkin {
   /** One bone's share of a particle's skinned position. */
   export interface IWeight {
     /** Humanoid bone of the skin's actor. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /**
      * Share of the blend, in `(0, 1]`.

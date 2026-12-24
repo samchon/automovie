@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerTrackClearance,
@@ -62,7 +61,7 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
   validatePose(
     pose: IAutoMoviePose,
     skeleton: IAutoMovieSkeleton,
-    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+    restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
   ): IAutoMovieConstraintValidation;
 
   /**

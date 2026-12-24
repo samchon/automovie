@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieMotionHumanQuantity } from "../human/authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMovieMotionHumanVariation";
@@ -130,7 +129,7 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     type: "jointTwist";
 
     /** The joint whose outward twist bounds the turn. */
-    joint: AutoMovieHumanoidBone;
+    joint: string;
 
     /** The share of that twist; a negative share turns inward. */
     share:

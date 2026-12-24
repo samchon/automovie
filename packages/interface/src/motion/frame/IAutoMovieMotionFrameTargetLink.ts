@@ -9,6 +9,6 @@ export interface IAutoMovieMotionFrameTargetLink {
   /** The entity's subject; the acting performer when absent. */
   entity?: string;
 
-  /** The link id: an `AutoMovieHumanoidBone` for a performer. */
+  /** The link id, as the rig declares it. */
   link: string;
 }

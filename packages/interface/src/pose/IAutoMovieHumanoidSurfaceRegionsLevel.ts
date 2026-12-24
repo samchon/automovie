@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Where on a segment a region's ray starts by the body's own measure: the
@@ -19,10 +18,10 @@ export interface IAutoMovieHumanoidSurfaceRegionsLevel {
   share?: never;
 
   /** The bone. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** The child joint the segment runs toward. */
-  toward: AutoMovieHumanoidBone;
+  toward: string;
 
   /** Height above the floor at rest, as a share of the body's stature. */
   level: number;

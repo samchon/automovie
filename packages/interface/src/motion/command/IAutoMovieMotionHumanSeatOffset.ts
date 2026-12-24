@@ -1,5 +1,4 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * A carried body's change of posture from the one it rests on its seat in.
@@ -19,12 +18,12 @@ export interface IAutoMovieMotionHumanSeatOffset {
   readonly lift?: number;
 
   /** Flexion added at trunk joints, degrees. */
-  readonly flexion?: Readonly<Partial<Record<AutoMovieHumanoidBone, number>>>;
+  readonly flexion?: Readonly<Partial<Record<string, number>>>;
 
   /**
    * The share of each joint's own twist range it turns by, positive to the left.
    */
-  readonly twist?: Readonly<Partial<Record<AutoMovieHumanoidBone, number>>>;
+  readonly twist?: Readonly<Partial<Record<string, number>>>;
 
   /**
    * The side the roll and the twist are made to: as stated for the left, and
@@ -38,7 +37,7 @@ export interface IAutoMovieMotionHumanSeatOffset {
    */
   readonly counter?: Readonly<
     Partial<
-      Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatOffset.ICounter>
+      Record<string, IAutoMovieMotionHumanSeatOffset.ICounter>
     >
   >;
 }

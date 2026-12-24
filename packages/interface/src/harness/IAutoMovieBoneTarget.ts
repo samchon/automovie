@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * A live bone on a rigged staged actor, resolved on the shot clock.
@@ -9,10 +8,6 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * skeleton at each instant the verb asks about, so a gaze or reach follows a
  * moving hand. `resolveTargetPoint` answers `null` for it, so a distance query
  * cannot use it.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieBoneTarget {
   /** Selects a live skeleton bone as the target representation. */
@@ -22,5 +17,5 @@ export interface IAutoMovieBoneTarget {
   node: string;
 
   /** Bone on that actor's declared skeleton. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 }

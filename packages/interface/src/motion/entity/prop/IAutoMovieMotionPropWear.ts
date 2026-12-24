@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionPropWearLink } from "./IAutoMovieMotionPropWearLink";
 
 /**
@@ -15,7 +14,7 @@ export interface IAutoMovieMotionPropWear {
   prop: string;
 
   /** The bone it rides. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Share of this action from which the prop is worn. */
   start: number;

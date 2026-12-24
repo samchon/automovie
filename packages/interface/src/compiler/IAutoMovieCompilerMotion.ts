@@ -1,6 +1,5 @@
 import type {
   AutoMovieFacialControlChannel,
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
@@ -46,10 +45,6 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /**
  * Kinematics independent of a scene, camera or edit, grouped by what a caller wants from it.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieCompilerMotion {
   /** Turn a declaration, a supplied clip or a pose into motion. */
@@ -86,14 +81,14 @@ export declare namespace IAutoMovieCompilerMotion {
   /** Bone frame in canonical world coordinates, in metres with a unit rotation. */
   export interface IDisplayedBone extends IAutoMovieRigidTransform {
     /** Canonical skeleton identity after resolving display aliases. */
-    readonly bone: AutoMovieHumanoidBone;
+    readonly bone: string;
   }
 
   /** Body segments and a rigid probe carried by a prop on the same clock. */
   export interface IRigidProbe {
     readonly subject: string;
     /** Nonempty selection of the performer's own bones, excluding descendants unless named. */
-    readonly bones: readonly AutoMovieHumanoidBone[];
+    readonly bones: readonly string[];
     readonly prop: string;
     /** Shape in the named prop's local frame. */
     readonly shape: IAutoMoviePhysicalShape;
@@ -139,7 +134,7 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IMidpoint {
     readonly type: "midpoint";
     readonly performer: string;
-    readonly bones: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
+    readonly bones: readonly [string, string];
   }
 
   /**
@@ -153,7 +148,7 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface ISegment {
     readonly type: "segment";
     readonly performer: string;
-    readonly bones: readonly [from: AutoMovieHumanoidBone, to: AutoMovieHumanoidBone];
+    readonly bones: readonly [from: string, to: string];
   }
 
   /**
@@ -227,7 +222,7 @@ export declare namespace IAutoMovieCompilerMotion {
 
   /** Clinical rotation and upper flexion limit in degrees. */
   export interface IPowerJoint {
-    readonly bone: AutoMovieHumanoidBone;
+    readonly bone: string;
     readonly flexion: number;
     readonly abduction: number;
     readonly twist: number;
@@ -238,7 +233,7 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IBoneExtent {
     readonly subject: string;
     /** Select every physical segment or a nonempty list of bones. Exclude simulation-only shapes. */
-    readonly bones: "all" | readonly AutoMovieHumanoidBone[];
+    readonly bones: "all" | readonly string[];
     /** Return extrema over the selected samples. No continuous bound is implied. */
     readonly at: IAutoMoviePerformanceReader.IInstant | IAutoMovieCompilerMotion.ISampling;
     /** Unit world direction. Use +Y to read heights above world zero. */
@@ -503,9 +498,9 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IRig {
     readonly skeleton: IAutoMovieSkeleton;
     /** Per-bone rotation axes for the supplied rig. */
-    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    readonly jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
     /** Clinical neutral relative to rig rest. Omit for rig-space angles. */
-    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    readonly restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
     /**
      * Apply declared limits after expression and gaze when requested. A joint
      * that states no range stays free, and the rig is prepared with one warning

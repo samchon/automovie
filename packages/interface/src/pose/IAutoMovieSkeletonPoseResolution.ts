@@ -1,6 +1,5 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
@@ -28,7 +27,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
    */
   export type IJoints = Partial<
     Record<
-      AutoMovieHumanoidBone,
+      string,
       readonly [
         IAutoMovieJointPose["flexion"],
         IAutoMovieJointPose["abduction"],
@@ -72,7 +71,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * A bone's row in the reading (the rig's rooted parent-first order), or -1
      * for a bone the rig does not reach: the index the frame reads take.
      */
-    index(bone: AutoMovieHumanoidBone): number;
+    index(bone: string): number;
 
     /**
      * The world position of the bone at a row, model metres, written into the
@@ -131,7 +130,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * tuples. The second reads the root pose and returns fresh bones by index.
      */
     prepareTuples(
-      requested?: readonly AutoMovieHumanoidBone[],
+      requested?: readonly string[],
     ): (joints: IAutoMovieSkeletonPoseResolution.IJoints) =>
       (pose: Omit<IAutoMoviePose, "joints">) => IAutoMovieResolvedBones;
 
@@ -149,7 +148,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     preparePose(
       source: IAutoMoviePose,
-      requested?: readonly AutoMovieHumanoidBone[],
+      requested?: readonly string[],
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader;
 
     /**
@@ -157,7 +156,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * queries.
      */
     prepareBones(
-      requested: readonly AutoMovieHumanoidBone[],
+      requested: readonly string[],
     ): IAutoMovieSkeletonPoseResolution.IBoneDemand;
 
     /**
@@ -173,7 +172,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * normalization stays lazy at each use.
      */
     readonly jointAxes: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
+      Partial<Record<string, IAutoMovieJointAxes>>
     >;
 
     /**

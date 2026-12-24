@@ -1,6 +1,4 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 
 /**
  * Flat palm on a hull section with fingertips meeting the local midline.
@@ -13,8 +11,8 @@ export interface IAutoMovieMotionFrameTargetPalmSection {
   name: "palmSection";
   entity?: string;
   side: AutoMovieHumanSide;
-  bone: AutoMovieHumanoidBone;
-  region: AutoMovieHumanoidRegion;
+  bone: string;
+  region: string;
   /** Distance from the midline toward this side, in hand breadths.
    * @minimum 0
    */

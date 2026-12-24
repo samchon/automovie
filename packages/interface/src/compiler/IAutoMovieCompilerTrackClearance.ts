@@ -4,16 +4,11 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionHumanColliders } from "../motion/human/templates/interaction/IAutoMovieMotionHumanColliders";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConstraint";
 
 /**
  * Continuous checks on recorded articulated motion.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieCompilerTrackClearance {
   /** Check a figure's collider proxies against fixed world solids. */
@@ -82,7 +77,7 @@ export namespace IAutoMovieCompilerTrackClearance {
   export interface IWitness {
     /** Film second. */
     time: number;
-    bone: AutoMovieHumanoidBone;
+    bone: string;
     subject: string;
     /** Signed gap in metres, negative inside. */
     distance: number;

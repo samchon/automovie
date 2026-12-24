@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 
 /**
@@ -16,7 +15,7 @@ export interface IAutoMovieMotionPropWearBone
    * The wearer's other bound bone, such as the other wrist; absent when the
    * prop binds to a target.
    */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Never present: a bone binding names no scene target. */
   target?: never;

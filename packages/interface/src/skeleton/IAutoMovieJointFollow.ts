@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 
 /**
  * A joint that turns along when the segment it carries is raised.
@@ -20,16 +19,16 @@ import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
  */
 export interface IAutoMovieJointFollow {
   /** The joint that turns along. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Which of its angles. */
   axis: AutoMovieClinicalAxis;
 
   /** The joint it carries, its child, where the raised segment begins. */
-  of: AutoMovieHumanoidBone;
+  of: string;
 
   /** The child of `of`, where the raised segment ends. */
-  toward: AutoMovieHumanoidBone;
+  toward: string;
 
   /**
    * The direction a raise is measured from, as the skeleton stands at rest. The

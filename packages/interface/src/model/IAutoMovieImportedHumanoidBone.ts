@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Authoritative normalized humanoid slot and inspected skin influence.
@@ -8,7 +7,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  */
 export interface IAutoMovieImportedHumanoidBone {
   /** Normalized automovie/VRM humanoid slot. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /**
    * Non-negative glTF node index.

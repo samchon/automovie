@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Explicit imported-node to normalized source-bone correspondence. Node ids and
@@ -15,5 +14,5 @@ export interface IAutoMovieImportedNodeBoneMapping {
   node: string;
 
   /** Explicit normalized source-rig role. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 }

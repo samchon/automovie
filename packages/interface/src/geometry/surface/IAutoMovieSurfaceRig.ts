@@ -1,6 +1,5 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSubdivisionStencilTable } from "../mesh/IAutoMovieSubdivisionStencilTable";
 import type { IAutoMovieSurfaceCage } from "./IAutoMovieSurfaceCage";
 import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
@@ -42,7 +41,7 @@ export interface IAutoMovieSurfaceRig {
    * The rest bones' names, in the order `pose` expects; empty for a rig without
    * bones.
    */
-  bones: readonly AutoMovieHumanoidBone[];
+  bones: readonly string[];
 
   /**
    * Optional fixed-topology Catmull-Clark stencil table built once from the

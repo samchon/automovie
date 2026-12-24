@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Why the analytic arm IK cannot solve one arm of a rig.
@@ -18,7 +17,7 @@ export interface IAutoMovieArmChainFault {
   side: "left" | "right";
 
   /** Lower-arm bone whose flexion hinge cannot bend the chain. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /**
    * The fault in the engine's own words, phrased so a correction round can act

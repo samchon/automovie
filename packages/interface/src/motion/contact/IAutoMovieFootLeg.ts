@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * The leg chain that plants one foot: the foot end-effector and its upper/lower
@@ -12,11 +11,11 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMovieFootLeg {
   /** Foot end-effector bone (the ground-contact point that is pinned). */
-  foot: AutoMovieHumanoidBone;
+  foot: string;
 
   /** Upper leg segment (thigh): the chain root. */
-  upper: AutoMovieHumanoidBone;
+  upper: string;
 
   /** Lower leg segment (shin). */
-  lower: AutoMovieHumanoidBone;
+  lower: string;
 }

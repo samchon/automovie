@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "./IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
 
@@ -9,20 +8,16 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  *
  * The geometry phase produces a generated character's bones; the ingest package
  * derives an imported glTF or VRM's.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieBone {
   /** Which normalized humanoid slot this bone fills. Unique within a skeleton. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /**
    * Parent bone, or `null` for the sole root. Defines the space in which `rest`
    * and articulation are expressed.
    */
-  parent: AutoMovieHumanoidBone | null;
+  parent: string | null;
 
   /**
    * Rest-pose local transform relative to parent at zero articulation. FK

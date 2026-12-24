@@ -1,7 +1,5 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 
 /**
  * A learned network that moves a skin's rest vertices by its pose.
@@ -56,7 +54,7 @@ export interface IAutoMovieMeshSkinCorrectives {
    * network's template. A skin that gives `reflection` takes the other side's
    * for the reflected pose, so its rest helpers must be their own reflection.
    */
-  carriers: AutoMovieSkinJoint[];
+  carriers: string[];
 
   /** The skin vertices the network can move, strictly increasing. */
   moved: number[] | Uint32Array;
@@ -90,10 +88,10 @@ export namespace IAutoMovieMeshSkinCorrectives {
   /** One input joint:`before * inverse(parent) * bone * after`, of world rotations. */
   export interface IJoint {
     /** The bone that carries the joint. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /** The bone that carries the joint's parent. */
-    parent: AutoMovieHumanoidBone;
+    parent: string;
 
     /** The rotation applied on the left. */
     before: IAutoMovieQuaternion;
@@ -105,10 +103,10 @@ export namespace IAutoMovieMeshSkinCorrectives {
   /** One bone read without its twist. */
   export interface ISwing {
     /** The bone. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /** The bone its twist is measured from. */
-    parent: AutoMovieHumanoidBone;
+    parent: string;
 
     /** The twist's axis in the bone's own frame, of unit length. */
     axis: IAutoMovieVector3;

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConstraint";
 
 /**
@@ -22,7 +21,7 @@ export interface IAutoMovieJointRotationDomain {
    * Rig bone whose coordinates the inverse reports, used to name the scored
    * joint.
    */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /**
    * The caller's effective range of motion for that bone; `null` keeps the

@@ -1,5 +1,4 @@
 import type { IAutoMovieExternalMotionInspection } from "../motion/retarget/IAutoMovieExternalMotionInspection";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieExternalModelIngestProfile } from "./AutoMovieExternalModelIngestProfile";
 import type { AutoMovieExternalModelResourceResolver } from "./AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieExternalModelResource } from "./IAutoMovieExternalModelResource";
@@ -123,7 +122,7 @@ export namespace IAutoMovieExternalModelInspection {
   /** Skin joints whose names claim one humanoid slot. */
   export interface IConflict {
     /** The claimed slot. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /**
      * Claiming node indices in ascending order.

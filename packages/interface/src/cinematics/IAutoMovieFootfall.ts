@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * One foot touching down on the shot's clock: where and how fast a performer's
@@ -25,7 +24,7 @@ export interface IAutoMovieFootfall {
   node: string;
 
   /** The foot bone that touches down. */
-  foot: AutoMovieHumanoidBone;
+  foot: string;
 
   /** Shot-local second of touchdown: the stance run's first sample. */
   time: number;

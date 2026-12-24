@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /**
@@ -43,7 +42,7 @@ export namespace IAutoMovieMotionHumanPartSwim {
 
   /** One joint's movement in the cycle. An axis without a signal is left alone. */
   export interface IJoint {
-    readonly bone: AutoMovieHumanoidBone;
+    readonly bone: string;
     readonly flexion?: ISignal;
     readonly abduction?: ISignal;
     readonly twist?: ISignal;

@@ -1,7 +1,6 @@
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieJointRotationDomain } from "../../pose/IAutoMovieJointRotationDomain";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMoviePlantChain } from "./IAutoMoviePlantChain";
 import type { IAutoMoviePrepareChainRigConstants } from "./IAutoMoviePrepareChainRigConstants";
 
@@ -23,7 +22,7 @@ export namespace IAutoMoviePrepareChainConstants {
      * The root bone's parent; null when the root bone hangs from the pose's
      * root.
      */
-    parent: AutoMovieHumanoidBone | null;
+    parent: string | null;
 
     /** The root bone's rest translation in its parent's frame, metres. */
     upperTranslation: IAutoMovieVector3;

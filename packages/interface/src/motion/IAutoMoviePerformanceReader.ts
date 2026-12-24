@@ -33,7 +33,6 @@ import type { IAutoMovieCompiledModel, IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieWorldBounds } from "../production";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
@@ -66,10 +65,6 @@ import type { IAutoMovieMotionTarget } from "./target/IAutoMovieMotionTarget";
  * Reads include both endpoints for posing. Refuse nonfinite times, requests beyond the interval and limits on
  * an absent side. The closing pose never emits a terminal event.
  * Every sample owns its writable buffers and survives later binds or edits.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   IAutoMoviePerformanceReader.IInstant,
@@ -471,7 +466,7 @@ export namespace IAutoMoviePerformanceReader {
     /** Carrier socket, such as gripLeft or gripRight for a holding hand. */
     readonly site: string;
     /** Humanoid bone carrying the socket, null for other carriers. */
-    readonly bone: AutoMovieHumanoidBone | null;
+    readonly bone: string | null;
     /** True when the prop moves relative to the socket during this interval. */
     readonly moving: boolean;
     /** Prop to carrier site in metres. */

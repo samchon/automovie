@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 
 /**
  * A helper's place in the spread of a limb segment's twist, as NVIDIA SOMA-X's
@@ -24,13 +23,13 @@ export interface IAutoMovieHelperSegmentTwist {
    * The bone the segment's own twist is measured from, or `null` when the
    * segment keeps its own twist whole.
    */
-  parent: AutoMovieHumanoidBone | null;
+  parent: string | null;
 
   /**
    * The bone at the segment's far end whose twist the segment takes up, or
    * `null` when that bone spreads its own twist.
    */
-  end: AutoMovieHumanoidBone | null;
+  end: string | null;
 
   /**
    * Where the helper stands along the segment: 0 at its start, 1 at its end.

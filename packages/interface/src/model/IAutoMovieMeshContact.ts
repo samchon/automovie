@@ -1,5 +1,4 @@
 import type { IAutoMovieImplicitRegion } from "../geometry/surface/IAutoMovieImplicitRegion";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Where a skinned mesh's regions meet one another under a pose, resolved by
@@ -23,7 +22,7 @@ export interface IAutoMovieMeshContact {
   regions: IAutoMovieImplicitRegion[];
 
   /** Each region's carrier bone, laid out as `regions`. */
-  carriers: AutoMovieHumanoidBone[];
+  carriers: string[];
 
   /**
    * Each vertex's region, an index into `regions`, or -1 for none. A decoded

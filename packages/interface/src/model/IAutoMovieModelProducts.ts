@@ -37,8 +37,6 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   IAutoMovieBodyMeasure,
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
@@ -317,7 +315,7 @@ export namespace IAutoMovieModelProducts {
   /** A rigid anatomical surface and its driving motion bone. */
   export interface IPolygonModule {
     readonly bone: AutoMovieHumanJointName;
-    readonly carrier: AutoMovieHumanoidBone;
+    readonly carrier: string;
     /** Posed xyz triples in metres, +X forward, +Y up and +Z left. */
     readonly positions: readonly number[];
     /** Outward triangles in the same basis, three zero-based indices per face. */
@@ -437,7 +435,7 @@ export namespace IAutoMovieModelProducts {
     readonly rest: readonly IAutoMovieResolvedBone[];
     readonly helpers: readonly IAutoMovieHelperBone[];
     /** The same bones in the same skin, in the axes that a posed body turns them by. */
-    readonly frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>>>;
+    readonly frames: Readonly<Partial<Record<string, IAutoMovieRigidTransform>>>;
     /** Vertices of `mesh` that draw it more coarsely, in rising order. */
     readonly vertices: readonly number[];
     /** Outward faces of that drawing, three entries of `vertices` per face. */
@@ -552,7 +550,7 @@ export namespace IAutoMovieModelProducts {
 
   export interface IBindJoint {
     /** Joint addressed by this skin palette entry. */
-    readonly joint: AutoMovieSkinJoint;
+    readonly joint: string;
     /**
      * Anatomical pivot on the shared skeleton. Preserve its measured offset
      * when several pivots follow one motion channel, as the toes do.

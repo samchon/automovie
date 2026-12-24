@@ -1,6 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { AutoMovieInteractionEventKind } from "./AutoMovieInteractionEventKind";
 import type { AutoMovieInteractionEventSource } from "./AutoMovieInteractionEventSource";
 
@@ -69,13 +67,13 @@ export interface IAutoMovieInteractionEvent {
   reaction: string | null;
 
   /** The struck person's bone, when the target is a person; absent otherwise. */
-  bone?: AutoMovieHumanoidBone;
+  bone?: string;
 
   /**
    * The struck person's named region nearest the contact, when the target is a
    * person; absent otherwise.
    */
-  region?: AutoMovieHumanoidRegion;
+  region?: string;
 
   /**
    * The striking object's world velocity at contact, metres per second; absent

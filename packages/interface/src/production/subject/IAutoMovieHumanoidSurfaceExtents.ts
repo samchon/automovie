@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Physical-segment bounds reader used to limit humanoid surface-region radii.
@@ -23,7 +22,7 @@ export namespace IAutoMovieHumanoidSurfaceExtents {
    * regions and retains neither the callback nor returned boxes after the
    * call.
    */
-  export type ReadBounds = (bone: AutoMovieHumanoidBone) => IReadBoundsResult;
+  export type ReadBounds = (bone: string) => IReadBoundsResult;
 
   /** The result of `ReadBounds`. */
   export interface IReadBoundsResult {

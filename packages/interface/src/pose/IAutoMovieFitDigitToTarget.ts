@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
@@ -34,7 +33,7 @@ export namespace IAutoMovieFitDigitToTarget {
      * The digit's joints, proximal to distal: a finger's three, or the thumb's
      * metacarpal, proximal and distal.
      */
-    bones: readonly AutoMovieHumanoidBone[];
+    bones: readonly string[];
 
     /**
      * The point brought to the target, in its bone's rest frame relative to the
@@ -86,13 +85,13 @@ export namespace IAutoMovieFitDigitToTarget {
      * The joint axes the pose is read with, as `resolvePose` takes them; the
      * skeleton's own when absent.
      */
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
     /**
      * The rest frames the pose's clinical angles are lifted by, as
      * `resolvePose` takes them; none when absent.
      */
-    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
 
     /** The rig's topology, when the caller has it. */
     topology?: IAutoMovieSkeletonTopology;
@@ -123,7 +122,7 @@ export namespace IAutoMovieFitDigitToTarget {
      * Resolvable bone carrying the tip or pad; normally the last listed digit
      * bone.
      */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
     /**
      * Bone-rest-frame offset from its joint, metres. Its length also scales
      * secondary orientation/coupling residuals.

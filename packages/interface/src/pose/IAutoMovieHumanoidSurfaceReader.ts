@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanoidSurfaceRays } from "./IAutoMovieHumanoidSurfaceRays";
 import type { IAutoMovieHumanoidSurfaceRegionsStation } from "./IAutoMovieHumanoidSurfaceRegionsStation";
 import type { IAutoMovieHumanoidSurfaces } from "./IAutoMovieHumanoidSurfaces";
@@ -25,14 +24,14 @@ export interface IAutoMovieHumanoidSurfaceReader {
    * Return the retained resolved rest bone; throw if the rig contains no such
    * bone. The returned record is borrowed from the reader's map.
    */
-  at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone;
+  at(bone: string): IAutoMovieResolvedBone;
 
   /**
    * Union the segment's neutral collider bounds in rig-world metres. A missing
    * segment throws; an empty shape list leaves positive-infinite minima and
    * negative-infinite maxima. Each result is newly allocated.
    */
-  bounds(bone: AutoMovieHumanoidBone): IAutoMovieSubjectBox;
+  bounds(bone: string): IAutoMovieSubjectBox;
 
   /**
    * Convert a rig-world metre point and outward direction to the named bone's
@@ -40,7 +39,7 @@ export interface IAutoMovieHumanoidSurfaceReader {
    * leaves the returned frame's forward absent. A missing bone throws.
    */
   local(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
@@ -60,7 +59,7 @@ export interface IAutoMovieHumanoidSurfaceReader {
    * A missing segment or ray with no admitted exit throws.
    */
   exit(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IAutoMovieVector3;
@@ -72,7 +71,7 @@ export interface IAutoMovieHumanoidSurfaceReader {
    * point/normal records are newly computed.
    */
   surface(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint;

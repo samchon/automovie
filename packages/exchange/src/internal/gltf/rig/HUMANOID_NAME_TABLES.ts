@@ -5,11 +5,8 @@ import { HUMANOID_BONES } from "./HUMANOID_BONES";
 import { canonicalBoneName } from "./canonicalBoneName";
 import { humanoidBoneOfName } from "./humanoidBoneOfName";
 
-/** A left bone's name without its side. Distributes over a union of bones. */
-type SideOf<Bone> = Bone extends `left${infer Rest}` ? Rest : never;
-
 /** A bone name without its side. */
-type Sided = SideOf<AutoMovieHumanoidBone>;
+type Sided = string;
 
 /** Joint names by bone. `*` stands for the side in a sided name. */
 interface IRows {

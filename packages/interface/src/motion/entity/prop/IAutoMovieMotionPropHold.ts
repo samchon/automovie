@@ -1,7 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanGraspUse } from "../../human/hand/IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 
@@ -38,7 +37,7 @@ export interface IAutoMovieMotionPropHold {
 
   /** The holding fingers' clinical angles, kept while carried. */
   fingers?: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
+    Partial<Record<string, readonly [number, number, number]>>
   >;
 
   /**

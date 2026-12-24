@@ -1,5 +1,4 @@
 import type { IAutoMovieHumanoidSurfaces } from "../../../pose/IAutoMovieHumanoidSurfaces";
-import type { AutoMovieHumanoidSocket } from "../../../skeleton/AutoMovieHumanoidSocket";
 import type { IAutoMovieRetargetHandContact } from "../../retarget/IAutoMovieRetargetHandContact";
 import type { IAutoMovieRetargetPlant } from "../../retarget/IAutoMovieRetargetPlant";
 import type { IAutoMovieRetargetSiteContact } from "../../retarget/IAutoMovieRetargetSiteContact";
@@ -70,7 +69,7 @@ export interface IAutoMovieRetargetContactProps {
    * for sinking below the support.
    */
   sockets?: Partial<
-    Record<AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces.IFrame>
+    Record<string, IAutoMovieHumanoidSurfaces.IFrame>
   >;
 
   /**

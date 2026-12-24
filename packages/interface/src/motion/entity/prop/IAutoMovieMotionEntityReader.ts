@@ -37,7 +37,7 @@ export interface IAutoMovieMotionEntityReader {
   /**
    * A link's world frame at a film second.
    *
-   * @param link The link id (`AutoMovieHumanoidBone` for a person).
+   * @param link The link id, as the rig declares it.
    * @returns The reader of a film second: the frame, world metres.
    * @throws {Error} For a link the entity's rig lacks.
    */

@@ -1,5 +1,4 @@
 import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 
 /**
@@ -18,14 +17,14 @@ export interface IAutoMovieHumanoidRigCharacterization {
   skeleton: string;
 
   /** Humanoid slot -> concrete target node id. */
-  boneMap: Partial<Record<AutoMovieHumanoidBone, string>>;
+  boneMap: Partial<Record<string, string>>;
 
   /** Rest-pose vertical extent in model units. */
   height: number;
 
   /** Clinical-axis remap to pass to `resolvePose` / viewer playback. */
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  jointAxes: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /** Clinical rest-frame remap to pass to `resolvePose` / viewer playback. */
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  restFrames: Partial<Record<string, IAutoMovieRestFrame>>;
 }

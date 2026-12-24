@@ -1,6 +1,5 @@
 import type { IAutoMovieProfileBinding } from "../../../core/IAutoMovieProfileBinding";
 import type { IAutoMovieRestFrame } from "../../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieMotion } from "../../schedule/IAutoMovieMotion";
@@ -35,26 +34,26 @@ export interface IAutoMovieHumanoidRetargetProps {
    * Optional source clinical axes; defaults to the humanoid table, under any
    * axes the source bones declare.
    */
-  sourceJointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  sourceJointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /**
    * Optional target clinical axes; defaults to the humanoid table, under any
    * axes the target bones declare.
    */
-  targetJointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  targetJointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /** Optional source rest frames; defaults to the humanoid table. */
   sourceRestFrames?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    Record<string, IAutoMovieRestFrame>
   >;
 
   /** Optional target rest frames; defaults to the humanoid table. */
   targetRestFrames?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    Record<string, IAutoMovieRestFrame>
   >;
 
   /** Extra bones, such as a reach end effector, that must exist on both rigs. */
-  requiredBones?: readonly AutoMovieHumanoidBone[];
+  requiredBones?: readonly string[];
 
   /**
    * Explicit root translation scale. Omitted means the target's rest hips height

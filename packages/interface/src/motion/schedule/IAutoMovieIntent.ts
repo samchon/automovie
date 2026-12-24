@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionTarget } from "../target/IAutoMovieMotionTarget";
 import type { IAutoMovieRelationalGoal } from "../target/IAutoMovieRelationalGoal";
 import type { IAutoMovieIntentUntilAnchorEvent } from "./IAutoMovieIntentUntilAnchorEvent";
@@ -77,7 +76,7 @@ export namespace IAutoMovieIntent {
   /** Geometric request interpreted by a production's until law. */
   export interface IProximity {
     /** The subject's own region that approaches. */
-    effector: AutoMovieHumanoidRegion;
+    effector: string;
     /** What it approaches. */
     target: IAutoMovieMotionTarget;
     /** Distance at which the cut happens, metres; zero is contact. */

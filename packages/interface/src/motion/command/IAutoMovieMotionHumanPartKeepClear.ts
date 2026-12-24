@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionObstacleAperture } from "../schedule/IAutoMovieMotionObstacleAperture";
 
@@ -23,7 +22,7 @@ export interface IAutoMovieMotionHumanPartKeepClear<
      *
      * @minItems 1
      */
-    readonly regions: readonly AutoMovieHumanoidRegion[];
+    readonly regions: readonly string[];
 
     /**
      * The obstacle: a surface to stay in front of, a thing to miss or an opening

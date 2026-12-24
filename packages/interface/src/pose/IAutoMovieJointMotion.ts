@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 
 /**
  * One joint's motion at full weight in a linear sum of motions.
@@ -15,7 +14,7 @@ import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
  */
 export interface IAutoMovieJointMotion {
   /** Humanoid bone or declared helper the motion moves. */
-  joint: AutoMovieSkinJoint;
+  joint: string;
 
   /** Flexion degrees at full weight, finite. */
   flexion: number;

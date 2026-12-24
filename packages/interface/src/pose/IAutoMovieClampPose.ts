@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
 
@@ -32,7 +31,7 @@ export namespace IAutoMovieClampPose {
      * @returns The joint in range.
      */
     values(
-      bone: AutoMovieHumanoidBone,
+      bone: string,
       flexion: number | null,
       abduction: number | null,
       twist: number | null,

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieScalarPredicate } from "../scene/IAutoMovieScalarPredicate";
 
 /**
@@ -16,7 +15,7 @@ export interface IAutoMovieShotPredicateJointAngle extends IAutoMovieScalarPredi
   actor: string;
 
   /** Normalized humanoid bone. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Semantic pose axis. */
   axis: "flexion" | "abduction" | "twist";

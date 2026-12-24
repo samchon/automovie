@@ -1,5 +1,4 @@
 import type { AutoMovieClinicalAxis } from "../pose/AutoMovieClinicalAxis";
-import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 
 /**
  * An angle of a joint that comes with another angle of the same joint.
@@ -13,7 +12,7 @@ import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
  */
 export interface IAutoMovieJointTurn {
   /** The joint. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** Which of its angles comes along. */
   axis: AutoMovieClinicalAxis;

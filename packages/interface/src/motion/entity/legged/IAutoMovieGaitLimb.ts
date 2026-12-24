@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieEasing } from "../../profile/AutoMovieEasing";
 import type { IAutoMovieCubicBezierControlPoints } from "../../trajectory/IAutoMovieCubicBezierControlPoints";
 
@@ -13,7 +12,7 @@ import type { IAutoMovieCubicBezierControlPoints } from "../../trajectory/IAutoM
  */
 export interface IAutoMovieGaitLimb {
   /** The bone this limb's swing drives (a leg's upper bone). */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /**
    * Joint axis this gait channel writes. Omitted means `"flexion"` so existing

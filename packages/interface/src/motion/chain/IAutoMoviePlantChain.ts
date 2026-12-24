@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * A two-segment chain pinned by its end effector: a leg (hip → knee → ankle) or
@@ -11,11 +10,11 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMoviePlantChain {
   /** End-effector bone driven onto the pinned target (foot / hand). */
-  effector: AutoMovieHumanoidBone;
+  effector: string;
 
   /** Chain-root segment (thigh / upper arm). */
-  upper: AutoMovieHumanoidBone;
+  upper: string;
 
   /** Mid segment (shin / forearm). */
-  lower: AutoMovieHumanoidBone;
+  lower: string;
 }

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * A piece worn on the body part it covers, such as a helmet, a cuirass or a
@@ -26,7 +25,7 @@ export interface IAutoMovieMotionMateSegment {
   readonly wearer: string;
 
   /** The bone the piece rides. */
-  readonly bone: AutoMovieHumanoidBone;
+  readonly bone: string;
 
   /**
    * The piece's height along its +Y, metres. A chest piece needs it, since it
@@ -41,5 +40,5 @@ export interface IAutoMovieMotionMateSegment {
    * piece, such as a gauntlet's fingers; the whole piece rides `bone` when
    * absent.
    */
-  readonly parts?: Readonly<Record<string, AutoMovieHumanoidBone>>;
+  readonly parts?: Readonly<Record<string, string>>;
 }

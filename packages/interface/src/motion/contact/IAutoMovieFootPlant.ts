@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * One inclusive run of sampled ground-plus-tolerance contacts and its fixed
@@ -14,7 +13,7 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  */
 export interface IAutoMovieFootPlant {
   /** The planted foot bone. */
-  foot: AutoMovieHumanoidBone;
+  foot: string;
 
   /** Inclusive stance-run start, seconds. */
   start: number;

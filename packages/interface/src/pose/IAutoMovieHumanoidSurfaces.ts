@@ -1,7 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { AutoMovieHumanoidSocket } from "../skeleton/AutoMovieHumanoidSocket";
 
 /**
  * Body contact frames produced from skeleton and physical-profile geometry and
@@ -16,7 +13,7 @@ export namespace IAutoMovieHumanoidSurfaces {
   /** A bone-local surface frame. */
   export interface IFrame {
     /** The bone it rides. */
-    bone: AutoMovieHumanoidBone;
+    bone: string;
 
     /** Point relative to the bone's joint, in its rest frame, metres. */
     point: IAutoMovieVector3;
@@ -38,10 +35,10 @@ export namespace IAutoMovieHumanoidSurfaces {
   /** Every region and socket of one body. */
   export interface ISurfaces {
     /** Regions by name. */
-    regions: Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>;
+    regions: Record<string, IAutoMovieHumanoidSurfaces.IFrame>;
 
     /** Sockets by name. */
-    sockets: Record<AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces.IFrame>;
+    sockets: Record<string, IAutoMovieHumanoidSurfaces.IFrame>;
   }
 
   /** A point of a region's tangent plane, measured from the region's own point. */

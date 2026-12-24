@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Where on a segment a region's ray starts: a share of the way from a bone's
@@ -15,10 +14,10 @@ export interface IAutoMovieHumanoidSurfaceRegionsStation {
   level?: never;
 
   /** The bone. */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /** A child joint to interpolate toward, or the colliders' bounds centre. */
-  toward: AutoMovieHumanoidBone | "centre";
+  toward: string | "centre";
 
   /** Share of the way toward the child joint. */
   share: number;
