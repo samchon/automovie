@@ -1,15 +1,22 @@
-import type { IAutoMovieHumanDentition, IAutoMovieHumanOralAnatomy, IAutoMovieHumanToothPlacement } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanDentition,
+  IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanToothPlacement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { humanMouthCreate } from "./humanMouthCreate";
 
-function mouth(dentition?: IAutoMovieHumanDentition): IAutoMovieHumanOralAnatomy {
+function mouth(
+  dentition?: IAutoMovieHumanDentition, gonion: number = 0, notes?: IAutoMovieConstructionDiagnostic[],
+): IAutoMovieHumanOralAnatomy {
   return humanMouthCreate({
     stomion: 1508, width: 25, upper: 8, lower: 10, gap: 0, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
-    sex: 1, gonion: 0, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
+    sex: 1, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
     ...(dentition && { dentition }),
-  }).mouth;
+  }, notes).mouth;
 }
 function tooth({ teeth }: IAutoMovieHumanOralAnatomy, name: string): IAutoMovieHumanToothPlacement {
   const found: IAutoMovieHumanToothPlacement | undefined = teeth.find((entry) => entry.name === name);
@@ -21,6 +28,17 @@ const edge = ({ neck, axis, crown }: IAutoMovieHumanToothPlacement): number => n
 test("the upper incisors stand below the resting lip by the person's own display", (): void => {
   for (const incisorDisplay of [0.5, 3.4, 6])
     assert.ok(Math.abs(1508 - incisorDisplay - edge(tooth(mouth({ incisorDisplay }), "upper.right.centralIncisor"))) < 0.05);
+});
+
+test("a jaw whose angle lies ahead of the molars shortens the tongue and says so", (): void => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const crowded: IAutoMovieHumanOralAnatomy = mouth(undefined, 95, notes);
+  assert.equal(crowded.tongue.back, tooth(crowded, "lower.right.firstMolar").neck[0]);
+  assert.ok(crowded.tongue.tip > crowded.tongue.back);
+  assert.deepEqual(notes.map(({ contract }) => contract), ["the angle of the jaw lies behind the molars"]);
+  const usual: IAutoMovieConstructionDiagnostic[] = [];
+  mouth(undefined, 0, usual);
+  assert.deepEqual(usual, []);
 });
 
 test("a wider arch and a higher palate follow their own measures", (): void => {

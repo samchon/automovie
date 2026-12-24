@@ -1,6 +1,7 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieModelProducts,
@@ -53,11 +54,12 @@ export function prepareHumanSkinSurface(
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
     const { sketches, face: drawn, notes } = sketchHumanSkin(joints, measures, head);
     // The lining of the mouth fits the person's own teeth and tongue.
-    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition);
+    const mouth: IAutoMovieConstructionDiagnostic[] = [];
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition, mouth);
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
     sealHumanLips(drawn.mouth, surface.positions);
     return { success: true, value: registerHumanSurface({
-      surface: { ...surface, notes: [...noteHumanSides(input.parameters), ...notes, ...surface.notes] },
+      surface: { ...surface, notes: [...noteHumanSides(input.parameters), ...notes, ...mouth, ...surface.notes] },
       face, skeleton, bind, sex, eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe), feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
