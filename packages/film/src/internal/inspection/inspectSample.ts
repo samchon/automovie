@@ -8,6 +8,7 @@ import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
 import { regionPoints } from "../camera/regionPoints";
+import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
 import { candidates } from "../reader/candidates";
 
@@ -24,7 +25,7 @@ export function inspectSample(
   if (!result.success) return sample;
   const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
-  if (check.check === "exposure") return sample;
+  if (check.check === "exposure") return { ...sample, ...judgeExposure(check, productionSecond ?? filmSecond) };
   const region: typeof shot.subjects[number] | undefined = shot.subjects.find((item): boolean => item.id === check.target);
   const points: IAutoMovieVector3[] | null = check.check === "clearance" ? [view.camera.position] :
     region ? regionPoints(reader.inputs, view.performance, region.id) : null;

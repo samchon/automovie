@@ -29,6 +29,7 @@ export type * from "./IAutoMoviePoseKeypointActor";
 export type * from "./IAutoMoviePoseKeypointSidecar";
 export type * from "./IAutoMovieProductionAacProfile";
 export type * from "./IAutoMovieProductionPngProfile";
+export type * from "./IAutoMoviePictureExposure";
 export type * from "./IAutoMovieRasterComparison";
 export type * from "./IAutoMovieRasterImage";
 export type * from "./IAutoMovieRasterLabel";

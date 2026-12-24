@@ -87,13 +87,10 @@ export function inspectFilm(
   } else if (check.check === "clearance" && check.representation === "proxy") {
     verdict = certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
   } else if (check.check === "exposure") {
-    // @todo Exposure is a property of the finished picture. Once the renderer
-    // gives the clipped share and the mean luminance of each subject, they are
-    // compared with declared limits here and in `inspectSample`.
     verdict = {
       type: "undecided",
       representation: check.representation,
-      reason: "No luminance or exposure grading law is available for this check and representation.",
+      reason: "Exposure is measured in drawn frames, so it is decided on a sample grid only.",
     };
   }
   return { success: true, value: { request: check, verdict, samples, evidence,

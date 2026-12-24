@@ -33,6 +33,7 @@ import type {
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
   IAutoMoviePerformanceReader,
+  IAutoMoviePictureExposure,
   IAutoMoviePinholeCamera,
   IAutoMoviePlaybackEditorialMarker,
   IAutoMoviePoseKeypoint,
@@ -509,7 +510,20 @@ export declare namespace IAutoMovieCompilerFilm {
       | IAutoMovieFilmShotKey
       | IAutoMovieCompilerFilmInlineShot
       | IAutoMovieCompilerFilm.IPlay;
+    /**
+     * What is inspected. For `exposure`, the semantic id of the mask, such as
+     * `node:hero`.
+     */
     readonly target: string;
+    /**
+     * Read by `exposure` only: what the author accepts, and what was measured in
+     * the drawn frames. Without a limit, or at a second without a picture, the
+     * check stays undecided.
+     */
+    readonly exposure?: {
+      readonly limits: IAutoMoviePictureExposure.ILimits;
+      readonly frames: readonly IAutoMovieCompilerFilm.IExposedFrame[];
+    };
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
     /**
@@ -524,6 +538,13 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
     readonly terminal?: boolean;
+  }
+
+  /** The subjects of one drawn frame, as `AutoMovieFilmExposure.measure` gives them. */
+  export interface IExposedFrame {
+    /** Same clock as the inspected interval, within a microsecond of the sample. */
+    readonly second: number;
+    readonly subjects: readonly IAutoMoviePictureExposure[];
   }
 
   export interface IOcclusion {
@@ -561,6 +582,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly result: "passed" | "violated" | "excepted" | "undecided";
     readonly blocker: string | null;
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
+    /** The figures an `exposure` check decided on. */
+    readonly exposure?: IAutoMoviePictureExposure;
   }
 
   /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */
