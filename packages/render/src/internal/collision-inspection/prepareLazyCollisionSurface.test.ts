@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -36,8 +37,8 @@ describe("prepareLazyCollisionSurface", (): void => {
         [0, 1, 2],
       ],
     );
-    // The posed surface adds float32 rounding slack of 32 ulp at its largest coordinate, 2.
-    assert.equal(result.surface.error, 0.01 + 32 * 2 ** -23 * 2);
+    // The posed surface adds the rounding of single precision at its largest coordinate, 2.
+    assert.equal(result.surface.error, 0.01 + AutoMovieGeometrySingleRounding.reach(2));
     assert.equal(read(), result);
     assert.equal(budget.posedVertices, 0);
   });
@@ -55,7 +56,7 @@ describe("prepareLazyCollisionSurface", (): void => {
     const admitted = prepareLazyCollisionSurface({ posedVertices: 3 }, topology, lift(topology), thunk);
     const result = admitted();
     assert.ok(result.success);
-    assert.equal(result.surface.error, 0.02 + 32 * 2 ** -23 * 2);
+    assert.equal(result.surface.error, 0.02 + AutoMovieGeometrySingleRounding.reach(2));
     assert.equal(errorReads, 1);
   });
 

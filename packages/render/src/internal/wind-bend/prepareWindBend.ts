@@ -41,7 +41,8 @@ import { readLeafBlades } from "./readLeafBlades";
  * at rest do not hold it.
  *
  * Leaves stand still, and their mesh names why, when a leaf has no base and tip,
- * and when the wind or the beam is refused.
+ * and when nothing of the wind or of the beam can be read. A wind of which only a part can be
+ * read turns them by that part, and their mesh names the rest.
  */
 export function prepareWindBend(
   props: IAutoMovieRenderPrepareLeavesProps,
@@ -61,15 +62,24 @@ export function prepareWindBend(
         });
       }
       clearDrawFaults(mesh, STILL);
+      clearDrawFaults(mesh, OTHERWISE);
       const others: readonly IVertexDeformation[] = readVertexDeformations(mesh);
       const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
         AutoMoviePhysicsWind.leaves(beam, props.wind);
-      if (!result.success) {
-        stand(result.errors.map((error) => error.expected).join("; "));
+      const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
+      const refused: string = result.success
+        ? ""
+        : result.errors.map((error) => error.expected).join("; ");
+      if (leaves.peak(Infinity) === 0) {
+        if (refused) stand(refused);
         continue;
       }
-      const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
-      if (leaves.peak(Infinity) === 0) continue;
+      if (refused)
+        setDrawFault(mesh, {
+          code: OTHERWISE,
+          category: "warning",
+          message: `The leaves "${mesh.name}" turn in what could be read of the wind: ${refused}.`,
+        });
       const { geometry } = mesh;
       const blades: ILeafBlades | string = readLeafBlades(geometry);
       if (typeof blades === "string") {
@@ -200,6 +210,7 @@ export function prepareWindBend(
 }
 
 const STILL: string = "leaves-still";
+const OTHERWISE: string = "leaves-wind";
 
 /** Measure highest world Y and maximum scale anisotropy across all placements. */
 function measurePlacements(
