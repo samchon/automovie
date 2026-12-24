@@ -1,6 +1,6 @@
 import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
-import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   AutoMovieAffordanceKind,
@@ -13,6 +13,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMovieRigidTransform,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
@@ -49,20 +50,94 @@ export interface IRigPropLink {
   readonly shapes?: readonly IAutoMoviePhysicalShape[];
 }
 
-/** Keep prop construction and chain binding inside the profile's preparation clock. */
-export function humanPlan(
-  performers: SceneBuild.Performer[],
-  props: IAutoMovieMotionPerformance.IProp[] | (() => IAutoMovieMotionPerformance.IProp[]),
-): IProfileHumanPlan {
+/** Every action of these performers by name, with those played over another. */
+function actionNames(performers: readonly SceneBuild.Performer[]): string[] {
   const names: string[] = [];
   function visit(action: SceneBuild.Action): void {
     names.push(action.name);
     action.over?.forEach(visit);
   }
   for (const performer of performers) performer.actions.forEach(visit);
-  const scene: IPlaygroundComposition = {
-    version: 3, seed: names.join("/"), performers, mutuals: [],
+  return names;
+}
+
+/**
+ * The performance that these performers and props ask for, with every action
+ * bound as the gallery binds it. A performer without actions stands.
+ */
+export function humanSource(
+  id: string,
+  performers: readonly SceneBuild.Performer[],
+  props: readonly IAutoMovieMotionPerformance.IProp[] = [],
+): IAutoMovieMotionPerformance {
+  const seed: string = actionNames(performers).join("/");
+  const chains = admitted(PlaygroundChain.build(
+    { version: 3, seed, performers: [...performers], mutuals: [] }, undefined, true,
+  ));
+  return {
+    type: "performance",
+    id,
+    location: profileEntityLocation,
+    props: [...props],
+    performers: performers.map(({ subject, body, x, y, z, yaw, proficiency }) => ({
+      id: subject,
+      location: profileEntityLocation,
+      seed,
+      source: {
+        type: "spawn",
+        subject: PlaygroundBodies.source(body, subject),
+        frame: {
+          position: { x, y: y ?? 0, z },
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+        },
+      },
+      profile: { proficiency: { type: "level", level: proficiency } },
+      actions: chains.get(subject)?.actions ?? [],
+    })),
   };
+}
+
+/** Where named sites and joints of one performer are, by name, and the film second of it. */
+export interface IPerformerFrames {
+  second: number;
+  frames: Readonly<Record<string, IAutoMovieTransform>>;
+}
+
+/** Read a performer's sites and joints where their actions start or end. */
+export function performerFrames(
+  performer: SceneBuild.Performer,
+  sites: readonly string[],
+  joints: readonly string[] = [],
+  at: "start" | "end" = "start",
+): IPerformerFrames {
+  const compiler = createProfileCompiler();
+  try {
+    const film: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(
+      humanSource("profile-human-frames", [performer]),
+      { frames: [
+        ...sites.map((name): IAutoMoviePerformanceReader.IFrameRequest => ({
+          performer: performer.subject, type: "site", path: [name],
+        })),
+        ...joints.map((name): IAutoMoviePerformanceReader.IFrameRequest => ({
+          performer: performer.subject, type: "joint", path: [name],
+        })),
+      ] },
+    ));
+    const second: number = at === "start" ? 0 : film.interval.end;
+    const { frames } = admitted(film.read({ filmSecond: second })).performers[0]!;
+    return { second, frames: Object.fromEntries(frames.map(({ path, world }) => [path[0], world])) };
+  } finally {
+    compiler.close();
+  }
+}
+
+/** Keep prop construction and chain binding inside the profile's preparation clock. */
+export function humanPlan(
+  performers: SceneBuild.Performer[],
+  props: IAutoMovieMotionPerformance.IProp[] | (() => IAutoMovieMotionPerformance.IProp[]),
+): IProfileHumanPlan {
+  const names: string[] = actionNames(performers);
+  const id: string = `profile-human-${names.join("/")}`;
   function prepareWithJoints(): {
     film: IAutoMoviePerformanceReader;
     source: IAutoMovieMotionPerformance;
@@ -71,28 +146,7 @@ export function humanPlan(
     articulated: string[];
   } {
     const objects: IAutoMovieMotionPerformance.IProp[] = typeof props === "function" ? props() : props;
-    const chains = admitted(PlaygroundChain.build(scene));
-    const source: IAutoMovieMotionPerformance = {
-      type: "performance",
-      id: `profile-human-${scene.seed}`,
-      location: profileEntityLocation,
-      props: objects,
-      performers: performers.map(({ subject, body, x, y, z, yaw, proficiency }) => ({
-        id: subject,
-        location: profileEntityLocation,
-        seed: scene.seed,
-        source: {
-          type: "spawn",
-          subject: PlaygroundBodies.source(body, subject),
-          frame: {
-            position: { x, y: y ?? 0, z },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
-          },
-        },
-        profile: { proficiency: { type: "level", level: proficiency } },
-        actions: chains.get(subject)?.actions ?? [],
-      })),
-    };
+    const source: IAutoMovieMotionPerformance = humanSource(id, performers, objects);
     const compiler = createProfileCompiler();
     try {
       const film: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(source, {

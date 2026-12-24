@@ -1,31 +1,23 @@
-import { createProfileCompiler } from "./profileCompiler";
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
-  AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanTerrain,
-} from "@automovie/motions";
 
-import { admitted, origin, profileEntityLocation } from "./entities/plan";
+import { profileEntityLocation } from "./entities/plan";
 import { bedside } from "./human/bedside";
 import {
   type HumanCases,
   bodyMeasure,
   held,
   humanPlan,
+  performerFrames,
   pose,
   rigProp,
   site,
@@ -49,38 +41,6 @@ function world(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorl
 
 function support(subject: string, affordances: IAutoMovieAffordance[]): IAutoMovieMotionPerformance.IProp {
   return rigProp(subject, pose(0, 0, 0), affordances, [], { fixed: true });
-}
-
-/** Measure named humanoid sites in a standing pose through the compiler. */
-function standingFrames(
-  bodyId: string,
-  names: readonly (AutoMovieHumanoidSocket | "hips")[],
-): Record<string, IAutoMovieVector3> {
-  const compiler = createProfileCompiler();
-  try {
-    const human = PlaygroundBodies.source(bodyId, "a");
-    const film = admitted(compiler.motion.author.prepare({
-      type: "performance",
-      id: `profile-sport-standing-${bodyId}`,
-      location: profileEntityLocation,
-      performers: [{
-        id: "a",
-        location: profileEntityLocation,
-        seed: "standing",
-        source: { type: "spawn", subject: human, frame: origin },
-        profile: { proficiency: { type: "level", level: "trained" } },
-        actions: [],
-      }],
-    }, {
-      frames: names.map((name): IAutoMoviePerformanceReader.IFrameRequest => ({
-        type: name === "hips" ? "joint" : "site", performer: "a", path: [name],
-      })),
-    }));
-    const { frames } = admitted(film.read({ filmSecond: 0 })).performers[0]!;
-    return Object.fromEntries(frames.map(({ path, world }) => [path[0], world.translation]));
-  } finally {
-    compiler.close();
-  }
 }
 
 /** The ledge and bar actions share a real mount, then follow different exits. */
@@ -198,71 +158,29 @@ function footwork(cases: HumanCases): void {
     ]),
     y: 60,
   }], []));
-  cases.set("slideOff", {
-    motions: ["slideOff"],
-    actionCount: 1,
-    prepare: () => {
-      const table: IAutoMovieMotionPerformance.IProp = {
-        ...stock("table", "createTable", pose(0, 0, -0.4), PROFILE_SPECIMENS.coffeeTable),
-        fixed: true,
-      };
-      const on = { kind: "prop" as const, subject: "table", point: "top" };
-      const feet = [{ part: "leftFoot" as const, kind: "bear" as const }, { part: "rightFoot" as const, kind: "bear" as const }];
-      const insets = { seat: -0.25, palms: 0.05 };
-      const seated = [
-        { part: "seat" as const, kind: "bear" as const, target: "on" as const, inset: insets.seat },
-        { part: "leftHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
-        { part: "rightHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
-      ];
-      const track = AutoMovieMotionHumanChain.subject("a")
-        .play({
-          id: "seat",
-          location: profileEntityLocation,
-          ...AutoMovieMotionHumanTerrain.support({
-            on,
-            stances: [
-              { contacts: feet, duration: 0.3 },
-              { contacts: [...seated, ...feet], duration: 0.7 },
-              { contacts: seated, free: ["leftFoot", "rightFoot"], duration: 0.4 },
-            ],
-            ends: { kind: "seated" },
-          }),
-        })
-        .play({
-          id: "slideOff",
-          location: profileEntityLocation,
-          ...AutoMovieMotionHumanTerrain.slideOff({
-            on,
-            durations: [0.5, 0.75, 0.5],
-            bear: 0.3,
-            insets,
-          }),
-        });
-      const compiler = createProfileCompiler();
-      try {
-        const film = admitted(compiler.motion.author.prepare({
-          type: "performance",
-          id: "profile-sport-slide-off",
-          location: profileEntityLocation,
-          props: [table],
-          performers: [{
-            id: "a",
-            location: profileEntityLocation,
-            seed: "slideOff",
-            source: { type: "spawn", subject: PlaygroundBodies.source("m1", "a"), frame: origin },
-            profile: { proficiency: { type: "level", level: "trained" } },
-            actions: track.actions,
-          }],
-        }, { keypoints: ["a"] }));
-        return {
-          duration: film.interval.end,
-          read: (time: number) => admitted(film.read({ filmSecond: time })).performers[0]!,
-        };
-      } finally {
-        compiler.close();
-      }
-    },
+  const table = (): IAutoMovieMotionPerformance.IProp => ({
+    ...stock("table", "createTable", pose(0, 0, -0.4), PROFILE_SPECIMENS.coffeeTable),
+    fixed: true,
   });
+  const on = { kind: "prop", subject: "table", point: "top" } as const;
+  const feet = [{ part: "leftFoot" as const, kind: "bear" as const }, { part: "rightFoot" as const, kind: "bear" as const }];
+  const insets = { seat: -0.25, palms: 0.05 };
+  const seated = [
+    { part: "seat" as const, kind: "bear" as const, target: "on" as const, inset: insets.seat },
+    { part: "leftHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
+    { part: "rightHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
+  ];
+  stage(cases, act("slideOff", { on, durations: [0.5, 0.75, 0.5], bear: 0.3, insets }), () => [table()], [
+    act("support", {
+      on,
+      stances: [
+        { contacts: feet, duration: 0.3 },
+        { contacts: [...seated, ...feet], duration: 0.7 },
+        { contacts: seated, free: ["leftFoot", "rightFoot"], duration: 0.4 },
+      ],
+      ends: { kind: "seated" },
+    }),
+  ]);
   stage(cases, act("floorHold", {
     kind: "plank",
     approach: 2,
@@ -277,13 +195,13 @@ function footwork(cases: HumanCases): void {
  * below that point after accounting for the hips in the final heading.
  */
 function ropeSwing() {
-  const points = standingFrames("m1", ["hips", "palmLeft", "palmRight"]);
-  const hips = points.hips!;
+  const { frames } = performerFrames(person("a", "m1", 0, 0, 0, []), ["palmLeft", "palmRight"], ["hips"]);
+  const hips = frames.hips!.translation;
   const pivot = world(hips.x + 0.8, hips.y + 2, hips.z);
   const pivotPos = pivot.transform.position;
   const { landing, release, seconds } = SceneBuild.swing(hips, pivotPos, 0.25, 0.35, 0.005);
-  const left = points.palmLeft!;
-  const right = points.palmRight!;
+  const left = frames.palmLeft!.translation;
+  const right = frames.palmRight!.translation;
   const span = AutoMovieGeometryVector3.subtract(right, left);
   const grip = site("grip", "bar", AutoMovieGeometryVector3.subtract(
     AutoMovieGeometryVector3.prepareLerp(left, right)(0.5), pivotPos,

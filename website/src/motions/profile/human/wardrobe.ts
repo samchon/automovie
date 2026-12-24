@@ -1,11 +1,8 @@
-import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
@@ -14,11 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitted, origin, profileEntityLocation } from "../entities/plan";
+import { origin } from "../entities/plan";
 import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import {
   held,
   inHand,
+  performerFrames,
   pose,
   rigProp,
   site,
@@ -30,43 +28,10 @@ import {
 
 /** Read a standing performer's crown frame once to stage headwear clearances. */
 function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigidTransform {
-  const compiler = createProfileCompiler();
-  try {
-    const film = admitted(compiler.motion.author.prepare({
-      type: "performance",
-      id: "profile-human-crown",
-      location: profileEntityLocation,
-      performers: [{
-        id: "p",
-        location: profileEntityLocation,
-        seed: "crown",
-        source: {
-          type: "spawn",
-          subject: PlaygroundBodies.source(bodyId, "p"),
-          frame: {
-            position: { x: 0, y: 0, z },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
-          },
-        },
-        profile: { proficiency: { type: "level", level: "trained" } },
-        actions: admitted(PlaygroundChain.build({
-          version: 3,
-          seed: "crown",
-          performers: [SceneBuild.person("p", bodyId, 0, z, yaw, [SceneBuild.act("stand", { hold: 0.2 })])],
-          mutuals: [],
-        })).get("p")!.actions,
-      }],
-    }, { frames: [
-      { performer: "p", type: "site", path: ["crown"] },
-      { performer: "p", type: "joint", path: ["head"] },
-    ] }));
-    const { frames } = admitted(film.read({ filmSecond: 0 })).performers[0]!;
-    const crown = frames.find(({ type }) => type === "site")!;
-    const head = frames.find(({ type }) => type === "joint")!;
-    return { position: crown.world.translation, rotation: head.world.rotation };
-  } finally {
-    compiler.close();
-  }
+  const { frames } = performerFrames(
+    SceneBuild.person("p", bodyId, 0, z, yaw, [SceneBuild.act("stand", { hold: 0.2 })]), ["crown"], ["head"],
+  );
+  return { position: frames.crown!.translation, rotation: frames.head!.rotation };
 }
 
 /** Stock cycling helmet staged at the performer's crown-front entry frame. */

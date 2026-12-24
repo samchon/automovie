@@ -4,11 +4,7 @@ import {
   AutoMovieGeometryTransform,
 } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
-  AutoMovieHumanoidSocket,
-  IAutoMoviePerformanceReader,
-  IAutoMovieTransform,
   IAutoMovieAffordance,
   IAutoMovieDeclaration,
   IAutoMovieMotionDefinition,
@@ -20,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitted, origin, profileEntityLocation } from "./entities/plan";
-import { type HumanCases, pose, rigProp, site, stage } from "./human/stage";
+import { type HumanCases, humanSource, performerFrames, pose, rigProp, site, stage } from "./human/stage";
 
 const { act, person, to } = SceneBuild;
 
@@ -149,51 +145,11 @@ function movingRig(
   return { root, performer };
 }
 
-/** Read the rider's world sites and joint frames together at the entry boundary. */
-function frameRequests(
-  sites: readonly AutoMovieHumanoidSocket[],
-  joints: readonly ("leftFoot" | "rightFoot" | "leftUpperArm" | "rightUpperArm")[],
-): IAutoMoviePerformanceReader.IFrameRequest[] {
-  return [
-    ...sites.map((site) => ({ performer: "a", type: "site" as const, path: [site] as const })),
-    ...joints.map((joint) => ({ performer: "a", type: "joint" as const, path: [joint] as const })),
-  ];
-}
-
-function entryFrames(film: IAutoMoviePerformanceReader, filmSecond: number): Record<string, IAutoMovieTransform> {
-  const { frames } = admitted(film.read({ filmSecond })).performers[0]!;
-  return Object.fromEntries(frames.map(({ path, world }) => [path[0], world]));
-}
-
-function standing(frames: IAutoMoviePerformanceReader.IFrameRequest[]): Record<string, IAutoMovieTransform> {
-  const compiler = createProfileCompiler();
-  try {
-    const performance = admitted(compiler.motion.author.prepare({
-      type: "performance",
-      id: "profile-vehicle-standing",
-      location: profileEntityLocation,
-      performers: [{
-        id: "a",
-        location: profileEntityLocation,
-        seed: "rider",
-        source: {
-          type: "spawn",
-          subject: PlaygroundBodies.source("m1", "a"),
-          frame: origin,
-        },
-        profile: { proficiency: { type: "level", level: "trained" } },
-        actions: [],
-      }],
-    }, { frames }));
-    return entryFrames(performance, 0);
-  } finally {
-    compiler.close();
-  }
-}
-
 /** A deck and its hand grips follow a shared, straight course at 80 mm/s. */
 function deck(): IVehicleStage {
-  const frames = standing(frameRequests(["soleLeft", "soleRight"], ["leftUpperArm", "rightUpperArm"]));
+  const { frames } = performerFrames(
+    person("a", "m1", 0, 0, 0, []), ["soleLeft", "soleRight"], ["leftUpperArm", "rightUpperArm"],
+  );
   const grips = (["left", "right"] as const).map((side) => {
     const shoulder = frames[`${side}UpperArm`]!.translation;
     return {
@@ -234,33 +190,14 @@ function stageVehicle(
       const staged = setup();
       const props = [...(staged.props ?? [])];
       const moving = [...(staged.moving ?? [])];
-      const seed = names.join("/");
-      const chains = admitted(PlaygroundChain.build({
-        version: 3,
-        seed,
-        performers: [person("a", "m1", 0, 0, 0, actions)],
-        mutuals: [],
-      }));
+      const rider: IAutoMovieMotionPerformance = humanSource(
+        `profile-vehicle-${action.name}`, [person("a", "m1", 0, 0, 0, actions)], props,
+      );
+      // @todo #6408: one gallery film of the rider and what carries them
+      // replaces this second request.
       const source: IAutoMovieMotionPerformance = {
-        type: "performance",
-        id: `profile-vehicle-${action.name}`,
-        location: profileEntityLocation,
-        props,
-        performers: [
-          {
-            id: "a",
-            location: profileEntityLocation,
-            seed,
-            source: {
-              type: "spawn",
-              subject: PlaygroundBodies.source("m1", "a"),
-              frame: origin,
-            },
-            profile: { proficiency: { type: "level", level: "trained" } },
-            actions: chains.get("a")?.actions ?? [],
-          },
-          ...moving.map(({ performer }) => performer),
-        ],
+        ...rider,
+        performers: [...rider.performers, ...moving.map(({ performer }) => performer)],
       };
       const roots: IAutoMovieDeclaration[] = moving.map(({ root }) => root);
       const compiler = createProfileCompiler();
@@ -299,7 +236,7 @@ export function profileVehiclePlans(cases: HumanCases): void {
     feet: { left: target("wheel", "left"), right: target("wheel", "right") },
     path: [to(0, 2)], speed: 1.01, leftPush: 0.5, rightPush: 0.5, coast: 1, crouch: 15,
   }), () => {
-    const frames = standing(frameRequests([], ["leftFoot", "rightFoot"]));
+    const { frames } = performerFrames(person("a", "m1", 0, 0, 0, []), [], ["leftFoot", "rightFoot"]);
     return (["left", "right"] as const).map((side): IAutoMovieMotionPerformance.IProp => {
       const bone = frames[`${side}Foot`]!;
       const wheel = AutoMovieGeometryQuaternion.rotateVector(
@@ -361,37 +298,9 @@ export function profileVehiclePlans(cases: HumanCases): void {
     };
   }
   function motorcycleProps(): IVehicleStage {
-    const compiler = createProfileCompiler();
-    let offset: number;
-    let points: Record<string, IAutoMovieTransform>;
-    try {
-      const chains = admitted(PlaygroundChain.build({
-        version: 3, seed: "everydaySit/rideMotorcycle",
-        performers: [person("a", "m1", 0, 0, 0, entry)],
-        mutuals: [],
-      }));
-      const seated = admitted(compiler.motion.author.prepare({
-        type: "performance",
-        id: "profile-vehicle-motorcycle-entry",
-        location: profileEntityLocation,
-        performers: [{
-          id: "a",
-          location: profileEntityLocation,
-          seed: "everydaySit/rideMotorcycle",
-          source: {
-            type: "spawn",
-            subject: PlaygroundBodies.source("m1", "a"),
-            frame: origin,
-          },
-          profile: { proficiency: { type: "level", level: "trained" } },
-          actions: chains.get("a")?.actions ?? [],
-        }],
-      }, { frames: frameRequests(["seat", "soleLeft", "soleRight"], []) }));
-      offset = seated.interval.end;
-      points = entryFrames(seated, offset);
-    } finally {
-      compiler.close();
-    }
+    const { second: offset, frames: points } = performerFrames(
+      person("a", "m1", 0, 0, 0, entry), ["seat", "soleLeft", "soleRight"], [], "end",
+    );
     const leftGrip = { ...site("bar", "bar", { x: 0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
     const rightGrip = { ...site("bar", "bar", { x: -0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
     const gripRig = (id: string, grip: typeof leftGrip): IMovingRig =>
