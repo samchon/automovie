@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PARTICLE_PROFILE } from "../particle-profile/PARTICLE_PROFILE";
-import { measureParticleCover } from "../particle-profile/measureParticleCover";
-import { prepareParticlePlacement } from "../particle-profile/prepareParticlePlacement";
+import { PARTICLE_PROFILE } from "./PARTICLE_PROFILE";
+import { measureParticleCover } from "./measureParticleCover";
+import { prepareParticlePlacement } from "./prepareParticlePlacement";
 
 /**
  * Prepare the share of light that passes an effect's particles on the way from
