@@ -15,6 +15,7 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
+import { PRAM_BUILD } from "./PRAM_BUILD";
 import { PRAM_COLORS } from "./PRAM_COLORS";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
@@ -37,18 +38,6 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   unit: "m",
   source: "Authored pram bassinet or push-bar measurement in metres.",
 };
-
-/** Authored share of the pedal's travel past which the brake holds the rear wheels. */
-const HOLDS: number = 0.5;
-
-/** Authored thickness of the brake's pedal, metres. */
-const PEDAL: number = 0.012;
-
-/** Authored room between a wheel and what stands beside or over it, metres. */
-const BESIDE: number = 0.005;
-
-/** Authored wall of a wheel's hub round its axle, metres. */
-const HUB: number = 0.008;
 
 /** Two sides, left at +X. */
 const SIDES = [
@@ -75,6 +64,7 @@ export function createPramArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
   const { brake } = params;
   const colors = { ...PRAM_COLORS, ...params.colors };
+  const build = { ...PRAM_BUILD, ...params.build };
   const free: boolean = params.frontWheels !== "fixed";
   const width = quantity<Dim>("width");
   const depth = quantity<Dim>("depth");
@@ -104,12 +94,12 @@ export function createPramArchetype(
   // The bassinet's outside, as wide as between the wheels.
   const across: Bind<number> = difference(width, scaled(2, thickness));
   // From one leg's middle to the other's, each beside its wheel.
-  const barLength: Bind<number> = difference(across, sum(grip, 2 * BESIDE));
+  const barLength: Bind<number> = difference(across, sum(grip, 2 * build.beside));
   const middle: Bind<number> = scaled(0.5, difference(width, thickness));
   // A trailing wheel's crown passes over it to the pin it turns about.
   const crown: Bind<number> = sum(
     scaled(2, frontRadius),
-    sum(BESIDE, gripRadius),
+    sum(build.beside, gripRadius),
   );
   const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
   const head: Bind<number> = sum(crown, scaled(3, gripRadius));
@@ -144,7 +134,7 @@ export function createPramArchetype(
             width: thickness,
             tyre: quantity<Dim>("tyreDepth"),
             rim: quantity<Dim>("wheelRim"),
-            hub: sum(gripRadius, HUB),
+            hub: sum(gripRadius, build.hub),
             hubLength: thickness,
             axle: gripRadius,
             spoke: scaled(0.5, quantity<Dim>("spokeDiameter")),
@@ -230,7 +220,7 @@ export function createPramArchetype(
             wheel,
           ) => ({
             terms: { [wheel]: 0.5, tyreDepth: -1, wheelRim: -1, grip: -0.5 },
-            minimum: HUB,
+            minimum: build.hub,
             reason: "A wheel's spokes reach from its hub to its rim.",
           })),
           ...(free
@@ -239,7 +229,7 @@ export function createPramArchetype(
                   terms: {
                     rearWheelDiameter: 1, clearance: 1, frontWheelDiameter: -1, grip: -2,
                   },
-                  minimum: BESIDE,
+                  minimum: build.beside,
                   reason: "The front wheels turn about their pins under the bassinet.",
                 },
               ]
@@ -323,7 +313,7 @@ export function createPramArchetype(
               shape: {
                 type: "box" as const,
                 width: brake.pedalWidth,
-                height: PEDAL,
+                height: build.pedal,
                 depth: brake.pedalLength,
               },
               color: colors.handle,
@@ -466,7 +456,7 @@ export function createPramArchetype(
               id: `${spin}Brake`,
               locked: { of: spin },
               by: { of: "brake" },
-              free: { least: 0, most: HOLDS * brake.travel },
+              free: { least: 0, most: build.hold * brake.travel },
             })),
           },
         }),

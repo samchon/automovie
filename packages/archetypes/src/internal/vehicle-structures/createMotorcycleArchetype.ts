@@ -16,6 +16,7 @@ import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
+import { MOTORCYCLE_BUILD } from "./MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "./MOTORCYCLE_COLORS";
 import { MOTORCYCLE_FEET } from "./MOTORCYCLE_FEET";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
@@ -75,13 +76,6 @@ const SPECIMEN = {
   rake: TURN,
 } as const;
 
-/**
- * Authored mean density of the body, which stands for the engine, the tank and the
- * frame under their covers, kilograms per cubic metre.
- */
-const BODY: number = 1000;
-
-
 /** The parts that turn with the handlebar beside the front wheel. */
 const STEERED = [
   "front-axle",
@@ -105,6 +99,7 @@ export function createMotorcycleArchetype(
   const { kind, id, location, model, name = kind, ...stated } = params;
   const board: boolean = MOTORCYCLE_FEET[kind] === "board";
   const colors = { ...MOTORCYCLE_COLORS, ...params.colors };
+  const build = { ...MOTORCYCLE_BUILD, ...params.build };
   const steel = { color: colors.steel, density: MATERIAL_DENSITIES.steel };
   const alloy = { color: colors.alloy, density: MATERIAL_DENSITIES.aluminium };
   const painted = { color: colors.paint, density: MATERIAL_DENSITIES.steel };
@@ -559,7 +554,7 @@ export function createMotorcycleArchetype(
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
       color: colors.paint,
-      density: BODY,
+      density: build.bodyDensity,
     },
     ...(board
       ? ([
@@ -577,13 +572,8 @@ export function createMotorcycleArchetype(
         ] satisfies Box[])
       : []),
   ];
-  const lamps = declareMotorcycleLamps(board, colors.lampShell);
-  const lit = declareVehicleLamps(["headlamp"], {
-    intensity: 12000,
-    range: 60,
-    cone: 30,
-    full: 8,
-  });
+  const lamps = declareMotorcycleLamps(board, colors.lampShell, build.lamps);
+  const lit = declareVehicleLamps(["headlamp"], build.lamps.beam);
   const placed = declareBoxes<Dimension>([...boxes, ...lamps.boxes]);
   return {
     id: id ?? "motorcycle",
@@ -651,11 +641,11 @@ export function createMotorcycleArchetype(
             kind: "pedal" as const,
             at: {
               part: `peg-${side}`,
-              offset: { x: sign * 0.025, y: peg },
+              offset: { x: sign * build.footrest.clear, y: peg },
               ...UPRIGHT,
             },
-            width: difference(pegLength, 0.05),
-            depth: 0.03,
+            width: difference(pegLength, 2 * build.footrest.clear),
+            depth: build.footrest.depth,
             carries: [],
           }))),
     ]),

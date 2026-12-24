@@ -8,6 +8,7 @@ import type {
 import { PRAM_BANDS } from "../../../internal/vehicle-structures/PRAM_BANDS";
 import { PRAM_UNITS } from "../../../internal/vehicle-structures/PRAM_UNITS";
 import { PRAM_WHEEL } from "../../../internal/vehicle-structures/PRAM_WHEEL";
+import { PRAM_BUILD } from "../../../internal/vehicle-structures/PRAM_BUILD";
 import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
 import { createPramArchetype } from "../../../internal/vehicle-structures/createPramArchetype";
 
@@ -54,8 +55,8 @@ export namespace AutoMovieArchetypePram {
    *   it forward to the end of the bed. `hoodFold` is the gore between, which
    *   follows it at half the turn.
    * - `brake`, with `brake` figures only: the pedal's hinge on the rear axle,
-   *   whose travel presses the pedal down. Past half of it both rear wheels
-   *   stay where they stand.
+   *   whose travel presses the pedal down. Past the `hold` of {@link IBuild} both
+   *   rear wheels stay where they stand.
    * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
    */
   export type Affordance =
@@ -209,9 +210,30 @@ export namespace AutoMovieArchetypePram {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** The model's id, unique in a scene; `pram` when absent. */
     id?: string;
   }
+
+  /** How a pram is built where its dimensions say no more, metres unless stated. */
+  export interface IBuild {
+    /** Where the brake begins to hold the rear wheels, of its pedal's travel. */
+    hold: number;
+
+    /** Thickness of the brake's pedal. */
+    pedal: number;
+
+    /** Room between a wheel and what stands beside or over it. */
+    beside: number;
+
+    /** Wall of a wheel's hub round its axle. */
+    hub: number;
+  }
+
+  /** The build of a pram whose author states none. All of it is authored. */
+  export const BUILD: Readonly<IBuild> = PRAM_BUILD;
 
   /** The hood's figures. */
   export interface IHood {
@@ -231,6 +253,14 @@ export namespace AutoMovieArchetypePram {
      * @maximum 180
      */
     cover: number;
+
+    /**
+     * Thickness of its cloth, metres.
+     *
+     * @exclusiveMinimum 0
+     * @default 0.004
+     */
+    cloth?: number;
   }
 
   /** The brake pedal's figures. */

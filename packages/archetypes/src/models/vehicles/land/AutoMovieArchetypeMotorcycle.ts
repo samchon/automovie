@@ -8,6 +8,8 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
+import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
+import { MOTORCYCLE_BUILD } from "../../../internal/vehicle-structures/MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
 
@@ -276,6 +278,51 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const COLORS: Readonly<Record<Colored, string>> =
     MOTORCYCLE_COLORS;
 
+  /** How a machine is built where its dimensions say no more. */
+  export interface IBuild {
+    /**
+     * Mean density of the body, which stands for the engine, the tank and the frame
+     * under their covers, kilograms per cubic metre.
+     */
+    bodyDensity: number;
+
+    /**
+     * Where a sole stands on a motorcycle's peg: how much of the peg stays free at
+     * either end, and how far the place reaches along the machine, metres.
+     */
+    footrest: { clear: number; depth: number };
+
+    /** The lamps. */
+    lamps: ILamps;
+  }
+
+  /** The lamps. Each size is a width, a height and a depth, metres. */
+  export interface ILamps {
+    /** The shell about the head lamp. */
+    shell: readonly [number, number, number];
+
+    /** The head lamp's lens. */
+    head: readonly [number, number, number];
+
+    /** The tail lamp. */
+    tail: readonly [number, number, number];
+
+    /** One indicator. */
+    indicator: readonly [number, number, number];
+
+    /** The shell's middle under the top of a scooter's shield, metres. */
+    underShield: number;
+
+    /** The shell's middle under a motorcycle's handlebar, metres. */
+    underBar: number;
+
+    /** The head lamp's beam. */
+    beam: IVehicleBeam;
+  }
+
+  /** The build of a machine whose author states none. All of it is authored. */
+  export const BUILD: Readonly<IBuild> = MOTORCYCLE_BUILD;
+
   /** Installation measurements in metres alongside the maker's catalogue. */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -292,6 +339,9 @@ export namespace AutoMovieArchetypeMotorcycle {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
 
     /**
      * Spokes of each wheel; 10 when absent, as of a cast wheel.

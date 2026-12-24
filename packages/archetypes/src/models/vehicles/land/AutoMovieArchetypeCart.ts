@@ -897,6 +897,14 @@ export namespace AutoMovieArchetypeCart {
      * @maximum 180
      */
     cover: number;
+
+    /**
+     * Thickness of its cloth, metres.
+     *
+     * @exclusiveMinimum 0
+     * @default 0.004
+     */
+    cloth?: number;
   }
 
   /**

@@ -6,6 +6,7 @@ import type {
 
 import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
+import { BICYCLE_BUILD } from "../../../internal/vehicle-structures/BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
 
@@ -225,5 +226,94 @@ export namespace AutoMovieArchetypeBicycle {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a bicycle is built where its dimensions say no more, metres unless stated. */
+  export interface IBuild {
+    /** Thickness of a crank arm. */
+    crank: number;
+
+    /** Diameter of a wheel's axle and radius of the crank's spindle. */
+    axle: number;
+
+    /** Thickness of a pedal. */
+    pedal: number;
+
+    /** Length of either grip along the handlebar, from its end. */
+    grip: number;
+
+    /** The saddle. */
+    saddle: ISaddle;
+
+    /** The frame's joints. */
+    tubes: ITubes;
+
+    /** The drive. */
+    chain: IChain;
+  }
+
+  /** The saddle, wide under the sitting bones and narrow between the thighs. */
+  export interface ISaddle {
+    /** Its thickness, metres. */
+    thick: number;
+
+    /** How far from its rear it keeps its full width, of its length. */
+    wide: number;
+
+    /** Width of its nose, of its own. */
+    nose: number;
+  }
+
+  /** The thicker and thinner places of the frame, of the frame's tube unless stated. */
+  export interface ITubes {
+    /** Diameter of the bottom bracket's shell. */
+    bracket: number;
+
+    /** Diameter of the head tube. */
+    head: number;
+
+    /** Diameter of the steerer inside it. */
+    steerer: number;
+
+    /** Where the top tube meets the head tube, of its height. */
+    top: number;
+
+    /** How far apart the chain stays leave the bracket, of the tyre's clear way. */
+    stays: number;
+  }
+
+  /** The chain and its two wheels. */
+  export interface IChain {
+    /**
+     * From one link to the next, metres. A wheel of so many teeth has about that many
+     * pitches round it.
+     */
+    pitch: number;
+
+    /** Thickness of the chainring and the sprocket, metres. */
+    plate: number;
+
+    /** Half the height of the links, metres. */
+    link: number;
+
+    /**
+     * How many arms hold the chainring to its crank.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    arms: number;
+
+    /** Radius of the opening inside the chainring, of its own. */
+    ring: number;
+
+    /** Length of an arm, of the chainring's radius. */
+    reach: number;
+  }
+
+  /** The build of a bicycle whose author states none. */
+  export const BUILD: Readonly<IBuild> = BICYCLE_BUILD;
 }

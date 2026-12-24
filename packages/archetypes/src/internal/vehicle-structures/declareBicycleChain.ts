@@ -20,10 +20,12 @@ import { AXLE } from "./AXLE";
  *
  * @param gear The gear the chain lies on; none leaves the drive out.
  * @param color The colour of all three.
+ * @param build How they are made.
  */
 export function declareBicycleChain(
   gear: AutoMovieArchetypeBicycle.IGear | undefined,
   color: string,
+  build: AutoMovieArchetypeBicycle.IChain,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -35,8 +37,8 @@ export function declareBicycleChain(
 } {
   if (gear === undefined)
     return { parts: [], connections: [], repeats: [], driving: [], driven: [] };
-  const ring: number = (gear.chainring * PITCH) / (2 * Math.PI);
-  const sprocket: number = (gear.sprocket * PITCH) / (2 * Math.PI);
+  const ring: number = (gear.chainring * build.pitch) / (2 * Math.PI);
+  const sprocket: number = (gear.sprocket * build.pitch) / (2 * Math.PI);
   const x = scaled<Dimension>(-1, quantity<Dimension>("chainLine"));
   const height = quantity<Dimension>("bottomBracket");
   const steel = { color, density: MATERIAL_DENSITIES.steel };
@@ -50,9 +52,9 @@ export function declareBicycleChain(
         shape: {
           type: "tube",
           stations: [-0.5, 0.5].map((share) => ({
-            y: share * PLATE,
+            y: share * build.plate,
             outer: ring,
-            inner: 0.8 * ring,
+            inner: build.ring * ring,
           })),
         },
       },
@@ -62,15 +64,15 @@ export function declareBicycleChain(
         ...steel,
         shape: {
           type: "strut",
-          radius: LINK,
+          radius: build.link,
           from: { part: null },
-          to: { part: null, offset: { x: 0.85 * ring } },
+          to: { part: null, offset: { x: build.reach * ring } },
         },
       },
       {
         id: "sprocket",
         ...steel,
-        shape: { type: "cylinder", radius: sprocket, height: PLATE },
+        shape: { type: "cylinder", radius: sprocket, height: build.plate },
       },
       ...([1, -1] as const).map((sign) => ({
         // The run the crank pulls, above, and the one that comes back below.
@@ -79,7 +81,7 @@ export function declareBicycleChain(
         drawn: true as const,
         shape: {
           type: "strut" as const,
-          radius: LINK,
+          radius: build.link,
           from: { part: null, offset: { x, y: sum<Dimension>(height, sign * ring) } },
           to: {
             part: "axle-rear",
@@ -100,7 +102,7 @@ export function declareBicycleChain(
         shape: {
           type: "torus" as const,
           radius,
-          tube: LINK,
+          tube: build.link,
           arc: { from, to: from + 180 },
         },
       })),
@@ -116,12 +118,12 @@ export function declareBicycleChain(
         parts: ["chainring-arm"],
         at: { part: "chainring" },
         course: { type: "circle" },
-        count: ARMS,
+        count: build.arms,
       },
     ],
     driving: [
       "chainring",
-      ...Array.from({ length: ARMS }, (_, k) => `chainring-arm-${k}`),
+      ...Array.from({ length: build.arms }, (_, k) => `chainring-arm-${k}`),
     ],
     driven: ["sprocket"],
   };
@@ -129,18 +131,3 @@ export function declareBicycleChain(
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/**
- * Authored pitch of the chain, half an inch, metres. A wheel of so many teeth has
- * about that many pitches round it.
- */
-const PITCH: number = 0.0127;
-
-/** Authored thickness of a chainring and a sprocket, metres. */
-const PLATE: number = 0.003;
-
-/** Authored half height of the chain's links, metres. */
-const LINK: number = 0.004;
-
-/** Arms that hold a chainring to its crank. */
-const ARMS: number = 5;

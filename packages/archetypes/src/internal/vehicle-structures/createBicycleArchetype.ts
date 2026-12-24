@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
+import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import type { IBarRow } from "./IBarRow";
@@ -25,12 +26,6 @@ type Dimension = AutoMovieArchetypeBicycle.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 type Bar = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
-
-/** Authored thickness of a crank arm, metres. */
-const ARM: number = 0.02;
-
-/** Authored diameter of an axle, metres. */
-const SPINDLE: number = 0.009;
 
 const SIDES = [
   { side: "left", sign: 1, pedal: "leftPedal", inner: "min" },
@@ -65,6 +60,8 @@ export function createBicycleArchetype(
   const stay: Value = scaled(0.5, quantity<Dimension>("stayTube"));
   const lock = quantity<Dimension>("steeringLock");
   const colors = { ...BICYCLE_COLORS, ...params.colors };
+  const build = { ...BICYCLE_BUILD, ...params.build };
+  const { saddle, tubes } = build;
   const metal = { color: colors.metal, density: MATERIAL_DENSITIES.aluminium };
   const framed = {
     color: colors.frame,
@@ -83,7 +80,7 @@ export function createBicycleArchetype(
   // The seat tube's and the steering axis's lean from upright, degrees.
   const lean: Value = difference(quantity<Dimension>("seatAngle"), 90);
   const raked = { x: difference(headAngle, 90) };
-  const arm: Value = difference(scaled(0.5, stance), ARM / 2);
+  const arm: Value = difference(scaled(0.5, stance), build.crank / 2);
 
   const bracket: Anchor = { part: null, offset: { y: bottomBracket } };
   const seat: Anchor = {
@@ -165,7 +162,7 @@ export function createBicycleArchetype(
       axle: {
         id: `axle-${end}`,
         ...metal,
-        radius: SPINDLE / 2,
+        radius: build.axle / 2,
         from: at(-1),
         to: at(1),
       } satisfies Bar,
@@ -179,7 +176,7 @@ export function createBicycleArchetype(
           rim: quantity<Dimension>("wheelRim"),
           hub: scaled(0.5, quantity<Dimension>("hubDiameter")),
           hubLength: quantity<Dimension>(hub),
-          axle: SPINDLE / 2,
+          axle: build.axle / 2,
           spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
           spokes: params.spokes ?? 28,
         },
@@ -196,7 +193,7 @@ export function createBicycleArchetype(
     };
   });
   const [rear, front] = wheels as [(typeof wheels)[number], (typeof wheels)[number]];
-  const chain = declareBicycleChain(params.gears[0], colors.chain);
+  const chain = declareBicycleChain(params.gears[0], colors.chain, build.chain);
 
   const bar = (
     id: string,
@@ -221,20 +218,20 @@ export function createBicycleArchetype(
         rear.axle,
         front.axle,
         // The frame.
-        bar("bottom-bracket", scaled(1.25, tube),
+        bar("bottom-bracket", scaled(tubes.bracket, tube),
           across(null, scaled(-1, sum(beside, stay))), across(null, sum(beside, stay))),
         bar("seat-tube", tube, bracket, seat),
         bar("seat-post", stay, seat, { part: "saddle", align: { y: "min" } }, metal),
-        bar("head-tube", scaled(1.15, tube), up(sum(crown, scaled(2, stay))), down(scaled(1.25, tube))),
+        bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2, stay))), down(scaled(1.25, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
           part: "head-tube", align: { y: "min" }, offset: { y: scaled(3, tube) },
         }),
-        bar("top-tube", tube, seat, { part: "head-tube", align: { y: { share: 0.75 } } }),
+        bar("top-tube", tube, seat, { part: "head-tube", align: { y: { share: tubes.top } } }),
         ...SIDES.flatMap(({ side, sign }): Bar[] => [
           // Closer together at the bracket, where the chainring passes outside.
           bar(`chain-stay-${side}`, stay,
-            across(null, scaled(0.8 * sign, clear)), across("axle-rear", scaled(sign, rear.out))),
+            across(null, scaled(tubes.stays * sign, clear)), across("axle-rear", scaled(sign, rear.out))),
           bar(`seat-stay-${side}`, stay,
             { ...bracket, offset: { x: scaled(sign, clear), y: bottomBracket },
               turn: { x: lean }, reach: { y: quantity<Dimension>("seatTube") } },
@@ -244,16 +241,16 @@ export function createBicycleArchetype(
         ]),
         // What turns with the fork.
         bar("fork-crown", stay, up(crown, scaled(-1, beside)), up(crown, beside)),
-        bar("steerer", scaled(0.7, tube), up(crown), steerer),
+        bar("steerer", scaled(tubes.steerer, tube), up(crown), steerer),
         bar("stem", stay, steerer, bars, metal),
         bar("handlebar", scaled(0.5, gripDiameter),
           { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(-0.5, handlebar) } },
           { part: "stem", align: { y: "max" }, axes: "model", offset: { x: scaled(0.5, handlebar) } },
           { ...metal, color: colors.handlebar, hollow: quantity<Dimension>("frameWall") }),
         // What turns with the crank.
-        bar("spindle", SPINDLE, across(null, scaled(-1, arm)), across(null, arm), metal),
+        bar("spindle", build.axle, across(null, scaled(-1, arm)), across(null, arm), metal),
         ...SIDES.map(({ side, sign }) =>
-          bar(`crank-${side}`, ARM / 2, across(null, scaled(sign, arm)),
+          bar(`crank-${side}`, build.crank / 2, across(null, scaled(sign, arm)),
             { part: null, offset: { x: scaled(sign, arm), y: sum(bottomBracket, scaled(sign, crank)) } },
             metal),
         ),
@@ -266,8 +263,8 @@ export function createBicycleArchetype(
         density: MATERIAL_DENSITIES.foamRubber,
         shape: {
           type: "convex",
-          points: [-0.015, 0.015].flatMap((y) =>
-            ([[0.5, -0.5], [0.5, -0.2], [0.15, 0.5]] as const).flatMap((
+          points: [-saddle.thick / 2, saddle.thick / 2].flatMap((y) =>
+            ([[0.5, -0.5], [0.5, saddle.wide - 0.5], [saddle.nose / 2, 0.5]] as const).flatMap((
               [x, z],
             ) =>
               [-1, 1].map((sign) => ({
@@ -281,7 +278,7 @@ export function createBicycleArchetype(
         id: `pedal-${side}`,
         color: colors.pedals,
         density: MATERIAL_DENSITIES.nylon,
-        shape: { type: "box" as const, width: pedalWidth, height: 0.02, depth: pedalDepth },
+        shape: { type: "box" as const, width: pedalWidth, height: build.pedal, depth: pedalDepth },
       })),
     ],
     repeats: [...wheels.flatMap(({ wheel }) => wheel.repeats), ...chain.repeats],
@@ -300,7 +297,7 @@ export function createBicycleArchetype(
         parent: {
           part: `crank-${side}`,
           align: { y: "max" as const },
-          offset: { x: sign * (ARM / 2) },
+          offset: { x: sign * (build.crank / 2) },
           ...UPRIGHT,
         },
         child: { part: `pedal-${side}`, align: { x: inner, y: "max" as const } },
@@ -386,11 +383,11 @@ export function createBicycleArchetype(
         at: {
           part: "handlebar",
           align: { y: end },
-          offset: { x: -0.06 * sign },
+          offset: { x: (-sign * build.grip) / 2 },
           ...UPRIGHT,
         },
         aperture: gripDiameter,
-        length: 0.12,
+        length: build.grip,
       })),
     ]),
     relations: [
