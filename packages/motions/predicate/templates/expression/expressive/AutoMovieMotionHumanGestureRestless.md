@@ -98,7 +98,7 @@ Broken: the laced hands over the head are two places beside each other, `LACED_L
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The two overhead cases ask for joined hands, palms up 15 cm or more above the crown, the stated arch and sway, and a yawn in the waking one. `gesture-stretch-backArch` asks for both palm contacts and both arches. `gesture-stretch-shoulderRoll` reads the shoulder at four instants of a loop. The three `gesture-stretch-neck*` cases ask for a crown that goes round the breastbone as often as stated, for the bow, the way back and the first side, and for a head that ends as it began.
+The two overhead cases ask for joined hands, palms up 0.8 lengths of the hand or more above the crown, the stated arch and sway, and a yawn in the waking one. `gesture-stretch-backArch` asks for both palm contacts and both arches. `gesture-stretch-shoulderRoll` reads the shoulder at four instants of a loop. The three `gesture-stretch-neck*` cases ask for a crown that goes round the breastbone as often as stated, for the bow, the way back and the first side, and for a head that ends as it began.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 

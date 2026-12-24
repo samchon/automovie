@@ -14,7 +14,7 @@ The name, the weights, the intensity, the lengths and every accompaniment are pa
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `facial-show` asks for both stated channels at `peak`, for a mouth that stays shut, for the stated pitch of the head and for a face at rest at the end. `facial-show-sided` asks for half of a one-sided face on the leading side and for the other side left alone. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `facial-show` asks for every stated channel at its stated weight from `peak` to `leave`, for a mouth that stays shut, for the stated pitch of the head and for a face at rest at the end. `facial-show-sided` asks for half of a one-sided face on the leading side and for the other side left alone. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ The weights, the intensity, the lengths and every accompaniment are parameters, 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `facial-joy-genuine`, `-polite`, `-grin` and `-warm` ask for a smile at `peak`, for squeezed lids only in the smile that reaches the eyes, for cheeks that start and end after the lip corners, and for a mouth at rest at the end. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `facial-joy-genuine`, `-polite`, `-grin` and `-warm` ask for every declared channel at its share of the face at `peak` and `leave`, for no squeezed lids in the polite one, for cheeks that start and end after the lip corners, and for a mouth at rest at the end. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The side, the weights of each side and the lengths are parameters. `SMIRK` holds
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `facial-smirk-playful`, `-smug` and `-wry` ask for the smile or the dimple on the leading side at `peak` and for the other side left alone. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `facial-smirk-playful`, `-smug` and `-wry` ask for the declared weights of both sides at `peak` and `leave` and for a corner of the mouth that stays out of it on the other side. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ The target must be given, and the type asks for it. Everything else is a paramet
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `facial-glare` asks for a lowered brow, for the left eye within 2 degrees of the target at `peak` and at `leave`, and for lids that no blink moves. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `facial-glare` asks for the declared weights of the stern face, for both eyes within 2 degrees of the target from `peak` to `leave`, and for lids that no blink moves. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -474,7 +474,7 @@ The three faces, the fill of the chest, the lengths and the hand are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `facial-relief` asks for a chest and shoulders that rise by the stated degrees until `exhale` and are down at `peak`, for a parted jaw at `exhale` that is at rest at `leave`, for shut lids from `out` to `peak` and for a smile with open eyes then. `facial-relief-hand` asks for a palm on the breastbone during the smile. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `facial-relief` asks for a chest and shoulders that rise by the stated degrees until `exhale` and are down at `peak`, for the declared face of the tension at `exhale`, for that of the breath, with shut lids and a parted jaw, from `out` to `peak`, and for the declared smile with open eyes and a jaw at rest then. `facial-relief-hand` asks for a palm on the breastbone during the smile. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -494,7 +494,7 @@ Each tremor states its seconds and its share, and the blinks and the swallow are
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `facial-tearful-tremble` asks for the brows at the first tremor, for the chin at the stated weight of each uneven tremor, for shut lids in the second blink, a tense neck in the swallow and a brow at rest at the end. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `facial-tearful-tremble` asks for the grief at its declared weights from the first tremor to `leave`, for the chin and the lower lip at the stated share of each uneven tremor, for shut lids in the second blink, a tense neck in the swallow and a brow at rest at the end. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 

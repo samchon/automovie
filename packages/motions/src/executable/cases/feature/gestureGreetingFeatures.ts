@@ -8,11 +8,12 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGestureGreeting as Greeting } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureGreeting";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
-  actingRises, actingShows,
+  actingRises,
 } from "./actingCase";
 import { SOFT_SOLVER } from "../internal/SOFT_SOLVER";
 import { socialActCase } from "../internal/socialActCase";
@@ -57,7 +58,7 @@ function waving(): readonly IMotionFeatureCase[] {
       },
       ...(manner === "royalParade" ? [] : [trailed(side, repeat.count)]),
       still(side),
-      actingShows("mouthSmileLeft", "stroke", 0.4),
+      ...facePromises(Greeting.WAVES[manner].body.face, actingAt("stroke")),
     ]);
   });
 }
@@ -235,7 +236,7 @@ function raising(): readonly IMotionFeatureCase[] {
       stretched("left", 0.95, during), actingPast("palmLeft", "ahead", "shoulderLeft", during, { minimum: 1.85, per: HANDS }),
       { type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 0, z: 1 }, during, maximum: ATTITUDE },
       actingPast("middleTipLeft", "above", "wristLeft", during, { minimum: 1.35, per: HAND_BREADTHS }),
-      actingShows("browDownLeft", "stroke", 0.4),
+      ...facePromises(Greeting.STOP_PALM.body.face, during),
       still("left"),
     ]),
   ];

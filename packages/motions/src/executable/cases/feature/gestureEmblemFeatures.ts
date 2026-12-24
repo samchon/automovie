@@ -1,18 +1,21 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
 import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
 import { posedDigit } from "../../../internal/hand/posedDigit";
+import { CLOSED_LIDS } from "../../../internal/oculomotor/CLOSED_LIDS";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureEmblem as Emblem } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureEmblem";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
-  actingPast, actingRises, actingShows,
+  actingPast, actingRests, actingRises, actingSpares,
 } from "./actingCase";
 
 /** Each sign shows the fingers and the turn of the palm that give it its meaning. */
@@ -26,7 +29,7 @@ function signs(): readonly IMotionFeatureCase[] {
     actingCase("gesture-thumbs-up", Emblem.thumbsUp({ ...approve, approach: 0.4, sides: ["right"] }), [
       actingPast("thumbTipRight", "above", "indexTipRight", STANDS, { minimum: 0.45, per: HAND_BREADTHS }),
       ...digitPromises("right", "thumbUp", STANDS),
-      actingBends("head", "flexion", "stroke", 6), actingShows("mouthSmileLeft", "stroke", 0.4), still("right"),
+      actingBends("head", "flexion", "stroke", approve.body.angles.head[0]), ...facePromises(approve.body.face, STANDS), still("right"),
     ]),
     actingCase("gesture-thumbs-up-both", Emblem.thumbsUp({ ...approve, approach: 0.4, sides: ["left", "right"] }), [
       actingPast("thumbTipLeft", "above", "indexTipLeft", STANDS, { minimum: 0.45, per: HAND_BREADTHS }),
@@ -35,7 +38,7 @@ function signs(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("gesture-thumbs-down", Emblem.thumbsDown({ ...disapprove, approach: 0.4, sides: ["left"] }), [
       actingPast("thumbTipLeft", "below", "indexTipLeft", STANDS, { minimum: 0.45, per: HAND_BREADTHS }),
-      ...digitPromises("left", "thumbUp", STANDS), actingShows("mouthFrownLeft", "stroke", 0.4), still("left"),
+      ...digitPromises("left", "thumbUp", STANDS), ...facePromises(disapprove.body.face, STANDS), still("left"),
     ]),
     // A place of the author's own: over the head, for somebody across the street.
     actingCase("gesture-thumbs-up-overhead", Emblem.thumbsUp({
@@ -93,8 +96,9 @@ function shots(): readonly IMotionFeatureCase[] {
     }), [
       actingOrder("aimed1", "aimed1Leave", "rested", "restedLeave"),
       ...fired("right", 1), kicked("right", 1, "rested"),
-      actingShows("eyeBlinkRight", "aimed1Leave", 0.8),
-      { type: "show", channel: "eyeBlinkRight", maximum: 0.1, during: actingAt("rested") },
+      // One eye is shut at the shot and open again after it, and the other one stays out of it.
+      ...facePromises(facialRecipe("wink", { eyeBlinkRight: CLOSED_LIDS.eyeBlinkRight }), actingAt("aimed1Leave")),
+      actingRests("eyeBlinkRight", "rested"), actingSpares("eyeBlinkLeft", "aimed1Leave"),
       ...digitPromises("right", "fingerGun", actingAt("aimed1")), still("right", "aimed1"),
     ]),
     actingCase("gesture-finger-gun-double", Emblem.fingerGun({
@@ -191,7 +195,7 @@ function crossed(): readonly IMotionFeatureCase[] {
     actingCase("gesture-cross-fingers-hopeful", Emblem.crossFingers({ ...hopeful, sides: ["right"], approach: 0.4 }), [
       actingMeets("middlePadRight", "indexPadRight", STANDS),
       ...digitPromises("right", "crossed", STANDS), actingPast("middleTipRight", "above", "wristRight", STANDS, { minimum: 1.15, per: HAND_BREADTHS }),
-      actingShows("lipBiteLower", "stroke", 0.3), still("right"),
+      ...facePromises(hopeful.body.face, STANDS), still("right"),
     ]),
     actingCase("gesture-cross-fingers-behindBack", Emblem.crossFingers({ ...behindBack, sides: ["left"], approach: 0.6 }), [
       actingMeets("handBackLeft", "lowerBack", STANDS),

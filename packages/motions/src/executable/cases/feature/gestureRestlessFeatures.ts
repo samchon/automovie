@@ -6,11 +6,12 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGestureRestless as Restless } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureRestless";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
-  actingPast, actingSeatedCase, actingShows,
+  actingPast, actingSeatedCase,
 } from "./actingCase";
 
 /** The fingers snap and drum, the foot taps and the body stretches in the asked rhythm. */
@@ -110,7 +111,7 @@ function waiting(): readonly IMotionFeatureCase[] {
       // The watch comes up with its face to the eyes, which are above it and behind, and the head turns to it.
       looksUp({ x: 0, y: 0.9, z: -0.436 }),
       { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
-      actingShows("mouthPucker", "stroke", 0.2),
+      ...facePromises(crossed.body.face, actingAt("stroke", "sighed")),
     ]),
     // Read low before the belly, where the eyes are straight above it.
     actingCase("gesture-impatient-wait-low", Restless.impatientWait({
@@ -160,7 +161,7 @@ function stretching(): readonly IMotionFeatureCase[] {
           during: { type: "at", instants: [{ type: "share", from: actingEvent("stroke"), to: actingEvent("strokeLeave"), share: 1 / 4 }] },
           minimum: stretch.swayDegrees - ANGLE, maximum: stretch.swayDegrees + ANGLE,
         },
-        ...(name === "waking" ? [actingShows("jawOpen", "stroke", 0.7)] : []),
+        ...(name === "waking" ? facePromises(waking.body.face, actingAt("stroke")) : []),
       ])),
     actingCase("gesture-stretch-backArch", Restless.casualStretch(backArch), [
       actingMeets("palmLeft", "kidneyLeft", STANDS), actingMeets("palmRight", "kidneyRight", STANDS),

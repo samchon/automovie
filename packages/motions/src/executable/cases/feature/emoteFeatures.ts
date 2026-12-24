@@ -7,9 +7,10 @@ import { AutoMovieMotionHumanEmote as Emote } from "../../../templates/expressio
 import { actPromises as See } from "../internal/actPromises";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import {
   actingApart, actingAt, actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
-  actingRises, actingShows,
+  actingRises,
 } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -37,7 +38,7 @@ function triumphs(): readonly IMotionFeatureCase[] {
     workCase({ name: "emote-victory-standing", play: Emote.victoryCelebrate(standing), promises: [
       actingOrder("stroke", "strokeEnd", "celebrated"), ...raised, ...shaken(standing.shakes.count),
       { type: "last", from: actingEvent("strokeEnd"), to: actingEvent("celebrated"), minimum: standing.hold - 1e-6 },
-      actingShows("mouthSmileLeft", "stroke", 0.85),
+      ...facePromises(standing.body.face, actingAt("stroke", "celebrated")),
       ...SIDES.map((side) => actingMoves(sided("sole", side), "start", "end", { maximum: SITE })),
     ] }),
     workCase({ name: "emote-victory-spinning", play: Emote.victoryCelebrate(spinning), promises: [
@@ -91,7 +92,7 @@ function joys(): readonly IMotionFeatureCase[] {
           type: "at", instants: [{ type: "share", from: actingEvent("landed"), to: actingEvent("end"), share: 0.3 }],
         }, actingEvent("landed")),
       ]),
-      actingShows("mouthSmileLeft", "airborne", manner === "glad" ? 0.55 : 0.85),
+      ...facePromises(joy.body.face, actingDuring("airborne", "landed")),
       { type: "end", base: "standing" },
     ] });
   });
@@ -134,7 +135,7 @@ function rages(): readonly IMotionFeatureCase[] {
         { type: "aim", bone: "head", at: See.world(0, 1.6, 1000), during: actingAt(name), maximum: ATTITUDE },
       ]),
       { type: "extreme", point: brow, along: AHEAD, which: "highest", instants: stamps.map((name) => actingEvent(name)) },
-      actingShows("browDownLeft", "stomp1", 0.55),
+      ...facePromises(rage.body.face, actingDuring("stroke", "vented")),
       { type: "end", base: "standing" },
     ] });
   });
@@ -163,7 +164,7 @@ function welcomes(): readonly IMotionFeatureCase[] {
       },
       actingMoves("soleRight", "start", "stroke", { maximum: SITE }),
       ...See.watches("a", ["b", "noseBridge"], kept),
-      actingShows("mouthSmileLeft", "stroke", manner === "guest" ? 0.55 : 0.85),
+      ...facePromises(welcome.body.face, kept),
       ...(manner === "guest" ? [actingMoves("soleLeft", "start", "end", { maximum: SITE })] : []),
     ]);
   });
@@ -237,7 +238,7 @@ function tongueTied(): IMotionFeatureCase {
       plucked(side, 3 / (4 * count), side === "left" ? -pluck : pluck),
     ]),
     ...turnedIn("right", "heel", toe.inwardDegrees), ...hunched(body.angles.head[0]),
-    actingShows("eyeLookDownLeft", "stroke", 0.4),
+    ...facePromises(body.face, STANDS),
   ] });
 }
 

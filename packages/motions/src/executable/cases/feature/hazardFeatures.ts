@@ -4,6 +4,7 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
+import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -13,8 +14,9 @@ import { actPromises as See } from "../internal/actPromises";
 import { gaitPromises } from "../internal/gaitPromises";
 import { socialActCase } from "../internal/socialActCase";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { facePromises } from "../internal/facePromises";
 import {
-  actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMoves, actingOrder, actingPast, actingShows,
+  actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMoves, actingOrder, actingPast,
 } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -113,7 +115,7 @@ function onForearms(): IMotionFeatureCase {
 
 /** The foot goes the stated way ahead and the face is shocked. */
 function slides(side: AutoMovieHumanSide, metres: number): readonly IMotionFeaturePromise[] {
-  return [goes(side, AHEAD, metres, "slid"), actingShows("jawOpen", "slid", 0.3)];
+  return [goes(side, AHEAD, metres, "slid"), ...facePromises(GESTURE_FACES.shocked, actingAt("flung", "slid"))];
 }
 
 /** Each hand goes once round its shoulder, as seen from the side. */
@@ -154,7 +156,7 @@ function frights(): readonly IMotionFeatureCase[] {
   ];
   const thrown: readonly IMotionFeaturePromise[] = [
     actingPast("palmLeft", "above", "abdomen", actingAt("backed")), actingPast("palmRight", "above", "abdomen", actingAt("backed")),
-    actingShows("eyeWideLeft", "backed", 0.5),
+    ...facePromises(GESTURE_FACES.shocked, actingAt("backed", "calming")),
   ];
   return [
     workCase({
@@ -197,7 +199,7 @@ function frights(): readonly IMotionFeatureCase[] {
         },
         // The trunk turns with the look behind.
         actingPast("shoulderLeft", "ahead", "shoulderRight", actingAt("lookBehindHeld"), { minimum: 0.6, per: HAND_BREADTHS }),
-        actingShows("browOuterUpRight", "carried", 0.4),
+        ...facePromises(Reaction.CONFUSED[variant].face, actingAt("carried", "carriedEnd")),
         ...(variant === "plain" ? [] : [actingApart("palmLeft", "palmRight", actingAt("askHeld"), { minimum: 1.85, per: HANDS })]),
         actingMoves("soleLeft", "start", "end", { maximum: 0.01 }), actingMoves("soleRight", "start", "end", { maximum: 0.01 }),
       ],

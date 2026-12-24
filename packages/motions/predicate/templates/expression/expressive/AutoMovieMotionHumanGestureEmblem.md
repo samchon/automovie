@@ -14,7 +14,7 @@ One authored place serves either hand and both together, since `handPlace` turns
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-thumbs-up` checks a thumb 4 cm or more above the index tip through the hold, folded fingers, the stated nod, a smile and a still left hand, and `gesture-thumbs-up-both` the two mirrored thumbs with the left hand on the left. The case `gesture-thumbs-up-overhead` moves the sign over the crown by the author's own place. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-thumbs-up` checks a thumb 0.45 breadths of the hand or more above the index tip through the hold, folded fingers, the stated nod, the declared smile and a still left hand, and `gesture-thumbs-up-both` the two mirrored thumbs with the left hand on the left. The case `gesture-thumbs-up-overhead` moves the sign over the crown by the author's own place. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

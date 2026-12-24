@@ -5,11 +5,12 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGestureTouch as Touch } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTouch";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
-  actingPast, actingShows,
+  actingPast, actingRests,
 } from "./actingCase";
 
 /** The asked hand is on the asked place of the head, the neck or the wrist, and strokes it as often as asked. */
@@ -28,8 +29,7 @@ function hushing(): readonly IMotionFeatureCase[] {
       // The finger stands upright on the lips.
       actingPast(sided("indexTip", side), "above", sided("indexPad", side), STANDS, 0.003),
       actingPast("mouth", "above", sided("wrist", side), actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
-      actingShows("mouthPucker", "stroke", 0.4),
-      ...(manner === "urgent" ? [actingShows("eyeWideLeft", "stroke", 0.4)] : []),
+      ...facePromises(Touch.SHUSHES[manner].body.face, STANDS),
       ...(manner === "conspiratorial" ? [glance(1 / 4, 18), glance(3 / 4, -18)] : []),
       still(side),
     ]);
@@ -104,8 +104,8 @@ function kiss(): IMotionFeatureCase {
     actingApart("thumbTipRight", "indexTipRight", actingAt("open"), { maximum: 0.3, per: HAND_BREADTHS }),
     actingMoves("palmRight", "openLeave", "stroke", { minimum: 0.8, per: HANDS }),
     ...digitPromises("right", "count5", actingAt("stroke")),
-    actingShows("mouthPucker", "openLeave", 0.5), actingShows("mouthSmileLeft", "stroke", 0.7),
-    { type: "show", channel: "mouthPucker", maximum: 0.05, during: actingAt("stroke") },
+    ...facePromises(Touch.CHEFS_KISS.kissing, actingDuring("open", "openLeave")),
+    ...facePromises(Touch.CHEFS_KISS.delighted, STANDS), actingRests("mouthPucker", "stroke"),
     actingBends("head", "flexion", "stroke", -Touch.CHEFS_KISS.liftDegrees), still("right", "open"),
   ]);
 }
@@ -115,7 +115,7 @@ function chin(): IMotionFeatureCase {
     actingOrder("stroke", "strokeEnd"),
     actingMeets("indexPadLeft", "jawLeft", actingAt("stroke", "strokeEnd")),
     actingMeets("indexPadLeft", "chin", half(Touch.CHIN_STROKE.repeat.count)),
-    actingShows("eyeLookUpLeft", "stroke", 0.35), still("left"),
+    ...facePromises(Touch.CHIN_STROKE.body.face, actingAt("stroke", "strokeEnd")), still("left"),
   ]);
 }
 
@@ -132,7 +132,7 @@ function temples(): IMotionFeatureCase {
         minimum: 2 * radius - 0.01, maximum: 2 * radius + 0.01,
       },
     ]),
-    actingShows("eyeBlinkLeft", "stroke", 0.9),
+    ...facePromises(Touch.TEMPLE_RUB.body.face, actingAt("stroke", "strokeEnd")),
   ]);
 }
 

@@ -34,7 +34,7 @@ The pace is the constant `Pace.SLOW` the name stands for. Stride and arm swing a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `walking-style-stroll` and `gait-stroll` ask for the speed of `Pace.SLOW` in the middle of the way, which a normal walk passes, and for a foot always down. The first asks as well for a head turned left in the first half and right in the second. Five `walking-style-stroll-*` cases ask for the hands in the pockets, behind the back, clasped, crossed and on the hips from `carried` to `carriedEnd`. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `walking-style-stroll` and `gait-stroll` ask for the speed of `Pace.SLOW` in the middle of the way, which a normal walk passes, and for a foot always down. The first asks as well for a head turned left and then right by the declared degrees. Five `walking-style-stroll-*` cases ask for the hands in the pockets, behind the back, clasped, crossed and on the hips from `carried` to `carriedEnd`. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Stride and arm swing are the author's. No arrival time is asked for and none is 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `walking-style-hurry` and `gait-hurry` ask for the speed of `Pace.FAST`, which a normal walk does not reach, with a foot always down. The first asks as well for both elbows bent 35 degrees or more throughout and pressed lips. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `walking-style-hurry` and `gait-hurry` ask for the speed of `Pace.FAST`, which a normal walk does not reach, with a foot always down. The first asks as well for both elbows bent about the declared middle by no more than they swing, and for the declared face. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Foot lift, toe clearance and the share of a stride a foot swings are numbers of 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-trudge` asks for the speed of `Pace.SLOW`, a foot always down, half or more of the stated bend in the chest and the head, and soles of both feet that never rise past 0.55 breadths of the hand. `gait-trudge` asks the same speed of other numbers without a carriage. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `walking-style-trudge` asks for the speed of `Pace.SLOW`, a foot always down, the stated bend of the chest and the head within half a degree, and soles of both feet that never rise past 0.55 breadths of the hand. `gait-trudge` asks the same speed of other numbers without a carriage. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ Elbow and swing are required and passed on. The smile is one-sided because the r
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-swagger` asks for the speed of `Pace.NORMAL`, both palms outside the hips throughout, a chest and a head that bend back and a raised right corner of the mouth. `gait-swagger` asks the same speed of other numbers. A roll of the hips and the shoulders is not promised by the function and is not asked. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `walking-style-swagger` asks for the speed of `Pace.NORMAL`, both palms outside the hips throughout, a chest and a head that bend back by the declared degrees and the declared face with its raised right corner of the mouth. `gait-swagger` asks the same speed of other numbers. A roll of the hips and the shoulders is not promised by the function and is not asked. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ The places looked at are stated about the walker's own hips at the height of the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-timid` asks for the speed of `Pace.SLOW`, both glances in their order, eyes within 10 degrees of the bearing half left in the first and half right in the second while each is held, a bent chest and raised inner brows. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `walking-style-timid` asks for the speed of `Pace.SLOW`, both glances in their order, eyes within 10 degrees of the bearing half left in the first and half right in the second while each is held, a chest bent by the declared degrees and the declared worried face. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ Nothing decides here between walking and running: the pace names no duty below a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-power-walk` asks for the speed of `Pace.FAST` with a foot on the floor at every second of two steps, both elbows bent 65 degrees or more from `carried` to `carriedEnd`, the arrival and a standing end. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `walking-style-power-walk` asks for the speed of `Pace.FAST` with a foot on the floor at every second of two steps, both elbows bent about the declared middle by no more than they swing through those steps, the arrival and a standing end. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -174,7 +174,7 @@ The type takes a run's pace alone. The place looked at is stated about the runne
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-panicked-run` asks for both feet off the floor before two landings, the speed of `Pace.RUN`, eyes within 10 degrees of the place behind the left shoulder while the look back is held, wide eyes in it and the arrival. The test beside the file asks for step lengths that differ more than in a stroll. Broken: the compiler refuses `gait.scatter`, so the steps of `PANIC` do not differ as stated. Repair: play the scatter in the compiler's steps, then run both.
+The case `walking-style-panicked-run` asks for both feet off the floor before two landings, the speed of `Pace.RUN`, eyes within 10 degrees of the place behind the left shoulder while the look back is held, the declared terror in it and the arrival. The test beside the file asks for step lengths that differ more than in a stroll. Broken: the compiler refuses `gait.scatter`, so the steps of `PANIC` do not differ as stated. Repair: play the scatter in the compiler's steps, then run both.
 
 - satisfied: false
 
@@ -214,7 +214,7 @@ The type requires a called step. The author states the swing of the shoulder, a 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-parade-march` asks for the speed of `Pace.NORMAL`, both elbows within 15 degrees of straight throughout, palms 3.1 lengths of the hand or more apart at each of three landings, the arrival and a standing end. The test beside the file asks for equal times of all steps between the first and the last. The clock of a `cadence` is asked for in the suites of the travel it is passed to. A leg thrown up straight is not promised by the function and is not asked. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `walking-style-parade-march` asks for the speed of `Pace.NORMAL`, both elbows straight within half a degree through two steps, palms 3.1 lengths of the hand or more apart at each of three landings, the arrival and a standing end. The test beside the file asks for equal times of all steps between the first and the last. The clock of a `cadence` is asked for in the suites of the travel it is passed to. A leg thrown up straight is not promised by the function and is not asked. Broken: the compiler leaves an elbow that the gait states as 0 at the bend of the stance, so the arms do not swing straight. Repair: lay a stated 0 in the compiler's gait like any other angle, then run the case and the test.
 
 - satisfied: false
 
@@ -234,7 +234,7 @@ The pitch lasts its four authored seconds. No fall and no catching step is worke
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-exhausted` asks for a foot always down, soles of both feet within 0.65 breadths of the hand of the floor, the stages of the stumble in order, a spine that bends 7 degrees or more in it, an open mouth and a round chest. The test beside the file asks for steps less even than a stroll's. Broken: the compiler refuses `gait.drift` and `gait.scatter`, so the walker of `EXHAUSTED` neither wanders nor steps unevenly as stated. Repair: play both in the compiler's steps, then run the case and the test.
+The case `walking-style-exhausted` asks for a foot always down, soles of both feet within 0.65 breadths of the hand of the floor, the stages of the stumble in order, a spine that bends by the declared degrees in it, the declared panting face and a chest as round as declared. The test beside the file asks for steps less even than a stroll's. Broken: the compiler refuses `gait.drift` and `gait.scatter`, so the walker of `EXHAUSTED` neither wanders nor steps unevenly as stated. Repair: play both in the compiler's steps, then run the case and the test.
 
 - satisfied: false
 
@@ -254,7 +254,7 @@ The breadth of the weave and its period are required numbers. Where the walker i
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The test beside the file asks for landings 5 cm or more farther from the route than a stroll's, and another for less even steps. The case `walking-style-intoxicated` asks for a foot always down, a trunk that sways from one side to the other, drooping lids and elbows held out. Broken: the compiler refuses `gait.drift` and `gait.scatter`, which make the stagger. Repair: play both in the compiler's steps, then run the case and the tests.
+The test beside the file asks for landings 5 cm or more farther from the route than a stroll's, and another for less even steps. The case `walking-style-intoxicated` asks for a foot always down, a trunk that sways the declared degrees to each side, the declared bleary face and elbows held out from the body by the declared degrees. Broken: the compiler refuses `gait.drift` and `gait.scatter`, which make the stagger. Repair: play both in the compiler's steps, then run the case and the tests.
 
 - satisfied: false
 
@@ -274,7 +274,7 @@ The function hands the injured side to each member that needs one. The other leg
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The tests beside the file ask, for each side, that every stance on the injured foot is shorter than every one on the sound foot, and that with a hurt hip the trunk leans over the injured leg in the middle of its stance by at least half of `lurchDegrees` more than over the sound one. Eight `walking-style-limp-*` cases play four injuries on both sides and ask for the speed of `Pace.SLOW`, the wince, a knee that stays straight and a palm on the hip or the ribs. Broken: the compiler refuses `gait.list`, so the lurch does not play. Repair: play the lean in the compiler's gait, then run the cases and the tests.
+The tests beside the file ask, for each side, that every stance on the injured foot is shorter than every one on the sound foot, and that with a hurt hip the trunk leans over the injured leg in the middle of its stance by at least half of `lurchDegrees` more than over the sound one. Eight `walking-style-limp-*` cases play four injuries on both sides and ask for the speed of `Pace.SLOW`, the declared face of the wince, a knee that stays straight and a palm on the hip or the ribs. Broken: the compiler refuses `gait.list`, so the lurch does not play. Repair: play the lean in the compiler's gait, then run the cases and the tests.
 
 - satisfied: false
 
@@ -294,7 +294,7 @@ The listed sides become hands by name alone, beside those of the author's carria
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Three `walking-style-lumbar-*` cases play both hands, the left one and none. Each asks for the speed of `Pace.SLOW`, a spine bent back and every listed palm on its kidney from `carried` to `carriedEnd`, for the ball of each foot outward of its heel at two landings, and for a trunk that leans over one leg and then over the other. Broken: the compiler refuses `gait.toeOut` and `gait.list`, so neither the turned-out toes nor the waddle play and all three cases fail. Repair: play both in the compiler's gait and run the cases.
+Three `walking-style-lumbar-*` cases play both hands, the left one and none. Each asks for the speed of `Pace.SLOW`, a spine bent back by the declared degrees and every listed palm on its kidney from `carried` to `carriedEnd`, for the ball of each foot outward of its heel at two landings, and for a trunk that leans over one leg and then over the other. Broken: the compiler refuses `gait.toeOut` and `gait.list`, so neither the turned-out toes nor the waddle play and all three cases fail. Repair: play both in the compiler's gait and run the cases.
 
 - satisfied: false
 
@@ -314,7 +314,7 @@ The gaze is a place stated about the walker's hips, five metres ahead at the hei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `walking-style-elderly` and `walking-style-elderly-shuffle` ask for the speed of `Pace.SLOW`, a chest bent forward and eyes within 10 degrees of straight ahead throughout the carriage. The shuffle asks as well for soles of both feet that stay within 0.44 breadths of the hand of the floor. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `walking-style-elderly` and `walking-style-elderly-shuffle` ask for the speed of `Pace.SLOW`, a chest bent forward by the declared degrees and eyes within 10 degrees of straight ahead throughout the carriage. The shuffle asks as well for soles of both feet that stay within 0.44 breadths of the hand of the floor. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -334,7 +334,7 @@ A skip lasts the author's seconds, which are also the length of the carriage. Th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The test beside the file asks a skip to land twice on one foot and then twice on the other. The case `walking-style-joyful-skip` asks for the stated seconds, the point reached and the smile. `walking-style-joyful-bounce` asks for the speed of `Pace.NORMAL` with a foot always down, hips that rise and fall as far as the style declares once in each of two steps, the smile, an open chest and the arrival. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The test beside the file asks a skip to land twice on one foot and then twice on the other. The case `walking-style-joyful-skip` asks for the stated seconds, the point reached and the declared grin. `walking-style-joyful-bounce` asks for the speed of `Pace.NORMAL` with a foot always down, hips that rise and fall as far as the style declares once in each of two steps, the declared smile, a chest opened by the declared degrees and the arrival. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -354,7 +354,7 @@ The line is the route itself, on which a step width of zero puts both feet. Wher
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-runway` asks for the speed of `Pace.NORMAL` and, at two successive landings, for heels less than 0.55 breadths of the hand apart across the route. It asks for the raised corner of the mouth, the arrival and a standing end as well. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `walking-style-runway` asks for the speed of `Pace.NORMAL` and, at two successive landings, for heels less than 0.55 breadths of the hand apart across the route. It asks for the declared face with its raised corner of the mouth, the arrival and a standing end as well. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -374,7 +374,7 @@ What is faced, what is watched and the heading on arrival are required, so no di
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-retreat` backs 2.5 m away at the speed of `Pace.SLOW`. It asks for both eyes on the watched point within 5 degrees, a chest within 25 degrees of the threat and both palms 10 cm or more ahead of it throughout the carriage, and for the arrival. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `walking-style-retreat` backs 2.5 m away at the speed of `Pace.SLOW`. It asks for both eyes on the watched point within 5 degrees, a chest within 25 degrees of the threat and both palms 1.15 breadths of the hand or more ahead of it throughout the carriage, and for the arrival. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -394,7 +394,7 @@ The two ends are taken in turn by the place in the list. Each end carries its ow
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `walking-style-pacing-nervous` plays four lengths. It asks for a wrist raised before the chest with both eyes on it, joined hands, a finger on the cheek and shoulders raised by the sigh, in that order, and for the right end of the floor after each length. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `walking-style-pacing-nervous` plays four lengths. It asks for a wrist raised before the chest with both eyes on it, joined hands, a finger on the cheek and, in the sigh, a chest that opens and shoulders that rise by the declared degrees, in that order, and for the right end of the floor after each length. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 

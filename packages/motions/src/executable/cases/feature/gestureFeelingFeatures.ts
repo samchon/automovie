@@ -4,11 +4,12 @@ import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureFeeling as Feeling } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureFeeling";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
-  actingPast, actingRises, actingSeatedCase, actingShows,
+  actingPast, actingRises, actingSeatedCase,
 } from "./actingCase";
 import { workCase } from "./workCase";
 
@@ -42,7 +43,7 @@ function shrugs(): readonly IMotionFeatureCase[] {
       actingBends("head", "abduction", "stroke", -8), actingBends("head", "abduction", "end", 0),
       // The hands only ride along on the shoulders.
       actingMoves("palmLeft", "start", "stroke", { maximum: 0.85, per: HAND_BREADTHS }),
-      actingShows("mouthFrownLeft", "stroke", 0.35),
+      ...facePromises(Feeling.SHRUGS.shouldersOnly.body.face, STANDS),
     ]),
     actingCase("gesture-shrug-oneHand", Feeling.shrug({ ...Feeling.SHRUGS.oneHand, side: "left" }), [
       up("left"), open("left"), actingPast("palmLeft", "left", "shoulderLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
@@ -99,7 +100,7 @@ function bearings(): readonly IMotionFeatureCase[] {
       actingBends("head", "flexion", "stroke", DEFEATED_SLUMP.nodDegrees),
       actingBends("chest", "flexion", "end", DEFEATED_SLUMP.roundDegrees),
       actingBends("head", "flexion", "end", DEFEATED_SLUMP.nodDegrees),
-      actingShows("eyeDroopLeft", "end", 0.35), ...plumb("sagged", "end"),
+      ...facePromises(DEFEATED_SLUMP.body.face, actingDuring("stroke", "end")), ...plumb("sagged", "end"),
     ] }),
     actingCase("gesture-square-shoulders", Feeling.squareShoulders(SQUARE_SHOULDERS), [
       actingBends("chest", "flexion", "stroke", -SQUARE_SHOULDERS.openDegrees),
@@ -210,7 +211,7 @@ function plea(): IMotionFeatureCase {
       maximum: -0.35, per: HAND_BREADTHS,
     },
     actingRises("palmLeft", "stroke", "strokeEnd", { minimum: -0.2, maximum: 0.2, per: HAND_BREADTHS }),
-    actingShows("browInnerUpLeft", "stroke", 0.6),
+    ...facePromises(Feeling.PLEAD_BEG.body.face, STANDS),
   ]);
 }
 
@@ -219,7 +220,7 @@ function faces(): readonly IMotionFeatureCase[] {
   const { FACEPALMS: { singleSlap, slideDown }, PINCH_BRIDGE } = Feeling;
   return [
     actingCase("gesture-facepalm", Feeling.facepalm({ ...singleSlap, side: "right" }), [
-      actingMeets("palmRight", "forehead", STANDS), actingShows("eyeBlinkLeft", "stroke", 0.9), still("right"),
+      actingMeets("palmRight", "forehead", STANDS), ...facePromises(singleSlap.body.face, STANDS), still("right"),
     ]),
     actingCase("gesture-facepalm-slide", Feeling.facepalm({ ...slideDown, side: "left" }), [
       actingOrder("stroke", "strokeLeave", "bridge", "wiped"),
@@ -238,7 +239,7 @@ function faces(): readonly IMotionFeatureCase[] {
       })),
       // The bridge lies between the two: the thumb on the hand's own side of it.
       actingPast(sided("thumbPad", side), side, sided("indexPad", side), STANDS, 0.01),
-      actingShows("eyeBlinkLeft", "stroke", 0.9), still(side),
+      ...facePromises(PINCH_BRIDGE.body.face, STANDS), still(side),
     ])),
   ];
 }

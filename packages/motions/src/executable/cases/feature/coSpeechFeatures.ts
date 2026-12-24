@@ -13,11 +13,12 @@ import { AutoMovieMotionHumanCoSpeech as CoSpeech } from "../../../primitives/hu
 import { AutoMovieMotionHumanCoSpeechTemplates as Templates } from "../../../templates/expression/expressive/AutoMovieMotionHumanCoSpeechTemplates";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves,
-  actingOrder, actingPast, actingRises, actingShows,
+  actingOrder, actingPast, actingRises,
 } from "./actingCase";
 
 /**
@@ -231,7 +232,7 @@ function thoughts(): readonly IMotionFeatureCase[] {
       actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), { minimum: 1.55, per: HANDS }),
       // The trunk leans to the listener.
       { type: "travel", measure: "floor", point: { type: "joint", bone: "neck" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.35, per: HAND_BREADTHS },
-      actingShows("browInnerUp", "stroke", 0.3),
+      ...facePromises(Templates.OPEN_PALM_APPEAL.body.face, actingDuring("stroke", "strokeLeave")),
     ]),
     ...(["once", "twice"] as const).map((manner, i) => {
       const side: AutoMovieHumanSide = i === 0 ? "right" : "left";

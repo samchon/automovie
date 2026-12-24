@@ -5,11 +5,12 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGestureApplause as Applause } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureApplause";
 import { HAND_BREADTHS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
-  actingRises, actingSeatedCase, actingShows,
+  actingRises, actingSeatedCase,
 } from "./actingCase";
 
 /** The palms meet, the fists pump and the feet leave the floor as often and as high as asked. */
@@ -41,10 +42,10 @@ function clapping(): readonly IMotionFeatureCase[] {
     }), [actingPast("shoulderRight", "above", "palmRight", actingAt("clap1"))]),
     claps("gesture-clap-enthusiastic", enthusiastic.repeat.count, enthusiastic.repeat.cycle, 0.9, Applause.clap({
       ...enthusiastic, striking: "left", approach: 0.4,
-    }), [actingShows("mouthSmileLeft", "clap1", 0.6)]),
+    }), facePromises(enthusiastic.body.face, actingAt("clap1"))),
     claps("gesture-clap-single", single.repeat.count, single.repeat.cycle, 0.9, Applause.clap({
       ...single, striking: "right", approach: 0.4,
-    }), [actingShows("browDownLeft", "clap1", 0.4)]),
+    }), facePromises(single.body.face, actingAt("clap1"))),
     // Places of the author's own take the clap over the head.
     claps("gesture-clap-overhead", polite.repeat.count, polite.repeat.cycle, 0.9, Applause.clap({
       ...polite, striking: "right", approach: 0.6,
@@ -167,7 +168,7 @@ function rubbing(): readonly IMotionFeatureCase[] {
       },
       form === "mouth" ? actingApart("mouth", upper, actingAt("stroke"), { maximum: 2.2, per: HAND_BREADTHS })
         : actingPast("chin", "above", upper, actingAt("stroke")),
-      ...(manner === "warmth" ? [actingShows("mouthFunnel", "stroke", 0.4)] : []),
+      ...facePromises(Applause.RUBS[manner].body.face, actingAt("stroke")),
     ]);
   })];
 }
