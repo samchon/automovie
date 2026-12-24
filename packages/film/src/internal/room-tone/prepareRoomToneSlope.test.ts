@@ -4,11 +4,19 @@ import { describe, test } from "vitest";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneSlope } from "./IRoomToneSlope";
 import { prepareRoomToneSlope } from "./prepareRoomToneSlope";
-import { roomToneSlopePower } from "./roomToneSlopePower";
 
 const RATE: number = 48_000;
 const RISE: number = 10 * Math.log10(2);
 
+/** Power response of the slope at an angular frequency in radians per sample. */
+function roomToneSlopePower(slope: readonly IRoomToneSlope[], omega: number): number {
+  const cosine: number = Math.cos(omega);
+  return slope.reduce(
+    (power: number, { b0, b1, a1 }: IRoomToneSlope): number =>
+      (power * (b0 * b0 + b1 * b1 + 2 * b0 * b1 * cosine)) / (1 + a1 * a1 + 2 * a1 * cosine),
+    1,
+  );
+}
 describe("prepareRoomToneSlope", (): void => {
   test("white noise needs no slope: every pole meets its zero", (): void => {
     const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(RISE, RATE, AUTOMOVIE_ROOM_TONE.bandsHz);

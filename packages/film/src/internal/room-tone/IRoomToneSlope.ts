@@ -1,6 +1,6 @@
 /**
- * One first-order section of the slope that stands in front of the octave
- * bands, `y[n] = b0 x[n] + b1 x[n−1] − a1 y[n−1]`.
+ * One first-order section of the slope that gives the noise its tilt,
+ * `y[n] = b0 x[n] + b1 x[n−1] − a1 y[n−1]`.
  */
 export interface IRoomToneSlope {
   /** Numerator b0. */
