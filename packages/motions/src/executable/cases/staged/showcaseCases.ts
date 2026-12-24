@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePhone, AutoMovieArchetypeSelfieStick, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -175,7 +175,7 @@ function phone(): IPlacedModel {
 }
 
 /** The front of the phone looks at the face from a place, upright. */
-function shown(from: Parameters<typeof outAt>[0], arrives: number, tilt: number): IAutoMovieStagingGroup {
+function shown(from: IAutoMovieVector3, arrives: number, tilt: number): IAutoMovieStagingGroup {
   const { x, y, z } = from;
   return propAct.brings("holds up", BEGIN, [propAct.comes(onPart("phone", "screen"), outAt(from, { x: -x, y: 1.58 - y, z: 0.1 - z }, AXES.down), arrives, { ...propAct.nearly(tilt), turnY: { type: "bounded", least: -25, most: 25 } })], 2);
 }
