@@ -15,10 +15,10 @@ import { declareQuadrupedHook } from "./declareQuadrupedHook";
  *
  * The pads keep the authored clearance from the flanks. The frame rests on a
  * rail on each flank, at the trunk's nearest place to the pad's rail, and the
- * crossbars clear the back, and a hump they would meet.
+ * crossbars clear the back, and every hump they would meet.
  */
 export function declareQuadrupedPack(
-  { hump }: IDeclareQuadrupedEquipmentProps,
+  { humps }: IDeclareQuadrupedEquipmentProps,
   pack: Readonly<AutoMovieArchetypeQuadrupedEquipment.IPack>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { length, width, thickness, railRadius, clearance, hook } = pack;
@@ -130,7 +130,7 @@ export function declareQuadrupedPack(
               align: { z: end < 0 ? "min" : "max" },
             },
             clear: {
-              parts: ["trunk", ...(hump === undefined ? [] : [hump])],
+              parts: ["trunk", ...(humps ?? [])],
               toward: { x: 0, y: 1, z: 0 },
               gap: clearance,
             },

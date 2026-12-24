@@ -37,11 +37,11 @@ export function archetypeCaptureQuadrupeds(): Readonly<
         }),
         dog: AutoMovieArchetypeDog.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 29, column: 14 },
             ...AutoMovieArchetypeDog.REFERENCE,
-            cohort: "pet", tempo: 0,
+            cohort: "pet",
           }),
-        ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 33, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0 }),
-        camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 34, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE, tempo: 0 }),
-        deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 35, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE, tempo: 0 }),
+        ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 33, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE }),
+        camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 34, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE }),
+        deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 35, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE }),
       }),
   };
 }

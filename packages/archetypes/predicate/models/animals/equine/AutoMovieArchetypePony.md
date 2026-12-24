@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A pony is declared as its own family over the shared equid body, with its measured height, girth and mass stated by the caller. Its stride tempo is a recorded figure.
+A pony is declared as its own family over the shared equid body, with its measured height, girth and mass stated by the caller. The shared equid body still says which way each leg folds as it swings, and its straps do not bend with the moving pony. Repair: a gait that folds a leg by its joints' limits, and a strap that bends on a moving body.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

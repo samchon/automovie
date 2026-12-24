@@ -45,6 +45,9 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
   // From the head's middle to the strap that lies on its side.
   const beside = sum(measureQuadruped(body.head.radius, d.withersHeight), radius);
   const last: number = segments - 1;
+  const { blinker: blinkerThickness, neckStrap, girth } = d.fit.harness;
+  /** The collar's facets below the neck strap on each side, at least one. */
+  const below: number = Math.max(1, Math.round(segments * neckStrap));
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
   const collar: IAutoMovieModelAnchor = {
     part: "leftForeHumerus",
@@ -56,14 +59,14 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     ...UPRIGHT,
   };
   /**
-   * The girth's end: 60 degrees round the barrel from its side, above the
-   * barrel's middle. The section's angle runs from its `+X`, the equid's left,
+   * The girth's end, its stated angle round the barrel up from its widest
+   * point. The section's angle runs from its `+X`, the equid's left,
    * toward its local `+Z`, which points down; the girth's plane gives the place
    * along the trunk.
    */
   const billet = (sign: number): IAutoMovieModelAnchor => ({
     part: "trunk",
-    station: { at: 0.5, angle: sign > 0 ? -60 : -120 },
+    station: { at: 0.5, angle: sign > 0 ? -girth : girth - 180 },
   });
   const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
     const left: boolean = sign > 0;
@@ -80,12 +83,12 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     });
     const bars: IAutoMovieModelDeclaration.IBind<IBarRow, string>[] = [
       {
-        // From 60 degrees round the collar, over the neck ahead of the withers.
+        // From its share of the collar, over the neck ahead of the withers.
         id: `neck-strap-${side}`,
         ...strap,
         radius,
         from: {
-          part: { path: ["collar"], feature: left ? segments / 3 - 1 : segments - segments / 3 },
+          part: { path: ["collar"], feature: left ? below - 1 : segments - below },
           align: { y: left ? "max" : "min" },
         },
         to: {
@@ -206,7 +209,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
           ...strap,
           shape: {
             type: "box",
-            width: d.fit.harness.blinker,
+            width: blinkerThickness,
             height: blinker.height,
             depth: blinker.length,
           },

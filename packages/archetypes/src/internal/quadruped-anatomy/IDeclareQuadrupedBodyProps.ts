@@ -22,6 +22,9 @@ export interface IDeclareQuadrupedBodyProps {
   /** Measured limb joint angles. */
   angles: Readonly<IQuadrupedJointAngles>;
 
+  /** The author's own joint ranges, over the species'. */
+  ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
+
   /**
    * The caller's own parts that move with a bone, such as horns with the head
    * and a collar with the neck. The trunk carries those left out.

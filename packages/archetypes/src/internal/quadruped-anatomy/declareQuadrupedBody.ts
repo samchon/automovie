@@ -35,6 +35,10 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
  *
  * Spread the parts, connections and joints into the animal's declaration beside
  * its own, and take `entity` and the physics' `shares` over as they stand.
+ *
+ * @todo Waits for a tree of bones as data that the compiler lays, mirrors and
+ *   covers with a skin. It replaces the named bones here, so that any number of
+ *   legs, necks and tail bones can be stated.
  */
 export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Required<
   Pick<

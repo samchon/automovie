@@ -1,6 +1,7 @@
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** A bare adult domestic cat. */
 export namespace AutoMovieArchetypeCat {
@@ -8,8 +9,8 @@ export namespace AutoMovieArchetypeCat {
    * One bare adult domestic cat of the shared four-legged body, with two coarse
    * pinna plates.
    *
-   * @param params Optional model identity, bare mass in kilograms and tempo.
-   * @param seed Resolves omitted choices and tempo.
+   * @param params Optional model identity, bare mass in kilograms and build.
+   * @param seed Unused by the one reference, whose every measure is fixed.
    * @returns The authored model and its measurement choices.
    */
   export function create(
@@ -34,9 +35,9 @@ export namespace AutoMovieArchetypeCat {
     mass?: number;
 
     /**
-     * Stride-time coordinate from -1 to 1; supply it when no seed is given. The model keeps
-     * it as the dimension `tempo`; give it to the gait as `body.tempo`.
+     * What makes this cat another breed, age or individual than the reference.
+     * Another size or shape also needs `mass`.
      */
-    tempo?: number;
+    build?: AutoMovieArchetypeQuadrupedBody.IBuild;
   }
 }

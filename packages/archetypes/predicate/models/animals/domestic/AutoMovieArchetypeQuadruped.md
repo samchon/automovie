@@ -4,13 +4,13 @@
 
 The function selects the family that `kind` names and returns that family's declaration. An unknown kind is returned as an unresolved choice among the nine names, so the refusal and the offered alternatives come from the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 It holds no measure and does no arithmetic; the parameters and the seed go to the selected family as they came.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

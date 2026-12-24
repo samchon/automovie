@@ -26,7 +26,7 @@ import { quantity } from "../authored-measures/quantity";
  */
 export function buildCamelBody(
   cohort: CamelCohortsName,
-): AutoMovieArchetypeQuadrupedBody.IBody {
+): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
   return buildQuadrupedBodyProfile({
     measures: {

@@ -171,7 +171,6 @@ function hoof(): IProfileEntityPlan {
       id: "horse",
       body: AutoMovieArchetypeHorse.BODY,
       tack: "bare",
-      tempo: 0,
       withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
       girth: AutoMovieArchetypeEquine.JENSEN.girth,
       mass: AutoMovieArchetypeEquine.JENSEN.mass,

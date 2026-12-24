@@ -6,7 +6,7 @@
  * rails joined by over-back crossbars, with a U hook on each side, `leftLoad`
  * and `rightLoad`. Bearing rails touch the neck or the flanks and carry each
  * frame, which otherwise keeps its authored clearance from the body and from a
- * camel's hump.
+ * camel's humps.
  *
  * The assemblies claim no maker specification, measured fit, padding, pressure
  * distribution or load rating, and the caller supplies the body-plus-equipment
@@ -23,8 +23,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   on `+X` and `-X`, facing out, where a side load rests.
    * - `hitch`: on a yoke, the inner bearing surface of the U hook ahead of the
    *   crossbeam's middle, an upright frame (`+Y` up), where a cart's pole is
-   *   held and its `coupling` is drawn from (`AutoMovieMotionVehicle.tow`
-   *   names it as the leader's site). It rides the neck with the yoke.
+   *   held and its `coupling` is drawn from. It rides the neck with the yoke.
    */
   export type Affordance = "lead" | "leftLoad" | "rightLoad" | "hitch";
 

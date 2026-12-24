@@ -1,16 +1,22 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
-import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import { measureQuadruped } from "./measureQuadruped";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
+import { reshapesQuadruped } from "./reshapesQuadruped";
 
 /** The barrel's radii, which the compiler solves from each row's girth. */
 const BARREL = {
@@ -18,55 +24,82 @@ const BARREL = {
   along: { dimension: "barrelDepthRadius" },
 } as const;
 
-/** The radius of a round bar with a measured girth. */
-const rounded = (girth: string) =>
-  ({ type: "ellipse-radius", girth, across: "round", along: "round", axis: "across" }) as const;
+/** What the author states of the animal's own size. */
+const SPECIMEN: IAutoMovieModelLimit = {
+  required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+  source: "Positive specimen measurement",
+};
 
-/** The figure a bar's radius rests on: its girth where one is measured. */
+/**
+ * What decides a round bar's radius: the radius itself where the body states a
+ * number, and otherwise the girth measured round it.
+ */
 function radiusOf(
   bar: "neck" | "head",
   radius: QuadrupedProportion,
   withers: number,
   girth: number | undefined,
-): Record<string, number> {
-  if (girth !== undefined) return { [`${bar}Girth`]: girth };
-  return typeof radius === "number" ? { [`${bar}Radius`]: radius * withers } : {};
+): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
+  if (typeof radius === "number")
+    return { figures: { [`${bar}Radius`]: radius * withers }, laws: {} };
+  if (girth === undefined) return { figures: {}, laws: {} };
+  return {
+    figures: { [`${bar}Girth`]: girth },
+    laws: {
+      [`${bar}Radius`]: {
+        type: "ellipse-radius", girth: `${bar}Girth`, across: "round", along: "round", axis: "across",
+      },
+    },
+  };
 }
 
 /** Each selected row supplies its own geometry, masses and equipment limits. */
 export function declareQuadrupedAnimal<Id extends string>(
   props: IDeclareQuadrupedAnimalProps<Id>,
 ): IAutoMovieModelDeclaration<Id | CreateCohortQuadrupedAffordance> {
-  const { lead, equipment, rows } = props;
+  const { lead, equipment, rows, build } = props;
   const tack = declareEquipmentDraw(lead, equipment);
+  // The cohort's measured weight is that of its own bare body only.
   const bare = props.mass === undefined && lead === undefined && equipment === undefined
-    && rows.every((row) => row.bareMass !== undefined);
+    && !reshapesQuadruped(build) && rows.every((row) => row.bareMass !== undefined);
   const variants = rows.map((row) => {
-    const { key, withers, girth, body, hump } = row;
-    const { ears } = body.head;
+    const { key, humps } = row;
+    const body: AutoMovieArchetypeQuadrupedBody.IPitchedBody = { ...row.body, ...build?.body };
+    const withers: number = build?.withers ?? row.withers;
+    const scale: number = withers / row.withers;
+    const { ears, poll } = body.head;
+    const own = row.fragments({ body, withers, scale });
     const leadFragments = lead ? [declareQuadrupedLead(lead)] : [];
     const equipmentFragments = equipment
-      ? [declareQuadrupedEquipment({ params: equipment, hump })]
+      ? [declareQuadrupedEquipment({ params: equipment, humps })]
       : [];
-    const fragments = [...row.fragments, ...leadFragments, ...equipmentFragments];
+    const fragments = [...own, ...leadFragments, ...equipmentFragments];
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
     const skeleton = declareQuadrupedBody({
-      body, withers, section: BARREL, foot: row.foot, ears: row.ears,
-      angles: props.angles,
+      body, withers, section: BARREL, foot: row.foot,
+      ears: ears === undefined ? row.ears : undefined,
+      angles: { ...props.angles, ...build?.angles },
+      ranges: build?.ranges,
       muzzleRadius: { dimension: "headRadius" },
       carried: {
         head: fragments.flatMap(({ carried }) => carried?.head ?? []),
         neck: fragments.flatMap(({ carried }) => carried?.neck ?? []),
       },
     });
+    const neckLength = measureQuadruped(poll.length, withers);
+    const neck = radiusOf("neck", body.neck.radius, withers, scaledGirth(row.girths?.neck, scale));
+    const head = radiusOf("head", body.head.radius, withers, scaledGirth(row.girths?.head, scale));
     const when = { axis: "cohort", option: key };
     const option: IAutoMovieModelOption = {
       choices: row.choices,
       figures: {
-        withersHeight: withers, girth, neckLength: row.neckLength, neckPitch: row.neckPitch,
+        ...(build?.withers === undefined ? { withersHeight: withers } : {}),
+        ...(build?.girth === undefined ? { girth: row.girth * scale } : {}),
+        ...(typeof neckLength === "number" ? { neckLength } : {}),
+        neckPitch: poll.pitch,
         backHeight: body.back * withers, round: 1,
-        ...radiusOf("neck", body.neck.radius, withers, row.girths?.neck),
-        ...radiusOf("head", body.head.radius, withers, row.girths?.head),
+        ...neck.figures,
+        ...head.figures,
         torsoAcross: body.section.across, torsoAlong: body.section.along,
         ...(bare ? { mass: row.bareMass! } : {}),
         ...(ears ? { earWidth: ears.width * withers, earThickness: ears.plateThickness * withers } : {}),
@@ -74,8 +107,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       laws: {
         barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
         barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
-        ...(row.girths?.neck === undefined ? {} : { neckRadius: rounded("neckGirth") }),
-        ...(row.girths?.head === undefined ? {} : { headRadius: rounded("headGirth") }),
+        ...neck.laws,
+        ...head.laws,
+        ...(typeof neckLength === "number" ? {} : { neckLength: scaled(1, neckLength) }),
         trunkLength: scaled(1, trunk), limbTrack: scaled(1, track),
         ...(ears ? { earDiagonal: { type: "distance", offsets: ["earWidth", "earThickness"] } } as const : {}),
       },
@@ -88,7 +122,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       ),
       joints: skeleton.joints.map((joint) => ({ ...joint, when })),
       sites: [
-        ...row.fragments.flatMap((f) => f.sites ?? []),
+        ...own.flatMap((f) => f.sites ?? []),
         ...leadFragments.flatMap((f) => f.sites ?? []),
         ...equipmentFragments.flatMap((f) => f.sites ?? []),
       ].map((site) => ({ ...site, when })),
@@ -104,14 +138,18 @@ export function declareQuadrupedAnimal<Id extends string>(
         torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
         earWidth: "m", earThickness: "m", earDiagonal: "m",
       },
-      fixed: { ...tack.fixed, mass: props.mass, tempo: props.tempo },
-      bands: { tempo: CREATE_COHORT_QUADRUPED_TEMPO },
+      fixed: {
+        ...tack.fixed, mass: props.mass,
+        withersHeight: build?.withers, girth: build?.girth,
+      },
       choices: { cohort: {
         value: props.cohort,
         options: Object.fromEntries(variants.map(({ key, option }) => [key, option])),
       } },
       limits: {
         ...tack.limits,
+        ...(build?.withers === undefined ? {} : { withersHeight: SPECIMEN }),
+        ...(build?.girth === undefined ? {} : { girth: SPECIMEN }),
         ...(bare ? {} : {
           mass: { required: true, unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive complete animal mass including tack" },
         } as const),
@@ -125,4 +163,9 @@ export function declareQuadrupedAnimal<Id extends string>(
     entity: variants[0]!.entity,
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
+}
+
+/** A cohort's measured girth on an animal of another height. */
+function scaledGirth(girth: number | undefined, scale: number): number | undefined {
+  return girth === undefined ? undefined : girth * scale;
 }

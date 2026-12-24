@@ -1,4 +1,10 @@
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { IQuadrupedJointAngles } from "../../../internal/quadruped-anatomy/IQuadrupedJointAngles";
+import type { IQuadrupedJointRanges } from "../../../internal/quadruped-anatomy/IQuadrupedJointRanges";
+import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
+import { QUADRUPED_SCAPULA_CENTRE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_CENTRE";
+import { QUADRUPED_SCAPULA_LENGTH } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_LENGTH";
+import { QUADRUPED_SCAPULA_SLOPE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_SLOPE";
 import type { IQuadrupedProportionsBodyMass } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsChain } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsChain";
 import type { IQuadrupedProportionsColors } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsColors";
@@ -137,16 +143,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * - `girth`: the heart girth's circumference, which sizes the barrel.
    * - `collarWidth`: the collar's width along the neck, at most the neck's length.
    *   Only an animal with a collar or a lead has it.
-   * - `tempo`: how far this animal's stride time lies from the mean, in standard
-   *   deviations from -1 to 1. The model does not move: give it to the gait as
-   *   `body.tempo`.
+   *
+   * How fast an animal steps is no measure of its body: a gait takes it as its
+   * own `body.tempo`.
    */
-  export type Dimension =
-    | "withersHeight"
-    | "mass"
-    | "girth"
-    | "collarWidth"
-    | "tempo";
+  export type Dimension = "withersHeight" | "mass" | "girth" | "collarWidth";
 
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {
@@ -241,6 +242,19 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      */
     bones: Readonly<IBoneRadii>;
 
+    /**
+     * The shoulder blades, which carry the fore limbs. Absent, they are those of
+     * `SCAPULA`, measured on the horse.
+     */
+    scapula?: Readonly<IScapula>;
+
+    /**
+     * The share of the hindquarters' run behind the hip joints over which the
+     * torso's coat passes from them to the trunk; 0.4 when absent. It shapes the
+     * drawn coat alone.
+     */
+    croupBlend?: number;
+
     /** The barrel's width against its depth at the heart girth. */
     section: Readonly<IQuadrupedProportionsSection>;
 
@@ -255,6 +269,84 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * assumed hoof or rubber paw.
      */
     foot?: AutoMovieArchetypeFriction.Material;
+  }
+
+  /** A shoulder blade as one bar that turns against the trunk. */
+  export interface IScapula {
+    /** The blade's length, a fraction of the height at the withers. */
+    length: number;
+
+    /** Its lean at rest, degrees from up toward the back. */
+    slope: number;
+
+    /**
+     * The point it turns about, down from its upper end, a fraction of its
+     * length.
+     */
+    centre: number;
+  }
+
+  /**
+   * The blades of a body that states none: the length is a horse's, the lean and
+   * the turning point are those its sources give a standing animal.
+   */
+  export const SCAPULA: Readonly<IScapula> = {
+    length: QUADRUPED_SCAPULA_LENGTH,
+    slope: QUADRUPED_SCAPULA_SLOPE,
+    centre: QUADRUPED_SCAPULA_CENTRE,
+  };
+
+  /** A body whose neck is stated by its own length and pitch. */
+  export interface IPitchedBody extends Omit<IBody, "head"> {
+    /** The head, whose poll lies at the end of the neck's length and pitch. */
+    head: IPitchedHead;
+  }
+
+  /** A head at the end of a neck of a stated length and pitch. */
+  export interface IPitchedHead extends Omit<IBody["head"], "poll"> {
+    /** The neck's length and pitch from its root. */
+    poll: Readonly<IQuadrupedProportionsRay>;
+  }
+
+  /**
+   * The ranges of the joints an author replaces, by the bone each joint moves. A
+   * joint and an axis left out keep the species' own range.
+   */
+  export type IRanges = Readonly<
+    Partial<
+      Record<Exclude<Bone, "trunk">, Readonly<Partial<IQuadrupedJointRanges>>>
+    >
+  >;
+
+  /**
+   * What an author changes on a species' stock body, to make another breed, age
+   * or individual of it.
+   *
+   * Every field left out keeps the species' own value. A measured weight belongs
+   * to its own cohort, so a body of another size or shape also needs the
+   * animal's own `mass`.
+   */
+  export interface IBuild {
+    /**
+     * Height at the withers, metres. It scales the whole animal, with its girth
+     * unless `girth` states that.
+     */
+    withers?: number;
+
+    /** The heart girth, metres. */
+    girth?: number;
+
+    /**
+     * The proportions that replace the species' own, each as a whole: a head
+     * stated here is the complete head.
+     */
+    body?: Readonly<Partial<Omit<IPitchedBody, "mass">>>;
+
+    /** Measured limb joint angles that replace the species' own. */
+    angles?: Readonly<Partial<IQuadrupedJointAngles>>;
+
+    /** Joint ranges that replace the species' own. */
+    ranges?: IRanges;
   }
 
   /**

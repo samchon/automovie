@@ -15,12 +15,13 @@ export function createEquidArchetype(
   seed?: number,
   foal?: { age: number; maximum: number },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquine.Affordance> {
-  const { body, withersHeight, girth, mass, saddleBehind, tempo } = params;
+  const { body, withersHeight, girth, mass, saddleBehind } = params;
   const worn = { ...params, fit: fitEquineTack(params.fittings) };
   const forms = [declareEquineSites(worn), ...declareEquineTack(worn)];
   const animal = declareQuadrupedBody({
     body, withers: withersHeight, foot: "hoof",
-    angles: EQUINE_JOINT_ANGLES,
+    angles: { ...EQUINE_JOINT_ANGLES, ...params.angles },
+    ranges: params.ranges,
     muzzleRadius: measureQuadruped(body.head.radius, withersHeight),
     section: {
       across: { dimension: "barrelWidthRadius" },
@@ -39,9 +40,8 @@ export function createEquidArchetype(
   const limits: Record<string, IAutoMovieModelLimit> = {
     withersHeight: length, girth: length, saddleBehind: length,
     mass: { ...length, unit: "kg", source: "Complete weighed equid and tack" },
-    tempo: { unit: "", minimum: -1, maximum: 1, source: "Robilliard, Pfau and Wilson 2007, Tables 2 and 3, one stride time standard deviation" },
   };
-  const fixed: Record<string, number | undefined> = { withersHeight, girth, mass, saddleBehind, tempo };
+  const fixed: Record<string, number | undefined> = { withersHeight, girth, mass, saddleBehind };
   fixed.torsoAcross = body.section.across;
   fixed.torsoAlong = body.section.along;
   const torsoProportions = {

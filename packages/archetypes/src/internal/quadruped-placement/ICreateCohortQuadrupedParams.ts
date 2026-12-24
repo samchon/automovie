@@ -1,3 +1,4 @@
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 
 /**
@@ -15,10 +16,10 @@ export interface ICreateCohortQuadrupedParams {
    */
   mass?: number;
   /**
-   * Coordinate -1..1 of the table's declared timing spread. The model keeps it
-   * as the dimension `tempo`; give it to the gait as `body.tempo`.
+   * What makes this animal another breed, age or individual than its cohort's
+   * mean: its size, its proportions and what its joints allow.
    */
-  tempo?: number;
+  build?: AutoMovieArchetypeQuadrupedBody.IBuild;
   /** Explicit physical collar/lead dimensions; absent means no lead is drawn. */
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
 }

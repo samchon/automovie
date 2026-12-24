@@ -31,7 +31,7 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 const ox = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams) =>
   compiler.model.compile(AutoMovieArchetypeOx.create({
-    ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment, tempo: 0,
+    ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment,
     location: { file: "src/executable/cases/oxEquipment.test.ts", line: 33, column: 26 },
   }));
 

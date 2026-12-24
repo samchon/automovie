@@ -11,7 +11,12 @@ import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
 import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
 
 /**
- * The measured range of every bar's joint.
+ * The range of every bar's joint, for an author who states none.
+ *
+ * Each species' own table gives its limb joints. The rest is borrowed from a dog
+ * and a horse, as told below, for want of an open measurement of the other
+ * species. An author who knows an animal's own range states it in the body's
+ * `ranges`, which take the place of these joint by joint and axis by axis.
  *
  * The goniometric tables give included angles, which the compiler reads against
  * the bars' rest directions. Every other range is the dm_control dog's
@@ -61,6 +66,8 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  *   and hangs down by 20 degrees. It sweeps 20 degrees to either side and does not
  *   twist.
  *
+ * @todo Waits for a joint limit measured from any declared zero direction. It
+ *   replaces the limits of type `included` and `rig` here.
  * @param angles The species' measured limb angles.
  * @param standing True where the ears stand up from the poll at rest.
  */

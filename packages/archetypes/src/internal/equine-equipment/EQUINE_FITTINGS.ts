@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoM
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * The tack's own sizes where the author states none, metres.
+ * The tack's own sizes where the author states none, metres; the neck strap's is
+ * a share and the girth's an angle in degrees.
  *
  * Read: the tree's broad and waist widths (L'Arconnerie Francaise's jumping and
  * dressage trees), its panel gap (Stuebben's jumping saddle), the iron's height
@@ -38,6 +39,6 @@ export const EQUINE_FITTINGS: Readonly<AutoMovieArchetypeEquine.IFittings> = {
   },
   surcingle: { width: 0.3, thickness: 0.03, depth: 0.1, grip: 0.015, post: 0.012, seat: 0.03 },
   trick: { horn: 0.015, hold: 0.08, handhold: 0.1, strap: 0.008, loop: 0.1, clear: 0.03 },
-  harness: { blinker: 0.01 },
+  harness: { blinker: 0.01, neckStrap: 1 / 3, girth: 60 },
   pack: { breeching: 1 * AutoMovieArchetypeUnits.INCH },
 };

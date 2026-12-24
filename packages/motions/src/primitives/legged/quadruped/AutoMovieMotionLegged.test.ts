@@ -41,7 +41,7 @@ function course(kind: Kind) {
 }
 
 function dog(id: string): IMovementModel {
-  return movementModel(AutoMovieArchetypeDog.create({ location: here(), id, mass: 22, cohort: "pet", tempo: 0 }));
+  return movementModel(AutoMovieArchetypeDog.create({ location: here(), id, mass: 22, cohort: "pet" }));
 }
 
 /** Footfall timing can run without fitting a pose or asking for a surface. */

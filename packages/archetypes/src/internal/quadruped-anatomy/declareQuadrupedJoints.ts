@@ -8,11 +8,13 @@ import { rangesQuadrupedJoints } from "./rangesQuadrupedJoints";
 
 /**
  * A ball joint at the upper end of every bone but the trunk, under the bone's
- * own id. It twists about the bone and flexes about the animal's left.
+ * own id. It twists about the bone and flexes about the animal's left. An axis
+ * whose range the author states keeps that one, and the others the species'.
  */
 export function declareQuadrupedJoints({
   body,
   angles,
+  ranges: stated,
   carried,
   ears,
 }: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] {
@@ -37,6 +39,7 @@ export function declareQuadrupedJoints({
       return [
         {
           ...ranges[bone],
+          ...stated?.[bone],
           id: bone,
           kind: "ball",
           at: { part: bone, align: { y: "min" } },

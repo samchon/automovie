@@ -9,9 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
-import { QUADRUPED_SCAPULA_CENTRE } from "./QUADRUPED_SCAPULA_CENTRE";
-import { QUADRUPED_SCAPULA_LENGTH } from "./QUADRUPED_SCAPULA_LENGTH";
-import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 import { measureQuadruped } from "./measureQuadruped";
 
@@ -111,15 +108,14 @@ export function declareQuadrupedLimb(
   if (limb !== "leftFore" && limb !== "rightFore") return bars;
 
   // The blade beyond the point it turns about.
-  const reach: number = ofHeight(
-    QUADRUPED_SCAPULA_LENGTH * (1 - QUADRUPED_SCAPULA_CENTRE),
-  );
+  const scapula = body.scapula ?? AutoMovieArchetypeQuadrupedBody.SCAPULA;
+  const reach: number = ofHeight(scapula.length * (1 - scapula.centre));
   const blade: Anchor = {
     part: bones[0],
     align: { y: "min" },
     axes: "model",
     offset: { x: scaled(-1, top.x) },
-    turn: { x: -QUADRUPED_SCAPULA_SLOPE },
+    turn: { x: -scapula.slope },
   };
   return [
     {

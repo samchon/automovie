@@ -1,23 +1,29 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { DEER_ANTLERS } from "./DEER_ANTLERS";
-import { DEER_CONSTRUCTION } from "./DEER_CONSTRUCTION";
+import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { quantity } from "../authored-measures/quantity";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
+
 /**
- * A stag's antlers: each a straight beam of the measured curve length from the
- * skull to half the measured tip-to-tip width, with its tines leaning up and
+ * A stag's antlers: each a straight beam of the stated curve length from the
+ * skull to half the stated tip-to-tip width, with its tines leaning up and
  * forward at 45 degrees.
  *
- * Each beam is rooted inside the skull, 45 degrees out from the poll.
+ * Each beam is rooted inside the skull, 45 degrees out from the poll, by the
+ * `headRadius` of the animal's draw.
  */
 export function declareDeerAntlers(
-  headRadius: number,
+  antlers: Readonly<AutoMovieArchetypeDeer.IAntlerForm>,
 ): IQuadrupedFragment<never> {
-  const { curve, tipWidth, baseLong, baseShort } = DEER_ANTLERS;
+  const { curve, tipWidth, baseLong, baseShort, tines, tineLength, tineRadius, color } = antlers;
+  const headRadius = quantity("headRadius");
   const radius: number = (baseLong + baseShort) / 4;
   const beams = [
     ["leftAntler", 1],
@@ -28,12 +34,12 @@ export function declareDeerAntlers(
     align: { y: "min" },
     axes: "model",
   };
-  const parts: IAutoMovieModelElement[] = beams.flatMap(
-    ([id, side]): IAutoMovieModelElement[] => {
+  const parts: Part[] = beams.flatMap(
+    ([id, side]): Part[] => {
       // The beam's root lies its radius inside the skull: a head's radius from
       // the point that far behind the poll on the same line.
       const out = { x: side, y: 1, z: 0 } as const;
-      const root: IAutoMovieModelAnchor = {
+      const root: Anchor = {
         part: "head",
         cast: {
           from: poll,
@@ -47,7 +53,7 @@ export function declareDeerAntlers(
       return [
         {
           id,
-          color: HORN,
+          color,
           shape: {
             type: "strut",
             radius,
@@ -63,19 +69,19 @@ export function declareDeerAntlers(
           },
         },
         ...Array.from(
-          { length: DEER_CONSTRUCTION.tines },
-          (_: unknown, i: number): IAutoMovieModelElement => {
+          { length: tines },
+          (_: unknown, i: number): Part => {
             const from: IAutoMovieModelAnchor = {
               part: id,
               // The tines divide the beam evenly.
-              align: { y: { share: (i + 1) / (DEER_CONSTRUCTION.tines + 1) } },
+              align: { y: { share: (i + 1) / (tines + 1) } },
             };
             return {
               id: `${id}Tine${i + 1}`,
-              color: HORN,
+              color,
               shape: {
                 type: "strut",
-                radius: radius * DEER_CONSTRUCTION.tineRadius,
+                radius: radius * tineRadius,
                 from,
                 to: {
                   part: id,
@@ -83,7 +89,7 @@ export function declareDeerAntlers(
                     from,
                     toward: { x: 0, y: 1, z: 1 },
                     stop: {
-                      distance: curve * DEER_CONSTRUCTION.tineLength,
+                      distance: curve * tineLength,
                       from,
                     },
                   },
@@ -97,9 +103,6 @@ export function declareDeerAntlers(
   );
   return {
     parts,
-    carried: { head: parts.map(({ id }: IAutoMovieModelElement): string => id) },
+    carried: { head: parts.map(({ id }): string => id) },
   };
 }
-
-/** The antlers' colour. */
-const HORN: string = "#b2a184";

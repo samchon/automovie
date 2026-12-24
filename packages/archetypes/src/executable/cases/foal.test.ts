@@ -38,6 +38,22 @@ test("uses the supplied size at each age without extrapolating mature proportion
   }
 });
 
+test("takes the measured sizes of its age and refuses an age nobody measured", () => {
+  const { withersHeight: _height, girth: _girth, mass: _mass, ...bare } = EQUID_INPUTS.foal;
+  assert.ok(_height > 0 && _girth > 0 && _mass > 0);
+  for (const measure of AutoMovieArchetypeFoal.MEASURES) {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeFoal.create({ ...bare, age: measure.age })),
+    );
+    assert.equal(model.dimensions.withersHeight, measure.withersHeight);
+    assert.equal(model.dimensions.girth, measure.girth);
+    assert.ok(Math.abs(model.properties!.mass - measure.mass) < 1e-9);
+  }
+  const between = compiler.model.compile(AutoMovieArchetypeFoal.create({ ...bare, age: 45 }));
+  assert.ok(!between.success);
+  assert.ok(between.errors.some(({ segments }) => segments.includes("age")));
+});
+
 test("accepts both age boundaries without changing the same specimen", () => {
   const { withersHeight, girth, mass } = EQUID_INPUTS.foal;
   const birth = requireArchetypeFixture(compile(0, withersHeight, girth, mass));

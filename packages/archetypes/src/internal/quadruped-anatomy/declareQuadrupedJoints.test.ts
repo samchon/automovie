@@ -72,6 +72,26 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     }
   });
 
+  test("take the ranges and angles an author states, axis by axis", (): void => {
+    const stock = joints.get("neck")!;
+    const twist = { min: -10, max: 10 };
+    const elbow = { side: "cranial", flexion: 40, extension: 160 } as const;
+    const ranges = { neck: { twist } } as const;
+    const own = {
+      "a dog": balls(AutoMovieArchetypeDog.create({
+        location: { file: FILE, line: 75, column: 26 }, mass: 22, cohort: "pet",
+        build: { ranges, angles: { elbow } },
+      })),
+      "a horse": balls(AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ranges, angles: { elbow } })),
+    };
+    for (const [name, changed] of Object.entries(own)) {
+      assert.deepEqual(changed.get("neck")?.twist, twist, name);
+      assert.deepEqual(changed.get("neck")?.flexion, stock.flexion, name);
+      assert.deepEqual(changed.get("neck")?.abduction, stock.abduction, name);
+      assert.deepEqual(changed.get("leftForeRadius")?.flexion, { type: "included", ...elbow }, name);
+    }
+  });
+
   test("measure a standing ear against the head, not against its own lean", (): void => {
     const horse = animals.horse;
     for (const id of ["leftEar", "rightEar"]) {

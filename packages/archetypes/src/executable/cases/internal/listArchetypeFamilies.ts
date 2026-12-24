@@ -329,11 +329,7 @@ const ALTERNATIVES: Readonly<
 const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeBow: ["draw"],
   AutoMovieArchetypeCannon: ["ball"],
-  AutoMovieArchetypeDonkey: ["tempo"],
   "AutoMovieArchetypeDoor/sliding": ["force"],
-  AutoMovieArchetypeHorse: ["tempo"],
-  AutoMovieArchetypeMule: ["tempo"],
-  AutoMovieArchetypePony: ["tempo"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
   AutoMovieArchetypeVaultingPole: ["rating"],
 };
@@ -347,6 +343,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
+  AutoMovieArchetypeFootballFlag: SPORT_INPUTS.footballFlag,
   AutoMovieArchetypeGroomingBrush: { mass: 0.2, backThickness: 0.02 },
   AutoMovieArchetypeHammerThrow: SPORT_INPUTS.hammerThrow,
   AutoMovieArchetypeHandcuffs: WRIST_INPUTS["700C"],

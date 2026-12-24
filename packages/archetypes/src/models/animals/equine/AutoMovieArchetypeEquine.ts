@@ -21,17 +21,18 @@ export namespace AutoMovieArchetypeEquine {
     mass: number;
     /** Centre of the intended saddle site behind the shoulder joints. */
     saddleBehind: number;
-    /**
-     * The animal's own stride time, in standard deviations from the cohort mean.
-     * The model records it and nothing of the body follows it; a gait takes it as
-     * its `body.tempo`.
-     */
-    tempo?: number;
+    /** Measured limb joint angles that replace the horse's. */
+    angles?: AutoMovieArchetypeQuadrupedBody.IBuild["angles"];
+    /** Joint ranges that replace the horse's and those borrowed from a dog. */
+    ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
     /** The tack's own sizes, each the one of `FITTINGS` where it is absent. */
     fittings?: { readonly [K in keyof IFittings]?: Partial<IFittings[K]> };
   }
 
-  /** The sizes of tack that no measurement of the horse or rider gives, metres. */
+  /**
+   * The sizes of tack that no measurement of the horse or rider gives, metres
+   * unless stated.
+   */
   export interface IFittings {
     /** The riding saddle's shell. */
     tree: {
@@ -125,6 +126,13 @@ export namespace AutoMovieArchetypeEquine {
     harness: {
       /** A blinker's thickness. */
       blinker: number;
+      /**
+       * Where the neck strap leaves the collar on each side, a share of the
+       * collar's facets from its end; it takes the facet nearest to it.
+       */
+      neckStrap: number;
+      /** The girth's ends round the barrel, degrees above its widest point. */
+      girth: number;
     };
     pack: {
       /** The breeching behind the buttocks. */
@@ -170,7 +178,7 @@ export namespace AutoMovieArchetypeEquine {
     terret: { x: number; rise: number };
     ring: number;
     blinker: { height: number; length: number; along: number };
-    /** Multiple of three for the two collar strap stations. */
+    /** Facets of the collar, the girth and the breeching. */
     segments: number;
   }
 
@@ -182,7 +190,7 @@ export namespace AutoMovieArchetypeEquine {
     /** Mass carried by each pad including its share of the rigging. */
     padMass: number;
     strap: number;
-    /** Even subdivision count so the pad has a central edge. */
+    /** Facets of each pad down its flank, and of the cinch and the breeching. */
     segments: number;
     croupClearance: number;
     leadGrip: number;

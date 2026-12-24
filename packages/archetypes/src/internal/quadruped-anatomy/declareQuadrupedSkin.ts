@@ -59,7 +59,7 @@ export function declareQuadrupedSkin({
           joints: [
             {
               ...torso,
-              reach: { operator: "*", left: CROUP_BLEND, right: rump },
+              reach: { operator: "*", left: body.croupBlend ?? CROUP_BLEND, right: rump },
               steps: STEPS,
             },
           ],
@@ -129,7 +129,7 @@ const STEPS: number = 2;
 
 /**
  * The share of the hindquarters' run behind the hip joints over which the
- * torso's coat passes from them to the trunk; authored, since that run is
- * shorter than the barrel's radius.
+ * torso's coat passes from them to the trunk where the body states none;
+ * authored, since that run is shorter than the barrel's radius.
  */
 const CROUP_BLEND: number = 0.4;

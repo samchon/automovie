@@ -30,7 +30,7 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  */
 export function buildDeerBody(
   cohort: DeerCohortsName,
-): AutoMovieArchetypeQuadrupedBody.IBody {
+): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const m: Readonly<IDeerCohortsMeasures> = DEER_COHORTS_MEASURES[cohort];
   const bone: Readonly<IDeerCohortsSkeleton> = DEER_COHORTS_SKELETONS[cohort];
   const ofHeight = (share: number): number => share * m.withers;

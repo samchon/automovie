@@ -124,7 +124,7 @@ function scoopAndServe(): IMotionFeatureCase {
 /** A husky that stands across before the performer, its head to their right. */
 function dog(x: number, z: number): Prop {
   return fixture("dog", AutoMovieArchetypeDog.create({
-    location: LOCATION, id: "dog", cohort: "pet", tempo: 0, mass: AutoMovieArchetypeDog.REFERENCE.mass,
+    location: LOCATION, id: "dog", cohort: "pet", mass: AutoMovieArchetypeDog.REFERENCE.mass,
   }), at(x, 0, z, -90));
 }
 

@@ -19,11 +19,11 @@ import { quantity } from "../authored-measures/quantity";
  * and the tail carriage are authored.
  * @returns A fresh independent profile for the common body builder.
  */
-export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
+export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const neck: number = CAT_NECK.length;
   const head: number = 0.1258;
   const height: number = CAT_BODY_REFERENCE.withers;
-  const body: AutoMovieArchetypeQuadrupedBody.IBody = buildQuadrupedBodyProfile(
+  const body: AutoMovieArchetypeQuadrupedBody.IPitchedBody = buildQuadrupedBodyProfile(
     {
       measures: {
         withers: height,

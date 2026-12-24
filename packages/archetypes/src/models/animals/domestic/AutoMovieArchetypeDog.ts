@@ -4,9 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
-import { DOG_RECIPE_TEMPO } from "../../../internal/quadruped-anatomy/DOG_RECIPE_TEMPO";
 import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
 import { QUADRUPED_UNITS } from "../../../internal/quadruped-anatomy/QUADRUPED_UNITS";
 import { createDogArchetype } from "../../../internal/quadruped-anatomy/createDogArchetype";
@@ -23,9 +21,12 @@ export namespace AutoMovieArchetypeDog {
    * skeleton because the cohort's tape landmarks are on the surface. An
    * optional collar surrounds the neck and adds a straight lead.
    *
-   * @param params Required whole-model mass, plus optional ID, cohort, tempo
+   * Every proportion, size and joint range can be the author's own by `build`,
+   * for another breed or a puppy.
+   *
+   * @param params Required whole-model mass, plus optional ID, cohort, build
    *   and collar dimensions.
-   * @param seed Needed when either cohort or tempo is omitted.
+   * @param seed Needed when the cohort is omitted.
    */
   export function create(
     params: AutoMovieArchetypeDog.IParams,
@@ -68,10 +69,11 @@ export namespace AutoMovieArchetypeDog {
      */
     cohort?: DogCohort;
     /**
-     * Stride-time coordinate from -1 to 1 (`TEMPO`). The model keeps it as the
-     * dimension `tempo`; give it to the gait as `body.tempo`.
+     * What makes this dog another breed, age or individual than its cohort's
+     * mean Husky. Limbs stated by `lengths` with both limbs and by `stance` take
+     * the place of the stock dog's limb chains.
      */
-    tempo?: number;
+    build?: AutoMovieArchetypeQuadrupedBody.IBuild;
     /** Authored neck fitting and straight lead. Omit it for a bare dog. */
     collar?: ICollar;
   }
@@ -84,7 +86,7 @@ export namespace AutoMovieArchetypeDog {
    */
   export const REFERENCE: Readonly<Pick<IParams, "mass">> = { mass: 22 };
 
-  /** Metres for withers height and girth, kilograms for mass, no unit for tempo. */
+  /** Metres for withers height, girth and collar width, kilograms for mass. */
   export const UNITS: Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Dimension, AutoMovieModelUnit>
   > = QUADRUPED_UNITS;
@@ -102,7 +104,4 @@ export namespace AutoMovieArchetypeDog {
       >
     >
   > = DOG_RECIPE_MODELS;
-
-  /** The stride-time coordinate's band. */
-  export const TEMPO: IAutoMovieArchetypeBand = DOG_RECIPE_TEMPO;
 }

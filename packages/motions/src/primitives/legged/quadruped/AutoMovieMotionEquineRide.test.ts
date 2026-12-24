@@ -1,5 +1,7 @@
 import { AutoMovieArchetypeHorse, AutoMovieArchetypeOx } from "@automovie/archetypes";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionLeggedFigure,
   IAutoMovieMotionMovementLegged,
@@ -75,9 +77,8 @@ test("a four-in-hand stands each horse its spacings beside the pole and its rank
     plans.map((plan) => plan.pose(time).root.position);
   const [wheelLeft, wheelRight, leadLeft, leadRight] = at(1);
   assert.ok(wheelLeft && wheelRight && leadLeft && leadRight);
-  const tolerance: number = 0.005;
   const near = (actual: number, expected: number, what: string): void =>
-    assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual}, not ${expected}`);
+    assert.ok(Math.abs(actual - expected) <= SITE, `${what}: ${actual}, not ${expected}`);
   // Heading north, left is +X and ahead is +Z.
   near(wheelLeft.x - wheelRight.x, spacing, "wheelers abreast");
   near(wheelLeft.z - wheelRight.z, 0, "wheelers level");
@@ -95,7 +96,7 @@ test("a four-in-hand stands each horse its spacings beside the pole and its rank
 const WINDOW = { start: 1, end: 3, entry: 0.2, exit: 0.2 } as const;
 
 /** The film's contact limit in metres, and the match of an authored angle in degrees. */
-const SITE: number = 0.005;
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 const EXACT: number = 0.1;
 
 const HOOVES = ["leftFore", "rightFore", "leftHind", "rightHind"] as const;
@@ -411,7 +412,7 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
 /** A cutting horse stays beside its cow, watching it through the whole work. */
 test("equine ride cut follows the cow at the authored offset", (): void => {
   const cowWalk = walkingAnimal(movementModel(AutoMovieArchetypeOx.create({
-    ...AutoMovieArchetypeOx.REFERENCE, id: "cow", tempo: 0,
+    ...AutoMovieArchetypeOx.REFERENCE, id: "cow",
     location: here(),
   })), "ox");
   const cow = AutoMovieMotionLegged.move({ ...cowWalk.walk, trajectory: cowWalk.route });

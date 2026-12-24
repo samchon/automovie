@@ -3,7 +3,7 @@ import { AutoMovieArchetypeEquine, AutoMovieArchetypeHorse } from "@automovie/ar
 // Deliberately coarse test rigs, matching the archetype EQUID_INPUTS cases.
 // Only the bare adult uses the Jensen et al. warmblood cohort weight.
 const horse = {
-  body: AutoMovieArchetypeHorse.BODY, tack: "bare", tempo: 0,
+  body: AutoMovieArchetypeHorse.BODY, tack: "bare",
   withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
   girth: AutoMovieArchetypeEquine.JENSEN.girth,
   mass: AutoMovieArchetypeEquine.JENSEN.mass,
@@ -22,7 +22,7 @@ export const HORSE_INPUTS = {
   // Independent synthetic fitted total in kg, as in equineTack.test.ts.
   // No equipped animal was weighed in the bare cohort.
   harness: {
-    body: AutoMovieArchetypeHorse.BODY, tack: "harness", tempo: 0,
+    body: AutoMovieArchetypeHorse.BODY, tack: "harness",
     withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45,
     breechingDrop: 0.0762, strap: 0.012, segments: 6,
     pad: { width: 0.24, thickness: 0.04, length: 0.3 },

@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The donkey is an equid declaration under its own family name. Its body proportions, height, girth, weighed mass and tack all come from the caller, so nothing about a donkey is assumed in place of a measurement. Its stride tempo is a recorded figure that no part follows.
+The donkey is an equid declaration under its own family name. Its body proportions, height, girth, weighed mass and tack all come from the caller, so nothing about a donkey is assumed in place of a measurement. The shared equid body still says which way each leg folds as it swings, and its straps do not bend with the moving donkey. Repair: a gait that folds a leg by its joints' limits, and a strap that bends on a moving body.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

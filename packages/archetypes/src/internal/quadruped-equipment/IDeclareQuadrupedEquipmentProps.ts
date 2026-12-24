@@ -5,6 +5,6 @@ export interface IDeclareQuadrupedEquipmentProps {
   /** The authored yoke and pack frame. */
   params: AutoMovieArchetypeQuadrupedEquipment.IParams;
 
-  /** Id of a camel's hump, which a pack's crossbars pass over. */
-  hump?: string;
+  /** Ids of a camel's humps, which a pack's crossbars pass over. */
+  humps?: readonly string[];
 }

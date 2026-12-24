@@ -21,9 +21,10 @@ export namespace AutoMovieArchetypeQuadruped {
    * tack.
    *
    * A `dog` is a coarse Husky cohort with a required authored mass and an
-   * optional collar, and a `cat` a bare adult domestic cat. Ox, single-hump
-   * camel and Boso sika are coarse cohort references with identifying parts and
-   * optional equipment. Fixed cohort means state no population variation.
+   * optional collar, and a `cat` a bare adult domestic cat. Ox, camel and Boso
+   * sika are coarse cohort references with identifying parts and optional
+   * equipment. Fixed cohort means state no population variation. Each of the
+   * five becomes another breed, age or individual by its `build`.
    *
    * @param params The kind, and the kind's own parameters.
    * @param seed The seed for free dimensions.
@@ -64,7 +65,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * - `dog`: a coarse Husky cohort prototype with an optional collar.
    * - `cat`: a bare adult domestic cat.
    * - `ox`: a coarse cohort ox with optional equipment.
-   * - `camel`: a single-hump camel with optional equipment.
+   * - `camel`: a camel with one hump or the author's own, and optional equipment.
    * - `deer`: a Boso sika deer.
    */
   export type Kind =

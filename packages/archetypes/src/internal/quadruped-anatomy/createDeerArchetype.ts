@@ -5,14 +5,13 @@ import type {
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import { DEER_BODY_CONSTRUCTION } from "./DEER_BODY_CONSTRUCTION";
+import { DEER_ANTLER_FORM } from "./DEER_ANTLER_FORM";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
 import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
-import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
 
 /** Only the male row has measured antlers. A lead requires complete mass. */
 export function createDeerArchetype(
@@ -27,19 +26,26 @@ export function createDeerArchetype(
     ...params, seed, family: "deer", angles: CAPRINE_JOINT_ANGLES, name: "Boso sika",
     rows: cohorts.map((key) => {
       const { withers, girth, mass } = DEER_COHORTS_MEASURES[key];
-      const body = buildDeerBody(key);
       const male = key === "boso-adult-male";
       const options: Record<string, IAutoMovieModelOption> = male
         ? { false: {}, true: {} }
         : { false: {} };
       return {
-        key, body, withers, girth, bareMass: mass, foot: "hoof",
-        neckLength: DEER_BODY_CONSTRUCTION.neckLength * withers,
-        neckPitch: DEER_BODY_CONSTRUCTION.neckPitch,
+        key, body: buildDeerBody(key), withers, girth, bareMass: mass, foot: "hoof",
         ...(params.antlers === undefined
           ? {}
           : { choices: { antlers: { value: String(params.antlers), options } } }),
-        fragments: male && params.antlers !== false ? [declareDeerAntlers(0.5 * DEER_COHORTS_SKELETONS[key].headWidth)] : [],
+        // The stock antlers grow with the animal.
+        fragments: ({ scale }) => male && params.antlers !== false
+          ? [declareDeerAntlers({
+              ...DEER_ANTLER_FORM,
+              curve: DEER_ANTLER_FORM.curve * scale,
+              tipWidth: DEER_ANTLER_FORM.tipWidth * scale,
+              baseLong: DEER_ANTLER_FORM.baseLong * scale,
+              baseShort: DEER_ANTLER_FORM.baseShort * scale,
+              ...params.antlerForm,
+            })]
+          : [],
       };
     }),
   });

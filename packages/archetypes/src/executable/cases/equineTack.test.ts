@@ -107,6 +107,29 @@ describe("a horse's tack", (): void => {
     near(trick.affordance("leftStrap").width!, 0.12, "foot loop");
   });
 
+  test("lays a harness and a pack of any number of facets, mirrored", () => {
+    const build = (equipment: Pick<AutoMovieArchetypeEquine.IHarness, "segments">, tack: "harness" | "pack") =>
+      requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeHorse.create({
+        ...EQUID_INPUTS.horse,
+        ...(tack === "harness"
+          ? { ...EQUID_INPUTS.equipment.harness, ...equipment }
+          : { ...EQUID_INPUTS.equipment.pack, ...equipment }),
+      }))).model;
+    const centre = (model: ReturnType<typeof build>, id: string) => {
+      const part = model.parts.find((each) => each.id === id);
+      assert.ok(part?.transform, id);
+      return part.transform.translation;
+    };
+    for (const segments of [5, 7, 8]) {
+      const harness = build({ segments }, "harness");
+      mirrored(centre(harness, "neck-strap-left"), centre(harness, "neck-strap-right"), `neck strap at ${segments}`);
+      const pack = build({ segments }, "pack");
+      const load = (id: string) =>
+        pack.affordances.find((each) => each.id === id)!.frame.translation;
+      mirrored(load("leftLoad"), load("rightLoad"), `loads at ${segments}`);
+    }
+  });
+
   test("admits a flush pair of loads and reports both overhangs", () => {
     const pad = EQUID_INPUTS.equipment.pack;
     const load = {

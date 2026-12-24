@@ -18,7 +18,7 @@ export function buildQuadrupedBodyProfile({
   fore,
   hind,
   colors,
-}: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IBody {
+}: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const h: number = m.withers;
   const over = (value: number): number => value / h;
   const radius = (value: QuadrupedProportion): QuadrupedProportion =>

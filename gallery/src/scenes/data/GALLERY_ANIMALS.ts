@@ -7,7 +7,6 @@ const HORSE_BASE = {
   girth: 2.04,
   mass: 640,
   saddleBehind: 0.45,
-  tempo: 0,
 } as const;
 
 const HORSE_SADDLE = {

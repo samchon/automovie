@@ -45,13 +45,13 @@ test("the stirrup contact spans its own tread edge to edge", () => {
   }
 });
 
-test("reports independent invalid body, tack and tempo inputs", () => {
+test("reports independent invalid body and tack inputs", () => {
   const result = compiler.model.compile(AutoMovieArchetypeHorse.create({
     ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle,
-    withersHeight: 0, stirrupDrop: 0, tempo: 10,
+    withersHeight: 0, stirrupDrop: 0,
   }));
   assert.ok(!result.success);
-  for (const field of ["withersHeight", "stirrupDrop", "tempo"])
+  for (const field of ["withersHeight", "stirrupDrop"])
     assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
 });
 

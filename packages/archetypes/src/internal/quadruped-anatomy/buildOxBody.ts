@@ -14,7 +14,7 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  *
  * The caller supplies the control distances directly in metres.
  */
-export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IBody {
+export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const distal: number =
     OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers;
   return buildQuadrupedBodyProfile({

@@ -36,7 +36,6 @@ import {
 const HORSE_BASE = {
   body: AutoMovieArchetypeHorse.BODY,
   tack: "bare",
-  tempo: 0,
   withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
   girth: AutoMovieArchetypeEquine.JENSEN.girth,
   mass: AutoMovieArchetypeEquine.JENSEN.mass,
@@ -50,7 +49,6 @@ const HORSE_SPECS = {
   harness: {
     body: AutoMovieArchetypeHorse.BODY,
     tack: "harness",
-    tempo: 0,
     withersHeight: 1.72,
     girth: 2.04,
     mass: 640,
@@ -411,7 +409,6 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     const cowModel = AutoMovieArchetypeOx.create({
       ...AutoMovieArchetypeOx.REFERENCE,
       id: "cow",
-      tempo: 0,
       location: profileEntityLocation,
     });
     const cowTable = GALLERY_GAITS.ox;
@@ -616,7 +613,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   ),
   "AutoMovieMotionQuadrupedGait.dogTrot": () => {
     const dog = AutoMovieArchetypeDog.create(
-      { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", tempo: 0, location: profileEntityLocation },
+      { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location: profileEntityLocation },
       1,
     );
     const table = AutoMovieMotionQuadrupedGait.dogTrot({
@@ -646,7 +643,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   },
   "AutoMovieMotionQuadrupedGait.walk": () => {
     const dog = AutoMovieArchetypeDog.create(
-      { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", tempo: 0, location: profileEntityLocation },
+      { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location: profileEntityLocation },
       1,
     );
     const table = GALLERY_GAITS.dog;
