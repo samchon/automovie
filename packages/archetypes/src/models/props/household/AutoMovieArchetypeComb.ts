@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
@@ -50,6 +51,12 @@ export namespace AutoMovieArchetypeComb {
     | "toothGap"
     | "toothThickness"
     | "mass";
+  /** What of a comb has a colour of its own. */
+  export type Colored = keyof typeof COMB_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -62,5 +69,8 @@ export namespace AutoMovieArchetypeComb {
     toothWidth?: number;
     toothGap?: number;
     toothThickness?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

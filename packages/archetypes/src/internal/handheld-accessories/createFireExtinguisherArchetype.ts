@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { FIRE_EXTINGUISHER_COLORS } from "./FIRE_EXTINGUISHER_COLORS";
 import { FIRE_EXTINGUISHER_HEAD } from "./FIRE_EXTINGUISHER_HEAD";
 import { FIRE_EXTINGUISHER_MODELS } from "./FIRE_EXTINGUISHER_MODELS";
 import { FIRE_EXTINGUISHER_UNITS } from "./FIRE_EXTINGUISHER_UNITS";
@@ -37,6 +38,7 @@ export function createFireExtinguisherArchetype(
   Dimension
 > {
   const { kind = "lb5", height, width, diameter, mass } = params;
+  const colors = { ...FIRE_EXTINGUISHER_COLORS, ...params.colors };
   // The head: the valve, the carrying handle on it, the lever between two cheeks
   // that hold its pin, the web under the lever that the safety pin stops, and
   // that pin with its ring.
@@ -116,7 +118,7 @@ export function createFireExtinguisherArchetype(
             lb10Short: { figures: FIRE_EXTINGUISHER_MODELS.lb10Short },
             lb20: { figures: FIRE_EXTINGUISHER_MODELS.lb20 },
             lb30: { figures: FIRE_EXTINGUISHER_MODELS.lb30 },
-            authored: {
+            specimen: {
               limits: {
                 height: {
                   ...authoredLimit("m", "The head stands on a cylinder."),
@@ -148,23 +150,23 @@ export function createFireExtinguisherArchetype(
           radius: scaled(0.5, quantity("diameter")),
           height: difference(quantity("height"), q("headHeight")),
         },
-        color: "#b3201b",
+        color: colors.cylinder,
       },
       boxPart(
         "valve",
         q("valveWidth"),
         q("valveHeight"),
         q("valveDepth"),
-        "#3a3a3a",
+        colors.valve,
       ),
-      boxPart("handle", q("barWidth"), q("handleThickness"), bar, BLACK),
-      boxPart("lever", q("barWidth"), q("leverThickness"), bar, BLACK),
+      boxPart("handle", q("barWidth"), q("handleThickness"), bar, colors.levers),
+      boxPart("lever", q("barWidth"), q("leverThickness"), bar, colors.levers),
       boxPart(
         "web",
         q("webWidth"),
         difference(q("leverGap"), q("pinDiameter")),
         q("webDepth"),
-        BLACK,
+        colors.levers,
       ),
       ...(["cheekLeft", "cheekRight"] as const).map((id) =>
         boxPart<Dimension>(
@@ -172,7 +174,7 @@ export function createFireExtinguisherArchetype(
           q("cheekWidth"),
           difference(q("headHeight"), q("valveHeight")),
           q("cheekDepth"),
-          "#3a3a3a",
+          colors.valve,
         ),
       ),
       {
@@ -189,7 +191,7 @@ export function createFireExtinguisherArchetype(
             offset: { x: q("pinReach"), y: pinAt, z: pinBack },
           },
         },
-        color: METAL,
+        color: colors.pin,
       },
       {
         id: "pinRing",
@@ -198,7 +200,7 @@ export function createFireExtinguisherArchetype(
           radius: scaled(0.5, q("ringDiameter")),
           tube: scaled(0.5, q("ringWire")),
         },
-        color: METAL,
+        color: colors.pin,
       },
       {
         id: "horn",
@@ -211,7 +213,7 @@ export function createFireExtinguisherArchetype(
           },
           to: { ...shoulder, offset: { y: q("hornHeight"), z: reach } },
         },
-        color: BLACK,
+        color: colors.horn,
       },
     ],
     connections: [
@@ -371,6 +373,3 @@ export function createFireExtinguisherArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
-const BLACK: string = "#2a2a2a";
-
-const METAL: string = "#c9ccd0";

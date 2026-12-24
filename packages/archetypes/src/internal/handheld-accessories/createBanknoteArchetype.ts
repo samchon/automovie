@@ -6,12 +6,14 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BANKNOTE } from "./BANKNOTE";
+import { BANKNOTE_COLORS } from "./BANKNOTE_COLORS";
 import { declareTabletopSites } from "./declareTabletopSites";
 
 /** One banknote lying flat on its underside, its long side along `X`. */
 export function createBanknoteArchetype(
   params: AutoMovieArchetypeBanknote.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBanknote.Affordance, Dimension> {
+  const colors = { ...BANKNOTE_COLORS, ...params.colors };
   const thickness = quantity<Dimension>("thickness");
   return {
     type: "model",
@@ -33,7 +35,7 @@ export function createBanknoteArchetype(
           height: thickness,
           depth: quantity("width"),
         },
-        color: "#7f9b72",
+        color: colors.note,
         ...sheetOf(params.sheet, "x", ["grip"]),
       },
     ],

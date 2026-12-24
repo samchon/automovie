@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
+import { GAMING_CHIP_COLORS } from "./GAMING_CHIP_COLORS";
 import { declareTabletopSites } from "./declareTabletopSites";
 
 /** One plastic chip lying flat on its underside. */
@@ -13,6 +14,7 @@ export function createGamingChipArchetype(
   AutoMovieArchetypeGamingChip.Dimension
 > {
   const { diameter, thickness, mass } = params;
+  const colors = { ...GAMING_CHIP_COLORS, ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -36,7 +38,7 @@ export function createGamingChipArchetype(
           radius: { operator: "*", left: 0.5, right: { dimension: "diameter" } },
           height: { dimension: "thickness" },
         },
-        color: "#2a6db2",
+        color: colors.chip,
       },
     ],
     connections: [

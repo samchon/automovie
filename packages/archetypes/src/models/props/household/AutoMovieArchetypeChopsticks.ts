@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
 
 /** Constructs a pair of chopsticks as a hand holds them, or a single one. */
@@ -43,6 +44,12 @@ export namespace AutoMovieArchetypeChopsticks {
   /** `pair`, two sticks in a hand, or `single`, one stick by itself. */
   export type Kind = "pair" | "single";
 
+  /** What of chopsticks has a colour of its own. */
+  export type Colored = keyof typeof CHOPSTICKS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CHOPSTICKS_COLORS;
+
   /** Source location, scene ID, kind and sizes. */
   export interface IParams {
     /** Authoring source location. */
@@ -56,6 +63,9 @@ export namespace AutoMovieArchetypeChopsticks {
 
     /** Sizes in place of the authored pair's. Only a pair has a `spread`. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Measurements of the wooden rods and the upper stick's travel. */

@@ -5,6 +5,8 @@ import type {
 
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
@@ -53,6 +55,7 @@ export function drawStationery(
       unit: "m",
       source: "The clip's tail reaches down to the board.",
     },
+    clipKick: { ...length, source: "The clip's tail stands up for a thumb." },
     clipThickness: { ...thickness, source: "Sheet the clip is bent from." },
   } satisfies Partial<Record<StationeryDrawDimension, Limit>>;
   return {
@@ -141,6 +144,7 @@ export function drawStationery(
           },
           clipboard: {
             limits: clip,
+            laws: { clipKick: scaled(1 / 3, quantity("clipTail")) },
             choices: {
               model: modelChoice<StationeryDrawDimension>(
                 model,

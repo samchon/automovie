@@ -67,6 +67,15 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
     }
   });
 
+  test("takes the sizes of the head it wears, whatever its kind", (): void => {
+    const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({
+      mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white", head: AutoMovieArchetypeChessPiece.HEADS.rook,
+    }));
+    assert.equal(piece.dimensions.finial, undefined);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["merlon-0"]).size - piece.dimensions.merlon!) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").high - HEIGHTS.king) <= 1e-12);
+  });
+
   test("pinches the piece below the head", (): void => {
     const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.queen, kind: "queen", side: "black" }));
     const grip: number = stationerySite(piece, "grip").frame.translation.y;

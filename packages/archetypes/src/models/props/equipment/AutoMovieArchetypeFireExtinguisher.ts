@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
 /** Declares a stored-pressure fire extinguisher. */
@@ -64,7 +65,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
 
   /**
    * The units: one maker's dry-chemical extinguishers by the pounds of agent
-   * they hold, 2.5 to 30, or `authored`, whose sizes the author states.
+   * they hold, 2.5 to 30, or `specimen`, whose sizes the author states.
    */
   export type Kind =
     | "lb2_5"
@@ -73,7 +74,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     | "lb10Short"
     | "lb20"
     | "lb30"
-    | "authored";
+    | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -83,7 +84,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     lb10Short: true,
     lb20: true,
     lb30: true,
-    authored: true,
+    specimen: true,
   });
 
   /**
@@ -164,8 +165,14 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     tipInset: number;
   }
 
+  /** What of an extinguisher has a colour of its own. */
+  export type Colored = keyof typeof FIRE_EXTINGUISHER_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_EXTINGUISHER_COLORS;
+
   /**
-   * Source location, unit and scene id, and the four sizes of an `authored`
+   * Source location, unit and scene id, and the four sizes of a `specimen`
    * unit, which every other kind fixes and reports.
    */
   export interface IParams extends Partial<Record<UnitDimension, number>> {
@@ -180,5 +187,8 @@ export namespace AutoMovieArchetypeFireExtinguisher {
 
     /** The model's id, unique in a scene; `extinguisher` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

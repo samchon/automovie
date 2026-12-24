@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DIE_COLORS } from "../../../internal/handheld-accessories/DIE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
 
@@ -48,6 +49,12 @@ export namespace AutoMovieArchetypeDie {
    */
   export type Dimension = "side" | "edge" | "pip" | "pipSpacing" | "mass";
 
+  /** What of a die has a colour of its own. */
+  export type Colored = keyof typeof DIE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = DIE_COLORS;
+
   /** Mass and sizes of the die. */
   export interface IParams {
     readonly location?: IAutoMovieCompilerLocation;
@@ -61,5 +68,8 @@ export namespace AutoMovieArchetypeDie {
     readonly fixed?: Readonly<Partial<Record<Exclude<Dimension, "mass">, number>>>;
     /** Scene object ID, defaulting to `die`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

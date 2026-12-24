@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { INFANT_COLORS } from "../../../internal/handheld-accessories/INFANT_COLORS";
 import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
 
@@ -67,6 +68,12 @@ export namespace AutoMovieArchetypeInfant {
     | "back"
     | "neck";
 
+  /** What of the infant has a colour of its own. */
+  export type Colored = keyof typeof INFANT_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = INFANT_COLORS;
+
   /**
    * Scene identity and fixed dimensions. The back is held at 0.55 of the bundle
    * and the head falls back 45 degrees unless the author states others.
@@ -78,6 +85,9 @@ export namespace AutoMovieArchetypeInfant {
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of each dimension. */

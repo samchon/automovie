@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
+import { AXILLARY_CRUTCH_COLORS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_COLORS";
 import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
 import { createAxillaryCrutchArchetype } from "../../../internal/handheld-accessories/createAxillaryCrutchArchetype";
 
@@ -54,6 +55,12 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   /** The dimensions the author may fix inside their bands. */
   export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripHeight" | "splitHeight" | "railHeight" | "padWidth" | "padHeight" | "padDepth";
 
+  /** What of a crutch has a colour of its own. */
+  export type Colored = keyof typeof AXILLARY_CRUTCH_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = AXILLARY_CRUTCH_COLORS;
+
   /** Source and independent measurements. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -68,6 +75,9 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     padWidth: number;
     padHeight: number;
     padDepth: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Manufacturer envelope. */

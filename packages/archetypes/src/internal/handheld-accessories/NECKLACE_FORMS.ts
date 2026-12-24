@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 
 /** What each kind is built of where its author says nothing. */
 export const NECKLACE_FORMS: Readonly<
@@ -9,14 +10,16 @@ export const NECKLACE_FORMS: Readonly<
 > = {
   chain: {
     name: "necklace",
-    clasp: true,
+    clasp: NECKLACE_CLASP,
     material: "steel",
     color: "#d4af37",
+    pendant: "#c9a227",
   },
   ribbon: {
     name: "neck medal",
-    clasp: false,
+    clasp: null,
     material: "composite",
     color: "#1f4fa3",
+    pendant: "#c9a227",
   },
 };

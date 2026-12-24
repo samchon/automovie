@@ -12,9 +12,9 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const HEIGHT: number = 0.416;
 const CYLINDER: number = 0.108;
 
-/** An authored unit of sizes no maker's row has. */
-const AUTHORED = {
-  kind: "authored",
+/** An author's own unit, of sizes no maker's row has. */
+const SPECIMEN = {
+  kind: "specimen",
   height: 0.6,
   width: 0.2,
   diameter: 0.15,
@@ -32,7 +32,7 @@ const read = (params: AutoMovieArchetypeFireExtinguisher.IParams) => {
 };
 
 const units = AutoMovieArchetypeFireExtinguisher.KINDS.map((kind) =>
-  kind === "authored" ? AUTHORED : { kind },
+  kind === "specimen" ? SPECIMEN : { kind },
 );
 
 describe("AutoMovieArchetypeFireExtinguisher", (): void => {
@@ -134,7 +134,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   });
 
   test("lets the lever's web rest on the pin until the pin is out", (): void => {
-    const { reader } = read(AUTHORED);
+    const { reader } = read(SPECIMEN);
     const web = archetypeExtent(reader, "x", ["web"]);
     const pin = archetypeExtent(reader, "x", ["pin"]);
     assert.ok(pin.low < web.low && pin.high > web.high, "the pin lies under it");
@@ -172,14 +172,14 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     }
   });
 
-  test("reports a size beside a maker's unit, and an authored unit without one or with a horn over its cylinder", (): void => {
+  test("reports a size beside a maker's unit, and an author's own unit without one or with a horn over its cylinder", (): void => {
     for (const [params, name] of [
       [{ kind: "lb5", height: 0.5 }, "height"],
-      [{ ...AUTHORED, height: undefined }, "height"],
-      [{ ...AUTHORED, height: 0.08 }, "height"],
-      [{ ...AUTHORED, width: 0.15 }, "width"],
-      [{ ...AUTHORED, diameter: 0.04 }, "diameter"],
-      [{ ...AUTHORED, mass: 0 }, "mass"],
+      [{ ...SPECIMEN, height: undefined }, "height"],
+      [{ ...SPECIMEN, height: 0.08 }, "height"],
+      [{ ...SPECIMEN, width: 0.15 }, "width"],
+      [{ ...SPECIMEN, diameter: 0.04 }, "diameter"],
+      [{ ...SPECIMEN, mass: 0 }, "mass"],
     ] as const) {
       const result = compiler.model.compile(
         AutoMovieArchetypeFireExtinguisher.create(params),

@@ -7,15 +7,21 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
 /**
- * A treble hook hanging from an eye under a lure: a shank and three points about
- * it, swinging fore and aft on the joint `id`.
+ * A treble hook hanging from an eye under a lure: a shank and its points about it,
+ * swinging fore and aft on the joint `id`.
  *
  * @param id The joint's id, from which the parts take theirs.
  * @param at The eye.
+ * @param build How many points it has, where they end and how far it swings.
+ * @param color Its flat colour.
  */
 export function declareTrebleHook(
   id: "frontHook" | "rearHook",
   at: Readonly<{ y: Bind; z: Bind }>,
+  build: Readonly<
+    Pick<AutoMovieArchetypeLure.IBuild, "points" | "point" | "swing">
+  >,
+  color: string,
 ): {
   parts: Declaration["parts"];
   repeats: NonNullable<Declaration["repeats"]>;
@@ -24,7 +30,7 @@ export function declareTrebleHook(
   const hook = quantity<Dimension>("hook");
   const radius = scaled<Dimension>(0.5, quantity("wire"));
   const bend = { y: difference<Dimension>(at.y, hook), z: at.z };
-  const steel = { color: STEEL, density: MATERIAL_DENSITIES.steel } as const;
+  const steel = { color, density: MATERIAL_DENSITIES.steel } as const;
   return {
     parts: [
       {
@@ -45,7 +51,10 @@ export function declareTrebleHook(
           from: { part: null },
           to: {
             part: null,
-            offset: { x: scaled(0.3, hook), y: scaled(0.35, hook) },
+            offset: {
+              x: scaled(build.point.out, hook),
+              y: scaled(build.point.up, hook),
+            },
           },
         },
         ...steel,
@@ -56,7 +65,7 @@ export function declareTrebleHook(
         parts: [`${id}Point`],
         at: { part: null, offset: bend },
         course: { type: "circle" },
-        count: POINTS,
+        count: build.points,
       },
     ],
     joints: [
@@ -68,11 +77,14 @@ export function declareTrebleHook(
           offset: at,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: SWING,
-        reverse: SWING,
+        travel: build.swing,
+        reverse: build.swing,
         carries: [
           id,
-          ...Array.from({ length: POINTS }, (_, index) => `${id}Point-${index}`),
+          ...Array.from(
+            { length: build.points },
+            (_, index) => `${id}Point-${index}`,
+          ),
         ],
         rides: null,
       },
@@ -86,9 +98,3 @@ type Declaration = IAutoMovieModelDeclaration<
   AutoMovieArchetypeLure.Affordance,
   Dimension
 >;
-const STEEL: string = "#8d9297";
-
-const POINTS: number = 3;
-
-/** How far each way a hook swings before it lies against the body, degrees. */
-const SWING: number = 80;

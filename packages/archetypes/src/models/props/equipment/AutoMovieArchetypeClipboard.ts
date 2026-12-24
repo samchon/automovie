@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
@@ -35,6 +36,12 @@ export namespace AutoMovieArchetypeClipboard {
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
+  /** What of a clipboard has a colour of its own. */
+  export type Colored = keyof typeof CLIPBOARD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CLIPBOARD_COLORS;
+
   /** Optional scene ID and a recorded Esselte clipboard model or an own size. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -46,6 +53,9 @@ export namespace AutoMovieArchetypeClipboard {
     size?: Readonly<ISize>;
     /** Sizes of the clip that differ from the authored one. */
     clip?: Readonly<Partial<IClip>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A clipboard's board in metres and the whole clipboard's mass in kilograms. */
@@ -70,6 +80,8 @@ export namespace AutoMovieArchetypeClipboard {
     clipRise: number;
     /** From the hinge to the thumb's end; at least the rise. */
     clipTail: number;
+    /** The tail's end over the hinge; a third of the tail when absent. */
+    clipKick?: number;
     /** The sheet the clip is bent from. */
     clipThickness: number;
   }

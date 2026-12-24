@@ -503,7 +503,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-neck-medal-that-opens": {
     create: () =>
-      ownNecklace({ kind: "ribbon", disc: 0.05, form: { clasp: true }, discThickness: 0.003 }),
+      ownNecklace({ kind: "ribbon", disc: 0.05, form: { clasp: AutoMovieArchetypeNecklace.CLASP }, discThickness: 0.003 }),
     state: travelEndState("clasp"),
     promises: [
       travelPromise("clasp"),

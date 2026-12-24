@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equi
  */
 export const FIRE_EXTINGUISHER_MODELS: Readonly<
   Record<
-    Exclude<AutoMovieArchetypeFireExtinguisher.Kind, "authored">,
+    Exclude<AutoMovieArchetypeFireExtinguisher.Kind, "specimen">,
     Readonly<Record<AutoMovieArchetypeFireExtinguisher.UnitDimension, number>>
   >
 > = {

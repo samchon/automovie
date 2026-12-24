@@ -7,9 +7,9 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
-import { FOOD_KNUCKLE } from "../../../internal/handheld-accessories/FOOD_KNUCKLE";
+import { FOOD_COLORS } from "../../../internal/handheld-accessories/FOOD_COLORS";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
-import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
+import { FOOD_SIZES } from "../../../internal/handheld-accessories/FOOD_SIZES";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
 
@@ -57,15 +57,17 @@ export namespace AutoMovieArchetypeFood {
     drumstick: true,
   });
 
-  /** An apple's authored stalk, metres, unless the author states another. */
-  export const STALK: Readonly<IStalk> = FOOD_STALK;
-
   /**
-   * A drumstick's authored bare knuckle, metres.
-   *
-   * It also sizes the grip. `knuckleLength` and `knuckleDiameter` state another.
+   * The sizes each kind takes where its author states none: an apple's stalk and a
+   * drumstick's bare knuckle, which also sizes the grip.
    */
-  export const KNUCKLE: Readonly<IKnuckle> = FOOD_KNUCKLE;
+  export const SIZES: Readonly<Record<Kind, Figures>> = FOOD_SIZES;
+
+  /** What of food has a colour of its own. */
+  export type Colored = keyof typeof FOOD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = FOOD_COLORS;
 
   /**
    * The affordance ids:
@@ -135,6 +137,9 @@ export namespace AutoMovieArchetypeFood {
 
     /** The model's id, unique in a scene; `food` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A model's read figures, by dimension. */
@@ -173,22 +178,4 @@ export namespace AutoMovieArchetypeFood {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = FOOD_BANDS;
-
-  /** An apple stalk's size, the shape of `STALK`. */
-  export interface IStalk {
-    /** The apple stalk's radius, metres. */
-    radius: number;
-
-    /** The apple stalk's length, metres. */
-    length: number;
-  }
-
-  /** A drumstick's bare knuckle, the shape of `KNUCKLE`. */
-  export interface IKnuckle {
-    /** The bare knuckle's length along the drumstick, metres. */
-    length: number;
-
-    /** The bare knuckle's diameter, metres. */
-    diameter: number;
-  }
 }

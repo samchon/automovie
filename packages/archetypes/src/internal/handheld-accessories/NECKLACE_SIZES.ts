@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
-import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
-import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
 
-/** The authored sizes of each kind where its author states none, metres and degrees. */
+/**
+ * The authored sizes of each kind where its author states none, metres and
+ * degrees. A chain is held beside its clasp and a ribbon at its widest points.
+ */
 export const NECKLACE_SIZES: Readonly<
   Record<
     AutoMovieArchetypeNecklace.Kind,
@@ -11,9 +12,9 @@ export const NECKLACE_SIZES: Readonly<
 > = {
   chain: {
     thread: 0.0015,
-    hold: NECKLACE_CLASP,
+    hold: 35,
     claspLength: 0.012,
     discThickness: 0.004,
   },
-  ribbon: { thread: 0.004, hold: NECKLACE_SIDE, discThickness: 0.004 },
+  ribbon: { thread: 0.004, hold: 90, discThickness: 0.004 },
 };

@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/A
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { touching } from "../contact-surfaces/touching";
 import { CLIPBOARD_CLIP } from "./CLIPBOARD_CLIP";
+import { CLIPBOARD_COLORS } from "./CLIPBOARD_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { declareClipboardClip } from "./declareClipboardClip";
@@ -24,7 +25,8 @@ export function createClipboardArchetype(
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const { location, id, size } = params;
-  const clip = declareClipboardClip();
+  const colors = { ...CLIPBOARD_COLORS, ...params.colors };
+  const clip = declareClipboardClip(colors.clip);
   return {
     type: "model",
     location,
@@ -40,7 +42,7 @@ export function createClipboardArchetype(
       {
         id: "board",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#8a6a4a",
+        color: colors.board,
         density: MATERIAL_DENSITIES.cardboard,
       },
       ...clip.parts,

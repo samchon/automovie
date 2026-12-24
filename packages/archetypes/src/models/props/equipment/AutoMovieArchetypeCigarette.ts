@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { CIGARETTE_COLORS } from "../../../internal/handheld-accessories/CIGARETTE_COLORS";
 import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { createCigaretteArchetype } from "../../../internal/handheld-accessories/createCigaretteArchetype";
 import type { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
@@ -24,11 +25,22 @@ export namespace AutoMovieArchetypeCigarette {
     return createCigaretteArchetype(params, seed);
   }
 
+  /** What of a cigarette has a colour of its own. */
+  export type Colored = keyof typeof CIGARETTE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CIGARETTE_COLORS;
+
   /** Source location, optional scene ID and authored cigarette dimensions. */
-  export type IParams = Pick<
-    ISmokingPropDrawParams,
-    "location" | "id" | "length" | "diameter" | "filter" | "mass" | "pinch"
-  >;
+  export interface IParams
+    extends
+      Pick<
+        ISmokingPropDrawParams,
+        "location" | "id" | "length" | "diameter" | "filter" | "mass" | "pinch"
+      > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
 
   /**
    * The affordance ids. The cigarette lies on its side along `+Z`, from the

@@ -10,14 +10,11 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { cordOf } from "../yielding-parts/cordOf";
+import { HOSE_LINE_COLORS } from "./HOSE_LINE_COLORS";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 
 type Dimension = AutoMovieArchetypeHoseLine.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const CANVAS: string = "#d8c9a3";
-const METAL: string = "#b8b8b8";
-const BODY: string = "#3d3d3d";
 
 /** Lays a part built up its `+Y` along the model's `+Z`. */
 const LENGTHWISE = { x: 90 } as const;
@@ -41,6 +38,7 @@ export function createHoseLineArchetype(
   AutoMovieArchetypeHoseLine.Affordance,
   Dimension
 > {
+  const colors = { ...HOSE_LINE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const outer = quantity<Dimension>("outer");
   const nozzle = quantity<Dimension>("nozzle");
@@ -157,19 +155,19 @@ export function createHoseLineArchetype(
                 from: { part: null },
                 to: bend,
               },
-              color: CANVAS,
+              color: colors.hose,
               ...cordOf(params.matter, ["coupling"]),
             } as const,
           ]
         : [
-            roundPart<Dimension>("hose", radius, turn, CANVAS, bore),
+            roundPart<Dimension>("hose", radius, turn, colors.hose, bore),
             {
               id: "knuckle",
               shape: { type: "sphere", radius },
-              color: CANVAS,
+              color: colors.hose,
             } as const,
           ]),
-      roundPart("lead", radius, quantity<Dimension>("coupling"), METAL, bore),
+      roundPart("lead", radius, quantity<Dimension>("coupling"), colors.fittings, bore),
       {
         // The bore narrows to the outlet through the nozzle.
         id: "nozzle",
@@ -184,7 +182,7 @@ export function createHoseLineArchetype(
             },
           ],
         },
-        color: BODY,
+        color: colors.nozzle,
       },
       {
         id: "bailAxle",
@@ -194,7 +192,7 @@ export function createHoseLineArchetype(
           from: { part: null, offset: { x: scaled(-0.5, bailWidth), z: hinge } },
           to: { part: null, offset: { x: scaled(0.5, bailWidth), z: hinge } },
         },
-        color: METAL,
+        color: colors.fittings,
       },
       ...arms.map(
         ({ id, side, end }) =>
@@ -206,13 +204,13 @@ export function createHoseLineArchetype(
               from: { part: null, offset: { x: scaled(side, bailWidth), z: hinge } },
               to: { part: "bailBar", align: { x: end } },
             },
-            color: METAL,
+            color: colors.fittings,
           }) as const,
       ),
       {
         id: "bailBar",
         shape: { type: "box", width: bailWidth, height: thickness, depth: thickness },
-        color: METAL,
+        color: colors.fittings,
       },
     ],
     connections: [

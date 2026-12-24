@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
 
 /** Declares a straight run of charged hose with its nozzle. */
@@ -78,6 +79,12 @@ export namespace AutoMovieArchetypeHoseLine {
   /** The dimensions, as `ISize` explains them. */
   export type Dimension = keyof ISize;
 
+  /** What of a hose line has a colour of its own. */
+  export type Colored = keyof typeof HOSE_LINE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HOSE_LINE_COLORS;
+
   /** Source location, the author's own sizes and scene id. */
   export interface IParams {
     /** Authoring source location. */
@@ -91,6 +98,9 @@ export namespace AutoMovieArchetypeHoseLine {
 
     /** What was measured of the hose's whole cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The line's size. */

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
 import { touching } from "../contact-surfaces/touching";
+import { LONG_CANE_COLORS } from "./LONG_CANE_COLORS";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
 /**
@@ -15,6 +16,7 @@ export function createLongCaneArchetype(
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
+  const colors = { ...LONG_CANE_COLORS, ...params.colors };
   const span = {
     required: true,
     minimum: 0,
@@ -59,7 +61,7 @@ export function createLongCaneArchetype(
           from: { part: null },
           to: { part: null, offset: { y: foot } },
         },
-        color: "#c0262d",
+        color: colors.foot,
       },
       {
         id: "white",
@@ -69,7 +71,7 @@ export function createLongCaneArchetype(
           from: { part: "shaft", align: { y: "max" } },
           to: { part: "handle", align: { y: "min" } },
         },
-        color: "#f2f2f2",
+        color: colors.shaft,
       },
       {
         id: "handle",
@@ -78,7 +80,7 @@ export function createLongCaneArchetype(
           radius: { operator: "*", left: 0.5, right: gripDiameter },
           height: gripLength,
         },
-        color: "#202020",
+        color: colors.handle,
       },
     ],
     connections: [

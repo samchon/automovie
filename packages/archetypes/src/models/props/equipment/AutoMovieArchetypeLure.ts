@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LURE_BUILD } from "../../../internal/handheld-accessories/LURE_BUILD";
+import { LURE_COLORS } from "../../../internal/handheld-accessories/LURE_COLORS";
 import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";
 
@@ -56,6 +58,44 @@ export namespace AutoMovieArchetypeLure {
     Record<Dimension, AutoMovieModelUnit>
   > = LURE_UNITS;
 
+  /** What shapes a plug beside its sizes. */
+  export interface IBuild {
+    /**
+     * The body's outline from tail to nose, each point a share of the length and of
+     * the half thickness.
+     */
+    section: readonly (readonly [along: number, out: number])[];
+
+    /** The lip's width, as a share of the thickness. */
+    lipWidth: number;
+
+    /**
+     * The eye of each hook, below the body's axis as a share of the thickness and
+     * ahead of its middle as a share of the length.
+     */
+    hangs: Readonly<
+      Record<"frontHook" | "rearHook", Readonly<Record<"down" | "ahead", number>>>
+    >;
+
+    /** How many points each hook has. */
+    points: number;
+
+    /** Where a point ends beside the shank and above its bend, as shares of the hook. */
+    point: Readonly<Record<"out" | "up", number>>;
+
+    /** How far each way a hook swings before it lies against the body, degrees. */
+    swing: number;
+  }
+
+  /** The build of a plug that states nothing else. */
+  export const BUILD: Readonly<IBuild> = LURE_BUILD;
+
+  /** What of a plug has a colour of its own. */
+  export type Colored = keyof typeof LURE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = LURE_COLORS;
+
   /**
    * The dimensions fixed by the author, and an optional scene id. Lip, hook and
    * wire left out are authored shares of the body.
@@ -67,6 +107,11 @@ export namespace AutoMovieArchetypeLure {
     location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
-  }
 
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
 }

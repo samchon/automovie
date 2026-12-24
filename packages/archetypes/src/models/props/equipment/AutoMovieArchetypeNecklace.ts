@@ -11,7 +11,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
 import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_FORMS";
-import { NECKLACE_SIDE } from "../../../internal/handheld-accessories/NECKLACE_SIDE";
+import { NECKLACE_SIZES } from "../../../internal/handheld-accessories/NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
 
@@ -64,14 +64,38 @@ export namespace AutoMovieArchetypeNecklace {
     /** What the model is called. */
     name: string;
 
-    /** Whether it opens at the back by a clasp of `claspLength`. */
-    clasp: boolean;
+    /**
+     * What it opens by at the back, `claspLength` long, such as {@link CLASP};
+     * `null` for a loop that does not open.
+     */
+    clasp: Readonly<IClasp> | null;
 
     /** What it is made of. */
     material: AutoMovieModelMaterial;
 
     /** The colour of the loop and its clasp, as `#rrggbb`. */
     color: string;
+
+    /** The colour of the pendant, as `#rrggbb`. */
+    pendant: string;
+  }
+
+  /** The shape of a clasp, in shares of its length. */
+  export interface IClasp {
+    /** The body's radius; the gate lies on it. */
+    body: number;
+
+    /** The gate's radius. */
+    gate: number;
+
+    /** Where the gate hinges along the body, from its middle toward `+X`. */
+    hinge: number;
+
+    /** Where the gate ends, measured likewise. */
+    tip: number;
+
+    /** How far the gate swings open, degrees. */
+    opening: number;
   }
 
   /**
@@ -107,11 +131,13 @@ export namespace AutoMovieArchetypeNecklace {
     | "semiBreadth"
     | "semiDepth";
 
-  /** Degrees from the back centre to each grip beside a chain's clasp. */
-  export const CLASP: number = NECKLACE_CLASP;
+  /** The authored clasp of a chain. */
+  export const CLASP: Readonly<IClasp> = NECKLACE_CLASP;
 
-  /** Degrees from the back centre to each grip at a ribbon's widest points. */
-  export const SIDE: number = NECKLACE_SIDE;
+  /** The authored sizes each kind takes where its author states none. */
+  export const SIZES: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = NECKLACE_SIZES;
 
   /** Units for the saved loop perimeter, breadth, disc diameter and mass. */
   export const UNITS: Readonly<

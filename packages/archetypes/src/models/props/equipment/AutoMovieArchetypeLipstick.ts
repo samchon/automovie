@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK_COLORS";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
 import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
@@ -58,6 +59,13 @@ export namespace AutoMovieArchetypeLipstick {
     | "bore"
     | "turn"
     | "capLength";
+
+  /** What of a lipstick has a colour of its own. */
+  export type Colored = keyof typeof LIPSTICK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIPSTICK_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -74,5 +82,8 @@ export namespace AutoMovieArchetypeLipstick {
     turn?: number;
     /** Length of the cap, no less than the exposure; no cap when absent. */
     capLength?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

@@ -12,12 +12,11 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
+import { EASEL_COLORS } from "./EASEL_COLORS";
 
 type Dimension = AutoMovieArchetypeEasel.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const WOOD: string = "#7a5a3a";
 
 /** Authored frame and canvas of an easel whose author states none. */
 const FRAME = {
@@ -37,7 +36,8 @@ const FRAME = {
 export function createEaselArchetype(
   params: AutoMovieArchetypeEasel.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEasel.Affordance, Dimension> {
-  const { location, id, ...sizes } = params;
+  const { location, id, colors: own, ...sizes } = params;
+  const colors = { ...EASEL_COLORS, ...own };
   const width: Bind = quantity("width");
   const height: Bind = quantity("height");
   const centre: Bind = quantity("centre");
@@ -108,9 +108,9 @@ export function createEaselArchetype(
     },
     relations: [{ type: "above", things: ["ledge"] }],
     parts: [
-      boxPart("leg-1", bar, top, bar, WOOD),
-      boxPart("leg1", bar, top, bar, WOOD),
-      boxPart("crossbar", difference(width, bar), bar, bar, WOOD),
+      boxPart("leg-1", bar, top, bar, colors.wood),
+      boxPart("leg1", bar, top, bar, colors.wood),
+      boxPart("crossbar", difference(width, bar), bar, bar, colors.wood),
       {
         id: "legBack",
         shape: {
@@ -120,19 +120,19 @@ export function createEaselArchetype(
           to: { part: null, offset: { y: half, z: quantity("back") } },
           round: true,
         },
-        color: WOOD,
+        color: colors.wood,
       },
       boxPart(
         "ledge",
         sum(width, scaled(2, bar)),
         bar,
         quantity("ledge"),
-        WOOD,
+        colors.wood,
       ),
       {
         id: "canvas",
         shape: { type: "box", width, height, depth: quantity("depth") },
-        color: "#f3efe6",
+        color: colors.canvas,
         mass: quantity("canvasMass"),
       },
     ],

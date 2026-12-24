@@ -11,10 +11,10 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { FOOD_BANDS } from "./FOOD_BANDS";
-import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
+import { FOOD_COLORS } from "./FOOD_COLORS";
 import { FOOD_MODELS } from "./FOOD_MODELS";
 import { FOOD_NAMES } from "./FOOD_NAMES";
-import { FOOD_STALK } from "./FOOD_STALK";
+import { FOOD_SIZES } from "./FOOD_SIZES";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
 /** A loaf of bread, an apple or a chicken drumstick lying on the floor. */
@@ -38,7 +38,7 @@ export function createFoodArchetype(
     id: params.id ?? kind,
     name: FOOD_NAMES[kind],
     draw,
-    ...forms[kind](),
+    ...forms[kind]({ ...FOOD_COLORS, ...params.colors }),
     physics: { mass: { dimension: "mass" }, material: "food" },
   };
 }
@@ -55,23 +55,7 @@ type Form = Pick<
   "parts" | "connections" | "joints" | "sites"
 >;
 
-/** Authored sizes of the parts of each food that no source measures. */
-const PARTS: Readonly<
-  Record<
-    AutoMovieArchetypeFood.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeFood.Dimension, number>>>
-  >
-> = {
-  bread: {},
-  apple: {
-    stalkLength: FOOD_STALK.length,
-    stalkDiameter: 2 * FOOD_STALK.radius,
-  },
-  drumstick: {
-    knuckleLength: FOOD_KNUCKLE.length,
-    knuckleDiameter: FOOD_KNUCKLE.diameter,
-  },
-};
+type Colors = Readonly<Record<AutoMovieArchetypeFood.Colored, string>>;
 
 /**
  * An apple is one of USDA's four portion sizes whole or its author's own. The
@@ -88,7 +72,7 @@ function drawFood(
     family: "food",
     units: FOOD_UNITS,
     seed,
-    fixed: { ...PARTS[params.kind], ...params },
+    fixed: { ...FOOD_SIZES[params.kind], ...params },
     choices: {
       kind: {
         value: params.kind,
@@ -163,7 +147,7 @@ function drawFood(
  *
  * The loaf is two halves from the start, and a slider parts them.
  */
-function declareBread(): Form {
+function declareBread(colors: Colors): Form {
   const from = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -189,7 +173,7 @@ function declareBread(): Form {
           height,
           depth: { dimension: "width" },
         },
-        color: "#c98f4e",
+        color: colors.bread,
       }),
     ),
     connections: [
@@ -235,7 +219,7 @@ function declareBread(): Form {
 }
 
 /** The meat toward `-X` on the floor, the bare knuckle on its axis beyond. */
-function declareDrumstick(): Form {
+function declareDrumstick(colors: Colors): Form {
   const radius = {
     operator: "*",
     left: 0.5,
@@ -266,7 +250,7 @@ function declareDrumstick(): Form {
             offset: { x: shoulder, y: radius },
           },
         },
-        color: "#b5703a",
+        color: colors.drumstick,
       },
       {
         id: "knuckle",
@@ -276,7 +260,7 @@ function declareDrumstick(): Form {
           from: end,
           to: { ...end, offset: { y: { dimension: "knuckleLength" } } },
         },
-        color: "#ece3d0",
+        color: colors.knuckle,
       },
     ],
     sites: touching([
@@ -297,7 +281,7 @@ function declareDrumstick(): Form {
 }
 
 /** One ball standing on its base, its stalk up. */
-function declareApple(): Form {
+function declareApple(colors: Colors): Form {
   const diameter = { dimension: "diameter" } as const;
   const top = { part: "flesh", align: { y: "max" } } as const;
   return {
@@ -308,7 +292,7 @@ function declareApple(): Form {
           type: "sphere",
           radius: { operator: "*", left: 0.5, right: diameter },
         },
-        color: "#b8322a",
+        color: colors.apple,
       },
       {
         id: "stalk",
@@ -322,7 +306,7 @@ function declareApple(): Form {
           from: top,
           to: { ...top, offset: { y: { dimension: "stalkLength" } } },
         },
-        color: "#5a3d22",
+        color: colors.stalk,
         // Authored, against the other parts: a dry stalk beside the flesh.
         density: 0.5,
       },

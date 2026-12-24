@@ -4,6 +4,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { touching } from "../contact-surfaces/touching";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
+import { CRUTCH_COLORS } from "./CRUTCH_COLORS";
 
 /**
  * The published sizes of `CRUTCH_SOURCE`, for an author who measured no other
@@ -30,6 +31,7 @@ export function createCrutchArchetype(
   AutoMovieArchetypeCrutch.Affordance,
   AutoMovieArchetypeCrutch.Dimension
 > {
+  const colors = { ...CRUTCH_COLORS, ...params.colors };
   const span = {
     required: true,
     minimum: 0,
@@ -83,7 +85,7 @@ export function createCrutchArchetype(
           from: { part: null },
           to: { part: null, offset: { y: baseHeight } },
         },
-        color: "#33363a",
+        color: colors.tip,
       },
       {
         id: "shaft",
@@ -93,7 +95,7 @@ export function createCrutchArchetype(
           from: { part: "tip", align: { y: "max" } },
           to: junction,
         },
-        color: "#a5b0b7",
+        color: colors.frame,
       },
       {
         id: "cuffPost",
@@ -103,7 +105,7 @@ export function createCrutchArchetype(
           from: junction,
           to: { part: null, offset: { y: top, z: { operator: "*", left: -1, right: topSetback } } },
         },
-        color: "#a5b0b7",
+        color: colors.frame,
       },
       {
         id: "handle",
@@ -113,7 +115,7 @@ export function createCrutchArchetype(
           from: junction,
           to: { part: null, offset: { y: height, z: handleLength } },
         },
-        color: "#33363a",
+        color: colors.handle,
       },
       {
         // The middles of the four edges carry the published inner diameter.
@@ -132,7 +134,7 @@ export function createCrutchArchetype(
             },
           ],
         },
-        color: "#33363a",
+        color: colors.cuff,
       },
     ],
     connections: [

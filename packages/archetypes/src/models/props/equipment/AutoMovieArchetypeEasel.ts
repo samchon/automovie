@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 
 /** Declares an easel with a canvas on it. */
@@ -46,11 +47,20 @@ export namespace AutoMovieArchetypeEasel {
    */
   export type Dimension = keyof ISize | "folded";
 
+  /** What of an easel has a colour of its own. */
+  export type Colored = keyof typeof EASEL_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = EASEL_COLORS;
+
   /** The scene id. */
   export interface IParams extends ISize {
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `easel` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The easel's size, metres and kilograms. */

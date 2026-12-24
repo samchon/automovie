@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { COMB_COLORS } from "./COMB_COLORS";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -15,6 +16,7 @@ export function createCombArchetype(
   params: AutoMovieArchetypeComb.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeComb.Affordance, Dimension> {
+  const colors = { ...COMB_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
   const toothHeight = quantity<Dimension>("toothHeight");
@@ -32,7 +34,7 @@ export function createCombArchetype(
           height: difference(quantity("width"), toothHeight),
           depth: length,
         },
-        color: "#3a3a3a",
+        color: colors.spine,
       },
       {
         id: "tooth",
@@ -42,7 +44,7 @@ export function createCombArchetype(
           height: toothHeight,
           depth: toothWidth,
         },
-        color: "#4a4a4a",
+        color: colors.teeth,
       },
     ],
     repeats: [

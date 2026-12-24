@@ -7,12 +7,11 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { CHOPSTICKS_COLORS } from "./CHOPSTICKS_COLORS";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
 type Dimension = AutoMovieArchetypeChopsticks.Dimension;
 type Kind = AutoMovieArchetypeChopsticks.Kind;
-
-const WOOD: string = "#a0743c";
 
 /** What both kinds have; only a pair opens. */
 const STICK = ["length", "diameter", "hold", "gripLength", "mass"] as const;
@@ -32,6 +31,7 @@ export function createChopsticksArchetype(
   params: AutoMovieArchetypeChopsticks.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeChopsticks.Affordance, Dimension> {
   const { spread: opening, mass, ...stick } = CHOPSTICKS_SIZE;
+  const colors = { ...CHOPSTICKS_COLORS, ...params.colors };
   const kind: Kind = params.kind ?? "pair";
   const pair: boolean = kind === "pair";
   const fixed: Partial<Record<Dimension, number>> = {
@@ -95,14 +95,14 @@ export function createChopsticksArchetype(
           from: { part: null, offset: { y: axis } },
           to: { part: null, offset: { y: axis, z: length } },
         },
-        color: WOOD,
+        color: colors.sticks,
       },
       ...(pair
         ? [
             {
               id: "upper",
               shape: { type: "cylinder", radius, height: length },
-              color: WOOD,
+              color: colors.sticks,
             } as const,
           ]
         : []),

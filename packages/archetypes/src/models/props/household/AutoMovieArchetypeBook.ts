@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 
@@ -50,6 +51,12 @@ export namespace AutoMovieArchetypeBook {
    */
   export type Dimension = "length" | "mass" | "thickness" | "width" | "leaf";
 
+  /** What of a book has a colour of its own. */
+  export type Colored = keyof typeof BOOK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
+
   /** Measurements for one physical specimen. */
   export interface IParams extends Record<Dimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -57,6 +64,9 @@ export namespace AutoMovieArchetypeBook {
 
     /** The thickness of one cover, metres; a paperback's 0.3 mm when absent. */
     cover?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

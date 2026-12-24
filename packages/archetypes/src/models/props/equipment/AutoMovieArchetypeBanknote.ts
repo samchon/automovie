@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { BANKNOTE_COLORS } from "../../../internal/handheld-accessories/BANKNOTE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createBanknoteArchetype } from "../../../internal/handheld-accessories/createBanknoteArchetype";
 
@@ -49,6 +50,12 @@ export namespace AutoMovieArchetypeBanknote {
   /** The note's length, width, thickness and mass. */
   export type Dimension = "length" | "width" | "thickness" | "mass";
 
+  /** What of a banknote has a colour of its own. */
+  export type Colored = keyof typeof BANKNOTE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BANKNOTE_COLORS;
+
   /** The scene id. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -60,6 +67,9 @@ export namespace AutoMovieArchetypeBanknote {
 
     /** The measured bending of the note's paper, its warp along the long side. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The note's size, metres and kilograms. */

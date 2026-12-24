@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { LIPSTICK_COLORS } from "./LIPSTICK_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 type Dimension = AutoMovieArchetypeCareItem.Dimension;
@@ -32,6 +33,7 @@ export function createLipstickArchetype(
   params: AutoMovieArchetypeLipstick.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLipstick.Affordance, Dimension> {
+  const colors = { ...LIPSTICK_COLORS, ...params.colors };
   const capped: boolean = params.capLength !== undefined;
   const width = quantity<Dimension>("width");
   const caseLength = quantity<Dimension>("caseLength");
@@ -51,26 +53,26 @@ export function createLipstickArchetype(
     name: GROOMING_PROP_DRAW_NAMES.lipstick,
     draw: drawCareItem("lipstick", { turn: TURN, ...params }, seed),
     parts: [
-      roundPart<Dimension>("base", outer, baseLength, "#c9a24b"),
-      roundPart<Dimension>("case", outer, bore, "#1d1f22", inner),
+      roundPart<Dimension>("base", outer, baseLength, colors.works),
+      roundPart<Dimension>("case", outer, bore, colors.case, inner),
       // The cup fills the case below the bullet, and touches its floor when in.
       roundPart<Dimension>(
         "cup",
         scaled(0.5, sum(bullet, inner)),
         difference(bore, exposure),
-        "#c9a24b",
+        colors.works,
       ),
-      roundPart<Dimension>("bullet", bullet, exposure, "#b22234"),
+      roundPart<Dimension>("bullet", bullet, exposure, colors.bullet),
       ...(capped
         ? [
             roundPart<Dimension>(
               "cap",
               outer,
               difference(capLength, capEnd),
-              "#1d1f22",
+              colors.case,
               inner,
             ),
-            roundPart<Dimension>("capEnd", outer, capEnd, "#1d1f22"),
+            roundPart<Dimension>("capEnd", outer, capEnd, colors.case),
           ]
         : []),
     ],

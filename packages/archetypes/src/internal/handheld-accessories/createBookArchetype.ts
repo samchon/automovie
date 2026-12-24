@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { BOOK_COLORS } from "./BOOK_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
@@ -23,7 +24,8 @@ export function createBookArchetype(
   const thickness = { dimension: "thickness" } as const;
   const leaf = { dimension: "leaf" } as const;
   const cover = { dimension: "cover" } as const;
-  const { location, id, ...fixed } = params;
+  const { location, id, colors: own, ...fixed } = params;
+  const colors = { ...BOOK_COLORS, ...own };
   // Both halves of the pages close around the turning leaf.
   const pages = {
     operator: "-",
@@ -41,11 +43,11 @@ export function createBookArchetype(
   } as const;
   const upright = { out: { x: 0, y: 0, z: 1 } } as const;
   const sheets = [
-    boxPart<StationeryDrawDimension>("backCover", width, cover, length, CARD),
-    boxPart<StationeryDrawDimension>("back", width, pages, length, PAPER),
-    boxPart<StationeryDrawDimension>("leaf", width, leaf, length, PAPER),
-    boxPart<StationeryDrawDimension>("front", width, pages, length, PAPER),
-    boxPart<StationeryDrawDimension>("frontCover", width, cover, length, CARD),
+    boxPart<StationeryDrawDimension>("backCover", width, cover, length, colors.cover),
+    boxPart<StationeryDrawDimension>("back", width, pages, length, colors.pages),
+    boxPart<StationeryDrawDimension>("leaf", width, leaf, length, colors.pages),
+    boxPart<StationeryDrawDimension>("front", width, pages, length, colors.pages),
+    boxPart<StationeryDrawDimension>("frontCover", width, cover, length, colors.cover),
   ];
   return {
     type: "model", location, id: id ?? "stationery",
@@ -151,6 +153,3 @@ export function createBookArchetype(
 
 /** Authored thickness of a paperback's cover, metres. */
 const COVER: number = 0.0003;
-const CARD: string = "#8d4636";
-
-const PAPER: string = "#f4f2ec";

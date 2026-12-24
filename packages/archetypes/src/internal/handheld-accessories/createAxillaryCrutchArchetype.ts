@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { touching } from "../contact-surfaces/touching";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
+import { AXILLARY_CRUTCH_COLORS } from "./AXILLARY_CRUTCH_COLORS";
 import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 
 /**
@@ -16,6 +17,7 @@ export function createAxillaryCrutchArchetype(
   AutoMovieArchetypeAxillaryCrutch.Affordance,
   AutoMovieArchetypeAxillaryCrutch.Dimension
 > {
+  const colors = { ...AXILLARY_CRUTCH_COLORS, ...params.colors };
   const span = {
     required: true,
     minimum: 0,
@@ -67,7 +69,7 @@ export function createAxillaryCrutchArchetype(
           from: { part: null },
           to: { part: null, offset: { y: splitHeight } },
         },
-        color: "#b8bcc2",
+        color: colors.frame,
       },
       ...rails.flatMap(({ side, z }) => [
         {
@@ -77,7 +79,7 @@ export function createAxillaryCrutchArchetype(
             from: { part: "shaft", align: { y: "max" } },
             to: { part: null, offset: { y: railHeight, z } },
           },
-          color: "#b8bcc2",
+          color: colors.frame,
         },
         {
           id: side + "Rail",
@@ -86,7 +88,7 @@ export function createAxillaryCrutchArchetype(
             from: { part: null, offset: { y: railHeight, z } },
             to: { part: null, offset: { y: shaft, z } },
           },
-          color: "#b8bcc2",
+          color: colors.frame,
         },
       ] as const),
       {
@@ -106,7 +108,7 @@ export function createAxillaryCrutchArchetype(
             offset: { y: gripHeight, z: { operator: "*", left: 0.5, right: gripLength } },
           },
         },
-        color: "#2c2f33",
+        color: colors.handgrip,
       },
       {
         id: "pad",
@@ -116,7 +118,7 @@ export function createAxillaryCrutchArchetype(
           height: padHeight,
           depth: padWidth,
         },
-        color: "#3a3d42",
+        color: colors.pad,
       },
     ],
     connections: [

@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { CHESS_BOARD_COLORS } from "./CHESS_BOARD_COLORS";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
 
@@ -25,6 +26,7 @@ export function createChessBoardArchetype(
   Dimension
 > {
   const { square, border, thickness, mass } = params;
+  const colors = { ...CHESS_BOARD_COLORS, ...params.colors };
   const side = { dimension: "side" } as const;
   const middle = (index: number) => ({
     operator: "+",
@@ -46,7 +48,7 @@ export function createChessBoardArchetype(
                 x: scaled(3.5 - i, field),
                 y: scaled(3.5 - j, field),
               }),
-              "#7a4a2a",
+              colors.dark,
             ),
           ]
         : [],
@@ -74,7 +76,7 @@ export function createChessBoardArchetype(
       {
         id: "board",
         shape: { type: "box", width: side, height: { dimension: "thickness" }, depth: side },
-        color: "#d9b988",
+        color: colors.light,
       },
       ...dark.map((mark) => mark.part),
     ],

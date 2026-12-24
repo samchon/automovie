@@ -14,17 +14,14 @@ type Declaration = IAutoMovieModelDeclaration<
   Dimension
 >;
 
-const STEEL: string = "#c3c7cb";
-
-/** How far the tail stands above the hinge, as a share of its reach. */
-const KICK: number = 1 / 3;
-
 /**
  * A steel lever clip across the far edge of the part `board`: a bent sheet
  * between two cheeks, its jaw lying on the board and its tail standing up over
  * the edge, where a thumb presses it down.
+ *
+ * @param color Its flat colour.
  */
-export function declareClipboardClip(): Required<
+export function declareClipboardClip(color: string): Required<
   Pick<Declaration, "parts" | "connections" | "joints" | "sites">
 > {
   const width = quantity<Dimension>("clipWidth");
@@ -32,7 +29,7 @@ export function declareClipboardClip(): Required<
   const rise = quantity<Dimension>("clipRise");
   const tail = quantity<Dimension>("clipTail");
   const sheet = quantity<Dimension>("clipThickness");
-  const kick = sum<Dimension>(rise, scaled(KICK, tail));
+  const kick = sum<Dimension>(rise, quantity("clipKick"));
   const far = { y: "max", z: "min" } as const;
   return {
     parts: [
@@ -49,7 +46,7 @@ export function declareClipboardClip(): Required<
             { x: jaw, y: sheet },
           ],
           width,
-          STEEL,
+          color,
         ),
         density: MATERIAL_DENSITIES.steel,
       },
@@ -61,7 +58,7 @@ export function declareClipboardClip(): Required<
           height: sum<Dimension>(rise, sheet),
           depth: tail,
         } as const,
-        color: STEEL,
+        color,
         density: MATERIAL_DENSITIES.steel,
       })),
     ],

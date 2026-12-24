@@ -10,11 +10,11 @@ import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_FORMS } from "./NECKLACE_FORMS";
-import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
 import { NECKLACE_SIZES } from "./NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
 
@@ -49,7 +49,7 @@ export function createNecklaceArchetype(
     ...NECKLACE_FORMS[kind],
     ...own,
   };
-  const { name, color, material } = form;
+  const { name, color, material, clasp: closing } = form;
   const draw: IAutoMovieModelDraw<NecklaceDimension> = {
     family: FAMILIES[kind],
     units: NECKLACE_UNITS,
@@ -67,7 +67,7 @@ export function createNecklaceArchetype(
         open: "both",
       },
       discThickness: authoredLimit("m", "The pendant has a thickness."),
-      ...(form.clasp
+      ...(closing !== null
         ? { claspLength: authoredLimit("m", "A chain has a clasp.") }
         : {}),
     },
@@ -82,7 +82,7 @@ export function createNecklaceArchetype(
       parts: foreignSizes<NecklaceDimension>(
         NECKLACE_UNITS,
         (Object.keys(NECKLACE_UNITS) as NecklaceDimension[]).filter(
-          (size) => size !== "claspLength" || form.clasp,
+          (size) => size !== "claspLength" || closing !== null,
         ),
       ),
     },
@@ -151,7 +151,7 @@ export function createNecklaceArchetype(
               },
               from: -90,
               to: 270,
-              segments: NECKLACE_PIECES,
+              segments: PIECES,
             },
           ],
         },
@@ -165,15 +165,15 @@ export function createNecklaceArchetype(
           radius,
           height: quantity<NecklaceDimension>("discThickness"),
         },
-        color: "#c9a227",
+        color: form.pendant,
       },
-      ...(form.clasp
+      ...(closing !== null
         ? ([
             {
               id: "claspBody",
               shape: {
                 type: "strut",
-                radius: scaled<NecklaceDimension>(0.2, clasp),
+                radius: scaled<NecklaceDimension>(closing.body, clasp),
                 from: { part: null, offset: { x: scaled<NecklaceDimension>(-0.5, clasp) } },
                 to: { part: null, offset: { x: scaled<NecklaceDimension>(0.5, clasp) } },
               },
@@ -183,19 +183,19 @@ export function createNecklaceArchetype(
               id: "claspGate",
               shape: {
                 type: "strut",
-                radius: scaled<NecklaceDimension>(0.06, clasp),
+                radius: scaled<NecklaceDimension>(closing.gate, clasp),
                 from: {
                   part: null,
                   offset: {
-                    x: scaled<NecklaceDimension>(-0.3, clasp),
-                    y: scaled<NecklaceDimension>(0.2, clasp),
+                    x: scaled<NecklaceDimension>(closing.hinge, clasp),
+                    y: scaled<NecklaceDimension>(closing.body, clasp),
                   },
                 },
                 to: {
                   part: null,
                   offset: {
-                    x: scaled<NecklaceDimension>(0.45, clasp),
-                    y: scaled<NecklaceDimension>(0.2, clasp),
+                    x: scaled<NecklaceDimension>(closing.tip, clasp),
+                    y: scaled<NecklaceDimension>(closing.body, clasp),
                   },
                 },
               },
@@ -205,7 +205,7 @@ export function createNecklaceArchetype(
         : []),
     ],
     joints:
-      form.clasp
+      closing !== null
         ? [
             {
               id: "clasp",
@@ -213,12 +213,12 @@ export function createNecklaceArchetype(
               at: {
                 part: null,
                 offset: {
-                  x: scaled<NecklaceDimension>(-0.3, clasp),
-                  y: scaled<NecklaceDimension>(0.2, clasp),
+                  x: scaled<NecklaceDimension>(closing.hinge, clasp),
+                  y: scaled<NecklaceDimension>(closing.body, clasp),
                 },
                 facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
               },
-              travel: CLASP_OPENING,
+              travel: closing.opening,
               carries: ["claspGate"],
             },
           ]
@@ -270,6 +270,10 @@ export function createNecklaceArchetype(
         aperture,
       },
     ]),
+    // A clasp opens to one side only.
+    ...(closing === null
+      ? { rig: { symmetries: sidesAlike([["holdLeft", "holdRight"]]) } }
+      : {}),
     physics: {
       mass: { dimension: "mass" },
       material,
@@ -278,5 +282,5 @@ export function createNecklaceArchetype(
   };
 }
 
-/** How far a clasp's gate swings open, degrees. */
-const CLASP_OPENING: number = 40;
+/** How many straight pieces draw the loop. */
+const PIECES: number = 24;

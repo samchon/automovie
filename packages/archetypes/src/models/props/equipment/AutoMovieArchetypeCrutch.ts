@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
+import { CRUTCH_COLORS } from "../../../internal/handheld-accessories/CRUTCH_COLORS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";
 
 /** Declares a forearm crutch with an open cuff. */
@@ -61,6 +62,12 @@ export namespace AutoMovieArchetypeCrutch {
     | "cuffDiameter"
     | "mass";
 
+  /** What of a crutch has a colour of its own. */
+  export type Colored = keyof typeof CRUTCH_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CRUTCH_COLORS;
+
   /** Source and independent measurements. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -84,6 +91,9 @@ export namespace AutoMovieArchetypeCrutch {
 
     /** Mass of the whole crutch, kilograms; the cited one's when absent. */
     mass?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Manufacturer envelope. */

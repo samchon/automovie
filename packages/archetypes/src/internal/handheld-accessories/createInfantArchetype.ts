@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { touching } from "../contact-surfaces/touching";
+import { INFANT_COLORS } from "./INFANT_COLORS";
 import { INFANT_UNITS } from "./INFANT_UNITS";
 
 /**
@@ -16,6 +17,7 @@ export function createInfantArchetype(
   AutoMovieArchetypeInfant.Affordance,
   AutoMovieArchetypeInfant.Dimension
 > {
+  const colors = { ...INFANT_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const mass = { dimension: "mass" } as const;
@@ -67,13 +69,13 @@ export function createInfantArchetype(
       {
         id: "bundle",
         shape: { type: "box", width, height: body, depth },
-        color: "#e9e1d3",
+        color: colors.bundle,
         mass: { operator: "-", left: mass, right: headMass },
       },
       {
         id: "head",
         shape: { type: "sphere", radius },
-        color: "#e7c1a3",
+        color: colors.head,
         mass: headMass,
       },
     ],
