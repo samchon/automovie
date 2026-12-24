@@ -97,7 +97,9 @@ describe("playgroundEntityLaw", (): void => {
       last.root.position.z - first.root.position.z,
     ) > 0.1);
     assert.ok(first.parts.length > 0);
-    assert.notDeepEqual(plan.at((plan.start + plan.end) / 2).parts, first.parts);
+    // Whole strides after the start the legs stand as they did, and a quarter of one after it one is swung.
+    assert.ok(law.name === "AutoMovieMotionBird.walk");
+    assert.notDeepEqual(plan.at(plan.start + law.params.gait.rows[0]!.stride / 4).parts, first.parts);
   });
 
   test("refuses a law on a producer it cannot drive", (): void => {

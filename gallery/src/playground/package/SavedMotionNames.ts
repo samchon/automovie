@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import { SCENE_GESTURES } from "../../scenes/data/SCENE_GESTURES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { savedBlow } from "./savedBlow";
 import { SavedWorkMotions } from "./SavedWorkMotions";
 
 /**
@@ -59,7 +60,7 @@ export namespace SavedMotionNames {
   export function action(saved: IPlaygroundComposition.IAction): IPlaygroundComposition.IAction {
     const over = saved.over === undefined ? {} : { over: saved.over.map(action) };
     const resolved = present(saved.name, saved.params);
-    if (resolved === null) return { ...saved, ...over, params: owed(OWED_ACTIONS, saved) };
+    if (resolved === null) return { ...saved, ...over, params: savedBlow(saved.name, owed(OWED_ACTIONS, saved)) };
     const { action: { name, params }, instants: own = {} } = resolved;
     const { until, sync } = saved;
     return {

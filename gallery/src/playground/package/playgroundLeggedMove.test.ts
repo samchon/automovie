@@ -32,7 +32,7 @@ for (const [producer, params, gait, speed] of WALKERS)
   test(`every foot of ${producer} rests on the ground when it lands`, (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      const animal: ArchetypeRegistry.Model = ArchetypeRegistry.build(producer, params, 7, compiler);
+      const animal: ArchetypeRegistry.Model = ArchetypeRegistry.build(producer, { ...params, id: producer }, 7, compiler);
       const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: 9 }],

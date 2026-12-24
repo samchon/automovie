@@ -71,7 +71,37 @@ describe("SavedMotionNames", () => {
     ]);
     const built = PlaygroundChain.build(resolved);
     assert.ok(built.success);
-    assert.equal(built.value.get("actor")?.actions.length, 1);
+    // The track holds the palm and, over it, the nod as an action of its own.
+    const [palm, nod, ...more] = built.value.get("actor")!.actions;
+    assert.deepEqual([palm?.program.id, nod?.program.id, more.length], ["stopPalm", "nod", 0]);
+    assert.ok(palm?.id !== undefined && palm.overlay === undefined);
+    assert.equal(nod?.overlay, palm.id);
+  });
+
+  test("a saved blow strikes the same place with the same limb and ends there as it did", () => {
+    const action = (name: string, params: Record<string, unknown>) => SavedMotionNames.action({ name, params }).params;
+    const at = { kind: "person", subject: "b", region: "face" };
+    const target = { type: "site", entity: "b", site: "face" };
+    assert.deepEqual(action("closeStrike", { technique: "risingElbow", at }), {
+      technique: "risingElbow", arm: "rear", target, outcome: { type: "land" },
+    });
+    assert.deepEqual(action("kick", { technique: "push", at, accuracy: "graze" }), {
+      technique: "push", leg: "lead", target, outcome: { type: "graze" },
+    });
+    assert.deepEqual(action("punch", { technique: "hook", hand: "rear", at, feint: 0.4 }), {
+      technique: "hook", hand: "rear", target, outcome: { type: "feint", share: 0.4 },
+    });
+    const shadow = action("jab", { at: { kind: "none" } });
+    assert.deepEqual(shadow.outcome, { type: "extend" });
+    for (const [name, params] of [["closeStrike", { technique: "risingElbow", at }], ["jab", { at: { kind: "none" } }]] as const)
+      assert.ok(MotionInventory.templates.get(name)!.bind(action(name, params)).success, name);
+
+    // A blow in its present form stays, and one with a turn is refused by what it owes.
+    const present = { name: "jab", params: { target, outcome: { type: "land" } } };
+    assert.deepEqual(SavedMotionNames.action(present), present);
+    const turned = { name: "footStrike", params: { technique: "hook", at, spin: true } };
+    assert.deepEqual(SavedMotionNames.action(turned), turned);
+    assert.ok(!MotionInventory.templates.get("footStrike")!.bind(turned.params).success);
   });
 
   test("an earlier instant is named anew in the action's own cut and in every cue on it", () => {
