@@ -26,7 +26,7 @@ export namespace AutoMovieRenderPass {
   }
 
   /**
-   * The pose pass with landmark sets for bodies whose rig states none, for the
+   * The pose pass with landmark sets for bodies whose rig does not state them, for the
    * subject's `passes`. A set that a rig states is drawn without this. A request,
    * the inspector and a render name each set where they name `coco18`.
    *
