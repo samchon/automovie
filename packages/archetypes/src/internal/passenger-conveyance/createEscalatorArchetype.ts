@@ -16,7 +16,6 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "./ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "./ESCALATOR_COLORS";
-import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
 
@@ -29,7 +28,7 @@ export function createEscalatorArchetype(
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
   const { incline, transition, plate, landing, railOffset, railDiameter } = params;
-  const { turn, skirt } = { ...ESCALATOR_BUILD, ...params.build };
+  const { pitch, turn, skirt } = { ...ESCALATOR_BUILD, ...params.build };
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const slope: number = (incline * Math.PI) / 180;
   const flat = { dimension: "flat" } as const;
@@ -41,7 +40,7 @@ export function createEscalatorArchetype(
   const rail: Value = { operator: "+", left: side, right: railOffset };
   const across: Value = { operator: "*", left: 2, right: rail };
   // The steps come back below by this much, and hang no deeper than they are long.
-  const drop: number = 2 * turn + ESCALATOR_PITCH;
+  const drop: number = 2 * turn + pitch;
   const handrail = { dimension: "handrail" } as const;
 
   // The ray tangent to both transitions meets the upper centre's height.
@@ -111,7 +110,7 @@ export function createEscalatorArchetype(
     ["right", -1],
   ] as const;
   // A step touches each comb where it begins to turn down.
-  const level = { length: difference(flat, ESCALATOR_PITCH / 2) };
+  const level = { length: difference(flat, pitch / 2) };
   const climb: Value = scaled(
     1 / Math.sin(slope),
     difference(
@@ -154,7 +153,7 @@ export function createEscalatorArchetype(
         ...(transition === undefined ? {} : {
           incline,
           ...transition,
-          flat: transition.level * ESCALATOR_PITCH,
+          flat: transition.level * pitch,
         }),
       },
       bands: { width: ESCALATOR_BANDS.width, handrail: ESCALATOR_BANDS.handrail },
@@ -180,7 +179,7 @@ export function createEscalatorArchetype(
       ],
       ...(params.transition === undefined ? {
         choices: {
-          incline: { value: String(params.incline), options: inclinesEscalator(params.speed) },
+          incline: { value: String(params.incline), options: inclinesEscalator(params.speed, pitch) },
         },
       } : {}),
     },
@@ -196,12 +195,12 @@ export function createEscalatorArchetype(
           type: "convex",
           points: [otherSide, side].flatMap((y) => [
             ...RISER.map((share) => ({
-              x: ESCALATOR_PITCH * Math.sin(share * slope),
+              x: pitch * Math.sin(share * slope),
               y,
-              z: ESCALATOR_PITCH * (0.5 - Math.cos(share * slope)),
+              z: pitch * (0.5 - Math.cos(share * slope)),
             })),
-            { x: 0, y, z: ESCALATOR_PITCH / 2 },
-            { x: plate, y, z: ESCALATOR_PITCH / 2 },
+            { x: 0, y, z: pitch / 2 },
+            { x: plate, y, z: pitch / 2 },
           ]),
         },
         color: colors.steps,
@@ -257,7 +256,7 @@ export function createEscalatorArchetype(
         parts: ["step"],
         at: {
           part: null,
-          offset: { z: ESCALATOR_PITCH / 2 },
+          offset: { z: pitch / 2 },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
         // The way back lies straight below the way up.
@@ -281,8 +280,8 @@ export function createEscalatorArchetype(
           ],
         },
         // Equal steps over the whole way round, by a hair closer than their pitch.
-        spacing: { most: ESCALATOR_PITCH },
-        travels: { id: "band", by: { of: "run" }, step: ESCALATOR_PITCH },
+        spacing: { most: pitch },
+        travels: { id: "band", by: { of: "run" }, step: pitch },
         sites: [
           {
             id: "step",
@@ -290,7 +289,7 @@ export function createEscalatorArchetype(
               part: null,
               facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
             },
-            surface: { type: "rectangle", width, depth: ESCALATOR_PITCH },
+            surface: { type: "rectangle", width, depth: pitch },
           },
           // The handrails run at the band's speed (EN 115-1), so the grip above a
           // step keeps its place beside it.
@@ -310,7 +309,7 @@ export function createEscalatorArchetype(
                 },
                 surface: {
                   type: "span",
-                  length: ESCALATOR_PITCH,
+                  length: pitch,
                   radius: railDiameter / 2,
                 },
                 holds: { turnX: { type: "open" } },

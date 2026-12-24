@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeEscalator {
    *   round its specified diameter, framed at the run's middle with `+Y` up and `+X` along
    *   `+Z`, the run's length long; any turn about it is the same grasp.
    * - `step0`, `step1` and so on: the tops of the steps, numbered from the lower
-   *   comb along the way they climb, each one 0.4 m step pitch deep. A rider stands
+   *   comb along the way they climb, each one step `pitch` deep. A rider stands
    *   on one and is carried. At rest the first ones climb and the last ones hang
    *   below.
    * - `leftGrip0`, `rightGrip0` and so on: the stretch of each handrail above the
@@ -264,8 +264,15 @@ export namespace AutoMovieArchetypeEscalator {
   export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
     ESCALATOR_BANDS;
 
-  /** The band's way back and the skirts beside it, metres. */
+  /** The steps, the band's way back and the skirts beside it, metres. */
   export interface IBuild {
+    /**
+     * How deep a step is along the band.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+
     /**
      * Radius on which the steps turn down behind each comb. They come back twice
      * as far below, which leaves room for a step that hangs from its tread.
