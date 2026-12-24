@@ -93,7 +93,7 @@ Use `request` for each user request against that candidate, with its review mark
 
 Send the repair owner the exact passage, time or frame, failed criterion and observed loss. For a staged retake, rerun the affected [production checks](../production/checks.md) and inspect the passage and its joins with a [draft preview](../video/rendering/preview.md#preview-the-cut) before rendering the revised cut.
 
-When you review the live inspector with `pnpm run review --url <address>` and its page needs longer to prepare, raise `--timeout-ms <ms>`.
+When you review the live inspector with `pnpm run review --url <address>` and it stops because its page reported nothing for too long, raise `--timeout-ms <ms>`. The option limits the page's longest silence, not the whole time it works.
 
 With a [verified render report](../production/media-records.md#render-reports) beside the video, confirm the report names that video. Mark it with `pnpm run review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `pnpm run review --mark <review.json>`. To rebind, add `--file <video> --at <seconds>` for a known time in the current file.
 
