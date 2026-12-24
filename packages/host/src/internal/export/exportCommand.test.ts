@@ -53,6 +53,38 @@ describe("export through the production executable", (): void => {
     }
   });
 
+  test("publishes a file with a missing required feature and names it, which strict mode refuses", async (): Promise<void> => {
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-finding-"));
+    try {
+      await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
+      // A box has no skin to write.
+      await fs.writeFile(path.join(root, "finding.mjs"), [
+        'export { exportSource } from "./exportSource";',
+        'import { exportRequest as base } from "./exportRequest";',
+        'export const exportRequest = { ...base, required: [...base.required, "skin"] };',
+      ].join("\n"));
+      const args: string[] = ["--module", "finding.mjs", "--report", "audit.json", "--out"];
+      const output: IExportCommandOutput = await runExportCommand(root, [...args, "delivery"]);
+      assert.equal(output.exitCode, 0, output.line);
+      const told: IAutoMovieExportError[] = JSON.parse(output.line).findings;
+      assert.deepEqual(told.map(({ kind, path: at, value }: IAutoMovieExportError): unknown[] => [kind, at, value]), [["loss", "required", "skin"]]);
+      assert.equal(await fs.readFile(path.join(root, "delivery", "audit.json"), "utf8"), output.line);
+      const clean: IExportCommandOutput = await runExportCommand(root, ["--module", "index.ts", "--out", "clean"]);
+      assert.equal(clean.exitCode, 0);
+      assert.equal(JSON.parse(clean.line).findings, undefined);
+      assert.deepEqual(
+        await fs.readFile(path.join(root, "delivery", "scene.glb")),
+        await fs.readFile(path.join(root, "clean", "scene.glb")),
+      );
+      const strict: IExportCommandOutput = await runExportCommand(root, [...args, "refused", "--strict"]);
+      assert.equal(strict.exitCode, 1);
+      assert.deepEqual(JSON.parse(strict.line).errors, told);
+      await assert.rejects(fs.stat(path.join(root, "refused")), { code: "ENOENT" });
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test.each(["preview", "sidecar", "aggregate", "write"] as const)(
     "reports one failure including cleanup for %s and keeps files that were written whole",
     async (phase: "preview" | "sidecar" | "aggregate" | "write"): Promise<void> => {

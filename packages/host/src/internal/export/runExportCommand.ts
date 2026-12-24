@@ -1,5 +1,5 @@
 import type { AutoMovieExport } from "@automovie/exchange";
-import type { IAutoMovieExportFile } from "@automovie/interface";
+import type { IAutoMovieExportError, IAutoMovieExportFile } from "@automovie/interface";
 
 import { describeCliError } from "../command/describeCliError";
 import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
@@ -15,8 +15,9 @@ import { selectExportWriter } from "./selectExportWriter";
 import { useExportLease } from "./useExportLease";
 
 /**
- * Preview or publish without a browser. The first interruption requests
- * cleanup. A repeated signal retains Node's normal termination semantics.
+ * Preview or publish without a browser. The report names under `findings` what the
+ * delivery goes on without, and a strict one refuses there. The first interruption
+ * requests cleanup. A repeated signal retains Node's normal termination semantics.
  * Only the caller prints the final outcome, after disposal.
  */
 export async function runExportCommand(
@@ -54,20 +55,17 @@ export async function runExportCommand(
     if (!prepared.success)
       return { exitCode: 1, line: JSON.stringify(signal.aborted ? { ...prepared, aborted: true } : prepared) };
     const plan: AutoMovieExport.IWriterPrepared = prepared.value;
+    const findings: IAutoMovieExportError[] = [...(admitted.warnings ?? []), ...(prepared.warnings ?? [])];
     const result: IExportCommandOutput = await useExportLease(plan, async (): Promise<IExportCommandOutput> => {
       signal.throwIfAborted();
-      const report: string = JSON.stringify(plan.report);
-      if (options.out === undefined) return { exitCode: 0, line: report };
+      if (options.out === undefined) return { exitCode: 0, line: describe() };
       await checkExportInterruption(signal);
-      const sidecar: IAutoMovieExportFile | undefined = options.report === undefined ? undefined : {
-        name: options.report, mimeType: "application/json", bytes: new TextEncoder().encode(report),
-      };
-      const limit: number = plan.maximumBytes ?? options.maximum ?? Infinity;
-      if (plan.bytes + (sidecar?.bytes.length ?? 0) > limit)
-        throw new Error("The file set and requested audit report exceed the delivery limit.");
+      audit();
       const written: ReturnType<AutoMovieExport.IWriterPrepared["write"]> = plan.write();
       if (!written.success)
         return { exitCode: 1, line: JSON.stringify(written) };
+      findings.push(...(written.warnings ?? []));
+      const sidecar: IAutoMovieExportFile | undefined = audit();
       const files: readonly IAutoMovieExportFile[] = written.value.files;
       await checkExportInterruption(signal);
       await publishExport(root, options.out, sidecar ? [...files, sidecar] : files, signal);
@@ -75,9 +73,29 @@ export async function runExportCommand(
       if (written.value.cleanupError)
         return {
           exitCode: 1,
-          line: JSON.stringify({ success: false, errors: [written.value.cleanupError], value: plan.report }),
+          line: JSON.stringify({
+            success: false,
+            errors: [written.value.cleanupError],
+            value: plan.report,
+            ...(findings.length === 0 ? {} : { warnings: findings }),
+          }),
         };
-      return { exitCode: 0, line: report };
+      return { exitCode: 0, line: describe() };
+
+      function describe(): string {
+        return JSON.stringify(findings.length === 0 ? plan.report : { ...plan.report, findings });
+      }
+
+      /** The requested report, once it and the files are known to fit. */
+      function audit(): IAutoMovieExportFile | undefined {
+        const file: IAutoMovieExportFile | undefined = options.report === undefined ? undefined : {
+          name: options.report, mimeType: "application/json", bytes: new TextEncoder().encode(describe()),
+        };
+        const limit: number = plan.maximumBytes ?? options.maximum ?? Infinity;
+        if (plan.bytes + (file?.bytes.length ?? 0) > limit)
+          throw new Error("The file set and requested audit report exceed the delivery limit.");
+        return file;
+      }
     });
     // A successful rename commits the delivery, even if a signal arrives later.
     if (options.out === undefined) await checkExportInterruption(signal);
