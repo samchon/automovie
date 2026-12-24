@@ -346,7 +346,7 @@ function checkOxCart(take: ITake): void {
 const ARTICULATIONS: Readonly<Record<string, readonly string[]>> = {
   "entity-aircraft-climb": ["upper-blade", "lower-blade"],
   "entity-aircraft-bank": ["upper-blade", "lower-blade"],
-  "entity-helicopter-autorotation": ["left-rotor-blade", "right-rotor-blade"],
+  "entity-helicopter-autorotation": ["rotor-blade-0", "rotor-blade-1"],
   "entity-bird-flight": ["left-arm-wing", "right-arm-wing", "left-hand-wing", "right-hand-wing"],
   "entity-bird-wing-binding": ["left-arm-wing", "right-arm-wing", "left-hand-wing", "right-hand-wing"],
   "entity-bird-walk": ["left-toes", "right-toes"],
