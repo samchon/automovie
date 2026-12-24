@@ -6,13 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySurfaceLayer } from "../../space/AutoMovieGeometrySurfaceLayer";
+import { cosBinary64, powBinary64, tanBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { addScaled } from "../vectors/vector3/addScaled";
 import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";
+import { EDGES_ACROSS } from "./EDGES_ACROSS";
 import type { INearSolid } from "./INearSolid";
 import type { ISpan } from "./ISpan";
 import { depthAlong } from "./depthAlong";
@@ -24,9 +27,6 @@ import { measureCorners } from "./measureCorners";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
 import { weldSurface } from "./weldSurface";
-
-/** Edges across the radius of a round place, which show its rim. */
-const ACROSS: number = 4;
 
 /** Slope from which on matter sticks to every face, degrees. */
 const STICKS: number = 90;
@@ -49,7 +49,8 @@ export function prepareSurfaceLayer({
 > {
   const errors: IAutoMovieGeometryError[] = [];
   const welded: ReturnType<typeof weldSurface> = weldSurface(positions, indices);
-  const slope: number = repose < STICKS ? Math.tan((repose * Math.PI) / 180) : Infinity;
+  const slope: number = repose < STICKS ? tanBinary64(repose * DEG2RAD) : Infinity;
+  const least: number = cosBinary64(repose * DEG2RAD);
   const spreads: readonly number[] = lays.map((lay) => spreadOf(lay, slope));
 
   // Matter stands above the surface, so what passes over it is looked for that much farther out.
@@ -90,7 +91,7 @@ export function prepareSurfaceLayer({
   for (const { depth, within } of patches) {
     const middle: number = within && count > 0 ? nearestTo(within.place) : -1;
     for (let corner: number = 0; corner < count; ++corner) {
-      if (slope < Infinity && dot(outward[corner]!, up) < Math.cos((repose * Math.PI) / 180)) continue;
+      if (slope < Infinity && dot(outward[corner]!, up) < least) continue;
       if (!within) {
         depths[corner] = depths[corner]! + depth;
         continue;
@@ -223,7 +224,7 @@ function spreadOf(
   const fullest: number = landed.reduce((most, [middle]) =>
     Math.max(most, landed.reduce((sum, [place, volume]) =>
       (distance(place, middle) <= radius ? sum + volume : sum), 0)), 0);
-  return Math.max(radius, Math.cbrt((4 * fullest) / (Math.PI * slope)));
+  return Math.max(radius, powBinary64((4 * fullest) / (Math.PI * slope), 1 / 3));
 }
 
 /** The depth in the middle of a round cap. */
@@ -242,7 +243,7 @@ function around(
 ): { readonly span: ISpan; readonly size: number } {
   return {
     span: { least: [x - radius, y - radius, z - radius], most: [x + radius, y + radius, z + radius] },
-    size: radius / ACROSS,
+    size: 2 * radius / EDGES_ACROSS,
   };
 }
 

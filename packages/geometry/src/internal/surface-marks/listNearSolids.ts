@@ -6,12 +6,10 @@ import type {
 import type { AutoMovieGeometrySurfaceMarks } from "../../space/AutoMovieGeometrySurfaceMarks";
 import { inverse } from "../rotation/quaternion/inverse";
 import { prepareSurfaceLine } from "../surface-line/prepareSurfaceLine";
+import { EDGES_ACROSS } from "./EDGES_ACROSS";
 import type { INearSolid } from "./INearSolid";
 import type { ISpan } from "./ISpan";
 import { spanSolid } from "./spanSolid";
-
-/** Edges across the least width of what presses, which show its outline. */
-const ACROSS: number = 6;
 
 /** Share of the greatest width of a solid below which its least one is not looked at, such as that of a sole. */
 const FLAT: number = 0.1;
@@ -41,7 +39,7 @@ export function listNearSolids(
       rotation: inverse(solid.transform.rotation),
     });
     const widths: readonly number[] = own.most.map((value, axis) => value - own.least[axis]!);
-    const size: number = Math.max(Math.min(...widths), FLAT * Math.max(...widths)) / ACROSS;
+    const size: number = Math.max(Math.min(...widths), FLAT * Math.max(...widths)) / EDGES_ACROSS;
     for (const [row, place] of places.entries()) {
       if (!place) continue;
       const span: ISpan = spanOf(place);

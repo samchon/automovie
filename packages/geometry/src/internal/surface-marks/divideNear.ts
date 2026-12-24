@@ -1,13 +1,12 @@
-import type { ISpan } from "./ISpan";
+import type { ISizedSpan } from "./ISizedSpan";
 
-/** Triangles beyond which a surface is divided no further. */
+/**
+ * Triangles beyond which a surface is divided no further.
+ *
+ * A picture of 1920 by 1080 has two million places, so a surface that fills it shows ten of them for each
+ * triangle.
+ */
 const MOST: number = 200_000;
-
-/** A part of space in which a surface is divided to a size. */
-interface IPlace extends ISpan {
-  /** Longest edge that may stay there, metres. */
-  readonly size: number;
-}
 
 /** A surface that was divided. */
 interface IDivided {
@@ -33,7 +32,7 @@ interface IDivided {
 export function divideNear(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
-  places: readonly IPlace[],
+  places: readonly ISizedSpan[],
 ): IDivided {
   const at: number[] = Array.from(positions);
   const middles: number[] = [];
@@ -50,7 +49,7 @@ export function divideNear(
   const added: Map<string, number> = new Map();
   const halves: Map<string, number> = new Map();
 
-  let open: { readonly corners: readonly number[]; readonly near: readonly IPlace[] }[] = [];
+  let open: { readonly corners: readonly number[]; readonly near: readonly ISizedSpan[] }[] = [];
   const done: number[] = [];
   for (let first: number = 0; first < indices.length; first += 3) {
     const corners: readonly number[] = [indices[first]!, indices[first + 1]!, indices[first + 2]!];
@@ -91,8 +90,8 @@ export function divideNear(
 
   function meeting(
     corners: readonly number[],
-    those: readonly IPlace[],
-  ): readonly IPlace[] {
+    those: readonly ISizedSpan[],
+  ): readonly ISizedSpan[] {
     return those.filter(({ least, most }) =>
       [0, 1, 2].every((axis) => {
         const values: readonly number[] = corners.map((corner) => at[3 * corner + axis]!);
