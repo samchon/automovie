@@ -237,6 +237,9 @@ export function sewPanels(
     panels,
     near,
   );
+  const weights: ReadonlyMap<string, number> = new Map(
+    pieces.map(({ id, fabric }) => [id, fabric?.density ?? density]),
+  );
   const masses: number[] = new Array<number>(count).fill(0);
   // Newton f895949fd4a4 newton/_src/sim/builder.py:13646-13651
   // and newton/tests/test_cloth.py:331. Distribute each material triangle's
@@ -245,7 +248,7 @@ export function sewPanels(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    const share: number = density * (plies ? (plies[a]! + plies[b]! + plies[c]!) / 3 : 1) *
+    const share: number = weights.get(panels[a]!)! * (plies ? (plies[a]! + plies[b]! + plies[c]!) / 3 : 1) *
       planarCross(flat[a]!, flat[b]!, flat[c]!) / 6;
     // Own triangle mass product can overflow binary64.
     if (share <= 0 || share === Infinity)

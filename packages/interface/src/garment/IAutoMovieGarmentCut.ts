@@ -35,6 +35,9 @@ export interface IAutoMovieGarmentCut {
   /** Areal density in kg/m², or `null` for pieces that are never sewn. */
   readonly density: number | null;
 
+  /** What the garment states of its cloth beside its density. Absent: nothing was measured. */
+  readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+
   /** The sewn mid-surface, or `null` without a density. */
   readonly topology: IAutoMovieGarmentTopology | null;
 

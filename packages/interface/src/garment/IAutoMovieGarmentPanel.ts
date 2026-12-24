@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieGarmentDart } from "./IAutoMovieGarmentDart";
 import type { IAutoMovieGarmentEdge } from "./IAutoMovieGarmentEdge";
+import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentInnerDart } from "./IAutoMovieGarmentInnerDart";
 
 /** One material chart, in metres with local +Y up. */
@@ -26,4 +27,7 @@ export interface IAutoMovieGarmentPanel {
 
   /** Cloths that lie on each other throughout this panel, as declared for its piece. Absent: one. */
   readonly plies?: number;
+
+  /** The cloth that this panel is cut from, as declared for its piece. Absent: that of the garment. */
+  readonly fabric?: IAutoMovieGarmentFabric;
 }

@@ -297,6 +297,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         folds: [...folds.values()],
         closures,
         density: garment.density,
+        ...(garment.fabric && { fabric: garment.fabric }),
         topology: sewn.topology && { ...sewn.topology, ...(places.length && { sites: places }) },
         holds,
         sites: [...sites.values()],

@@ -186,6 +186,7 @@ export function draftPanel(
       ...(innerDarts.length ? { innerDarts } : {}),
       ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }),
       ...(piece.plies === undefined ? {} : { plies: piece.plies }),
+      ...(piece.fabric === undefined ? {} : { fabric: piece.fabric }),
     },
     landmarks,
     lengths,

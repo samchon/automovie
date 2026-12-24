@@ -389,6 +389,13 @@ export namespace IAutoMovieGarmentDeclaration {
      */
     readonly plies?: number;
 
+    /**
+     * The cloth that this piece is cut from, such as a rib at a cuff, a mesh beside a knit or a
+     * leather patch. Its `density` weighs the piece in place of the garment's. Absent: the cloth
+     * of the garment.
+     */
+    readonly fabric?: IAutoMovieGarmentFabric;
+
     /** Where the flat piece stands before it is sewn. Required to wear the cut. */
     readonly placement?: IPlacement;
   }
