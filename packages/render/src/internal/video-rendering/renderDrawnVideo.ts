@@ -52,7 +52,6 @@ import { readPassSettings } from "../render-passes/readPassSettings";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import { findFrozenFrames } from "./findFrozenFrames";
 import { measureControlDepth } from "./measureControlDepth";
-import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
@@ -346,22 +345,14 @@ export async function renderDrawnVideo(
     count: times.length,
   });
   if (transparent) {
-    if (streaming)
-      args = planVideoAlphaPipeWrap({
-          outputPath: props.outputPath,
-          frameRate,
-          frameCount: plan.frameCount,
-        });
-    else {
-      const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
-        frameDir: props.frameDir,
-        outputPath: props.outputPath,
-        frameRate,
-        frameCount: plan.frameCount,
-      });
-      if (!alpha.success) return alpha;
-      args = alpha.value;
-    }
+    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
+      frameDir: props.frameDir,
+      outputPath: props.outputPath,
+      frameRate,
+      frameCount: plan.frameCount,
+    }, streaming ? "pipe" : "files");
+    if (!alpha.success) return alpha;
+    args = alpha.value;
   }
 
   let stream: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
