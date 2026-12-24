@@ -5,11 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
 
 /**
- * A cork ball with its nose at the origin and a skirt of feathers that opens
- * from its top.
+ * A cork with its round nose at the origin and a skirt of feathers that opens
+ * from its flat top, each a quill that carries a vane over its outer length.
  */
 export function declareShuttlecock(
   params: Pick<AutoMovieArchetypeShuttlecock.IParams, "id" | "location">,
@@ -18,27 +21,30 @@ export function declareShuttlecock(
   AutoMovieArchetypeShuttlecock.Affordance,
   AutoMovieArchetypeShuttlecock.Dimension
 > {
-  const corkDiameter = { dimension: "corkDiameter" } as const;
-  const featherLength = { dimension: "featherLength" } as const;
-  const skirtDiameter = { dimension: "skirtDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const vaneTipHalfChord = { dimension: "vaneTipHalfChord" } as const;
-  const rootWidth = { dimension: "rootWidth" } as const;
-  const vaneThickness = { dimension: "vaneThickness" } as const;
-  const radius = { operator: "*", left: 0.5, right: corkDiameter } as const;
-  const mount = { operator: "*", left: 0.68, right: radius } as const;
-  const tip = { operator: "*", left: 0.5, right: skirtDiameter } as const;
-  const seat = { operator: "*", left: 1.55, right: radius } as const;
-  type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeShuttlecock.Dimension>;
+  type Dimension = AutoMovieArchetypeShuttlecock.Dimension;
+  type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+  type Width = ReturnType<typeof quantity<Dimension>>;
+  const corkDiameter = quantity<Dimension>("corkDiameter");
+  const corkHeight = quantity<Dimension>("corkHeight");
+  const featherLength = quantity<Dimension>("featherLength");
+  const rootWidth = quantity<Dimension>("rootWidth");
+  const vaneThickness = quantity<Dimension>("vaneThickness");
+  const radius = scaled(0.5, corkDiameter);
   // The base's top, where the feather's length starts.
   const crown = { part: "cork", align: { y: "max" }, axes: "model" } as const;
-  const base: Anchor = { ...crown, offset: { x: mount } };
+  const base: Anchor = {
+    ...crown,
+    offset: { x: scaled(0.5, quantity<Dimension>("quillCircle")) },
+  };
   // The tip stands at the feather's length from the base's top, straight above
   // the skirt's rim.
   const top: Anchor = {
     part: null,
     cast: {
-      from: { ...crown, offset: { x: tip, y: featherLength } },
+      from: {
+        ...crown,
+        offset: { x: scaled(0.5, quantity<Dimension>("skirtDiameter")), y: featherLength },
+      },
       toward: { x: 0, y: -1, z: 0 },
       stop: { distance: featherLength, from: base },
     },
@@ -50,17 +56,29 @@ export function declareShuttlecock(
     cast: {
       from: top,
       toward: { to: base },
-      stop: { plane: { part: null, offset: { y: seat } } },
+      stop: {
+        plane: {
+          part: null,
+          offset: { y: difference(corkHeight, quantity<Dimension>("seatDepth")) },
+        },
+      },
     },
   };
-  const ends = [
-    { at: root, low: { operator: "*", left: -0.5, right: rootWidth }, high: { operator: "*", left: 0.5, right: rootWidth } },
-    {
-      at: top,
-      low: { operator: "*", left: -1, right: vaneTipHalfChord },
-      high: vaneTipHalfChord,
+  // Where the barbs begin, measured back from the tip.
+  const barbs: Anchor = {
+    part: null,
+    cast: {
+      from: top,
+      toward: { to: base },
+      stop: { distance: quantity<Dimension>("vaneLength"), from: top },
     },
-  ] as const;
+  };
+  const section = (at: Anchor, thickness: Width, width: Width): Anchor[] =>
+    ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(
+      ([x, z]): Anchor => ({ ...at, offset: { x: scaled(x, thickness), z: scaled(z, width) } }),
+    );
+  const copies = (part: string): string[] =>
+    Array.from({ length: SHUTTLECOCK_FEATHERS }, (_, i) => `${part}-${i + 1}`);
   return {
     type: "model",
     location: params.location,
@@ -68,26 +86,44 @@ export function declareShuttlecock(
     name: "badminton shuttlecock",
     draw,
     parts: [
-      { id: "cork", color: "#ead9b8", shape: { type: "sphere", radius } },
       {
-        id: "feather",
-        color: "#f4f1e9",
-        // Authored, against the other parts: a feather vane beside cork.
-        density: 0.075,
+        id: "cork",
+        color: "#ead9b8",
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: radius, round: { radius } },
+            { y: corkHeight, outer: radius },
+          ],
+        },
+      },
+      {
+        // It tapers from its root to the thickness of the vane at the tip.
+        id: "quill",
+        color: "#e9e2d0",
         shape: {
           type: "convex",
-          points: ends.flatMap(({ at, low, high }) => [
-            { ...at, offset: { x: { operator: "*", left: -0.5, right: vaneThickness } as const, z: low } },
-            { ...at, offset: { x: { operator: "*", left: 0.5, right: vaneThickness } as const, z: low } },
-            { ...at, offset: { x: { operator: "*", left: 0.5, right: vaneThickness } as const, z: high } },
-            { ...at, offset: { x: { operator: "*", left: -0.5, right: vaneThickness } as const, z: high } },
-          ]),
+          points: [
+            ...section(root, rootWidth, rootWidth),
+            ...section(top, vaneThickness, vaneThickness),
+          ],
+        },
+      },
+      {
+        id: "vane",
+        color: "#f4f1e9",
+        shape: {
+          type: "convex",
+          points: [
+            ...section(barbs, vaneThickness, rootWidth),
+            ...section(top, vaneThickness, quantity<Dimension>("vaneTipWidth")),
+          ],
         },
       },
     ],
     repeats: [
       {
-        parts: ["feather"],
+        parts: ["quill", "vane"],
         course: { type: "circle", clockwise: true },
         count: SHUTTLECOCK_FEATHERS,
         first: 1,
@@ -99,12 +135,19 @@ export function declareShuttlecock(
         child: { part: "cork", align: { y: "min" } },
       },
     ],
+    // The vanes of neighbouring feathers lap over each other; their quills do not.
+    relations: [{ type: "apart", things: ["quill"], from: ["quill"] }],
     sites: [
       {
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        at: { part: "cork", facing: { out: { x: 0, y: -1, z: 0 } } },
+        at: {
+          part: "cork",
+          align: { y: "min" },
+          offset: { y: radius },
+          facing: { out: { x: 0, y: -1, z: 0 } },
+        },
         grip: "power",
         aperture: corkDiameter,
       },
@@ -119,6 +162,16 @@ export function declareShuttlecock(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      shares: [
+        {
+          parts: [...copies("quill"), ...copies("vane")],
+          mass: quantity<Dimension>("skirtMass"),
+        },
+      ],
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }
