@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieCameraIntent,
-  IAutoMovieClip,
   IAutoMovieFlameCue,
   IAutoMoviePracticalSurfaceTrack,
-  IAutoMovieShotPerformance,
   IAutoMovieSurfaceGraphicLayer,
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
@@ -12,9 +9,6 @@ import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport
 import type { IShotTrack } from "./IShotTrack";
 
 type IOmitted = NonNullable<AutoMovieRenderExport.IStage["omitted"]>;
-
-/** A clip holds its first and last values, so it acts throughout the shot. */
-const ALWAYS: IShotTrack["shown"] = [[-Infinity, Infinity]];
 
 /**
  * What each kind of track of a shot loses when a delivery leaves it out, and
@@ -26,28 +20,6 @@ export const SHOT_TRACKS: {
     tracks: IOmitted
   ) => readonly IShotTrack[];
 } = {
-  cameraIntent({ cameraIntent = [] }: IOmitted): IShotTrack[] {
-    // The latest started intent acts, and the first author wins equal starts.
-    const intents: IAutoMovieCameraIntent[] = cameraIntent.slice()
-      .sort((a: IAutoMovieCameraIntent, b: IAutoMovieCameraIntent): number => a.start - b.start)
-      .filter((
-        intent: IAutoMovieCameraIntent,
-        index: number,
-        all: IAutoMovieCameraIntent[]
-      ): boolean =>
-        intent.start !== all[index - 1]?.start);
-    return [{
-      feature: "focus",
-      path: ["cameraIntent", "focus"],
-      shown: intents.flatMap((
-        intent: IAutoMovieCameraIntent,
-        index: number
-      ): [number, number][] =>
-        intent.focus !== null || intent.fNumber !== undefined || intent.focusPull !== undefined
-          ? [[intent.start, intents[index + 1]?.start ?? Infinity]]
-          : []),
-    }];
-  },
   surfaceGraphics({ surfaceGraphics = [] }: IOmitted): IShotTrack[] {
     return surfaceGraphics.flatMap((
       track: IAutoMovieSurfaceGraphicTrack
@@ -85,37 +57,7 @@ export const SHOT_TRACKS: {
   flames({ flames = [] }: IOmitted): IShotTrack[] {
     return flames.map(({ id, on }: IAutoMovieFlameCue): IShotTrack => ({
       feature: "flames", path: ["flame", id],
-      shown: on ? [[on.start, on.end]] : ALWAYS,
+      shown: on ? [[on.start, on.end]] : [[-Infinity, Infinity]],
     }));
-  },
-  performances({ performances = [] }: IOmitted): IShotTrack[] {
-    return performances.map((
-      { node, motion }: IAutoMovieShotPerformance
-    ): IShotTrack => ({
-      feature: "animation", path: ["placement", node, "performance"],
-      shown: motion === null ? [] : ALWAYS,
-    }));
-  },
-  cameraMotion({ cameraMotion = null }: IOmitted): IShotTrack[] {
-    return clips("cameraMotion", cameraMotion ? [cameraMotion] : []);
-  },
-  objectMotions({ objectMotions = [] }: IOmitted): IShotTrack[] {
-    return clips("objectMotion", objectMotions);
-  },
-  lightMotions({ lightMotions = [] }: IOmitted): IShotTrack[] {
-    return clips("lightMotion", lightMotions);
   },
 };
-
-function clips(
-  scope: string,
-  motions: readonly IAutoMovieClip[]
-): IShotTrack[] {
-  return motions.map(
-    ({ tracks }: IAutoMovieClip, index: number): IShotTrack => ({
-      feature: "animation",
-      path: [scope, String(index)],
-      shown: tracks.length ? ALWAYS : [],
-    }),
-  );
-}

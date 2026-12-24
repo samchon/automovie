@@ -326,13 +326,13 @@ describe("staged camera and light delivery", (): void => {
             scene.lights = opening;
             scene.cameras.push({ ...scene.cameras[0]!, id: "close", fovY: 45 });
             return {
-              scene, clip: null, topology: "constant", outcomes: [], aspectRatio: 2,
+              scene, clip: null, topology: "constant", aspectRatio: 2,
               camera: entry.entry === 0 ? "wide" : "close",
               crop: entry.entry === 0 ? { left: 0, top: 0, right: 1, bottom: 1 } : crop,
-              omitted: { cameraIntent: [{
-                start: 0.75, focalLength: 50, fNumber: 2,
-                focus: { x: 0, y: 0, z: -3 }, focusPull: { start: 0.75, end: 1, to: { x: 0, y: 0, z: -5 } },
-              }] },
+              outcomes: entry.entry === 0 ? [{
+                source: ["cameraIntent", "focus"], feature: "focus", status: "unsupported", destination: null,
+                evidence: [{ type: "unknown", metric: null, reason: "The file holds no focus." }],
+              }] : [],
             };
           },
         };

@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotContract, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
+import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { filmEffectZone } from "../test/engine/filmEffectZone";
 import { nodeCanonicalDigest } from "../test/engine/nodeCanonicalDigest";
-import { shotContractFixture } from "../test/engine/shotContractFixture";
 import { prepareEffectSample } from "./prepareEffectSample";
 import { admitEffectTransport } from "./admitEffectTransport";
 import { materializeCompiledEffects } from "./materializeCompiledEffects";
@@ -26,7 +25,6 @@ describe("Effect compiled streams", (): void => {
    * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
    */
   test("effect streams preserve their owner protocol, ordered cue identity and independent input data", (): void => {
-    const contract: IAutoMovieShotContract = shotContractFixture("shot-1");
     const world: IAutoMovieWorldDesign = {
       ...filmEffectWorld(),
       effectZones: [
@@ -63,13 +61,13 @@ describe("Effect compiled streams", (): void => {
 
     for (const [index, message] of [[2, /effect zone moat/], [3, /effect recipe missing-recipe/]] as const)
       assert.throws(() => materializeCompiledEffects({
-        type: "shot", world, contract, fixedStepSeconds: 1 / 30, cues: [cues[index]!],
+        type: "shot", world, shot: "shot-1", fixedStepSeconds: 1 / 30, cues: [cues[index]!],
       }), message);
     const shot: IAutoMovieCompiledEffect[] =
       materializeCompiledEffects({
         type: "shot",
         world,
-        contract,
+        shot: "shot-1",
         fixedStepSeconds: 1 / 30,
         cues: cues.slice(0, 2),
       });
@@ -402,7 +400,7 @@ describe("Effect off-step cue bounds", (): void => {
       materializeCompiledEffects({
         type: "shot",
         world: filmEffectWorld(),
-        contract: shotContractFixture("w"),
+        shot: "w",
         fixedStepSeconds: 0.1,
         cues: [
           {

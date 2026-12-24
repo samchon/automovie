@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieClip,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
@@ -8,7 +9,7 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
-  IAutoMovieShotDisplay,
+  IAutoMovieShot,
 } from "@automovie/interface";
 
 import { prepareExportClip } from "../internal/export-production/prepareExportClip";
@@ -231,12 +232,10 @@ export namespace AutoMovieRenderExport {
     readonly clip: IAutoMovieExportSource.IClip | null;
 
     /**
-     * Omitted native tracks of any kind the shot has. The adapter reports the
-     * ones active in the selected range without publishing cue content or
-     * loading resources. A motion that `clip` carries is not omitted.
+     * Omitted tracks that the shot declares. The adapter reports the ones active
+     * in the selected range without publishing cue content or loading resources.
      */
-    readonly omitted?: Partial<Omit<IAutoMovieShotDisplay,
-      "id" | "name" | "scene" | "duration" | "camera" | "fonts">>;
+    readonly omitted?: Pick<IAutoMovieShot, "surfaceGraphics" | "practicalSurfaces" | "flames">;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];
@@ -260,7 +259,16 @@ export namespace AutoMovieRenderExport {
   export interface IOptics extends Pick<IClip, "id" | "duration" | "clock"> {
     /** Resolved opening stage, including inherited photometric settings. */
     readonly scene: Pick<IAutoMovieSceneDisplay, "id" | "cameras" | "lights">;
-    /** Native tracks from the same admitted shot. */
-    readonly shot: Pick<IAutoMovieShotDisplay, "camera" | "cameraMotion" | "lightMotions">;
+    /** The camera of the scene that the occurrence shows and what moves it and the lights. */
+    readonly shot: {
+      /** Id of the camera in `scene`. */
+      readonly camera: string;
+
+      /** What moves the camera. Null, it keeps its place and lens. */
+      readonly cameraMotion: IAutoMovieClip | null;
+
+      /** What moves the lights. Absent, they keep their settings. */
+      readonly lightMotions?: readonly IAutoMovieClip[];
+    };
   }
 }

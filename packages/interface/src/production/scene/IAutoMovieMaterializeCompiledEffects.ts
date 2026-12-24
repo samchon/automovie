@@ -11,7 +11,7 @@ export namespace IAutoMovieMaterializeCompiledEffects {
   /**
    * Materialize effect cues into deterministic streams.
    *
-   * A shot contract owns shot-local cues and a production and film pair owns
+   * A shot owns shot-local cues and a production and film pair owns
    * film-global cues; each owner derives a domain-separated stream seed from
    * its identity, the cue, and the recipe and zone it activates. The shot
    * protocol `automovie.effect-stream.v1` hashes the shot id with the recipe

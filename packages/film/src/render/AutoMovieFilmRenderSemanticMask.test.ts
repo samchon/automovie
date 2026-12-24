@@ -103,7 +103,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
 
   test("a drawable of any kind has a colour of its own under its own id", (): void => {
     const drawables: IAutoMovieRenderSubject["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
-      owner: "node:house", nodes: ["smoke:chimney"], materials: [], cost: null }];
+      owner: "node:house", nodes: ["smoke:chimney"] }];
     const entries = maskOf({ ...subject(), drawables }).entries;
     const entry = entries.find(({ id }) => id === "smoke:chimney");
     assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["smoke", "grey", "node:house", ["smoke:chimney"]]);

@@ -1,15 +1,10 @@
-export type * from "./IAutoMovieCompiledShotSource";
 export type * from "./IAutoMovieMaterializeCompiledEffectsShot";
-export type * from "./IAutoMovieShotContract";
 export type * from "./IAutoMovieShotEffectCue";
 export type * from "./IAutoMovieShotEventContract";
-export type * from "./IAutoMovieShotParticipant";
-export type * from "./IAutoMovieShotParticipantActor";
 export type * from "./IAutoMovieShotPredicate";
 export type * from "./IAutoMovieShotPredicateCoordinate";
 export type * from "./IAutoMovieShotPredicateDistance";
 export type * from "./IAutoMovieShotPredicatePosition";
-export type * from "./IAutoMovieShotSourceOutput";
 export type * from "./IAutoMovieShotSpatialSelector";
 export type * from "./IAutoMovieShotSpatialSelectorFeature";
 export type * from "./IAutoMovieShotSpatialSelectorNode";

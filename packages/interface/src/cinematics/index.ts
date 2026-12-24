@@ -31,8 +31,6 @@ export type * from "./IAutoMovieSequenceGap";
 export type * from "./IAutoMovieSequenceLayer";
 export type * from "./IAutoMovieSequenceShot";
 export type * from "./IAutoMovieShot";
-export type * from "./IAutoMovieShotDisplay";
-export type * from "./IAutoMovieShotPerformance";
 export type * from "./IAutoMovieSurfaceGraphic";
 export type * from "./IAutoMovieSurfaceGraphicLayer";
 export type * from "./IAutoMovieSurfaceGraphicLayerFeed";

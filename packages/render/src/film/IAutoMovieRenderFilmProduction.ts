@@ -273,10 +273,7 @@ export namespace IAutoMovieRenderFilmProduction {
       Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
-  /**
-   * One shot's compiled effects and water features, with the field names of
-   * `IAutoMovieCompiledShotSource`.
-   */
+  /** One shot's compiled effects and water features. */
   export interface IShotEffects {
     /** Effect streams on the shot clock from `materializeCompiledEffects`. */
     readonly effects?: readonly IAutoMovieCompiledEffect[];

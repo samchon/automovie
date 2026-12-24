@@ -268,17 +268,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
-              performances: [
-                { node: "performer", motion: "private motion", startOffset: end },
-                { node: "still", motion: null, startOffset: 0 },
-              ],
-              cameraMotion: { id: "private move", name: null, duration: 1, loop: "none", tracks: [] },
-              objectMotions: [{
-                id: "private slide", name: null, duration: 1, loop: "none", tracks: [{
-                  channel: { kind: "node", node: "prop", path: "translation" },
-                  times: [0], values: [0, 0, 0], interpolation: "linear",
-                }],
-              }],
             },
           };
         },
@@ -296,8 +285,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     [
     '["shot","1","flame","now"]',
-    '["shot","1","objectMotion","0"]',
-    '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',
     '["shot","1","placement","prop","surface","sign","graphics"]',

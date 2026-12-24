@@ -41,7 +41,7 @@ function setup(
   for (const part of parts.values()) prop.object.add(part);
   return [
     {
-      shot: { id: "test", surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
+      shot: { id: "test", surfaceGraphics: [{ node: "booth", surface: "screen", keys }] },
       scene: { nodes: [{ id: "booth", model: "kiosk", transform: identity, motion: null, pose: null }] },
       models: [model],
       resolveNode: (id: string): IAutoMovieRenderModelObject | undefined => (id === "booth" ? prop : undefined),

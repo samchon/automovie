@@ -41,19 +41,6 @@ export function listFrameDrawables(
       [AutoMovieFilmRenderNode.autoMovieEffectNodeName(zone, id)],
       { label: kind },
     );
-  // The free surface of a bound domain is named after the domain, not the body.
-  for (const { id, domain, nodes, owner } of subject.waterBodies ?? [])
-    add(
-      `water-body:${id}`,
-      "water-body",
-      domain === null
-        ? nodes
-        : [
-            ...nodes,
-            AutoMovieFilmRenderNode.autoMovieFluidSurfaceNodeName(domain.id),
-          ],
-      { owner },
-    );
   for (const { id, node } of subject.flames ?? []) {
     const name: string = AutoMovieFilmRenderNode.autoMovieFlameNodeName(node, id);
     add(name, "flame", [name], { owner: `node:${node}` });

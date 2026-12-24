@@ -15,4 +15,3 @@ export type * from "./IAutoMovieFormationSlotState";
 export type * from "./IAutoMovieFormationStageMarkSet";
 export type * from "./IAutoMoviePlaceFormationSlot";
 export type * from "./IAutoMovieSampledFormationMotion";
-export type * from "./IAutoMovieShotParticipantFormation";

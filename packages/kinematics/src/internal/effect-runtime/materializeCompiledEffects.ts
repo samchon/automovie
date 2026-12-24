@@ -51,7 +51,7 @@ export function materializeCompiledEffects(
           props.type === "shot"
             ? {
                 protocol: "automovie.effect-stream.v1",
-                shot: props.contract.id,
+                shot: props.shot,
                 cue: cue.id,
                 recipeSeed: recipe.seed,
                 zoneSeed: zone.seed,
