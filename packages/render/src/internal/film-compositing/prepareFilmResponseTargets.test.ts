@@ -1,4 +1,3 @@
-import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
@@ -10,7 +9,11 @@ import type { IFilmTargets } from "./IFilmTargets";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 
 const PLAIN: IAutoMovieFilmOptics = { ev100: 0, toneMapping: "agx" };
-const KERNELS = AutoMovieGeometryFilmGlareKernels;
+const KERNELS: IAutoMovieFilmOptics.IGlareKernel[] = [
+  { deviation: 0.002, weight: 0.6 },
+  { deviation: 0.01, weight: 0.3 },
+  { deviation: 0.05, weight: 0.1 },
+];
 
 describe("prepareFilmResponseTargets", (): void => {
   test("allocates the targets once per raster and points the final pass at them", (): void => {
@@ -64,13 +67,14 @@ describe("prepareFilmResponseTargets", (): void => {
     });
     const first: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, veil(0.05));
     assert.deepEqual([first.pyramid.length, first.kernels.length, first.kernels[0]?.plan.weight], [2, 1, 1]);
-    const narrow: number = first.kernels[0]!.plan.deviation;
+    const narrow: number = first.kernels[0]!.plan.blurs[0]!.weights[0]!;
     let released: number = 0;
     first.spread?.addEventListener("dispose", (): void => {
       ++released;
     });
     assert.equal(prepareFilmResponseTargets(stage, 64, 200, veil(0.06)), first);
-    assert.ok(first.kernels[0]!.plan.deviation > narrow);
+    // A wider blur leaves less at its centre.
+    assert.ok(first.kernels[0]!.plan.blurs[0]!.weights[0]! < narrow);
     assert.equal(released, 0);
     const wide: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, veil(0.2));
     assert.deepEqual([wide.linear === first.linear, wide.pyramid.length, released], [true, 4, 1]);

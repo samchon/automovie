@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryFilmGlareKernels,
   AutoMovieGeometryFilmPassOperations,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -26,7 +25,11 @@ import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
 
-const KERNELS = AutoMovieGeometryFilmGlareKernels;
+const KERNELS: IAutoMovieFilmOptics.IGlareKernel[] = [
+  { deviation: 0.002, weight: 0.6 },
+  { deviation: 0.01, weight: 0.3 },
+  { deviation: 0.05, weight: 0.1 },
+];
 
 /** A texture's size, its colour type and its depth attachment. */
 type Held = [number, number, number, IAutoMovieFilmPassPlan.ITarget["depth"]];
@@ -130,6 +133,7 @@ describe("createFilmPassTarget", (): void => {
       { strength: 0.2, kernels: [] },
       { strength: 0.2, kernels: KERNELS },
       { strength: 1, kernels: [{ deviation: 0.1, weight: 3 }] },
+      { strength: 1, kernels: [{ deviation: 0.002, weight: 1, streak: { deviation: 0.5, turn: 30 } }] },
     ];
     const shadings: IAutoMovieFilmShading[] = [
       {},

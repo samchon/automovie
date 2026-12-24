@@ -1,3 +1,4 @@
+import { filmGlareBlurs as internalFilmGlareBlurs } from "../internal/film-pass/filmGlareBlurs";
 import { filmGlareKernels as internalFilmGlareKernels } from "../internal/film-pass/filmGlareKernels";
 import { filmGlareLevels as internalFilmGlareLevels } from "../internal/film-pass/filmGlareLevels";
 import { planFilmMediumTarget as internalPlanFilmMediumTarget } from "../internal/film-pass/planFilmMediumTarget";
@@ -9,6 +10,7 @@ import { planFilmSampleTargets as internalPlanFilmSampleTargets } from "../inter
 
 /** Shared film pass operations. */
 export namespace AutoMovieGeometryFilmPassOperations {
+  export const filmGlareBlurs = internalFilmGlareBlurs;
   export const filmGlareKernels = internalFilmGlareKernels;
   export const filmGlareLevels = internalFilmGlareLevels;
   export const planFilmMediumTarget = internalPlanFilmMediumTarget;

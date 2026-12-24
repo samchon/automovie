@@ -15,12 +15,11 @@ export function filmGlareKernels(
     0,
   );
   return glare.kernels.map(
-    ({
-      deviation,
-      weight,
-    }: IAutoMovieFilmOptics.IGlareKernel): IAutoMovieFilmOptics.IGlareKernel => ({
-      deviation,
-      weight: weight / total,
+    (
+      kernel: IAutoMovieFilmOptics.IGlareKernel,
+    ): IAutoMovieFilmOptics.IGlareKernel => ({
+      ...kernel,
+      weight: kernel.weight / total,
     }),
   );
 }

@@ -1,5 +1,4 @@
 export * from "./AutoMovieGeometryCaptureRecord";
-export * from "./AutoMovieGeometryFilmGlareKernels";
 export * from "./AutoMovieGeometryFilmShading";
 export * from "./AutoMovieGeometryFlowBytes";
 export * from "./AutoMovieGeometryIndexBytes";

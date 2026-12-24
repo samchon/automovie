@@ -166,14 +166,18 @@ export namespace IAutoMovieFilmOptics {
 
     /**
      * The kernels the spread energy is divided over, narrow ones for the
-     * softened edge of a highlight and wide ones for the veil. Fit them to a
-     * measured point-spread function, or choose them for the look. An empty
-     * list spreads nothing.
+     * softened edge of a highlight, wide ones for the veil and streaked ones for
+     * its rays. Fit them to a measured point-spread function, or choose them for
+     * the look. An empty list spreads nothing.
+     *
+     * The straight blades of a stopped-down iris throw a ray to both sides of
+     * each edge. So six blades are three streaks 60 degrees apart, and seven are
+     * seven streaks, a seventh of a half turn apart.
      */
     kernels: readonly IAutoMovieFilmOptics.IGlareKernel[];
   }
 
-  /** One Gaussian of a lens's point-spread function. */
+  /** One Gaussian of a lens's point-spread function, round or drawn out. */
   export interface IGlareKernel {
     /**
      * Standard deviation as a fraction of the frame height, so the spread
@@ -189,6 +193,28 @@ export namespace IAutoMovieFilmOptics {
      * @exclusiveMinimum 0
      */
     readonly weight: number;
+
+    /**
+     * Draws the Gaussian out into a streak through the source, of the width that
+     * `deviation` states: a ray of a star or the level flare of an anamorphic
+     * lens. Round when absent.
+     */
+    readonly streak?: IAutoMovieFilmOptics.IGlareStreak;
+  }
+
+  /** How a glare kernel is drawn out. */
+  export interface IGlareStreak {
+    /**
+     * Standard deviation along the streak as a fraction of the frame height.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly deviation: number;
+
+    /**
+     * Turn of the streak in the picture, degrees counterclockwise from level.
+     */
+    readonly turn: number;
   }
 
   /**
