@@ -11,8 +11,7 @@ A claim binds a population of hosts to the reference items they must answer.
 
 A layer, its folder, its checklists and the layers it cites are data. No claim builder names a layer, a folder or a route.
 
-- Express a new layer or relation with [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts). When a layer needs something that type cannot say, add a property any layer can use.
-- Express a new kind of source with [IAutoMovieEvidenceSource](../../../src/development/IAutoMovieEvidenceSource.ts).
+- When a layer needs something [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot say, add a property any layer can use.
 - Keep the `long` and `short` routes rows of [STORY_ROUTES](../../../src/internal/manuscript/STORY_ROUTES.ts).
 - Select folders with `**`, so that depth, subject folders and the width of a number stay the production's choice.
 
@@ -38,12 +37,9 @@ When one claim's file holds answers to both file and H2 references, give the fil
 
 ## Place the answers
 
-The `layers` narrative reads answers from the authored files and names each target from the production's folder. The `long` and `short` routes keep answers out of the authored Markdown:
+The `layers` narrative reads answers from the authored files. The `long` and `short` routes keep answers out of the authored Markdown, in mirrored files under `docs/evidence/construction/`. A TypeScript declaration answers in its doc comment, and a review in its review file.
 
-- Answer for `docs/body` in mirrored files under `docs/evidence/construction/`: `files/` for file hosts and `units/` for H2 hosts. Assembly selects them for each claim rooted at `docs/body` that names no `evidenceFiles`, including the caller's `narrative.claims`.
-- Answer for research studies in `docs/evidence/construction/files/research/`.
-- Answer for TypeScript declarations in their doc comments, and for reviews in the review files.
-- Answer a discovery duty in the work contract that states the adopted rule. Record every exclusion in `work/discovery/results.md`.
+Answer a discovery duty in the work contract that states the adopted rule. Record every exclusion in `work/discovery/results.md`.
 
 ## Expire exactly what changed
 
@@ -53,21 +49,16 @@ A verdict file per layer answers the review obligations once, because they compa
 
 ## Activate by stage
 
-Only the `evidence` stage activates a claim. These claims depart from their own stage:
+Only the `evidence` stage activates a claim. Keep two departures:
 
 - A layer's discovery claim stays active while that layer or any later layer of the route is in `evidence`. Later citations resolve only to contracts an active claim selects.
-- Engineering claims and the legacy outline claim have no stage and are always active.
-- An omitted `index` follows `settings`.
-- An omitted `catalog` activates with `composition` when the catalog film or a case source exists.
-- An omitted `research` activates on the short route when a study exists beyond the index.
-
 - A relation that permits exclusion is disabled while its cited layer holds no file, because the checker refuses a reference that selects none.
 
 Leave an inactive layer's review files unread.
 
 ## Read existing productions
 
-Productions supply their own data, and the configuration must keep reading it.
+A production's files lie in another repository, which this package cannot migrate. Decode every layout a supported production can hold by its grammar.
 
 - Copy every caller claim and option before using it, so that assembly never mutates the caller's objects. Keep a supplied claim's own roots.
 - Recognize an older installation by the contract files it lacks. Omit the claim of an absent optional contract, and refuse an installation with only one of the two settings outline contracts.
