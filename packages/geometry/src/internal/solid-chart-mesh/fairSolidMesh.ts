@@ -7,6 +7,7 @@ import type { IAutoMovieFairSolidMesh } from "../../geometry/solid/IAutoMovieFai
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometryShortestPathOperations from "../../operations/AutoMovieGeometryShortestPathOperations";
+import { solveConjugateGradients } from "../sparse-linear-algebra/solveConjugateGradients";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
@@ -421,8 +422,8 @@ export function fairSolidMesh(
     diagonal[i] = diag;
   }
 
-  // Preconditioned conjugate gradients per coordinate on the displacement,
-  // from none, to a residual a ten-billionth of the first.
+  // Solve each coordinate for the displacement, from none, to a residual a
+  // ten-billionth of the first.
   const posAxes: readonly [Float64Array, Float64Array, Float64Array] = [
     new Float64Array(nLocal),
     new Float64Array(nLocal),
@@ -440,57 +441,21 @@ export function fairSolidMesh(
   // `full[nFree .. nLocal - 1]` stays zero across all iterations.
   const full: Float64Array = new Float64Array(nLocal);
   const gradient: Float64Array = new Float64Array(nLocal);
-  const r: Float64Array = new Float64Array(nFree);
-  const s: Float64Array = new Float64Array(nFree);
-  const p: Float64Array = new Float64Array(nFree);
-  const q: Float64Array = new Float64Array(nFree);
-  const d: Float64Array = new Float64Array(nFree);
-  const maxIter: number = Math.max(50, nFree);
 
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const x: Float64Array = posAxes[axis]!;
+  for (const x of posAxes) {
     apply(x, gradient);
-    d.fill(0);
-    let rs: number = 0;
-    let rr: number = 0;
-    for (let i: number = 0; i < nFree; ++i) {
-      const ri: number = -gradient[i]!;
-      const si: number = ri / diagonal[i]!;
-      r[i] = ri;
-      s[i] = si;
-      p[i] = si;
-      rs += ri * si;
-      rr += ri * ri;
-    }
-    const goal: number = rr * 1e-20;
-    for (
-      let iteration: number = 0;
-      iteration < maxIter && rr > goal;
-      ++iteration
-    ) {
-      full.set(p);
-      apply(full, q);
-      let pq: number = 0;
-      for (let i: number = 0; i < nFree; ++i) pq += p[i]! * q[i]!;
-      if (pq <= 0) break;
-      const alpha: number = rs / pq;
-      let next: number = 0;
-      rr = 0;
-      for (let i: number = 0; i < nFree; ++i) {
-        const pi: number = p[i]!;
-        const ri: number = r[i]! - alpha * q[i]!;
-        const si: number = ri / diagonal[i]!;
-        d[i] = d[i]! + alpha * pi;
-        r[i] = ri;
-        s[i] = si;
-        next += ri * si;
-        rr += ri * ri;
-      }
-      const beta: number = next / rs;
-      for (let i: number = 0; i < nFree; ++i) p[i] = s[i]! + beta * p[i]!;
-      rs = next;
-    }
-    for (let i: number = 0; i < nFree; ++i) x[i] = x[i]! + d[i]!;
+    const moved: Float64Array = solveConjugateGradients({
+      diagonal,
+      load: gradient.subarray(0, nFree).map((value: number): number => -value),
+      channels: 1,
+      tolerance: 1e-20,
+      limit: Math.max(50, nFree),
+      apply(from: Float64Array, to: Float64Array): void {
+        full.set(from);
+        apply(full, to);
+      },
+    });
+    for (let i: number = 0; i < nFree; ++i) x[i] = x[i]! + moved[i]!;
   }
 
   // Every coincident member of a moved representative takes its new position.

@@ -24,6 +24,7 @@ export * as AutoMovieGeometryFormCheckOperations from "./AutoMovieGeometryFormCh
 export * as AutoMovieGeometryFrameRuleOperations from "./AutoMovieGeometryFrameRuleOperations";
 export * as AutoMovieGeometryGazeAimOperations from "./AutoMovieGeometryGazeAimOperations";
 export * as AutoMovieGeometryGradedGroundOperations from "./AutoMovieGeometryGradedGroundOperations";
+export * as AutoMovieGeometryHarmonicFieldOperations from "./AutoMovieGeometryHarmonicFieldOperations";
 export * as AutoMovieGeometryInterpolationOperations from "./AutoMovieGeometryInterpolationOperations";
 export * as AutoMovieGeometryJointRomOperations from "./AutoMovieGeometryJointRomOperations";
 export * as AutoMovieGeometryKeyframesOperations from "./AutoMovieGeometryKeyframesOperations";
