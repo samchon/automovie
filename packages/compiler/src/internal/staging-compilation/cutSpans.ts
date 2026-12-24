@@ -4,8 +4,10 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 import type { ILocked } from "./ILocked";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { ITimed } from "./ITimed";
+import { looseLinks } from "./looseLinks";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
+import { simulatedIn } from "./simulatedIn";
 
 /** The time of one body in one step. */
 interface IOpen extends IAutoMovieMotionInterval {
@@ -18,8 +20,8 @@ interface IOpen extends IAutoMovieMotionInterval {
  * What an earlier step has finished stays, so a correction grows out of nothing behind it.
  * A span that goes on into a later step is solved up to the cut alone. Behind the cut its
  * correction fades, and the later step starts from there. A span that needs a body whose
- * turn has not come waits for it. What rolling writes or a lock holds over all of a span is no unknown
- * of it. Where a lock begins inside of a span, that second is solved, so the value at which the
+ * turn has not come waits for it. What rolling writes, a lock holds or a simulation moves over all of a
+ * span is no unknown of it. Where a lock begins inside of a span, that second is solved, so the value at which the
  * coordinate then stands is that of a pose and no further second moves it.
  *
  * @param locked What is locked in the movement that was checked.
@@ -27,12 +29,14 @@ interface IOpen extends IAutoMovieMotionInterval {
  *   solved first.
  */
 export function cutSpans(
-  { staging, schedule, steps, rolling }: ITimed,
+  timed: ITimed,
   step: number,
   { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
   locked: readonly ILocked[] = [],
   moved: readonly IMovedFrame[] = [],
 ): readonly IAutoMovieResolvedSpan[] {
+  const { staging, schedule, steps, rolling } = timed;
+  const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
   const timesOf = (from: number, to: number): readonly IOpen[] =>
     steps.slice(from, to).flatMap(({ stretches }) =>
       stretches.map((one) => ({
@@ -43,6 +47,12 @@ export function cutSpans(
     );
   const now: readonly IOpen[] = timesOf(step, step + 1);
   const later: readonly IOpen[] = timesOf(step + 1, steps.length);
+
+  /** The coordinates of joints that move by their mechanics. */
+  const looseOf = (body: number): readonly number[] => {
+    const { rig } = staging.bodies[body]!;
+    return looseLinks(rig).flatMap((link) => Array.from({ length: rig.links[link]!.count }, (_, index) => rig.links[link]!.first + index));
+  };
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
     const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {
@@ -71,10 +81,17 @@ export function cutSpans(
     });
     if (mended.length === 0) return [];
     const isWritten = (body: number, coordinate: number): boolean =>
+      looseOf(body).includes(coordinate) ||
       [...rolling.written, ...locked].some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
+    // A free body that is simulated during a part of the span has a root that something leads beside it.
+    const isFree = (body: number): boolean => {
+      const own = simulated.filter(({ phase }) => overlapInTime(schedule.phases[phase]!.interval, { start, end: cut }));
+      const all = schedule.phases.filter(({ interval }) => interval.start < interval.end && overlapInTime(interval, { start, end: cut }));
+      return own.length > 0 && own.length === all.length && own.every(({ bodies }) => bodies.includes(body));
+    };
     const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
       .filter(({ body }) => moves(body))
-      .map((one) => ({ ...one, coordinates: one.coordinates.filter((coordinate) => !isWritten(one.body, coordinate)) }))
+      .map((one) => ({ ...one, root: one.root && !isFree(one.body), coordinates: one.coordinates.filter((coordinate) => !isWritten(one.body, coordinate)) }))
       .filter(({ root, coordinates }) => root || coordinates.length > 0);
     if (unknowns.length === 0) return [];
     const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);

@@ -36,7 +36,7 @@ interface IWish {
  * pose is known. The poses at the targets tell the distance, from the frame at the earlier moment
  * to its goal at the later one, so it is measured as soon as they are found, by the step that
  * comes last of those that move either of both. The ways of the joints between these poses have a
- * least time as well.
+ * least time as well, and a flight between two of them has the one that its fall gives.
  *
  * New seconds move a target that moves with time, and with it the poses. So the times are asked
  * again while they still change, a counted number of times. A least time that a declared second
@@ -44,7 +44,7 @@ interface IWish {
  * no second changes for what was asked, the movement goes on as it is.
  *
  * @param pieces The movement through the targets of the step.
- * @param bounds The least times between moments, one for each pair.
+ * @param bounds The times between moments, with one entry of each kind for each pair.
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are.
  */
 export function settleSeconds(
@@ -65,23 +65,27 @@ export function settleSeconds(
 
   const name: string = `${stretches[0]!.body}/${stretches[0]!.from}`;
   const stored: readonly IAskedDuration[] = state.limits.get(name) ?? [];
+  const isNear = (one: IAutoMovieResolvedDuration["prefers"], other: IAutoMovieResolvedDuration["prefers"]): boolean =>
+    one === other || (typeof one === "number" && typeof other === "number" && Math.abs(one - other) <= tolerance);
   const isStored = ({ bound }: IAskedDuration): boolean =>
-    stored.some((one) => isSamePair(one, bound) && Math.abs(one.bound.least - bound.least) <= tolerance);
+    stored.some((one) => isSamePair(one, bound) && isNear(one.bound.least, bound.least) && isNear(one.bound.most, bound.most) && isNear(one.bound.prefers, bound.prefers));
   // One that holds by itself stays out, but one that made the time what it is must stay in.
   const needed: readonly IAskedDuration[] = bounds.filter(
-    ({ bound }) => missingOf(bound) > tolerance || stored.some((one) => isSamePair(one, bound)),
+    ({ bound }) => Math.abs(missingOf(bound)) > tolerance || stored.some((one) => isSamePair(one, bound)),
   );
   if (wishes.value.length === 0 && needed.every(isStored)) return { success: true, value: { next: null, rounds: [] } };
 
   const key: string = `seconds/${name}`;
   const done: number = state.counts.get(key) ?? 0;
   if (done >= ROUNDS) {
-    const short: readonly Open[] = needed.flatMap(({ bound }) => {
-      const missing: number = missingOf(bound);
-      if (missing <= tolerance || bound.limit === null) return [];
+    const short: readonly Open[] = needed.flatMap((one) => {
+      const { bound } = one;
+      // A wished time that was asked for and did not come gave way to what the author states.
+      const missing: number = missingOf(isStored(one) ? { ...bound, prefers: null } : bound);
+      if (Math.abs(missing) <= tolerance) return [];
       return [{
         work: "seconds",
-        bodies: [bound.limit.body],
+        bodies: bound.limit === null ? stretches.map(({ body }) => staging.bodies[body]!.id) : [bound.limit.body],
         interval: { start: seconds[bound.from]!, end: seconds[bound.to]! },
         remains: { value: missing, unit: "s" },
       }];
@@ -107,14 +111,18 @@ export function settleSeconds(
     value: { next: times.success && isChanged ? { type: "again", timed: times.value, state: next } : null, rounds: [] },
   };
 
-  /** Seconds that are missing for a bound. */
-  function missingOf({ from, to, least }: IAutoMovieResolvedDuration): number {
-    return least - (seconds[to]! - seconds[from]!);
+  /** Seconds that are missing for a bound, below zero for those that are too many. */
+  function missingOf({ from, to, least, most, prefers }: IAutoMovieResolvedDuration): number {
+    const length: number = seconds[to]! - seconds[from]!;
+    if (length < least) return least - length;
+    if (length > most) return most - length;
+    return typeof prefers === "number" ? prefers - length : 0;
   }
 }
 
-function isSamePair({ bound }: IAskedDuration, { from, to }: IAutoMovieResolvedDuration): boolean {
-  return bound.from === from && bound.to === to;
+/** Whether two bounds are of one kind between the same moments. A limit bounds, and a fall wishes. */
+function isSamePair({ bound }: IAskedDuration, { from, to, limit }: IAutoMovieResolvedDuration): boolean {
+  return bound.from === from && bound.to === to && (bound.limit === null) === (limit === null);
 }
 
 /** The times whose distance this step decides, where the wish is no longer the one that counts. */

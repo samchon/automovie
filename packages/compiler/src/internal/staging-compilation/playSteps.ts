@@ -52,6 +52,7 @@ import { startBodies } from "./startBodies";
 import { stretchTimes } from "./stretchTimes";
 import { tellFree } from "./tellFree";
 import { tellUnplaced } from "./tellUnplaced";
+import { timeFlights } from "./timeFlights";
 import { trackWorlds } from "./trackWorlds";
 
 /** What the steps give at their seconds, with the staging that they have played. */
@@ -98,7 +99,7 @@ interface IPlayedSteps extends IPlayed {
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
- * corrected joints need asks after them.
+ * corrected joints need asks after them. A flight asks with the ways, because its fall gives its time.
  *
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
  *   movement asks for.
@@ -261,7 +262,10 @@ export function playSteps(
     if (!lifted.success) return lifted;
     const around: IAutoMovieStagingResult<IMovement> = leadAround(timed, lifted.value, step, []);
     if (!around.success) return around;
-    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, around.value.pieces, bounds.value, solve);
+    // At seconds that stand no flight can ask for others.
+    const flights: ReturnType<typeof timeFlights> = solve === null ? { success: true, value: [] } : timeFlights(timed, around.value.pieces, step);
+    findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
+    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, around.value.pieces, [...bounds.value, ...flights.value], solve);
     if (!settled.success) return settled;
     if (settled.value.next !== null) return { success: true, value: settled.value.next };
     const corrected: ReturnType<typeof settleStep> = settleStep(timed, lifted.value, around.value, step, targets, (violations) =>

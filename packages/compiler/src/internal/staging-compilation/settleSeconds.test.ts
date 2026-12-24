@@ -24,6 +24,7 @@ import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
 import type { IRetimed } from "./IRetimed";
 import type { ITimed } from "./ITimed";
@@ -110,8 +111,8 @@ const pull = (props: {
   };
 };
 
-/** Ask every step until none gives new times. */
-const settle = (staging: IAutoMovieStaging): { readonly met: number; readonly asked: number; readonly rounds: readonly IAutoMovieStagingReportRound[] } => {
+/** Ask every step until none gives new times, with some bounds beside those of the joints. */
+const settle = (staging: IAutoMovieStaging, more: (timed: ITimed) => readonly IAskedDuration[] = () => []): { readonly met: number; readonly asked: number; readonly rounds: readonly IAutoMovieStagingReportRound[] } => {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const answer = read(db, (context) => {
@@ -125,7 +126,7 @@ const settle = (staging: IAutoMovieStaging): { readonly met: number; readonly as
       const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
       const all = [...timed.steps.keys()].map((step) => {
         const { movement, targets, plans } = valueOf(leadTargets(timed, base, step));
-        return valueOf(settleSeconds(timed, state, step, movement.pieces, valueOf(boundApproaches(timed, movement, targets, plans)), solve));
+        return valueOf(settleSeconds(timed, state, step, movement.pieces, [...valueOf(boundApproaches(timed, movement, targets, plans)), ...more(timed)], solve));
       });
       const next: IRetimed | undefined = all.flatMap((one) => one.next ?? [])[0];
       if (next === undefined) {
@@ -173,6 +174,26 @@ describe("Seconds that follow from the poses", (): void => {
       near(settle(pull({ way, limits: { acceleration: 4 } })).met, steep / 2, 1e-3, `The time of ${way} m by its acceleration`);
       near(settle(pull({ way, limits: { speed: 1, acceleration: 1 } })).met, Math.max(fast, steep), 1e-3, `The time of ${way} m by both`);
     }
+  });
+
+  /** The time that something wants up to the moment at which the drawer is open. */
+  const wished = (prefers: (length: number) => number) => ({ staging, schedule: { seconds } }: ITimed): readonly IAskedDuration[] => {
+    const { to } = staging.statements.find(({ statement }) => statement.type === "goal")!;
+    return [{ statement: -1, bound: { from: 0, to, least: 0, most: Infinity, prefers: prefers(seconds[to]!), statement: null, limit: null } }];
+  };
+
+  test("a wished time is given once, and a limit that needs more comes before it", (): void => {
+    const free = settle(pull({ way: 1, limits: {} }), wished(() => 0.7));
+    near(free.met, 0.7, TRIAL_SETTING.tolerance.time, "The wished second");
+    assert.deepEqual([free.asked, free.rounds], [1, []]);
+    const { met } = settle(pull({ way: 1, limits: { speed: 0.5 } }));
+    near(settle(pull({ way: 1, limits: { speed: 0.5 } }), wished(() => 0.7)).met, met, TRIAL_SETTING.tolerance.time, "The second of the slow drawer");
+  });
+
+  test("a wished time that hangs on itself is asked for twice, and what is left is told", (): void => {
+    const { asked, rounds } = settle(pull({ way: 1, limits: {} }), wished((length) => 1 + length / 2));
+    assert.equal(asked, 2);
+    assert.deepEqual(rounds.map(({ work, bodies, rounds: done }) => [work, bodies, done]), [["seconds", ["chest"], 2]]);
   });
 
   test("a stated second stays, whether the joint can keep it or not", (): void => {

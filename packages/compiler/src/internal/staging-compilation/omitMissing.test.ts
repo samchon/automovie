@@ -134,6 +134,21 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ more: [condition] })), []);
   });
 
+  test("a part that moves by itself and a force from outside are calculated and not told", (): void => {
+    const rig: IAutoMovieRig = {
+      ...BLOCK,
+      loose: [{
+        type: "cord", id: "line", material: "surface", closed: false, radius: 0.005, density: 0.2, stretch: null, bend: 0, twist: 0, damping: 0.5,
+        rest: Float64Array.of(0.1, 0.1, 0, 0.3, 0.1, 0), fixed: [{ link: "blockBody", points: Uint32Array.of(0) }],
+      }],
+    };
+    const pushes: IAutoMovieStagingStatement = {
+      type: "influence", id: "blows", location: TRIAL_LOCATION, when: whole, law: { type: "field", on: { bodies: ["block"] }, in: { type: "world" }, even: { x: 0.1, y: 0, z: 0 } },
+    };
+    assert.deepEqual(uncalculated(stage({ rig })), []);
+    assert.deepEqual(uncalculated(stage({ more: [pushes] })), []);
+  });
+
   test("an event that never comes is calculated and not told", (): void => {
     const event: IAutoMovieStagingStatement = {
       type: "instant", id: "falls", location: TRIAL_LOCATION,

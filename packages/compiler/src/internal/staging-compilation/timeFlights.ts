@@ -74,12 +74,14 @@ interface IReached {
  * again when that is known better.
  *
  * @param pieces The movement as far as it is known.
+ * @param step Number of the step in which the asked flights end, or `null` for all flights.
  */
 export function timeFlights(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
+  step: number | null = null,
 ): IAutoMovieStagingResult<readonly IAskedDuration[], readonly IAskedDuration[]> {
-  const { passes, staging, reads, schedule: { seconds } } = timed;
+  const { passes, staging, reads, steps, schedule: { seconds } } = timed;
   const { gravity, tolerance } = staging.staging;
   const findings: IPasses.IFinding[] = [];
   const collect = (finding: IPasses.IFinding): void => {
@@ -89,8 +91,12 @@ export function timeFlights(
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const weight: number = AutoMovieGeometryVector3.length(gravity);
   const heightOf = (one: IAutoMovieVector3): number => (weight === 0 ? 0 : -AutoMovieGeometryVector3.dot(one, gravity) / weight);
-  const answer: IAskedDuration[] = flightsOf(timed).flatMap(timeFlight);
+  const answer: IAskedDuration[] = flightsOf(timed).filter(isAsked).flatMap(timeFlight);
   return answerWith(answer, findings);
+
+  function isAsked({ body, interval: { end } }: IFlightAsked): boolean {
+    return step === null || steps[step]!.stretches.some((one) => one.body === body && seconds[one.from]! < end && end <= seconds[one.to]!);
+  }
 
   function timeFlight(flight: IFlightAsked): readonly IAskedDuration[] {
     const { body, from, interval: { start } } = flight;

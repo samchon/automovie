@@ -1,5 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMoviePhysicsMassAssuming } from "@automovie/physics";
 
 import type { IOutside } from "./IOutside";
 import type { ITimed } from "./ITimed";
@@ -45,13 +46,13 @@ export function findLoaded(timed: ITimed, known: readonly (IOutside | undefined)
     if (outside === undefined || outside.loads === now.loads) continue;
     for (const { body, from, to } of steps[step]!.stretches) {
       const { fixed, rig } = staging.bodies[body]!;
-      if (fixed || rig.mass === null) continue;
+      if (fixed) continue;
       const time: IAutoMovieMotionInterval = { start: seconds[from]!, end: seconds[to]! };
       const own = ({ loads }: IOutside): readonly IForce[] =>
         loads.flatMap(({ forces }) => forces).filter((one) => one.body === body && overlapInTime(spanOf(one.force), time));
       const [before, after]: readonly [readonly IForce[], readonly IForce[]] = [own(outside), own(now)];
       if (before.length === 0 && after.length === 0) continue;
-      const weight: number = rig.rig.links.reduce((sum, { mass }) => sum + (mass?.mass ?? 0), 0) * STANDARD;
+      const weight: number = rig.rig.links.reduce((sum, { mass, solids }) => sum + (mass ?? AutoMoviePhysicsMassAssuming.assume({ solids })).mass, 0) * STANDARD;
       const reach: number = reachOf(passes, rig);
       if (!(weight > 0)) continue;
       const borders: readonly number[] = [...new Set([time.start, time.end, ...[...before, ...after].flatMap(({ force }) => [...force.times])])]
