@@ -38,6 +38,7 @@ function head(ears: boolean): ISkin {
   return {
     mouth: { menton: [0, 1000 * (CENTRE[1] - HALF[1])] },
     owners: ["head.mass", "auricle.left", "auricle.right"],
+    skeleton: { bones: [{ bone: "neck", parent: null }, { bone: "head", parent: "neck" }, { bone: "jaw", parent: "head" }] },
     coordinates: Float64Array.from(coordinates),
     bodyMesh: {
       positions: points.flatMap((point: AutoMovieVector3Tuple): number[] =>

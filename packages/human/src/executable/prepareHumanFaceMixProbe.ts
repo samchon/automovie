@@ -37,7 +37,7 @@ export function prepareHumanFaceMixProbe(
   const rest: ArrayLike<number> = mesh.positions;
   const indices: readonly number[] = mesh.indices as readonly number[];
   const { coordinates, owners } = prepared;
-  const sides: Int8Array = readHumanMouthRimSides(indices, coordinates, owners, undefined, rest);
+  const sides: Int8Array = readHumanMouthRimSides(indices, coordinates, owners, rest);
   const lips: IEdgePair = order(rest, filter(sides, 1), filter(sides, -1));
   const { margins } = deriveHumanLidMargins({ positions: rest, indices, coordinates, owners });
   // The person faces +X with their right side at +Z.

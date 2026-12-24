@@ -568,13 +568,7 @@ export function prepareHumanJawTargets(
     }
   }
   if (followers) for (const v of followers.vertices) include(v);
-  if (liningField) {
-    for (const v of liningField.vertices) include(v);
-    for (const [v, host] of liningField.crease) {
-      include(v);
-      include(host);
-    }
-  }
+  if (liningField) for (const v of liningField.vertices) include(v);
 
   // A lip path can include fixed vertices. Without an indexed oral
   // field a lateral jaw motion has no reason to visit those extra rows.
@@ -606,10 +600,8 @@ export function prepareHumanJawTargets(
   function wall(): Uint8Array {
     if (attached) return attached;
     attached = lining.slice();
-    if (liningField) {
-      for (const v of liningField.vertices) attached[v] = 0;
-      for (const v of liningField.crease.keys()) attached[v] = 0;
-    } else if (followers) for (const v of followers.vertices) attached[v] = 0;
+    if (liningField) for (const v of liningField.vertices) attached[v] = 0;
+    else if (followers) for (const v of followers.vertices) attached[v] = 0;
     return attached;
   }
 
@@ -623,19 +615,8 @@ export function prepareHumanJawTargets(
       );
   }
 
-  // Pre-extract lining crease pairs and harmonic boundary edges once so every
+  // Pre-extract harmonic boundary edges once so every
   // channel extension runs over flat typed arrays with zero closure overhead.
-  const creaseCount: number = liningField?.crease.size ?? 0;
-  const creaseV3: Int32Array = new Int32Array(creaseCount);
-  const creaseH3: Int32Array = new Int32Array(creaseCount);
-  if (liningField !== undefined && liningField !== null) {
-    let ci: number = 0;
-    for (const [v, host] of liningField.crease) {
-      creaseV3[ci] = 3 * v;
-      creaseH3[ci] = 3 * host;
-      ++ci;
-    }
-  }
   let liningBoundRow: Int32Array | null = null;
   let liningBoundVert: Int32Array | null = null;
   let liningBoundVert3: Int32Array | null = null;
@@ -643,7 +624,7 @@ export function prepareHumanJawTargets(
   let liningRhs0: Float64Array | null = null;
   let liningRhs1: Float64Array | null = null;
   let liningRhs2: Float64Array | null = null;
-  if (liningField?.field !== undefined && liningField.field !== null) {
+  if (liningField) {
     const field: IHumanHarmonicField = liningField.field;
     const rowsList: number[] = [];
     const vertsList: number[] = [];
@@ -670,110 +651,76 @@ export function prepareHumanJawTargets(
     if (harmonic && liningField) {
       // Reconstruct the boundary displacement, including the rigid jaw.
       // The fixed head has no row in the compact channel vertex list.
+      const bRow: Int32Array = liningBoundRow!;
+      const bVert: Int32Array = liningBoundVert!;
+      const bVert3: Int32Array = liningBoundVert3!;
+      const bWeight: Float64Array = liningBoundWeight!;
+      const sum0: Float64Array = liningRhs0!;
+      const sum1: Float64Array = liningRhs1!;
+      const sum2: Float64Array = liningRhs2!;
+      const edgeCount: number = bRow.length;
       if (posed !== undefined) {
-        for (let ci: number = 0; ci < creaseCount; ++ci) {
-          const j: number = creaseV3[ci]!;
-          const h: number = creaseH3[ci]!;
-          soft[j] =
-            posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
-          soft[j +
-            1] =
-            posed[h +
-            1]! + soft[h +
-            1]! - positions[h +
-            1]! + positions[j +
-            1]! - posed[j +
-            1]!;
-          soft[j +
-            2] =
-            posed[h +
-            2]! + soft[h +
-            2]! - positions[h +
-            2]! + positions[j +
-            2]! - posed[j +
-            2]!;
-        }
-      } else {
-        for (let ci: number = 0; ci < creaseCount; ++ci) {
-          const j: number = creaseV3[ci]!;
-          const h: number = creaseH3[ci]!;
-          soft[j] = soft[h]!;
-          soft[j + 1] = soft[h + 1]!;
-          soft[j + 2] = soft[h + 2]!;
-        }
-      }
-      if (liningField.field) {
-        const bRow: Int32Array = liningBoundRow!;
-        const bVert: Int32Array = liningBoundVert!;
-        const bVert3: Int32Array = liningBoundVert3!;
-        const bWeight: Float64Array = liningBoundWeight!;
-        const sum0: Float64Array = liningRhs0!;
-        const sum1: Float64Array = liningRhs1!;
-        const sum2: Float64Array = liningRhs2!;
-        const edgeCount: number = bRow.length;
-        if (posed !== undefined) {
-          for (let e: number = 0; e < edgeCount; ++e) {
-            const row: number = bRow[e]!;
-            const v: number = bVert[e]!;
-            const j: number = bVert3[e]!;
-            const w: number = bWeight[e]!;
-            if (support[v]) {
-              sum0[row] =
-                sum0[row]! + w * (posed[j]! - positions[j]! +
-                soft[j]!);
-              sum1[row] =
-                sum1[row]! + w * (posed[j +
-                1]! - positions[j +
-                1]! +
-                soft[j +
-                1]!);
-              sum2[row] =
-                sum2[row]! + w * (posed[j +
-                2]! - positions[j +
-                2]! +
-                soft[j +
-                2]!);
-            } else {
-              sum0[row] = sum0[row]! + w * soft[j]!;
-              sum1[row] = sum1[row]! + w * soft[j + 1]!;
-              sum2[row] = sum2[row]! + w * soft[j + 2]!;
-            }
-          }
-        } else {
-          for (let e: number = 0; e < edgeCount; ++e) {
-            const row: number = bRow[e]!;
-            const j: number = bVert3[e]!;
-            const w: number = bWeight[e]!;
+        for (let e: number = 0; e < edgeCount; ++e) {
+          const row: number = bRow[e]!;
+          const v: number = bVert[e]!;
+          const j: number = bVert3[e]!;
+          const w: number = bWeight[e]!;
+          if (support[v]) {
+            sum0[row] =
+              sum0[row]! + w * (posed[j]! - positions[j]! +
+              soft[j]!);
+            sum1[row] =
+              sum1[row]! + w * (posed[j +
+              1]! - positions[j +
+              1]! +
+              soft[j +
+              1]!);
+            sum2[row] =
+              sum2[row]! + w * (posed[j +
+              2]! - positions[j +
+              2]! +
+              soft[j +
+              2]!);
+          } else {
             sum0[row] = sum0[row]! + w * soft[j]!;
             sum1[row] = sum1[row]! + w * soft[j + 1]!;
             sum2[row] = sum2[row]! + w * soft[j + 2]!;
           }
         }
-        const [v0, v1, v2]: [Float64Array, Float64Array, Float64Array] =
-          liningField.field.solve3(sum0, sum1, sum2);
-        const lVerts: readonly number[] | Int32Array = liningField.vertices;
-        const lRows: readonly number[] | Int32Array = liningField.rows;
-        if (posed !== undefined) {
-          for (let i: number = 0; i < lVerts.length; ++i) {
-            const j: number = 3 * lVerts[i]!;
-            const rIdx: number = lRows[i]!;
-            soft[j] = v0[rIdx]! + positions[j]! - posed[j]!;
-            soft[j + 1] = v1[rIdx]! + positions[j + 1]! - posed[j + 1]!;
-            soft[j + 2] = v2[rIdx]! + positions[j + 2]! - posed[j + 2]!;
-          }
-        } else {
-          for (let i: number = 0; i < lVerts.length; ++i) {
-            const j: number = 3 * lVerts[i]!;
-            const rIdx: number = lRows[i]!;
-            soft[j] = v0[rIdx]!;
-            soft[j + 1] = v1[rIdx]!;
-            soft[j + 2] = v2[rIdx]!;
-          }
+      } else {
+        for (let e: number = 0; e < edgeCount; ++e) {
+          const row: number = bRow[e]!;
+          const j: number = bVert3[e]!;
+          const w: number = bWeight[e]!;
+          sum0[row] = sum0[row]! + w * soft[j]!;
+          sum1[row] = sum1[row]! + w * soft[j + 1]!;
+          sum2[row] = sum2[row]! + w * soft[j + 2]!;
         }
-        sum0.fill(0);
-        sum1.fill(0);
-        sum2.fill(0);
       }
+      const [v0, v1, v2]: [Float64Array, Float64Array, Float64Array] =
+        liningField.field.solve3(sum0, sum1, sum2);
+      const lVerts: readonly number[] | Int32Array = liningField.vertices;
+      const lRows: readonly number[] | Int32Array = liningField.rows;
+      if (posed !== undefined) {
+        for (let i: number = 0; i < lVerts.length; ++i) {
+          const j: number = 3 * lVerts[i]!;
+          const rIdx: number = lRows[i]!;
+          soft[j] = v0[rIdx]! + positions[j]! - posed[j]!;
+          soft[j + 1] = v1[rIdx]! + positions[j + 1]! - posed[j + 1]!;
+          soft[j + 2] = v2[rIdx]! + positions[j + 2]! - posed[j + 2]!;
+        }
+      } else {
+        for (let i: number = 0; i < lVerts.length; ++i) {
+          const j: number = 3 * lVerts[i]!;
+          const rIdx: number = lRows[i]!;
+          soft[j] = v0[rIdx]!;
+          soft[j + 1] = v1[rIdx]!;
+          soft[j + 2] = v2[rIdx]!;
+        }
+      }
+      sum0.fill(0);
+      sum1.fill(0);
+      sum2.fill(0);
       return;
     }
     if (!followers) return;

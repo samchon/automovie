@@ -1,9 +1,5 @@
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
-import { humanNailOwner } from "./humanNailOwner";
-import { pickHumanSurfaceOwners } from "./pickHumanSurfaceOwners";
-
-const NAILS: ReadonlySet<string> = new Set([...pickHumanSurfaceOwners(({ region }) =>
-  region === "hand" || region === "foot")].map(humanNailOwner));
+import { HUMAN_NAIL_OWNERS } from "./HUMAN_NAIL_OWNERS";
 
 /**
  * Tell which vertices of a skin do not take their weights from the bones around them.
@@ -27,7 +23,7 @@ export function holdHumanSkinRows({ owners, coordinates, coincident, head }: {
   const lining: readonly boolean[] = owners.map((owner) =>
     HUMAN_MOUTH_LINING_OWNERS.has(owner),
   );
-  const nail: readonly boolean[] = owners.map((owner) => NAILS.has(owner));
+  const nail: readonly boolean[] = owners.map((owner) => HUMAN_NAIL_OWNERS.has(owner));
   const held: Map<number, number> = new Map();
   const plates: Int32Array = new Int32Array(coincident.length).fill(-1);
   coincident.forEach((first, v): void => {

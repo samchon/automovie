@@ -47,9 +47,9 @@ describe("readHumanSelfContactRegions", () => {
           0.7, 0.2, 0.1, 0, 0.6, 0.3, 0.1, 0, 0.5, 0.5, 0, 0, 0, 1, 0, 0,
         ],
       },
-      owners: ["torso", "band.mouth"],
+      owners: ["torso", "mouth.slit"],
       coordinates: [0, 0, 0, 0, 0.5, 0, 0, 1, 0, 1, 0, 0],
-      lining: new Set(["band.mouth"]),
+      lining: new Set(["mouth.slit"]),
       parts: [
         { name: "eye.globe", vertexCount: 2 },
         { name: "mouth.tongue", vertexCount: 1 },

@@ -124,9 +124,17 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
+  const parents: ReadonlyMap<string, string | null> = new Map(
+    [...skin.skeleton.bones, ...(skin.skeleton.helpers ?? [])].map(({ bone, parent }) => [bone, parent]),
+  );
+  /** Whether a joint is the head or one that it carries. */
+  function hangs(joint: string): boolean {
+    const parent: string | null | undefined = parents.get(joint);
+    return joint === "head" || (typeof parent === "string" && hangs(parent));
+  }
   const carried: Uint8Array = Uint8Array.from(
     binding.joints,
-    (joint: string): number => (HEAD.test(joint) ? 1 : 0),
+    (joint: string): number => (hangs(joint) ? 1 : 0),
   );
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const weights: ArrayLike<number> = binding.weights;
@@ -227,6 +235,3 @@ function clip(value: number): number {
  * and its `build_canonical_scalp_map` admits it from 0.35.
  */
 const EDGE: number = 0.065 * Math.log(0.35 / 0.65);
-
-/** The head joint and the joints it carries. */
-const HEAD: RegExp = /^(head|jaw|tongue\w*|(left|right)(Eye|UpperLid|LowerLid))$/u;

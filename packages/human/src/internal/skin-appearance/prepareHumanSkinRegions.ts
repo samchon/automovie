@@ -1,4 +1,5 @@
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_NAIL_OWNERS } from "../skin-rig/HUMAN_NAIL_OWNERS";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
@@ -62,7 +63,7 @@ function nails(
 ): Pick<IHumanSkinRegions, "edge" | "nail" | "nailPlaces" | "nailSides" | "nailRoots"> {
   const plate: Uint8Array = Uint8Array.from(
     skin.owners,
-    (name: string): number => Number(name.endsWith(".nail")),
+    (name: string): number => Number(HUMAN_NAIL_OWNERS.has(name)),
   );
   const nail: [number[], number[]] = [[], []];
   const edge: [number[], number[]] = [[], []];

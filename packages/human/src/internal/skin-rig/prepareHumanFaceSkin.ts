@@ -109,12 +109,10 @@ export function prepareHumanFaceSkin(
   // the face, as MPFB2 carries a proxy's weights from its base mesh.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const crease: Map<number, number> = new Map();
   const rimSides: Int8Array = readHumanMouthRimSides(
     mesh.indices,
     mesh.coordinates,
     mesh.owners,
-    crease,
     mesh.positions,
     notes,
   );
@@ -128,9 +126,6 @@ export function prepareHumanFaceSkin(
       stage: "faceBinding",
       subStage: "rimAndContact",
       milliseconds: performance.now() - tRim,
-      counts: {
-        creaseVertices: crease.size,
-      },
     });
   }
   const region: IHumanFaceUnitsRegion = prepareHumanFaceUnitRegion({
@@ -254,7 +249,6 @@ export function prepareHumanFaceSkin(
     corners === undefined ? undefined : createHumanHarmonicProfile(corners);
   const tLining: number = emitSubStage === undefined ? 0 : performance.now();
   const liningField: IHumanMouthLiningField | null = fillHumanMouthLining({
-    crease,
     positions: mesh.positions,
     indices: mesh.indices,
     coordinates: mesh.coordinates,
@@ -383,14 +377,9 @@ export function prepareHumanFaceSkin(
   if (followers !== null)
     for (let i: number = 0; i < followers.vertices.length; ++i)
       targetReach.push(followers.vertices[i]!);
-  if (liningField !== null) {
+  if (liningField !== null)
     for (let i: number = 0; i < liningField.vertices.length; ++i)
       targetReach.push(liningField.vertices[i]!);
-    for (const [v, host] of liningField.crease) {
-      targetReach.push(v);
-      targetReach.push(host);
-    }
-  }
   if (lids !== null) {
     for (const side of lids.sides) {
       for (let i: number = 0; i < side.vertices.length; ++i)
@@ -540,7 +529,6 @@ export function prepareHumanFaceSkin(
     [])
     inside[v] =
     1;
-  for (const v of liningField?.crease.keys() ?? []) inside[v] = 1;
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
     indices,

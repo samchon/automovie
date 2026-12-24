@@ -7,6 +7,7 @@ import type {
 import { HUMAN_BROW_LANDMARKS } from "../brow-appearance/HUMAN_BROW_LANDMARKS";
 import { spanHumanBrow } from "../brow-appearance/spanHumanBrow";
 import { HUMAN_DEFAULT_HAIRLINES } from "../scalp-hair/HUMAN_DEFAULT_HAIRLINES";
+import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
@@ -181,7 +182,7 @@ function openEye(
   const sides: [number[], number[]] = [[], []];
   if (owners !== undefined && coordinates !== undefined)
     for (const vertex of traceHumanOpeningRim(corners, (v: number): boolean =>
-      /^eye\.pocket(\.mirror)?$/u.test(owners[coordinates[3 * v]!]!)).keys())
+      HUMAN_EYE_POCKET_OWNERS.has(owners[coordinates[3 * v]!]!)).keys())
       sides[positions[3 * vertex + 2]! < 0 ? 0 : 1].push(vertex);
   if (sides[0].length === 0 || sides[1].length === 0) {
     const [[inner], [outer]]: typeof HUMAN_BROW_LANDMARKS.canthi = HUMAN_BROW_LANDMARKS.canthi;

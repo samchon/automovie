@@ -42,6 +42,7 @@ import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmark
 import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
+import { HUMAN_NOSTRIL_OWNERS } from "../skin-rig/HUMAN_NOSTRIL_OWNERS";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
@@ -663,7 +664,7 @@ function drawSkin(
     // No light reaches the inside of a nostril to be thrown back.
     const dark: Uint8Array = Uint8Array.from(
       prepared.owners,
-      (name: string): number => Number(name.startsWith("nose.nostril")),
+      (name: string): number => Number(HUMAN_NOSTRIL_OWNERS.has(name)),
     );
     // Oiliness is that of the body, and the material's roughness that of the cheek.
     const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
@@ -835,7 +836,7 @@ function closeTriangles(
     for (let i: number = 0; i < vertices.length; ++i) covered[vertices[i]!] = 1;
   const nostril: Uint8Array = Uint8Array.from(
     owners,
-    (name: string): number => Number(name.startsWith("nose.nostril")),
+    (name: string): number => Number(HUMAN_NOSTRIL_OWNERS.has(name)),
   );
   for (let v: number = 0; v < count; ++v)
     if (nostril[coordinates[3 * v]!] === 1) covered[v] = 1;

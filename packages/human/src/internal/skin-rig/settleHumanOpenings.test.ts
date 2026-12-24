@@ -139,7 +139,7 @@ describe("rim of an opening", (): void => {
     );
     assert.equal(margins.size, 0);
     const sides: Int8Array = readHumanMouthRimSides(
-      Array.from(indices), torn, ["head.mass", "mouth.sac"], undefined, positions, notes,
+      Array.from(indices), torn, ["head.mass", "mouth.sac"], positions, notes,
     );
     assert.ok(sides.every((side) => side === 0));
     assert.deepEqual(notes.map(({ node }) => node), ["eye.right", "mouth"]);
@@ -156,9 +156,9 @@ describe("rim of an opening", (): void => {
     assert.ok([...influence.values()].every((share) => share === 1));
   });
 
-  test("without a band the lips are the upper and lower path of the rim on the skin", (): void => {
+  test("the lips are the upper and lower path of the rim on the skin", (): void => {
     const sides: Int8Array = readHumanMouthRimSides(
-      Array.from(indices), rows(labels), ["head.mass", "mouth.sac"], undefined, positions,
+      Array.from(indices), rows(labels), ["head.mass", "mouth.sac"], positions,
     );
     const heights = (side: number): number[] =>
       [...sides].flatMap((value, v) => (value === side ? [Math.floor(v / SIZE)] : []));

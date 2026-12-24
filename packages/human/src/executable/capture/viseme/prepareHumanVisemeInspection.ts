@@ -36,7 +36,6 @@ export function prepareHumanVisemeInspection(
     triangles,
     prepared.coordinates,
     prepared.owners,
-    undefined,
     body.positions,
   );
   const upper: number[] = [];
@@ -48,8 +47,8 @@ export function prepareHumanVisemeInspection(
       body.positions[3 * a + 2]! - body.positions[3 * b + 2]!,
     );
 
-  // Each commissure closes both sides even when the incident band triangles
-  // assign it a side. Include the shared endpoints in both polylines.
+  // Each commissure closes both sides though the rim's two paths
+  // give it to one. Include the shared endpoints in both polylines.
   for (const [from, to] of [
     [upper, lower],
     [lower, upper],

@@ -35,8 +35,6 @@ export function fillHumanMouthLining(input: {
   owners: readonly string[];
   /** Each vertex's first copy on the physical seam grid. */
   coincident: Int32Array;
-  /** First ring of the recessed port and its corresponding rim vertices. */
-  crease?: ReadonlyMap<number, number>;
   /** The mouth, millimetres. */
   mouth: IAutoMovieHumanOralAnatomy;
   boneIndices: number[];
@@ -72,41 +70,17 @@ export function fillHumanMouthLining(input: {
       free[node] = 0;
   }
 
-  // Derived: a constant displacement along the first material edge
-  // preserves the port's crease tangent. Clamp this ring to the rim before
-  // solving so the next ring sees the same boundary in every channel.
-  const fixed: Map<number, number> = new Map();
-  if (input.crease)
-    for (const [v, host] of input.crease) {
-      const node: number = coincident[v]!;
-      if (!free[node]) continue;
-      fixed.set(node, host);
-      free[node] = 0;
-    }
   const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
     positions,
     indices,
     coincident,
     free,
-    fixed,
+    undefined,
     input.harmonicProfile,
   );
-  const crease: Map<number, number> = new Map();
-  if (fixed.size)
-    for (let v: number = 0; v < vertexCount; ++v) {
-      if (!lining[coordinates[3 * v]!]) continue;
-      const host: number | undefined = fixed.get(coincident[v]!);
-      if (host === undefined) continue;
-      crease.set(v, host);
-      for (let k: number = 0; k < stride; ++k) {
-        boneIndices[stride * v + k] = boneIndices[stride * host + k]!;
-        weights[stride * v + k] = weights[stride * host + k]!;
-      }
-    }
+  if (field === null) return null;
   const vertices: number[] = [];
   const rows: number[] = [];
-  if (field === null)
-    return crease.size ? { field, vertices, rows, crease } : null;
   const { unknown, nodes, boundary, solve }: IHumanHarmonicField = field;
   const n: number = nodes.length;
 
@@ -132,8 +106,7 @@ export function fillHumanMouthLining(input: {
   const joints: number[] = [...mass.keys()].sort(
     (a: number, b: number): number => totals.get(b)! - totals.get(a)! || a - b,
   );
-  if (joints.length === 0)
-    return crease.size ? { field: null, vertices, rows, crease } : null;
+  if (joints.length === 0) return null;
 
   // Solve (D - W_ff) x = W_fb b for every joint but the heaviest, which takes
   // the rest: the field of shares summing to one sums to one.
@@ -181,5 +154,5 @@ export function fillHumanMouthLining(input: {
       weights[stride * v + k] = solvedShare[stride * i + k]!;
     }
   }
-  return { field, vertices, rows, crease };
+  return { field, vertices, rows };
 }

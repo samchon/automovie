@@ -1,3 +1,4 @@
+import { HUMAN_LID_OWNERS } from "./HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 
 /**
@@ -17,7 +18,7 @@ export function traceHumanLidRing(
   const { coordinates, owners, positions }: typeof mesh = mesh;
   const { stations, front }: typeof HUMAN_LID_RING = HUMAN_LID_RING;
   const drawn: readonly boolean[] = owners.map((name: string): boolean =>
-    name.startsWith(HUMAN_LID_RING.owner),
+    HUMAN_LID_OWNERS.has(name),
   );
   const found: Map<number, Map<number, { vertex: number; far: number }>> = new Map(
     [

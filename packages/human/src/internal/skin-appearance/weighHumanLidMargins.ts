@@ -1,3 +1,4 @@
+import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "../eye-rig/HUMAN_LID_RING";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
@@ -19,7 +20,7 @@ export function weighHumanLidMargins(
   { coordinates, owners }: Pick<IHumanSkinAppearanceSkin, "coordinates" | "owners">,
 ): Float32Array {
   const drawn: readonly boolean[] = owners.map((name: string): boolean =>
-    name.startsWith(HUMAN_LID_RING.owner),
+    HUMAN_LID_OWNERS.has(name),
   );
   return Float32Array.from({ length: coordinates.length / 3 }, (
     _: unknown,

@@ -107,7 +107,7 @@ test("the mouth of every person opens in one rim between lips that touch", (): v
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { mesh: { positions, indices, coordinates, owners } } = result.value;
     // The reader refuses a rim of several loops.
-    const sides: Int8Array = readHumanMouthRimSides(Array.from(indices), coordinates, owners, undefined, positions);
+    const sides: Int8Array = readHumanMouthRimSides(Array.from(indices), coordinates, owners, positions);
     const [upper, lower]: (readonly [across: number, up: number])[][] = [1, -1].map((side) => Array.from(sides.keys())
       .filter((v) => sides[v] === side && Math.abs(positions[3 * v + 2]!) < 0.01)
       .map((v) => [positions[3 * v + 2]!, positions[3 * v + 1]!] as const).sort((a, b) => a[0] - b[0]));

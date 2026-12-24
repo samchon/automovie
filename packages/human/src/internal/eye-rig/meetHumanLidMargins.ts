@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
+import { HUMAN_LID_OWNERS } from "./HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 
@@ -40,7 +41,7 @@ export function meetHumanLidMargins(
   const { coordinates, owners }: typeof mesh = mesh;
   const front: number = 2 * Math.PI * HUMAN_LID_RING.front;
   const own = (v: number): boolean => points.has(v) &&
-    owners[coordinates[3 * v]!]!.startsWith(HUMAN_LID_RING.owner);
+    HUMAN_LID_OWNERS.has(owners[coordinates[3 * v]!]!);
   const across = (v: number): number => coordinates[3 * v + 2]! / front;
   const near: IFlat[] = [];
   const moved: Set<number> = new Set();

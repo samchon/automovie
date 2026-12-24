@@ -28,12 +28,12 @@ interface IFixture {
 }
 
 /**
- * A mouth port whose upper rim advances in host phase, labelled probes around
+ * A mouth cut from the skin, labelled probes around
  * it, one palm per hand and a right foot, in metres with +X forward, +Y up
  * and +Z wearer right. Upper and lower vermilion heights are 8 and 9 mm.
  */
 function fixture(): IFixture {
-  const owners: string[] = ["trunk", "band.mouth", "mouth.sac", "arm", "leg", "finger.left.index.nail"];
+  const owners: string[] = ["trunk", "mouth.slit", "mouth.sac", "arm", "leg", "finger.left.index.nail"];
   const joints: AutoMovieSkinJoint[] = ["head", "rightHand", "rightLowerArm", "leftIndexProximal", "rightFoot", "rightToes"];
   const positions: number[] = [];
   const normals: number[] = [];
@@ -270,18 +270,6 @@ test("a nail shows blood through its bed and none through its free edge", (): vo
   const palm: AutoMovieVector3Tuple = drawn(paint, at.palm!)!;
   assert.ok(redness(bed) > redness(palm) && redness(free) < redness(palm));
   assert.ok(luminance(free) > luminance(bed) && luminance(bed) > luminance(paint.base!));
-});
-
-test("a mouth cut from the skin without a band keeps its vermilion", (): void => {
-  const { skin, at }: IFixture = fixture();
-  const banded: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.2))!;
-  const owners: readonly string[] = skin.owners.map((name: string): string => name === "band.mouth" ? "lips" : name);
-  // The sac's own ring takes the band's vertices.
-  const coordinates: Float64Array = Float64Array.from(skin.coordinates);
-  for (let v: number = 0; v < coordinates.length; v += 3) if (coordinates[v] === 1) coordinates[v] = 2;
-  const cut: IHumanSkinPaint = prepareHumanSkinAppearance({ ...skin, owners, coordinates })(pigment(0.2))!;
-  for (const name of ["upper", "lower", "border", "band", "philtrum", "cheek"])
-    assert.deepEqual(drawn(cut, at[name]!), drawn(banded, at[name]!), name);
 });
 
 test("a named border ends the vermilion on its lines, whatever the lip heights", (): void => {

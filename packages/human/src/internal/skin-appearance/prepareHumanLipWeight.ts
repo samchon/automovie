@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
@@ -68,7 +69,7 @@ export function prepareHumanLipWeight(
   };
   if (skin.mouth.vermilion !== undefined)
     return lay(
-      Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")), weighBorder(skin.mouth.vermilion),
+      Uint8Array.from(skin.owners, (name: string): number => Number(HUMAN_SURFACE_PARTS.lips!.owners.includes(name))), weighBorder(skin.mouth.vermilion),
     );
   const weigh: IHumanLipWeight["weigh"] | null = weighRim(
     skin,
@@ -139,7 +140,6 @@ function weighRim(
       : Array.from(indices),
     skin.coordinates,
     skin.owners,
-    undefined,
     positions,
   );
   const upper: number[] = [];
