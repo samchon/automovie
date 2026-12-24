@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryGravity as Gravity,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
@@ -18,33 +15,27 @@ import { traceSupportRegion } from "./traceSupportRegion";
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
 
 /**
- * Prepare where the mass centre of a body may be so that its contacts balance it.
+ * Prepare where the line of a force may run so that contacts give it.
  *
  * The contacts push within round friction cones, which are not replaced by
- * pyramids. A body with a constant spin asks them for one force
+ * pyramids. A body of mass `m` with a constant spin asks them for one force
  * `R = m (acceleration - gravity)` along a line through its mass centre, so its
- * balance depends on that line alone. At rest the line is vertical and the
- * region is one level area for every height. In motion the region leans with
- * `R`, and for contacts that are not in one plane it also changes its shape with
- * the acceleration. The point where the line crosses a lower level, `h` below the
- * mass centre, is `c - h (acceleration) / (g + acceleration.y)`, and it keeps the
- * edges exactly when the mass centre does.
+ * balance depends on that line alone. Along a vertical force the region is one
+ * level area for every height. Otherwise it leans with `R`, and for contacts that
+ * are not in one plane it also changes its shape with the direction.
  *
- * A body that keeps its pressure on its capture point `c + v / omega` stops
- * there in balance exactly if that point is inside the region at rest and inside
- * the region at `-omega v`. The forces that contacts give through one point form
- * a convex cone, which holds every force between those two.
+ * The y axis is any one along which the force has a part above 0. The caller turns
+ * its world until that holds, so no direction is up here.
  *
  * A body whose spin changes asks for a moment too. Its part square to the force only
  * moves the line of the force, so the caller asks about the moved line. What is left is
  * a twist about that line.
  *
- * @returns A reader of the acceleration of the mass centre, m/s², whose vertical
- *   part is above free fall, and of the twist that the contacts give about the line of
- *   their force, newton metres. Zero is a body at rest.
+ * @returns A reader of the force that the contacts give together, newtons, whose part along y
+ *   is above 0, and of the twist that they give about its line, newton metres.
  */
 export function prepareSupportRegion(
-  { contacts, mass, tolerance }: ISupportRegionProps,
+  { contacts, tolerance }: ISupportRegionProps,
 ) {
   const middle: Vector = V.scale(
     contacts.reduce((sum, { point }) => V.add(sum, point), ZERO),
@@ -72,15 +63,14 @@ export function prepareSupportRegion(
   }
 
   return (
-    acceleration: Vector,
+    force: Vector,
     twist: number = 0,
   ): ISupportRegion | IUnbalancedSupport => {
-    const vertical: number = V.length(Gravity.down()) + acceleration.y;
-    const weight: number = mass * vertical;
+    const weight: number = force.y;
     const push: Vector = {
-      x: acceleration.x / vertical,
+      x: force.x / weight,
       y: 1,
-      z: acceleration.z / vertical,
+      z: force.z / weight,
     };
     // A turn about the line of the force adds to the moments, and moves the place that they
     // tell by the parts of it along x and z.

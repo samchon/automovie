@@ -33,7 +33,7 @@ function patch(
 }
 
 function read(contacts: readonly Contact[], acceleration: Vector = REST) {
-  return Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: TOLERANCE })(acceleration);
+  return Balance.prepareSupportRegion({ contacts, tolerance: TOLERANCE })(demanded(acceleration));
 }
 
 function balanced(contacts: readonly Contact[], acceleration: Vector = REST): Region {
@@ -278,6 +278,17 @@ describe("prepareSupportRegion", () => {
     assert.ok(nclose(farthest(corners(half), 0), 0.2, CLOSE));
   });
 
+  test("a wedge is borne however hard it braces", () => {
+    for (const angle of [Math.PI / 6, Math.PI / 360, Math.PI / 3600]) {
+      const walls: Contact[] = [1, -1].map((side) => bare(V.create(-side * 0.05, 0, 0), V.create(side * Math.cos(angle), Math.sin(angle), 0), 0));
+      const region: Region = balanced(walls);
+      assert.equal(region.corners.length, 1);
+      // Both walls lift only by the sine of their slope.
+      const push: number = WEIGHT / (2 * Math.sin(angle));
+      for (const force of region.corners[0]!.forces()) assert.ok(nclose(V.length(force), push, CLOSE * push));
+    }
+  });
+
   test("in motion the region leans with the force and friction bounds it", () => {
     const points: Vector[] = FEET.map(({ point }) => point);
     const acceleration: Vector = V.create(4, 1.5, -2);
@@ -312,9 +323,9 @@ describe("prepareSupportRegion", () => {
   });
 
   test("a pressure point good at rest and at the first instant of a stop is good throughout", () => {
-    const reader = Balance.prepareSupportRegion({ contacts: LEANING, mass: MASS, tolerance: TOLERANCE });
+    const reader = Balance.prepareSupportRegion({ contacts: LEANING, tolerance: TOLERANCE });
     const regions: Region[] = [0, 0.2, 0.5, 0.8, 1].map((share) => {
-      const region = reader(V.scale(V.create(-2, 0, 1.2), share));
+      const region = reader(demanded(V.scale(V.create(-2, 0, 1.2), share)));
       assert.ok(region.success);
       return region;
     });
@@ -332,10 +343,10 @@ describe("prepareSupportRegion", () => {
   test("a turn about the line of the force is borne up to the friction of two points", () => {
     const [arm, friction]: readonly [number, number] = [0.1, 0.7];
     const contacts: Contact[] = [arm, -arm].map((x) => bare(V.create(x, 0, 0), UP, friction));
-    const reader = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: TOLERANCE });
+    const reader = Balance.prepareSupportRegion({ contacts, tolerance: TOLERANCE });
     for (const side of [1, -1]) {
-      assert.ok(reader(REST, side * 0.999 * friction * WEIGHT * arm).success);
-      assert.ok(!reader(REST, side * 1.001 * friction * WEIGHT * arm).success);
+      assert.ok(reader(demanded(REST), side * 0.999 * friction * WEIGHT * arm).success);
+      assert.ok(!reader(demanded(REST), side * 1.001 * friction * WEIGHT * arm).success);
     }
   });
 
@@ -345,7 +356,7 @@ describe("prepareSupportRegion", () => {
     ];
     for (const acceleration of [REST, V.create(1.5, 0.5, -1), V.create(-2, -1, 0.5)])
       for (const twist of [-20, 5, 20]) {
-        const region = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: TOLERANCE })(acceleration, twist);
+        const region = Balance.prepareSupportRegion({ contacts, tolerance: TOLERANCE })(demanded(acceleration), twist);
         assert.ok(region.success && region.corners.length > 2);
         const whole: Vector = demanded(acceleration);
         for (const { point, forces } of region.corners) {
@@ -374,8 +385,8 @@ describe("prepareSupportRegion", () => {
       { ...contact, point: turned(contact.point), normal: turned(contact.normal) })));
     const heavy = Balance.prepareSupportRegion({
       contacts: pulling.map((contact) => ({ ...contact, pull: 1000 * contact.pull })),
-      mass: 1000 * MASS, tolerance: TOLERANCE,
-    })(REST);
+      tolerance: TOLERANCE,
+    })(V.scale(demanded(REST), 1000));
     assert.ok(heavy.success);
     for (let heading: number = 0; heading < 6.3; heading += 0.1) {
       const own: number = farthest(corners(region), heading);
@@ -427,11 +438,11 @@ describe("prepareSupportRegion", () => {
   ];
   for (const contacts of stances)
     test(`${contacts.length} bearings read the same again as cold, 200 times each`, () => {
-      const reader = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: 1e-3 });
+      const reader = Balance.prepareSupportRegion({ contacts, tolerance: 1e-3 });
       for (let i: number = 0; i < 200; ++i) {
-        const acceleration: Vector = V.create(Math.sin(i), Math.sin(2 * i), Math.cos(i));
-        const warm = reader(acceleration);
-        const cold = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: 1e-3 })(acceleration);
+        const force: Vector = demanded(V.create(Math.sin(i), Math.sin(2 * i), Math.cos(i)));
+        const warm = reader(force);
+        const cold = Balance.prepareSupportRegion({ contacts, tolerance: 1e-3 })(force);
         assert.ok(warm.success && cold.success);
         assert.equal(warm.edges.length, cold.edges.length);
         for (const [e, { offset }] of warm.edges.entries()) assert.equal(offset, cold.edges[e]!.offset);

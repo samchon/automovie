@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryGravity as Gravity,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
@@ -10,10 +7,6 @@ import type { ILoadRegion } from "./ILoadRegion";
 
 /**
  * Outline what contacts on any planes bear under round friction cones.
- *
- * The region of `physics` is told in accelerations against the standard gravity. A body
- * whose weight is the upward part of the force and that accelerates level only asks for
- * exactly this force.
  *
  * @param tolerance How far a curved rim may pass a side, metres.
  */
@@ -24,7 +17,6 @@ export function measureSupportRegion(
   const owners: number[] = contacts.flatMap(({ corners }, index) =>
     corners.map(() => index),
   );
-  const mass: number = force.y / Gravity.STANDARD;
   const region = Balance.prepareSupportRegion({
     contacts: contacts.flatMap(({ corners, normal, friction, pull }) => corners.map((
       point,
@@ -34,8 +26,8 @@ export function measureSupportRegion(
       friction: normal && friction !== null ? friction : Infinity,
       pull: normal ? (pull ?? 0) : Infinity,
     }))),
-    mass, tolerance,
-  })({ x: force.x / mass, y: 0, z: force.z / mass }, twist);
+    tolerance,
+  })(force, twist);
   if (!region.success) return { bears: false, sides: [], corners: [] };
   const least: number = LOADED * V.length(force);
   return {

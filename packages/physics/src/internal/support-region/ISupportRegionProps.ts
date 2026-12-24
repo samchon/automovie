@@ -1,16 +1,9 @@
 import type { ISupportContact } from "./ISupportContact";
 
-/** The bearings of a body and how exactly their region is needed. */
+/** What bears a load and how exactly its region is needed. */
 export interface ISupportRegionProps {
-  /** In any order. Without one, nothing balances. */
+  /** In any order. Without one, nothing is borne. */
   readonly contacts: readonly ISupportContact[];
-
-  /**
-   * Mass of the body, kilograms. It matters only beside a finite pull.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly mass: number;
 
   /**
    * Greatest distance, metres, by which a balanced place may lie beyond a

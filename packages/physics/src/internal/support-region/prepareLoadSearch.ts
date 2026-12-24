@@ -174,12 +174,13 @@ export function prepareLoadSearch(
     toX: number,
     toZ: number,
     missing: number,
-    enough: (excess: number, value: number) => boolean,
+    enough: (excess: number, value: number, held: number) => boolean,
   ): ILoadOutcome {
     for (let left: number = DIGITS * (bearings.length + ROWS);; --left) {
       let value: number = 0;
       let x: number = 0;
       let z: number = 0;
+      let held: number = 0;
       const worths: number[] = [];
       for (let row: number = 0; row < ROWS; ++row) {
         const placeX: number = places[2 * row]!;
@@ -189,6 +190,7 @@ export function prepareLoadSearch(
           : toX * placeX + toZ * placeZ;
         worths.push(worth);
         value += worth * shares[row]!;
+        held += shares[row]!;
         x += shares[row]! * placeX;
         z += shares[row]! * placeZ;
       }
@@ -206,8 +208,8 @@ export function prepareLoadSearch(
         force: { x: forceX, y: forceY, z: forceZ },
       };
       const excess: number = seek(plane.moment, forceX, forceY, forceZ);
-      if (entering < 0 || left === 0 || enough(excess, value))
-        return { value, open: false, x, z, excess, ...plane };
+      if (entering < 0 || left === 0 || enough(excess, value, held))
+        return { value, open: false, x, z, held, excess, ...plane };
       weigh();
       let leaving: number = -1;
       for (let row: number = 0; row < ROWS; ++row)
@@ -220,18 +222,18 @@ export function prepareLoadSearch(
       if (leaving < 0) {
         // Contacts that squeeze without moving the place gain nothing but rounding.
         if (excess <= SUPPORT_RESOLUTION * extent)
-          return { value, open: false, x, z, excess, ...plane };
+          return { value, open: false, x, z, held, excess, ...plane };
         let openX: number = place[0]!;
         let openZ: number = place[1]!;
         for (let row: number = 0; row < ROWS; ++row) {
           openX -= trade[row]! * places[2 * row]!;
           openZ -= trade[row]! * places[2 * row + 1]!;
         }
-        return { value, open: true, x: openX, z: openZ, excess, ...plane };
+        return { value, open: true, x: openX, z: openZ, held, excess, ...plane };
       }
       // The excess then says what the plane leaves unproven.
       if (!exchange(leaving))
-        return { value, open: false, x, z, excess, ...plane };
+        return { value, open: false, x, z, held, excess, ...plane };
     }
   }
 
@@ -262,23 +264,27 @@ export function prepareLoadSearch(
   }
 
   return {
-    /** Find the farthest place of the total force along a level unit direction. */
+    /**
+     * Find the farthest place of the total force along a level unit direction.
+     *
+     * The excess counts for each unit of force, so it ends lower the more the contacts brace.
+     */
     reach(x: number, z: number): ILoadOutcome {
-      return climb(x, z, 0, (excess) => excess <= (SUPPORT_RESOLUTION / LOAD) * extent);
+      return climb(x, z, 0, (excess, _, held) => excess * Math.max(1, held) <= SUPPORT_RESOLUTION * FINER * extent);
     },
 
     /**
      * Carry the whole demand. The value of the outcome is minus the part left
      * missing. The search ends with nothing missing or with a proof that something
-     * must. In between, a millionth of the demand counts as carried, which is what
-     * the resolution leaves open for forces up to the load.
+     * must. In between, a small share of the forces that were found counts as carried,
+     * since their rounding grows with them.
      */
     carry(): { readonly success: boolean; readonly outcome: ILoadOutcome } {
       const whole: number = demand.reduce((sum, part) => sum + Math.abs(part), 0);
       const outcome: ILoadOutcome = climb(0, 0, -1, (excess, value) =>
         -value <= ROUNDING * whole ||
         excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value));
-      const success: boolean = -outcome.value <= LOAD * SUPPORT_RESOLUTION * whole;
+      const success: boolean = -outcome.value <= CARRIED * Math.max(whole, outcome.held);
       if (success) settle();
       return { success, outcome };
     },
@@ -298,8 +304,8 @@ export function prepareLoadSearch(
 /** Binary digits of a direction, so that no contact can halve its angle more often. */
 const DIGITS: number = 52;
 
-/**
- * Sum of forces, in weights of the body, up to which a search keeps the
- * resolution. A body that stands, sits, hangs or braces stays far below it.
- */
-const LOAD: number = 64;
+/** Share of the sum of all forces that may be left missing. A guess: far below what a friction is known to. */
+const CARRIED: number = 1e-6;
+
+/** How much finer a place is found than two places are told apart, so that one corner is not read as two. A guess. */
+const FINER: number = 1 / 64;
