@@ -125,8 +125,6 @@ export function prepareRenderContact(
     throw new Error(
       "Mesh contact needs a mesh with contact, strain or correctives.",
     );
-  if (hasStrain && correctives !== undefined)
-    throw new Error("A skin takes either strain or correctives.");
   if (source.skin === null)
     throw new Error("Mesh contact needs a skinned mesh.");
   if (contact !== undefined) {
@@ -485,7 +483,7 @@ export function prepareRenderContact(
         previous = EMPTY_INT32;
       }
       if (shaded !== undefined && restNormals !== null) {
-        write(shaded, "normal", restNormals);
+        write(shaded, "normal", corrected?.normals ?? restNormals);
         shaded = undefined;
       }
       flush();
@@ -500,7 +498,7 @@ export function prepareRenderContact(
       if (previous.length === 0 && vertices.length === 0) return;
       const base: ArrayLike<number> = corrected?.positions ?? restPositions;
       write(previous, "position", base);
-      if (shaded && restNormals !== null) write(shaded, "normal", restNormals);
+      if (shaded && restNormals !== null) write(shaded, "normal", corrected?.normals ?? restNormals);
       write(vertices, "position", base, positions);
       if (normalVertices) write(normalVertices, "normal", normals!);
       shaded = normalVertices;
@@ -560,6 +558,10 @@ export function prepareRenderContact(
       if (previous.length !== 0) {
         write(previous, "position", corrected.positions);
         previous = EMPTY_INT32;
+      }
+      if (shaded !== undefined) {
+        write(shaded, "normal", corrected.normals);
+        shaded = undefined;
       }
       writeCorrected(corrected);
       flush();

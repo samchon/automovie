@@ -88,10 +88,15 @@ export function prepareSkinKeySolver({
         : pressed.normalVertices.slice();
     const turns: Float32Array =
       lit.length === 0 ? NO_TURNS : new Float32Array(3 * lit.length);
+    // The turns are laid on the light of the corrected surface.
+    const base: ArrayLike<number> =
+      lit.length === 0 || offsets === undefined
+        ? shading
+        : relight(bones, joints, offsets);
     for (let i: number = 0; i < lit.length; ++i)
       for (let k: number = 0; k < 3; ++k) {
         const at: number = 3 * lit[i]! + k;
-        turns[3 * i + k] = strain![at]! - normals![at]!;
+        turns[3 * i + k] = strain![at]! - base[at]!;
       }
     return {
       ...pack(offsets),
@@ -141,6 +146,21 @@ export function prepareSkinKeySolver({
     return out;
   }
 
+  /** Shade the reach of the correctives anew under one pose's displacements. */
+  function relight(
+    bones: ISkinKeyRequest["bones"],
+    joints: ISkinKeyRequest["helpers"],
+    offsets: Float64Array,
+  ): Float64Array {
+    turned ??= Float64Array.from(shading);
+    for (let i: number = 0; i < reach.length; ++i)
+      for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
+        turned[k] = shading[k]!;
+    light ??= prepareSkinNormals(mesh, reach, rest, helpers);
+    light(bones, offsets, turned, joints);
+    return turned;
+  }
+
   function shade(
     { bones, helpers: joints }: ISkinKeyRequest,
     offsets: Float64Array | null,
@@ -150,18 +170,12 @@ export function prepareSkinKeySolver({
     if (offsets !== null) {
       const { moved }: IAutoMovieMeshSkinCorrectives = correctives;
       spread ??= new Float64Array(positions.length);
-      turned ??= new Float64Array(positions.length);
       for (let i: number = 0; i < moved.length; ++i)
         for (let k: number = 0; k < 3; ++k)
           spread[3 * moved[i]! +
           k] = offsets[3 * i +
           k]!;
-      for (let i: number = 0; i < reach.length; ++i)
-        for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
-          turned[k] = shading[k]!;
-      light ??= prepareSkinNormals(mesh, reach, rest, helpers);
-      light(bones, spread, turned, joints);
-      source = turned;
+      source = relight(bones, joints, spread);
     }
     const steps: Int16Array = new Int16Array(3 * reach.length);
     for (let i: number = 0; i < reach.length; ++i)

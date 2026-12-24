@@ -17,6 +17,10 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * `cotmatrix.cpp`. The local rotations are replaced by the skin's own
  * Jacobians, and an area term over the squared radius holds the result near
  * the driven surface.
+ *
+ * Offsets that a pose adds to the rest shape belong to the shape the surface is
+ * fitted to, so the fit does not take them back. The stretch is still limited
+ * against the rest shape itself.
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,
@@ -217,6 +221,7 @@ export function prepareSkinStrain(
         out: Float64Array,
         slots: Int32Array,
       ) => void,
+      offsets?: Float64Array,
     ): ISkinMiss | undefined => {
       read(vertices, jacobian, slots);
       shift.fill(0);
@@ -226,9 +231,14 @@ export function prepareSkinStrain(
         const j: number = pairs[2 * k + 1]!;
         const a: number = 3 * i;
         const b: number = 3 * j;
-        const x: number = geometry[4 * k]!;
-        const y: number = geometry[4 * k + 1]!;
-        const z: number = geometry[4 * k + 2]!;
+        let x: number = geometry[4 * k]!;
+        let y: number = geometry[4 * k + 1]!;
+        let z: number = geometry[4 * k + 2]!;
+        if (offsets !== undefined) {
+          x += offsets[a]! - offsets[b]!;
+          y += offsets[a + 1]! - offsets[b + 1]!;
+          z += offsets[a + 2]! - offsets[b + 2]!;
+        }
         for (let d: number = 0; d < 3; ++d) {
           const u: number = slots[i]! + 3 * d;
           const v: number = slots[j]! + 3 * d;

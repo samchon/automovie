@@ -594,9 +594,29 @@ describe("a drawn skin with a corrective network", (): void => {
     );
   });
 
-  test("a skin cannot take strain beside its correctives", (): void => {
+  test("limits the strain of the surface that the correctives moved", (): void => {
     const model: IAutoMovieModel = createModel();
-    meshOf(model).skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
-    assert.throws((): unknown => prepareSceneModel(model), /strain/u);
+    const mesh: IAutoMovieMesh = meshOf(model);
+    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+    const rig = prepareRenderRig({ skeleton: model.skeleton! });
+    const place: AutoMovieGeometryImplicitSkinning.IMeshPlacement =
+      AutoMovieGeometryImplicitSkinning.prepareMeshContact(
+        mesh,
+        readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
+      ).instantiatePositions();
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      // The film returns to a pose, and to rest, without a trace of the last one.
+      for (const flexion of [70, -50, 70, 0]) {
+        const pose: IAutoMoviePose = poseOf(model, flexion);
+        const expected: Float64Array = new Float64Array(mesh.positions.length);
+        place.project(readRenderRig(rig, { pose }).bones, expected);
+        instance.applyPose(pose);
+        compare(instance, expected);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
   });
 });

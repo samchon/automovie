@@ -191,11 +191,16 @@ describe("validateMeshSkin", (): void => {
         `${at}.folds.places[1].swings[0].parent`,
       ],
     );
-    assert.ok(
+    assert.deepEqual(
       check(
-        { ...skin, correctives, strain: { maximum: 1, radii: [0] } },
+        {
+          ...skin,
+          correctives,
+          strain: { maximum: 2, radii: skin.joints.map((): number => 0.1) },
+        },
         2,
-      ).length > 0,
+      ),
+      check({ ...skin, correctives }, 2),
     );
   });
 

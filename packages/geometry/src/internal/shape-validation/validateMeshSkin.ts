@@ -12,7 +12,7 @@ import { validateSkinWidth } from "./validateSkinWidth";
 
 /**
  * Require declared unique joints (humanoid bones, declared roll helpers or
- * skeleton helpers), optional strain or correctives, and the influence
+ * skeleton helpers), optional strain and correctives, and the influence
  * packing `validateSkinInfluences` judges.
  *
  * J joints and I influences are scanned linearly; one joint seen set shares
@@ -101,13 +101,6 @@ export function validateMeshSkin(
       boneNames,
       new Set([...boneNames, ...helperNames, ...skeletonHelperNames]),
       collector,
-    );
-  if (skin.correctives !== undefined && skin.strain !== undefined)
-    collector.push(
-      "type",
-      `${path}.correctives`,
-      "a skin takes either strain or correctives",
-      skin.strain,
     );
 
   const seen: Set<string> = new Set<string>();
