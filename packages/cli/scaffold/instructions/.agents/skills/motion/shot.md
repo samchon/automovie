@@ -4,13 +4,13 @@
 
 <!-- @reference AutoMovieRenderInspectionCamera.precheckFilm and production camera checks. -->
 
-Check the approach, closest overlap and separation in the delivery crop. For a handoff, keep both holders' grips and the object distinguishable against the background. If one body hides the change of grip, move the camera or stagger the actors. Light the contact from a source the set explains.
+Check the approach, closest overlap and separation in the delivery crop. In a handoff, both grips and the object must be distinguishable. If one body hides the change of grip, move the camera or stagger the actors.
 
 ## Preserve the cue
 
 <!-- @reference Production diffusion hints and request inputs. -->
 
-Choose the lightest control the receiver supports that preserves the cue. Use tracks for travel, pose for articulation and depth for ordering. Compare a short take with and without dense control channels if it copies the coarse silhouette into the result.
+Choose the lightest control the receiver supports that preserves the cue: tracks for travel, pose for articulation, depth for ordering. If a dense control copies the coarse silhouette into the result, compare a short take without it.
 
 ## Align the controls
 
