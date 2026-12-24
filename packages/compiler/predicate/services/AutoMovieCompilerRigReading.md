@@ -32,7 +32,7 @@ Constants:
 
 - 85 degrees, `jointMotion.ts`. Three turns in a row lose a direction at 90 degrees of the middle one, and near it the two others move by `1 / cos` of the middle turn. The limit is a choice, at which that factor is 11.5. It holds for a body of any size, because it is an angle.
 - 24 and 16 corners of a circle, `siteSurface.ts`. They are a choice, and miss the circle by `1 − cos(π / n)` of its radius, 0.9 % and 1.9 % at any size.
-- 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, and whether two corners of a sheet lie on one row. It is an allowance for the rounding of a change of frame and no proven bound.
+- 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
 - `√½`, `sheetForm.ts`. A thread closer to the normal of a sheet than to its plane does not run in the sheet.
 
 No step repeats, so no limit ends the work. What is missing comes back as a finding.
@@ -51,7 +51,7 @@ A name that is not declared, a declaration that is no body, a range beyond the m
 
 Missing:
 
-- None of these tests has been run.
+- The last run of these tests, on the tree of `c0cb6ea48c`, failed in one: `sheetMesh.test.ts` counted a side of whole cells as longer by the rounding of its turn. `sheetMesh.ts` now takes that rounding off. The repair has not been run.
 - A figure is refused with `unsupported`, although the promise gives it the rig that its own package makes. Repair: read that product in `readRig.ts` when the model products have a member for it.
 - A sheet, a cushion and a line with matter become rigid or massless, with a warning. Repair: give the loose sheet a stretch of `null`, the material its measured depths and the line its matter in `@automovie/interface`, then write them from the yields and lines of the model. The mesh for a sheet is written and has no caller.
 

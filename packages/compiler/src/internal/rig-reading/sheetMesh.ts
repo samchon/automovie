@@ -25,14 +25,15 @@ export function sheetMesh({ outline }: Pick<ISheetForm, "outline">, cell: number
   const least: number = Math.min(...outline.map((corner) => corner.z));
   const most: number = Math.max(...outline.map((corner) => corner.z));
   const wide: number = Math.max(...outline.map((corner) => corner.x)) - Math.min(...outline.map((corner) => corner.x));
-  // Corners of one side came through a turn, so they differ by its rounding.
+  // The corners came through a turn. Those of one side differ by its rounding, and a side
+  // of whole cells may be longer by it, which makes no further cell.
   const rounding: number = 64 * Number.EPSILON * Math.max(1, ...outline.map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))));
   const corners: readonly IAutoMovieVector3[] = outline.map((corner) => ({
     ...corner,
     z: corner.z - least <= rounding ? least : most - corner.z <= rounding ? most : corner.z,
   }));
-  const rows: number = Math.max(1, Math.ceil((most - least) / cell));
-  const columns: number = Math.max(1, Math.ceil(wide / cell));
+  const rows: number = Math.max(1, Math.ceil((most - least - rounding) / cell));
+  const columns: number = Math.max(1, Math.ceil((wide - rounding) / cell));
   const points: IAutoMovieVector3[] = [];
   const starts: { readonly first: number; readonly single: boolean }[] = [];
   for (let row: number = 0; row <= rows; ++row) {
