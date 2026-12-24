@@ -5,10 +5,12 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
+import type { IWindFinding } from "../../internal/wind/IWindFinding";
+import { answerWind } from "../../internal/wind/answerWind";
 import { prepareBranchSway } from "../../internal/wind/prepareBranchSway";
 import { prepareLeafSway } from "../../internal/wind/prepareLeafSway";
 import { prepareWindField } from "../../internal/wind/prepareWindField";
+import { readWind } from "../../internal/wind/readWind";
 
 /** The air's velocity, and how branches and leaves answer it. */
 export namespace AutoMoviePhysicsWind {
@@ -85,10 +87,9 @@ export namespace AutoMoviePhysicsWind {
     drag?: number;
 
     /**
-     * The damping ratio, above 0 and under 1.
+     * The damping ratio, above 0. From 1 on it swings back without passing its rest.
      *
      * @exclusiveMinimum 0
-     * @exclusiveMaximum 1
      */
     damping: number;
   }
@@ -170,24 +171,26 @@ export namespace AutoMoviePhysicsWind {
     phase: number;
   }
 
-  /** Why a wind or branch is refused. */
+  /** Whether a finding is about the wind or about the beam in it. */
   export type RefusalKind = "gusts" | "branch";
 
   /**
    * Prepare steady wind, optionally with the stated power-law shear.
    *
    * A positive shear exponent gives zero speed at and below world height zero;
-   * zero gives uniform flow, as MuJoCo's `option.wind`. Invalid inputs refuse
-   * here. Longitudinal gusts follow the Kaimal spectrum (TurbSim v2, eq. 23)
+   * zero gives uniform flow, as MuJoCo's `option.wind`. Longitudinal gusts follow the Kaimal spectrum (TurbSim v2, eq. 23)
    * in sixteen logarithmic bands from L/64 to 64L, normalized to the declared
    * intensity and carried downstream by the mean flow.
    *
+   * @returns The wind. A shear or gusts whose numbers have no meaning are left out of it, a
+   *   density without one is that of air, and each stands beside it as an error.
    * @see NREL/TP-5000-60429, Wind Resource Assessment, eq. 4-2.
    */
   export function prepare(
     wind: IAutoMovieWind,
-  ): IAutoMovieResult<IField, IAutoMovieGeometryKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareWindField(wind));
+  ): IAutoMovieResult<IField, IAutoMovieGeometryKernelError<RefusalKind>> {
+    const errors: IWindFinding[] = [];
+    return answerWind(prepareWindField(readWind(wind, errors)), errors);
   }
 
   /**
@@ -204,15 +207,17 @@ export namespace AutoMoviePhysicsWind {
    *
    * @param branch The branch.
    * @param field The wind.
-   * @returns Its bend by film second, or a refusal: `branch` (axis
-   *   `branch.length`, `.radius`, `.tip`, `.stiffness`, `.density`,
-   *   `.leaves`, `.drag`, `.direction` or `.damping`) outside the model domain.
+   * @returns Its bend by film second. Each number of the branch without a meaning stands
+   *   beside it as an error: without a length, a radius or a stiffness the branch stands
+   *   still, without a density or a damping it follows each gust at once, and without a
+   *   direction it stands upright.
    */
   export function sway(
     branch: IBranch,
     field: IField,
-  ): IAutoMovieResult<ISway, IAutoMovieGeometryKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareBranchSway(branch, field));
+  ): IAutoMovieResult<ISway, IAutoMovieGeometryKernelError<RefusalKind>> {
+    const errors: IWindFinding[] = [];
+    return answerWind(prepareBranchSway(branch, field, errors), errors);
   }
 
   /**
@@ -225,13 +230,14 @@ export namespace AutoMoviePhysicsWind {
    *
    * @param beam The stem and its blade.
    * @param wind The wind, the same that bends the limbs.
-   * @returns The numbers of {@link ILeaves}, or a refusal: `gusts` for the wind
-   *   and `branch` for the beam, as `prepare` and `sway` give them.
+   * @returns The numbers of {@link ILeaves}, with the errors that `prepare` tells of the wind
+   *   and `sway` of the beam.
    */
   export function leaves(
     beam: IBeam,
     wind: IAutoMovieWind,
-  ): IAutoMovieResult<ILeaves, IAutoMovieGeometryKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareLeafSway(beam, wind));
+  ): IAutoMovieResult<ILeaves, IAutoMovieGeometryKernelError<RefusalKind>> {
+    const errors: IWindFinding[] = [];
+    return answerWind(prepareLeafSway(beam, wind, errors), errors);
   }
 }

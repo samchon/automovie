@@ -2,19 +2,15 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-  IAutoMovieWind,
-} from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IBranchBeam } from "./IBranchBeam";
-import type { IPreparedWindField } from "./IPreparedWindField";
+import type { IWindFinding } from "./IWindFinding";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { measureBranchBeam } from "./measureBranchBeam";
 import { prepareWindField } from "./prepareWindField";
+import { readWind } from "./readWind";
 import { respondBranchMode } from "./respondBranchMode";
 import { windSpectrum } from "./windSpectrum";
 
@@ -28,25 +24,15 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  */
 export function prepareLeafSway(
   beam: AutoMoviePhysicsWind.IBeam,
-  wind: IAutoMovieWind,
-):
-  | IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.ILeaves, never>
-  | IKernelRefusal<"gusts" | "branch"> {
-  const field: ReturnType<typeof prepareWindField> = prepareWindField(wind);
-  if (!field.success) return field;
-  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
-    beam,
-    wind.density,
-  );
-  if (!measured.success) return measured;
-  const shaped: IBranchBeam = measured.value;
+  stated: IAutoMovieWind,
+  errors: IWindFinding[],
+): AutoMoviePhysicsWind.ILeaves {
+  const wind: IAutoMovieWind = readWind(stated, errors);
+  const shaped: IBranchBeam = measureBranchBeam(beam, errors, wind.density);
   const shear: IAutoMovieWind.IShear | null =
-    wind.shear === undefined || wind.shear.exponent === 0
-      ? null
-      : { ...wind.shear };
-  const prepared: IPreparedWindField = field.value;
-  const spectrum: IWindSpectrum = prepared[windSpectrum]!(ORIGIN);
-  const mean: IAutoMovieVector3 = { ...wind.mean };
+    wind.shear === undefined || wind.shear.exponent === 0 ? null : wind.shear;
+  const spectrum: IWindSpectrum = prepareWindField(wind)[windSpectrum]!(ORIGIN);
+  const { mean } = wind;
   const speed: number = Vector.length(mean);
   const slope: number = shaped.loadToSlope / shaped.taper;
   const harmonics: AutoMoviePhysicsWind.IGust[] = spectrum.harmonics.map(
@@ -60,21 +46,21 @@ export function prepareLeafSway(
     (sum: number, { gain }: AutoMoviePhysicsWind.IGust): number => sum + Math.abs(gain),
     1,
   );
+  // The turn per squared growth of the mean, zero for what stands still at any height.
+  const turn: number = slope * speed * speed * swing;
   return {
-    success: true,
-    value: {
-      mean,
-      direction: speed === 0 ? { x: 0, y: 0, z: 0 } : Vector.scale(mean, 1 / speed),
-      shear,
-      slope,
-      harmonics,
-      peak: (top: number): number => {
-        const scale: number =
-          shear === null
-            ? 1
-            : powBinary64(Math.max(0, top) / shear.height, shear.exponent);
-        return (Math.atan(slope * speed * speed * scale * scale * swing) * 180) / Math.PI;
-      },
+    mean,
+    direction: speed === 0 ? { x: 0, y: 0, z: 0 } : Vector.scale(mean, 1 / speed),
+    shear,
+    slope,
+    harmonics,
+    peak: (top: number): number => {
+      if (turn === 0) return 0;
+      const scale: number =
+        shear === null
+          ? 1
+          : powBinary64(Math.max(0, top) / shear.height, shear.exponent);
+      return (Math.atan(turn * scale * scale) * 180) / Math.PI;
     },
   };
 }

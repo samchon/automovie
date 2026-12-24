@@ -1,14 +1,14 @@
 import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
-import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IBranchBeam } from "./IBranchBeam";
 import type { IPreparedWindField } from "./IPreparedWindField";
+import type { IWindFinding } from "./IWindFinding";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { measureBranchBeam } from "./measureBranchBeam";
 import { respondBranchMode } from "./respondBranchMode";
+import { tellWind } from "./tellWind";
 import { windSpectrum } from "./windSpectrum";
 
 /**
@@ -20,24 +20,31 @@ import { windSpectrum } from "./windSpectrum";
 export function prepareBranchSway(
   branch: AutoMoviePhysicsWind.IBranch,
   field: IPreparedWindField,
-):
-  | IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.ISway, never>
-  | IKernelRefusal<"branch"> {
-  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
-    branch,
-    field.density,
-  );
-  if (!measured.success) return measured;
-  const directionLength: number = Vector.length(branch.direction);
-  if (directionLength <= 0)
-    return refuseKernel(
-      "branch", "branch.direction", directionLength, "Use a positive value.",
-      { unit: "1", minimum: 0 },
+  errors: IWindFinding[],
+): AutoMoviePhysicsWind.ISway {
+  const flows: boolean = field.density === undefined || field.density > 0;
+  if (!flows)
+    tellWind(
+      errors, "gusts", "field.density", field.density!, "kg/m³", "a density above zero",
+      "The density of air at sea level is taken.",
     );
-  const beam: IBranchBeam = measured.value;
+  const beam: IBranchBeam = measureBranchBeam(
+    branch,
+    errors,
+    flows ? field.density : undefined,
+  );
   const { taper, loadToSlope, loadToTip } = beam;
 
-  const direction: IAutoMovieVector3 = Vector.normalize(branch.direction);
+  const directionLength: number = Vector.length(branch.direction);
+  const points: boolean = directionLength > 0;
+  if (!points)
+    tellWind(
+      errors, "branch", "branch.direction", directionLength, "1",
+      "a direction with a length above zero", "It stands upright.",
+    );
+  const direction: IAutoMovieVector3 = points
+    ? Vector.normalize(branch.direction)
+    : { x: 0, y: 1, z: 0 };
   const midpoint: IAutoMovieVector3 = Vector.addScaled(
     branch.base,
     direction,
@@ -54,7 +61,7 @@ export function prepareBranchSway(
     pressure: number,
     axis: IAutoMovieVector3,
   ): AutoMoviePhysicsWind.IBend => {
-    if (pressure === 0)
+    if (pressure === 0 || loadToSlope === 0)
       return { tip: { x: 0, y: 0, z: 0 }, angle: () => 0, axis: { ...axis } };
     const slopeScale: number = pressure * loadToSlope;
     const slope = (ratio: number): number => {
@@ -81,15 +88,13 @@ export function prepareBranchSway(
   const bounded = (
     read: (t: number) => AutoMoviePhysicsWind.IBend,
     pressure: number,
-  ): IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.ISway, never> => ({
-    success: true,
+  ): AutoMoviePhysicsWind.ISway =>
     // The tip's slope at this pressure, which no second exceeds.
-    value: Object.assign(read, {
-      peak: pressure === 0
+    Object.assign(read, {
+      peak: pressure === 0 || loadToSlope === 0
         ? 0
         : Math.atan(pressure * loadToSlope / taper) * 180 / Math.PI,
-    }),
-  });
+    });
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
   const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(midpoint);

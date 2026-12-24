@@ -1,12 +1,11 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
-import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IBranchBeam } from "./IBranchBeam";
+import type { IWindFinding } from "./IWindFinding";
 import { taperedTipCompliance } from "./taperedTipCompliance";
+import { tellWind } from "./tellWind";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -15,39 +14,50 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * damped mode, after Habel, Kusternig and Wimmer (2009), sections 4.1, 4.2 and
  * 5.2.
  *
+ * What the beam states without a meaning is told. A beam without a shape or a stiffness
+ * stands still. One without a mass or a damping has no mode of its own and follows each
+ * gust at once.
+ *
  * @param air Kilograms per cubic metre of what flows past it.
  */
 export function measureBranchBeam(
   beam: AutoMoviePhysicsWind.IBeam,
+  errors: IWindFinding[],
   air: number = AIR_DENSITY,
-): IAutoMovieResult.ISuccess<IBranchBeam, never> | IKernelRefusal<"branch"> {
-  const { length, radius, tip, stiffness, density, leaves, drag: coefficient = 1, damping } = beam;
+): IBranchBeam {
+  const { length, radius, tip, stiffness, density, damping } = beam;
+  let bends: boolean = true;
   for (const [name, value, unit] of [
     ["length", length, "m"],
     ["radius", radius, "m"],
     ["tip", tip, "m"],
     ["stiffness", stiffness, "Pa"],
-    ["density", density, "kg/m³"],
   ] as const)
-    if (value <= 0)
-      return refuseKernel(
-        "branch", `branch.${name}`, value, "Use a positive value.", { unit, minimum: 0 },
-      );
-  if (leaves < 0)
-    return refuseKernel(
-      "branch", "branch.leaves", leaves, "Use a nonnegative leaf area.",
-      { unit: "m²", minimum: 0 },
-    );
-  if (coefficient < 0)
-    return refuseKernel(
-      "branch", "branch.drag", coefficient, "Use a nonnegative drag coefficient.",
-      { unit: "1", minimum: 0 },
-    );
-  if (damping <= 0 || damping >= 1)
-    return refuseKernel(
-      "branch", "branch.damping", damping, "Use a damping ratio strictly between 0 and 1.",
-      { unit: "1", minimum: 0, maximum: 1 },
-    );
+    if (!(value > 0)) {
+      bends = false;
+      tell(name, value, unit, "a value above zero", "It stands still.");
+    }
+  let swings: boolean = true;
+  for (const [name, value, unit] of [
+    ["density", density, "kg/m³"],
+    ["damping", damping, "1"],
+  ] as const)
+    if (!(value > 0)) {
+      swings = false;
+      tell(name, value, unit, "a value above zero", "It follows each gust at once.");
+    }
+  let { leaves, drag: coefficient = 1 } = beam;
+  if (!(leaves >= 0)) {
+    tell("leaves", leaves, "m²", "an area of zero or more", "It carries no leaves.");
+    leaves = 0;
+  }
+  if (!(coefficient >= 0)) {
+    tell("drag", coefficient, "1", "a coefficient of zero or more", "The coefficient 1 is taken.");
+    coefficient = 1;
+  }
+  if (!bends)
+    return { taper: 1, loadToSlope: 0, loadToTip: 0, omega: Infinity, damping: 1 };
+
   const taper: number = tip / radius;
   const rigidity: number = stiffness * Math.PI * powBinary64(radius, 4) / 4;
   // The drag acts across the mean projected bark area, and the declared leaf area
@@ -60,14 +70,23 @@ export function measureBranchBeam(
     tip * tip) /
     3;
   return {
-    success: true,
-    value: {
-      taper,
-      loadToSlope: drag * powBinary64(length, 3) / (6 * rigidity),
-      loadToTip: drag * powBinary64(length, 4) * taperedTipCompliance(taper) /
-        (2 * rigidity),
-      omega: Math.sqrt((3 * rigidity * taper) / (mass * powBinary64(length, 3))),
-      damping,
-    },
+    taper,
+    loadToSlope: drag * powBinary64(length, 3) / (6 * rigidity),
+    loadToTip: drag * powBinary64(length, 4) * taperedTipCompliance(taper) /
+      (2 * rigidity),
+    omega: swings
+      ? Math.sqrt((3 * rigidity * taper) / (mass * powBinary64(length, 3)))
+      : Infinity,
+    damping: swings ? damping : 1,
   };
+
+  function tell(
+    name: string,
+    value: number,
+    unit: string,
+    expected: string,
+    taken: string,
+  ): void {
+    tellWind(errors, "branch", `branch.${name}`, value, unit, expected, taken);
+  }
 }

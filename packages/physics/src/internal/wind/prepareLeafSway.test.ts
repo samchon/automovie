@@ -3,7 +3,6 @@ import { describe, it } from "vitest";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import { prepareLeafSway } from "./prepareLeafSway";
 
 describe("prepareLeafSway", () => {
   it("turns a leaf anywhere by the tip's turn sway gives its beam there", () => {
@@ -41,13 +40,17 @@ describe("prepareLeafSway", () => {
     assert.equal(steady.peak(-5), steady.peak(50));
   });
 
-  it("refuses a wind or a beam that sway and prepare refuse", () => {
-    const wind = prepareLeafSway(BEAM, { ...GUSTY, gusts: { ...GUSTY.gusts!, length: 0 } });
+  it("tells what prepare and sway tell and turns the leaves as the rest allows", () => {
+    const wind = AutoMoviePhysicsWind.leaves(BEAM, { ...GUSTY, gusts: { ...GUSTY.gusts!, length: 0 } });
     assert.ok(!wind.success);
-    assert.equal(wind.axis, "gusts.length");
-    const beam = prepareLeafSway({ ...BEAM, damping: 1 }, GUSTY);
+    assert.deepEqual(wind.errors.map(({ axis }) => axis), ["gusts.length"]);
+    assert.deepEqual(wind.value.harmonics, []);
+    assert.equal(wind.value.peak(3), prepare({ mean: GUSTY.mean, shear: GUSTY.shear! }).peak(3));
+    const beam = AutoMoviePhysicsWind.leaves({ ...BEAM, stiffness: 0 }, GUSTY);
     assert.ok(!beam.success);
-    assert.equal(beam.axis, "branch.damping");
+    assert.deepEqual(beam.errors.map(({ axis }) => axis), ["branch.stiffness"]);
+    assert.equal(beam.value.slope, 0);
+    assert.equal(beam.value.peak(Infinity), 0);
   });
 });
 
@@ -75,7 +78,7 @@ const PLACES: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
 ];
 
 function prepare(wind: IAutoMovieWind): AutoMoviePhysicsWind.ILeaves {
-  const result = prepareLeafSway(BEAM, wind);
+  const result = AutoMoviePhysicsWind.leaves(BEAM, wind);
   assert.ok(result.success);
   return result.value;
 }

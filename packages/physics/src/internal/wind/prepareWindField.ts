@@ -1,160 +1,65 @@
 import {
   AutoMovieGeometryBinary64Operations,
-  AutoMovieGeometrySpectralFieldOperations,
-  AutoMovieGeometryVector3,
+  AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieResult,
-  IAutoMovieVector3,
-  IAutoMovieWind,
-} from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
-import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import type { IGustWave } from "./IGustWave";
 import type { IPreparedWindField } from "./IPreparedWindField";
-import { refuseWindField } from "./refuseWindField";
+import { drawGusts } from "./drawGusts";
 import { windSpectrum } from "./windSpectrum";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
-const drawSpectralWaves = AutoMovieGeometrySpectralFieldOperations.drawSpectralWaves;
-const dot = AutoMovieGeometryVector3.dot;
-const scaleVector = AutoMovieGeometryVector3.scale;
 
 /**
  * Bind shear and seeded gusts before sampling the wind.
  *
- * Shear follows NREL/TP-5000-60429, Eq. 4-2. Gusts use the Kaimal
- * spectrum from TurbSim v2, Eq. 23, with Taylor advection.
+ * Shear follows NREL/TP-5000-60429, Eq. 4-2. The gusts of {@link drawGusts} move
+ * with the mean, by Taylor advection.
+ *
+ * @param wind A wind that `readWind` has read.
  */
-export function prepareWindField(
-  wind: IAutoMovieWind,
-): IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.IField, never> | IKernelRefusal<"gusts"> {
+export function prepareWindField(wind: IAutoMovieWind): IPreparedWindField {
   const mean: IAutoMovieVector3 = { ...wind.mean };
-  const speed: number = Math.hypot(mean.x, mean.y, mean.z);
-  const flows: Pick<IPreparedWindField, "density"> =
-    wind.density === undefined ? {} : { density: wind.density };
-  if (wind.density !== undefined && wind.density <= 0)
-    return refuseWindField(
-      "density",
-      wind.density,
-      "Give a positive density in kilograms per cubic metre.",
-    );
-  const shear: IAutoMovieWind.IShear | undefined = wind.shear;
-  if (shear !== undefined) {
-    if (shear.height <= 0)
-      return refuseWindField(
-        "shear.height",
-        shear.height,
-        "Give a positive reference height in metres.",
-      );
-    if (shear.exponent < 0)
-      return refuseWindField(
-        "shear.exponent",
-        shear.exponent,
-        "Give a nonnegative shear exponent.",
-      );
-  }
-  const gusts: IAutoMovieWind.IGusts | undefined = wind.gusts;
-  if (gusts !== undefined) {
-    if (gusts.intensity < 0)
-      return refuseWindField(
-        "gusts.intensity",
-        gusts.intensity,
-        "Give a nonnegative standard deviation relative to the mean speed.",
-      );
-    if (gusts.length <= 0)
-      return refuseWindField(
-        "gusts.length",
-        gusts.length,
-        "Give a positive gust length in metres.",
-      );
-    if (gusts.intensity > 0 && speed > 0) {
-      // Draw in dimensionless angular wavenumber kL. Taylor advection
-      // places the point and time on the same longitudinal coordinate.
-      const waves = drawSpectralWaves({
-        density: (k) => powBinary64(1 + (6 * k) / (2 * Math.PI), -5 / 3),
-        dispersion: (k) => k,
-        lowest: (2 * Math.PI) / 64,
-        highest: 2 * Math.PI * 64,
-        count: 16,
-        direction: { x: 1, y: 0, z: 0 },
-        spread: 0,
-        seed: gusts.seed,
-      });
-      const { length } = gusts;
-      const direction: IAutoMovieVector3 = {
-        x: mean.x / speed,
-        y: mean.y / speed,
-        z: mean.z / speed,
+  const speed: number = Vector.length(mean);
+  const { height, exponent } = wind.shear ?? { height: 1, exponent: 0 };
+  const { gusts } = wind;
+  const length: number = gusts?.length ?? 1;
+  const waves: readonly IGustWave[] =
+    speed > 0 && gusts !== undefined && gusts.intensity > 0
+      ? drawGusts(gusts)
+      : [];
+  const direction: IAutoMovieVector3 = speed > 0
+    ? Vector.scale(mean, 1 / speed)
+    : { x: 0, y: 0, z: 0 };
+  const meanAt = (y: number): IAutoMovieVector3 =>
+    exponent === 0
+      ? { ...mean }
+      : Vector.scale(mean, powBinary64(Math.max(0, y) / height, exponent));
+  return {
+    ...(wind.density === undefined ? {} : { density: wind.density }),
+    peak: speed > 0 && exponent > 0
+      ? Infinity
+      : waves.reduce((sum, { amplitude }) => sum + speed * amplitude, speed),
+    at: (point, t) => {
+      const local: IAutoMovieVector3 = meanAt(point.y);
+      if (waves.length === 0) return local;
+      const distance: number = (Vector.dot(direction, point) - speed * t) / length;
+      let gust: number = 1;
+      for (const { amplitude, number, phase } of waves)
+        gust += amplitude * Math.cos(number * distance + phase);
+      return Vector.scale(local, gust);
+    },
+    [windSpectrum]: (point) => {
+      const along: number = Vector.dot(direction, point) / length;
+      return {
+        mean: meanAt(point.y),
+        harmonics: waves.map(({ amplitude, number, phase }) => ({
+          amplitude,
+          rate: (speed * number) / length,
+          phase: number * along + phase,
+        })),
       };
-      const { height = 1, exponent = 0 } = shear ?? {};
-      const normalization: number =
-        (gusts.intensity * Math.SQRT2) /
-        Math.hypot(...waves.map((wave) => wave.amplitude));
-      const amplitudeBound: number = waves.reduce(
-        (sum, wave) => sum + wave.amplitude,
-        0,
-      );
-      const shearAt = (y: number): number =>
-        exponent === 0 ? 1 : powBinary64(Math.max(0, y) / height, exponent);
-      const value: IPreparedWindField = {
-        ...flows,
-        peak: exponent > 0 ? Infinity : speed * (1 + normalization * amplitudeBound),
-        at: (point, t) => {
-          const distance: number =
-            (dot(direction, point) - speed * t) / length;
-          let gust: number = 0;
-          for (const wave of waves)
-            gust += wave.amplitude * Math.cos(wave.vector.x * distance + wave.phase);
-          const scale: number = (1 + normalization * gust) * shearAt(point.y);
-          return scaleVector(mean, scale);
-        },
-        [windSpectrum]: (point) => {
-          const along: number =
-            dot(direction, point) / length;
-          const scale: number = shearAt(point.y);
-          return {
-            mean: scaleVector(mean, scale),
-            harmonics: waves.map((wave) => ({
-              amplitude: normalization * wave.amplitude,
-              rate: speed * wave.vector.x / length,
-              phase: wave.vector.x * along + wave.phase,
-            })),
-          };
-        },
-      };
-      return { success: true, value };
-    }
-  }
-  if (speed === 0 || shear === undefined || shear.exponent === 0) {
-    const value: IPreparedWindField = {
-      ...flows,
-      peak: speed,
-      at: (): IAutoMovieVector3 => ({ ...mean }),
-      [windSpectrum]: () => ({
-        mean: { ...mean },
-        harmonics: [],
-      }),
-    };
-    return { success: true, value };
-  }
-  const { height, exponent } = shear;
-  const at = ({ y }: IAutoMovieVector3): IAutoMovieVector3 => {
-    const scale: number = powBinary64(Math.max(0, y) / height, exponent);
-    return {
-      x: mean.x === 0 ? 0 : mean.x * scale,
-      y: mean.y === 0 ? 0 : mean.y * scale,
-      z: mean.z === 0 ? 0 : mean.z * scale,
-    };
+    },
   };
-  const value: IPreparedWindField = {
-    ...flows,
-    peak: Infinity,
-    at,
-    [windSpectrum]: (point) => ({
-      mean: at(point),
-      harmonics: [],
-    }),
-  };
-  return { success: true, value };
 }
