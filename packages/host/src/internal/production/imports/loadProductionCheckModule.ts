@@ -16,6 +16,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
+import type { ISourcePositions } from "../../source-position/ISourcePositions";
+import { createSourcePositions } from "../../source-position/createSourcePositions";
 import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 import { loadProductionJsx } from "./loadProductionJsx";
@@ -80,6 +82,7 @@ export async function loadProductionCheckModule(
   }
   const edges: Map<string, Set<string>> = new Map([[entry, new Set()]]);
   const digests: Map<string, string | null> = new Map();
+  const positions: ISourcePositions = createSourcePositions(directory);
   let entryFormat: LoadFnOutput["format"];
   const trackResolve: ResolveHookSync = (specifier, context, next) => {
     const importer: string | undefined = fromUrl(context.parentURL);
@@ -135,7 +138,8 @@ export async function loadProductionCheckModule(
       );
 
     if (file === entry) entryFormat = result.format;
-    // A compiled source is identified by the bytes its author wrote.
+    // A source is identified by the bytes its author wrote, also when it is
+    // compiled or gets positions.
     const raw: typeof result.source =
       compiled === undefined ? result.source : readFileSync(file);
     const measured: string | null =
@@ -149,7 +153,12 @@ export async function loadProductionCheckModule(
       file,
       former === undefined || former === measured ? measured : null,
     );
-    return result;
+    if (compiled !== undefined || raw === null || raw === undefined)
+      return result;
+    const source: string | undefined = positions(file, (): string =>
+      typeof raw === "string" ? raw : new TextDecoder().decode(raw),
+    );
+    return source === undefined ? result : { ...result, source };
   };
   const hooks: ModuleHooks = registerHooks({
     resolve: trackResolve,

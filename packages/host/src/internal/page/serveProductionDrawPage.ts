@@ -3,6 +3,9 @@ import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
+import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
+import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
@@ -119,11 +122,20 @@ export async function serveProductionDrawPage(
         ? {}
         : {
             cacheDir: linked.cacheDir,
-            optimizeDeps: { ...config.optimizeDeps, include: [linked.name] },
+            optimizeDeps: {
+              ...config.optimizeDeps,
+              include: [linked.name],
+              esbuildOptions: {
+                plugins: [
+                  createPositionBundlePlugin(createSourcePositions(props.root)),
+                ],
+              },
+            },
           }),
       plugins: [
         skin,
         createMotionTrackPlugin(props.root, port),
+        createPositionPagePlugin(props.root),
         createSkinWorkerPlugin(props.root, port),
         createSkinKeyStorePlugin(props.root, port),
         {

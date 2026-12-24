@@ -11,11 +11,17 @@ import {
 } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import type { ISourcePositions } from "../../source-position/ISourcePositions";
+import { createSourcePositions } from "../../source-position/createSourcePositions";
+import { loadPositionedSource } from "../../source-position/loadPositionedSource";
 import { awaitProductionLoad } from "./awaitProductionLoad";
 import { loadProductionJsx } from "./loadProductionJsx";
 import { resolveProductionImport } from "./resolveProductionImport";
 
-/** Keep project-local resolution active while executing a source producer. */
+/**
+ * Keep project-local resolution active while executing a source producer, and
+ * write into each declaration it loads where it stands.
+ */
 export async function withProductionImports<T>(
   root: string,
   load: () => Promise<T>,
@@ -26,6 +32,7 @@ export async function withProductionImports<T>(
   // Node reports each importing file by its real path, so compare it with the
   // production's real path rather than a link, a short name or another alias.
   const directory: string = realpathSync.native(root);
+  const positions: ISourcePositions = createSourcePositions(directory);
   const hooks: ModuleHooks = registerHooks({
     resolve: (
       specifier: string,
@@ -49,10 +56,15 @@ export async function withProductionImports<T>(
       url: string,
       context: LoadHookContext,
       next: Parameters<LoadHookSync>[2],
-    ): LoadFnOutput =>
-      (url.startsWith("file:")
-        ? loadProductionJsx(directory, fileURLToPath(url))
-        : undefined) ?? next(url, context),
+    ): LoadFnOutput => {
+      if (!url.startsWith("file:")) return next(url, context);
+      const file: string = fileURLToPath(url);
+      return (
+        loadProductionJsx(directory, file) ??
+        loadPositionedSource(positions, file, context) ??
+        next(url, context)
+      );
+    },
   });
   try {
     return await (signal ? awaitProductionLoad(signal, load) : load());

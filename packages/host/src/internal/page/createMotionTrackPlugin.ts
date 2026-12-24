@@ -14,6 +14,9 @@ import { hashText } from "../file/hashText";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import type { ISourcePositions } from "../source-position/ISourcePositions";
+import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
+import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IMotionArchive } from "./IMotionArchive";
 import { asksPreparation } from "./asksPreparation";
 import { createCompilerStorage } from "./createCompilerStorage";
@@ -35,6 +38,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
   const addresses: Map<string, readonly [number, string]> = new Map();
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
   const sources: Map<string, string> = new Map();
+  const positions: ISourcePositions = createSourcePositions(root);
   let compiler: AutoMovieCompiler | undefined;
   let active: IAutoMovieCompilerBundle | undefined;
   let inputs: string[] = [];
@@ -159,6 +163,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
             format: "cjs",
             metafile: true,
             logLevel: "silent",
+            plugins: [createPositionBundlePlugin(positions)],
             logOverride: {
               "unsupported-dynamic-import": "error",
               "unsupported-require-call": "error",

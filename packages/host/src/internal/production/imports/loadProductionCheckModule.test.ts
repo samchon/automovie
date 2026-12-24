@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import {
+  createRequire,
   registerHooks,
   stripTypeScriptTypes,
   type ModuleHooks,
@@ -113,6 +114,33 @@ describe("loadProductionCheckModule", () => {
       } finally {
         runtime.deregister();
       }
+    });
+  });
+
+  test("tells a declaration where it stands and binds the source to its authored bytes", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await fs.mkdir(path.join(root, "node_modules"));
+      await fs.symlink(
+        path.dirname(createRequire(__filename).resolve("vite/package.json")),
+        path.join(root, "node_modules", "vite"),
+        "junction",
+      );
+      const source: string =
+        'const target = (value: object): object => value;\nexport default [target({ id: "desk", checks: [] })];\n';
+      await write(root, "src/check.ts", source);
+      const loaded: AutoMovieHostProduction.IChecks =
+        await loadProductionCheckModule(root, "src/check.ts");
+      assert.deepEqual(loaded.targets, [
+        {
+          id: "desk",
+          checks: [],
+          location: { file: "src/check.ts", line: 2, column: 24 },
+        },
+      ]);
+      assert.deepEqual(
+        [...loaded.sources(undefined).values()],
+        [createHash("sha256").update(source).digest("hex")],
+      );
     });
   });
 

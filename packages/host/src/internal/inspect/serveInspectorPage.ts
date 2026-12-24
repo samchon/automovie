@@ -13,6 +13,7 @@ import { findProductionViteConfig } from "../page/findProductionViteConfig";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
+import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
 
 /** Start the production inspector and return its cleanup handle. */
 export async function serveInspectorPage(
@@ -64,6 +65,7 @@ export async function serveInspectorPage(
         // immediately; keep disk authoritative instead of caching in RAM.
         skin,
         createMotionTrackPlugin(props.root, port),
+        createPositionPagePlugin(props.root),
         createSkinWorkerPlugin(props.root, port),
         createSkinKeyStorePlugin(props.root, port),
       ],

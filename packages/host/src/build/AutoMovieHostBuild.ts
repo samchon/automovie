@@ -1,4 +1,5 @@
 import { buildProductionPage } from "../internal/build/buildProductionPage";
+import { createPositionPagePlugin } from "../internal/source-position/createPositionPagePlugin";
 
 /** Node host that bundles a production's own page with its Vite. */
 export namespace AutoMovieHostBuild {
@@ -9,6 +10,27 @@ export namespace AutoMovieHostBuild {
 
     /** The production's Vite instance. */
     vite: unknown;
+  }
+
+  /** A Vite plugin that writes positions into the production's sources. */
+  export interface IPositionPlugin {
+    /** The plugin's name in Vite's messages. */
+    name: string;
+
+    /** Before Vite's own transforms, which move the text. */
+    enforce: "pre";
+
+    /** Write the positions into one module, or leave it as it is. */
+    transform(code: string, id: string): IPositionedSource | undefined;
+  }
+
+  /** A module's source with its positions. */
+  export interface IPositionedSource {
+    /** The source. Every line keeps its number. */
+    code: string;
+
+    /** Vite needs no map, since no line moves. */
+    map: null;
   }
 
   /**
@@ -26,5 +48,19 @@ export namespace AutoMovieHostBuild {
     props: AutoMovieHostBuild.IBuildInput,
   ): Promise<void> {
     return buildProductionPage(props);
+  }
+
+  /**
+   * Write into each declaration of a production where it stands, so that a
+   * finding names its file and line and no author types them.
+   *
+   * The host's commands and pages do so by themselves. Add this plugin to
+   * `vite.config.ts` for the pages that `vite` serves without the host. Where
+   * both apply, each position is written once.
+   *
+   * @param root The production folder.
+   */
+  export function locateDeclarations(root: string): IPositionPlugin {
+    return createPositionPagePlugin(root);
   }
 }
