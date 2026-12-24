@@ -4,10 +4,13 @@ import type {
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSegment,
+  IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { propBoundsOverlap } from "../prop-staging/propBoundsOverlap";
+import { segmentBoxDistance } from "../segment-geometry/segmentBoxDistance";
 import {
   serviceMaintenanceBounds,
 } from "../service-geometry/serviceMaintenanceBounds";
@@ -57,13 +60,16 @@ export function appendServiceNetworkInterference(
     );
     for (const segment of network.segments) {
       if (own.has(segment.from) || own.has(segment.to)) continue;
-      const spans: IAutoMoviePropBox[] = bounds(segment);
-      if (
-        !spans.some((span: IAutoMoviePropBox): boolean =>
-          propBoundsOverlap(envelope, span),
-        )
-      )
-        continue;
+      const { route, radius }: IAutoMovieServiceSegment = segment;
+      // A run enters where its centre line comes nearer than its radius; the
+      // boxes only spare the measurement of spans that are far away.
+      const enters: boolean = bounds(segment).some(
+        (span: IAutoMoviePropBox, at: number): boolean =>
+          propBoundsOverlap(envelope, span) &&
+          segmentBoxDistance(route[at]!, route[at + 1]!, envelope) <
+            radius - weldDistance(Math.max(farthest(route[at]!), farthest(route[at + 1]!))),
+      );
+      if (!enters) continue;
       out.push(
         "physics",
         `${root}.nodes[${index}].maintenance`,
@@ -72,4 +78,9 @@ export function appendServiceNetworkInterference(
       );
     }
   });
+}
+
+/** Largest coordinate of a point, without its sign. */
+function farthest(point: IAutoMovieVector3): number {
+  return Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
 }

@@ -350,10 +350,11 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Report run pairs whose radius-padded span boxes overlap.
+   * Report pairs of round runs that occupy one volume.
    *
-   * Pairs sharing an endpoint node are exempt. Each pair appears once, in
-   * segment declaration order.
+   * Two runs with a common node overlap freely around it. They clash where they
+   * meet again after they part, or when one runs on inside the other. Each pair
+   * appears once, in segment declaration order. Runs that touch do not clash.
    */
   export function serviceSegmentClashes(
     network: IAutoMovieServiceNetwork,

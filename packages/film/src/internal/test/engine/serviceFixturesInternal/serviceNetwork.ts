@@ -175,8 +175,8 @@ export function serviceNetwork(
         from: "basin-vent",
         to: "vent-head-in",
         route: [
-          { x: 1, y: 1.2, z: 1 },
-          { x: 1, y: 2.8, z: 1 },
+          { x: 1, y: 1.2, z: 0.8 },
+          { x: 1, y: 2.8, z: 0.8 },
           { x: 1, y: 2.8, z: 2 },
           { x: 9, y: 2.8, z: 2 },
         ],

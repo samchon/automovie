@@ -1258,9 +1258,9 @@ describe("AutoMovieGeometryService network geometry", (): void => {
    *    meeting it exactly on a face does not, a box spanning two envelopes names
    *    both in declaration order, and a distant box names nothing.
    * 5. The clean fixture has no clash, and a run moved into another discipline's
-   *    lane produces exactly one — reported once, from the earlier-declared run.
-   * 6. Runs that meet at a shared fitting never clash even where their volumes
-   *    plainly overlap, which is what keeps a tee's three legs quiet.
+   *    lane clashes once with each run it lies in, reported from the earlier one.
+   * 6. Runs that meet at a shared fitting overlap freely there, which is what keeps
+   *    a tee's three legs quiet. Two that run on inside each other clash.
    * 7. A run crossing an equipment access volume it is not joined to is refused, and
    *    the run feeding that equipment is not.
    */
@@ -1453,7 +1453,7 @@ describe("AutoMovieGeometryService network geometry", (): void => {
             AutoMovieGeometryService.serviceSegmentClashes(network).length === 0,
         ],
         [
-          "onePair",
+          "eachPairOnce",
           (): boolean =>
             AutoMovieGeometryService.serviceSegmentClashes(crossed)
               .map(
@@ -1463,14 +1463,15 @@ describe("AutoMovieGeometryService network geometry", (): void => {
                   >[number],
                 ): string => `${clash.left}/${clash.right}`,
               )
-              .join() === "cold-run/hot-run",
+              .join() === "cold-run/hot-run,cold-branch/hot-run",
         ],
         [
           "reported",
           (): boolean =>
-            hasViolation(clashed, "physics", "$input.segments[0].route"),
+            hasViolation(clashed, "physics", "$input.segments[0].route") &&
+            hasViolation(clashed, "physics", "$input.segments[1].route"),
         ],
-        ["onlyDefect", (): boolean => violationCount(clashed) === 1],
+        ["onlyDefects", (): boolean => violationCount(clashed) === 2],
         [
           "degenerateRouteIgnored",
           (): boolean =>
@@ -1484,9 +1485,9 @@ describe("AutoMovieGeometryService network geometry", (): void => {
         ],
       ]), {
         clean: true,
-        onePair: true,
+        eachPairOnce: true,
         reported: true,
-        onlyDefect: true,
+        onlyDefects: true,
         degenerateRouteIgnored: true,
       }, "sharing a lane clashes, sharing a fitting does not");
 
