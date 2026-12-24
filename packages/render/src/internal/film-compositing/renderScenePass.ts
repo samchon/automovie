@@ -17,6 +17,7 @@ import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
 import { drawSceneMedium } from "./drawSceneMedium";
+import { drawStructuralScene } from "./drawStructuralScene";
 
 /**
  * Draw a scene sample under reversible environment and material-pass owners. A
@@ -79,7 +80,7 @@ export function renderScenePass(
       passes === undefined ? {} : { passes },
     );
     // Structural passes ignore a medium, as they ignore fog.
-    if (!lit) renderer.render(scene, camera);
+    if (!lit) drawStructuralScene(renderer, scene, camera, pass, passes);
     else if (readSceneMedium(scene) !== null) drawSceneMedium(renderer, scene, camera);
     else drawBeautyScene(renderer, scene, camera);
   } catch (error) {

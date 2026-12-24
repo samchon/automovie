@@ -111,8 +111,8 @@ import { underlayLegend } from "./underlayLegend";
  * 5. **Shade.** Surfaces are drawn in the pass `shade` names, a built-in one or
  *    one of `passes`, with its settings of the request; a name neither has and
  *    a setting the pass does not take throw before anything changes. The
- *    `outline` pass draws its
- *    shells around the selected meshes only. The `pose` pass draws the
+ *    `outline` pass draws the lines of the selected meshes only, as if the
+ *    others were not there. The `pose` pass draws the
  *    skeleton of the whole scene, since a bone is not a drawn object and has
  *    no path to select.
  * 6. **Colours and marks.** Meshes a `color` pattern matches take its colour as

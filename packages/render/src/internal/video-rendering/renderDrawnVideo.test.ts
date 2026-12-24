@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
+import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
 import { requireVideoValue } from "../test/requireVideoValue";
@@ -854,7 +855,7 @@ describe("renderDrawnVideo", (): void => {
 
   test("draws the passes at their settings and refuses one that is not drawn or takes no such value", async (): Promise<void> => {
     const { props }: IHost = host(SUBJECT, {
-      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "0.005" } },
+      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "3" } },
     });
     const given: (Readonly<Record<string, string>> | undefined)[] = [];
     const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
@@ -867,8 +868,8 @@ describe("renderDrawnVideo", (): void => {
         },
       },
     }));
-    assert.deepEqual(given, [{ outline: "0.005" }, { outline: "0.005" }]);
-    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
+    assert.deepEqual(given, [{ outline: "3" }, { outline: "3" }]);
+    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "declared", description: OUTLINE_PASS.description, parameters: OUTLINE_PASS.parameters, values: { width: 3, bodies: true, steps: true, folds: true, angle: 30 } });
     const wrong: readonly Readonly<Record<string, string>>[] = [
       { outline: "wide" },
       { normal: "1" },

@@ -8,7 +8,6 @@ import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
 import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 import { sceneFixture } from "../test/engine/sceneFixture";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
 import { applyRenderMode } from "./applyRenderMode";
 
 function install(scene: THREE.Scene, mode: AutoMovieGuidePass | "inverse" | "semantic"): () => void {
@@ -49,12 +48,12 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     for (const material of original) material.addEventListener("dispose", (): void => void ++borrowed);
     for (const texture of [map, alphaMap]) texture.addEventListener("dispose", (): void => void ++borrowed);
     const restore: () => void = install(scene, mode);
-    function check(slots: THREE.Material | THREE.Material[], shell: boolean): void {
+    function check(slots: THREE.Material | THREE.Material[]): void {
       assert.ok(Array.isArray(slots));
       assert.equal(slots.length, 3);
       assert.equal(slots[0]!.visible, false);
       const masked: IBaseColorSource = slots[1]!;
-      assert.equal(masked.side, shell ? THREE.BackSide : THREE.DoubleSide);
+      assert.equal(masked.side, THREE.DoubleSide);
       assert.equal(masked.opacity, 0.75);
       assert.equal(masked.alphaTest, 0.5);
       assert.equal(masked.vertexColors, true);
@@ -89,17 +88,12 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
       }
       for (const material of slots) material.addEventListener("dispose", (): void => void ++retired);
     }
-    check(mesh.material, false);
-    if (mode === "outline") {
-      const shell: THREE.Object3D | undefined = scene.getObjectByName(EDGE_SHELL_NAME);
-      assert.ok(shell instanceof THREE.Mesh);
-      check(shell.material, true);
-    }
+    check(mesh.material);
     restore();
     restore();
     assert.equal(mesh.material, original);
     assert.deepEqual(scene.children, [mesh]);
-    assert.equal(retired, mode === "outline" ? 6 : 3);
+    assert.equal(retired, 3);
     assert.equal(borrowed, 0);
     for (const material of original) material.dispose();
     mesh.geometry.dispose();
@@ -129,34 +123,6 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     for (const material of [prior, ...original].flat()) material.dispose();
   });
 }
-
-test("an interrupted hair shell installation retires the attached shell and both fills", (): void => {
-  const scene: THREE.Scene = new THREE.Scene();
-  const background: THREE.Color = new THREE.Color(0x345678);
-  scene.background = background;
-  const card: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.25 });
-  const first: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(), card);
-  const last: THREE.Mesh = new THREE.Mesh(first.geometry, card);
-  scene.add(first, last);
-  const failure: Error = new Error("interrupted cloning");
-  let retired: number = 0;
-  last.clone = (): never => {
-    for (const node of scene.children) {
-      assert.ok(node instanceof THREE.Mesh);
-      assert.ok(node.material instanceof THREE.Material);
-      node.material.addEventListener("dispose", (): void => void ++retired);
-    }
-    throw failure;
-  };
-  assert.throws((): void => void install(scene, "outline"), (error: unknown): boolean => error === failure);
-  assert.deepEqual(scene.children, [first, last]);
-  assert.equal(scene.background, background);
-  assert.equal(first.material, card);
-  assert.equal(last.material, card);
-  assert.equal(retired, 3);
-  first.geometry.dispose();
-  card.dispose();
-});
 
 test("a palette shares equal hair bindings and isolates different ones", (): void => {
   const scene: THREE.Scene = new THREE.Scene();

@@ -11,15 +11,13 @@ import { applyMaskCoverage } from "./applyMaskCoverage";
 /**
  * Snapshot a beauty slot's cutout for a structural pass. The original owns
  * the textures. Keep their channels and transforms, never their colour.
- * Inverted hulls have their own back-face rule even for double-sided cards.
  */
 export function applyGuideCoverage(
   source: IBaseColorSource,
   target: THREE.Material,
-  shell: boolean = false,
 ): void {
   target.visible = source.visible;
-  if (!shell) target.side = source.side;
+  target.side = source.side;
   if (source.alphaTest <= 0) return;
   const map: THREE.Texture | null = source.map ?? null;
   const alphaMap: THREE.Texture | null = source.alphaMap ?? null;
@@ -37,7 +35,7 @@ export function applyGuideCoverage(
         applyMaskCoverage(shader, "normal"),
     });
   } else if (isShaderMaterial(target)) {
-    // Three refreshes common uniforms for built-ins only. Depth and shell
+    // Three refreshes common uniforms for built-ins only. Depth and outline
     // programs borrow the matrices, including user-supplied static matrices.
     Object.assign(target.uniforms, {
       opacity: { value: source.opacity },

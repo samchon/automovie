@@ -17,8 +17,6 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import { applyEdgeMode } from "../render-modes/applyEdgeMode";
-import { EDGE_SHELL_NAME } from "../render-modes/EDGE_SHELL_NAME";
 import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";
 import type { IContactBinding } from "../skeletal-pose/IContactBinding";
 import type { IContactMesh } from "../skeletal-pose/IContactMesh";
@@ -1217,52 +1215,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       });
       assert.equal(boxingCalls, 0);
     } finally {
-      live.dispose();
-      template.dispose(true);
-    }
-  });
-
-  test("outline pass shells follow detached geometries after applyShape (#5149 + #5154)", (): void => {
-    const model: IAutoMovieModel = createMorphRegionTubeModel();
-    const geometry = model.parts[0]!.geometry;
-    assert.equal(geometry.type, "mesh");
-    const mesh: IAutoMovieMesh = geometry.mesh;
-    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    const live: IAutoMovieRenderModelInstance = template.instantiate();
-    const scene: THREE.Scene = new THREE.Scene();
-    scene.add(live.model.object);
-    const edge = applyEdgeMode(scene, 0.01);
-    try {
-      const shells: THREE.Mesh[] = [];
-      scene.traverse((obj: THREE.Object3D): void => {
-        if (obj.name === EDGE_SHELL_NAME && obj instanceof THREE.Mesh)
-          shells.push(obj);
-      });
-      const beforeGeos: THREE.BufferGeometry[] = piecesOf(live).map(
-        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
-      );
-      assert.equal(shells.length, beforeGeos.length);
-      // Each shell is a sibling of its source. Nested regions therefore
-      // precede the main shell in depth-first scene traversal.
-      const byGeometry: Map<THREE.BufferGeometry, THREE.Mesh> = new Map(
-        shells.map((shell: THREE.Mesh) => [shell.geometry, shell] as const),
-      );
-
-      live.applyShape({
-        positions: new Map([["tube", widenedPositions(mesh)]]),
-      });
-      assert.ok(edge.update !== undefined);
-      edge.update();
-
-      const afterGeos: THREE.BufferGeometry[] = piecesOf(live).map(
-        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
-      );
-      afterGeos.forEach((geo: THREE.BufferGeometry, k: number): void => {
-        assert.notStrictEqual(geo, beforeGeos[k]);
-        assert.strictEqual(byGeometry.get(beforeGeos[k]!)!.geometry, geo);
-      });
-    } finally {
-      edge.restore();
       live.dispose();
       template.dispose(true);
     }

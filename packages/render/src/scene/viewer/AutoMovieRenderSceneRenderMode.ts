@@ -26,7 +26,7 @@ export namespace AutoMovieRenderSceneRenderMode {
      */
     depthRange?: number | IAutoMovieDepthRange;
     /**
-     * Model-space normal extrusion of the outline pass; defaults to
+     * Width of the outline pass's lines in pixels; defaults to
      * `AutoMovieRenderEdgeWidth`.
      */
     edgeWidth?: number;

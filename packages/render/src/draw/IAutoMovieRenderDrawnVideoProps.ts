@@ -109,7 +109,7 @@ export namespace IAutoMovieRenderDrawnVideoProps {
     pose?: string;
     /**
      * Settings of the other passes by pass id, in the text of a request, such
-     * as `{ outline: "0.01" }`; the defaults of a pass that is left out.
+     * as `{ outline: "3" }`; the defaults of a pass that is left out.
      * Written to each channel's convention record.
      */
     settings?: Readonly<Record<string, string>>;

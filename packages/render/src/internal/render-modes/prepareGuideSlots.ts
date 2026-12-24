@@ -7,14 +7,13 @@ import { installVertexDeformations } from "../vertex-deformation/installVertexDe
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 
 /**
- * Share flat palette or shell slots within one pass. Opaque slots share by
+ * Share flat palette slots within one pass. Opaque slots share by
  * colour, deformation, visibility and side. Cutouts also depend on the exact
  * borrowed source binding. Register ownership before installing any patches.
  */
 export function prepareGuideSlots<Color extends string | number>(
   created: THREE.Material[],
   make: (color: Color) => THREE.Material,
-  shell: boolean = false,
 ): (mesh: THREE.Mesh, color: Color) => THREE.Material | THREE.Material[] {
   const materials: Map<string, THREE.Material> = new Map();
   return (
@@ -33,7 +32,7 @@ export function prepareGuideSlots<Color extends string | number>(
       if (cached !== undefined) return cached;
       const material: THREE.Material = make(color);
       created.push(material);
-      applyGuideCoverage(source, material, shell);
+      applyGuideCoverage(source, material);
       installVertexDeformations(material, deformations);
       materials.set(key, material);
       return material;

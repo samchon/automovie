@@ -6,6 +6,7 @@ import type { IAutoMovieControlRecord, IAutoMovieInspectionPass } from "@automov
 
 import { describeFrames } from "../capture-guides/describeFrames";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { createControlChannelWriter } from "./createControlChannelWriter";
@@ -77,11 +78,11 @@ describe("finishControlChannels", (): void => {
       passes: requireVideoValue(admitDrawControlPasses(["speed", "outline"], [...describeRenderPasses(), speed])),
       files: describeFrames({ count: 1 }),
       write: async (): Promise<void> => {},
-      settings: { speed: "25", outline: "0.005" },
+      settings: { speed: "25", outline: "3:1,0" },
     });
     const [own, outline] = finishControlChannels(writer);
     assert.deepEqual(own?.convention, { pass: "speed", kind: "declared", description: speed.description, parameters: speed.parameters, values: { limit: 25 } });
     assert.equal(own?.inputPattern, "frame_%01d.speed.png");
-    assert.deepEqual(outline?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
+    assert.deepEqual(outline?.convention, { pass: "outline", kind: "declared", description: OUTLINE_PASS.description, parameters: OUTLINE_PASS.parameters, values: { width: 3, bodies: true, steps: false, folds: true, angle: 30 } });
   });
 });
