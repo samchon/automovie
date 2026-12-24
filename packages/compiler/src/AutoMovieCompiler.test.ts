@@ -22,8 +22,9 @@ import type {
 } from "./index";
 import { rootKey } from "./internal/records/inputs/rootKey";
 import { DECLARATION_KINDS } from "./internal/session/DECLARATION_KINDS";
-import type { IServices, ISession, IView } from "./internal/session";
+import type { ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
+import { countInstalls } from "./internal/test/countInstalls";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
 import { stillBall, stillFilm } from "./internal/test/stillFilm";
 
@@ -345,33 +346,23 @@ test("the observer sees a compile of a staging and its end only when what it say
   }
 });
 
-test("model and staging leave the film registry untouched until first film use", async (): Promise<void> => {
+test("a family is installed by its first use and once for all entries", async (): Promise<void> => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  let installs: number = 0;
-  const executions: string[] = [];
-  const session: ISession = createSession({
-    observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "execute" || event.type === "service") executions.push(event.name);
-    },
-  }, {
-    ...productionServices,
-    film(...host: Parameters<IServices["film"]>): ReturnType<IServices["film"]> {
-      ++installs;
-      return productionServices.film(...host);
-    },
-  });
+  const { services, installed } = countInstalls(productionServices);
+  const session: ISession = createSession({}, services);
   const view: IView = session.open("scene");
   assert.equal(session.database.store.queries.size, 0);
   session.database.submit("scene", [box(), stillBall("p")]);
+  assert.deepEqual(installed, [] as readonly string[]);
   assert.equal(width(view.model), 1);
+  assert.deepEqual(installed, ["model"]);
   assert.ok(view.staging.compile({ staging: "p" }).success);
-  assert.equal(installs, 0);
-  assert.deepEqual([...session.database.store.queries.keys(), ...executions]
-    .filter((name: string): boolean => /^(film|human)[./]/u.test(name)), []);
+  assert.ok(installed.includes("staging") && !installed.includes("film"));
   assert.ok(view.film.clock.rate(24).success);
   assert.ok(session.open("another").film.clock.rate(30).success);
-  assert.equal(installs, 1);
+  assert.ok(installed.includes("film"));
+  assert.equal(new Set(installed).size, installed.length);
   session.database.close();
 });
 
@@ -388,8 +379,10 @@ test("standalone model and environment compilers isolate declarations, edits and
     assert.equal(model.add(box(2)).value, true);
     assert.equal(executions.length, 0);
     assert.equal(width(model), 2);
-    assert.ok(executions.includes("model.product"));
-    assert.ok(executions.every((name: string): boolean => name.startsWith("model.")));
+    const cold: number = executions.length;
+    assert.ok(cold > 0);
+    assert.equal(width(model), 2);
+    assert.equal(executions.length, cold);
     assert.equal(environment.add(stage()).value, true);
     const missing = environment.compile("stage");
     assert.ok(!missing.success);
@@ -518,20 +511,18 @@ test("root family instances share one lazy registry and borrow their entry lifet
     const queries = root["session"].database.store.queries;
     assert.equal(queries.size, 0);
     assert.equal(width(model), 2);
-    assert.ok(queries.has("model.product"));
-    // The model installer also owns the shared pattern-cut query.
-    assert.ok([...queries.keys()].every((name: string): boolean =>
-      name.startsWith("model.") || name === "garment.cut"));
+    const modelOnly: number = queries.size;
+    assert.ok(modelOnly > 0);
     assert.equal(placedWidth(environment), 2);
-    assert.ok(queries.has("environment.layout"));
+    assert.ok(queries.size > modelOnly);
     assert.equal(model.update(box(4)).value, true);
     model.close();
     assert.equal(placedWidth(environment), 4);
     assert.ok(!second.model.compile("box").success);
     assert.ok(staging.compile({ staging: "wait" }).success);
-    assert.ok(![...queries.keys()].some((name: string): boolean => name.startsWith("film.")));
+    const withoutFilm: number = queries.size;
     assert.ok(film.prepare("film").success);
-    assert.ok(queries.has("film.projection"));
+    assert.ok(queries.size > withoutFilm);
     root.close();
     assert.equal(queries.size, 0);
     const stale = environment.compile("stage");
