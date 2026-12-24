@@ -7,6 +7,7 @@ import type {
 
 import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { resolveRingModules } from "../ring-modules/resolveRingModules";
+import { HUMAN_FIGURE_PARTS } from "./HUMAN_FIGURE_PARTS";
 import type { IHumanRings } from "./IHumanRings";
 import { humanFinding } from "./humanFinding";
 
@@ -39,6 +40,7 @@ export function humanRings(
       success: true,
       value: {
         modules,
+        parts: HUMAN_FIGURE_PARTS,
         give: HUMANOID_SKIN_GIVE,
       },
     };

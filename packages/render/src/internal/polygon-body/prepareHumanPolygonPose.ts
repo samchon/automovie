@@ -3,8 +3,9 @@ import type * as THREE from "three";
 
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
 import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
+import type { IHumanPolygonPressed } from "./IHumanPolygonPressed";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
-import { pressHumanPolygonChest } from "./pressHumanPolygonChest";
+import { pressHumanPolygonPart } from "./pressHumanPolygonPart";
 import { validatePlacement } from "./validatePlacement";
 
 /**
@@ -24,7 +25,7 @@ export function prepareHumanPolygonPose(
   bindings: ReadonlyMap<string, readonly THREE.Object3D[]>,
   required: readonly string[],
   opening: ReadonlyMap<string, IAutoMovieFigureBonePlacement>,
-  chestDepth?: number,
+  pressed: IHumanPolygonPressed | null,
 ): (output: IHumanPolygonPoseOutput) => void {
   const slots: IHumanPolygonPoseSlot[] = Array.from(
     opening.keys(),
@@ -36,9 +37,9 @@ export function prepareHumanPolygonPose(
   return (output: IHumanPolygonPoseOutput): void => {
     const { posed }: IHumanPolygonPoseOutput = output;
     const compression: number =
-      chestDepth === undefined
+      pressed === null
         ? 0
-        : Math.min(chestDepth, Math.max(0, output.compression ?? 0));
+        : Math.min(pressed.depth, Math.max(0, output.compression ?? 0));
     if (posed.length === slots.length) {
       let i: number = 0;
       for (; i < slots.length; ++i) {
@@ -62,7 +63,7 @@ export function prepareHumanPolygonPose(
   };
 
   /**
-   * Write a bone's flat groups, keeping the chest back fixed as it compresses.
+   * Write a bone's flat groups, keeping the back of a pressed one fixed.
    *
    * Unchanged quaternions skip
    * `Quaternion.set` so `three.js` r187 `src/core/Object3D.js:onQuaternionChange`
@@ -75,7 +76,8 @@ export function prepareHumanPolygonPose(
     targets: readonly THREE.Object3D[],
     compression: number,
   ): void {
-    const flattened: boolean = placement.bone === "chest" && compression > 0;
+    const flattened: IHumanPolygonPressed | null =
+      compression > 0 && placement.bone === pressed?.bone ? pressed : null;
     const position: IAutoMovieFigureBonePlacement["position"] =
       placement.position;
     const rotation: IAutoMovieFigureBonePlacement["rotation"] =
@@ -94,7 +96,8 @@ export function prepareHumanPolygonPose(
         !Object.is(q.w, qw)
       )
         q.set(qx, qy, qz, qw);
-      if (flattened) pressHumanPolygonChest(target, chestDepth!, compression);
+      if (flattened !== null)
+        pressHumanPolygonPart(target, flattened.depth, compression);
       else if (
         target.scale.x !== 1 ||
         target.scale.y !== 1 ||

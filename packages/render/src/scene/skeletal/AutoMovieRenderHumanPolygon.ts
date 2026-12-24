@@ -147,7 +147,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * {@link IAutoMovieRenderModelInstance.bindBody} binds any model. The figure
      * comes to rest first. The channels of the rig move the marks of the face, and
      * the pupils follow the links of the eyes. A channel `compression`, metres,
-     * presses the chest as `place` does.
+     * presses the part that a pose compresses, as `place` does.
      */
     bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding;
 
@@ -201,7 +201,7 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * `place` applies a pose to the existing rigid groups and writes the changed
    * marks of the existing face. A head pose without `eyes` takes the gaze of
-   * the placed `leftEye` and `rightEye` joints.
+   * the placed joints that the figure states as its eyes.
    *
    * The optional body profile supplies its original joins. Each fitted mark
    * is excluded from contact with the head and the other marks.

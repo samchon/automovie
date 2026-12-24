@@ -1,4 +1,3 @@
-import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,6 +6,12 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
+
+/** A creature whose eyes and head have names of its own. */
+const ROLES: Parameters<typeof resolveHumanPolygonFaceAnchors>[1] = {
+  head: "skull", eyes: { left: "a", right: "b" },
+  sites: { nose: { x: 0, y: -0.15, z: 1 }, mouth: { x: 0, y: -0.4, z: 1 } },
+};
 
 function bone(name: string, position: [number, number, number]): [string, IAutoMovieFigureBone] {
   return [name, { bone: name, parent: null, position, radius: 0.02, tip: null }];
@@ -20,8 +25,7 @@ function head(): [THREE.BufferGeometry, THREE.Box3] {
 
 /** Where a ray from the cube's centre leaves it: the nearest face by half-extent over each component. */
 function exit(site: "nose" | "mouth"): [number, number] {
-  const d: IAutoMovieVector3 | undefined = AutoMovieHumanoidSurfaceRegions.TABLE[site]?.direction;
-  assert.ok(d !== undefined);
+  const d: IAutoMovieVector3 = ROLES.sites[site];
   const direction: THREE.Vector3 = new THREE.Vector3(d.x, d.y, d.z).normalize();
   const t: number = Math.min(...direction.toArray().filter((value: number): boolean => value !== 0).map((value: number): number => 0.1 / Math.abs(value)));
   const point: THREE.Vector3 = new THREE.Vector3(0, 1.7, 0).addScaledVector(direction, t);
@@ -30,8 +34,8 @@ function exit(site: "nose" | "mouth"): [number, number] {
 
 describe("resolveHumanPolygonFaceAnchors", (): void => {
   test("anchors the eyes at their bind offsets from the head and the nose and mouth on the drawn front", (): void => {
-    const bones: Map<string, IAutoMovieFigureBone> = new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08]), bone("rightEye", [-0.03, 1.68, 0.08])]);
-    const anchors: AutoMovieRenderHumanCartoon.IHeadAnchors | undefined = resolveHumanPolygonFaceAnchors(bones, ...head());
+    const bones: Map<string, IAutoMovieFigureBone> = new Map([bone("skull", [0, 1.6, 0]), bone("a", [0.03, 1.68, 0.08]), bone("b", [-0.03, 1.68, 0.08])]);
+    const anchors: AutoMovieRenderHumanCartoon.IHeadAnchors | undefined = resolveHumanPolygonFaceAnchors(bones, ROLES, ...head());
     assert.ok(anchors !== undefined);
     assert.deepEqual([anchors.leftEye, anchors.rightEye], [[0.03, 1.68 - 1.6], [-0.03, 1.68 - 1.6]]);
     const sites: ("nose" | "mouth")[] = ["nose", "mouth"];
@@ -42,6 +46,6 @@ describe("resolveHumanPolygonFaceAnchors", (): void => {
   });
 
   test("returns undefined without both eye joints", (): void => {
-    assert.equal(resolveHumanPolygonFaceAnchors(new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08])]), ...head()), undefined);
+    assert.equal(resolveHumanPolygonFaceAnchors(new Map([bone("skull", [0, 1.6, 0]), bone("a", [0.03, 1.68, 0.08])]), ROLES, ...head()), undefined);
   });
 });

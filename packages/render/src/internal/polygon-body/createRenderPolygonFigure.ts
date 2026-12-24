@@ -18,11 +18,10 @@ import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
 import { prepareCartoonEyeReader } from "./prepareCartoonEyeReader";
-import { pressHumanPolygonChest } from "./pressHumanPolygonChest";
+import { pressHumanPolygonPart } from "./pressHumanPolygonPart";
 import { readCartoonChannels } from "./readCartoonChannels";
 
-/** The bone and the number of a pose that its compression belongs to. */
-const CHEST: string = "chest";
+/** The number of a pose that the pressed part of a figure is compressed by. */
 const COMPRESSION: string = "compression" satisfies keyof IAutoMovieFigureSkeleton.IOutput;
 
 /**
@@ -36,7 +35,8 @@ const COMPRESSION: string = "compression" satisfies keyof IAutoMovieFigureSkelet
  * evaluator is a structural function (a Human skeleton evaluator fits); the
  * Viewer imports no figure generator. `bindBody` moves the figure with the
  * samples of a motion as any model is moved, and its face with their channels. A
- * channel `compression`, metres, presses the chest as that of a pose does.
+ * channel `compression`, metres, presses the part that the figure states for it
+ * as that of a pose does.
  *
  * A supplied profile declares the same body joins as {@link build}. The face
  * excludes its fitted marks from the head and one another and preserves
@@ -53,9 +53,9 @@ export function createRenderPolygonFigure(
     ...(partColors === undefined ? {} : { partColors }),
     ...(profile === undefined ? {} : { profile }),
   });
-  const headMesh: Mesh = drawing.parts.get("head")!;
+  const headMesh: Mesh = drawing.parts.get(drawing.roles.head)!;
   const readEyes: ReturnType<typeof prepareCartoonEyeReader> =
-    prepareCartoonEyeReader(drawing.bones);
+    prepareCartoonEyeReader(drawing.bones, drawing.roles);
   let face: IBuildHumanCartoonFaceResult | null = null;
   let registered: unknown;
   let disposed: boolean = false;
@@ -76,39 +76,43 @@ export function createRenderPolygonFigure(
       if (disposed) throw new Error("The polygon figure is disposed");
       drawing.setPose(rest);
       const weights: Map<string, number> = new Map();
-      const { object, bones, helpers, parts, chestDepth }: IHumanPolygonDrawing = drawing;
-      const chest: readonly Object3D[] = [bones.get(CHEST), helpers.get(CHEST)].filter(
-        (node): node is Object3D => node !== undefined,
-      );
+      const { object, bones, helpers, parts, pressed }: IHumanPolygonDrawing = drawing;
+      const depth: number = pressed?.depth ?? 0;
+      const front: readonly Object3D[] =
+        pressed === null
+          ? []
+          : [bones.get(pressed.bone), helpers.get(pressed.bone)].filter(
+              (node): node is Object3D => node !== undefined,
+            );
       let compression: number = 0;
-      /** Where the chest stands without its compression. */
+      /** Where the pressed part stands without its compression. */
       let free: readonly Vector3[] = [];
       const binding: IAutoMovieRenderBodyBinding = bindStagedBody({
         object, bones, helpers, parts,
         expressionTargets: [{
           names: new Set([...Object.keys(CARTOON_CHANNEL_UNITS), COMPRESSION]),
           setExpressionValue: (name: string, value: number): void => {
-            if (name === COMPRESSION) compression = Math.min(chestDepth, value);
+            if (name === COMPRESSION) compression = Math.min(depth, value);
             else weights.set(name, value);
           },
         }],
       }, body);
       function release(): void {
-        // A chest that no link of the rig carries is not placed anew by the next sample.
+        // A part that no link of the rig carries is not placed anew by the next sample.
         for (const [i, position] of free.entries()) {
-          chest[i]!.position.copy(position);
-          chest[i]!.scale.set(1, 1, 1);
+          front[i]!.position.copy(position);
+          front[i]!.scale.set(1, 1, 1);
         }
         free = [];
       }
       function express(sample: IAutoMovieStagedSampleBody): void {
         if (sample.type !== "present") return;
         if (compression > 0) {
-          free = chest.map(({ position }): Vector3 => position.clone());
-          for (const node of chest)
-            pressHumanPolygonChest(node, chestDepth, compression);
+          free = front.map(({ position }): Vector3 => position.clone());
+          for (const node of front)
+            pressHumanPolygonPart(node, depth, compression);
         }
-        for (const node of chest) if (!node.matrixAutoUpdate) node.updateMatrix();
+        for (const node of front) if (!node.matrixAutoUpdate) node.updateMatrix();
         show(undefined, readCartoonChannels(weights).expression);
       }
       return {

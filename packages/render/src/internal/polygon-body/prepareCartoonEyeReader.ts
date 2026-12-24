@@ -1,3 +1,4 @@
+import type { AutoMovieHumanModel } from "@automovie/human";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
@@ -14,10 +15,13 @@ import { projectCartoonGaze } from "./projectCartoonGaze";
  */
 export function prepareCartoonEyeReader(
   bones: ReadonlyMap<string, THREE.Object3D>,
+  roles: Pick<AutoMovieHumanModel.IRings["parts"], "head" | "eyes">,
 ): (() => AutoMovieRenderHumanCartoon.IHeadPoseEyes) | undefined {
-  const head: THREE.Object3D | undefined = bones.get("head");
-  const left: THREE.Object3D | undefined = bones.get("leftEye");
-  const right: THREE.Object3D | undefined = bones.get("rightEye");
+  const head: THREE.Object3D | undefined = bones.get(roles.head);
+  const left: THREE.Object3D | undefined = bones.get(roles.eyes.left);
+  const right: THREE.Object3D | undefined = bones.get(
+    roles.eyes.right,
+  );
   if (head === undefined || (left === undefined && right === undefined))
     return undefined;
   const inverse: THREE.Quaternion = new THREE.Quaternion();

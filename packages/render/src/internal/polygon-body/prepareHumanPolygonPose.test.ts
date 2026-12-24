@@ -33,7 +33,7 @@ function bind(opening: IAutoMovieFigureBonePlacement[] = [chest, head]): IBound 
     ]),
     required,
     indexHumanPolygonPose(opening, required),
-    2,
+    { bone: "chest", depth: 2 },
   );
   return { apply, drawing, chestTarget, headTarget };
 }
@@ -46,18 +46,18 @@ describe("prepareHumanPolygonPose", (): void => {
   test("moves the chest centre back along its placed depth axis and keeps the back fixed", (): void => {
     const { apply, chestTarget } = bind();
     apply({ posed: [chest, head], compression: 1 });
-    // The placed +X depth axis is world +Y under a quarter turn about Z.
-    expectVector(chestTarget.position, 1, 1.5, 3);
-    expectVector(chestTarget.scale, 0.5, 1, 1);
-    expectVector(chestTarget.localToWorld(new THREE.Vector3(-1, 0, 0)), 1, 1, 3);
-    expectVector(chestTarget.localToWorld(new THREE.Vector3(1, 0, 0)), 1, 2, 3);
+    // A quarter turn about Z leaves the +Z depth axis where it was.
+    expectVector(chestTarget.position, 1, 2, 2.5);
+    expectVector(chestTarget.scale, 1, 1, 0.5);
+    expectVector(chestTarget.localToWorld(new THREE.Vector3(0, 0, -1)), 1, 2, 2);
+    expectVector(chestTarget.localToWorld(new THREE.Vector3(0, 0, 1)), 1, 2, 3);
   });
 
   test("clamps compression to the chest depth and restores the uncompressed target", (): void => {
     const { apply, chestTarget } = bind();
     apply({ posed: [chest, head], compression: 5 });
-    expectVector(chestTarget.position, 1, 1, 3);
-    expectVector(chestTarget.scale, 0, 1, 1);
+    expectVector(chestTarget.position, 1, 2, 2);
+    expectVector(chestTarget.scale, 1, 1, 0);
     apply({ posed: [chest, head], compression: -1 });
     expectVector(chestTarget.position, 1, 2, 3);
     expectVector(chestTarget.scale, 1, 1, 1);
@@ -138,7 +138,7 @@ describe("prepareHumanPolygonPose", (): void => {
     const opening: CountingOpening = new CountingOpening(
       indexHumanPolygonPose([chest, head], required),
     );
-    const apply = prepareHumanPolygonPose(drawing, bindings, required, opening, 2);
+    const apply = prepareHumanPolygonPose(drawing, bindings, required, opening, { bone: "chest", depth: 2 });
     const preparedGets: number = bindingGets;
     const preparedIterates: number = bindingIterates;
     const preparedKeys: number = openingKeys;

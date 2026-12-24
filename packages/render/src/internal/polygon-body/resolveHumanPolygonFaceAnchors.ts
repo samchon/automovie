@@ -1,4 +1,4 @@
-import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
+import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   IAutoMovieFigureBone,
   IAutoMovieVector3,
@@ -10,6 +10,7 @@ import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovie
 /** Resolve the registered face sites once against the actual stock shell. */
 export function resolveHumanPolygonFaceAnchors(
   bones: ReadonlyMap<string, IAutoMovieFigureBone>,
+  roles: Pick<AutoMovieHumanModel.IRings["parts"], "head" | "eyes" | "sites">,
   geometry: THREE.BufferGeometry,
   box: THREE.Box3,
 ): AutoMovieRenderHumanCartoon.IHeadAnchors | undefined {
@@ -22,9 +23,13 @@ export function resolveHumanPolygonFaceAnchors(
       bone.position[1] - head.position[1],
     ];
   }
-  const head: IAutoMovieFigureBone | undefined = bones.get("head");
-  const leftEye: IAutoMovieFigureBone | undefined = bones.get("leftEye");
-  const rightEye: IAutoMovieFigureBone | undefined = bones.get("rightEye");
+  const head: IAutoMovieFigureBone | undefined = bones.get(roles.head);
+  const leftEye: IAutoMovieFigureBone | undefined = bones.get(
+    roles.eyes.left,
+  );
+  const rightEye: IAutoMovieFigureBone | undefined = bones.get(
+    roles.eyes.right,
+  );
   if (head === undefined || leftEye === undefined || rightEye === undefined)
     return undefined;
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
@@ -36,9 +41,7 @@ export function resolveHumanPolygonFaceAnchors(
   const c: THREE.Vector3 = new THREE.Vector3();
   const hit: THREE.Vector3 = new THREE.Vector3();
   const offset: THREE.Vector3 = new THREE.Vector3();
-  function front(site: "nose" | "mouth"): [number, number] | undefined {
-    const d: IAutoMovieVector3 =
-      AutoMovieHumanoidSurfaceRegions.TABLE[site]!.direction;
+  function front(d: IAutoMovieVector3): [number, number] | undefined {
     const direction: THREE.Vector3 = new THREE.Vector3(
       d.x,
       d.y,
@@ -64,8 +67,8 @@ export function resolveHumanPolygonFaceAnchors(
     }
     return point;
   }
-  const nose: [number, number] | undefined = front("nose");
-  const mouth: [number, number] | undefined = front("mouth");
+  const nose: [number, number] | undefined = front(roles.sites.nose);
+  const mouth: [number, number] | undefined = front(roles.sites.mouth);
   return nose === undefined || mouth === undefined
     ? undefined
     : {

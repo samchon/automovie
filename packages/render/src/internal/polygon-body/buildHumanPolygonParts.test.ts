@@ -25,7 +25,7 @@ describe("buildHumanPolygonParts", (): void => {
   test("adds each ring module once and returns the head module's group, mesh and bounds", (): void => {
     const added: string[] = [];
     const head: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2));
-    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(ringModules(), boneAt, (bone: IAutoMovieFigureBone): THREE.Group => {
+    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(ringModules(), "head", boneAt, (bone: IAutoMovieFigureBone): THREE.Group => {
       added.push(bone.bone);
       const group: THREE.Group = new THREE.Group();
       group.add(bone.bone === "head" ? head : new THREE.Mesh());
@@ -46,7 +46,7 @@ describe("buildHumanPolygonParts", (): void => {
 
   test("refuses a head module without a mesh", (): void => {
     assert.throws(
-      (): unknown => buildHumanPolygonParts(ringModules(), boneAt, (): THREE.Group => new THREE.Group()),
+      (): unknown => buildHumanPolygonParts(ringModules(), "head", boneAt, (): THREE.Group => new THREE.Group()),
       /requires the head module's mesh/u,
     );
   });

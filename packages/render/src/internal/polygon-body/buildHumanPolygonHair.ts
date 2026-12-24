@@ -11,7 +11,6 @@ export function buildHumanPolygonHair(
   bounds: THREE.Box3,
   hair: AutoMovieRenderHumanPolygon.IHair,
   attach: (
-    bone: string,
     object: THREE.Object3D,
     release: () => void,
   ) => () => void,
@@ -39,7 +38,7 @@ export function buildHumanPolygonHair(
     bun.position.set(centre.x, centre.y + size.y * 0.37, bounds.min.z);
     group.add(bun);
   }
-  return attach("head", group, (): void => {
+  return attach(group, (): void => {
     geometry.dispose();
     material.dispose();
   });

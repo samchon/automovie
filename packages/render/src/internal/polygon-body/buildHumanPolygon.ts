@@ -3,6 +3,7 @@ import type {
   IAutoMovieFigureBone,
   IAutoMovieFigureBonePlacement,
   IAutoMovieFigureSkeleton,
+  IAutoMovieRingModule,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -13,6 +14,7 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
+import type { IHumanPolygonPressed } from "./IHumanPolygonPressed";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 import { buildHumanPolygonHair } from "./buildHumanPolygonHair";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
@@ -65,7 +67,6 @@ export function buildHumanPolygon(
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
     bones.set(bone.bone, bone);
   }
-  let chestDepth: number = 0;
   const required: string[] = [...bones.keys()];
   // Admit custom non-emitted joints before acquiring drawing materials.
   const placements: ReadonlyMap<string, IAutoMovieFigureBonePlacement> =
@@ -155,9 +156,6 @@ export function buildHumanPolygon(
     topPole?: [number, number, number],
     basePole?: THREE.Vector3,
   ): THREE.Group {
-    // Compression acts at the chest pivot. Its elliptical section preserves
-    // the bind circle's area, so the circle diameter overstates its depth.
-    if (bone.bone === "chest") chestDepth = 2 * rings[0]!.depth;
     const placement: IAutoMovieFigureBonePlacement | undefined = placements.get(
       bone.bone,
     );
@@ -233,19 +231,32 @@ export function buildHumanPolygon(
   let headMesh: THREE.Mesh;
   let headBox: THREE.Box3;
   let headAnchors: AutoMovieRenderHumanPolygon.IDrawingHead["anchors"];
+  let pressed: IHumanPolygonPressed | null = null;
+  let roles: AutoMovieHumanModel.IRings["parts"];
   try {
     const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(
       output.bones,
     );
     if (!rings.success)
       throw new Error("Cannot draw polygon ring modules", { cause: rings.errors });
+    roles = rings.value.parts;
+    // Compression acts at the pivot of the pressed part. Its elliptical section
+    // preserves the bind circle's area, so the circle diameter overstates its
+    // depth.
+    const front: IAutoMovieRingModule | undefined = rings.value.modules.find(
+      ({ bone }): boolean => bone === rings.value.parts.pressed,
+    );
+    if (front !== undefined)
+      pressed = { bone: front.bone, depth: 2 * front.rings[0]!.depth };
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
       rings.value.modules,
+      roles.head,
       boneAt,
       add,
     ));
     headAnchors = resolveHumanPolygonFaceAnchors(
       bones,
+      roles,
       headMesh.geometry,
       headBox,
     );
@@ -274,7 +285,7 @@ export function buildHumanPolygon(
       bindings,
       required,
       placements,
-      chestDepth,
+      pressed,
     );
     setPose(output);
   } catch (error: unknown) {
@@ -285,11 +296,17 @@ export function buildHumanPolygon(
     prepareHumanPolygonFront(headMesh.geometry, headBox);
   const drawing: IHumanPolygonDrawing = {
     opaque,
-    chestDepth,
+    pressed,
+    roles,
     attachAccessory,
     attachHair: (hair: AutoMovieRenderHumanPolygon.IHair): (() => void) => {
       if (disposed) throw new Error("Polygon drawing is disposed");
-      return buildHumanPolygonHair(headBox, hair, attachAccessory);
+      return buildHumanPolygonHair(
+        headBox,
+        hair,
+        (group: THREE.Object3D, release: () => void): (() => void) =>
+          attachAccessory(roles.head, group, release),
+      );
     },
     object,
     surface,
