@@ -102,8 +102,11 @@ export namespace AutoMovieArchetypePayStation {
 
   /** What a pay station is made to, metres unless stated. */
   export interface IBuild {
-    /** The body's density against the other parts'; it is hollow. */
+    /** The body's density with what stands in it, kilograms per cubic metre. */
     density: number;
+
+    /** The density of its head and controls, kilograms per cubic metre. */
+    fittingDensity: number;
 
     /** The height of the spacer between body and head. */
     spacer: number;

@@ -143,13 +143,13 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "bar-hospitality-handle-too-short": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12, build: { gripRoom: 0.1 } }, 1),
     faults: "A whole hand fits on the handle in front of the group.",
   },
   ...faultyCases((change: Partial<typeof R.cocktailShaker>) =>
     AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...R.cocktailShaker, ...change }, 1), {
-    "bar-hospitality-tin-without-hollow": [{ baseDiameter: 0.003 }, "The tin is hollow down to its floor."],
-    "bar-hospitality-neck-without-mouth": [{ neckDiameter: 0.003 }, "The drink pours through the neck."],
+    "bar-hospitality-tin-without-hollow": [{ baseDiameter: 1.5 * R.cocktailShaker.wallThickness }, "The tin is hollow down to its floor."],
+    "bar-hospitality-neck-without-mouth": [{ neckDiameter: 1.5 * R.cocktailShaker.wallThickness }, "The drink pours through the neck."],
   }),
   ...faultyCases((change: Partial<typeof R.espressoMachine>) =>
     AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine, ...change }, 1), {

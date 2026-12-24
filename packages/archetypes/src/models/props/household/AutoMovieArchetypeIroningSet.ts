@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeIroningSet {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -111,7 +111,8 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `heelWidth`: the iron's heel plate, metres.
    * - `buttonAhead`, `dialBehind`: the button's place ahead of the sole's middle
    *   and the dial's behind it, metres.
-   * - `gripRoom`: the room under the bar over the dial that fingers need, metres.
+   * - `gripRoom`: the room under the bar over the dial that fingers need, metres; not
+   *   checked when left out.
    * - `dialTurn`: the heat dial's whole turn, degrees.
    * - `noseWidth`, `restWidth`: the board's narrow end and the iron rest, metres.
    * - `rearFoot`, `frontFoot`: the feet's distances behind and ahead of the
@@ -182,7 +183,7 @@ export namespace AutoMovieArchetypeIroningSet {
     buttonAhead?: number;
     /** The dial behind the middle; 0.08 of `soleLength` when left out. */
     dialBehind?: number;
-    /** Finger room between the bar and the dial; 0.035 m when left out. */
+    /** Finger room between the bar and the dial; not checked when left out. */
     gripRoom?: number;
     /** The dial's turn; 270 degrees when left out. */
     dialTurn?: number;
@@ -340,6 +341,9 @@ export namespace AutoMovieArchetypeIroningSet {
   export interface IBoardBuild {
     /** Thickness of the iron's rest, of the board's. */
     rest: number;
+
+    /** Height of the outer frame's top bar when the board is folded, of a leg's diameter. */
+    folded: number;
 
     /** Colour of the frames and of the iron's rest. */
     frame: string;

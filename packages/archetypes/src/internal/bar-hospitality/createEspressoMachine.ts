@@ -23,6 +23,7 @@ export function createEspressoMachine(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, build, ...fixed } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.espressoMachine, ...build };
+  const { basketFoot: foot, portafilterNeck: neck } = made;
   const tamped: boolean =
     params.tamperDiameter !== undefined || params.tamperHeight !== undefined;
   const width = quantity<Dimension>("width");
@@ -120,7 +121,7 @@ export function createEspressoMachine(
       constraints: [
         {
           terms: { handleLength: 1, groupDiameter: -0.5 * made.gripStart },
-          minimum: made.gripRoom,
+          minimum: made.gripRoom ?? 0,
           reason: "A whole hand fits on the handle in front of the group.",
         },
         // This row keeps the buttons on their panel, read from the sizes, since a
@@ -206,8 +207,8 @@ export function createEspressoMachine(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.8, group) },
-            { y: scaled(0.12, cupHeight), outer: cupWall },
+            { y: 0, outer: scaled(foot.wide, group) },
+            { y: scaled(foot.high, cupHeight), outer: cupWall },
           ],
         },
         color: made.filterColor,
@@ -220,7 +221,7 @@ export function createEspressoMachine(
           stations: [
             { y: 0, outer: cupWall, inner: cupInner },
             {
-              y: scaled(0.88, cupHeight),
+              y: scaled(1 - foot.high, cupHeight),
               outer: cupWall,
               inner: cupInner,
             },
@@ -271,10 +272,10 @@ export function createEspressoMachine(
         id: "portafilterNeck",
         shape: {
           type: "strut",
-          radius: scaled(0.4, handleRadius),
+          radius: scaled(neck.thick, handleRadius),
           from: {
             part: null,
-            offset: { y: cupMid, z: sum(spout, scaled(0.85, group)) },
+            offset: { y: cupMid, z: sum(spout, scaled(neck.from, group)) },
           },
           to: { part: null, offset: { y: cupMid, z: sum(spout, gripStart) } },
         },
@@ -311,9 +312,9 @@ export function createEspressoMachine(
         shape: {
           type: "ellipsoid",
           radii: {
-            x: scaled(1.5, wandRadius),
-            y: scaled(1.5, wandRadius),
-            z: scaled(1.5, wandRadius),
+            x: scaled(made.wandBall, wandRadius),
+            y: scaled(made.wandBall, wandRadius),
+            z: scaled(made.wandBall, wandRadius),
           },
         },
         color: made.darkColor,

@@ -103,7 +103,6 @@ export function createClothesIron(
       seed,
       fixed: {
         ...fixed,
-        gripRoom: fixed.gripRoom ?? GRIP_ROOM,
         dialTurn: fixed.dialTurn ?? DIAL_TURN,
       },
       laws: {
@@ -131,7 +130,9 @@ export function createClothesIron(
                 dialDiameter: "The dial has a positive diameter.",
                 buttonDiameter: "The button has a positive diameter.",
                 buttonTravel: "The button is pressed a positive distance.",
-                gripRoom: "Fingers need room under the bar.",
+                ...(fixed.gripRoom !== undefined && {
+                  gripRoom: "Fingers need room under the bar.",
+                }),
                 dialTurn: "The dial turns.",
                 mass: "The iron has a positive mass.",
               }),
@@ -143,16 +144,20 @@ export function createClothesIron(
       // Each row divides the height under the bar or places a control along the
       // iron's length and width.
       constraints: [
-        {
-          terms: {
-            handleHeight: 1,
-            handleDiameter: -0.5,
-            dialDiameter: -form.dial,
-            gripRoom: -1,
-          },
-          minimum: 0,
-          reason: "Fingers need room between the handle and the dial.",
-        },
+        ...(fixed.gripRoom === undefined
+          ? []
+          : [
+              {
+                terms: {
+                  handleHeight: 1,
+                  handleDiameter: -0.5,
+                  dialDiameter: -form.dial,
+                  gripRoom: -1,
+                },
+                minimum: 0,
+                reason: "Fingers need room between the handle and the dial.",
+              },
+            ]),
         {
           terms: { soleWidth: form.top.wide, dialDiameter: -1 },
           minimum: 0,
@@ -375,8 +380,6 @@ type Dimension = AutoMovieArchetypeIroningSet.Dimension;
 type Affordance = AutoMovieArchetypeIroningSet.Affordance;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-/** Room under the bar where the author states none, metres. Authored. */
-const GRIP_ROOM: number = 0.035;
 
 /** Turn of the heat dial where the author states none, degrees. Authored. */
 const DIAL_TURN: number = 270;

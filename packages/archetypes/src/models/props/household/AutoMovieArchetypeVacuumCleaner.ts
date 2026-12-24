@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *
    * @param params Source location, optional scene ID and every authored
    *   dimension.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

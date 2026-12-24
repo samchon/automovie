@@ -1,50 +1,36 @@
-import type {
-  IAutoMovieModelDraw,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { foreignSizes } from "../authored-measures/foreignSizes";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 
-type Dimension = AutoMovieArchetypeTray.Dimension;
+type Dimension = AutoMovieArchetypeServingTray.Dimension;
 
 /**
- * The dimensions of a walled carrier: one of the read models whole, or an
- * author's own outside.
+ * The sizes of a walled carrier: one of the read models whole, or an author's own
+ * outside. What it has beside its well, its builder adds.
  *
  * @param models The read models it may be.
- * @param carried The limits of the sizes it has beside its well.
  */
 export function drawTray(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
-  models: Readonly<Record<string, AutoMovieArchetypeTray.Figures>>,
-  carried: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>,
+  params: Readonly<Partial<Record<Dimension, number>>> & {
+    readonly model?: string;
+  },
+  models: Readonly<Record<string, AutoMovieArchetypeServingTray.Figures>>,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
+  const { width, depth, height, wall, mass } = params;
   return {
     family: "tray",
     units: TRAY_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: params,
-    limits: {
-      ...authoredLimits<Dimension>(TRAY_UNITS, {
-        mass: "Measured tray or basket mass in kilograms.",
-        wall: "Measured floor and wall thickness.",
-      }),
-      ...carried,
-    },
+    fixed: { width, depth, height, wall, mass },
+    limits: authoredLimits<Dimension>(TRAY_UNITS, {
+      mass: "Measured tray or basket mass in kilograms.",
+      wall: "Measured floor and wall thickness.",
+    }),
     choices: {
-      parts: foreignSizes<Dimension>(TRAY_UNITS, [
-        "width",
-        "depth",
-        "height",
-        "wall",
-        "mass",
-        ...(Object.keys(carried) as Dimension[]),
-      ]),
       model: modelChoice<Dimension>(params.model, models, TRAY_UNITS, {
         width: "Measure the outside along X.",
         depth: "Measure the outside along Z.",

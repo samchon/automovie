@@ -121,7 +121,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ironing-set-handle-too-low": {
-    create: () => AutoMovieArchetypeIroningSet.create({ kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03, gripRoom: 0.035 }, 1),
     faults: "Fingers need room between the handle and the dial.",
   },
   "ironing-set-dial-wider-than-body": {

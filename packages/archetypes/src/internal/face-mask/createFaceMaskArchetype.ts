@@ -59,7 +59,7 @@ export function createFaceMaskArchetype(
     build,
     ...fixed
   } = params;
-  const { cord, cordDensity, loops, pleats, bridge, front: level, chin, wire, ...paint } = {
+  const { cord, cordDensity, loops, pleats, pleatSpan, bridge, front: level, chin, wire, ...paint } = {
     ...FACE_MASK_BUILD,
     ...build,
   };
@@ -155,8 +155,8 @@ export function createFaceMaskArchetype(
       id,
       scaled(0.5, thickness),
       paint.pleatColor,
-      [-0.49, -0.5 * level, 0.5 * level, 0.49].map((share) =>
-        onFront(scaled(share, width), y),
+      [-pleatSpan, -level, level, pleatSpan].map((share) =>
+        onFront(scaled(0.5 * share, width), y),
       ),
     );
   const shell: Node<IAutoMovieModelElement>[] = cup

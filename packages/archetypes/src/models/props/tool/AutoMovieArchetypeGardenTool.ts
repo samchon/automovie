@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeGardenTool {
    * @param params Source location, the required kind, optional scene ID, that
    *   kind's measurements in metres, kilograms and degrees, and what differs
    *   from its {@link FORMS} and {@link COLORS}.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

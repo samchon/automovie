@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeCoin {
    * Declare a coin lying flat on height zero, obverse up.
    *
    * @param params Source location, optional scene ID and every dimension.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

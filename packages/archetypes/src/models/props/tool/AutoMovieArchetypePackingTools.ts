@@ -24,12 +24,12 @@ export namespace AutoMovieArchetypePackingTools {
    * the nose. A packing-tape dispenser stands on its pistol handle with its
    * front to `+Z`: the tape runs from the roll down under a rubber roller, which
    * presses it on the box, and up to the cutter, where its free end waits. The
-   * blade does not snap, and the strip of tape neither runs out nor thins the
-   * roll.
+   * channel `unwound` is the share of its tape that has been drawn off, and the roll
+   * gets thinner by it. The cutter's blade is one piece.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

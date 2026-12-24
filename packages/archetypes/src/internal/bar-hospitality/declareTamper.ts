@@ -62,11 +62,11 @@ export function declareTamper(props: {
       symmetry: "round",
       at: {
         part: "tamperKnob",
-        align: { y: { share: 0.75 } },
+        align: { y: "center" },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
       aperture: scaled(2 * widest, radius),
-      length: scaled(0.5 * knob, height),
+      length: scaled(knob, height),
     },
   };
 }
@@ -79,6 +79,6 @@ interface ITamper {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
 
-  /** The hold round the knob's upper half. */
+  /** The hold round the whole knob. */
   grip: Node<IAutoMovieModelSite<AutoMovieArchetypeBarHospitality.Affordance>>;
 }

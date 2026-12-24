@@ -1,7 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
+import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
 import { createCarryBasketArchetype } from "../../../internal/tableware-geometry/createCarryBasketArchetype";
-import type { AutoMovieArchetypeTray } from "../household/AutoMovieArchetypeTray";
 
 /**
  * Constructs a carry basket with an inner floor, closed walls and a carrying bar
@@ -40,8 +46,8 @@ export namespace AutoMovieArchetypeCarryBasket {
 
   /**
    * Outer body width, depth, rim height, wall thickness, handle diameter and
-   * handle clearance in metres, the handle's fold in degrees, and mass in
-   * kilograms.
+   * handle clearance in metres, the handle's fold in degrees, 80 when absent, and
+   * mass in kilograms.
    */
   export type Dimension =
     | "depth"
@@ -59,9 +65,37 @@ export namespace AutoMovieArchetypeCarryBasket {
    */
   export type Affordance = "grip" | "inside" | "fold";
 
-  /** Source location, scene ID, model, material and construction dimensions. */
-  export type IParams = Pick<
-    AutoMovieArchetypeTray.IKindParams<"basket">,
-    "location" | "id" | "model" | "material" | "color" | Dimension
+  /** Source location, model and authored sizes. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `tray` when absent. */
+    id?: string;
+
+    /**
+     * One of {@link MODELS}, or `specimen` for the author's own width, depth and
+     * height; drawn from the seed when absent.
+     */
+    model?: Model;
+
+    /** What it is made of; `composite` when absent. */
+    material?: AutoMovieModelMaterial;
+
+    /** Color of the basket and its bar, as `#rrggbb`; an authored one when absent. */
+    color?: string;
+  }
+
+  /** The sizes read of a model, by dimension. */
+  export type Figures = Readonly<
+    Partial<Record<"width" | "depth" | "height", number>>
   >;
+
+  /** The outside of each read basket. */
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
+    BASKET_MODELS;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BASKET_UNITS;
 }

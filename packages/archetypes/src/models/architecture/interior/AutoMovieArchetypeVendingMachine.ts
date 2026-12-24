@@ -151,6 +151,9 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** What a vending machine is made to, metres unless stated. */
   export interface IBuild {
+    /** The density of the cabinet, its trays and controls, kilograms per cubic metre. */
+    density: number;
+
     /** The thickness of the cabinet's walls. */
     wall: number;
 
@@ -179,7 +182,8 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /**
      * The packets at the front of each tray: how many side by side, none for
-     * empty trays, one packet's size, and its density against the cabinet's.
+     * empty trays, one packet's size, and its density, kilograms per cubic
+     * metre.
      */
     goods: {
       columns: number;

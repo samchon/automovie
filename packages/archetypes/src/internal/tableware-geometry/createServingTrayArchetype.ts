@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
-import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { TRAY_MODELS } from "./TRAY_MODELS";
@@ -18,13 +17,13 @@ const ENDS = [
  * place for a glass on its floor.
  */
 export function createServingTrayArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
+  params: AutoMovieArchetypeServingTray.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeServingTray.Affordance,
-  AutoMovieArchetypeTray.Dimension
+  AutoMovieArchetypeServingTray.Dimension
 > {
-  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>(
+  const well = declareTrayWell<AutoMovieArchetypeServingTray.Dimension>(
     params.color ?? "#6b4a2f",
   );
   const depth = { dimension: "depth" } as const;
@@ -35,7 +34,7 @@ export function createServingTrayArchetype(
     location: params.location,
     id: params.id ?? "tray",
     name: "tray",
-    draw: drawTray(params, TRAY_MODELS.tray, {}, seed),
+    draw: drawTray(params, TRAY_MODELS, seed),
     parts: well.parts,
     connections: well.connections,
     sites: touching([

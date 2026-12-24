@@ -488,6 +488,33 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-arrow-of-its-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeArrow.create(
+        {
+          model: "specimen",
+          length: 0.71,
+          diameter: 0.006,
+          mass: 0.024,
+          pinch: 0.02,
+        },
+        1,
+      ),
+    promises: [
+      {
+        name: "the arrow weighs what its author states",
+        read: { type: "mass" },
+        equals: 0.024,
+        within: 1e-9,
+      },
+      {
+        name: "the shaft is as thick as its author states",
+        read: { type: "size", site: "shaft", of: "aperture" },
+        equals: 0.006,
+        within: 1e-9,
+      },
+    ],
+  },
   "carried-arrow-headed": {
     create: () =>
       AutoMovieArchetypeArrow.create(

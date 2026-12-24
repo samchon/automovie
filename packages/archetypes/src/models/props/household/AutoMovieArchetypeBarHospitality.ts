@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeBarHospitality {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -250,8 +250,11 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** The least room under the portafilter for a cup, metres. */
     cupRoom: number;
 
-    /** The least hold on the portafilter's handle, a hand's breadth, metres. */
-    gripRoom: number;
+    /**
+     * The least hold on the portafilter's handle for the hand that takes it, metres;
+     * not checked when absent.
+     */
+    gripRoom?: number;
 
     /** The handle's near end from the group's axis, a share of its radius. */
     gripStart: number;
@@ -264,6 +267,12 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The basket without its spouts, a share of `basketHeight`. */
     cupHeight: number;
+
+    /** The basket's foot, closed and drawn in. */
+    basketFoot: IBasketFoot;
+
+    /** The neck between the basket and the handle. */
+    portafilterNeck: IPortafilterNeck;
 
     /** Each spout's distance from the middle, a share of the group's radius. */
     spoutPlace: number;
@@ -295,6 +304,9 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** How far the wand's tip stands to the front, a share of its length. */
     wandBend: number;
 
+    /** The radius of the ball the wand turns on, a share of the wand's. */
+    wandBall: number;
+
     /** Colour of the housing, as `#rrggbb`. */
     bodyColor: string;
 
@@ -309,6 +321,24 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** Colour of the brew button, as `#rrggbb`. */
     buttonColor: string;
+  }
+
+  /** The closed foot of a basket. */
+  export interface IBasketFoot {
+    /** The radius it stands on, a share of the group's. */
+    wide: number;
+
+    /** Its height, a share of the basket's without its spouts. */
+    high: number;
+  }
+
+  /** The neck between a basket and its handle. */
+  export interface IPortafilterNeck {
+    /** Its radius, a share of the handle's. */
+    thick: number;
+
+    /** Where it begins from the group's axis, a share of the group's radius. */
+    from: number;
   }
 
   /** The build of every kind. */

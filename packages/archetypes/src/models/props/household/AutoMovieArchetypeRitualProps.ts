@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
@@ -22,12 +23,13 @@ export namespace AutoMovieArchetypeRitualProps {
    *
    * The cushion, mat and burner stand on the floor at the origin with `+Z` to
    * the front. The mat's length runs along `+Z`, its near end at `-Z`. The
-   * incense stick stands along `+Y` from its bare end. The fabrics are solid:
-   * how a cushion gives way under a body is not declared.
+   * incense stick stands along `+Y` from its bare end. The cushion's form is its
+   * unloaded one, and how far it sinks under a sitter is what `squeeze` in
+   * {@link IMeditationCushionParams} states.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements, metres and kilograms.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -236,6 +238,12 @@ export namespace AutoMovieArchetypeRitualProps {
 
     /** Which prop. */
     kind: "meditationCushion";
+
+    /**
+     * How deep an indenter sank into the cushion at each load. Without it the
+     * cushion is rigid.
+     */
+    squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** What the cushion is made to, over {@link BUILDS}. */
     build?: Partial<ICushionBuild>;

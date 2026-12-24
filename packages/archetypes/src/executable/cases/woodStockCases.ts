@@ -94,9 +94,38 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 1.1,
       },
       {
-        name: "hands may take the edge anywhere along the board",
+        name: "hands may take the edge anywhere along the piece that is kept",
         read: { type: "size", site: "edge", of: "length" },
-        equals: { read: { type: "dimension", id: "length" } },
+        equals: OWN_BOARD.length! - OWN_BOARD.cut!,
+        within: 1e-9,
+      },
+      {
+        name: "what is cut off is as long as the line lies in",
+        read: { type: "extent", parts: ["offcut"], along: "x" },
+        equals: { read: { type: "dimension", id: "cut" } },
+        within: 1e-9,
+      },
+      {
+        name: "the two pieces meet on the line",
+        read: { type: "gap", from: ["board"], to: ["offcut"] },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "wood-stock-board-held-by-its-offcut": {
+    create: () => board({ hold: REFERENCE.board.cut / 2 }),
+    promises: [
+      {
+        name: "the hand lies on the piece that is cut off",
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { parts: ["offcut"] },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },

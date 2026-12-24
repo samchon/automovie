@@ -19,6 +19,7 @@ import { ATM_BUILD } from "./ATM_BUILD";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
+import { ofDensity } from "./ofDensity";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -42,7 +43,16 @@ export function createAtmArchetype(
   params: AutoMovieArchetypeAtm.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeAtm.Affordance, Dimension> {
-  const { density, pocket, bezel, shelf, keypad, screen, ...build } = {
+  const {
+    density,
+    fittingDensity,
+    pocket,
+    bezel,
+    shelf,
+    keypad,
+    screen,
+    ...build
+  } = {
     ...ATM_BUILD,
     ...params.build,
   };
@@ -86,65 +96,67 @@ export function createAtmArchetype(
     draw: drawMachine("atm", params, seed),
     parts: [
       ...cabinet.parts,
-      {
-        id: "screen",
-        shape: {
-          type: "box",
-          width: screen.width,
-          height: screen.height,
-          depth: pocket + shelf.out - screen.depth,
-        },
-        color: build.screenColor,
-      },
-      {
-        id: "shelf",
-        shape: {
-          type: "box",
-          width: quantity("width"),
-          height: shelf.thickness,
-          depth: shelf.out,
-        },
-        color: build.fittingColor,
-      },
-      {
-        id: "keypad",
-        shape: {
-          type: "box",
-          width: across(right - left) + rim,
-          height: keypad.height - keypad.proud - shelf.top,
-          depth: across(near - far) + rim,
-        },
-        color: build.fittingColor,
-      },
-      ...keys.map(
-        ({ id, color }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-cap`,
+      ...ofDensity<Dimension>(fittingDensity, [
+        {
+          id: "screen",
           shape: {
             type: "box",
-            width: keypad.cap,
-            height: keypad.proud,
-            depth: keypad.cap,
+            width: screen.width,
+            height: screen.height,
+            depth: pocket + shelf.out - screen.depth,
           },
-          color: color ?? build.keyColor,
-        }),
-      ),
-      // The real fascia steps out to its slots; here each has a bezel from the
-      // flat front out to the slot's read depth.
-      ...slots.map(
-        ({ id, depth, width, height }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-bezel`,
+          color: build.screenColor,
+        },
+        {
+          id: "shelf",
           shape: {
-            type: "extrusion",
-            outer: rectangleOutline<Dimension>(
-              width + 2 * bezel,
-              height + 2 * bezel,
-            ),
-            holes: [rectangleOutline<Dimension>(width, height)],
-            depth: shelf.out - depth,
+            type: "box",
+            width: quantity("width"),
+            height: shelf.thickness,
+            depth: shelf.out,
           },
-          color: build.bezelColor,
-        }),
-      ),
+          color: build.fittingColor,
+        },
+        {
+          id: "keypad",
+          shape: {
+            type: "box",
+            width: across(right - left) + rim,
+            height: keypad.height - keypad.proud - shelf.top,
+            depth: across(near - far) + rim,
+          },
+          color: build.fittingColor,
+        },
+        ...keys.map(
+          ({ id, color }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-cap`,
+            shape: {
+              type: "box",
+              width: keypad.cap,
+              height: keypad.proud,
+              depth: keypad.cap,
+            },
+            color: color ?? build.keyColor,
+          }),
+        ),
+        // The real fascia steps out to its slots; here each has a bezel from the
+        // flat front out to the slot's read depth.
+        ...slots.map(
+          ({ id, depth, width, height }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-bezel`,
+            shape: {
+              type: "extrusion",
+              outer: rectangleOutline<Dimension>(
+                width + 2 * bezel,
+                height + 2 * bezel,
+              ),
+              holes: [rectangleOutline<Dimension>(width, height)],
+              depth: shelf.out - depth,
+            },
+            color: build.bezelColor,
+          }),
+        ),
+      ]),
     ],
     connections: [
       ...cabinet.connections,

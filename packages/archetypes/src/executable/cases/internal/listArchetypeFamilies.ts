@@ -21,7 +21,6 @@ import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "./SPORT_INPUTS";
 import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
-import { TABLETOP_INPUTS } from "./TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
 import { TOOL_INPUTS } from "./TOOL_INPUTS";
 import { WEARABLE_INPUTS } from "./WEARABLE_INPUTS";
@@ -235,10 +234,6 @@ const VARIANTS: Readonly<
     earring: { kind: "earring", side: "left" },
     bracelet: { kind: "bracelet" },
     decorativeHairpin: { kind: "decorativeHairpin" },
-  },
-  AutoMovieArchetypeTray: {
-    tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
-    basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
   },
   AutoMovieArchetypeGate: {
     turnstile: BUILDING_INPUTS.turnstile,

@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements, metres, kilograms and degrees.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    *
    * @param params Source location, how many cards, the ids' beginning and one
    *   card's measurements, metres and kilograms.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns One model declaration for each card, the lowest first.
    */
   export function createDeckOfCards(

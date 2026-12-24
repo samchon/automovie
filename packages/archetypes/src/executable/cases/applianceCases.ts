@@ -594,7 +594,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       build: {
         controls: 0.2,
         trays: { count: 4, thickness: 0.02, chute: 0.15 },
-        goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04, density: 0.2 },
+        goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04, density: 200 },
       },
     }),
     promises: [

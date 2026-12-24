@@ -42,10 +42,11 @@ export namespace AutoMovieArchetypeArrow {
   }
 
   /**
-   * Historical arrow specimens: `westminster` (Westminster Abbey arrow, 11 mm
-   * shoulder diameter, 50 g) and `az472` (Mary Rose AZ472/19, 62.5 g).
+   * Historical arrows: `westminster` (Westminster Abbey arrow, 11 mm shoulder
+   * diameter, 50 g) and `az472` (Mary Rose AZ472/19, 62.5 g). A `specimen` is an
+   * arrow of its author's, who states its length, diameter and mass.
    */
-  export type Model = "westminster" | "az472";
+  export type Model = "specimen" | "westminster" | "az472";
 
   /**
    * The affordance ids:
@@ -62,10 +63,11 @@ export namespace AutoMovieArchetypeArrow {
   /**
    * The arrow's dimensions, metres unless stated:
    *
-   * - `length`: butt to point, drawn from 715 to 854 mm unless stated.
+   * - `length`: butt to point, drawn from 715 to 854 mm unless stated; a
+   *   `specimen`'s is its author's.
    * - `diameter`: shaft diameter at the shoulder, fixed on `westminster` and
-   *   required on `az472`.
-   * - `mass`: kilograms, fixed by the chosen specimen.
+   *   required on `az472` and a `specimen`.
+   * - `mass`: kilograms, fixed by a historical arrow and required on a `specimen`.
    * - `pinch`: authored nocking pinch distance ahead of the nock.
    * - `dragCoefficient`: optional dimensionless drag coefficient on the
    *   circular shaft cross-section.
@@ -95,7 +97,10 @@ export namespace AutoMovieArchetypeArrow {
 
   /** Historical specimen figures whole. */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+    Record<
+      Exclude<Model, "specimen">,
+      Readonly<Partial<Record<Dimension, number>>>
+    >
   > = ARROW_MODELS;
 
   /** The band of each free dimension left open by a specimen. */
@@ -118,7 +123,7 @@ export namespace AutoMovieArchetypeArrow {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
-    /** Historical arrow specimen; drawn from the seed when absent. */
+    /** A historical arrow, drawn from the seed when absent, or `specimen`. */
     model?: Model;
 
     /** Unique model id in a scene; `arrow` when absent. */

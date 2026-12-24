@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
    *
    * @param params Source location, the required stage, optional scene ID and
    *   the measurements, metres and kilograms.
-   * @param seed Compiler seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

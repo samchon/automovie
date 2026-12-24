@@ -97,8 +97,11 @@ export namespace AutoMovieArchetypeAtm {
 
   /** What a cash machine is made to, metres unless stated. */
   export interface IBuild {
-    /** The cabinet's density against the other parts'; it is hollow. */
+    /** The cabinet's density with what stands in it, kilograms per cubic metre. */
     density: number;
+
+    /** The density of its shelf, screen, keys and slots, kilograms per cubic metre. */
+    fittingDensity: number;
 
     /** How deep the slots go into the cabinet. */
     pocket: number;

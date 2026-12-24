@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_BUILD } from "./WINDOW_BUILD";
+import { WINDOW_SASHES } from "./WINDOW_SASHES";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
 
@@ -39,9 +40,12 @@ export function createWindowArchetype(
   const bands = (kind: AutoMovieArchetypeWindow.Kind) =>
     walled ? { bands: WINDOW_BANDS[kind] } : {};
   const foot = walled ? { sillHeight: -1 } : {};
-  // Two sashes that share the opening have three rails across it.
-  const rails = (shared: AutoMovieArchetypeWindow.Kind): number =>
-    (params.kind === shared ? 3 : 2) * rail;
+  const shared = WINDOW_SASHES[params.kind];
+  // Two sashes that share a side of the opening have three rails along it.
+  const rails = (side: "width" | "height"): number =>
+    (shared === side ? 3 : 2) * rail;
+  // A sash that rises carries its handle on its bottom rail.
+  const onRail: boolean = shared === "height";
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension> = {
     family: "window",
     units: WINDOW_UNITS,
@@ -59,7 +63,7 @@ export function createWindowArchetype(
     limits: {
       width: {
         required: true,
-        minimum: rails("sliding"),
+        minimum: rails("width"),
         maximum: null,
         open: "minimum",
         unit: "m",
@@ -67,7 +71,7 @@ export function createWindowArchetype(
       },
       height: {
         required: true,
-        minimum: rails("hung"),
+        minimum: rails("height"),
         maximum: null,
         open: "minimum",
         unit: "m",
@@ -96,13 +100,13 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
-    ...(walled || params.kind === "hung"
+    ...(walled || onRail
       ? {}
       : { laws: { handleHeight: scaled(0.5, quantity("height")) } }),
     constraints: [
       // The handle's place is its author's height above the floor, as the sash's
-      // ends are. A hung sash carries its handle on its bottom rail instead.
-      ...(params.kind === "hung"
+      // ends are.
+      ...(onRail
         ? []
         : [
             {
@@ -164,5 +168,5 @@ export function createWindowArchetype(
       },
     },
   };
-  return declareWindow(params, draw, build);
+  return declareWindow(params, draw, build, shared);
 }

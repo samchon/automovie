@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArch
  */
 export const ARROW_MODELS: Readonly<
   Record<
-    AutoMovieArchetypeArrow.Model,
+    Exclude<AutoMovieArchetypeArrow.Model, "specimen">,
     Readonly<Partial<Record<AutoMovieArchetypeArrow.Dimension, number>>>
   >
 > = {

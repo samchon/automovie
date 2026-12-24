@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * The build of a cash machine.
@@ -19,7 +20,8 @@ export const ATM_BUILD: AutoMovieArchetypeAtm.IBuild = {
   fittingColor: "#55595f",
   keyColor: "#c9ccd0",
   bezelColor: "#2c2f33",
-  density: 0.4,
+  density: 400,
+  fittingDensity: MATERIAL_DENSITIES.abs,
   pocket: 0.1,
   bezel: 0.012,
   shelf: { top: 0.763, out: 0.174, thickness: 0.03 },

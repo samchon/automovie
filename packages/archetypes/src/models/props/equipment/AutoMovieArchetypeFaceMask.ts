@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeFaceMask {
    *
    * @param params The required kind, source location, optional scene ID and
    *   the authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -151,6 +151,9 @@ export namespace AutoMovieArchetypeFaceMask {
 
     /** Heights of the three pleats, shares of the mask's height. */
     pleats: { lower: number; middle: number; upper: number };
+
+    /** Breadth of each pleat, a share of the mask's width. */
+    pleatSpan: number;
 
     /** Length of the nose wire on a flat mask, a share of its width. */
     bridge: number;

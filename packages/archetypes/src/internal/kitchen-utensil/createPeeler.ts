@@ -13,7 +13,8 @@ import { declareKitchenDraw } from "./declareKitchenDraw";
 
 /**
  * A Y-shaped peeler lying along `+Z`: a handle, two arms and a slotted blade
- * across their ends whose cutting face looks out along `+Z`.
+ * across their ends whose cutting face looks out along `+Z`. A stated `swivel` lets the
+ * blade turn about its own length.
  */
 export function createPeeler(
   params: AutoMovieArchetypeKitchenUtensil.IPeelerParams,
@@ -66,6 +67,9 @@ export function createPeeler(
         headWidth: "The blade spans between the arms.",
         bladeDepth: "The blade has a positive depth.",
         mass: "The peeler has a positive mass.",
+        ...(fixed.swivel === undefined
+          ? {}
+          : { swivel: "A blade that swivels turns." }),
       },
       open: {
         armDiameter: [
@@ -164,6 +168,25 @@ export function createPeeler(
         child: { part: "blade" },
       },
     ],
+    ...(fixed.swivel === undefined
+      ? {}
+      : {
+          joints: [
+            {
+              id: "swivel",
+              kind: "hinge",
+              at: {
+                part: null,
+                offset: { y: radius, z: end },
+                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+              },
+              travel: quantity<Dimension>("swivel"),
+              reverse: quantity<Dimension>("swivel"),
+              carries: ["blade"],
+              rides: null,
+            } as const,
+          ],
+        }),
     sites: touching([
       {
         id: "grip",

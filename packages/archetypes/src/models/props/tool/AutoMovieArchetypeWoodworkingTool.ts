@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

@@ -1,7 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
+import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
 import { createServingTrayArchetype } from "../../../internal/tableware-geometry/createServingTrayArchetype";
-import type { AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
 
 /** A low tray that carries glasses and dishes. */
 export namespace AutoMovieArchetypeServingTray {
@@ -19,7 +25,7 @@ export namespace AutoMovieArchetypeServingTray {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeServingTray.Affordance,
-    AutoMovieArchetypeTray.Dimension
+    AutoMovieArchetypeServingTray.Dimension
   > {
     return createServingTrayArchetype(params, seed);
   }
@@ -39,7 +45,13 @@ export namespace AutoMovieArchetypeServingTray {
   export type Dimension = "depth" | "height" | "wall" | "mass" | "width";
 
   /**
-   * The affordance ids: `inside`, `leftGrip`, `rightGrip`, `push`, `rest`.
+   * The affordance ids:
+   *
+   * - `inside`: the floor inside, facing up.
+   * - `leftGrip`, `rightGrip`: the short end rims at `+X` and `-X`, taken from
+   *   outside.
+   * - `push`: the flat hand's hold under the floor's centre.
+   * - `rest`: a socket on the floor's centre, where a glass stands.
    */
   export type Affordance =
     | "inside"
@@ -48,12 +60,37 @@ export namespace AutoMovieArchetypeServingTray {
     | "push"
     | "rest";
 
-  /**
-   * Source location, optional model ID and material, authored mass and wall
-   * thickness, and a specimen's outside.
-   */
-  export type IParams = Pick<
-    AutoMovieArchetypeTray.IKindParams<"tray">,
-    "location" | "id" | "model" | "material" | "color" | Dimension
+  /** Source location, model and authored sizes. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `tray` when absent. */
+    id?: string;
+
+    /**
+     * One of {@link MODELS}, or `specimen` for the author's own width, depth and
+     * height; drawn from the seed when absent.
+     */
+    model?: Model;
+
+    /** What it is made of; `composite` when absent. */
+    material?: AutoMovieModelMaterial;
+
+    /** Color of its walls and floor, as `#rrggbb`; an authored one when absent. */
+    color?: string;
+  }
+
+  /** The sizes read of a model, by dimension. */
+  export type Figures = Readonly<
+    Partial<Record<"width" | "depth" | "height", number>>
   >;
+
+  /** The outside of each read tray. */
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
+    TRAY_MODELS;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TRAY_UNITS;
 }

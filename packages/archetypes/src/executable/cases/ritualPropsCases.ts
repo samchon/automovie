@@ -50,7 +50,7 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => cushion(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "diameter", ["side"]),
+      spanPromise("x", "diameter", ["body"]),
       spanPromise("y", "height"),
       facingPromise("seat", "y", 0),
       {
@@ -79,10 +79,11 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the seat's corners lie on the round face",
         read: { type: "size", site: "seat", of: "width" },
-        most: {
-          read: { type: "extent", along: "x", parts: ["upperPanel"] },
-          times: 0.7,
+        equals: {
+          read: { type: "dimension", id: "faceDiameter" },
+          times: Math.SQRT1_2,
         },
+        within: 1e-9,
       },
     ],
   },

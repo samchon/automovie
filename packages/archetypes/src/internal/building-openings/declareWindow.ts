@@ -23,11 +23,15 @@ import { touching } from "../contact-surfaces/touching";
  * `+Z` moves over the fixed one behind it. The handle stands on a hung sash's
  * bottom rail, or at its own height on the stile that leaves the frame: a
  * casement's `-X` and a sliding sash's `+X`. The moving pane breaks out alone.
+ *
+ * @param shared The side of the opening that two sashes share, or `null` for one sash
+ *   that swings.
  */
 export function declareWindow(
   params: AutoMovieArchetypeWindow.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
   build: AutoMovieArchetypeWindow.IBuild,
+  shared: "width" | "height" | null,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWindow.Affordance, Dimension> {
   const { kind, id = "window", location, fractureEnergy } = params;
   const { rail, depth, pane, wall, frame, handle } = build;
@@ -39,12 +43,13 @@ export function declareWindow(
   const left = scaled<Dimension>(-0.5, width);
   const head = sum<Dimension>(sillHeight, height);
   const jamb = sum<Dimension>(height, frame);
-  // Two sashes share the opening and a rail.
-  const shared = (whole: Length) =>
-    sum<Dimension>(scaled(0.5, whole), rail / 2);
-  const sashWidth: Length = kind === "sliding" ? shared(width) : width;
-  const sashHeight: Length = kind === "hung" ? shared(height) : height;
-  const track: number = kind === "casement" ? 0 : depth / 2;
+  const [paired, rises] = [shared !== null, shared === "height"];
+  // Two sashes share a side of the opening and a rail.
+  const sashSide = (side: "width" | "height", whole: Length): Length =>
+    shared === side ? sum<Dimension>(scaled(0.5, whole), rail / 2) : whole;
+  const sashWidth = sashSide("width", width);
+  const sashHeight = sashSide("height", height);
+  const track: number = paired ? depth / 2 : 0;
   const box = (
     name: string,
     x: Length,
@@ -109,27 +114,26 @@ export function declareWindow(
     ];
   };
   const moving = {
-    x: kind === "sliding" ? difference<Dimension>(right, sashWidth) : left,
+    x: difference<Dimension>(right, sashWidth),
     y: sillHeight,
   };
   const fixed = {
     x: left,
-    y: kind === "hung" ? difference<Dimension>(head, sashHeight) : sillHeight,
+    y: difference<Dimension>(head, sashHeight),
   };
-  const paired: boolean = kind !== "casement";
   // The handle's middle on the stile that leaves the frame, or on the rail.
   const middle: Length =
-    kind === "hung"
+    rises
       ? 0
-      : kind === "casement"
-        ? sum<Dimension>(left, handle.inset)
-        : difference<Dimension>(right, handle.inset);
+      : paired
+        ? difference<Dimension>(right, handle.inset)
+        : sum<Dimension>(left, handle.inset);
   const grasp = (x: number, off: number): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: {
       x: sum(middle, x),
       y:
-        kind === "hung"
+        rises
           ? sum<Dimension>(sillHeight, handle.rise)
           : quantity<Dimension>("handleHeight"),
       z: track + depth / 2 + off,
@@ -220,7 +224,7 @@ export function declareWindow(
           "handle",
           ...mounts.map((mount) => mount.id),
         ],
-        ...(kind === "casement"
+        ...(!paired
           ? {
               kind: "hinge",
               at: {
@@ -241,7 +245,7 @@ export function declareWindow(
                 facing: {
                   out: { x: 0, y: 0, z: 1 },
                   along:
-                    kind === "hung"
+                    rises
                       ? { x: 0, y: 1, z: 0 }
                       : { x: -1, y: 0, z: 0 },
                 },

@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

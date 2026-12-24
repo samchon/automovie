@@ -22,8 +22,10 @@ import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
  * from the front of its roll, under the roller and up to the teeth, where its
  * free end shows its adhesive to `+Z`.
  *
- * The strip and the roll keep their size. Tape that is drawn off is a thing of
- * its own.
+ * The channel `unwound` is the share of the tape that has been drawn off. The roll
+ * gets thinner by it, as the cross section of the tape that is left says, and the
+ * strip leaves it farther in. The roll turns by the roller as a full one does. Tape
+ * that is drawn off is a thing of its own.
  */
 export function createPackingTapeDispenser(
   params: AutoMovieArchetypePackingTools.IPackingTapeDispenserParams,
@@ -76,6 +78,19 @@ export function createPackingTapeDispenser(
   const rollerZ = sum(sum(roll, tape), roller);
   const wrap = sum(roller, tape);
   const front = sum(rollerZ, wrap);
+  const wound = difference(roll, core);
+  const rows = DEPTHS.map((share) => {
+    const left: Value = sum(core, scaled(share, wound));
+    return {
+      share,
+      left,
+      at: {
+        operator: "/",
+        left: difference(square(roll), square(left)),
+        right: difference(square(roll), square(core)),
+      } as const,
+    };
+  });
   const leadTop = sum(rollerY, leadLength);
   const barBack = difference(front, cutterDepth);
   const barDepth = scaled(build.bar, cutterDepth);
@@ -118,6 +133,33 @@ export function createPackingTapeDispenser(
     color,
     ...more,
   });
+  /** The strip from a roll of this radius under the roller and up to the teeth. */
+  const strip = (from: Value): Node<IAutoMovieModelElement>["shape"] => ({
+    type: "extrusion",
+    outer: [
+      { x: from, y: hubY },
+      {
+        center: { x: rollerZ, y: rollerY },
+        radii: { x: wrap, y: wrap },
+        from: 180,
+        to: 360,
+        segments: WRAP,
+      },
+      { x: front, y: leadTop },
+      { x: difference(front, tape), y: leadTop },
+      {
+        center: { x: rollerZ, y: rollerY },
+        radii: { x: roller, y: roller },
+        from: 360,
+        to: 180,
+        segments: WRAP,
+      },
+      { x: sum(from, tape), y: hubY },
+    ],
+    depth: rollWidth,
+  });
+  const left = (radius: Value) =>
+    ring("roll", radius, core, paint.roll, { density: density.roll });
   const teeth: readonly Corner[] = Array.from(
     { length: 2 * points + 1 },
     (_, i): Corner => ({
@@ -271,7 +313,7 @@ export function createPackingTapeDispenser(
         density: density.steel,
         surface: "steel",
       },
-      ring("roll", roll, core, paint.roll, { density: density.roll }),
+      left(roll),
       ring("hub", core, axle, paint.handle, { density: density.hub }),
       {
         id: "pin",
@@ -291,30 +333,7 @@ export function createPackingTapeDispenser(
       }),
       {
         id: "tape",
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: roll, y: hubY },
-            {
-              center: { x: rollerZ, y: rollerY },
-              radii: { x: wrap, y: wrap },
-              from: 180,
-              to: 360,
-              segments: WRAP,
-            },
-            { x: front, y: leadTop },
-            { x: difference(front, tape), y: leadTop },
-            {
-              center: { x: rollerZ, y: rollerY },
-              radii: { x: roller, y: roller },
-              from: 360,
-              to: 180,
-              segments: WRAP,
-            },
-            { x: sum(roll, tape), y: hubY },
-          ],
-          depth: rollWidth,
-        },
+        shape: strip(roll),
         color: paint.tape,
       },
       {
@@ -393,6 +412,31 @@ export function createPackingTapeDispenser(
         carries: ["roll", "hub"],
       },
     ],
+    formings: [
+      {
+        id: "winding",
+        part: "roll",
+        by: { of: "unwound" },
+        rows: rows.map(({ share, left: radius, at }) => ({
+          at,
+          ...(share === 1 ? {} : { shape: left(radius).shape }),
+        })),
+      },
+      {
+        id: "leaving",
+        part: "tape",
+        by: { of: "unwound" },
+        rows: rows.map(({ share, left: radius, at }) => ({
+          at,
+          ...(share === 1 ? {} : { shape: strip(radius) }),
+        })),
+      },
+    ],
+    rig: {
+      channels: [
+        { id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+      ],
+    },
     sites: touching([
       {
         id: "grip",
@@ -439,6 +483,13 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+/** The area of a square of this side. */
+const square = (side: Value) =>
+  ({ operator: "*", left: side, right: side }) as const;
+
+/** Shares of the tape's depth round the core at which the roll is stated, falling. */
+const DEPTHS = [1, 0.75, 0.5, 0.25, 0.05] as const;
 
 /** Points of the cutter where the author states no number; authored. */
 const TEETH: number = 12;

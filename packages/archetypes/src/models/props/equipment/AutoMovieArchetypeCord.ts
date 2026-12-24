@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeCord {
    * stiff bar.
    *
    * @param params The measured specimen and its source.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A declaration for the model compiler.
    */
   export function create(

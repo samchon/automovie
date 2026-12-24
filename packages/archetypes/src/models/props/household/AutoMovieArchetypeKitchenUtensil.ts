@@ -23,11 +23,12 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * The `peeler`, `spatula`, `whisk` and `tongs` lie along `+Z`, the handle
    * end toward the origin; the `rollingPin` lies along `X`, its left handle
    * toward `+X`; the `grater` stands on its open base. The peeler's blade is
-   * fixed between its arms, and the tongs' arms state no spring force.
+   * fixed between its arms unless `swivel` is stated, and the tongs' arms state no
+   * spring force.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -75,7 +76,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * Places and controls:
    *
    * - `grip`: the handle of a peeler, spatula, whisk or the arms of tongs.
-   * - `bladeEdge`: the peeler's blade.
+   * - `bladeEdge`: the peeler's blade; `swivel`: its turn on the ends of the arms.
    * - `topGrip`, `grateFace`, `rest`: the grater's handle, perforated face
    *   and open foot.
    * - `leftGrip`, `rightGrip`, `barrel`: the rolling pin; `roll`: its barrel,
@@ -89,6 +90,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   export type Affordance =
     | "grip"
     | "bladeEdge"
+    | "swivel"
     | "topGrip"
     | "grateFace"
     | "rest"
@@ -116,15 +118,17 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * What an author may state of a peeler, in metres: `armDiameter` (0.36 of the
    * handle's), `bladeThickness` (0.08 of `bladeDepth`), `slotWidth`, the
    * slot's size along the blade's depth (0.3 of it), `slotLength`, its size along
-   * the edge (0.8 of `headWidth`), and `bendPlace`, how far from the handle the
-   * arms run straight (0.55 of `headLength`).
+   * the edge (0.8 of `headWidth`), `bendPlace`, how far from the handle the arms run
+   * straight (0.55 of `headLength`), and `swivel`, the degrees the blade turns to
+   * either side about its length. Without that the blade is fixed.
    */
   export type PeelerOpenDimension =
     | "armDiameter"
     | "bladeThickness"
     | "slotWidth"
     | "slotLength"
-    | "bendPlace";
+    | "bendPlace"
+    | "swivel";
 
   /** The grater's measurements, metres except `mass` in kilograms. */
   export type GraterDimension =
@@ -226,7 +230,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * - `wireDiameter`: the whisk's wire.
    * - `armLength`, `armWidth`, `armThickness`, `openWidth`: the tongs.
    * - `mass`: the whole utensil.
-   * - `armDiameter`, `slotWidth`, `slotLength`, `bendPlace`, `toothRise`,
+   * - `armDiameter`, `slotWidth`, `slotLength`, `bendPlace`, `swivel`, `toothRise`,
    *   `toothWidth`, `gripRoom`, `rodDiameter`, `neckDiameter`, `bladeRoot`,
    *   `shoulderLength`, `rootWidth`, `tipLength`, `tipThickness`: the open sizes,
    *   which follow the others unless the author states them.

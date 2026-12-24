@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeHammock {
    * `load` lets the cloth down under a body, from 0 for none to 1.
    *
    * @param params Source location, optional scene ID and the measurements.
-   * @param seed Compiler seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

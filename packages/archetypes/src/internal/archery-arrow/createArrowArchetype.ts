@@ -6,13 +6,14 @@ import type {
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { ARROW_BANDS } from "./ARROW_BANDS";
 import { ARROW_MODELS } from "./ARROW_MODELS";
 import { ARROW_UNITS } from "./ARROW_UNITS";
 import { FEATHER_THICKNESS } from "./FEATHER_THICKNESS";
 import { declareArrow } from "./declareArrow";
 
-/** Declare one of the two historical war arrows. */
+/** Declare one of the two historical war arrows, or one of its author's own sizes. */
 export function createArrowArchetype(
   params: AutoMovieArchetypeArrow.IParams,
   seed?: number,
@@ -60,7 +61,6 @@ export function createArrowArchetype(
     units: ARROW_UNITS,
     seed,
     fixed,
-    bands: ARROW_BANDS,
     limits: {
       pinch: {
         required: true,
@@ -95,25 +95,28 @@ export function createArrowArchetype(
           }),
     },
     choices: {
-      model: {
-        value: model,
-        options: {
-          westminster: { figures: ARROW_MODELS.westminster },
+      model: modelChoice<AutoMovieArchetypeArrow.Dimension>(
+        model,
+        ARROW_MODELS,
+        ARROW_UNITS,
+        {
+          length: "The arrow reaches from its nock to its point.",
+          diameter: "The shaft has a diameter.",
+          mass: "The arrow has a mass.",
+        },
+        {
+          westminster: { bands: ARROW_BANDS },
           az472: {
-            figures: ARROW_MODELS.az472,
+            bands: ARROW_BANDS,
             limits: {
-              diameter: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured shaft diameter of the AZ472/19 specimen.",
-              },
+              diameter: authoredLimit(
+                "m",
+                "Measured shaft diameter of the AZ472/19 specimen.",
+              ),
             },
           },
         },
-      },
+      ),
     },
   };
   return declareArrow(draw, params);

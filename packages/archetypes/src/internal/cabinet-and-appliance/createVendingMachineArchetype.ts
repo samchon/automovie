@@ -18,6 +18,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
+import { ofDensity } from "./ofDensity";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -40,6 +41,7 @@ export function createVendingMachineArchetype(
   Dimension
 > {
   const {
+    density,
     wall,
     door,
     controls,
@@ -118,7 +120,7 @@ export function createVendingMachineArchetype(
     id: params.id ?? "vendingMachine",
     name: params.model ? `vending machine ${params.model}` : "vending machine",
     draw: drawMachine("vendingMachine", params, seed),
-    parts: [
+    parts: ofDensity<Dimension>(density, [
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: shell },
@@ -289,7 +291,7 @@ export function createVendingMachineArchetype(
         },
         color: build.trimColor,
       },
-    ],
+    ]),
     connections: [
       placeAt<Dimension>(
         "side-left",

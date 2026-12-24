@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeWallet {
    *
    * @param params Source location, optional scene ID, every main size and any
    *   lesser one.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

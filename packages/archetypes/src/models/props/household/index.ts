@@ -19,7 +19,6 @@ export * from "./AutoMovieArchetypeSpoon";
 export * from "./AutoMovieArchetypeStandingLamp";
 export * from "./AutoMovieArchetypeTableware";
 export * from "./AutoMovieArchetypeTissue";
-export * from "./AutoMovieArchetypeTray";
 export * from "./AutoMovieArchetypeUmbrella";
 export * from "./AutoMovieArchetypeUmbrellaRunner";
 export * from "./furnishing";

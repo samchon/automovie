@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENT_BANDS } from "./TENT_BANDS";
 import { TENT_BUILD } from "./TENT_BUILD";
@@ -19,7 +20,10 @@ export function createTentArchetype(
       family: "tent",
       units: TENT_UNITS,
       seed,
-      fixed,
+      fixed: { ...fixed, canvas: fixed.canvas ?? CANVAS },
+      limits: authoredLimits<Dimension>(TENT_UNITS, {
+        canvas: "Every sheet has a thickness.",
+      }),
       choices: {
         kind: {
           value: kind,
@@ -85,3 +89,9 @@ export function createTentArchetype(
 }
 
 type Dimension = AutoMovieArchetypeTent.Dimension;
+
+/**
+ * Thickness of every sheet where its author states none, metres. Authored: the
+ * specification states 275 to 350 g a square metre and no thickness.
+ */
+const CANVAS: number = 0.00075;

@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypePresentationTools {
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

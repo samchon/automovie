@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeHairTie {
    *
    * @param params The required kind, source location, optional scene ID and any
    *   dimension other than the kind's own.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(

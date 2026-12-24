@@ -139,7 +139,7 @@ export function createIroningBoard(
           reason: "The nose is part of the board's length.",
         },
         {
-          terms: { height: 1, boardThickness: -1, legDiameter: -3 },
+          terms: { height: 1, boardThickness: -1, legDiameter: -(form.folded + 0.5) },
           minimum: 0,
           reason: "The folded frames lie between floor and top.",
         },
@@ -240,7 +240,7 @@ export function createIroningBoard(
         },
         travel: {
           point: { part: "outerTop" },
-          plane: { part: null, offset: { y: scaled(2.5, diameter) } },
+          plane: { part: null, offset: { y: scaled(form.folded, diameter) } },
         },
         follows: {
           type: "level",

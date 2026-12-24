@@ -26,6 +26,15 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the blade is slotted for the peel", read: { type: "crossings", from: { site: "bladeEdge", offset: { y: 0.01 } }, to: { site: "bladeEdge", offset: { y: -0.01 } }, parts: ["blade"] }, equals: 0 },
     ],
   },
+  "kitchen-utensil-peeler-swivelled": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "peeler", ...R.peeler, swivel: 30 }, 1),
+    state: { swivel: 30 },
+    promises: [
+      MASS_PROMISE,
+      { name: "the blade has turned as far as stated", read: { type: "angle", from: { site: "bladeEdge", axis: "y" }, to: "z" }, equals: 30, within: 1e-6 },
+      { name: "the edge still runs across the arms", read: { type: "angle", from: { site: "bladeEdge", axis: "x" }, to: "x" }, equals: 0, within: 1e-6 },
+    ],
+  },
   "kitchen-utensil-grater": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "grater", ...R.grater }, 1),
     promises: [

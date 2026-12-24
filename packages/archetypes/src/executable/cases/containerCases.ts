@@ -2,7 +2,8 @@ import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CUP_INPUTS } from "./internal/CUP_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
 import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
@@ -93,9 +94,8 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-tray-smula": {
     create: () =>
-      AutoMovieArchetypeTray.create(
+      AutoMovieArchetypeServingTray.create(
         {
-          kind: "tray",
           model: "smula",
           ...TABLETOP_INPUTS.tray,
         },
@@ -124,9 +124,8 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-basket-handle": {
     create: () =>
-      AutoMovieArchetypeTray.create(
+      AutoMovieArchetypeCarryBasket.create(
         {
-          kind: "basket",
           model: "risatorp42",
           ...TABLETOP_INPUTS.basket,
         },

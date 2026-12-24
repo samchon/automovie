@@ -17,7 +17,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
  * stands before the `cabinet` and its openings end at that.
  *
  * @param color The cabinet's colour.
- * @param density Its density against the machine's other parts.
+ * @param density Its density with what stands in it, kilograms per cubic metre.
  * @param front The front's openings; a plain cabinet when absent.
  */
 export function declareServiceCabinet(

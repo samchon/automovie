@@ -16,6 +16,7 @@ import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
+import { ofDensity } from "./ofDensity";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -34,7 +35,16 @@ export function createPayStationArchetype(
   AutoMovieArchetypePayStation.Affordance,
   Dimension
 > {
-  const { density, spacer, head, pocket, display, button, ...build } = {
+  const {
+    density,
+    fittingDensity,
+    spacer,
+    head,
+    pocket,
+    display,
+    button,
+    ...build
+  } = {
     ...PAY_STATION_BUILD,
     ...params.build,
   };
@@ -53,63 +63,65 @@ export function createPayStationArchetype(
     draw: drawMachine("payStation", params, seed),
     parts: [
       ...cabinet.parts,
-      {
-        id: "spacer",
-        shape: {
-          type: "box",
-          width: quantity("width"),
-          height: spacer,
-          depth: quantity("depth"),
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "head",
-        shape: {
-          type: "box",
-          width: head.width,
-          height: head.height,
-          depth: head.depth - pocket,
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "head-front",
-        shape: {
-          type: "extrusion",
-          outer: rectangleOutline<Dimension>(head.width, head.height),
-          holes: [display, ...slots].map(({ x, y, width, height }) =>
-            rectangleOutline<Dimension>(width, height, { x, y }),
-          ),
-          depth: pocket,
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "display",
-        shape: {
-          type: "box",
-          width: display.width,
-          height: display.height,
-          depth: pocket - display.recess,
-        },
-        color: build.displayColor,
-      },
-      ...buttons.map(
-        ({ id, x, y }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-cap`,
+      ...ofDensity<Dimension>(fittingDensity, [
+        {
+          id: "spacer",
           shape: {
-            type: "strut",
-            radius: button.radius,
-            from: { part: null, offset: { x, y: middle(y), z: face } },
-            to: {
-              part: null,
-              offset: { x, y: middle(y), z: face + button.proud },
-            },
+            type: "box",
+            width: quantity("width"),
+            height: spacer,
+            depth: quantity("depth"),
           },
-          color: build.buttonColor,
-        }),
-      ),
+          color: build.cabinetColor,
+        },
+        {
+          id: "head",
+          shape: {
+            type: "box",
+            width: head.width,
+            height: head.height,
+            depth: head.depth - pocket,
+          },
+          color: build.cabinetColor,
+        },
+        {
+          id: "head-front",
+          shape: {
+            type: "extrusion",
+            outer: rectangleOutline<Dimension>(head.width, head.height),
+            holes: [display, ...slots].map(({ x, y, width, height }) =>
+              rectangleOutline<Dimension>(width, height, { x, y }),
+            ),
+            depth: pocket,
+          },
+          color: build.cabinetColor,
+        },
+        {
+          id: "display",
+          shape: {
+            type: "box",
+            width: display.width,
+            height: display.height,
+            depth: pocket - display.recess,
+          },
+          color: build.displayColor,
+        },
+        ...buttons.map(
+          ({ id, x, y }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-cap`,
+            shape: {
+              type: "strut",
+              radius: button.radius,
+              from: { part: null, offset: { x, y: middle(y), z: face } },
+              to: {
+                part: null,
+                offset: { x, y: middle(y), z: face + button.proud },
+              },
+            },
+            color: build.buttonColor,
+          }),
+        ),
+      ]),
     ],
     connections: [
       ...cabinet.connections,

@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeTent {
    * vestibules, `base` its length over both and `endWidth` their far ends. The
    * outer doors are `doorWidth` by `door`. The `cabin` sizes are the inner
    * tent's, `innerWidth` and `innerHeight` its doors', and `canvas` is the
-   * thickness of every sheet.
+   * thickness of every sheet, an authored 0.00075 when absent.
    */
   export type Dimension =
     | "width"
@@ -175,8 +175,11 @@ export namespace AutoMovieArchetypeTent {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** The band of each size that UNHCR's drawing states, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<
+      Kind,
+      Readonly<Record<Exclude<Dimension, "canvas">, IAutoMovieModelBand>>
+    >
   > = TENT_BANDS;
 }

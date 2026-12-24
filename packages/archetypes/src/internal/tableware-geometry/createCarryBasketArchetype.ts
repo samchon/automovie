@@ -1,14 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
-import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { TRAY_MODELS } from "./TRAY_MODELS";
-import { TRAY_UNITS } from "./TRAY_UNITS";
+import { BASKET_MODELS } from "./BASKET_MODELS";
+import { BASKET_UNITS } from "./BASKET_UNITS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -20,7 +19,7 @@ const FOLD: number = 80;
 
 /** The limits of the carrying bar. */
 const BAR = {
-  ...authoredLimits<Dimension>(TRAY_UNITS, {
+  ...authoredLimits<Dimension>(BASKET_UNITS, {
     grip: "Measured carrying handle bar diameter.",
     clearance: "Measured carrying bar height above rim.",
   }),
@@ -43,13 +42,14 @@ const POSTS = [
  * that the bar folds down to one side.
  */
 export function createCarryBasketArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
+  params: AutoMovieArchetypeCarryBasket.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCarryBasket.Affordance,
   Dimension
 > {
-  const { color = "#b08d57" } = params;
+  const { color = "#b08d57", grip: bar, clearance, fold = FOLD } = params;
+  const drawn = drawTray(params, BASKET_MODELS, seed);
   const well = declareTrayWell<Dimension>(color);
   const grip = quantity<Dimension>("grip");
   const gripRadius = scaled(0.5, grip);
@@ -66,7 +66,12 @@ export function createCarryBasketArchetype(
     location: params.location,
     id: params.id ?? "tray",
     name: "basket",
-    draw: drawTray({ fold: FOLD, ...params }, TRAY_MODELS.basket, BAR, seed),
+    draw: {
+      ...drawn,
+      units: BASKET_UNITS,
+      fixed: { ...drawn.fixed, grip: bar, clearance, fold },
+      limits: { ...drawn.limits, ...BAR },
+    },
     parts: [
       ...well.parts,
       ...POSTS.map((post) => ({

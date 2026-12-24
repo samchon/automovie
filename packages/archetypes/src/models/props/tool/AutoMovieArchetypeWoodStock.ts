@@ -18,11 +18,12 @@ export namespace AutoMovieArchetypeWoodStock {
    * The board is measured from its `+X` end: the tape's hook catches there, the
    * line to cut lies `cut` in from it, and the holding hand `hold` in from it.
    * Either place is absent where its distance is left out. The line is a place,
-   * not a drawn mark, and a saw parts nothing.
+   * not a drawn mark. On it the board is two pieces, `board` and `offcut`, held
+   * together by the joint `cut`, which does not move; what cuts there parts them.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's measurements, metres and kilograms.
-   * @param seed Compiler seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -48,8 +49,10 @@ export namespace AutoMovieArchetypeWoodStock {
    * - `farEnd`: the board's end at `-X`, facing out.
    * - `cutLine`: the middle of the line to cut on the board's top, its `+X` along
    *   the line.
+   * - `cut`: what holds the two pieces together on that line.
    * - `grip`: where the free hand presses the board's top down.
-   * - `edge`: the board's whole long edge on the `+Z` side, pinched to carry it.
+   * - `edge`: the board's long edge on the `+Z` side, from the far end to the line
+   *   or to the measured end, pinched to carry it.
    * - `beamGrip`: a sawhorse's whole beam, gripped from above.
    */
   export type Affordance =
@@ -57,6 +60,7 @@ export namespace AutoMovieArchetypeWoodStock {
     | "measureEnd"
     | "farEnd"
     | "cutLine"
+    | "cut"
     | "grip"
     | "edge"
     | "beamGrip";

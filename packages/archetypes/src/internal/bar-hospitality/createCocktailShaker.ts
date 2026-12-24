@@ -83,12 +83,12 @@ export function createCocktailShaker(
           reason: "The strainer narrows to its neck.",
         },
         {
-          terms: { baseDiameter: 1, wallThickness: -4 },
+          terms: { baseDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The tin is hollow down to its floor.",
         },
         {
-          terms: { neckDiameter: 1, wallThickness: -4 },
+          terms: { neckDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The drink pours through the neck.",
         },
