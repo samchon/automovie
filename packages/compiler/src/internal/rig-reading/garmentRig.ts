@@ -65,8 +65,6 @@ export function garmentRig(
     points,
   );
   const losses: [name: string, reason: string][] = [];
-  if (topology.folds?.length)
-    losses.push([id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
   if (sites.length < (topology.sites ?? []).length)
     losses.push([id, "A site whose cloth is folded to nothing has no frame and is left out."]);
   const warnings: IRigFinding[] = [

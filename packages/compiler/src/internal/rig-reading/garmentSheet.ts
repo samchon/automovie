@@ -19,13 +19,16 @@ import type { IGarmentCloth } from "./IGarmentCloth";
  * cloth. Loose ones would bend as so many cloths and one solid cloth as the cube of them. A sewn or
  * interlined stack lies between, at the square.
  *
+ * A pressed fold rests at its angle. An edge of it that the seams have joined to one point
+ * bends nothing and is left out.
+ *
  * @param positions Where each draw vertex begins, as `XYZ` triples.
  * @param points The point of each particle. All that one point joins begins in the middle.
  * @param over Ids of the sheets inside of it.
  */
 export function garmentSheet(
   { pattern }: Pick<IAutoMovieGarmentCut, "pattern">,
-  { flat, particles, indices, masses, panels, plies }: IAutoMovieGarmentTopology,
+  { flat, particles, indices, masses, panels, plies, folds }: IAutoMovieGarmentTopology,
   fabric: IGarmentCloth,
   positions: ArrayLike<number>,
   id: string,
@@ -90,6 +93,18 @@ export function garmentSheet(
       };
     },
   );
+  const pointOf = (row: number): number => points[particles[row]!]!;
+  const pressed: readonly IAutoMovieRigLooseSheet.IFold[] = (folds ?? []).map(
+    ({ degrees, edges }) => ({
+      degrees,
+      edges: Uint32Array.from(
+        edges
+          .map(([a, b]): readonly [number, number] => [pointOf(a), pointOf(b)])
+          .filter(([a, b]) => a !== b)
+          .flat(),
+      ),
+    }),
+  ).filter((fold) => fold.edges.length > 0);
   return {
     type: "sheet",
     id,
@@ -97,7 +112,7 @@ export function garmentSheet(
     fixed: [],
     material: fabric.id,
     ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
-    triangles: Uint32Array.from(indices, (row) => points[particles[row]!]!),
+    triangles: Uint32Array.from(indices, pointOf),
     flat: Float64Array.from(pieces),
     thickness: fabric.thickness,
     density,
@@ -106,6 +121,7 @@ export function garmentSheet(
     shear: fabric.shear,
     bend: fabric.bending,
     thread: Float64Array.from(threads),
+    ...(pressed.length === 0 ? {} : { folds: pressed }),
     ...(thick.length === 0 ? {} : { panels: thick }),
     ...(over.length === 0 ? {} : { over }),
   };

@@ -92,6 +92,18 @@ describe("The rig of a garment that nobody wears", (): void => {
     );
   });
 
+  test("rests a pressed fold at its angle, on the edges that no seam has joined to a point", (): void => {
+    const topology: IAutoMovieGarmentTopology = cut.topology!;
+    const [a, b] = topology.indices;
+    const { value: rig } = garmentRig("bag", {
+      ...cut,
+      topology: { ...topology, folds: [{ id: "crease", degrees: -120, edges: [[a!, b!], [a!, a!]] }] },
+    });
+    const [sheet] = rig!.loose!;
+    assert.ok(sheet?.type === "sheet");
+    assert.deepEqual(sheet.folds, [{ degrees: -120, edges: sheet.triangles.slice(0, 2) }]);
+  });
+
   test("assumes nothing of a cloth that the garment states", (): void => {
     const { value: rig, warnings } = garmentRig("bag", { ...cut, fabric: hide });
     const [sheet] = rig!.loose!;

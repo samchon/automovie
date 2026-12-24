@@ -52,8 +52,6 @@ export function dressingRig(
       continue;
     }
     const shut: readonly string[] = layer.support.fastened ?? [];
-    if (topology.folds?.length)
-      losses.push([layer.id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
     if (shut.length > 0)
       losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
     const points: readonly number[] = sewnPoints(topology, shut);
