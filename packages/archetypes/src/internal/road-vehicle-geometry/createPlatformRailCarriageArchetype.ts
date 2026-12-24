@@ -1,21 +1,19 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import type { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
-import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
+import { RAIL_PLATFORM_BUILD } from "./RAIL_PLATFORM_BUILD";
 
-/** A one-car stretch of platform, level with the carriage's floor. */
+/** A stretch of platform, level with the floor of the vehicle beside it. */
 export function createPlatformRailCarriageArchetype(
-  params: AutoMovieArchetypeRailCarriage.IPlatformParams,
-): IAutoMovieModelDeclaration<"platform" | "platformEdge", never> {
-  const { FOOT }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
-  const depth: number = 11 * FOOT;
-  const length: number = 75 * FOOT;
-  const edge: number = 0.5 * RAIL_CARRIAGE_REFERENCE.width + 0.075;
-  const height: number = RAIL_CARRIAGE_REFERENCE.floor;
+  params: AutoMovieArchetypeRailPlatform.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRailPlatform.Affordance, never> {
+  const build: AutoMovieArchetypeRailPlatform.IBuild = {
+    ...RAIL_PLATFORM_BUILD,
+    ...params.build,
+  };
+  const { depth, height, length, strip } = build;
   return {
     type: "model",
     location: params.location,
@@ -28,17 +26,17 @@ export function createPlatformRailCarriageArchetype(
     ...declareBoxes([
       {
         id: "platform-edge-strip",
-        size: [FOOT, height, length],
-        on: { part: null, offset: { x: edge } },
+        size: [strip, height, length],
+        on: { part: null, offset: { x: 0.5 * build.vehicleWidth + build.gap } },
         by: { x: "min", y: "min" },
-        color: "#e4b63a",
+        color: build.stripColor,
       },
       {
         id: "platform-deck",
-        size: [depth - FOOT, height, length],
+        size: [depth - strip, height, length],
         on: { part: "platform-edge-strip", align: { x: "max", y: "min" } },
         by: { x: "min", y: "min" },
-        color: "#a6a29b",
+        color: build.deckColor,
       },
     ]),
     sites: touching([
@@ -64,6 +62,6 @@ export function createPlatformRailCarriageArchetype(
         length,
       },
     ]),
-    physics: { density: PLATFORM_CONCRETE_DENSITY, material: "concrete" },
+    physics: { density: build.density, material: "concrete" },
   };
 }

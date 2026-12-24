@@ -76,13 +76,14 @@ export function createTransitBusArchetype(
           height: bus.floor + 1.9,
           ceiling: bus.ceiling,
           radius: 0.5 * bus.pole,
-          straps: params.standingFittings.straps,
+          fittings: params.standingFittings,
         });
   // The stop button faces the aisle from the rear doorway's stanchion.
   const button =
     params.standingFittings === undefined
       ? undefined
       : declareStopButton({
+          fittings: params.standingFittings,
           part: "rearGrabRail-pole",
           radius: 0.5 * bus.pole,
           out: 1,

@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A metro middle car opens three pairs of sliding leaves on each side, with double seats beside an aisle and an open gangway at both ends. Trucks and wheels are fixed under it, and it has no driver's cab. Straps with a stop button are optional.
+A metro middle car opens three pairs of sliding leaves on each side, with double seats beside an aisle and an open gangway at both ends. Both trucks turn under the floor and carry two rolling wheelsets each. Straps with a stop button are optional. The car always has three doorways on a side: the ids of its doors in `RAIL_CARRIAGE_DOORS.ts` name three. Repair: a count of doorways with ids by number.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Seat height is the one dimension left to the author or the seed. Length, door spacing, gauge and mass are the reference car's figures, and window bays repeat from one declaration per stretch of wall.
+Seat height is the dimension that a seed may draw. Every other size, the mass and the colours stand in `BUILD` with the reference car's figures, and an author replaces any of them. Window bays repeat from one declaration per stretch of wall.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case finds the seat 0.44 m over the aisle as authored, and two more hang and swing the straps and press the button. The unit test draws 17 to 19 in seats from three seeds and reports 16 in, 0.5 m and none. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
+Cases measure an authored tram of 15 m, turn both trucks to their ends, find the seat 0.44 m over the aisle, hang and swing the straps and press the button. The unit test draws 17 to 19 in seats from three seeds and reports 16 in, 0.5 m and none. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
 
 - satisfied: false
 
@@ -28,9 +28,9 @@ One car's length of platform is a yellow edge strip and a deck, both solid down 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its height is the carriage's floor and its edge stands 75 mm off the car's side. Concrete density is stated in place of a mass, which the compiler integrates.
+Its height is the carriage's floor and its edge stands 75 mm off the car's side, unless the author's `build` says otherwise. Concrete density is stated in place of a mass, which the compiler integrates.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
