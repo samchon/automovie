@@ -9,7 +9,6 @@ import type {
   IAutoMovieNearSurfaceError,
   IAutoMoviePlacedPixelsError,
   IAutoMovieResult,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -752,14 +751,16 @@ export namespace AutoMovieRenderInspectionCamera {
     return frameInspectionCamera(props);
   }
 
-  /**
-   * Views of one space: its stations, or any chosen views under names of their
-   * own.
-   */
+  /** Views of one space under names of their own. */
   export interface IStationGroup {
     readonly building: string;
     readonly space: string;
-    readonly stations: readonly Pick<IAutoMovieSpaceObservationStation, "id" | "pose">[];
+    readonly stations: readonly {
+      readonly id: string;
+
+      /** Null where no eye could stand. */
+      readonly pose: Pick<IAutoMovieRenderDrawView, "position" | "target"> | null;
+    }[];
   }
 
   /**

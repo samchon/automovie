@@ -7,14 +7,13 @@ import type {
 
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
-import { tessellate } from "../primitive-meshing/tessellate";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
-import { identity } from "../rigid-transforms/transform/identity";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { cross, dot, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { sceneTriangles } from "./sceneTriangles";
 import { supportProbes } from "./supportProbes";
 
 /**
@@ -124,32 +123,8 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   function triangles(scene: IAutoMovieModel): Face[] {
     const known = meshes.get(scene.parts);
     if (known) return known;
-    const faces: Face[] = [];
-    for (const { id, geometry, transform } of scene.parts) {
-      if (geometry.type !== "mesh" && geometry.type !== "primitive") {
-        tell(
-          new EnvironmentFault(
-            [],
-            `Unrealized bearing geometry of ${id} in ${scene.id}, which bears nothing here`,
-          ),
-        );
-        continue;
-      }
-      const mesh = geometry.type === "mesh"
-        ? geometry.mesh
-        : tessellate(geometry.shape);
-      const pose = transform ?? identity();
-      const point = preparePoint({
-        position: pose.translation,
-        rotation: pose.rotation,
-      });
-      const { positions, indices } = mesh;
-      const vertices: V[] = [];
-      for (let i = 0; i < positions.length; i += 3) vertices.push(point({ x: positions[i]! * pose.scale.x,
-        y: positions[i + 1]! * pose.scale.y, z: positions[i + 2]! * pose.scale.z }));
-      for (let i = 0; i < (indices?.length ?? vertices.length); i += 3)
-        faces.push([vertices[indices?.[i] ?? i]!, vertices[indices?.[i + 1] ?? i + 1]!, vertices[indices?.[i + 2] ?? i + 2]!]);
-    }
+    const faces: Face[] = sceneTriangles(scene, (part) => tell(new EnvironmentFault([],
+      `Unrealized bearing geometry of ${part} in ${scene.id}, which bears nothing here`)));
     meshes.set(scene.parts, faces);
     return faces;
   }

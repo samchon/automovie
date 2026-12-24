@@ -13,6 +13,7 @@ import type {
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentReader,
   IAutoMovieEnvironmentRoomFace,
+  IAutoMovieEnvironmentRoomViews,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
@@ -30,7 +31,6 @@ import type {
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieVector3,
   IAutoMovieWallMount,
   IAutoMovieWorldBounds,
@@ -205,10 +205,13 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.ISpace,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentRoomFace[] | null>;
 
-  /** Resolve inspection views against rest obstacles in the selected space. */
-  stations(
-    request: IAutoMovieCompilerEnvironment.ISpace,
-  ): IAutoMovieResult<readonly IAutoMovieSpaceObservationStation[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSpaceObservationStation[] | null>;
+  /**
+   * Choose the views that together read the faces of one room, past what stands in
+   * it at rest. A space that no building encloses has none.
+   */
+  roomViews(
+    request: IAutoMovieCompilerEnvironment.IRoomViews,
+  ): IAutoMovieResult<IAutoMovieEnvironmentRoomViews, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentRoomViews | null>;
 
   /** Checked prop occurrences in placement order. */
   props(
@@ -431,4 +434,8 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
     readonly spaceId: string;
   }
+
+  /** A room and what counts as reading its faces. */
+  export interface IRoomViews
+    extends ISpace, IAutoMovieEnvironmentRoomViews.ILimits {}
 }

@@ -21,7 +21,6 @@ import type {
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
-import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
 import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
@@ -51,6 +50,7 @@ import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
 import { openingClearances } from "./openingClearances";
 import { roomFaces } from "./roomFaces";
+import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
 import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
@@ -272,17 +272,9 @@ export function installEnvironment(
         layer(state, spaceId);
         return roomFaces(state, spaceId);
       }),
-      stations: ({ environment, spaceId }) => read(environment, (state) => {
+      roomViews: ({ environment, spaceId, ...limits }) => read(environment, (state, _, tell) => {
         layer(state, spaceId);
-        const space = state.layout.spaces.find((item) => item.id === spaceId)!;
-        // An id escapes the slashes of its names, so what stands before one is a whole id.
-        const building = state.buildings.find((item) => spaceId.startsWith(item.id + "/"));
-        if (!building) return [];
-        const room: string = space.path.slice(1).join("/");
-        if (!building.spaces.some((item) => item.id === room)) return [];
-        return prepareSpaceObservationStations(building, room, {
-          obstacles: state.layout.placements.flatMap((p) => p.bounds && p.entryId !== space.path[0] ? [p.bounds] : []),
-        });
+        return roomViews(state, spaceId, limits, tell);
       }),
       walkable: ({ environment, spaceId, agent }) => ask(environment, (
         { state },

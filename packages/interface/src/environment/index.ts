@@ -10,6 +10,7 @@ export type * from "./IAutoMovieEnvironmentGroundGeometry";
 export type * from "./IAutoMovieEnvironmentLightSet";
 export type * from "./IAutoMovieEnvironmentReader";
 export type * from "./IAutoMovieEnvironmentRoomFace";
+export type * from "./IAutoMovieEnvironmentRoomViews";
 export type * from "./IAutoMovieEnvironmentRouteGraph";
 export type * from "./IAutoMovieEnvironmentSupport";
 export type * from "./IAutoMovieEnvironmentTrack";

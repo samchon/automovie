@@ -30,7 +30,6 @@ export type * from "./IAutoMovieOperationState";
 export type * from "./IAutoMoviePanelValue";
 export type * from "./IAutoMoviePatternTextureTransform";
 export type * from "./IAutoMoviePolygonBounds";
-export type * from "./IAutoMovieSpaceObservationStation";
 export type * from "./IAutoMovieSpaceShell";
 export type * from "./IAutoMovieTravelMotion";
 export type * from "./IAutoMovieTravelMotionPrismatic";
