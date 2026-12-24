@@ -16,9 +16,9 @@ const mirrored = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean =
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s", (_name, { params }) => {
   const ORIGINAL: IHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
   const INPUT: IHumanLimbRest.IInput = {
-    stature: ORIGINAL.stature,
     arms: ORIGINAL.limbs.arms,
     feet: ORIGINAL.limbs.feet,
+    legs: ORIGINAL.limbs.legs,
     sex: ORIGINAL.measures.sex,
     shoulder: ORIGINAL.shoulder,
     hipForward: ORIGINAL.measures.hipForward,
@@ -82,6 +82,13 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
   test("stands the leg's hip above its knee and its knee above its ankle", () => {
     const leg = rest.leg("left");
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);
+  });
+
+  test("stands the hips and the knees at the given heights", () => {
+    const legs = { hip: 1.05 * INPUT.legs.hip, knee: 0.95 * INPUT.legs.knee };
+    const other: IHumanLimbRest.IOutput = humanLimbRestCreate({ ...INPUT, legs });
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual([other.leg(side).hip[1], other.leg(side).knee[1]], [legs.hip, legs.knee]);
   });
 
   test("turns the same bones in every posture and leaves the shoulders and hips where they are", () => {

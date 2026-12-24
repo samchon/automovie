@@ -164,7 +164,7 @@ export function humanBodyAnatomyPrepare(
       given.bodyFatPercentage ??
       humanBodyFatNavy(sex, likely("stature"), likely("neckCircumference"), waist.girth, hip.girth),
   };
-  return { params, measures, foot, hand };
+  return { params, measures, mass: likely("mass"), foot, hand };
 
   function foot(side: "left" | "right"): IHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =

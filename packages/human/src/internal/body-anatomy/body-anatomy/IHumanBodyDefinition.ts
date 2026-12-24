@@ -7,6 +7,8 @@ import type { IHumanHandMeasures } from "../IHumanHandMeasures";
 export interface IHumanBodyDefinition {
   readonly params: IAutoMovieHumanParameters;
   readonly measures: IAutoMovieHumanBodyMeasures;
+  /** The mass that the measures make likely, kg. */
+  readonly mass: number;
   /** Copy one foot in world millimetres: that side's own measures, else the likely ones. */
   readonly foot: (
     side: "left" | "right",

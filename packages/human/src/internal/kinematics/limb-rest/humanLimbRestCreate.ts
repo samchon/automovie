@@ -98,13 +98,14 @@ export function humanLimbRestCreate(
  * Place one leg from public dimensions and its common frame datum.
  */
 function leg(
-  { stature, hipForward, posture }: IHumanLimbRest.IInput,
+  { legs, hipForward, posture }: IHumanLimbRest.IInput,
   side: "left" | "right",
   ankleHeight: number,
 ): IHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
   const joints: IHumanLegBones.IBones = humanLegBonesOf({
-    stature,
+    hipHeight: legs.hip,
+    kneeHeight: legs.knee,
     ankleHeight,
     hipForward,
     hipAbduction: posture.hipAbduction,

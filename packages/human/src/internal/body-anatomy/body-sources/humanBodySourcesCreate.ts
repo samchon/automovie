@@ -46,9 +46,9 @@ export function humanBodySourcesCreate(
   let rests: IHumanLimbRest.IOutput | undefined;
   function limbRest(): IHumanLimbRest.IOutput {
     return (rests ??= humanLimbRestCreate({
-      stature,
       arms: limbs.arms,
       feet: limbs.feet,
+      legs: limbs.legs,
       sex: measures.sex,
       shoulder,
       hipForward: measures.hipForward,

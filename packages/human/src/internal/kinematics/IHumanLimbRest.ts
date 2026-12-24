@@ -9,6 +9,7 @@ import type { IHumanPosture } from "../body-anatomy/posture/IHumanPosture";
 import type { IHumanFootBones } from "../foot/IHumanFootBones";
 import type { IHumanHandBones } from "../hand/IHumanHandBones";
 import type { IHumanLegBones } from "../leg/IHumanLegBones";
+import type { IHumanLegHeights } from "../leg/IHumanLegHeights";
 import type { IHumanArmConstruction } from "./IHumanArmConstruction";
 import type { IHumanFootConstruction } from "./IHumanFootConstruction";
 
@@ -67,14 +68,14 @@ export namespace IHumanLimbRest {
 
   /** Required public inputs and the common shoulder. */
   export interface IInput {
-    /** Calibration stature, mm. */
-    stature: number;
-
     /** Public arm/hand inputs in their original calibration units. */
     arms: IHumanArmConstruction.IInputs;
 
     /** Public sided foot inputs. */
     feet: IHumanFootConstruction.IInputs;
+
+    /** Heights of the hips and the knees, one for both legs. */
+    legs: IHumanLegHeights.IOutput;
 
     /** Resolved anatomical sex for the original hand law. */
     sex: AutoMovieHumanSex;

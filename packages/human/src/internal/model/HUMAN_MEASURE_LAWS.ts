@@ -80,7 +80,11 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
         refusal((): void => void sources(person).limbRest().arm(side)),
     },
     {
-      fields: [["extremities", "feet", side]],
+      fields: [
+        ["extremities", "feet", side],
+        ["body", "anatomy", "midpatellaHeight"],
+        ["body", "anatomy", "inseam"],
+      ],
       judge: (person: IParameters): string | null =>
         refusal((): void => void sources(person).limbRest().leg(side)),
     },

@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
- * Canonical-left leg joint centres, segment lengths and stature/ankle placement
- * inputs. Runtime construction and admission remain with AutoMovieHumanLegBones
+ * Canonical-left leg joint centres, segment lengths and the heights that place
+ * them. Runtime construction and admission remain with AutoMovieHumanLegBones
  * in Human.
  */
 export namespace IHumanLegBones {
@@ -26,22 +26,11 @@ export namespace IHumanLegBones {
 
   /** What the bones are placed from. */
   export interface IInput {
-    /**
-     * Observed hip centre height in mm, above the knee.
-     *
-     * @exclusiveMinimum 0
-     */
-    hipHeight?: number;
+    /** Hip centre height in mm, above the knee. */
+    hipHeight: number;
 
-    /**
-     * Observed knee centre height in mm, above the ankle.
-     *
-     * @exclusiveMinimum 0
-     */
-    kneeHeight?: number;
-
-    /** Stature, mm. */
-    stature: number;
+    /** Knee centre height in mm, above the ankle. */
+    kneeHeight: number;
 
     /** Lateral malleolus height, mm: the foot's `ankleHeight` input. */
     ankleHeight: number;
