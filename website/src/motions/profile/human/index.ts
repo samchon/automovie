@@ -36,13 +36,15 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     hand: "right",
     approach: 0.4,
     recover: 0.4,
-    brim: "brim",
+    brim: "hold",
     lifted: { type: "world", transform: pose(0, 1.85, 0.12) },
     seat: { type: "world", transform: pose(0, 1.78, 0) },
     lift: 0.35,
     lower: 0.35,
   }), [{
-    ...object("hat", "createHat", undefined, 0, 0, 0, 0, { thickness: 0.004, mass: 0.12 }),
+    ...object("hat", "createHat", undefined, 0, 0, 0, 0, {
+      style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12,
+    }),
     worn: {
       subject: "a", bone: "head", offset: pose(0, 0, 0),
       contact: { site: "wear", region: "crown" },
