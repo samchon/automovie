@@ -1,16 +1,16 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { AutoMovieConstructionContinuity } from "../assembly/AutoMovieConstructionContinuity";
 import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionParameter } from "../assembly/IAutoMovieConstructionParameter";
 import type { IAutoMovieConstructionSeed } from "../assembly/IAutoMovieConstructionSeed";
 import type { IAutoMovieConstructionWidth } from "../assembly/IAutoMovieConstructionWidth";
+import type { IAutoMovieConstructionPatch } from "../patch/IAutoMovieConstructionPatch";
 import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
 import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 
 /**
  * A part joined onto a host: a merge (the union of the two solids) or a diff
  * (the part cut from the host), along the curve where their surfaces meet, with
- * a blend of declared continuity between a rail on each.
+ * a blend between a rail on each that keeps a declared order of continuity there.
  *
  * The host is everything its subtree builds, as faces that share their
  * boundaries; the part is its own subtree, of which one face (`seed.partFace`)
@@ -35,8 +35,8 @@ import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinK
  * normals where the surfaces cross by more than `grazing` and from the loop
  * where they do not (the host outside the loop, the part running on from the
  * host across it). The fold's width therefore runs out to the reach as the
- * crossing closes, with the blend G2 to both surfaces along both rails all
- * round; a changed part size or a turned part frame moves every arc with the
+ * crossing closes, with the blend at its declared orders to both surfaces
+ * all round; a changed part size or a turned part frame moves every arc with the
  * surfaces.
  *
  * Engine admission: `seed.partFace` a view part of the part's subtree and
@@ -102,8 +102,8 @@ export interface IAutoMovieConstructionJoin {
   /** Chord from the curve to the host's rail; a `station` width is refused here. */
   hostWidth: IAutoMovieConstructionWidth;
 
-  /** The continuity the blend keeps across both rails. */
-  continuity: AutoMovieConstructionContinuity;
+  /** How the blend continues each surface across its rail. */
+  continuity: IAutoMovieConstructionJoin.IContinuity;
 
   /**
    * Points of the trace per turn and columns of the published blend, at uniform
@@ -155,7 +155,8 @@ export interface IAutoMovieConstructionJoin {
    * Clearance in metres for a port derived from a refused arclength merge.
    * This applies to a part attached by its first end when a single-face
    * contact turns back in the part's phase. The port must enclose the traced
-   * contact on both original charts and pass the ordinary port checks.
+   * contact on both original charts and pass the ordinary port checks. The
+   * port keeps the curvature of both sides, so the join must state it for both.
    */
   contactPort?: number;
 
@@ -179,8 +180,27 @@ export interface IAutoMovieConstructionJoin {
   fair?: number;
 }
 
-/** The interior guide of a join. */
+/** The continuity and the interior guide of a join. */
 export namespace IAutoMovieConstructionJoin {
+  /**
+   * The order of continuity at each rail, held exactly at the blend's columns
+   * and to its interpolation between them.
+   *
+   * Across its rails the blend is the polynomial of least degree through what
+   * both sides keep: straight between two positions, a cubic between two
+   * tangents, a quintic between two curvatures. Two positions make a chamfer,
+   * and a position on one side alone a crease there. Curvature is the highest
+   * order, because the surfaces themselves are only twice continuously
+   * differentiable.
+   */
+  export interface IContinuity {
+    /** How the blend continues the part. */
+    part: IAutoMovieConstructionPatch.Keep;
+
+    /** How the blend continues the host. */
+    host: IAutoMovieConstructionPatch.Keep;
+  }
+
   /** An interior floor measured along a direction in the tree frame. */
   export interface IInteriorGuide {
     /** Direction from the lowest part of the contact into the desired recess. */

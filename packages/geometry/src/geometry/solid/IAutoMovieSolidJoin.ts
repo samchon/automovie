@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionPatch,
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
   IAutoMovieResult,
@@ -24,11 +25,10 @@ export namespace IAutoMovieSolidJoin {
     keep: IAutoMovieSolidRail.Keep;
 
     /**
-     * Declared G2 boundary continuity under regular compatible source/width
-     * jets; sampled admission and later publication do not certify the whole
-     * skin.
+     * Declared boundary continuity under regular compatible source/width jets;
+     * sampled admission and later publication do not certify the whole skin.
      */
-    continuity: "G2";
+    continuity: IContinuity;
 
     /**
      * Read the rails at curve parameter t in radians. A successful null means
@@ -74,10 +74,21 @@ export namespace IAutoMovieSolidJoin {
     rail: IAutoMovieSolidRail.IRail;
 
     /**
-     * World direction cross(host.u,host.v)*host.orientation at the host rail;
-     * unnormalized, with magnitude inherited from that chart's units.
+     * The blend's outer side at the host rail in world axes. It is
+     * cross(host.u,host.v)*host.orientation, unnormalized, with magnitude
+     * inherited from that chart's units; where the blend keeps only the host's
+     * position, that direction turned with the blend.
      */
     outward: AutoMovieVector3Tuple;
+  }
+
+  /** The order of continuity at each rail. */
+  export interface IContinuity {
+    /** How the blend continues the part. */
+    part: IAutoMovieConstructionPatch.Keep;
+
+    /** How the blend continues the host. */
+    host: IAutoMovieConstructionPatch.Keep;
   }
 
   /** Borrowed surfaces, trace request and width laws for one kept-side join. */
@@ -150,6 +161,9 @@ export namespace IAutoMovieSolidJoin {
      * @exclusiveMaximum 1
      */
     clamp?: number;
+
+    /** The continuity at each rail; absent, the curvature of both sides. */
+    continuity?: IContinuity;
   }
 
   /** The width object of {@link IInput}. */

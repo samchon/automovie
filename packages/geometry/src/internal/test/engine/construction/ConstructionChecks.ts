@@ -239,7 +239,7 @@ export namespace ConstructionChecks {
 
   /**
    * A blend's G1 and G2 at both rails, at its columns
-   * (`AutoMovieConstructionContinuity`): at column `k` the blend's station 0
+   * (`IAutoMovieConstructionJoin.IContinuity`): at column `k` the blend's station 0
    * meets the host at its rail's chart point and its station `L` the part at
    * its rail's; there the two normals agree, and the normal curvature along the
    * blend's station direction agrees with the surface's along its cross

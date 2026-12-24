@@ -37,7 +37,7 @@ const curve: IAutoMovieSolidIntersection.ICurve = {
 const join: IAutoMovieSolidJoin.IJoin = {
   curve,
   keep: "outside",
-  continuity: "G2",
+  continuity: { part: "curvature", host: "curvature" },
   rail: () => ({ success: true, value: null }),
   explain: (): null => null,
   column: () => ({ success: true, value: null }),

@@ -133,10 +133,12 @@ export function admitConstruction(
           (node.kind !== "merge" ||
             node.parameter?.type !== "arc" ||
             node.loop !== undefined ||
+            node.continuity.part !== "curvature" ||
+            node.continuity.host !== "curvature" ||
             !positive(node.contactPort))
         )
           invalid(
-            `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge and a positive clearance`,
+            `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge that keeps both curvatures and a positive clearance`,
           );
 
         // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).

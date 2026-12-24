@@ -323,7 +323,7 @@ describe("constructionPortRealize", () => {
       loop: joinLoop,
       partWidth: { type: "chord", value: 0.004 },
       hostWidth: { type: "chord", value: 0.004 },
-      continuity: "G2",
+      continuity: { part: "curvature", host: "curvature" },
       count,
       rows: 4,
       tolerance: 1e-5,

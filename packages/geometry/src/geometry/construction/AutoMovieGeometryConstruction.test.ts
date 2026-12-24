@@ -854,6 +854,101 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
   });
 
   /**
+   * A merge keeps at each rail the order that it states there, and no more.
+   *
+   * Construction: the post and the beam of the test above, joined with each pair
+   * of the three orders, by the phase and by the arclength.
+   *
+   * Scenarios:
+   *
+   * 1. No pair records a diagnostic, and every blend keeps the orientation of
+   *    the one that keeps both curvatures.
+   * 2. A rail that keeps the tangent or the curvature has equal normals at every
+   *    column, within the bound of the test above; one that keeps the position
+   *    alone has a crease at some column.
+   * 3. A rail that keeps the curvature has equal normal curvatures at every
+   *    column; one that keeps the tangent has not.
+   * 4. Between two positions each column is the straight chord.
+   */
+  test("a merge keeps at each rail the order it states", (): void => {
+    const orders = ["position", "tangent", "curvature"] as const;
+    const beam: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
+      "beam",
+      { origin: { x: -0.1, y: 0, z: 0 }, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 } },
+      0.03,
+      0.2,
+    );
+    const post: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
+      "post",
+      { origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+      0.015,
+      0.08,
+    );
+    const width = { type: "chord", value: 0.006 } as const;
+    const plane: number = ((2 * Math.PI * 0.021) / 48 / 0.015) ** 2 / 8;
+    for (const type of ["phase", "arc"] as const)
+      for (const host of orders)
+        for (const part of orders) {
+          const name: string = `${type}, host ${host}, part ${part}`;
+          const real: IAutoMovieGeometryRealization.IRealization =
+            AutoMovieGeometryConstruction.realize(
+              {
+                name: "made",
+                root: ConstructionShapes.join(
+                  "merge",
+                  "blend.post",
+                  beam,
+                  post,
+                  {
+                    partFace: "post",
+                    hostFace: "beam",
+                    part: { station: 0.031, phase: Math.PI / 2 },
+                    host: { station: 0.115, phase: 0.01 },
+                  },
+                  { part: width, host: width },
+                  { type },
+                  { part, host },
+                ),
+              },
+              { chord: 1e-3 },
+            );
+          assert.deepEqual(real.diagnostics, [], name);
+          const { blend } = ConstructionRead.join(real, "blend.post");
+          const surface: IAutoMovieSolidSurface = ConstructionRead.surface(real, "blend.post");
+          assert.equal(surface.orientation, 1, name);
+          function findings(angle: number, bend: number): string[] {
+            return ConstructionChecks.rails(
+              blend,
+              surface,
+              ConstructionRead.surface(real, "beam"),
+              ConstructionRead.surface(real, "post"),
+              angle,
+              bend,
+            );
+          }
+          const turned: string[] = findings(plane, Infinity);
+          const bent: string[] = findings(Infinity, plane / 15);
+          for (const [side, order] of [["host", host], ["part", part]] as const) {
+            const starts = (finding: string): boolean => finding.startsWith(side);
+            assert.equal(turned.some(starts), order === "position", `${name}: normals at the ${side}`);
+            if (order !== "position")
+              assert.equal(bent.some(starts), order === "tangent", `${name}: curvature at the ${side}`);
+          }
+          if (host !== "position" || part !== "position") continue;
+          for (let k: number = 0; k < 48; ++k) {
+            const [start, middle, end] = [0, blend.length / 2, blend.length].map((u) =>
+              requireGeometryValue(surface.jet(u, (2 * Math.PI * k) / 48)).p,
+            );
+            for (const axis of [0, 1, 2] as const)
+              assert.ok(
+                Math.abs(middle![axis] - (start![axis] + end![axis]) / 2) < 1e-9,
+                `${name}: column ${k}`,
+              );
+          }
+        }
+  });
+
+  /**
    * A part merged onto a cut's wall keeps its side in the cavity: outside the
    * body there is the cutter's own inside.
    *

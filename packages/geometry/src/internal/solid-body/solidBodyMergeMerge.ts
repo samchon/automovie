@@ -214,7 +214,7 @@ export function solidBodyMergeMerge(
       const blendSurface = preparedSurface.value;
       const carriedResult =
         input.kind === "merge" && blend.parameter === "arc"
-          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
+          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface, join.continuity)
           : null;
       if (carriedResult !== null && !carriedResult.success)
         return carriedResult;

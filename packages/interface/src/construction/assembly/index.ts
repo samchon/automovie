@@ -1,4 +1,3 @@
-export type * from "./AutoMovieConstructionContinuity";
 export type * from "./AutoMovieConstructionPole";
 export type * from "./IAutoMovieConstruction";
 export type * from "./IAutoMovieConstructionAngleParameter";

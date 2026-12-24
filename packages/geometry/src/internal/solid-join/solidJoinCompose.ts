@@ -13,6 +13,7 @@ import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTra
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
+import { SOLID_JOIN_CONTINUITY } from "./SOLID_JOIN_CONTINUITY";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
@@ -91,6 +92,8 @@ export function solidJoinCompose(
         ? "lean"
         : "square";
   const partWidth: IAutoMovieSolidJoin.IPartWidth = input.width.part;
+  const continuity: IAutoMovieSolidJoin.IContinuity =
+    input.continuity ?? SOLID_JOIN_CONTINUITY;
   /** Read the part width at `t`, a sampled width as a chord. */
   function widthAt(t: number): IAutoMovieSolidRailPartWidth {
     return partWidth.type === "sampled"
@@ -414,7 +417,7 @@ export function solidJoinCompose(
     }
     const ribbons =
       profiler === undefined
-        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets)
+        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets, continuity)
         : ((): ReturnType<typeof solidJoinRibbons> => {
             const inNormal: boolean = profiler.inNormalCheck;
             profiler.record.counters.ribbonCalls += 1;
@@ -429,7 +432,7 @@ export function solidJoinCompose(
               owner,
               op,
               (): ReturnType<typeof solidJoinRibbons> =>
-                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets),
+                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets, continuity),
             );
           })();
     if (
@@ -676,7 +679,7 @@ export function solidJoinCompose(
       join: {
         curve,
         keep,
-        continuity: "G2",
+        continuity,
         rail,
         explain,
         column: (t: number) => cloneColumnResult(column(t)),

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionChartPoint,
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionKnot,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionOutline,
@@ -166,6 +167,7 @@ export namespace ConstructionShapes {
       host: IAutoMovieConstructionWidth;
     },
     parameter: IAutoMovieConstructionParameter = { type: "phase" },
+    continuity: IAutoMovieConstructionJoin.IContinuity = { part: "curvature", host: "curvature" },
   ): IAutoMovieConstructionNode {
     return {
       type: "join",
@@ -177,7 +179,7 @@ export namespace ConstructionShapes {
       parameter,
       partWidth: widths.part,
       hostWidth: widths.host,
-      continuity: "G2",
+      continuity,
       count: 48,
       rows: 4,
       tolerance: 1e-12,

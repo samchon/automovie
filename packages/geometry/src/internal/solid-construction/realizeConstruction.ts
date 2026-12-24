@@ -736,7 +736,7 @@ export function realizeConstruction(
       name: node.name,
       kind: node.kind,
       part: { type: "index", index: partIndex },
-      join: input,
+      join: { ...input, continuity: node.continuity },
       count: node.count,
       rows: node.rows,
       ...(node.interiorGuide === undefined
