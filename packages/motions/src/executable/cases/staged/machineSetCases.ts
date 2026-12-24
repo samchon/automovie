@@ -16,6 +16,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
+import { limbs } from "./limbs";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
@@ -38,8 +39,8 @@ type IPlace = readonly [y: number, z: number];
  * Sets of two on machines that lift a stack by a cable or by a lever, and on a leg press. Moment
  * `top<n>` is the effort of repetition `n`, counted from 1, and `bottom<n>` the end of the way back.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases, and each machine is
- * set for them. Who works on a seat sits on it at the begin.
+ * All metres, degrees and seconds are chosen. A machine has its size and is set for the grown person of the cases. How far
+ * hands and feet go from its seat or from the ground grows with whoever works on it, so its joints end elsewhere for somebody else. Who works on a seat sits on it at the begin.
  */
 export function machineSetCases(): readonly IStagedCase[] {
   return [pulldown(15, [1.58, -0.02], [1.1, 0.02]), pulldown(30, [1.5, -0.1], [1.06, -0.13]), seatedRow(), pushdown(), facePull(), legPress(), proneCurl(), seatedCurl()];
@@ -48,8 +49,8 @@ export function machineSetCases(): readonly IStagedCase[] {
 /** Under a high pulley the trunk leans back, and a wide bar comes down to the throat. */
 function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
   const hands = 0.9;
-  const body: IPose = { hips: {}, chest: { z: -LINK * Math.sin(radians(lean)) }, arms: LOOSE, hands: GRIPPED };
-  const at = (place: IPlace): IPose => ({ ...body, feet: [handleAt(hands, place)] });
+  const body: IPose = { hips: {}, chest: leant(lean), arms: LOOSE, hands: GRIPPED };
+  const at = (place: IPlace): IPose => ({ ...body, feet: [handleAt(hands, place, { y: 0.5 })] });
   const [low, high]: readonly [IPose, IPose] = [at(start), at(effort)];
   return satCase(`machine-set-pulldown-${lean}`, { on: { x: 0, y: 0.5, z: 0 } }, {
     positions: [{ hips: {}, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 1 }, ...repeated(low, high)],
@@ -70,7 +71,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
 
 /** From long arms to the abdomen over a trunk that stays upright, with the elbows close to it. */
 function seatedRow(): IStagedCase {
-  const at = (place: IPlace, elbow?: IPlace): IPose => ({ hips: {}, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, place), ...(elbow === undefined ? [] : both((side) => [floorWay.raised(`${side}LowerArm`, { y: elbow[0], z: elbow[1] })]))] });
+  const at = (place: IPlace, elbow?: IPlace): IPose => ({ hips: {}, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [floorWay.raised(`${side}LowerArm`, { y: elbow[0], z: elbow[1] })]))] });
   return satCase("machine-set-seated-row", { on: { x: 0, y: 0.4, z: 0 } }, {
     // The handle hangs at the pulley beyond the knees, so the trunk goes to it first.
     positions: [{ hips: {}, chest: { z: 0.26 }, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
@@ -109,13 +110,13 @@ function pushdown(): IStagedCase {
 /** Two steps back from the column with the handle, and then from long arms to the face, with the elbows out and level. */
 function facePull(): IStagedCase {
   const [back, bent] = [-0.65, { y: -0.012, z: -0.65 }];
-  const at = ([y, z]: IPlace, wide: boolean): IPose => ({ hips: bent, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, [y, z + back]), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, { x: side === "left" ? 0.44 : -0.44, y: 1.46 })]) : [])] });
+  const at = ([y, z]: IPlace, wide: boolean): IPose => ({ hips: bent, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, [y, z], { z: back }), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, { x: side === "left" ? 0.44 : -0.44, y: 1.46 })]) : [])] });
   const way = stanceWay.into({ left: { z: back }, right: { z: back }, pose: { hips: bent, arms: LOOSE, hands: GRIPPED } });
   const behind = ({ hips }: IPosition): number => (typeof hips?.z === "number" ? hips.z : 0);
   return setCase("machine-set-face-pull", {
     positions: [
       { hips: {}, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 0.9 },
-      ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, behind(position) + 0.5])] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
+      ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, 0.5], { z: behind(position) })] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
     ],
     contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
     also: [
@@ -132,9 +133,9 @@ function facePull(): IStagedCase {
 
 /** Back against the pad and hands on the holds, one foot after the other goes on the plate, and both press the sled up its rails. */
 function legPress(): IStagedCase {
-  const lain: IPose = { hips: {}, chest: { z: -LINK * Math.sin(radians(40)) }, arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(0.7)] };
+  const lain: IPose = { hips: {}, chest: leant(40), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(0.7)] };
   // The rails rise by 45 degrees.
-  const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: { type: "world" }, place: { y: 0.837 + metres * Math.SQRT1_2, z: 0.411 + metres * Math.SQRT1_2 }, spread: { distance: 0.03, angle: 10 } }] });
+  const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.837, z: 0.411 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
   const raised = (side: AutoMovieHumanSide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.55, z: 0.33 })] });
   const plated = (side: AutoMovieHumanSide, from: string): IContact => ({ a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from, to: null, sets: null });
   return satCase("machine-set-leg-press", { on: { x: 0, y: 0.35, z: 0 } }, {
@@ -187,7 +188,7 @@ function proneCurl(): IStagedCase {
 
 /** Against a back pad, with the legs long over a roller, the shanks press it down and back under the seat. */
 function seatedCurl(): IStagedCase {
-  const lain: IPose = { hips: {}, chest: { z: -LINK * Math.sin(radians(15)) }, arms: LOOSE };
+  const lain: IPose = { hips: {}, chest: leant(15), arms: LOOSE };
   const [bends, knee]: readonly [readonly [number, number], IPlace] = [[5, 90], [0.575, 0.43]];
   return satCase("machine-set-leg-curl-seated", { on: { x: 0, y: 0.5, z: 0 }, legs: { UpperLeg: 84, LowerLeg: bends[0], Foot: 0 } }, {
     positions: [{ ...lain, feet: both((side) => [floorWay.raised(`${side}LowerLeg`, { y: knee[0], z: knee[1] })]), name: "leans", arrives: 0.8 }, ...repeated(...curl(knee, -1, bends, lain))],
@@ -219,7 +220,8 @@ function repeated(low: IPose, high: IPose): readonly IPosition[] {
 function curl([y, z]: IPlace, way: 1 | -1, bends: readonly [number, number], pose: IPose): readonly [IPose, IPose] {
   const at = (degrees: number): IPose => ({
     ...pose, feet: [...(pose.feet ?? []), ...both((side) => [
-      floorWay.raised(`${side}LowerLeg`, { y, z }), floorWay.raised(`${side}Foot`, { y: y + way * SHANK * Math.sin(radians(degrees)), z: z - way * SHANK * Math.cos(radians(degrees)) }),
+      floorWay.raised(`${side}LowerLeg`, { y, z }),
+      { ...floorWay.raised(`${side}Foot`, limbs.metres({ y: way * SHANK * Math.sin(radians(degrees)), z: -way * SHANK * Math.cos(radians(degrees)) })), in: shifted(onPart("ground", "top"), { y, z }) },
     ])],
   });
   return [at(bends[0]), at(bends[1])];
@@ -249,7 +251,7 @@ function leaning(degrees: number): ISeen {
 
 /** The handle goes up by so many metres, or down where they are negative. */
 function rises(metres: number): ISeen {
-  return both((side) => TWICE.map((n) => seen.moved(gripOf(side), n === 1 ? "set/ready" : "set/rest1", `set/top${n}`, { least: metres - 0.03, most: metres + 0.03 }, seen.UP)));
+  return both((side) => TWICE.map((n) => seen.moved(gripOf(side), n === 1 ? "set/ready" : "set/rest1", `set/top${n}`, { least: limbs.metre(metres - 0.03), most: limbs.metre(metres + 0.03) }, seen.UP)));
 }
 
 /** The seat bears the body from the begin, with both feet on the ground. */
@@ -279,9 +281,18 @@ function gripOf(side: AutoMovieHumanSide): ReturnType<typeof onPart> {
   return onPart("machine", `${side}Grip`);
 }
 
-/** The middle of the handle at a height, some metres ahead. */
-function handleAt(hands: number, [y, z]: IPlace): IAutoMovieMotionPlacing {
-  return { frame: shifted(onPart("machine", "leftGrip"), { x: -hands / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
+/**
+ * The middle of the handle at a height, some metres ahead, as the grown person of the cases has it.
+ *
+ * @param from What bears the person, metres of the scene. From there the place grows with them.
+ */
+function handleAt(hands: number, [y, z]: IPlace, { y: seat = 0, z: back = 0 }: { readonly y?: number; readonly z?: number } = {}): IAutoMovieMotionPlacing {
+  return { frame: shifted(onPart("machine", "leftGrip"), { x: -hands / 2 }), in: shifted({ type: "world" }, { y: seat, z: back }), place: { x: 0, ...limbs.metres({ y: y - seat, z }) }, spread: { distance: 0.03, angle: 10 } };
+}
+
+/** The chest behind the hips while the trunk leans back by so many degrees. */
+function leant(degrees: number): NonNullable<IPose["chest"]> {
+  return limbs.metres({ z: -LINK * Math.sin(radians(degrees)) });
 }
 
 /** A column with a short handle, whose pulley is at a height. */
@@ -322,7 +333,7 @@ const TEMPO = { up: 1.1, pause: 0.5, down: 1.6, stop: 0.3 } as const;
 const LOWS: readonly string[] = ["set/ready", "set/bottom1", "set/bottom2"];
 const TOPS: readonly string[] = ["set/top1", "set/held1", "set/top2"];
 
-/** Metres from the hips to the chest, and from the knee to the ankle. */
+/** Metres from the hips to the chest, and from the knee to the ankle, of the grown person of the cases. */
 const LINK: number = 0.31;
 const SHANK: number = 0.43;
 

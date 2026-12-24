@@ -21,8 +21,8 @@ export namespace weightHeld {
   /** Metres from the ground to the middle of a bar whose discs stand on it. */
   export const DISC: number = 0.225;
 
-  /** Metres across the shaft of the bar and across the handle of a dumbbell. */
-  const SHAFT: number = 0.028;
+  /** Metres across the shaft of the men's bar and across the handle of a dumbbell. */
+  export const SHAFT: number = 0.028;
   const HANDLE: number = 0.034;
 
   /**
@@ -30,16 +30,17 @@ export namespace weightHeld {
    *
    * @param grip Metres between both hands.
    * @param y Metres from the ground to its middle, where it lies on something.
+   * @param shaft Metres across it. One that is not as thick as the men's bar is a bar of its own, as long and as heavy.
    */
-  export function barbell(grip: number, z: number, y: number = DISC, load: number = 20): IPlacedModel {
+  export function barbell(grip: number, z: number, y: number = DISC, load: number = 20, shaft: number = SHAFT): IPlacedModel {
     return placeModel({
-      declaration: AutoMovieArchetypeBarbell.create({ location: here(), id: "bar", kind: "mens", diameter: SHAFT, grip, hand: 0.1, load, disc: 2 * DISC, stack: 0.065 }, 1), at: { x: 0, y, z },
+      declaration: AutoMovieArchetypeBarbell.create({ location: here(), id: "bar", ...(shaft === SHAFT ? { kind: "mens" } : { length: 2.2, mass: 20 }), diameter: shaft, grip, hand: 0.1, load, disc: 2 * DISC, stack: 0.065 }, 1), at: { x: 0, y, z },
     });
   }
 
   /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
-  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number): AutoMovieMotionPassage.ICourse.IContact {
-    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: SHAFT / 2, turn }, span);
+  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number, shaft: number = SHAFT): AutoMovieMotionPassage.ICourse.IContact {
+    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: shaft / 2, turn }, span);
   }
 
   /** The middle of the bar at a height and so far ahead, in metres of the scene or in lengths of a body. */
@@ -53,11 +54,12 @@ export namespace weightHeld {
    * @param from When it sets out for the part.
    * @param arrives When it lies there.
    * @param lasts Until when. `null`, to the end.
+   * @param shaft Metres across the bar.
    */
-  export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null): IAutoMovieStagingGroup {
+  export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null, shaft: number = SHAFT): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.hold({
       id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), lasts, stance: UNSTATED,
-      hold: { x: bounded(0.05), y: { type: "held", value: SHAFT / 2 }, z: bounded(0.1), turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      hold: { x: bounded(0.05), y: { type: "held", value: shaft / 2 }, z: bounded(0.1), turnX: OPEN, turnY: OPEN, turnZ: OPEN },
     });
   }
 

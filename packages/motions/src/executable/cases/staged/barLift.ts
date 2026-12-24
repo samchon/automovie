@@ -13,7 +13,7 @@ import { weightHeld as weight } from "./weightHeld";
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /** Bends down to a barbell, grips it, stands up with it, takes it to where an exercise begins, and does the exercise. */
-export function barLift(name: string, begins: barLift.Begin, moves: readonly setCase.IPosition[], { also, feet = barLift.STANDS, balanced, grip = barLift.GRIP, turn }: barLift.ILift): IStagedCase {
+export function barLift(name: string, begins: barLift.Begin, moves: readonly setCase.IPosition[], { also, feet = barLift.STANDS, balanced, grip = barLift.GRIP, turn, shaft }: barLift.ILift): IStagedCase {
   const { FLOOR, HANG, RACK, OVER, AHEAD, LOOSE, GRIPPED } = barLift;
   const at = (y: number, z: number) => ({ feet: [weight.barAt(grip, limbs.metre(y), limbs.metre(z))] });
   const onGround = { feet: [weight.barAt(grip, weight.DISC, AHEAD)] };
@@ -27,10 +27,10 @@ export function barLift(name: string, begins: barLift.Begin, moves: readonly set
       ...(begins === "back" ? [{ hips: {}, arms: LOOSE, hands: GRIPPED, name: "shouldered", arrives: 0.8 }] : []),
       ...moves,
     ],
-    contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, turn))],
+    contacts: [...feet, ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, turn, shaft))],
     balanced: balanced ?? [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: null }],
-    beside: () => [weight.barbell(grip, AHEAD)],
-    also: begins === "back" ? [weight.onSkin("yoke", grip, moment("set/raised"), moment("set/shouldered"), null), ...also] : also,
+    beside: () => [weight.barbell(grip, AHEAD, undefined, undefined, shaft)],
+    also: begins === "back" ? [weight.onSkin("yoke", grip, moment("set/raised"), moment("set/shouldered"), null, shaft), ...also] : also,
   });
 }
 export namespace barLift {
@@ -53,6 +53,9 @@ export namespace barLift {
 
     /** Degrees by which the hands are turned on the bar, 180 for the palms ahead. */
     readonly turn?: number;
+
+    /** Metres across the bar. That of the men's bar when absent. */
+    readonly shaft?: number;
   }
 
   /** Both feet stay. */

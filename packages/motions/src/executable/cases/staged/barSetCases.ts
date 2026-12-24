@@ -37,6 +37,8 @@ type IPlace = readonly [y: number, z: number];
 export function barSetCases(): readonly IStagedCase[] {
   return [
     ...Object.entries(SETS).map(([kind, set]) => barSet(kind, set)),
+    // A thinner and a thicker bar lie on the same back.
+    barSet("backSquat-thin-bar", { ...SETS.backSquat!, shaft: 0.025 }), barSet("backSquat-thick-bar", { ...SETS.backSquat!, shaft: 0.05 }),
     ...["powerClean", "snatch"].flatMap((kind) => [fromGround(kind, true), fromGround(kind, false)]), kettlebellSwing(), gobletSquat(),
   ];
 }
@@ -56,11 +58,14 @@ interface ISet {
   readonly grip?: number;
   readonly turn?: number;
 
+  /** Metres across the bar. That of the men's bar when absent. */
+  readonly shaft?: number;
+
   /** What is seen of a repetition beside what the bar does. */
   readonly shows: (effort: string) => ISeen;
 }
 
-function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort, grip = lift.GRIP, turn, shows }: ISet): IStagedCase {
+function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort, grip = lift.GRIP, turn, shaft, shows }: ISet): IStagedCase {
   const at = ([pose, place]: readonly [IPose, IPlace]): IPose => ({ ...pose, hands: lift.GRIPPED, feet: [...(pose.feet ?? []), ...(begins === "back" ? [] : [weight.barAt(grip, limbs.metre(place[0]), limbs.metre(place[1]))])] });
   // On the back it goes where the back goes.
   const [first, last] = [at(start), at(effort)];
@@ -69,7 +74,7 @@ function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort,
     { ...first, name: "starts", arrives: 0.8 },
     ...TWICE.flatMap((n) => [{ ...last, name: `effort${n}`, arrives: out }, { ...last, name: `held${n}`, arrives: stop }, { ...first, name: `back${n}`, arrives: back }, { ...first, name: `rest${n}`, arrives: 0.3 }]),
   ], {
-    grip, turn, also: TWICE.flatMap((n) => [
+    grip, turn, shaft, also: TWICE.flatMap((n) => [
       seen.past(gripOf("left"), gripOf("right"), seen.UP, [`set/effort${n}`, `set/back${n}`], { least: -0.02, most: 0.02 }),
       seen.moved(gripOf("left"), n === 1 ? "set/starts" : "set/rest1", `set/effort${n}`, rises > 0 ? { least: limbs.metre(0.8 * rises) } : { most: limbs.metre(0.8 * rises) }, seen.UP), ...shows(`set/effort${n}`),
     ]),

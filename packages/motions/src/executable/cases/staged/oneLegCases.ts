@@ -41,12 +41,14 @@ export function oneLegCases(): readonly IStagedCase[] {
   return [
     ...SIDES.flatMap((side) => [
       reverseLunge(`reverse-lunge-${side}`, [side, side]), lateralLunge(side), walkingLunge(`walking-lunge-${side}`, side, { rest: 0.4, pause: 0.3 }),
-      splitSquat(side), stepUp(`step-up-${side}`, [side, side]), pistolSquat(side), deadlift(side),
+      splitSquat(`bulgarian-split-squat-${side}`, side), stepUp(`step-up-${side}`, [side, side]), pistolSquat(side), deadlift(side),
     ]),
     // The author says how deep it goes, and the exercise does not.
     reverseLunge("reverse-lunge-shallow", ["right", "right"], { sinks: 0.183, knee: [35, 75] }),
     reverseLunge("reverse-lunge-alternate", ["right", "left"]),
     stepUp("step-up-alternate", ["right", "left"]),
+    // The instep finds the top of any bench.
+    splitSquat("bulgarian-split-squat-low-bench", "right", 0.3), splitSquat("bulgarian-split-squat-high-bench", "right", 0.5),
     // Nothing holds the body at the bottom or at the top.
     walkingLunge("walking-lunge-unbroken", "left", { rest: 0, pause: 0 }),
   ];
@@ -154,13 +156,13 @@ function walkingLunge(name: string, first: AutoMovieHumanSide, { rest, pause }: 
 }
 
 /** The rear foot lies with its upper side on a bench behind, and the front leg lowers and lifts the body. */
-function splitSquat(side: AutoMovieHumanSide): IStagedCase {
+function splitSquat(name: string, side: AutoMovieHumanSide, bench: number = BENCH): IStagedCase {
   const rear: AutoMovieHumanSide = otherOf(side);
   const over: footing.IShift = limbs.legs({ x: 0.075 * outOf(side), z: -0.054 });
-  const lifted = { hips: over, arms: HANGING, feet: [footRaised(rear, { y: BENCH + 0.12, z: limbs.leg(-0.591) })] } as const;
+  const lifted = { hips: over, arms: HANGING, feet: [footRaised(rear, { y: bench + 0.12, z: limbs.leg(-0.591) })] } as const;
   const high = { hips: limbs.legs({ x: 0.022 * outOf(side), y: -0.043, z: -0.215 }), arms: HANGING } as const;
   const low = { hips: limbs.legs({ x: 0.022 * outOf(side), y: -0.409, z: -0.409 }), chest: limbs.legs({ z: -0.28 }), arms: [25, 5] } as const;
-  return setCase(`one-leg-bulgarian-split-squat-${side}`, {
+  return setCase(`one-leg-${name}`, {
     positions: [
       { name: "load", arrives: 0.4, hips: over, arms: HANGING }, { ...lifted, name: "lifts", arrives: 0.4 }, { ...high, name: "on", arrives: 0.4 },
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
@@ -174,7 +176,7 @@ function splitSquat(side: AutoMovieHumanSide): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "on", to: "rest2" }, { bodies: ["a"], from: "home", to: null }],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height: BENCH, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
+      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height: bench, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
       // It lies across the way.
       at: { x: 0, y: 0, z: -0.85 }, facing: 90, fixed: true,
     })],
