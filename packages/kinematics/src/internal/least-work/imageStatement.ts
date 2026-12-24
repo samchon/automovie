@@ -68,7 +68,7 @@ export function imageStatement(one: IAutoMovieResolvedStatement, { hand, side, b
       case "value":
         if (field.sided === true && hand < 0) whole = false;
         return value;
-      // A record, a list and a union are walked into, and a name or a time is the same in the image.
+      // A record, a list, a union and an end are walked into, and a name or a time is the same in the image.
       case "body":
       case "coordinate":
       case "duration":
@@ -84,6 +84,7 @@ export function imageStatement(one: IAutoMovieResolvedStatement, { hand, side, b
       case "set":
       case "statement":
       case "union":
+      case "until":
       case "window":
         return value;
     }
