@@ -208,4 +208,55 @@ export namespace AutoMovieMotionStriking {
       };
     });
   }
+
+  /** Blows that follow each other. */
+  export interface IExchange extends IAutoMovieMotionStart {
+    /**
+     * The blows in order. Whoever strikes and whoever answers may change from one to the next.
+     *
+     * @minItems 1
+     */
+    readonly blows: readonly [IExchange.ITurn, ...IExchange.ITurn[]];
+  }
+  export namespace IExchange {
+    /** One blow and what is done against it. */
+    export interface ITurn {
+      /**
+       * When it begins, counted from the contact of the blow before, the first one from the begin. A
+       * counter begins at once, and a combination while the end before still runs on.
+       */
+      readonly when: AutoMovieMotionWhen;
+
+      readonly blow: Omit<IBlow, keyof IAutoMovieMotionStart>;
+
+      /** Answers of one or more bodies, each counted from the begin of this blow. Empty, nobody answers it. */
+      readonly answers: readonly Omit<IDefend, keyof IAutoMovieMotionStart | "contact">[];
+    }
+  }
+
+  /**
+   * Trade blows: a combination, a counter, a round of parry and riposte.
+   *
+   * Blow 1 is the act `blow1` in it, and its second answer `answer1x1`, both counted from 0. What
+   * they meet decides whether an answer stops a blow.
+   *
+   * @returns The act with the moments `begin`, `set0`, `contact0` and so on for each blow, and `end`,
+   *   which comes with the end of the last blow.
+   */
+  export function exchange(props: IExchange): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ blows }) => ({
+      moments: [
+        ...blows.flatMap(({ when }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+          comes(`set${index}`, at(index === 0 ? "begin" : `contact${index - 1}`), when), after(`contact${index}`, at(`blow${index}/contact`), 0),
+        ]),
+        after("end", at(`blow${blows.length - 1}/end`), 0),
+      ],
+      lasting: blows.flatMap(({ blow: given, answers }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+        blow({ ...given, id: `blow${index}`, location, from: at(`set${index}`) }),
+        ...answers.map((answer, which): StatementDraft => defend({ ...answer, id: `answer${index}x${which}`, location, from: at(`set${index}`), contact: at(`contact${index}`) })),
+      ]),
+      way: [],
+    }));
+  }
 }

@@ -85,4 +85,27 @@ describe("Bodies that fight", (): void => {
     for (const second of [0.7, 1, 1.19]) assertNear(distanceOf(played.frame("other", "tip", second).position, UP), 0, `there at ${second}`);
     assertNear(distanceOf(played.frame("other", "tip", 1.7).position, start), 0, "back");
   });
+
+  test("blows of an exchange follow the contact before, and each answer reads its own blow", (): void => {
+    const { id: _, location: __, from: ___, ...blow } = BLOW;
+    const start: IAutoMovieVector3 = { ...START, x: START.x + ASIDE.x };
+    const played = playActs({
+      seconds: 3.4, bodies: BODIES,
+      statements: [AutoMovieMotionStriking.exchange({
+        id: "trade", location, from: STAGE_START, blows: [
+          { when: 0.1, blow, answers: [] },
+          {
+            when: 0.5, blow, answers: [{
+              reads: 0.3, goes: null, arrives: 0.4, lasts: 0.2, stance: UNSTATED, answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
+              returns: [{ end: onPart("other", "tip"), target: worldAt(start), arrives: 0.5, stance: UNSTATED }],
+            }],
+          },
+        ],
+      })],
+    });
+    for (const [name, second] of [["set0", 0.1], ["contact0", 1.1], ["set1", 1.6], ["contact1", 2.6], ["end", 2.9], ["answer1x0/arrival", 2.3], ["answer1x0/leaves", 2.8]] as const) assertNear(played.second(`trade/${name}`), second, name);
+    for (const second of [1.1, 2.6]) assertNear(distanceOf(played.frame("arm", "tip", second).position, TARGET), 0, `target at ${second}`);
+    for (const second of [1.1, 1.9]) assertNear(distanceOf(played.frame("other", "tip", second).position, start), 0, `no answer at ${second}`);
+    for (const second of [2.3, 2.6]) assertNear(distanceOf(played.frame("other", "tip", second).position, UP), 0, `there at ${second}`);
+  });
 });
