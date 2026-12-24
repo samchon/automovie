@@ -10,7 +10,7 @@ Choose one route for a direct 3D film and verify the resulting streams against t
 
 - For a silent cut, omit `sound`, `eventSound` and `delivery.audio`.
 - For a separately finished mix, set `delivery.audio.path` alone, and check played lines and cues against the screenplay.
-- For an internal mix, supply `sound`, `eventSound` or both. With `eventSound: true`, the render synthesizes events and footfalls from each shot's camera perspective.
+- For an internal mix, supply `sound`, `eventSound` or both. With `eventSound: true`, the render mixes the sounds of events as heard from each shot's camera.
 
 In `sound`, bind each synthesized line to its speaker and [adopted file and receipt](acquisition.md#take-adoption), and place live recordings as audio cues. A line plays at its own length from its start frame, so leave room before the next line and the film's end. Set `scoreDucking` to lower music under spoken lines, and use seeded `roomTone` when a scene needs a bed and lacks an ambience recording.
 

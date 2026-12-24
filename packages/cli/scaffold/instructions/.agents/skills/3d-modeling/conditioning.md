@@ -10,7 +10,7 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 
 ## Import
 
-<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange`, `AutoMovieRenderImportedModel` in `@automovie/render` and `IAutoMovieExternalModelProvenance` in `@automovie/interface`. -->
+<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange` and `AutoMovieRenderImportedModel` in `@automovie/render`. -->
 
 1. Convert another format, such as FBX, to GLB. Record the converter and what was lost.
 2. Read the file with `AutoMovieIngestGltf.inspect` from `@automovie/exchange`, and settle its findings.
