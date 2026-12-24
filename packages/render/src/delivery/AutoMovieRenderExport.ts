@@ -3,20 +3,16 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
   IAutoMovieExportSource,
-  IAutoMovieJointAxes,
   IAutoMovieModel,
-  IAutoMovieMotion,
   IAutoMoviePlaybackTimeline,
   IAutoMovieProductionFrameRate,
   IAutoMovieResolveOutput,
-  IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
   IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { prepareExportClip } from "../internal/export-production/prepareExportClip";
-import { prepareExportMotion } from "../internal/export-production/prepareExportMotion";
 import { prepareExportOptics } from "../internal/export-production/prepareExportOptics";
 import { prepareExportProduction } from "../internal/export-production/prepareExportProduction";
 import { prepareExportStaged } from "../internal/export-production/prepareExportStaged";
@@ -98,38 +94,6 @@ export namespace AutoMovieRenderExport {
   }
 
   /**
-   * Bind one admitted native motion to an exclusive Render model. Sample
-   * the player's final joint transforms and mesh weights in clip seconds.
-   * Root travel uses translation and rotation. The player ignores pose root
-   * scale. The caller owns the model and reserves it until the lease expires.
-   */
-  export function prepareMotion(
-    props: IMotion,
-  ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
-    return prepareExportMotion(props);
-  }
-
-  /** A native clip and a dedicated model object built from the same generation. */
-  export interface IMotion {
-    /** Delivery address of the model or its staged placement. */
-    readonly source: readonly ["model", string] | readonly ["scene", string, "placement", string];
-    /** Generated model supplying the rigid hierarchy and target order. */
-    readonly model: IAutoMovieModel;
-    /** Detached, exclusively owned playback instance. */
-    readonly target: IAutoMovieRenderModelObject;
-    /** One motion cycle on its original clock. */
-    readonly motion: IAutoMovieMotion;
-    /** Clinical joint axes used by the original player. */
-    readonly jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
-    /** Apply joint limits in the same order as playback. Defaults to false. */
-    readonly clampToRom?: boolean;
-    /** Clinical neutral frames of the playback instance. */
-    readonly restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
-    /** Additional mandatory contact, handoff or extremum seconds on this cycle. */
-    readonly times?: readonly number[];
-  }
-
-  /**
    * Bind one body of a compiled staging to an exclusive Render model, whatever its rig
    * is. Every sample writes the model as the renderer does and reads its local
    * transforms and weights. Times count from the begin of the interval.
@@ -146,10 +110,13 @@ export namespace AutoMovieRenderExport {
   }
 
   /** A body of a compiled staging and a dedicated model object that draws it. */
-  export interface IStaged extends Pick<
-    IMotion,
-    "source" | "model" | "target"
-  > {
+  export interface IStaged {
+    /** Delivery address of the model or its staged placement. */
+    readonly source: readonly ["model", string] | readonly ["scene", string, "placement", string];
+    /** Generated model supplying the rigid hierarchy and target order. */
+    readonly model: IAutoMovieModel;
+    /** Detached, exclusively owned playback instance. */
+    readonly target: IAutoMovieRenderModelObject;
     /** Unique clip identity in the pinned generation. */
     readonly id: string;
     /** Rig and joints of the body, from the same declaration as the model. */

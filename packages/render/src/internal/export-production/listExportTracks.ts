@@ -25,7 +25,7 @@ import { exportFrameError } from "./exportFrameError";
  * @param slides Bones that slide in their parents. The others keep their rest offset.
  */
 export function listExportTracks(
-  { model, source, target }: Pick<AutoMovieRenderExport.IMotion, "model" | "source" | "target">,
+  { model, source, target }: Pick<AutoMovieRenderExport.IStaged, "model" | "source" | "target">,
   errors: IAutoMovieExportError[],
   hides?: () => boolean,
   slides: ReadonlySet<string> = new Set(),
