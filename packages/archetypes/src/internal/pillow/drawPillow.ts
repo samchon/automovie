@@ -23,6 +23,7 @@ export function drawPillow(
     location: _location,
     id: _id,
     squeeze: _squeeze,
+    build: _build,
     kind,
     ...fixed
   } = params;

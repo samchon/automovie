@@ -8,9 +8,13 @@ import { spanPromise } from "./internal/spanPromise";
 const FILE = "src/executable/cases/pillowCases.ts";
 const REFERENCE = AutoMovieArchetypePillow.REFERENCE;
 
+type Changes = Partial<Record<AutoMovieArchetypePillow.Dimension, number>> & {
+  build?: Partial<AutoMovieArchetypePillow.IBuild>;
+};
+
 const pillow = (
   kind: AutoMovieArchetypePillow.Kind,
-  changes: Partial<Record<AutoMovieArchetypePillow.Dimension, number>> = {},
+  changes: Changes = {},
 ) =>
   AutoMovieArchetypePillow.create({
     location: { file: FILE, line: 15, column: 3 },
@@ -19,8 +23,11 @@ const pillow = (
     ...changes,
   });
 
-const rest = (kind: AutoMovieArchetypePillow.Kind): IArchetypeCase => ({
-  create: () => pillow(kind),
+const rest = (
+  kind: AutoMovieArchetypePillow.Kind,
+  changes: Changes = {},
+): IArchetypeCase => ({
+  create: () => pillow(kind, changes),
   promises: [
     RESTING_PROMISE,
     MASS_PROMISE,
@@ -84,6 +91,33 @@ const rest = (kind: AutoMovieArchetypePillow.Kind): IArchetypeCase => ({
 export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   "pillow-bed-rest": rest("bed"),
   "pillow-throw-cushion-rest": rest("throwCushion"),
+  // A long pillow with flatter faces and a lumbar cushion, an author's own.
+  "pillow-long-bed-rest": rest("bed", {
+    width: 0.9,
+    length: 0.5,
+    thickness: 0.18,
+    seam: 0.015,
+    mass: 1.6,
+    build: {
+      swelling: {
+        rows: [
+          { at: 0, rise: 1 },
+          { at: 0.6, rise: 0.9 },
+          { at: 0.9, rise: 0.4 },
+          { at: 1, rise: 0 },
+        ],
+        side: 0,
+      },
+      corner: 0.47,
+    },
+  }),
+  "pillow-lumbar-rest": rest("throwCushion", {
+    width: 0.5,
+    length: 0.3,
+    thickness: 0.12,
+    seam: 0.008,
+    mass: 0.4,
+  }),
   "pillow-bed-seam-too-tall": {
     create: () => pillow("bed", { seam: 0.15 }),
     refused: true,

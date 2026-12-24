@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { PILLOW_BUILD } from "../../../internal/pillow/PILLOW_BUILD";
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
 import { createPillowArchetype } from "../../../internal/pillow/createPillowArchetype";
@@ -75,7 +76,43 @@ export namespace AutoMovieArchetypePillow {
      * pillow is rigid.
      */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** How it is stuffed; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a pillow is stuffed and where its corners are taken. */
+  export interface IBuild {
+    /** How its two broad faces swell out from the seam. */
+    swelling: ISwelling;
+
+    /**
+     * Where fingers pinch a corner, of the width and of the length from the
+     * middle: less than 0.5, where the seam is.
+     */
+    corner: number;
+  }
+
+  /** The swelling of the broad faces, the same along `X` and `Z`. */
+  export interface ISwelling {
+    /** From the middle, `at` 0, out to a side, `at` 1; at least two rows. */
+    rows: readonly ISwellingRow[];
+
+    /** Share of the swelling that the filling keeps along the two `X` sides. */
+    side: number;
+  }
+
+  /** The faces at one place between the middle and a side. */
+  export interface ISwellingRow {
+    /** The place, of the way from the middle to the side. */
+    at: number;
+
+    /** Share of the full swelling there. */
+    rise: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PILLOW_BUILD;
 
   /**
    * The pillow kinds:
