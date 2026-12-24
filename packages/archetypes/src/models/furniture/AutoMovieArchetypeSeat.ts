@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeSeat {
    *   diagonally out of the corner.
    * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
    *   up, where an arm lies.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: hook
    *   grips near the corners, `+Y` down, to carry the seat between people, left
    *   `+X`, front `+Z`. A bench is taken by the slab's side edges, an armchair
    *   by its front and rear edges, and a sofa with a `footHeight` by the boards
@@ -182,10 +182,10 @@ export namespace AutoMovieArchetypeSeat {
    *   back.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "seat"
     | "back"
     | "grip"

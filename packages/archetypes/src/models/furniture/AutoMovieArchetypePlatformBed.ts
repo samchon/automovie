@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypePlatformBed {
    *   facing outward where a person sits on the bed's edge. Each frame sits at
    *   the edge's middle with `+Y` up; the seat runs the `length` and reaches
    *   half the `width` in.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: with a
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: with a
    *   `footHeight`, hook grips on the lower edges of the side boards near the
    *   corners, `+Y` down and `+X` along `+Z`, to carry the bed between people;
    *   left is `+X`, front `+Z`. Without one the base stands on the floor and
@@ -65,11 +65,11 @@ export namespace AutoMovieArchetypePlatformBed {
    *   carried.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
     | "leftSide"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "rightSide"
     | "top";
 

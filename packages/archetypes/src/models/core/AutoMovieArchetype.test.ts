@@ -176,7 +176,7 @@ test("publishes carried inertia and pull resistance about the hinge axis", () =>
   assert.ok(!faulty.success && faulty.errors.length > 0);
 });
 
-test("admits a small load and checks hinge travel, reporting unknown ids", () => {
+test("admits a small load and checks the lid's travel, reporting unknown ids", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeLiddedCase.create({ model: "thon60" }, 4),
   ));
@@ -197,7 +197,7 @@ test("admits a small load and checks hinge travel, reporting unknown ids", () =>
   const sweep = (joint: string) => reader.read({
     type: "sweep", start: { [joint]: [0] }, end: { [joint]: [90] }, obstacles: [],
   });
-  assert.equal(requireArchetypeFixture(sweep("hinge")).phase, null);
+  assert.equal(requireArchetypeFixture(sweep("lid")).phase, null);
   assert.ok(!cavity("missing").success);
   assert.ok(!sweep("missing").success);
 });

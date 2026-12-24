@@ -105,10 +105,10 @@ export function createPlatformBedArchetype(
       ...(raised
         ? declareLiftSites<Dimension>({
             parts: {
-              frontLeftLift: "side-board-left",
-              frontRightLift: "side-board-right",
-              rearLeftLift: "side-board-left",
-              rearRightLift: "side-board-right",
+              frontLeftGrip: "side-board-left",
+              frontRightGrip: "side-board-right",
+              rearLeftGrip: "side-board-left",
+              rearRightGrip: "side-board-right",
             },
             along: "z",
             x: build.sideBoard / 2,
@@ -122,8 +122,8 @@ export function createPlatformBedArchetype(
         ["leftSide", "rightSide"],
         ...(raised
           ? ([
-              ["frontLeftLift", "frontRightLift"],
-              ["rearLeftLift", "rearRightLift"],
+              ["frontLeftGrip", "frontRightGrip"],
+              ["rearLeftGrip", "rearRightGrip"],
             ] as const)
           : []),
       ]),

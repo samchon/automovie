@@ -36,10 +36,10 @@ export namespace AutoMovieArchetypePlankCoffer {
   /**
    * - `top`: the upward footprint over the full lid.
    * - `inside`: the bottom board between the walls and the corner posts.
-   * - `lid`: the front edge of the lid, which overhangs the chest.
-   * - `hinge`: the lid's hinge along the rear, which opens as it turns.
+   * - `lidGrip`: the front edge of the lid, which overhangs the chest.
+   * - `lid`: the lid's hinge along the rear, which opens as it turns.
    */
-  export type Affordance = "top" | "inside" | "lid" | "hinge";
+  export type Affordance = "top" | "inside" | "lidGrip" | "lid";
 
   /** How a coffer is made; shares are of its outside sizes. */
   export interface IBuild {

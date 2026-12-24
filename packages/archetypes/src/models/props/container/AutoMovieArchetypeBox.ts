@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeBox {
    *
    * The box's width is along +X and its bottom is at y = 0. With `sideHandles:
    * true`, two round bars run along the depth at half height, with mounts that
-   * join them to the carton. The `left` and `right` affordances sit at the bar
+   * join them to the carton. The `leftGrip` and `rightGrip` affordances sit at the bar
    * centres. The default places those affordances on the carton walls. The
    * carton is hollow and taped shut unless `flaps` open it.
    *
@@ -43,33 +43,33 @@ export namespace AutoMovieArchetypeBox {
   /**
    * The affordance ids:
    *
-   * - `left`, `right`: the +X and -X side walls or the centres of the optional
+   * - `leftGrip`, `rightGrip`: the +X and -X side walls or the centres of the optional
    *   round handles, at half height.
    * - `top`: the upper face, on which another object rests.
    * - `face`: the `+Z` face, pushed or leaned on.
    *
    * With `flaps`, also:
    *
-   * - `flapFront`, `flapBack`, `flapLeft`, `flapRight`: the top flaps' hinges,
+   * - `frontFlap`, `backFlap`, `leftFlap`, `rightFlap`: the top flaps' hinges,
    *   each opening 180 degrees; the front and back flaps lie over the side ones.
-   * - `flapFrontEdge`, `flapBackEdge`, `flapLeftEdge`, `flapRightEdge`: a pinch
+   * - `frontFlapEdge`, `backFlapEdge`, `leftFlapEdge`, `rightFlapEdge`: a pinch
    *   on each flap's free edge.
    * - `seamLine`: the taped seam along the top where the front and back flaps
    *   meet, from `-X` to `+X`.
    */
   export type Affordance =
-    | "left"
-    | "right"
+    | "leftGrip"
+    | "rightGrip"
     | "top"
     | "face"
-    | "flapFront"
-    | "flapBack"
-    | "flapLeft"
-    | "flapRight"
-    | "flapFrontEdge"
-    | "flapBackEdge"
-    | "flapLeftEdge"
-    | "flapRightEdge"
+    | "frontFlap"
+    | "backFlap"
+    | "leftFlap"
+    | "rightFlap"
+    | "frontFlapEdge"
+    | "backFlapEdge"
+    | "leftFlapEdge"
+    | "rightFlapEdge"
     | "seamLine";
 
   /**

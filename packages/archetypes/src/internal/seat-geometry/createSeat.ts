@@ -13,8 +13,8 @@ const PAIRS = [
   ["leftArm", "rightArm"],
   ["leftFootrest", "rightFootrest"],
   ["leftCornerSeat", "rightCornerSeat"],
-  ["frontLeftLift", "frontRightLift"],
-  ["rearLeftLift", "rearRightLift"],
+  ["frontLeftGrip", "frontRightGrip"],
+  ["rearLeftGrip", "rearRightGrip"],
 ] as const;
 
 /** A chair, stool, bench or sofa with its measured contacts. */

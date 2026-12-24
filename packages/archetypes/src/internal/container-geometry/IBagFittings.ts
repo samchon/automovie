@@ -21,6 +21,9 @@ export interface IBagFittings {
 
   /** The places a hand, a wearer or a load takes. */
   sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
+
+  /** Those of one side, each with its counterpart on the other. */
+  pairs?: readonly (readonly [Affordance, Affordance])[];
 }
 type Affordance = AutoMovieArchetypeBag.Affordance;
 

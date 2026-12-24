@@ -11,10 +11,10 @@ import { sitting } from "../contact-surfaces/sitting";
 type Dimension = AutoMovieArchetypeTable.Dimension;
 
 const TOPS = {
-  frontLeftLift: "top",
-  frontRightLift: "top",
-  rearLeftLift: "top",
-  rearRightLift: "top",
+  frontLeftGrip: "top",
+  frontRightGrip: "top",
+  rearLeftGrip: "top",
+  rearRightGrip: "top",
 } as const;
 
 /**

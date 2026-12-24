@@ -192,7 +192,7 @@ export namespace AutoMovieArchetypeTable {
    * - `face`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
    *   `-X`, each facing out.
    * - `perchEdge`: the front edge as a seat to perch on, facing `+Z`.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: hook
    *   grips under the corners of the top to carry the table between people, left
    *   `+X`, front `+Z`. A table on legs (dining, desk, coffee, workbench, pupil
    *   desk) is taken by the side edges, and an altar by the front and rear
@@ -203,10 +203,10 @@ export namespace AutoMovieArchetypeTable {
    */
   export type Affordance =
     | "perchEdge"
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "top"
     | "stack"
     | "face"

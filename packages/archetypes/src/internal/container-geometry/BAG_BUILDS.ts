@@ -9,7 +9,7 @@ const SHARED: Omit<
   seam: 0.8,
   pull: { rise: 0.02, inset: 0.03, reach: 0.4, post: 0.008 },
   straps: { apart: 0.5, low: 0.15, high: 0.95 },
-  loops: { handle: 0.4, strap: 0.3 },
+  loops: { handle: 0.4, strap: 0.3, post: 0.5 },
   zip: { radius: 0.003, reach: 0.8 },
   pocket: { width: 0.7, height: 0.35, top: 0.6 },
   fork: BAG_FORK,

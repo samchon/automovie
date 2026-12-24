@@ -42,7 +42,7 @@ export const householdTopicCaptures: Readonly<
     const tote = bagLuggageCases["bag-luggage-tote-zipped"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
       suitcase,
-      suitcaseInUse: atTravelEnds(suitcase, ["telescope", "wheelSpinLeft", "wheelSpinRight", "zipSlide"]),
+      suitcaseInUse: atTravelEnds(suitcase, ["telescope", "leftWheel", "rightWheel", "zipSlide"]),
       backpack: bagLuggageCases["bag-luggage-backpack-worn"]!.create(),
       tote,
       toteUnzipped: atTravelEnd(tote, "zipSlide"),
@@ -52,7 +52,7 @@ export const householdTopicCaptures: Readonly<
     const carton = boxFlapsCases["box-flaps-shut"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
       shut: carton,
-      open: atTravelEnds(carton, ["flapFront", "flapBack", "flapLeft", "flapRight"]),
+      open: atTravelEnds(carton, ["frontFlap", "backFlap", "leftFlap", "rightFlap"]),
       sideHandles: boxFlapsCases["box-flaps-with-side-handles"]!.create(),
     });
   },

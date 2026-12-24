@@ -127,10 +127,10 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
   assert.deepEqual(ids(flat), ["top", "leftSide", "rightSide"]);
   assert.deepEqual(ids(raised), [
     ...ids(flat),
-    "frontLeftLift",
-    "frontRightLift",
-    "rearLeftLift",
-    "rearRightLift",
+    "frontLeftGrip",
+    "frontRightGrip",
+    "rearLeftGrip",
+    "rearRightGrip",
   ]);
   assert.equal(raised.dimensions.height, 0.5);
   assert.equal(flat.dimensions.height, 0.5);

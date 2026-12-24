@@ -29,10 +29,10 @@ export function declareLiftSites<Dimension extends string>(props: {
 >[] {
   return (
     [
-      ["frontLeftLift", "max", "max"],
-      ["frontRightLift", "min", "max"],
-      ["rearLeftLift", "max", "min"],
-      ["rearRightLift", "min", "min"],
+      ["frontLeftGrip", "max", "max"],
+      ["frontRightGrip", "min", "max"],
+      ["rearLeftGrip", "max", "min"],
+      ["rearRightGrip", "min", "min"],
     ] as const
   ).map(([id, side, end]) => ({
     id,
@@ -58,7 +58,7 @@ export function declareLiftSites<Dimension extends string>(props: {
 
 /** The four corner grips of a piece of furniture two or more people lift. */
 type LiftSite =
-  | "frontLeftLift"
-  | "frontRightLift"
-  | "rearLeftLift"
-  | "rearRightLift";
+  | "frontLeftGrip"
+  | "frontRightGrip"
+  | "rearLeftGrip"
+  | "rearRightGrip";

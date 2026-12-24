@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -181,14 +182,14 @@ export function createBoxArchetype(
           };
           return bars
             ? {
-                id: side.id,
+                id: `${side.id}Grip`,
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
                 aperture: 2 * bar.radius,
                 length: bar.length,
               }
             : {
-                id: side.id,
+                id: `${side.id}Grip`,
                 symmetry: "none",
                 at: {
                   part: "box",
@@ -225,6 +226,17 @@ export function createBoxArchetype(
         depth: height,
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ...(flapped === undefined
+          ? []
+          : ([
+              ["leftFlap", "rightFlap"],
+              ["leftFlapEdge", "rightFlapEdge"],
+            ] as const)),
+      ]),
+    },
     physics: {
       mass: gross,
       material: "paper",

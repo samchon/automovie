@@ -34,16 +34,16 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
   /**
    * `inside` is the upward rectangle supported by the crate floor within its
-   * walls. With `handHolds`, `frontLeftLift`, `frontRightLift`, `rearLeftLift`
-   * and `rearRightLift` are hook grips on the side rims over their openings,
+   * walls. With `handHolds`, `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`
+   * and `rearRightGrip` are hook grips on the side rims over their openings,
    * `+Y` down, left `+X`, front `+Z`, the hand closing along `+Z`.
    */
   export type Affordance =
     | "inside"
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift";
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip";
 
   /** How a crate is made; shares are of its outside sizes. */
   export interface IBuild {

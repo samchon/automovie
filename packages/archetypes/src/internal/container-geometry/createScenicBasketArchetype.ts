@@ -156,7 +156,7 @@ function declareCoilBasket(
     ],
     joints: piece !== "whole" ? [] : [
       {
-        id: "lift",
+        id: "lid",
         kind: "slider",
         at: {
           part: "lid",
@@ -174,7 +174,7 @@ function declareCoilBasket(
         ? [
             declareScenicSupport("top", "lid"),
             {
-              id: "lid" as const,
+              id: "lidGrip" as const,
               symmetry: "none" as const,
               at: { part: "lid-wall", align: { y: "center" as const } },
               length: width,

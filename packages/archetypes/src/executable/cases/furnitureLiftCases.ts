@@ -30,10 +30,10 @@ function corners(
 ): IArchetypePromise[] {
   return (
     [
-      ["frontLeftLift", held[0], 1, 1],
-      ["frontRightLift", held[1], -1, 1],
-      ["rearLeftLift", held[2], 1, -1],
-      ["rearRightLift", held[3], -1, -1],
+      ["frontLeftGrip", held[0], 1, 1],
+      ["frontRightGrip", held[1], -1, 1],
+      ["rearLeftGrip", held[2], 1, -1],
+      ["rearRightGrip", held[3], -1, -1],
     ] as const
   ).flatMap(([site, part, x, z]): IArchetypePromise[] => {
     const under = (share: number): ArchetypePoint => ({
@@ -236,7 +236,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
       {
         name: "a grip has the side board as far as the corner",
-        read: { type: "size", site: "frontLeftLift", of: "length" },
+        read: { type: "size", site: "frontLeftGrip", of: "length" },
         // Twice the 0.17 m from the foot end to the grip's middle.
         equals: 0.34,
         within: 1e-9,

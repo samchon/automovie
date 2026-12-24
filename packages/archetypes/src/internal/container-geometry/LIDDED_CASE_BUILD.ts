@@ -10,7 +10,16 @@ import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/
  */
 export const LIDDED_CASE_BUILD: AutoMovieArchetypeLiddedCase.IBuild = {
   opening: 95,
-  latch: { apart: 0.6, width: 0.05, height: 0.06, thickness: 0.003, turn: 120, release: 0.5 },
+  latch: {
+    apart: 0.6,
+    width: 0.05,
+    height: 0.06,
+    thickness: 0.003,
+    base: 0.2,
+    keeper: 0.6,
+    turn: 120,
+    release: 0.5,
+  },
   corner: { leg: 0.03, thickness: 0.002 },
   boardColor: "#4a3328",
   fittingColor: "#b7babd",

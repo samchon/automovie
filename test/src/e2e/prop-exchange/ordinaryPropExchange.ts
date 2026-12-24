@@ -59,7 +59,7 @@ interface IExchange {
   readonly compiler: AutoMovieCompiler;
   readonly body: IAutoMovieHumanInput;
 
-  /** A carton with a round bar on each side, as the sites `left` and `right`. */
+  /** A carton with a round bar on each side, as the sites `leftGrip` and `rightGrip`. */
   readonly carton: IAutoMovieModelDeclaration;
 
   /** Metres from the middle line of a bar to its surface, where the palm lies. */
@@ -92,7 +92,7 @@ function takes(person: string, bar: "left" | "right", radius: number): Pick<
       a: beside(on(person, "leftPalm"), { y: radius }),
       b: {
         type: "offset",
-        from: on(propId, bar),
+        from: on(propId, `${bar}Grip`),
         by: { position: { x: 0, y: 0, z: 0 }, rotation: OVERHAND[bar] },
       },
       hold: near(10),

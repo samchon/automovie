@@ -18,8 +18,8 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const WHEELS = [
-  { id: "wheel-left", joint: "wheelSpinLeft", sign: 1 },
-  { id: "wheel-right", joint: "wheelSpinRight", sign: -1 },
+  { id: "wheel-left", joint: "leftWheel", sign: 1 },
+  { id: "wheel-right", joint: "rightWheel", sign: -1 },
 ] as const;
 
 const ARMS = [
@@ -56,10 +56,10 @@ export function declareBagWheels(
         shape: {
           type: "tube",
           stations: [
-            station(0, 0.9),
-            station(0.1, 1),
-            station(0.9, 1),
-            station(1, 0.9),
+            station(0, fork.shoulder),
+            station(fork.chamfer, 1),
+            station(1 - fork.chamfer, 1),
+            station(1, fork.shoulder),
           ],
         },
         color: build.trimColor,
@@ -149,5 +149,6 @@ export function declareBagWheels(
       }),
     ),
     sites: [],
+    pairs: [["leftWheel", "rightWheel"]],
   };
 }

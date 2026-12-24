@@ -91,18 +91,18 @@ export namespace AutoMovieArchetypeCookingPot {
   export type Dimension = "diameter" | "height" | "mass";
 
   /**
-   * Opening `edge` and floor `inside`, plus one `grip` or opposed `leftHandle`
-   * and `rightHandle`. A `lid` adds the knob `lid` and its rise `lift`. A lid of its own
+   * Opening `edge` and floor `inside`, plus one `grip` or opposed `leftGrip`
+   * and `rightGrip`. A `lid` adds the knob `lidGrip` and the joint `lid`, its rise. A lid of its own
    * has the knob and `seat`, the underside of its plate.
    */
   export type Affordance =
     | "grip"
     | "inside"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "edge"
+    | "lidGrip"
     | "lid"
-    | "lift"
     | "seat";
 
   /** A pot by its kind: `saucepan` or `stockpot`, its sizes, build and lid. */

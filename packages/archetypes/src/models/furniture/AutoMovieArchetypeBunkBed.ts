@@ -60,19 +60,19 @@ export namespace AutoMovieArchetypeBunkBed {
    * - `ladderGrip`: the ladder's upright stile at the foot of the `+X` side, a bar
    *   along `+Y`, and `rung0`, `rung1` and so on from the floor up, bars along
    *   `+Z` to the foot's post.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: hook
    *   grips under the lower frame's long edges near the corners, `+Y` down, left
    *   `+X`, front `+Z`, where two people lift the bed.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
     | "guardGrip"
     | "ladderGrip"
     | `rung${number}`
     | "leftSide"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "rightSide"
     | "top"
     | "upperTop";

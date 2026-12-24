@@ -63,7 +63,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeScenicBasket.create({ ...SMALL, kind: "coilBasket" }),
     promises: [
       ...SIZED,
-      crosses("the basket is hollow up into its lid", over(0.005), { site: "lid" }, true),
+      crosses("the basket is hollow up into its lid", over(0.005), { site: "lidGrip" }, true),
       crosses("the basket is hollow toward its side", over(0.05), over(0.05, 0.15), true),
       // Through the middle of a flat: two flats meet in a plane that holds the axis.
       crosses("a wall closes the basket's side", over(0.05, 0, 0.01), over(0.05, 0.3, 0.01), false),
@@ -72,9 +72,9 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   "scenic-coil-basket-lid-up": {
     create: () =>
       AutoMovieArchetypeScenicBasket.create({ ...LARGE, kind: "coilBasket" }),
-    state: travelEndState("lift"),
+    state: travelEndState("lid"),
     promises: [
-      travelPromise("lift"),
+      travelPromise("lid"),
       {
         name: "the raised lid's lip is clear of the mouth",
         read: {
@@ -131,9 +131,9 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-plank-coffer-open": {
     create: () => AutoMovieArchetypePlankCoffer.create(SMALL),
-    state: travelEndState("hinge"),
+    state: travelEndState("lid"),
     promises: [
-      travelPromise("hinge"),
+      travelPromise("lid"),
       crosses("the raised lid leaves the hollow open", over(0.005), over(1), true),
       {
         name: "the raised lid stands behind the chest's back",
@@ -173,9 +173,9 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-cargo-pod-open": {
     create: () => AutoMovieArchetypeCargoPod.create(SMALL),
-    state: travelEndState("hinge"),
+    state: travelEndState("hatch"),
     promises: [
-      travelPromise("hinge"),
+      travelPromise("hatch"),
       crosses("the open hatch leaves the hold's front free", over(0.15), over(0.15, 0, 1), true),
       crosses("the shell still closes the hold's rear", over(0.15, 0.02), over(0.15, 0.02, -1), false),
       {
@@ -183,7 +183,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["shell"], align: { z: "max" } },
-          to: { site: "hatch" },
+          to: { site: "grip" },
           along: "z",
         },
         least: 0.05,
@@ -194,7 +194,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => crate({ handHolds: true }),
     promises: [
       ...SIZED,
-      ...(["frontLeftLift", "rearRightLift"] as const).flatMap((site) => [
+      ...(["frontLeftGrip", "rearRightGrip"] as const).flatMap((site) => [
         crosses(
           `the side wall is open under the ${site} grip`,
           { site, offset: { y: 0.03, z: -0.05 } },

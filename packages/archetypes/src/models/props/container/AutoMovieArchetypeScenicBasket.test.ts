@@ -36,7 +36,7 @@ describe("AutoMovieArchetypeScenicBasket", () => {
       names(basket().parts),
     );
     assert.deepEqual(names(open.sites), ["edge", "inside"]);
-    assert.deepEqual(names(lid.sites), ["lid", "seat", "top"]);
+    assert.deepEqual(names(lid.sites), ["lidGrip", "seat", "top"]);
     assert.deepEqual([...(open.joints ?? []), ...(lid.joints ?? [])], []);
   });
 });

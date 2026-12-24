@@ -26,10 +26,10 @@ export function addSeatLifts(
       case "sides":
         return declareLiftSites<Dimension>({
           parts: {
-            frontLeftLift: "seat",
-            frontRightLift: "seat",
-            rearLeftLift: "seat",
-            rearRightLift: "seat",
+            frontLeftGrip: "seat",
+            frontRightGrip: "seat",
+            rearLeftGrip: "seat",
+            rearRightGrip: "seat",
           },
           along: "z",
           x: edge,
@@ -39,10 +39,10 @@ export function addSeatLifts(
       case "ends":
         return declareLiftSites<Dimension>({
           parts: {
-            frontLeftLift: "seat",
-            frontRightLift: "seat",
-            rearLeftLift: "seat",
-            rearRightLift: "seat",
+            frontLeftGrip: "seat",
+            frontRightGrip: "seat",
+            rearLeftGrip: "seat",
+            rearRightGrip: "seat",
           },
           along: "x",
           x: corner,
@@ -52,10 +52,10 @@ export function addSeatLifts(
       case "boards":
         return declareLiftSites<Dimension>({
           parts: {
-            frontLeftLift: "board-front",
-            frontRightLift: "board-front",
-            rearLeftLift: "board-rear",
-            rearRightLift: "board-rear",
+            frontLeftGrip: "board-front",
+            frontRightGrip: "board-front",
+            rearLeftGrip: "board-rear",
+            rearRightGrip: "board-rear",
           },
           along: "x",
           x: corner,

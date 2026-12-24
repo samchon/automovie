@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
@@ -20,8 +21,8 @@ type Model = IAutoMovieModelDeclaration<
 type Handles = Required<Pick<Model, "parts" | "sites">>;
 
 const SIDES = [
-  { id: "leftHandle", edge: "max", out: 1 },
-  { id: "rightHandle", edge: "min", out: -1 },
+  { id: "leftHandle", grip: "leftGrip", edge: "max", out: 1 },
+  { id: "rightHandle", grip: "rightGrip", edge: "min", out: -1 },
 ] as const;
 const ARMS = [
   { id: "Front", end: 1 },
@@ -68,6 +69,9 @@ export function createCookingPotArchetype(
       ...(lid?.relations ?? []),
     ],
     sites: touching([...well.sites, ...handles.flatMap((each) => each.sites), ...(lid?.sites ?? [])]),
+    ...(sides === undefined
+      ? {}
+      : { rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) } }),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
@@ -224,7 +228,7 @@ function declareSideHandles(
     sites: SIDES.map(
       (side) =>
         ({
-          id: side.id,
+          id: side.grip,
           symmetry: "none",
           at: {
             part: side.id,

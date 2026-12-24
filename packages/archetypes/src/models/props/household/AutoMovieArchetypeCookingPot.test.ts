@@ -15,6 +15,6 @@ describe("AutoMovieArchetypeCookingPot", () => {
     const lid = AutoMovieArchetypeCookingPot.createLid({ diameter: 0.2, mass: 0.3 });
     assert.ok(compiles(lid));
     assert.equal(lid.joints, undefined);
-    assert.deepEqual(names(lid.sites), ["lid", "seat"]);
+    assert.deepEqual(names(lid.sites), ["lidGrip", "seat"]);
   });
 });

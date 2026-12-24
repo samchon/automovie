@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import { contentsOf } from "../vessel-contents/contentsOf";
+import { streamOf } from "../vessel-contents/streamOf";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -36,7 +38,10 @@ const MOUNTS = [
 
 const dim = quantity<Dimension>;
 
-/** An open ceramic cup or spouted pitcher with a loop handle at its back. */
+/**
+ * An open ceramic cup or spouted pitcher with a loop handle at its back, empty or
+ * with what stands in it and runs out over its lip.
+ */
 export function createPourVesselArchetype(
   params: AutoMovieArchetypePourVessel.IParams,
   seed?: number,
@@ -104,6 +109,35 @@ export function createPourVesselArchetype(
     })),
   });
 
+  const over = {
+    y: height,
+    // Without a spout it pours over the inside of its rim.
+    z: build.spout.reach > 0 ? sum(rim, spout) : inside,
+  };
+  // The hollow between the floor and the rim, with the hollow of the spout.
+  const hollow = [foot(difference(base, wall)), lip(inside)];
+  const held = params.contents;
+  const contents =
+    held === undefined
+      ? undefined
+      : contentsOf<Dimension>({
+          id: "contents",
+          shape: { type: "loft", outer: hollow },
+          color: held.color,
+          on: { part: "floor", align: { y: "max" } },
+          share: held.share,
+          density: held.density,
+        });
+  const stream =
+    held?.stream === undefined
+      ? undefined
+      : streamOf<Dimension>({
+          ...held.stream,
+          id: "stream",
+          color: held.color,
+          at: { part: null, offset: over, turn: { x: 90 } },
+        });
+
   return {
     type: "model",
     location: params.location,
@@ -139,7 +173,7 @@ export function createPourVesselArchetype(
           type: "loft",
           closed: true,
           outer: [foot(base), lip(rim)],
-          inner: [foot(difference(base, wall)), lip(inside)],
+          inner: hollow,
         },
         color,
       },
@@ -187,11 +221,26 @@ export function createPourVesselArchetype(
         },
         color,
       },
+      ...(contents?.parts ?? []),
+      ...(stream?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       { parent: { part: "floor", align: { y: "max" } }, child: { part: "wall" } },
+      ...(contents?.connections ?? []),
+      ...(stream?.connections ?? []),
     ],
+    ...(contents === undefined
+      ? {}
+      : {
+          outputs: [...contents.outputs, ...(stream?.outputs ?? [])],
+          rig: {
+            channels: [
+              ...(contents.rig.channels ?? []),
+              ...(stream?.channels ?? []),
+            ],
+          },
+        }),
     // The loop of a low vessel may not reach the table.
     relations: [{ type: "above", things: ["handle"] }],
     sites: touching([
@@ -212,14 +261,7 @@ export function createPourVesselArchetype(
       },
       {
         id: "lip",
-        at: {
-          part: null,
-          offset: {
-            y: height,
-            // Without a spout it pours over the inside of its rim.
-            z: build.spout.reach > 0 ? sum(rim, spout) : inside,
-          },
-        },
+        at: { part: null, offset: over },
       },
     ]),
     physics: { mass: dim("mass"), material: "ceramic" },

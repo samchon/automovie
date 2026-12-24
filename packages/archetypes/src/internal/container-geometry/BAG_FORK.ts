@@ -9,4 +9,6 @@ export const BAG_FORK: Readonly<AutoMovieArchetypeBag.IFork> = {
   length: 1.45,
   pin: 0.15,
   bore: 0.2,
+  chamfer: 0.1,
+  shoulder: 0.9,
 };

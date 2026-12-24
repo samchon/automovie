@@ -11,15 +11,18 @@ import { createPourVesselArchetype } from "../../../internal/container-geometry/
 /** A ceramic serving cup or pouring pitcher. */
 export namespace AutoMovieArchetypePourVessel {
   /**
-   * Build a rigid, empty ceramic serving cup or pouring pitcher. Both stand at
+   * Build a rigid ceramic serving cup or pouring pitcher. Both stand at
    * the base centre with +Y up and a loop handle on the -Z side. The upward
    * `mouth` socket lies at the centre of the open rim. The cup's `lip` is on the
    * +Z inner rim, and the pitcher's is on its +Z projecting spout.
    *
    * The pitcher has a tapered open body with a spout opposite its handle, a
    * layout documented on Chesapeake Pottery's tankard pitcher at The Met
-   * (https://www.metmuseum.org/art/collection/search/768777). The motion author
-   * supplies liquid separately.
+   * (https://www.metmuseum.org/art/collection/search/768777).
+   *
+   * It is empty unless `contents` says what stands in it. The channel `filling`
+   * then adds to the stated share, and with a `stream` the channel `pouring`, a
+   * share of its greatest flow, lets it run out over the `lip`.
    *
    * @param params Vessel kind, scene id, the read model or its author's own
    *   sizes.
@@ -119,7 +122,37 @@ export namespace AutoMovieArchetypePourVessel {
   /** The builds of vessels whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = POUR_VESSEL_BUILDS;
 
-  /** Select a serving vessel and optionally fix its size, mass and build. */
+  /** What stands in a vessel. */
+  export interface IContents {
+    /** The share of the room up to the rim that it fills at rest, from 0 to 1. */
+    share: number;
+
+    /** Its color, as `#rrggbb`. */
+    color: string;
+
+    /**
+     * Its density, kilograms per cubic metre, by which whoever carries the vessel
+     * bears it. Absent, its weight is left out. The `mass` stays the vessel's own.
+     */
+    density?: number;
+
+    /** How it runs out over the `lip`. Absent, nothing pours. */
+    stream?: IStream;
+  }
+
+  /** What runs out over the lip. */
+  export interface IStream {
+    /** The flow at a `pouring` of 1, cubic metres each second. */
+    flow: number;
+
+    /** Speed at which it leaves the lip, metres per second. */
+    speed: number;
+
+    /** How far below the lip it ends, metres, such as in the cup under it. */
+    falls: number;
+  }
+
+  /** Select a serving vessel and optionally fix its size, mass, build and contents. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -146,6 +179,9 @@ export namespace AutoMovieArchetypePourVessel {
 
     /** What the vessel is made to, over {@link BUILDS}. */
     build?: Partial<IBuild>;
+
+    /** What stands in it. Absent, it is empty. */
+    contents?: IContents;
 
     /** Vertical distance in metres from the base to the rim. */
     height?: number;

@@ -16,13 +16,13 @@ export namespace AutoMovieArchetypeLiddedCase {
    * Build a case of six boards whose lid is hinged along the top of the back.
    *
    * The bottom rests at Y zero and the front faces +Z. The lid is one flat
-   * board of the wall's thickness and opens about `hinge` from shut at zero to
+   * board of the wall's thickness and opens about the joint `lid` from shut at zero to
    * its stop. Two latches at the front turn down off the lid, which must be done
    * before it opens. Latches and corner strips stand out of the stated sizes.
    *
    * @param params Scene ID and fixed dimensions.
    * @param seed Optional stream for this declaration.
-   * @returns The case, its cavity and the hinge that retains a load.
+   * @returns The case, its cavity and the lid that retains a load.
    */
   export function create(
     params: AutoMovieArchetypeLiddedCase.IParams,
@@ -37,28 +37,28 @@ export namespace AutoMovieArchetypeLiddedCase {
   /**
    * The affordance ids:
    *
-   * - `hinge`: the lid's joint, whose positive angle opens it.
-   * - `inside`: the room between the boards, shut by `hinge`.
-   * - `lid`: the lid's front edge, pinched across the board to lift it.
+   * - `lid`: the lid's joint, whose positive angle opens it.
+   * - `inside`: the room between the boards, shut by `lid`.
+   * - `lidGrip`: the lid's front edge, pinched across the board to lift it.
    * - `top`: the lid's upper face, on which another object rests.
    * - `label`: the same face for a printed mark, which turns with the lid.
-   * - `left`, `right`: the +X and -X walls, which two hands carry it by.
-   * - `latchLeft`, `latchRight`: the latches' joints, shut at zero, each turning
+   * - `leftGrip`, `rightGrip`: the +X and -X walls, which two hands carry it by.
+   * - `leftLatch`, `rightLatch`: the latches' joints, shut at zero, each turning
    *   down off the lid.
-   * - `tabLeft`, `tabRight`: the upper edge of each latch, pinched to turn it.
+   * - `leftLatchGrip`, `rightLatchGrip`: the upper edge of each latch, pinched to turn it.
    */
   export type Affordance =
-    | "hinge"
-    | "inside"
     | "lid"
+    | "inside"
+    | "lidGrip"
     | "top"
     | "label"
-    | "left"
-    | "right"
-    | "latchLeft"
-    | "latchRight"
-    | "tabLeft"
-    | "tabRight";
+    | "leftGrip"
+    | "rightGrip"
+    | "leftLatch"
+    | "rightLatch"
+    | "leftLatchGrip"
+    | "rightLatchGrip";
 
   /** How a case is made, metres and degrees. */
   export interface IBuild {
@@ -93,6 +93,12 @@ export namespace AutoMovieArchetypeLiddedCase {
 
     /** Thickness of plate, base and keeper. */
     thickness: number;
+
+    /** Height of the base it turns on, as a share of the plate's. */
+    base: number;
+
+    /** Width of the keeper on the lid, as a share of the plate's. */
+    keeper: number;
 
     /** How far it turns down. */
     turn: number;

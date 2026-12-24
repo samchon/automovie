@@ -213,10 +213,10 @@ export function createCribArchetype(
       },
       ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
         parts: {
-          frontLeftLift: "base-side-a",
-          frontRightLift: "base-side-b",
-          rearLeftLift: "base-side-a",
-          rearRightLift: "base-side-b",
+          frontLeftGrip: "base-side-a",
+          frontRightGrip: "base-side-b",
+          rearLeftGrip: "base-side-a",
+          rearRightGrip: "base-side-b",
         },
         along: "z",
         x: BAR / 2,
@@ -227,8 +227,8 @@ export function createCribArchetype(
     rig: {
       symmetries: sidesAlike([
         ["leftRailGrip", "rightRailGrip"],
-        ["frontLeftLift", "frontRightLift"],
-        ["rearLeftLift", "rearRightLift"],
+        ["frontLeftGrip", "frontRightGrip"],
+        ["rearLeftGrip", "rearRightGrip"],
       ]),
     },
     physics: { mass, material: "composite", acoustic: "soft" },

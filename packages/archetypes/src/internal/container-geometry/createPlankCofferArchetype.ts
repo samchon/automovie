@@ -184,7 +184,7 @@ export function createPlankCofferArchetype(
     relations: [{ type: "apart", things: ["lid"], from: walls }],
     joints: [
       {
-        id: "hinge",
+        id: "lid",
         kind: "hinge",
         at: {
           part: null,
@@ -205,7 +205,7 @@ export function createPlankCofferArchetype(
         CORNERS.map(({ id }) => `post-${id}`),
       ),
       {
-        id: "lid",
+        id: "lidGrip",
         symmetry: "none",
         at: {
           part: "lid",

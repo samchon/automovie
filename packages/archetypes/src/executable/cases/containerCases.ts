@@ -71,8 +71,8 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the left and right grips sit on opposite side walls, a box width apart",
         read: {
           type: "distance",
-          from: { site: "right" },
-          to: { site: "left" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: { read: { type: "extent", along: "x", parts: ["box"] } },

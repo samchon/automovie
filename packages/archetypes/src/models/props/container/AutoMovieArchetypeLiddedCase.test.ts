@@ -34,9 +34,9 @@ function room(
   model: ReturnType<typeof create>,
   load: IAutoMovieCompiledModelCavity.ILoad,
   transfer: IAutoMovieVector3 | null = null,
-  hinge = 0,
+  lid = 0,
 ) {
-  return model.reader.read({ type: "cavity", id: "inside", load, transfer, state: { hinge: [hinge] } });
+  return model.reader.read({ type: "cavity", id: "inside", load, transfer, state: { lid: [lid] } });
 }
 
 /** A block standing on the floor of the room, or at a point. */
@@ -82,10 +82,10 @@ describe("AutoMovieArchetypeLiddedCase", () => {
 
   it("opens about its back edge with everything the lid bears", () => {
     const model = create();
-    const opened = model.reader.read({ type: "pose", state: { hinge: [90] } });
+    const opened = model.reader.read({ type: "pose", state: { lid: [90] } });
     assert.ok(opened.success);
-    const edge: IAutoMovieVector3 = model.affordances.find((site) => site.id === "hinge")!.frame.translation;
-    for (const id of ["lid", "top", "label"] as const) {
+    const edge: IAutoMovieVector3 = model.affordances.find((site) => site.id === "lid")!.frame.translation;
+    for (const id of ["lidGrip", "top", "label"] as const) {
       const { x, y, z } = model.affordances.find((site) => site.id === id)!.frame.translation;
       assert.ok(
         vclose(
@@ -96,12 +96,12 @@ describe("AutoMovieArchetypeLiddedCase", () => {
         id,
       );
     }
-    for (const id of ["inside", "left", "right"] as const)
+    for (const id of ["inside", "leftGrip", "rightGrip"] as const)
       assert.deepEqual(
         opened.value.affordances.find((site) => site.id === id)!.frame,
         model.affordances.find((site) => site.id === id)!.frame,
       );
-    requireDrawnFaults(model.reader.read({ type: "pose", state: { hinge: [120] } }));
+    requireDrawnFaults(model.reader.read({ type: "pose", state: { lid: [120] } }));
   });
 
   it("gives up its load only with the lid up, and shuts over what fits", () => {
@@ -114,8 +114,8 @@ describe("AutoMovieArchetypeLiddedCase", () => {
     const floor = model.affordances.find(({ id }) => id === "inside")!.frame.translation;
     const shut = (size: IAutoMovieVector3) => requireArchetypeFixture(model.reader.read({
       type: "sweep",
-      start: { hinge: [95] },
-      end: { hinge: [0] },
+      start: { lid: [95] },
+      end: { lid: [0] },
       obstacles: [{
         id: "book", kind: "box", material: "paper",
         halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
@@ -158,7 +158,7 @@ describe("AutoMovieArchetypeLiddedCase", () => {
       const pose = requireArchetypeFixture(model.reader.read({ type: "pose", state }));
       return pose.affordances.find((site) => site.id === id)!.frame.translation;
     };
-    for (const [latch, tab] of [["latchLeft", "tabLeft"], ["latchRight", "tabRight"]] as const) {
+    for (const [latch, tab] of [["leftLatch", "leftLatchGrip"], ["rightLatch", "rightLatchGrip"]] as const) {
       const shut = at({}, tab);
       assert.ok(nclose(shut.y, 0.414, 1e-12), `${tab} at the lid's top`);
       const open = at({ [latch]: [120] }, tab);

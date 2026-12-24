@@ -13,22 +13,22 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
   "box-flaps-shut": {
     create: () => AutoMovieArchetypeBox.create({ ...CARTON, flaps: FLAPS }, 1),
     promises: [
-      RESTING_PROMISE, spanPromise("y", "height"), facingPromise("flapFrontEdge", "z", 180), facingPromise("flapBackEdge", "z", 0), facingPromise("flapLeftEdge", "x", 180), facingPromise("flapRightEdge", "x", 0),
-      { name: "the outer flaps meet at the seam", read: { type: "distance", from: { site: "flapFrontEdge" }, to: { site: "flapBackEdge" }, along: "z" }, equals: 0 },
-      { name: "the inner flaps lie apart", read: { type: "gap", from: ["flapLeft"], to: ["flapRight"] }, least: 0.08 },
-      { name: "the hands take the sides at half height", read: { type: "distance", from: { at: {} }, to: { site: "left" }, along: "y" }, equals: { read: { type: "dimension", id: "height" }, times: 0.5 } },
-      { name: "fingers pinch the board's thickness", read: { type: "size", site: "flapFrontEdge", of: "aperture" }, equals: { read: { type: "extent", parts: ["flapFront"], along: "y" } } },
+      RESTING_PROMISE, spanPromise("y", "height"), facingPromise("frontFlapEdge", "z", 180), facingPromise("backFlapEdge", "z", 0), facingPromise("leftFlapEdge", "x", 180), facingPromise("rightFlapEdge", "x", 0),
+      { name: "the outer flaps meet at the seam", read: { type: "distance", from: { site: "frontFlapEdge" }, to: { site: "backFlapEdge" }, along: "z" }, equals: 0 },
+      { name: "the inner flaps lie apart", read: { type: "gap", from: ["leftFlap"], to: ["rightFlap"] }, least: 0.08 },
+      { name: "the hands take the sides at half height", read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "y" }, equals: { read: { type: "dimension", id: "height" }, times: 0.5 } },
+      { name: "fingers pinch the board's thickness", read: { type: "size", site: "frontFlapEdge", of: "aperture" }, equals: { read: { type: "extent", parts: ["frontFlap"], along: "y" } } },
     ],
   },
   "box-flaps-open": {
     create: () => AutoMovieArchetypeBox.create({ ...CARTON, flaps: FLAPS }, 1),
-    state: travelEndState({ flapFront: "travel", flapBack: "travel", flapLeft: "travel", flapRight: "travel" }),
+    state: travelEndState({ frontFlap: "travel", backFlap: "travel", leftFlap: "travel", rightFlap: "travel" }),
     promises: [
       RESTING_PROMISE,
-      { name: "the front flap lies open to the front", read: { type: "distance", from: { at: {} }, to: { site: "flapFrontEdge" }, along: "z" }, equals: { read: { type: "dimension", id: "depth" } } },
-      { name: "the back flap lies open to the back", read: { type: "distance", from: { at: {} }, to: { site: "flapBackEdge" }, along: "z" }, equals: { read: { type: "dimension", id: "depth" }, times: -1 } },
-      { name: "the left flap lies open to the left", read: { type: "distance", from: { at: {} }, to: { site: "flapLeftEdge" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.5, plus: { read: { type: "dimension", id: "minorReach" } } } },
-      { name: "the right flap lies open to the right", read: { type: "distance", from: { site: "flapRightEdge" }, to: { at: {} }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.5, plus: { read: { type: "dimension", id: "minorReach" } } } },
+      { name: "the front flap lies open to the front", read: { type: "distance", from: { at: {} }, to: { site: "frontFlapEdge" }, along: "z" }, equals: { read: { type: "dimension", id: "depth" } } },
+      { name: "the back flap lies open to the back", read: { type: "distance", from: { at: {} }, to: { site: "backFlapEdge" }, along: "z" }, equals: { read: { type: "dimension", id: "depth" }, times: -1 } },
+      { name: "the left flap lies open to the left", read: { type: "distance", from: { at: {} }, to: { site: "leftFlapEdge" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.5, plus: { read: { type: "dimension", id: "minorReach" } } } },
+      { name: "the right flap lies open to the right", read: { type: "distance", from: { site: "rightFlapEdge" }, to: { at: {} }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.5, plus: { read: { type: "dimension", id: "minorReach" } } } },
       { name: "a hand reaches in", read: { type: "crossings", from: { at: { y: 0.1 } }, to: { at: { y: 1 } } }, equals: 0 },
     ],
   },
@@ -36,7 +36,7 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBox.create({ ...CARTON, sideHandles: true, flaps: FLAPS }, 1),
     promises: [
       RESTING_PROMISE,
-      { name: "the side bars stand at half the walls' height", read: { type: "distance", from: { at: {} }, to: { site: "left" }, along: "y" }, equals: { read: { type: "extent", parts: ["box"], along: "y" }, times: 0.5 } },
+      { name: "the side bars stand at half the walls' height", read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "y" }, equals: { read: { type: "extent", parts: ["box"], along: "y" }, times: 0.5 } },
     ],
   },
   "box-flaps-reach-past-half-width": {
@@ -65,8 +65,8 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, spanPromise("x", "width", ["box"]), spanPromise("y", "height"), spanPromise("z", "depth"),
       { name: "the floor is the author's board", read: { type: "extent", parts: ["boxFloor"], along: "y" }, equals: 0.007 },
-      { name: "a hand closes round the author's bar", read: { type: "size", site: "left", of: "aperture" }, equals: 0.024 },
-      { name: "the bar stands off the wall as its author set it", read: { type: "distance", from: { parts: ["box"], align: { x: "max" } }, to: { site: "left" }, along: "x" }, equals: 0.05 },
+      { name: "a hand closes round the author's bar", read: { type: "size", site: "leftGrip", of: "aperture" }, equals: 0.024 },
+      { name: "the bar stands off the wall as its author set it", read: { type: "distance", from: { parts: ["box"], align: { x: "max" } }, to: { site: "leftGrip" }, along: "x" }, equals: 0.05 },
     ],
   },
 };

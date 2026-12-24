@@ -80,7 +80,7 @@ describe("AutoMovieArchetypeBag", (): void => {
       for (const seed of [0, 1, 2]) {
         const made = bag(kind, seed);
         const handle = made.publication.model.affordances.find(
-          (site) => site.id === "handle",
+          (site) => site.id === "grip",
         )!;
         const bar = archetypeExtent(made.reader, "y", ["handle"]);
         assert.ok(
@@ -108,7 +108,7 @@ describe("AutoMovieArchetypeBag", (): void => {
     for (const seed of [0, 1, 2]) {
       const made = bag("handbag", seed);
       const handle = made.publication.model.affordances.find(
-        (site) => site.id === "handle",
+        (site) => site.id === "grip",
       )!;
       assert.ok(Math.abs(handle.length! - 0.115) <= 1e-9, `${seed} length`);
       const drop: number =

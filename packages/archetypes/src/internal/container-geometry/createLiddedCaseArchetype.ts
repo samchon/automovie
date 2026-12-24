@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
@@ -137,7 +138,7 @@ export function createLiddedCaseArchetype(
     ],
     joints: [
       {
-        id: "hinge",
+        id: "lid",
         kind: "hinge",
         at: {
           part: "back",
@@ -154,7 +155,7 @@ export function createLiddedCaseArchetype(
         id: "inside",
         at: { part: "floor", align: { y: "max" } },
         ...inner,
-        gate: "hinge",
+        gate: "lid",
         retention: "lid-closed",
       },
       { id: "top", outline: "face", at: { part: "lid", align: { y: "max" } } },
@@ -165,7 +166,7 @@ export function createLiddedCaseArchetype(
         depth,
       },
       {
-        id: "lid",
+        id: "lidGrip",
         symmetry: "none",
         at: {
           part: "lid",
@@ -180,7 +181,7 @@ export function createLiddedCaseArchetype(
         (
           side,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
-          id: side.id,
+          id: `${side.id}Grip`,
           symmetry: "none",
           at: {
             part: side.id,
@@ -194,7 +195,14 @@ export function createLiddedCaseArchetype(
         }),
       ),
     ]),
-    rig: fittings.rig,
+    rig: {
+      ...fittings.rig,
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["leftLatch", "rightLatch"],
+        ["leftLatchGrip", "rightLatchGrip"],
+      ]),
+    },
     physics: { mass, material: "wood" },
   };
 }

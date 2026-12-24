@@ -69,7 +69,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       }),
     parts: ["wall-back", "wall-front", "wall-left", "wall-right"],
     along: "y",
-    held: ["handle-left", "handle-right", "strap-left", "strap-right", "inside"],
+    held: ["leftHandleFoot", "rightHandleFoot", "leftStrapFoot", "rightStrapFoot", "inside"],
   },
   necktie: {
     create: (sheet) =>

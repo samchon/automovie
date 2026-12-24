@@ -159,9 +159,9 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-stockpot-lid-raised": {
     create: () => pot({ lid: true, diameter: 0.2, height: 0.16, mass: 2 }),
-    state: travelEndState("lift"),
+    state: travelEndState("lid"),
     promises: [
-      travelPromise("lift"),
+      travelPromise("lid"),
       {
         name: "the raised lip is clear of the rim",
         read: {

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
@@ -245,10 +246,10 @@ export function createMoldedCrateArchetype(
       ...(held
         ? declareLiftSites<AutoMovieArchetypeMoldedCrate.Dimension>({
             parts: {
-              frontLeftLift: "rim-z-1",
-              frontRightLift: "rim-z--1",
-              rearLeftLift: "rim-z-1",
-              rearRightLift: "rim-z--1",
+              frontLeftGrip: "rim-z-1",
+              frontRightGrip: "rim-z--1",
+              rearLeftGrip: "rim-z-1",
+              rearRightGrip: "rim-z--1",
             },
             along: "z",
             x: { operator: "*", left: 0.5, right: wall },
@@ -258,6 +259,16 @@ export function createMoldedCrateArchetype(
           })
         : []),
     ]),
+    ...(held
+      ? {
+          rig: {
+            symmetries: sidesAlike([
+              ["frontLeftGrip", "frontRightGrip"],
+              ["rearLeftGrip", "rearRightGrip"],
+            ]),
+          },
+        }
+      : {}),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

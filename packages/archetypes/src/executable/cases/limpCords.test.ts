@@ -74,8 +74,8 @@ const CORDS: Readonly<
         matter,
       }),
     held: {
-      handle: ["handle-left", "handle-right"],
-      strap: ["strap-left", "strap-right"],
+      handle: ["leftHandleFoot", "rightHandleFoot"],
+      strap: ["leftStrapFoot", "rightStrapFoot"],
     },
   },
   "guitar strap": {

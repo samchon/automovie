@@ -38,17 +38,17 @@ export namespace AutoMovieArchetypeCrib {
 
   /**
    * The mattress `top`, the `leftRailGrip` and `rightRailGrip` bar centrelines on
-   * opposite sides, and `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
-   * `rearRightLift`: hook grips under the flat lower rails of the two sides
+   * opposite sides, and `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip` and
+   * `rearRightGrip`: hook grips under the flat lower rails of the two sides
    * near the corners, `+Y` down and `+X` along `+Z`, left `+X`, front `+Z`,
    * where two people carry the crib. The floor below them is open.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
     | "leftRailGrip"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "rightRailGrip"
     | "top";
 

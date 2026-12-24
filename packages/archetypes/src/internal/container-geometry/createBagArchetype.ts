@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -89,7 +90,7 @@ export function createBagArchetype(
   const fittings: IBagFittings = join(
     ...(shell === undefined ? [] : [shell]),
     declareFittings(form, extras, params.matter, build),
-    ...(extras.hoist === true ? [declareBagHoist(build.webbingColor)] : []),
+    ...(extras.hoist === true ? [declareBagHoist(build)] : []),
     ...(extras.wheels === undefined ? [] : [declareBagWheels(build)]),
     ...(zip === undefined
       ? []
@@ -99,7 +100,7 @@ export function createBagArchetype(
             : declareBagZip(build, shell.fast * build.zip.radius),
         ]),
     ...(form.backStraps && extras.wear !== undefined
-      ? [declareBagWear()]
+      ? [declareBagWear(build)]
       : []),
   );
   // An open bag's bottom, on which its load lies.
@@ -154,9 +155,10 @@ export function createBagArchetype(
     ],
     joints: fittings.joints,
     sites: touching(fittings.sites),
-    ...(shell !== undefined && zip !== undefined
-      ? {
-          rig: {
+    rig: {
+      symmetries: sidesAlike(fittings.pairs ?? []),
+      ...(shell !== undefined && zip !== undefined
+        ? {
             coordinates: [
               {
                 // The lid lifts no farther than the zip is open.
@@ -174,9 +176,9 @@ export function createBagArchetype(
                 },
               },
             ],
-          },
-        }
-      : {}),
+          }
+        : {}),
+    },
     physics: {
       mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",
@@ -472,7 +474,10 @@ function declareFittings(
  * A second handle, a bar standing off the left (`+X`) face, by which
  * and the top one two hands hoist it.
  */
-function declareBagHoist(webbing: string): IBagFittings {
+function declareBagHoist({
+  loops,
+  webbingColor: webbing,
+}: AutoMovieArchetypeBag.IBuild): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const stand: Quantity = sum(
     scaled(0.5, dim("width")),
@@ -506,7 +511,7 @@ function declareBagHoist(webbing: string): IBagFittings {
           id: `side-handle-riser-${end.id}`,
           shape: {
             type: "strut",
-            radius: scaled(0.5, radius),
+            radius: scaled(loops.post, radius),
             from: {
               part: null,
               offset: { x: scaled(0.5, dim("width")), y: end.y },
@@ -521,7 +526,7 @@ function declareBagHoist(webbing: string): IBagFittings {
     joints: [],
     sites: [
       {
-        id: "sideHandle",
+        id: "supportGrip",
         symmetry: "round",
         at: {
           part: "side-handle",
@@ -541,7 +546,7 @@ function declareBagHoist(webbing: string): IBagFittings {
  * the wearer facing `-Z`. An arm goes through each opening away from the bag's
  * middle.
  */
-function declareBagWear(): IBagFittings {
+function declareBagWear({ loops }: AutoMovieArchetypeBag.IBuild): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const clearance: Quantity = dim("strapClearance");
   // The joins at a strap's two ends, whose facing sides bound the opening.
@@ -553,7 +558,7 @@ function declareBagWear(): IBagFittings {
     ({
       part: `${strap}-join-${end}`,
       axes: "model",
-      offset: { y: scaled(0.5 * inward, radius) },
+      offset: { y: scaled(loops.post * inward, radius) },
     }) as const;
   return {
     parts: [],
@@ -625,6 +630,10 @@ function declareBagWear(): IBagFittings {
         }),
       ),
     ],
+    pairs: [
+      ["leftShoulderLoop", "rightShoulderLoop"],
+      ["leftStrapOpening", "rightStrapOpening"],
+    ],
   };
 }
 
@@ -634,8 +643,27 @@ function join(...fittings: readonly IBagFittings[]): IBagFittings {
     connections: fittings.flatMap((each) => each.connections),
     joints: fittings.flatMap((each) => each.joints),
     sites: fittings.flatMap((each) => each.sites),
+    pairs: fittings.flatMap((each) => each.pairs ?? []),
   };
 }
+
+/** The hold of each loop over the top and its two feet. */
+const CARRIES = {
+  handle: {
+    site: "grip",
+    feet: [
+      { id: "leftHandleFoot", out: 1 },
+      { id: "rightHandleFoot", out: -1 },
+    ],
+  },
+  strap: {
+    site: "strapGrip",
+    feet: [
+      { id: "leftStrapFoot", out: 1 },
+      { id: "rightStrapFoot", out: -1 },
+    ],
+  },
+} as const;
 
 /**
  * A loop over the top, its middle `rise` above it, fast at its two feet, which
@@ -651,6 +679,7 @@ function declareCarry(
   matter: IAutoMovieModelLine.IMatter | undefined,
   rides: "lid" | null,
 ): IBagFittings {
+  const { site, feet } = CARRIES[id];
   const top: Quantity = sum(dim("height"), rise);
   const half: Quantity = scaled(0.5, span);
   const foot = (out: number, y: Quantity) => ({ x: scaled(out, half), y, z: 0 });
@@ -670,14 +699,14 @@ function declareCarry(
           ],
         },
         color: webbing,
-        ...cordOf(matter, SIDES.map((side) => `${id}-${side.id}`)),
+        ...cordOf(matter, feet.map((foot) => foot.id)),
       },
     ],
     connections: [],
     joints: [],
     sites: [
       {
-        id,
+        id: site,
         symmetry: "round",
         at: {
           part: id,
@@ -687,19 +716,20 @@ function declareCarry(
         aperture: dim("handleDiameter"),
         length: span,
       },
-      ...SIDES.map(
+      ...feet.map(
         (
-          side,
+          end,
         ): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
           Dimension
         > => ({
-          id: `${id}-${side.id}`,
-          at: { part: null, offset: foot(side.out, dim("height")) },
+          id: end.id,
+          at: { part: null, offset: foot(end.out, dim("height")) },
           rides,
         }),
       ),
     ],
+    pairs: [[feet[0].id, feet[1].id]],
   };
 }
 
@@ -740,9 +770,8 @@ function declareOpenWalls(
         },
         color: coverColor,
         ...sheetOf(sheet, "y", [
-          "handle-left",
-          "handle-right",
-          ...(strapped ? (["strap-left", "strap-right"] as const) : []),
+          ...CARRIES.handle.feet.map(({ id }) => id),
+          ...(strapped ? CARRIES.strap.feet.map(({ id }) => id) : []),
           "inside",
         ]),
       }),
@@ -788,7 +817,7 @@ function declareOpenWalls(
  * With its `matter` each strap is limp between its two ends and lies on the shoulder.
  */
 function declareShoulderStraps(
-  { straps: shares, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,
+  { straps: shares, loops, webbingColor: webbing }: AutoMovieArchetypeBag.IBuild,
   radius: Quantity,
   clearance: Quantity | undefined,
   matter: IAutoMovieModelLine.IMatter | undefined,
@@ -846,7 +875,7 @@ function declareShoulderStraps(
             id: `${strap.id}-join-${end.id}`,
             shape: {
               type: "strut",
-              radius: scaled(0.5, radius),
+              radius: scaled(loops.post, radius),
               from: { ...back, offset: { x: strap.x, y: end.y, z: face } },
               to: { ...back, offset: { x: strap.x, y: end.y, z: behind } },
             },
@@ -876,7 +905,7 @@ function declareShoulderStraps(
           },
         })),
         {
-        id: strap.site,
+        id: `${strap.site}Grip`,
         symmetry: "none",
         at: {
           part: strap.id,
@@ -887,6 +916,11 @@ function declareShoulderStraps(
         length: scaled(shares.high - shares.low, dim("height")),
       }],
     ),
+    pairs: [
+      ["leftStrapGrip", "rightStrapGrip"],
+      ["leftStrapLow", "rightStrapLow"],
+      ["leftStrapHigh", "rightStrapHigh"],
+    ],
   };
 }
 
@@ -959,7 +993,7 @@ function declarePull(
     ],
     sites: [
       {
-        id: "pull",
+        id: "pullGrip",
         symmetry: "none",
         at: {
           part: "pull",

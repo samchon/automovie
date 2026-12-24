@@ -63,7 +63,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-suitcase-fitted": {
     create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     promises: [
-      RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("handle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
+      RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("grip", "y", 0), facingPromise("supportGrip", "x", 0), facingPromise("zipPull", "y", 0),
       { name: "fingers pass behind the side handle", read: { type: "gap", from: ["side-handle"], to: ["body"] }, least: 0.049 },
       { name: "the pull tab ends on the bag's top", read: { type: "distance", from: { parts: ["zip-pull"], align: { z: "max" } }, to: { parts: ["lid"], align: { z: "max" } }, along: "z" }, least: 0 },
     ],
@@ -98,14 +98,14 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE, MASS_PROMISE,
       partReaches("strap", "y", "max", 0.78),
       partReaches("handle", "y", "max", 0.35),
-      { name: "a handle without a length takes its share of the width", read: { type: "distance", from: { site: "handle-left" }, to: { site: "handle-right" } }, equals: 0.152 },
+      { name: "a handle without a length takes its share of the width", read: { type: "distance", from: { site: "leftHandleFoot" }, to: { site: "rightHandleFoot" } }, equals: 0.152 },
     ],
   },
   "bag-luggage-by-its-parts-opened": {
     create: () => satchel(),
     state: travelEndState("lid"),
     promises: [
-      { name: "the strap turns up with the lid it stands on", read: { type: "distance", from: { site: "strap-left" }, to: { site: "handle-left" } }, equals: 0.019 },
+      { name: "the strap turns up with the lid it stands on", read: { type: "distance", from: { site: "leftStrapFoot" }, to: { site: "leftHandleFoot" } }, equals: 0.019 },
       { name: "nothing stands before the open hollow", read: { type: "crossings", from: { at: { y: 0.8 } }, to: { at: { y: 0.01 } } }, equals: 0 },
     ],
   },
@@ -129,10 +129,10 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bag-luggage-suitcase-in-use": {
     create: () => AutoMovieArchetypeBag.create({ ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
-    state: travelEndState({ wheelSpinLeft: "travel", wheelSpinRight: "travel", zipSlide: "travel", telescope: "travel" }),
+    state: travelEndState({ leftWheel: "travel", rightWheel: "travel", zipSlide: "travel", telescope: "travel" }),
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(0.4),
-      { name: "the drawn bar stands at its pull height", read: { type: "distance", from: { at: {} }, to: { site: "pull" }, along: "y" }, equals: { read: { type: "dimension", id: "pullHeight" } } },
+      { name: "the drawn bar stands at its pull height", read: { type: "distance", from: { at: {} }, to: { site: "pullGrip" }, along: "y" }, equals: { read: { type: "dimension", id: "pullHeight" } } },
     ],
   },
   "bag-luggage-backpack-worn": {
@@ -144,7 +144,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
         { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body", "back"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }
       )),
       ...["left", "right"].map((side): IArchetypePromise => (
-        { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapOpening`, of: "width" }, most: { read: { type: "size", site: `${side}Strap`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }
+        { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapOpening`, of: "width" }, most: { read: { type: "size", site: `${side}StrapGrip`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }
       )),
       { name: "the left strap is on the wearer's left", read: { type: "distance", from: { at: {} }, to: { site: "leftStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: -0.25 } },
       { name: "the right strap is on the wearer's right", read: { type: "distance", from: { at: {} }, to: { site: "rightStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.25 } },

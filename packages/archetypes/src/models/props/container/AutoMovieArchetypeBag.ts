@@ -147,10 +147,16 @@ export namespace AutoMovieArchetypeBag {
     high: number;
   }
 
-  /** A tote's two loops. */
+  /** The loops a bag hangs by. */
   export interface ILoops {
     handle: number;
     strap: number;
+
+    /**
+     * Radius of what holds a second handle or a worn strap off the bag, of the
+     * handle's or the strap's own.
+     */
+    post: number;
   }
 
   /** A zip. */
@@ -195,6 +201,12 @@ export namespace AutoMovieArchetypeBag {
     /** Radius of the pin, and of the wheel's bore round it. */
     pin: number;
     bore: number;
+
+    /** How much of the wheel's width its tread rounds at either side. */
+    chamfer: number;
+
+    /** The wheel's radius at its two sides, of its greatest. */
+    shoulder: number;
   }
 
   /** The parts of each named kind, to state another bag from. */
@@ -303,20 +315,20 @@ export namespace AutoMovieArchetypeBag {
   /**
    * The affordance ids:
    *
-   * - `handle`: the carrying handle above the top, gripped from above; every
+   * - `grip`: the carrying handle above the top, gripped from above; every
    *   kind.
-   * - `strap`: the top of a tote's shoulder strap, hooked over the shoulder or
+   * - `strapGrip`: the top of a tote's shoulder strap, hooked over the shoulder or
    *   the fingers.
-   * - `handle-left`, `handle-right`, `strap-left`, `strap-right`: the two feet of the
-   *   handle and of that strap.
+   * - `leftHandleFoot`, `rightHandleFoot`, `leftStrapFoot`, `rightStrapFoot`: the two
+   *   feet of the handle and of that strap.
    * - `leftStrapLow`, `leftStrapHigh`, `rightStrapLow`, `rightStrapHigh`: the ends of a
    *   backpack's shoulder straps.
-   * - `leftStrap`, `rightStrap`: a backpack's shoulder straps, each frame at the
+   * - `leftStrapGrip`, `rightStrapGrip`: a backpack's shoulder straps, each frame at the
    *   strap's middle with the strap's length along it so a site names its top,
    *   on the left (`-X`) and the right of a wearer who faces `-Z` with the bag
    *   on the back.
    * - `telescope`: a suitcase's telescopic handle, a slider travelling up.
-   * - `pull`: the bar of that handle, which rides the telescope.
+   * - `pullGrip`: the bar of that handle, which rides the telescope.
    * - `mouth`: a tote's open top at the rim's centre, an aperture whose `+Y`
    *   points down into the bag, the inside width along `X` by the inside depth
    *   across, through which a hand reaches in.
@@ -326,10 +338,10 @@ export namespace AutoMovieArchetypeBag {
    *   on the same floor.
    * - `lid`: a closed bag's lid, a hinge shut at zero.
    * - `lidEdge`: the free edge of a front lid, pinched to open it. A top lid is
-   *   raised by the `handle` that stands on it.
-   * - `sideHandle`: with a suitcase's `hoist`, a second bar on the left (`+X`)
+   *   raised by the `grip` that stands on it.
+   * - `supportGrip`: with a suitcase's `hoist`, a second bar on the left (`+X`)
    *   face.
-   * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
+   * - `leftWheel`, `rightWheel`: with `wheels`, each back wheel's spin.
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
    *   `+X`, the track it runs on and the pinched pull tab, across the top of a
    *   closed bag or over the front pocket of a tote.
@@ -342,21 +354,19 @@ export namespace AutoMovieArchetypeBag {
    *   its height is `strapClearance`.
    */
   export type Affordance =
-    | "handle"
-    | "strap"
-    | `${"handle" | "strap"}-${"left" | "right"}`
-    | "leftStrap"
-    | "rightStrap"
-    | `${"left" | "right"}Strap${"Low" | "High"}`
+    | "grip"
+    | "strapGrip"
+    | `${"left" | "right"}${"Handle" | "Strap"}Foot`
+    | `${"left" | "right"}Strap${"Low" | "High" | "Grip"}`
     | "telescope"
-    | "pull"
+    | "pullGrip"
     | "mouth"
     | "inside"
     | "lid"
     | "lidEdge"
-    | "sideHandle"
-    | "wheelSpinLeft"
-    | "wheelSpinRight"
+    | "supportGrip"
+    | "leftWheel"
+    | "rightWheel"
     | "zipSlide"
     | "zipTrack"
     | "zipPull"

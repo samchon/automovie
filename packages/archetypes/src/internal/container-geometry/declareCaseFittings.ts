@@ -16,8 +16,8 @@ type Model = IAutoMovieModelDeclaration<
 >;
 
 const LATCHES = [
-  { id: "latchLeft", tab: "tabLeft", side: 1 },
-  { id: "latchRight", tab: "tabRight", side: -1 },
+  { id: "leftLatch", grip: "leftLatchGrip", side: 1 },
+  { id: "rightLatch", grip: "rightLatchGrip", side: -1 },
 ] as const;
 const CORNERS = [
   { id: "front-left", x: 1, z: 1 },
@@ -64,13 +64,13 @@ export function declareCaseFittings(
         boxPart<Dimension>(
           `${id}-base`,
           latch.width,
-          0.2 * latch.height,
+          latch.base * latch.height,
           latch.thickness,
           fittingColor,
         ),
         boxPart<Dimension>(
           `${id}-keeper`,
-          0.6 * latch.width,
+          latch.keeper * latch.width,
           wall,
           latch.thickness,
           fittingColor,
@@ -155,8 +155,8 @@ export function declareCaseFittings(
       rides: null,
       travel: latch.turn,
     })),
-    sites: LATCHES.map(({ id, tab }) => ({
-      id: tab,
+    sites: LATCHES.map(({ id, grip }) => ({
+      id: grip,
       symmetry: "none",
       at: {
         part: id,
@@ -169,7 +169,7 @@ export function declareCaseFittings(
     keepers: LATCHES.map(({ id }) => `${id}-keeper`),
     rig: {
       couplings: LATCHES.map(({ id }) =>
-        shutUntil<Dimension>("hinge", id, latch.release * latch.turn),
+        shutUntil<Dimension>("lid", id, latch.release * latch.turn),
       ),
     },
   };

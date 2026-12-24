@@ -38,10 +38,10 @@ export namespace AutoMovieArchetypeCargoPod {
    * - `top`: the footprint on the flat cap.
    * - `mount`: the socket at the bottom centre.
    * - `inside`: the floor of the hold.
-   * - `hatch`: the upright grip near the hatch's free edge, the left one.
-   * - `hinge`: the hatch's hinge at its right edge, which swings it out.
+   * - `grip`: the upright bar near the hatch's free edge, the left one.
+   * - `hatch`: the hatch's hinge at its right edge, which swings it out.
    */
-  export type Affordance = "mount" | "top" | "inside" | "hatch" | "hinge";
+  export type Affordance = "mount" | "top" | "inside" | "grip" | "hatch";
 
   /** How a pod is made; shares are of its outside sizes unless said otherwise. */
   export interface IBuild {
@@ -91,6 +91,15 @@ export namespace AutoMovieArchetypeCargoPod {
      * holds it closer, so that it stays behind the pod's front ridge.
      */
     standoff: number;
+
+    /** The farthest it stands ahead, as a share of the pod's depth. */
+    closest: number;
+
+    /** Its distance from the hatch's free edge, as a share of the facet's width. */
+    inset: number;
+
+    /** Distance between its two posts, as a share of its length. */
+    posts: number;
   }
 
   /** The build of a pod whose author states none; it is fictional. */

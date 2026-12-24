@@ -173,8 +173,8 @@ export namespace AutoMovieArchetypeBed {
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
    * `leftRailGrip` and `rightRailGrip` at their side bars. A bunk adds the `upperTop`
    * mattress surface and the continuous `-X` `guardGrip`. A bunk and a platform bed
-   * with a `footHeight` add `frontLeftLift`, `frontRightLift`, `rearLeftLift`
-   * and `rearRightLift`, hook grips near the corners of the lower frame or the
+   * with a `footHeight` add `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`
+   * and `rearRightGrip`, hook grips near the corners of the lower frame or the
    * side boards, `+Y` down, left `+X`, front `+Z`. A crib has the same four
    * under its flat lower side rails. The other kinds state in their own types
    * why they have none. A bunk adds its `ladderGrip` and each `rung0`, `rung1` and so
@@ -187,10 +187,10 @@ export namespace AutoMovieArchetypeBed {
     | "backrestTurn"
     | "ladderGrip"
     | `rung${number}`
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "top"
     | "leftSide"
     | "rightSide"

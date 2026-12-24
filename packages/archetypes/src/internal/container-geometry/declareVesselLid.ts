@@ -65,7 +65,7 @@ export function declareVesselLid(
     relations: [{ type: "apart", things: ["lid", "lid-lip"], from: ["wall"] }],
     joints: [
       {
-        id: "lift",
+        id: "lid",
         kind: "slider",
         at: {
           part: null,
@@ -79,7 +79,7 @@ export function declareVesselLid(
     ],
     sites: [
       {
-        id: "lid",
+        id: "lidGrip",
         symmetry: "round",
         at: {
           part: "lid-knob",

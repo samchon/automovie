@@ -227,10 +227,10 @@ export function createBunkBedArchetype(
       ...declareBedSites("mattress-lower", width, length),
       ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
         parts: {
-          frontLeftLift: "base-lower",
-          frontRightLift: "base-lower",
-          rearLeftLift: "base-lower",
-          rearRightLift: "base-lower",
+          frontLeftGrip: "base-lower",
+          frontRightGrip: "base-lower",
+          rearLeftGrip: "base-lower",
+          rearRightGrip: "base-lower",
         },
         along: "z",
         x: build.gripSide,
@@ -241,8 +241,8 @@ export function createBunkBedArchetype(
     rig: {
       symmetries: sidesAlike([
         ["leftSide", "rightSide"],
-        ["frontLeftLift", "frontRightLift"],
-        ["rearLeftLift", "rearRightLift"],
+        ["frontLeftGrip", "frontRightGrip"],
+        ["rearLeftGrip", "rearRightGrip"],
       ]),
     },
     physics: {

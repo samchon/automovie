@@ -82,18 +82,18 @@ export function createCargoPodArchetype(
   const standoff = {
     operator: "min",
     left: handle.standoff,
-    right: scaled<Dimension>(0.13, depth),
+    right: scaled<Dimension>(handle.closest, depth),
   } as const;
   const middle = build.base + shell / 2;
   const length = handle.length * shell;
   const facet = {
-    x: scaled<Dimension>(CORNER * (1 - GRIP), width),
-    z: scaled<Dimension>(CORNER + (0.5 - CORNER) * GRIP, depth),
+    x: scaled<Dimension>(CORNER * (1 - handle.inset), width),
+    z: scaled<Dimension>(CORNER + (0.5 - CORNER) * handle.inset, depth),
   };
   const sunk = scaled<Dimension>(build.wall / 4, depth);
   const posts = [
-    { id: "hatch-post-lower", at: -0.4 },
-    { id: "hatch-post-upper", at: 0.4 },
+    { id: "hatch-post-lower", at: -0.5 * handle.posts },
+    { id: "hatch-post-upper", at: 0.5 * handle.posts },
   ] as const;
   return {
     type: "model",
@@ -152,7 +152,7 @@ export function createCargoPodArchetype(
     ],
     joints: [
       {
-        id: "hinge",
+        id: "hatch",
         kind: "hinge",
         at: {
           part: null,
@@ -172,7 +172,7 @@ export function createCargoPodArchetype(
       declareScenicSupport("top", "cap"),
       declareScenicSupport("inside", "base", ["base-wall"]),
       {
-        id: "hatch",
+        id: "grip",
         symmetry: "none",
         at: {
           part: "hatch-grip",
@@ -197,6 +197,3 @@ export function createCargoPodArchetype(
     },
   };
 }
-
-/** How far along the hatch's outer facet, from its free edge, its grip stands. */
-const GRIP: number = 0.1;

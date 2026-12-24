@@ -37,12 +37,12 @@ export namespace AutoMovieArchetypeScenicBasket {
 
   /**
    * The inner floor `inside` of either basket. A coil basket adds `top` on its
-   * lid, `lid`, where two hands take the lid's rim, and `lift`, which raises it.
+   * lid, `lidGrip`, where two hands take the lid's rim, and the joint `lid`, which raises it.
    *
    * In pieces the open basket has `edge`, its mouth, and the lid `seat`, the edge that
    * lies on it. The lid is on when the two coincide.
    */
-  export type Affordance = "inside" | "top" | "lid" | "lift" | "edge" | "seat";
+  export type Affordance = "inside" | "top" | "lidGrip" | "lid" | "edge" | "seat";
 
   /**
    * What of a coil basket is declared: the `whole`, whose lid only lifts along its
