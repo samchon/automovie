@@ -1,4 +1,7 @@
-import { AutoMovieGeometryHumanoidJointAxes, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,6 +9,7 @@ import { describe, test } from "vitest";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import type { IHumanDigitBone } from "./IHumanDigitBone";
 import { humanDigitAxes } from "./humanDigitAxes";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 type IPoint = readonly [number, number, number];
 
@@ -34,7 +38,7 @@ describe("humanDigitAxes", (): void => {
   test("a finger that points straight out has the axes of the shared table", (): void => {
     for (const name of ["Index", "Middle", "Ring", "Little"])
       for (const [bone, axes] of humanDigitAxes(digit(name, FINGER, [0.03, 0, 0]))) {
-        const table: IAutoMovieJointAxes = AutoMovieGeometryHumanoidJointAxes[bone as AutoMovieHumanoidBone]!;
+        const table: IAutoMovieJointAxes = AutoMovieHumanoidJointAxes[bone as AutoMovieHumanoidBone]!;
         for (const axis of ["flexion", "abduction", "twist"] as const) near(axes[axis], table[axis]);
       }
   });

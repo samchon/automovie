@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
@@ -19,6 +18,7 @@ import type { IHumanDerivedSkinRig } from "../../skin-rig/IHumanDerivedSkinRig";
 import type { IRegisteredHumanSkinRig } from "../../skin-rig/IRegisteredHumanSkinRig";
 import { registeredHumanSkinRig } from "../../skin-rig/registeredHumanSkinRig";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
+import { AutoMovieHumanoidJointAxes } from "../../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Bind a synthetic skin in a posture of known clinical angles.
@@ -36,7 +36,7 @@ export function createBentHumanSkin(
 ): createBentHumanSkin.ISkin {
   const { skeleton, bind } = createRegisteredHumanSurvey();
   const { humanoid } = registeredHumanSkinRig(skeleton, bind!, "skin");
-  const body = K.prepareResolvePose(humanoid, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const body = K.prepareResolvePose(humanoid, AutoMovieHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   function poseOf(listed: createBentHumanSkin.IAngles): IAutoMoviePose {
     return {
       skeleton: "skin", root: null,

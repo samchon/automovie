@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -30,8 +27,8 @@ import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
+import { HUMANOID_SURFACE_REGION_LIST } from "../humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
 
-const HUMANOID_SURFACE_REGION_LIST = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST;
 const add = AutoMovieGeometryVector3.add;
 const normalize = AutoMovieGeometryVector3.normalize;
 const prepareLerp = AutoMovieGeometryVector3.prepareLerp;

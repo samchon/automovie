@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryHumanoidRomOperations,
-  AutoMovieGeometryPoseResolutionOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -12,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFigureTurn } from "./IFigureTurn";
+import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 
 /**
  * The turn that comes with the bend of a joint, such as that of the shin under the thigh.
@@ -31,7 +29,7 @@ export function figureTurn(
   axis: AutoMovieClinicalAxis,
   limits: IAutoMovieJointConstraint,
 ): IFigureTurn | null {
-  const law: IAutoMovieJointTurn | undefined = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_TURNS.find(
+  const law: IAutoMovieJointTurn | undefined = DEFAULT_HUMANOID_TURNS.find(
     (one) => one.bone === bone && one.axis === axis,
   );
   const [range, leading] = [limits[axis], law && limits[law.by]];

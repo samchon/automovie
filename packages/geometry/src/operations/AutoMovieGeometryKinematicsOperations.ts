@@ -96,6 +96,8 @@ import { prepareReadSwingTwist as internalPrepareReadSwingTwist } from "../inter
 import { prepareSwingTwistOvershoot as internalPrepareSwingTwistOvershoot } from "../internal/kinematics/swing-twist/prepareSwingTwistOvershoot";
 import { prepareSwingTwistRadius as internalPrepareSwingTwistRadius } from "../internal/kinematics/swing-twist/prepareSwingTwistRadius";
 import { prepareSwingTwistRange as internalPrepareSwingTwistRange } from "../internal/kinematics/swing-twist/prepareSwingTwistRange";
+import { prepareSwingTwistRay as internalPrepareSwingTwistRay } from "../internal/kinematics/swing-twist/prepareSwingTwistRay";
+import { SWING_TWIST_RAYS as internalSWING_TWIST_RAYS } from "../internal/kinematics/swing-twist/SWING_TWIST_RAYS";
 import { swingTwistBasisOf as internalSwingTwistBasisOf } from "../internal/kinematics/swing-twist/swingTwistBasisOf";
 import { swingTwistRangeFromAxes as internalSwingTwistRangeFromAxes } from "../internal/kinematics/swing-twist/swingTwistRangeFromAxes";
 import { swingTwistRangeOf as internalSwingTwistRangeOf } from "../internal/kinematics/swing-twist/swingTwistRangeOf";
@@ -227,6 +229,7 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export const prepareSwingTwistOvershoot = internalPrepareSwingTwistOvershoot;
   export const prepareSwingTwistRadius = internalPrepareSwingTwistRadius;
   export const prepareSwingTwistRange = internalPrepareSwingTwistRange;
+  export const prepareSwingTwistRay = internalPrepareSwingTwistRay;
   export const prepareSwingTwistRegion = internalPrepareSwingTwistRegion;
   export const prepareSwivelConeExceeded = internalPrepareSwivelConeExceeded;
   export const prepareSwivelConeWithin = internalPrepareSwivelConeWithin;
@@ -234,6 +237,7 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export const prepareSwivelReadingBounds = internalPrepareSwivelReadingBounds;
   export const prepareSwivelReadingCone = internalPrepareSwivelReadingCone;
   export const skeletonJointAxes = internalSkeletonJointAxes;
+  export const SWING_TWIST_RAYS = internalSWING_TWIST_RAYS;
   export const swingTwistBasisOf = internalSwingTwistBasisOf;
   export const swingTwistRangeFromAxes = internalSwingTwistRangeFromAxes;
   export const swingTwistRangeOf = internalSwingTwistRangeOf;

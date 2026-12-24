@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryHumanoidRomOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
@@ -12,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanDigitAxes } from "./humanDigitAxes";
+import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
 
 /**
  * Project a registered T onto the VRM hierarchy. Extra centres retain their
@@ -70,7 +68,7 @@ export function humanHumanoid(
     });
   }
   return {
-    skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({
+    skeleton: stateHumanoid({
       id,
       bones,
     }),

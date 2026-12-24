@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryHumanoidRomOperations,
-  AutoMovieGeometryPoseResolutionOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -24,6 +21,8 @@ import { humanJawConstraint } from "./humanJawConstraint";
 import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
 
 const IDENTITY_AXES: readonly [
   AutoMovieVector3Tuple,
@@ -435,7 +434,7 @@ export function deriveHumanSkinSkeleton(
       [entry.bone, [...entry.frame.origin]]));
 
   const stated: IAutoMovieSkeleton =
-    AutoMovieGeometryHumanoidRomOperations.stateHumanoid({
+    stateHumanoid({
       id: skeletonId,
       bones,
     });
@@ -527,7 +526,7 @@ const FINGERS: readonly {
 /** A bone's limits in the table that motion reads. */
 function limitsOf(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
   const found: IAutoMovieJointConstraint | undefined =
-    AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM[bone];
+    DEFAULT_HUMANOID_ROM[bone];
   if (found === undefined) throw new Error(`The humanoid bounds no ${bone}.`);
   return found;
 }

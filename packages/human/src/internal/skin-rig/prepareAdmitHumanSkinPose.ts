@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryJointRomOperations as JointRom,
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
@@ -15,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Read which pose a skin draws of the one it is asked for.
@@ -41,7 +41,7 @@ export function prepareAdmitHumanSkinPose(
   for (const bone of skeleton.bones)
     if (bone.constraint !== null)
       scans.set(bone.bone, JointRom.prepareScanBoneRom(
-        bone, bone.constraint, jointAxes[bone.bone] ?? AutoMovieGeometryHumanoidJointAxes[bone.bone],
+        bone, bone.constraint, jointAxes[bone.bone] ?? AutoMovieHumanoidJointAxes[bone.bone],
       ));
 
   return (pose) => {

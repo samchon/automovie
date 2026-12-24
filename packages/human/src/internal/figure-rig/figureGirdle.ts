@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -20,6 +19,7 @@ import { armBall } from "./armBall";
 import { clinicalDirection } from "./clinicalDirection";
 import { figurePart } from "./figurePart";
 import { girdleRows } from "./girdleRows";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * The girdle of a shoulder: a part that turns at the breastbone as far as the raised arm takes
@@ -49,7 +49,7 @@ export function figureGirdle(
     clinicalDirection(
       id,
       name,
-      AutoMovieGeometryHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes,
+      AutoMovieHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes,
     );
   const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
   /** The way that the arm takes it. */

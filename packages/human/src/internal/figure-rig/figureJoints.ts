@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -31,6 +30,7 @@ import { clinicalDirection } from "./clinicalDirection";
 import { coneRows } from "./coneRows";
 import { figureTurn } from "./figureTurn";
 import { shoulderBorder } from "./shoulderBorder";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Join each rigid part to its parent, with clinical angles as coordinates.
@@ -101,7 +101,7 @@ export function figureJoints(
     limits: IAutoMovieJointConstraint,
   ): readonly IAutoMovieRigAxis[] {
     const basis: IAutoMovieJointAxes = own.get(bone) ??
-      AutoMovieGeometryHumanoidJointAxes[bone] ??
+      AutoMovieHumanoidJointAxes[bone] ??
       AutoMovieGeometryDefaultJointAxes;
     return orderOf(basis).flatMap((name): readonly IAutoMovieRigAxis[] => {
       const range: IAutoMovieAngleRange | null = limits[name];

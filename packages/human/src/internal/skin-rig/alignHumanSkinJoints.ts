@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
@@ -18,6 +17,7 @@ import type {
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Read a registered skin's joints at the clinical angles of the performance.
@@ -72,7 +72,7 @@ export function alignHumanSkinJoints(
       return entry;
 
     const axes: IAutoMovieJointAxes =
-      place.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+      place.axes ?? AutoMovieHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
     const frame: IAutoMovieRestFrame = AutoMovieHumanoidRestFrame[bone] ?? {};
     const [first, middle, last]: IOrder = orderOf(axes);
     const [u, v, w]: IAutoMovieVector3[] = [first, middle, last].map((name) =>

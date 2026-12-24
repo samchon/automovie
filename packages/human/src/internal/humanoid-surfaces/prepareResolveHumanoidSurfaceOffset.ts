@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaceRays,
@@ -19,8 +16,8 @@ import { regionRayOrigin } from "./regionRayOrigin";
 import { regionSurfaceRay } from "./regionSurfaceRay";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
+import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 
-const HUMANOID_SURFACE_REGION_TABLE = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE;
 const add = AutoMovieGeometryVector3.add;
 const cross = AutoMovieGeometryVector3.cross;
 const dot = AutoMovieGeometryVector3.dot;

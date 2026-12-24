@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMeshRayQueryOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -17,6 +16,7 @@ import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
 import { palmSupport } from "./palmSupport";
+import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
 type Point = IAutoMovieVector3;
@@ -28,7 +28,7 @@ const forward: Point = { x: 0, y: 0, z: 1 };
 // Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
 const gripRadius: number = 0.025;
 const regions: Readonly<Partial<Record<Site, IAutoMovieHumanoidSurfaceRegions.IDefinition>>> =
-  AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE;
+  HUMANOID_SURFACE_REGION_TABLE;
 
 /** Read the outer exit, even when the ray crosses more than one convex band. */
 export function humanMaterialSite(

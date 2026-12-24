@@ -1,10 +1,9 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
+import { DEFAULT_HUMANOID_ROM } from "../internal/humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 /**
  * Default anatomical range of motion of the normalized humanoid, in degrees.

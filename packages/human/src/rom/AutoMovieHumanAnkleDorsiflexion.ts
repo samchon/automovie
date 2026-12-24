@@ -1,5 +1,4 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
-const ANKLE_DORSIFLEXION = AutoMovieGeometryHumanoidRomOperations.ANKLE_DORSIFLEXION;
+import { ANKLE_DORSIFLEXION } from "../internal/humanoid-rom/ANKLE_DORSIFLEXION";
 
 /**
  * Ankle dorsiflexion limits by load condition, in degrees.

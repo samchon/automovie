@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion,
@@ -18,6 +17,7 @@ import { uniform } from "../../internal/test/kinematics/uniform";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import { stateHumanoid } from "../../internal/humanoid-rom/stateHumanoid";
 
 describe("prepareArticulatedRig", (): void => {
   function prepareArticulatedRig<Name extends string>(
@@ -507,7 +507,7 @@ describe("Rig.prepareResolveLookAt", (): void => {
     assert.deepEqual(gaze("lookLeft", 0).pose.joints, [], "a zero-weight gaze adds no eye joint");
 
     // 7. the default eye rows hold a horizontal gaze and refuse a roll
-    const person: IAutoMovieSkeleton = HumanoidRom.stateHumanoid(RIG);
+    const person: IAutoMovieSkeleton = stateHumanoid(RIG);
     const admitted = Rig.validatePose(left.pose, person);
     const rolled = Rig.validatePose(
       makePose([joint("leftEye", { abduction: 5 })]),
@@ -677,7 +677,7 @@ describe("Rig.prepareClampPose", (): void => {
 
   // leftLowerArm states a range of its own, the hand and the upper arm those of
   // a person; hips states none (pass-through).
-  const SKELETON: IAutoMovieSkeleton = HumanoidRom.stateHumanoid({
+  const SKELETON: IAutoMovieSkeleton = stateHumanoid({
     id: "s",
     bones: [
       bone("leftLowerArm", {
@@ -973,65 +973,18 @@ describe("Rig.prepareClampPose", (): void => {
   });
 });
 
-describe("Rom.readJointRomConstraint", (): void => {
-  /** A constraint unlike any default. */
-  const OVERRIDE: IAutoMovieJointConstraint = {
-    flexion: { min: 0, max: 1 },
-    abduction: null,
-    twist: null,
-  };
-
-  /**
-   * `getConstraint` answers the override when given, else the default humanoid
-   * table entry, else null.
-   *
-   * Scenarios:
-   *
-   * 1. An override wins over the table.
-   * 2. Without one, the table entry for the bone is answered.
-   * 3. Hips give null while the default table has no entry for them.
-   * 4. The table read through it pins the elbow flexion 0..150 with no abduction,
-   *    the knee flexion minimum 0 with neither abduction nor twist, the
-   *    shoulder's 180 degree swing cap whose maximal flexion corner stays inside
-   *    it, and the hip's 120 degree cone, which pure flexion 120 reaches and the
-   *    corner of maximal flexion and abduction exceeds.
-   */
-  test("getConstraint answers the override when given, else the default humanoid table entry, else null", (): void => {
-    assert.ok(Rom.readJointRomConstraint("leftUpperArm", OVERRIDE) === OVERRIDE, "the override");
-    assert.ok(Rom.readJointRomConstraint("leftUpperArm", null) === AutoMovieHumanDefaultHumanoidRom.leftUpperArm, "the table entry");
-    assert.ok(AutoMovieHumanDefaultHumanoidRom.hips !== undefined ||
-        Rom.readJointRomConstraint("hips", null) === null, "no entry");
-    const elbow: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
-      "leftLowerArm",
-      null,
-    )!;
-    const knee: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
-      "leftLowerLeg",
-      null,
-    )!;
-    assert.ok(nclose(elbow.flexion!.min, 0, 0) &&
-        nclose(elbow.flexion!.max, 150, 0) &&
-        elbow.abduction === null &&
-        nclose(knee.flexion!.min, 0, 0) &&
-        knee.abduction === null &&
-        knee.twist === null, "elbow and knee");
-    const shoulder: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
-      "leftUpperArm",
-      null,
-    )!;
-    assert.ok(nclose(shoulder.swingDeg!, 180, 0) &&
-        nclose(Rom.readJointRomConstraint("rightUpperArm", null)!.swingDeg!, 180, 0) &&
-        Rom.swingConeAngle(shoulder.flexion!.max, shoulder.abduction!.max) <=
-          shoulder.swingDeg! &&
-        nclose(Rom.swingConeAngle(shoulder.flexion!.max, 0), 180, 1e-9), "the shoulder cone");
-    const hip: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
-      "leftUpperLeg",
-      null,
-    )!;
-    assert.ok(nclose(hip.swingDeg!, 120, 0) &&
-        nclose(Rom.readJointRomConstraint("rightUpperLeg", null)!.swingDeg!, 120, 0) &&
-        nclose(Rom.swingConeAngle(hip.flexion!.max, 0), hip.swingDeg!, 1e-9) &&
-        Rom.swingConeAngle(hip.flexion!.max, hip.abduction!.max) > hip.swingDeg!, "the hip cone");
+describe("AutoMovieHumanDefaultHumanoidRom", (): void => {
+  test("holds the elbow, the knee and the cones of the shoulder and the hip", (): void => {
+    const { leftLowerArm: elbow, leftLowerLeg: knee, leftUpperArm: shoulder, leftUpperLeg: hip, rightUpperArm, rightUpperLeg } = AutoMovieHumanDefaultHumanoidRom;
+    assert.deepEqual([elbow!.flexion, elbow!.abduction], [{ min: 0, max: 150 }, null]);
+    assert.deepEqual([knee!.flexion!.min, knee!.abduction, knee!.twist], [0, null, null]);
+    for (const arm of [shoulder, rightUpperArm]) assert.equal(arm!.swingDeg, 180);
+    assert.ok(Rom.swingConeAngle(shoulder!.flexion!.max, shoulder!.abduction!.max) <= 180);
+    assert.ok(nclose(Rom.swingConeAngle(shoulder!.flexion!.max, 0), 180, 1e-9));
+    // The greatest flexion alone reaches the cone of the hip, and with abduction it leaves it.
+    for (const thigh of [hip, rightUpperLeg]) assert.equal(thigh!.swingDeg, 120);
+    assert.ok(nclose(Rom.swingConeAngle(hip!.flexion!.max, 0), 120, 1e-9));
+    assert.ok(Rom.swingConeAngle(hip!.flexion!.max, hip!.abduction!.max) > 120);
   });
 });
 
@@ -1254,7 +1207,7 @@ describe("Rig.prepareValidateJointRom", (): void => {
         resting[0]!.path === zero[0]!.path &&
         nclose(resting[0]!.overshoot!, zero[0]!.overshoot!, EXACT), "a resting axis reads as zero");
     const shoulder: IAutoMovieJointConstraint =
-      Rom.readJointRomConstraint("leftUpperArm", null)!;
+      AutoMovieHumanDefaultHumanoidRom.leftUpperArm!;
     const shoulderFaults = prepareFaults(shoulder);
     const boxFaults = prepareFaults({
       ...shoulder,

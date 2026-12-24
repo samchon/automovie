@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryPoseResolutionOperations as Pose,
   AutoMovieGeometryQuaternion,
@@ -8,11 +7,12 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import { AutoMovieHumanoidJointAxes } from "./AutoMovieHumanoidJointAxes";
+import { AutoMovieHumanoidRestFrame } from "./AutoMovieHumanoidRestFrame";
 
 describe("canonical hip joint axes", () => {
   test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
-    const axes = AutoMovieGeometryHumanoidJointAxes[bone]!;
+    const axes = AutoMovieHumanoidJointAxes[bone]!;
     const frame = AutoMovieHumanoidRestFrame[bone];
     const rotate = Pose.prepareJointToQuaternion(axes, frame);
     const seated = { bone, flexion: 83.3, abduction: 20, twist: 55.2 };

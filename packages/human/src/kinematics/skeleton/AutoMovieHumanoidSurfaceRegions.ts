@@ -1,12 +1,12 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import {
   type AutoMovieHumanoidRegion,
   type IAutoMovieHumanoidSurfaceRegions,
 } from "@automovie/interface";
 
-const HUMANOID_SURFACE_REGION_LIST = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST;
-const HUMANOID_SURFACE_REGION_TABLE = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE;
-type IHumanoidSurfaceRegion = AutoMovieGeometryKinematicsOperations.IHumanoidSurfaceRegion;
+import { HUMANOID_SURFACE_REGION_LIST } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
+import { HUMANOID_SURFACE_REGION_TABLE } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
+import type { IHumanoidSurfaceRegion } from "../../internal/humanoid-rom/IHumanoidSurfaceRegion";
+
 
 /**
  * The definitions of the anatomical regions a humanoid's surfaces resolve

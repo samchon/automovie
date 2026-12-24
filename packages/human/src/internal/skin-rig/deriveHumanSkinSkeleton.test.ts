@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryHumanoidRomOperations,
-  AutoMovieGeometryKinematicsOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanSegmentFrame,
@@ -17,6 +14,7 @@ import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 
 test("registered clinical turns keep native arm elevation across a collapsed thorax", () => {
   const frames = createHumanSkinTubeFrames();
@@ -84,7 +82,7 @@ test("the skin's body moves within the limits that motion reads", (): void => {
   );
   for (const { bone, constraint } of rig.skeleton.bones)
     if (!["hips", "jaw", "leftEye", "rightEye"].includes(bone))
-      assert.equal(constraint, AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM[bone]);
+      assert.equal(constraint, DEFAULT_HUMANOID_ROM[bone]);
   // The turn that the joints of the trunk share, and the girdles that rise with the arms.
   assert.equal(rig.skeleton.sumLimits?.length, 1);
   assert.deepEqual(rig.skeleton.follows?.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);

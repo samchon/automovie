@@ -1,12 +1,11 @@
-import {
-  AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryPoseResolutionOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
   IAutoMoviePose,
 } from "@automovie/interface";
+
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
  * Prepare the poses in which a capture stands its joints, with the shoulder
@@ -20,7 +19,7 @@ export function prepareHumanCapturePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,
-      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidJointAxes,
     );
   return (joints: readonly IAutoMovieJointPose[]): IAutoMoviePose =>
     follow({

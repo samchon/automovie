@@ -1,10 +1,9 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+import { HUMANOID_REST_FRAMES } from "../internal/humanoid-rom/HUMANOID_REST_FRAMES";
 
 /**
  * Rest frames for the **canonical T-pose humanoid**: one clinical convention on
@@ -19,13 +18,13 @@ const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_RES
  * retargeting between two humanoids holds only when both rest in it or declare
  * where they differ, through these frames or their bones' own axes.
  *
- * Both sides share the axes of `AutoMovieGeometryHumanoidJointAxes`. The body is
+ * Both sides share the axes of `AutoMovieHumanoidJointAxes`. The body is
  * mirror-symmetric about its sagittal (YZ) plane, and a turn about an axis
  * lying in that plane, Y or Z, is mirrored into the opposite turn, while a turn
  * about X is mirrored into itself. So every axis along Y or Z reverses on one
  * side, which side being the one where a positive angle would otherwise not be
  * the clinical motion below; axes along X need no frame. With
- * `AutoMovieGeometryHumanoidJointAxes`, a positive angle is:
+ * `AutoMovieHumanoidJointAxes`, a positive angle is:
  *
  * - Shoulder girdle: flexion protracts (the clavicle's tip moves forward),
  *   abduction elevates.
