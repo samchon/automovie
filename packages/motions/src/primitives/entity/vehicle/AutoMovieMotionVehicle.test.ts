@@ -364,13 +364,37 @@ test("a track is as deep as its load and its soil make it", (): void => {
     model,
   );
   const { x, z } = playMovementRig(source, model).frame("link", "rearLeftSpin", 1)!.position;
-  const [light, heavy, soft] = [[300, 0.001], [600, 0.001], [300, 0.002]].map(([load, compliance]) => {
+  // 300 N on 0.02 m2 press soil that yields 0.5 mm per kilopascal 7.5 mm deep, well short of the cap of 0.2 m.
+  const [light, heavy, soft] = [[300, 5e-7], [600, 5e-7], [300, 1e-6]].map(([load, compliance]) => {
     const moved = press(load!, compliance!);
     if (!moved.success) assert.fail(JSON.stringify(moved.errors));
     return -moved.value.surface!.at(4)(x + 0.05, z + 0.1).height;
   });
-  assert.ok(light! > 0 && heavy! > light! && soft! > light!, `${light}, ${heavy} and ${soft} m`);
-  assert.equal(press(300, 0.001, "spare").success, false);
+  assert.ok(
+    light! > 0 && light! <= 0.0075 + 1e-9 && Math.abs(heavy! - 2 * light!) <= 1e-9 && Math.abs(soft! - 2 * light!) <= 1e-9,
+    `${light}, ${heavy} and ${soft} m`,
+  );
+  assert.equal(press(300, 5e-7, "spare").success, false);
+});
+
+/** From a straight into a bend the steering wheel turns with the easing curvature, without a jump. */
+test("a car eases its steering from a straight into a bend and out of it", (): void => {
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
+    ...road(), transition: 3,
+    legs: [{ kind: "straight", length: 6 }, { kind: "turn", radius: 12, angle: -50 }, { kind: "straight", length: 6 }],
+  };
+  // Red until the compiler drives a car over a course whose curvature eases.
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(AutoMovieMotionVehicle.drive({ model: model.reference, trajectory }), model);
+  const column = (time: number): number => plan.pose(time).travels.column!;
+  assert.ok(Math.abs(column(0)) <= 1e-6 && Math.abs(column(plan.end)) <= 1e-6, "it steers on the straight");
+  const bent: number = column((plan.start + plan.end) / 2);
+  assert.ok(Math.abs(bent) > 90, `it steers ${bent} degrees in the bend`);
+  // The easing takes 3 m at 3 m/s, so a hundredth of a second turns the wheel by a hundredth of the whole.
+  for (let t: number = plan.start; t < plan.end; t += 0.01)
+    assert.ok(Math.abs(column(t + 0.01) - column(t)) <= Math.abs(bent) * 0.02, `the steering wheel jumps at ${t} s`);
+  assert.ok(Math.abs(yawOf(plan.pose(plan.end)) + 50 * Math.PI / 180) <= 1e-6, "it does not turn by the bend");
 });
 
 /** A trailer is drawn by any leader round a bend, and by no hitch that is not there. */
@@ -388,7 +412,7 @@ test("a chair towed round a bend turns after its leader and refuses a missing hi
   const tow = (hitch: string) => playMovement(
     AutoMovieMotionVehicle.tow({
       model: cart.reference,
-      leader: AutoMovieMotionVehicle.drive({ model: tractor.reference, trajectory: { ...road(), legs: [{ kind: "straight", length: 4 }, { kind: "turn", radius: 12, angle: -50 }] } }),
+      leader: AutoMovieMotionVehicle.drive({ model: tractor.reference, trajectory: { ...road(), legs: [{ kind: "turn", radius: 12, angle: -60 }] } }),
       site: hitch, start: 0, end: 4, surface: { type: "plane", height: 0 },
     }),
     tractor,

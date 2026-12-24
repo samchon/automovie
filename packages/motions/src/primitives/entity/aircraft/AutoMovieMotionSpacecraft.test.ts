@@ -267,7 +267,8 @@ test("a launch climbs through both its stages on its heading and refuses to go w
     model: craft.reference,
     course: { pad: { x: 0, y: 2, z: 0 }, start: 0, stages, payload: 50, heading: 0, pitchTime: 2, pitch: 10 },
   });
-  const first = { dry: 800, propellant: 600, thrust: 24000, impulse: 200 } as const;
+  // Its thrust is more than twice the whole stack's weight, so gravity does not turn it level before the second stage.
+  const first = { dry: 800, propellant: 600, thrust: 40000, impulse: 200 } as const;
   const [one, two] = [[first], [first, { dry: 100, propellant: 200, thrust: 6000, impulse: 250 }]]
     .map((stages) => playMovementRig(launch(stages), craft));
   const at = (plan: IAutoMovieMotionEntityPlan, time: number): IAutoMovieVector3 => plan.pose(time).root.position;

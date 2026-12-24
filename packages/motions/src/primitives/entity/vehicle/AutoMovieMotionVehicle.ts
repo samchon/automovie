@@ -79,6 +79,10 @@ export namespace AutoMovieMotionVehicle {
    *
    * It publishes each wheel's spin, a chain drive's crank and a hull's stroke
    * as cycles, with the crank's top dead centres and the oars' catches.
+   *
+   * @todo Waits for the engine to lead wheels over a course whose curvature
+   *   eases between its pieces. Then a car's or a chair's trajectory with a
+   *   `transition` plays instead of being refused.
    */
   export function drive(
     props: IDrive,

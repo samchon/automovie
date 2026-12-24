@@ -74,7 +74,7 @@ test("a train keeps its cars coupled along the track in head-to-tail order", ():
   const head = moved.value.bodies[0]!;
   const tail = moved.value.bodies[1]!;
   const arrive: number = head.instants.find((instant) => instant.name === "arrive")!.time;
-  // Two cars of 4 m with a gap of 1 m keep their middles 5 m apart.
+  // A leading car of 4 m with a gap of 1 m keeps the leading points 5 m apart.
   for (let i: number = 0; i <= 20; ++i) {
     const time: number = arrive * i / 20;
     const [front, rear] = [head.pose(time).root.position, tail.pose(time).root.position];
@@ -142,7 +142,7 @@ test("each rail vehicle keeps to its own track and speed and refuses a run past 
   for (const movement of vehicles(80, 2)) assert.equal(playMovement(movement, model).success, false);
 });
 
-/** Three unequal cars stand as far apart as their halves and the gaps between them. */
+/** Each car's leading point follows the one ahead by that car's length and the gap behind it. */
 test("a train of unequal cars keeps each gap and refuses a car of no length", (): void => {
   const model: IMovementModel = COACH();
   const train = (last: number) => playMovement(AutoMovieMotionRail.train({
@@ -154,7 +154,7 @@ test("a train of unequal cars keeps each gap and refuses a car of no length", ()
   if (!moved.success) assert.fail(JSON.stringify(moved.errors));
   for (const time of [0, 4, 20]) {
     const [a, b, c] = moved.value.bodies.map((body) => body.pose(time).root.position.z);
-    assert.ok(Math.abs(a! - b! - 7.5) <= 1e-6 && Math.abs(b! - c! - 6) <= 1e-6, `${a}, ${b}, ${c}`);
+    assert.ok(Math.abs(a! - b! - 8.5) <= 1e-6 && Math.abs(b! - c! - 7) <= 1e-6, `${a}, ${b}, ${c}`);
   }
   assert.equal(train(-4).success, false);
 });

@@ -143,7 +143,11 @@ test("a machine moves by its own rate and refuses a stroke or a tick it cannot t
     assert.ok(Math.abs(plan.pose(time("arrive")).travels.fold! - 60) <= 1e-6);
     return time("arrive") - time("depart");
   });
-  assert.ok(slow! > 50 / 20 && fast! > 50 / 60 && slow! > fast! + 1, `${slow} and ${fast} s`);
+  // Over a distance D a peak speed v with acceleration a and jerk j takes D/v + v/a + a/j.
+  const lasting = (peak: number): number => 50 / peak + peak / 60 + 60 / 240;
+  // 50 degrees are too short to reach 60 degrees a second: the peak solves v (v/a + a/j) = D.
+  const reached: number = 30 * (Math.sqrt(0.25 ** 2 + 4 * 50 / 60) - 0.25);
+  assert.ok(Math.abs(slow! - lasting(20)) <= 1e-6 && Math.abs(fast! - lasting(reached)) <= 1e-6, `${slow} and ${fast} s`);
   assert.equal(playMovement(stroke(60, -20), rig).success, false);
 
   const clock = (to: number) => AutoMovieMotionMachine.clock({

@@ -113,9 +113,10 @@ for (const [size, frequency] of [[1, 3], [2.4, 1]] as const) test(`the body-and-
   assert.deepEqual(plan.pose(5), plan.pose(4));
 });
 
-/** The stock fish's shape, so many times its size. */
+/** The stock fish's shape, so many times its size: a specimen states its own mass. */
 function grown(size: number) {
   return {
+    ...(size === 1 ? {} : { sizes: "specimen", mass: 0.35 * size ** 3 } as const),
     length: 0.3175 * size,
     peduncle: 0.269875 * size,
     widths: [0.012 * size, 0.025 * size, 0.038 * size, 0.034 * size, 0.027 * size, 0.019 * size, 0.014 * size],

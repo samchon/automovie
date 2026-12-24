@@ -216,11 +216,13 @@ for (const speed of [2, 3]) test(`bake runs a ball released at ${speed} m/s over
   assert.ok(ballBody.pose(1).root.position.z > ballBody.pose(0).root.position.z + 0.1);
   assert.deepEqual(moved.value.bodies[0]!.pose(0).root, moved.value.bodies[0]!.pose(1).root);
   // The ball starts without spin. Friction of 0.2 brings it to rolling at 5/7 of
-  // its speed, and it meets the pin 0.674 m on.
+  // its speed, and it meets the pin 0.674 m on, a fast ball while it still slips.
   const braking: number = 0.2 * 9.80665;
   const slipping: number = 2 * speed / (7 * braking);
   const slipped: number = speed * slipping - braking * slipping ** 2 / 2;
-  const met: number = slipping + (0.674 - slipped) / (speed * 5 / 7);
+  const met: number = slipped < 0.674
+    ? slipping + (0.674 - slipped) / (speed * 5 / 7)
+    : (speed - Math.sqrt(speed ** 2 - 2 * braking * 0.674)) / braking;
   const hit = ballBody.instants.find(({ name }) => name === "impact:pin");
   assert.ok(hit && Math.abs(hit.time - met) <= 0.02, `${met}, not ${JSON.stringify(ballBody.instants)}`);
   const pin = moved.value.bodies[2]!;
@@ -1025,11 +1027,12 @@ test("a break makes one piece for each site, wherever its floor is, and refuses 
     AutoMovieMotionProp.fractureSettle({ ...cue, geometry, end: 3, floor: 0.7 }),
     AutoMovieMotionProp.fractureSeparate({ ...cue, geometry, end: 3, floor: 0.7, velocities: [{ x: -1, z: 0 }, { x: 0, z: 0 }, { x: 1, z: 0 }] }),
   ].map(pieces);
+  const whole: IAutoMovieVector3 = playMovementRig(fractureSource(), BALL).pose(0.2).root.position;
   for (const group of landed) {
     assert.equal(group.length, 3);
     for (const piece of group) {
       assert.ok(Math.abs(piece.pose(3).root.position.y - 0.7) <= 0.005, `it lies at ${piece.pose(3).root.position.y} m`);
-      assert.ok(AutoMovieGeometryVector3.distance(piece.pose(0.2).root.position, { x: 0, y: 2, z: 0 }) <= 1e-6, "it moves before the break");
+      assert.ok(AutoMovieGeometryVector3.distance(piece.pose(0.2).root.position, whole) <= 1e-6, "it does not break where the whole body is");
     }
   }
   const x = landed[2]!.map((piece) => piece.pose(0.6).root.position.x);

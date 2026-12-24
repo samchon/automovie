@@ -107,9 +107,10 @@ for (const [size, winding] of [[1, 40], [2.5, 25]] as const) test(`the serpentin
   assert.deepEqual(plan.pose(5), plan.pose(4));
 });
 
-/** The stock snake's shape, so many times its size. */
+/** The stock snake's shape, so many times its size: a longer one is no corn snake. */
 function grown(size: number) {
   return {
+    sizes: size === 1 ? "published" : "specimen",
     length: 0.99 * size,
     mass: 0.45 * size ** 3,
     headRadius: 0.012 * size,
@@ -145,7 +146,8 @@ test("a serpentine with a bias turns the way it is biased", (): void => {
     // The mean over a whole period leaves only the bias.
     return Array.from({ length: 40 }, (_, i) => tail.pose(i / 40).root.position.x).reduce((sum, x) => sum + x, 0) / 40;
   };
-  const [left, right] = [aside(20), aside(-20)];
+  // A curvature of 0.5 / m turns the body by 0.6 rad over its 1.2 m.
+  const [left, right] = [aside(0.5), aside(-0.5)];
   assert.ok(Math.abs(left) > 0.01 && Math.abs(left + right) <= 1e-6, `${left} and ${right}`);
 });
 

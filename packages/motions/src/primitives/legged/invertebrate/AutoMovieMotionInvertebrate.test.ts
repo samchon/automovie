@@ -1,11 +1,12 @@
 import { AutoMovieArchetypeInsect } from "@automovie/archetypes";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionMovement, IAutoMovieMotionMovementEntity } from "@automovie/interface";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionMovementEntity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate";
 import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { strideFootfalls } from "../../../internal/test/motions/entity/strideFootfalls";
 
 const location = here();
 
@@ -70,19 +71,6 @@ function hovers(plan: IAutoMovieMotionEntityPlan, amplitude: number, frequency: 
     assert.ok(Math.abs((plan.pose(time).travels.leftWing ?? Number.NaN) - plan.pose(time + 1 / frequency).travels.leftWing!) <= 1e-6, "the beat does not repeat");
 }
 
-/** The seconds of a stride and each foot's touchdown and duty as shares of it. */
-function footfalls(movement: IAutoMovieMotionMovement): { period: number; feet: Record<string, readonly [touchdown: number, duty: number]> } {
-  const moved = playMovement(movement);
-  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
-  const cycle = moved.value.bodies[0]!.cycles.find(({ name }) => name === "stride");
-  assert.ok(cycle !== undefined, "no stride is published");
-  const round = (share: number): number => Math.round(share * 1e9) / 1e9;
-  return {
-    period: round(cycle.period(0.5)),
-    feet: Object.fromEntries(cycle.footfalls(0.5).map(({ effector, touchdown, duty }) => [effector, [round(touchdown), round(duty)]])),
-  };
-}
-
 /** The left and the right foot of one body pair. */
 function pair(name: string) {
   return { left: `${name}Left`, right: `${name}Right` };
@@ -92,7 +80,7 @@ function pair(name: string) {
 test("insectTripod lands the outer feet of one side with the middle one of the other, half a stride before the rest", (): void => {
   for (const frequency of [2, 8])
     assert.deepEqual(
-      footfalls(AutoMovieMotionInvertebrate.insectTripod({
+      strideFootfalls(AutoMovieMotionInvertebrate.insectTripod({
         start: 0, end: 2, frequency, pairs: [pair("front"), pair("middle"), pair("hind")],
       })),
       {
@@ -113,7 +101,7 @@ test("insectTripod lands the outer feet of one side with the middle one of the o
 test("spiderTetrapod lands every other foot around the body half a stride before the rest", (): void => {
   for (const frequency of [1.5, 4])
     assert.deepEqual(
-      footfalls(AutoMovieMotionInvertebrate.spiderTetrapod({
+      strideFootfalls(AutoMovieMotionInvertebrate.spiderTetrapod({
         start: 0, end: 2, frequency, pairs: [pair("first"), pair("second"), pair("third"), pair("fourth")],
       })),
       {
@@ -143,16 +131,17 @@ test("myriapodTravel draws every segment after its head at its own distance, its
     const movement = AutoMovieMotionInvertebrate.myriapodTravel(crawled(count, length, gap));
     const moved = playMovement(movement);
     if (!moved.success) assert.fail(JSON.stringify(moved.errors));
-    const { bodies } = moved.value;
-    assert.equal(bodies.length, count);
-    assert.ok(bodies[0]!.pose(2).root.position.z - bodies[0]!.pose(0).root.position.z > 0.5, "the head does not go on");
+    // The one body names its segments, each placed by its leading point.
+    const [body] = moved.value.bodies;
+    const segment = (i: number, time: number): number => body!.frame("link", `body-${i + 1}`, time)!.position.z;
+    assert.ok(segment(0, 2) - segment(0, 0) > 0.5, "the head does not go on");
     for (const time of [0, 1, 2])
-      bodies.slice(1).forEach((body, i) => {
-        const behind: number = bodies[i]!.pose(time).root.position.z - body.pose(time).root.position.z;
-        assert.ok(Math.abs(behind - length - gap) <= 1e-6, `segment ${i + 2} is ${behind} m behind at ${time} s`);
-      });
+      for (let i: number = 1; i < count; ++i) {
+        const behind: number = segment(i - 1, time) - segment(i, time);
+        assert.ok(Math.abs(behind - length - gap) <= 1e-6, `segment ${i + 1} is ${behind} m behind at ${time} s`);
+      }
     // The hindmost left foot lands first, and each pair ahead a lag later.
-    const { feet, period } = footfalls(movement);
+    const { feet, period } = strideFootfalls(movement);
     assert.equal(period, 0.25);
     for (let i: number = 0; i < count; ++i) {
       const wave: number = (count - 1 - i) * 0.2;
@@ -181,5 +170,5 @@ test("wormUndulation winds the chain to one side and half a period later to the 
   });
   // A worm twice as long winds twice as wide.
   assert.ok(widest[0]! > 0.01 && Math.abs(widest[1]! / widest[0]! - 2) <= 1e-6, `${widest}`);
-  assert.equal(playMovement(worm(0.2, -1)).success, false);
+  assert.equal(playMovement(worm(-0.2, 1)).success, false);
 });

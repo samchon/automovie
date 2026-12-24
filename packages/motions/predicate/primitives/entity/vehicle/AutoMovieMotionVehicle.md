@@ -34,9 +34,9 @@ It separates the guide from the extra joint tracks.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A chair's two wheels roll apart by its track and the swept heading, and a wheel the rig lacks and a second drive of a rolling wheel are refused by name. Cars, carts and boats of the other cases drive through it.
+A chair's two wheels roll apart by its track and the swept heading, and a wheel the rig lacks and a second drive of a rolling wheel are refused by name. Cars, carts and boats of the other cases drive through it. A car's course with a `transition` is refused by the compiler, so the case of a car that eases from a straight into a bend stays red until its wheels follow such a course.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.handbrakeTurn
 
