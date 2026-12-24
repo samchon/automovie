@@ -1,11 +1,11 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations as Surface,
+} from "@automovie/geometry";
 
-import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
-import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
 import type { IHumanBodyTemplateFit } from "./IHumanBodyTemplateFit";
 import type { IHumanBodyTemplateFitTarget } from "./IHumanBodyTemplateFitTarget";
 import { humanBodyTemplateNormals } from "./humanBodyTemplateNormals";
-import { shareHumanTemplateTriangle } from "./shareHumanTemplateTriangle";
 
 /** A share that rounding alone can leave, the root of the unit round-off. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
@@ -68,28 +68,9 @@ export function fitHumanBodyTemplate(
   const skinPositions: Float64Array = Float64Array.from(target.positions);
   const skinMass: Float64Array = lumpMass(skinPositions, target.indices);
   const skinRim: Uint8Array = markRim(skinPositions, target.indices);
-  const skin: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    skinPositions,
-    target.indices,
-    false,
-    true,
-  );
-  const surface: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    rest,
-    indices,
-    false,
-    true,
-  );
-  const nearest: IHumanTongueLiningQuery.INearest = {
-    triangle: 0,
-    point: new Float64Array(3),
-  };
-  const facing: IHumanTongueLiningQuery.IFacing = {
-    normal: new Float64Array(3),
-    cosine: 0,
-  };
-  const corners: Int32Array = new Int32Array(3);
-  const shares: Float64Array = new Float64Array(3);
+  const skin: ReturnType<typeof Surface.prepareNearestSurfacePoint> =
+    Surface.prepareNearestSurfacePoint(skinPositions, target.indices);
+  let surface: typeof skin = Surface.prepareNearestSurfacePoint(rest, indices);
   const empty: Float64Array = new Float64Array(0);
   const system: Parameters<
     typeof AutoMovieGeometryMath.prepareQuadraticFactor
@@ -122,28 +103,24 @@ export function fitHumanBodyTemplate(
     from: Float64Array,
     fromNormals: ArrayLike<number>,
     v: number,
-    query: IHumanTongueLiningQuery,
-    to: Float64Array,
+    find: typeof skin,
     toNormals: ArrayLike<number>,
     triangles: ArrayLike<number>,
     border: Uint8Array,
-  ): number {
+  ): IMatch | null {
     const o: number = 3 * v;
-    for (let axis: number = 0; axis < 3; ++axis)
-      facing.normal[axis] = fromNormals[o + axis]!;
-    const distance: number = query.queryWithin(
-      from[o]!,
-      from[o + 1]!,
-      from[o + 2]!,
-      limit,
-      undefined,
-      nearest,
-      facing,
+    const normal: number[] = [0, 1, 2].map(
+      (axis: number): number => fromNormals[o + axis]!,
     );
-    if (distance > limit) return 0;
-    for (let k: number = 0; k < 3; ++k)
-      corners[k] = triangles[3 * nearest.triangle + k]!;
-    shareHumanTemplateTriangle(to, corners, nearest.point, shares);
+    const found: Surface.INearestSurfacePoint | null = find(
+      from.subarray(o, o + 3),
+      { within: limit, facing: { normal, cosine: 0 } },
+    );
+    if (found === null) return null;
+    const { triangle, weights: shares, point }: Surface.INearestSurfacePoint = found;
+    const corners: number[] = [0, 1, 2].map(
+      (k: number): number => triangles[3 * triangle + k]!,
+    );
     // A point on the boundary's edge keeps a rounding share of the third
     // corner.
     if (
@@ -152,18 +129,20 @@ export function fitHumanBodyTemplate(
           share <= ROUNDING || border[corners[k]!] === 1,
       )
     )
-      return 0;
+      return null;
     let dot: number = 0;
     let square: number = 0;
     for (let axis: number = 0; axis < 3; ++axis) {
       let n: number = 0;
       for (let k: number = 0; k < 3; ++k)
         n += shares[k]! * toNormals[3 * corners[k]! + axis]!;
-      dot += n * facing.normal[axis]!;
+      dot += n * normal[axis]!;
       square += n * n;
     }
     const cosine: number = dot / Math.sqrt(square);
-    return cosine >= Math.SQRT1_2 ? Math.sqrt(cosine) : 0;
+    return cosine >= Math.SQRT1_2
+      ? { triangle, corners, shares, point, weight: Math.sqrt(cosine) }
+      : null;
   }
 
   let positions: Float64Array = rest;
@@ -183,48 +162,47 @@ export function fitHumanBodyTemplate(
     let matched: number = 0;
     for (let v: number = 0; v < count; ++v) {
       if (mass[v] === 0 || hidden?.[v] === 1) continue;
-      const cosine: number = match(
+      const found: IMatch | null = match(
         positions,
         normals,
         v,
         skin,
-        skinPositions,
         target.normals,
         target.indices,
         skinRim,
       );
-      if (cosine === 0) continue;
+      if (found === null) continue;
       ++matched;
-      const weight: number = pull * mass[v]! * cosine;
+      const weight: number = pull * mass[v]! * found.weight;
       p[v] = p[v]! + weight;
       for (let axis: number = 0; axis < 3; ++axis)
         right[axis]![v] =
           right[axis]![v]! +
-          weight * (nearest.point[axis]! - rest[3 * v + axis]!);
+          weight * (found.point[axis]! - rest[3 * v + axis]!);
     }
     for (let v: number = 0; v < skinMass.length; ++v) {
       if (skinMass[v] === 0) continue;
-      const cosine: number = match(
+      const found: IMatch | null = match(
         skinPositions,
         target.normals,
         v,
         surface,
-        positions,
         normals,
         indices,
         rim,
       );
       if (
-        cosine === 0 ||
-        corners.some((corner: number): boolean => hidden?.[corner] === 1)
+        found === null ||
+        found.corners.some((corner: number): boolean => hidden?.[corner] === 1)
       )
         continue;
+      const { corners, shares, triangle }: IMatch = found;
       ++matched;
-      const weight: number = pull * skinMass[v]! * cosine;
+      const weight: number = pull * skinMass[v]! * found.weight;
       for (let k: number = 0; k < 3; ++k) {
         const c: number = corners[k]!;
         p[c] = p[c]! + weight * shares[k]! * shares[k]!;
-        const edge: IEdge = edges[sides[3 * nearest.triangle + k]!]!;
+        const edge: IEdge = edges[sides[3 * triangle + k]!]!;
         edge.value += weight * shares[k]! * shares[(k + 1) % 3]!;
       }
       for (let axis: number = 0; axis < 3; ++axis) {
@@ -251,10 +229,20 @@ export function fitHumanBodyTemplate(
     });
     positions = next;
     normals = humanBodyTemplateNormals(positions, indices);
-    surface.refit(positions);
     ++stages;
-    if (last) return { positions, normals, surface, stages };
+    if (last) return { positions, normals, stages };
+    surface = Surface.prepareNearestSurfacePoint(positions, indices);
   }
+}
+
+/** A point of one surface that answers a vertex of the other. */
+interface IMatch extends Pick<Surface.INearestSurfacePoint, "triangle" | "point"> {
+  /** The vertices of the point's triangle. */
+  corners: readonly number[];
+  /** The point's share of each. */
+  shares: readonly number[];
+  /** How much the match counts, by the angle between the two normals. */
+  weight: number;
 }
 
 interface IEdge {

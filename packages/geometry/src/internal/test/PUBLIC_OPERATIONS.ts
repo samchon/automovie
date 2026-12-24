@@ -316,6 +316,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "meshWeldDistance",
     "onTriangle",
     "prepareFeatureEdgeDistance",
+    "prepareNearestSurfacePoint",
     "prepareSegmentTriangleDistance",
     "subjectBoxesOverlap",
     "validateMeshChartPartition",

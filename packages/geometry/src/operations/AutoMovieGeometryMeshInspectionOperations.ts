@@ -17,6 +17,9 @@ export { measureMeshPieces } from "../internal/mesh-inspection/measureMeshPieces
 export { validateMeshChartPartition } from "../internal/mesh-inspection/validateMeshChartPartition";
 export { weldedDegenerateTriangles } from "../internal/mesh-inspection/weldedDegenerateTriangles";
 export { subjectBoxesOverlap } from "../internal/mesh-measures/subjectBoxesOverlap";
+export type { INearestSurfaceLimits } from "../internal/mesh-nearest/INearestSurfaceLimits";
+export type { INearestSurfacePoint } from "../internal/mesh-nearest/INearestSurfacePoint";
+export { prepareNearestSurfacePoint } from "../internal/mesh-nearest/prepareNearestSurfacePoint";
 export type { IAngleWeightedVertexNormalsInput } from "../internal/mesh-normals/IAngleWeightedVertexNormalsInput";
 export type { IAngleWeightedVertexNormalsResult } from "../internal/mesh-normals/IAngleWeightedVertexNormalsResult";
 export { computeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";

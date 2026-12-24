@@ -1,6 +1,5 @@
-import { shareHumanTemplateTriangle } from "../body-weights/shareHumanTemplateTriangle";
-import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
-import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
+import { AutoMovieGeometryMeshInspectionOperations as Surface } from "@automovie/geometry";
+
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
@@ -95,58 +94,46 @@ export function bindHumanFaceUnits(
     if (indices.length > 0)
       queries.set(kind, {
         indices,
-        query: prepareHumanTongueLiningQuery(positions, indices, false, true),
+        find: Surface.prepareNearestSurfacePoint(positions, indices),
       });
   }
 
-  const nearest: IHumanTongueLiningQuery.INearest = {
-    triangle: 0,
-    point: new Float64Array(3),
-  };
-  const facing: IHumanTongueLiningQuery.IFacing = {
-    normal: new Float64Array(3),
-    cosine: 0,
-  };
-  const corners: Int32Array = new Int32Array(3);
-  const shares: Float64Array = new Float64Array(3);
   const starts: Int32Array = new Int32Array(vertices.length + 1);
   const sources: number[] = [];
   const weights: number[] = [];
-  /** Put the closest facing point into `nearest`. */
-  function find(
-    { query }: IAdmitted,
-    x: number,
-    y: number,
-    z: number,
-  ): boolean {
-    return (
-      query.queryWithin(x, y, z, Infinity, undefined, nearest, facing) <
-      Infinity
-    );
-  }
-  /** Give `nearest` a part of the vertex's row. */
-  function append({ indices }: IAdmitted, part: number): void {
-    for (let k: number = 0; k < 3; ++k)
-      corners[k] = indices[3 * nearest.triangle + k]!;
-    shareHumanTemplateTriangle(positions, corners, nearest.point, shares);
-    for (let k: number = 0; k < 3; ++k) {
-      sources.push(corners[k]!);
-      weights.push(part * shares[k]!);
-    }
+  /** Give a found point a part of the vertex's row. */
+  function append(
+    { indices }: IAdmitted,
+    { triangle, weights: shares }: Surface.INearestSurfacePoint,
+    part: number,
+  ): void {
+    shares.forEach((share: number, k: number): void => {
+      sources.push(indices[3 * triangle + k]!);
+      weights.push(part * share);
+    });
   }
   for (let i: number = 0; i < vertices.length; ++i) {
     starts[i + 1] = starts[i]!;
     const found: IAdmitted | undefined = queries.get(classes[i]!);
     if (found === undefined) continue;
     const o: number = 3 * vertices[i]!;
-    for (let axis: number = 0; axis < 3; ++axis)
-      facing.normal[axis] = normals[o + axis]!;
-    if (!find(found, points[o]!, points[o + 1]!, points[o + 2]!)) continue;
+    // The closest point that does not turn away from the skin.
+    const limits: Surface.INearestSurfaceLimits = {
+      facing: { normal: [normals[o]!, normals[o + 1]!, normals[o + 2]!], cosine: 0 },
+    };
+    const near: Surface.INearestSurfacePoint | null = found.find(
+      [points[o]!, points[o + 1]!, points[o + 2]!],
+      limits,
+    );
+    if (near === null) continue;
     // Beside the midline, a closest point off it ties with its reflection.
-    const [x, y, z] = nearest.point;
+    const [x, y, z]: Surface.INearestSurfacePoint["point"] = near.point;
     const tied: boolean = points[o + 2] === 0 && z !== 0;
-    append(found, tied ? 0.5 : 1);
-    if (tied && find(found, x!, y!, -z!)) append(found, 0.5);
+    append(found, near, tied ? 0.5 : 1);
+    const other: Surface.INearestSurfacePoint | null = tied
+      ? found.find([x, y, -z], limits)
+      : null;
+    if (other !== null) append(found, other, 0.5);
     let still: boolean = true;
     for (let k: number = starts[i]!; k < sources.length; ++k)
       if (moving[sources[k]!] === 1) still = false;
@@ -167,7 +154,7 @@ export function bindHumanFaceUnits(
 /** The triangles that admit one class. */
 interface IAdmitted {
   indices: number[];
-  query: IHumanTongueLiningQuery;
+  find: ReturnType<typeof Surface.prepareNearestSurfacePoint>;
 }
 
 /**

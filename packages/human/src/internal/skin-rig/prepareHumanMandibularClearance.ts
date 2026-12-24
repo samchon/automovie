@@ -1,8 +1,7 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
-import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
@@ -96,13 +95,9 @@ export function prepareHumanMandibularClearance(
   }
   if (faces.length === 0) return null;
 
-  const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    vertices,
-    faces,
-    false,
-    // Only distances are read. The triangles below the bite are no whole sheet.
-    true,
-  );
+  const nearest: ReturnType<
+    typeof AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint
+  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(vertices, faces);
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const gapCache: Float64Array = new Float64Array(vertexCount);
   const supportCache: Float64Array = new Float64Array(vertexCount);
@@ -142,7 +137,7 @@ export function prepareHumanMandibularClearance(
         pz > highZ + reach
       )
         return;
-      gap = surfaceQuery.queryWithin(px, y, pz, Infinity);
+      gap = nearest([px, y, pz])!.distance;
       support = smoothstep5((line - y) / height);
       gapCache[v] = gap;
       supportCache[v] = support;

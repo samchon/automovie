@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieHumanPreparedSkin,
@@ -5,12 +9,14 @@ import type {
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMesh,
+  IAutoMovieSignedMeshQuery,
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
-import { prepareHumanMouthLiningQuery } from "../../../internal/skin-rig/prepareHumanMouthLiningQuery";
+import type { IHumanMouthLining } from "../../../internal/skin-rig/IHumanMouthLining";
+import { pickHumanMouthLining } from "../../../internal/skin-rig/pickHumanMouthLining";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
 import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
@@ -22,15 +28,23 @@ import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
  * vertex in flesh. The sign is undefined at an open boundary. Count those
  * queries separately so a missing surface cannot pass as containment.
  * For PP, measure each rim vertex against the opposite lip's segments.
- * A survey of other oral parts can reuse its prepared lining for speech.
  */
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
-  lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(
-    prepared,
-  ),
 ): IHumanVisemeInspection {
   const body: IAutoMovieMesh = prepared.bodyMesh;
+  const lining: IHumanMouthLining = pickHumanMouthLining(prepared);
+  // The copies along a seam are one place at rest and stay one in every pose.
+  const places: number[] = [];
+  const at: readonly number[] = AutoMovieGeometryMath.weldMeshVertices(
+    lining.vertices.flatMap((v: number): number[] =>
+      Array.from(body.positions.slice(3 * v, 3 * v + 3)),
+    ),
+  ).vertices.map((place: number, i: number): number => {
+    places[place] ??= lining.vertices[i]!;
+    return place;
+  });
+  const oral: number[] = lining.indices.map((i: number): number => at[i]!);
   const triangles: ArrayLike<number> = body.indices!;
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,
@@ -81,7 +95,19 @@ export function prepareHumanVisemeInspection(
         throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();
       const tongue: Float64Array = probe.partPositions("mouth.tongue");
-      const query: ReturnType<typeof lining> = lining(posed);
+      const query: IAutoMovieSignedMeshQuery =
+        AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(
+          {
+            positions: places.flatMap((v: number): number[] =>
+              Array.from(posed.subarray(3 * v, 3 * v + 3)),
+            ),
+            normals: null,
+            uvs: null,
+            indices: oral,
+            skin: null,
+          },
+          { boundary: "open" },
+        );
       let outside: number = 0;
       let boundary: number = 0;
       let penetration: number = 0;

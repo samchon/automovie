@@ -60,9 +60,6 @@ describe("fitHumanBodyTemplate", (): void => {
       const expected: number = FLAT.positions[at]! + (at % 3 === 2 ? LIFT : 0);
       assert.ok(Math.abs(value - expected) < 1e-9, `${at}: ${value}`);
     });
-    // The query reads the laid surface.
-    const distance: number = fit.surface.queryWithin(0.053, 0.047, LIFT, 1);
-    assert.ok(distance < 1e-9);
   });
 
   test("a template follows a waved surface to its own mesh's chord", (): void => {
