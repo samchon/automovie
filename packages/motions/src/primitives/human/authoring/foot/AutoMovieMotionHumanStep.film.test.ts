@@ -1,5 +1,4 @@
 import {
-  AutoMovieArchetypeDeck,
   AutoMovieArchetypeKerb,
   AutoMovieArchetypeStairs,
 } from "@automovie/archetypes";
@@ -9,7 +8,6 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
-  IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,6 +25,7 @@ import { supportedPlay } from "../../../../internal/play/supportedPlay";
 import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { sailingDeck } from "../../../../internal/test/motions/sailingDeck";
 
 const session = motionSession.file();
 const location = here();
@@ -532,27 +531,9 @@ test("slip is refused where the friction holds the body", () => {
 });
 
 test("board puts both feet on a deck that goes on moving, and stands there", () => {
-  const LENGTH = 2;
-  const model = AutoMovieArchetypeDeck.create({ location, id: "deck", length: LENGTH, beam: 1.6, plate: 0.02 }, 1);
-  const reference = { type: "reference", target: "model", id: model.id, location } as const;
   // The near edge begins 0.22 m ahead of the heels' middle and goes away along +Z.
-  const start: number = LENGTH / 2 + 0.22;
-  const rig = (speed: number): IAutoMovieMotionPerformance.IPerformer => ({
-    id: "deck", location, source: { type: "spawn", subject: reference, frame: socialActCase.at(0, 0, start) },
-    actions: [{
-      id: "sails", location,
-      program: {
-        type: "program", id: "sail", location, parameters: [{ type: "movement", name: "path" }],
-        commands: [{ type: "solve", id: "pose", location, law: { type: "movement", movement: "path" } }], outputs: ["pose"],
-      },
-      bindings: [{ type: "movement", name: "path", value: { type: "entity", model: reference, course: { type: "trajectory", trajectory: {
-        start: { x: 0, z: start, heading: 0 }, legs: [{ kind: "straight", length: speed * 4 }],
-        time: 0, startSpeed: speed, acceleration: 1, cruise: speed, endSpeed: speed,
-      } } } }],
-    }],
-  });
-  const onto = (x: number) => ({ type: "offset", of: socialActCase.siteOf("deck", "deck"), transform: socialActCase.at(x, 0, -LENGTH / 2 + 0.25) } as const);
-  const deck: IMotionFeaturePoint = { type: "site", prop: "deck", site: "deck" };
+  const start: number = sailingDeck.HALF + 0.22;
+  const onto = (x: number) => ({ type: "offset", of: socialActCase.siteOf("deck", "deck"), transform: socialActCase.at(x, 0, -sailingDeck.HALF + 0.25) } as const);
   for (const body of BODIES)
     for (const [lead, speed] of [["left", 0.15], ["right", 0.1]] as const) {
       const operation = Step.board<string>({ lead, start: "leave", time: "lead", leave: "trail", end: "boarded", onto: { left: onto(0.09), right: onto(-0.09) } });
@@ -562,12 +543,15 @@ test("board puts both feet on a deck that goes on moving, and stands there", () 
       ], [
         rests(soleOf(other(lead)), "start", "trail"),
         // On the deck each sole is carried along by it and does not slip.
-        { type: "stays", point: soleOf(lead), on: deck, during: actingDuring("lead", "end"), within: SITE },
-        { type: "stays", point: soleOf(other(lead)), on: deck, during: actingDuring("boarded", "end"), within: SITE },
+        { type: "stays", point: soleOf(lead), on: sailingDeck.POINT, during: actingDuring("lead", "end"), within: SITE },
+        { type: "stays", point: soleOf(other(lead)), on: sailingDeck.POINT, during: actingDuring("boarded", "end"), within: SITE },
         ...SIDES.map((side): IMotionFeaturePromise => ({ type: "contact", part: footOf(side), with: "deck", open: true, during: actingDuring("boarded", "end") })),
         { type: "end", base: "standing" },
       ], {
-        placement: { model, site: "deck", rig: rig(speed), place: () => ({ performers: [{ subject: "a", body }] }) },
+        placement: {
+          ...sailingDeck(location, start, { metres: speed * 4, startSpeed: speed, acceleration: 1, cruise: speed, endSpeed: speed }),
+          site: "deck", place: () => ({ performers: [{ subject: "a", body }] }),
+        },
       }), [], `${body}, ${lead} first at ${speed} m/s`);
     }
 });

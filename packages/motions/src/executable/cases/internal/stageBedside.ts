@@ -14,14 +14,16 @@ import { requireValue } from "../requireValue";
 
 /**
  * A single bed, its head toward -Z and its middle 0.8 m along +X, and a person
- * with the back to it, their ankles over its `rightSide`.
+ * with the back to it, their ankles over one of its long edges: `rightSide`, at -X,
+ * when no edge is named.
  */
 export function stageBedside(props: {
   model: Omit<AutoMovieArchetypeBed.IFramedBedParams, "kind">;
   seed?: number;
   performer: IMotionFeatureCase.IPerformer;
+  edge?: "leftSide" | "rightSide";
 }): { performer: IMotionFeatureCase.IPerformer; bed: IAutoMovieMotionPerformance.IProp } {
-  const { model, performer, seed } = props;
+  const { model, performer, seed, edge: side = "rightSide" } = props;
   const subject = AutoMovieArchetypeBed.create({ ...model, kind: "single" }, seed);
   const bed = AutoMovieMotionHumanObject.prop({
     id: "bed", location: model.location, subject,
@@ -30,9 +32,9 @@ export function stageBedside(props: {
   });
   const compiler = new AutoMovieCompiler();
   try {
-    const reader = requireValue(compiler.model.prepare(subject, { tables: ["site"], sites: ["rightSide"] }));
+    const reader = requireValue(compiler.model.prepare(subject, { tables: ["site"], sites: [side] }));
     const edge = requireValue(reader.read({
-      type: "site", id: "rightSide", state: {},
+      type: "site", id: side, state: {},
       placement: AutoMovieGeometryTransform.of(bed.frame.position, bed.frame.rotation),
     })).frame;
     const body = captureBody(performer.body, model.location);
