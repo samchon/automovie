@@ -5,6 +5,7 @@
 Every combination the authoring types allow compiles, unless it needs a physical law that is missing. Test each pass, constant and table you add or change:
 
 - Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
+- Reorder equal alternatives and independent statements. The choice between them follows from a measure, never from their place in a list.
 - Trace each number to a declared value, the rig, a cited law or a [pose tolerance](../solving/tolerances.md). A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
 
 ## Add an operation
@@ -15,8 +16,7 @@ Every combination the authoring types allow compiles, unless it needs a physical
 
 ## Bind a declaration
 
-Validate the structure of every branch without running templates or reading live inputs, also in a branch that is never selected. Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
-
-Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path. Reusing a completed definition is legal. Settle mutually dependent poses inside one query.
-
-Record each input as fixed at preparation, fixed within a segment or live at use, and carry the stage through arithmetic and nested calls. Report a live value that feeds a fixed argument at the offending binding.
+- Validate every branch without running templates or reading live inputs, also a branch that is never selected.
+- Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
+- Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path. Reusing a completed definition is legal. Settle mutually dependent poses inside one query.
+- Record each input as fixed at preparation, fixed within a segment or live at use, through arithmetic and nested calls. Report a live value that feeds a fixed argument at the offending binding.

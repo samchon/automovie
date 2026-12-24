@@ -5,7 +5,7 @@ description: Verifies compiled motion, execution order and measured cost indepen
 
 # Kinematic verification
 
-Derive expected values under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations), and check which results survive an edit under [compiler verification](../../../../compiler/.agents/skills/verification/SKILL.md).
+Check which results survive an edit under [compiler verification](../../../../compiler/.agents/skills/verification/SKILL.md).
 
 - Compile declarations written after the code, with infeasible targets, intended misses and a branch whose execution would fail but is never selected.
 - Check joint limits, contact gap, slip, penetration, clearance and ownership handoffs on the final composed pose, between stored samples and on both sides of each cut.

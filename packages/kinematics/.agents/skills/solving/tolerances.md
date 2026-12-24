@@ -1,6 +1,6 @@
 # Pose tolerances
 
-Use the tolerance that the staging states. Where it states none, use these accuracies for every rig. The solver, the verdict and the tests read the same value, and an error within it starts no further work.
+Use the tolerance that the staging states. Where it states none, use these accuracies for every rig.
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Use the tolerance that the staging states. Where it states none, use these accur
 
 A slide past its range takes the staging's tolerance of a distance, and an instant its tolerance of time. Accept a speed or acceleration above its limit if keeping the limit would lengthen the movement by no more than the tolerance of time.
 
-When a target lies beyond a chain's reach, extend the chain toward it and move the free joints outside the chain that help. Play the nearest pose and report the remaining distance.
+When a target lies beyond a chain's reach, extend the chain toward it and move the free joints outside the chain that help. Report the remaining distance.
 
 ## Hold balance
 
