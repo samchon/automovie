@@ -11,26 +11,15 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
-import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { curveKnots } from "./curveKnots";
 import { cutFrames } from "./cutFrames";
 import { frameParts } from "./frameParts";
 import { missingRelation } from "./missingRelation";
 import { prepareFramePlayer } from "./prepareFramePlayer";
-import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { seeRound } from "./seeRound";
 import { sourceOpen } from "./sourceOpen";
-
-/** Places in (0, 1) and weights of the four points that integrate degree 7 exactly. */
-const INNER: number = Math.sqrt(3 / 7 - (2 / 7) * Math.sqrt(6 / 5));
-const OUTER: number = Math.sqrt(3 / 7 + (2 / 7) * Math.sqrt(6 / 5));
-const GAUSS: readonly (readonly [number, number])[] = [
-  [(1 - OUTER) / 2, (18 - Math.sqrt(30)) / 72],
-  [(1 - INNER) / 2, (18 + Math.sqrt(30)) / 72],
-  [(1 + INNER) / 2, (18 + Math.sqrt(30)) / 72],
-  [(1 + OUTER) / 2, (18 - Math.sqrt(30)) / 72],
-];
+import { sourceWay } from "./sourceWay";
 
 /**
  * The slip of a relation whose point of touch wanders over both surfaces.
@@ -53,9 +42,9 @@ export function sourceTouch(
     return sourceOpen(unit, "the speed of a surface whose frame no single link carries");
   const curve: IAutoMovieStagedCurve = context.motion.curves[relation.point]!;
   const player = prepareFramePlayer(context, [a, b]);
-  const cuts: readonly number[] = [
-    ...new Set([begun, ended, ...curveKnots(curve, relation.interval), ...cutFrames(context.motion, a, b, { start: begun, end: Math.min(ended, interval.end) })]),
-  ].sort((one, other) => one - other);
+  // A round first side turns, and then the normal is that of the flat second one.
+  const pair = seeRound(context, a, b);
+  const plane: 0 | 1 = pair !== null && !("type" in pair) && pair.first ? 1 : 0;
 
   const speedAt = (second: number, side: AutoMovieCompilerSide): number | IMeasureOpen => {
     const placed = player.place([a, b], second, side);
@@ -68,49 +57,13 @@ export function sourceTouch(
       velocity
         ? add(velocity.linear, cross(scale(velocity.angular, AutoMovieGeometryQuaternion.DEG2RAD), subtract(point, at.position)))
         : { x: 0, y: 0, z: 0 };
-    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(placed[0]!.at.rotation, { x: 0, y: 1, z: 0 });
+    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(placed[plane]!.at.rotation, { x: 0, y: 1, z: 0 });
     const passing: IAutoMovieVector3 = subtract(speed(placed[1]!), speed(placed[0]!));
     return length(addScaled(passing, normal, -dot(passing, normal)));
   };
-  const integrate = (start: number, end: number): number | IMeasureOpen => {
-    let sum: number = 0;
-    for (const [share, weight] of GAUSS) {
-      const speed: number | IMeasureOpen = speedAt(start + share * (end - start), "right");
-      if (typeof speed !== "number") return speed;
-      sum += weight * (end - start) * speed;
-    }
-    return sum;
-  };
-  const refine = (start: number, end: number, whole: number | IMeasureOpen): number | IMeasureOpen => {
-    if (typeof whole !== "number") return whole;
-    const middle: number = start + (end - start) / 2;
-    const [one, other] = [integrate(start, middle), integrate(middle, end)];
-    if (typeof one !== "number") return one;
-    if (typeof other !== "number") return other;
-    if (Math.abs(one + other - whole) <= (resolution / 4) * ((end - start) / (ended - begun)) || end - start <= shortest) return one + other;
-    const [left, right] = [refine(start, middle, one), refine(middle, end, other)];
-    return typeof left !== "number" ? left : typeof right !== "number" ? right : left + right;
-  };
-  const known: Map<number, number> = new Map([[begun, 0]]);
-  const since = (second: number): number | IMeasureOpen => {
-    const before: number | undefined = known.get(second);
-    if (before !== undefined) return before;
-    const from: number = Math.max(...[...known.keys()].filter((one) => one < second));
-    let way: number = known.get(from)!;
-    let last: number = from;
-    for (const to of [...cuts.filter((cut) => cut > from && cut < second), second]) {
-      const next: number | IMeasureOpen = refine(last, to, integrate(last, to));
-      if (typeof next !== "number") return next;
-      way += next;
-      last = to;
-    }
-    known.set(second, way);
-    return way;
-  };
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
-    const value: number | IMeasureOpen =
-      missingRelation(relation, second, side) ?? (order === 0 ? since(second) : speedAt(second, side));
-    return typeof value === "number" ? rangeOf({ least: value, most: value, first: value, last: value }, "samples") : value;
-  };
-  return { unit, cuts, enclose: (start, end) => sampleMeasure(read, start, end, null), read };
+  return sourceWay({
+    speed: speedAt, absent: (second, side) => missingRelation(relation, second, side),
+    order, unit, begun, ended, resolution, shortest,
+    edges: [...curveKnots(curve, relation.interval), ...cutFrames(context.motion, a, b, { start: begun, end: Math.min(ended, interval.end) })],
+  });
 }

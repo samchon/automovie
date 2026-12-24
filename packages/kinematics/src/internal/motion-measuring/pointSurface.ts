@@ -17,11 +17,11 @@ import { listSolids } from "./listSolids";
  */
 export function pointSurface(rig: IAutoMovieResolvedRig, { site, transform }: IAutoMovieResolvedFrameFixed): ISurfacePoints | null {
   if (site < 0) return null;
-  const { on, surface } = findSite(rig, site);
+  const { on, surface, rolls: stated } = findSite(rig, site);
   if (on.type !== "link") return null;
-  const seen = (place: IAutoMovieRigidTransform, points: readonly IAutoMovieVector3[]): readonly IAutoMovieVector3[] => {
-    const back = AutoMovieGeometryQuaternion.inverse(transform.rotation);
-    return points.map((point) =>
+  const back = AutoMovieGeometryQuaternion.inverse(transform.rotation);
+  const seen = (place: IAutoMovieRigidTransform, points: readonly IAutoMovieVector3[]): readonly IAutoMovieVector3[] =>
+    points.map((point) =>
       AutoMovieGeometryQuaternion.rotateVector(
         back,
         AutoMovieGeometryVector3.subtract(
@@ -30,19 +30,26 @@ export function pointSurface(rig: IAutoMovieResolvedRig, { site, transform }: IA
         ),
       ),
     );
-  };
-  if (surface.type === "point") return { points: seen(on.frame, [{ x: 0, y: 0, z: 0 }]), radius: 0, flat: false };
-  if (surface.type === "line") return { points: seen(on.frame, surface.points), radius: surface.radius, flat: false };
+  const turned = (place: IAutoMovieRigidTransform, axis: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieGeometryQuaternion.rotateVector(back, AutoMovieGeometryQuaternion.rotateVector(place.rotation, axis));
+  const rolls: IAutoMovieVector3 | null = stated ? turned(on.frame, stated) : null;
+  if (surface.type === "point") return { points: seen(on.frame, [{ x: 0, y: 0, z: 0 }]), radius: 0, disc: null, flat: false, rolls };
+  if (surface.type === "line") return { points: seen(on.frame, surface.points), radius: surface.radius, disc: null, flat: false, rolls };
   if (surface.type === "patch")
-    return { points: seen(on.frame, surface.outline.map(({ x, z }) => ({ x, y: 0, z }))), radius: 0, flat: true };
+    return { points: seen(on.frame, surface.outline.map(({ x, z }) => ({ x, y: 0, z }))), radius: 0, disc: null, flat: true, rolls };
   const solid: IAutoMovieRigSolid | undefined = listSolids(rig).find((one) => one.solid.id === surface.solid)?.solid;
   const shape = solid && pointSolid(solid);
   // A ground states world metres and has no such points.
-  return shape && solid.kind !== "terrain" ? { points: seen(solid.transform, shape.points), radius: shape.radius, flat: false } : null;
+  if (!shape || solid.kind === "terrain") return null;
+  const { points, radius, disc = 0 } = shape;
+  return {
+    points: seen(solid.transform, points), radius, flat: false, rolls,
+    disc: disc > 0 ? { axis: turned(solid.transform, { x: 0, y: 1, z: 0 }), radius: disc } : null,
+  };
 }
 
-/** The points and the radius whose hull a solid is, in its own axes, or `null` for a round end that no point describes. */
-function pointSolid(solid: IAutoMovieRigSolid): Omit<ISurfacePoints, "flat"> | null {
+/** The points, the radius around them and that of a disc square to `y` whose hull a solid is, in its own axes, or `null` for a ground. */
+function pointSolid(solid: IAutoMovieRigSolid): { readonly points: readonly IAutoMovieVector3[]; readonly radius: number; readonly disc?: number } | null {
   switch (solid.kind) {
     case "sphere":
       return { points: [{ x: 0, y: 0, z: 0 }], radius: solid.radius };
@@ -65,6 +72,7 @@ function pointSolid(solid: IAutoMovieRigSolid): Omit<ISurfacePoints, "flat"> | n
       };
     }
     case "cylinder":
+      return { points: [-1, 1].map((side) => ({ x: 0, y: side * solid.halfLength, z: 0 })), radius: 0, disc: solid.radius };
     case "terrain":
       return null;
   }

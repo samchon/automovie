@@ -53,7 +53,7 @@ export function sourceMeasure(
     case "direction":
       return inner.surfaces < 0
         ? sourceTrack(prepareTrack(context, inner.from, inner.to, interval), inner, order, unit, near, shortest)
-        : sourceSurfaces(context, inner, order, unit, interval, near, shortest);
+        : sourceSurfaces(context, inner, order, unit, interval, near, resolution, shortest);
     case "coordinate":
       return sourceCoordinate(context.motion, inner.use, interval, order, unit);
     case "slip":

@@ -146,6 +146,12 @@ describe("A statement on a pose", (): void => {
     links: [{ id: "ball", mass: null, solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.15, transform: place(0, 0, 0) }] }],
     sites: [{ id: "skin", on: { type: "link", id: "ball", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
   };
+  /** A drum of 0.4 metres along its axis with a radius of 0.1. */
+  const DRUM: IAutoMovieRig = {
+    type: "rig", id: "drum", location, materials: [{ id: "steel", friction: 0.4 }],
+    links: [{ id: "drum", mass: null, solids: [{ kind: "cylinder", id: "round", material: "steel", radius: 0.1, halfLength: 0.2, transform: place(0.05, 0, 0, degrees(0, 0, 90)) }] }],
+    sites: [{ id: "tread", on: { type: "link", id: "drum", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
+  };
   const ARM: IAutoMovieRig = drawChain("arm", [
     { length: 0.5 }, { length: 0.4, direction: { x: 0, y: 0, z: 1 } },
     { length: 0.3, direction: { x: 0, y: 1, z: 0 }, solids: [{ kind: "box", id: "plate", material: "steel", halfExtents: { x: 0.05, y: 0.15, z: 0.08 }, transform: place(0, 0.15, 0) }] },
@@ -164,6 +170,7 @@ describe("A statement on a pose", (): void => {
       },
       { rig: ARM, place: place(0.9, 0.5, 0.3, degrees(-20, 5, 12)), values: [{ of: "joint-1", value: 30 }, { of: "joint-2", value: -40 }, { of: "joint-3", value: 20 }] },
       { rig: BLOCK, place: place(-1, 0.4, 0, degrees(12, 30, -7)) }, { rig: BALL, place: place(1.4, 1.1, 0.5) },
+      { rig: DRUM, place: place(-0.4, 0.9, 1.2, degrees(5, 40, 25)) },
     ],
   });
   const shade: IAutoMovieFrameReference = frame("lamp", "shade");
@@ -182,6 +189,7 @@ describe("A statement on a pose", (): void => {
     coordinate: wishFor({ type: "coordinate", coordinate: { body: "arm", of: "joint-2" } }),
     surfaces: relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" }),
     round: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
+    drum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
     keys: { type: "keys", id: "asked", location, body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
     solids: { type: "meeting", id: "asked", location, during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
   };
@@ -322,6 +330,19 @@ describe("A statement on a pose", (): void => {
       near(Math.abs(rows.find((row) => row.part === "turnZ")!.value), tilt, 1e-9);
       // Wherever it touches first, it has not slipped there.
       assert.ok(rows.every((row) => row.part !== "x" && row.part !== "z"));
+    }
+  });
+
+  test("a drum stands over a plane with the rim of its lower end", (): void => {
+    const hold: IAutoMovieStagingRelation["hold"] = { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+    for (const tilt of [0, 1e-7, 20, 60, 90]) {
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: DRUM, place: place(0.7, 0.5, -0.2, degrees(0, 0, tilt)) }],
+        statements: [relate(frame("ground", "top"), frame("drum", "tread"), { meet: "surfaces", hold })],
+      })));
+      // Its middle lies 0.05 along its axis from the frame, and it reaches 0.2 along the axis and 0.1 across it.
+      const angle: number = (tilt * Math.PI) / 180;
+      near(rows[0]!.value, 0.5 + 0.05 * Math.sin(angle) - 0.2 * Math.sin(angle) - 0.1 * Math.cos(angle), 1e-12);
     }
   });
 
