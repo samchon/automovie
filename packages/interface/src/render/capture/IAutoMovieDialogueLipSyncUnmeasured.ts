@@ -1,6 +1,4 @@
-/**
- * A line listed without a measurement; it does not block publication.
- */
+/** A line listed without a measurement; it does not block publication. */
 export interface IAutoMovieDialogueLipSyncUnmeasured {
   /** Line id. */
   line: string;
@@ -9,8 +7,8 @@ export interface IAutoMovieDialogueLipSyncUnmeasured {
   /** The line was not measured. */
   status: "unmeasured";
   /**
-   * Why: the jaw follows the line's own loudness, no actor is bound,
-   * or the subject never read the actor's mouth.
+   * Why: no actor is bound to the speaker, or no play that is shown during the line stages
+   * the actor with a body that has the sound of its binding.
    */
-  reason: "envelope-jaw" | "speaker-not-bound" | "mouth-not-drawn";
+  reason: "speaker-not-bound" | "voice-not-staged";
 }

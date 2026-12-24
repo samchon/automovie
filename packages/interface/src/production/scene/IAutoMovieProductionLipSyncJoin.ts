@@ -4,10 +4,8 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 /**
  * Binding and emission-timing metadata for supplied dialogue visemes.
  *
- * Composition names the intended mouth layer over authored expression at
- * emission time. The join helper returns metadata and ranges; it neither
- * verifies actor existence nor applies expression. Audio propagation delay is
- * separate from this emission clock.
+ * The join helper returns metadata and ranges and does not verify that the actor
+ * exists. Audio propagation delay is separate from this emission clock.
  */
 export type IAutoMovieProductionLipSyncJoin = IAutoMovieResult<
   IAutoMovieProductionLipSyncJoin.IAvailable,
@@ -25,8 +23,6 @@ export namespace IAutoMovieProductionLipSyncJoin {
     actor: string;
     /** Mouth movement follows visual emission. */
     timing: "emission";
-    /** Preserve authored emotion outside the mouth target. */
-    composition: "mouth-layer-over-authored-expression";
   }
 
   /** A line whose speaker did not resolve uniquely. */

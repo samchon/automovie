@@ -8,7 +8,6 @@ export type * from "./IAutoMovieDrawFlowCall";
 export type * from "./IAutoMovieDrawFlowResult";
 export type * from "./IAutoMovieDrawResult";
 export type * from "./IAutoMovieDrawnFilmCameras";
-export type * from "./IAutoMovieDrawnMouth";
 export type * from "./IAutoMovieDrawnPass";
 export type * from "./IAutoMovieDrawnPicture";
 export type * from "./IAutoMovieDrawnVideoResult";

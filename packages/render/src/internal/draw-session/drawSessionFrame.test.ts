@@ -50,7 +50,7 @@ describe("drawSessionFrame", (): void => {
       passes.map((pass: IAutoMovieDrawnPass): [string, number[], boolean] => [
         pass.pass,
         [...pass.picture.pixels],
-        pass.mouths !== undefined,
+        pass.voices !== undefined,
       ]),
       [
         ["beauty", [9, 8, 7, 255], true],
@@ -126,7 +126,7 @@ function result(speaks: boolean): IAutoMovieDrawResult {
       far: 100,
     },
     resolved: [],
-    ...(speaks ? { mouths: [{ actor: "ann", jaw: 4 }] } : {}),
+    ...(speaks ? { voices: [0.4, null] } : {}),
   };
 }
 
@@ -166,7 +166,6 @@ async function withDraw<T>(
     describe: async (): Promise<never> => {
       throw new Error("described while drawing");
     },
-    speak: async (): Promise<void> => {},
     draw,
     flow: async (): Promise<never> => {
       throw new Error("measured flow while drawing");

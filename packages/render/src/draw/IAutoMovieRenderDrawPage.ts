@@ -54,10 +54,6 @@ export interface IAutoMovieRenderDrawPage {
     arg: IAutoMovieRenderDrawPageRequest.IDescribe,
   ): Promise<IAutoMovieDrawDescription>;
   evaluate(
-    task: (arg: IAutoMovieRenderDrawPageRequest.ISpeak) => Promise<void>,
-    arg: IAutoMovieRenderDrawPageRequest.ISpeak,
-  ): Promise<void>;
-  evaluate(
     task: (
       arg: IAutoMovieRenderDrawPageRequest.IDraw,
     ) => Promise<IAutoMovieDrawResult>,

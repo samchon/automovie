@@ -113,7 +113,7 @@ export async function readDrawResultParts(
         props.scene,
         readPassSettings(props.pass, call.request.settings[props.pass.id]),
       ),
-      ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
+      ...(props.voices === undefined ? {} : { voices: props.voices }),
       camera: props.resolved.record,
       ...(props.filmCameras === undefined
         ? {}

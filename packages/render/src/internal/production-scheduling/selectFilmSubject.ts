@@ -151,8 +151,8 @@ export function selectFilmSubject(
       }
       // Each optional member is read once, so a closure calls the member its
       // presence test saw.
-      const speak: IAutoMovieRenderFilmProduction["speak"] =
-        production.speak?.bind(production);
+      const voices: IAutoMovieRenderDrawScene["voices"] =
+        production.sound && bodies?.voices.bind(undefined, production.sound.speakers);
       const optics: IAutoMovieRenderFilmProduction["optics"] =
         production.optics?.bind(production);
       const shading: IAutoMovieRenderFilmProduction["shading"] =
@@ -204,7 +204,7 @@ export function selectFilmSubject(
               prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
                 lowerFilmEventSound(reader),
             }),
-        ...(speak === undefined ? {} : { speak }),
+        ...(voices === undefined ? {} : { voices }),
         ...(playback === undefined || timeline === undefined || reader === undefined
           ? {}
           : {
@@ -227,6 +227,9 @@ export function selectFilmSubject(
         ...(production.passes === undefined
           ? {}
           : { passes: production.passes }),
+        ...(production.costLimits === undefined
+          ? {}
+          : { costLimits: production.costLimits }),
         ...(optics === undefined
           ? {}
           : {

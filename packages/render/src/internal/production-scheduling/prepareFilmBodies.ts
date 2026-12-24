@@ -1,4 +1,6 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
+  AutoMovieViseme,
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
@@ -172,6 +174,16 @@ export function prepareFilmBodies(
         id,
       ): Object3D | undefined => objectOf(entryId, id));
     },
+    voices: (speakers): readonly (number | null)[] => {
+      const held: IAutoMovieFilmView.IStaged | null = staging;
+      return speakers.map(({ actor, sound = OPEN_SOUND }): number | null => {
+        const at: number = held?.motion.bodies.findIndex(({ id }): boolean => id === actor) ?? -1;
+        const state: IAutoMovieStagedSampleBody | undefined = held?.sample.bodies[at];
+        return held && state?.type === "present"
+          ? AutoMovieFilmSound.soundOpening(held.motion.bodies[at]!.rig, state.values, sound)
+          : null;
+      });
+    },
     marks: (asks): ReturnType<IFilmBodies["marks"]> => {
       const kinds: ReadonlySet<(typeof STAGED_MARKS)[number]> = new Set(STAGED_MARKS.filter(asks));
       return (scene, camera): readonly IAutoMovieMark[] => {
@@ -190,3 +202,6 @@ export function prepareFilmBodies(
 
 const CHECK: string = "staged-body";
 const LOADS: string = "staged-loads";
+
+/** The sound that `IAutoMovieDialogueSpeakerBinding.sound` names when it is left out. */
+const OPEN_SOUND: AutoMovieViseme = "aa";

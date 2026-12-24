@@ -143,7 +143,7 @@ export async function admitFilmDialogue(
           `${path}.speaker`,
           spoken.speaker,
           "An actor bound to the line's speaker while the line sounds.",
-          `Film sound line "${line.id}" is spoken by "${spoken.speaker}", whom no actor is bound to, so no mouth moves.`,
+          `Film sound line "${line.id}" is spoken by "${spoken.speaker}", whom no actor is bound to, so its lip-sync is not measured.`,
           "Bind the speaker to its actors in sound.speakers, or omit the speaker of an off-screen voice.",
           line.startFrame / clock.fps,
         ),

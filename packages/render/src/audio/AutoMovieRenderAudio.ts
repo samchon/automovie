@@ -1,11 +1,8 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieDialogueLipSync,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueSpeakerBinding,
-  IAutoMovieDrawnMouth,
   IAutoMovieMixFilmSound,
-  IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundPlan,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -15,7 +12,6 @@ import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue"
 import { encodeWave } from "../internal/dialogue-audio/encodeWave";
 import { measureDialogueLipSync } from "../internal/dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
-import { planDialogueMouths } from "../internal/dialogue-audio/planDialogueMouths";
 
 /** Admit, plan and encode a film's soundtrack. */
 export class AutoMovieRenderAudio {
@@ -93,30 +89,13 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Plan mouth motion for every actor bound to the speaker of a line.
+   * Measure lip-sync in line order from the bodies on the drawn frames.
    *
-   * Actors that share a speaker, such as a choir, move alike.
-   * Include the envelope jaw and visemes when phonemes are available.
+   * Compare how far each speaking body stands in its open sound with the speech levels in a
+   * window widened by `ceil(0.25 * fps)` frames on each side. Report separately when a
+   * speaker is unbound, or no drawn play stages its actor with that sound.
    *
-   * @param props The admitted lines, speaker bindings and admission frame rate.
-   * @returns The film's dialogue mouth track.
-   */
-  public static planDialogueMouths(
-    props: AutoMovieRenderAudio.IPlanDialogueMouthsProps,
-  ): IAutoMovieDialogueMouthTrack {
-    return planDialogueMouths(props);
-  }
-
-  /**
-   * Measure lip-sync in line order from mouth readings on drawn frames.
-   *
-   * Compare the viseme jaw with speech levels in a window widened by
-   * `ceil(0.25 * fps)` frames on each side. Report separately
-   * when a speaker is unbound, only an envelope jaw is available, or its
-   * mouth was not drawn.
-   *
-   * @param props The adopted lines, handed mouth track, film plan and drawn
-   *   frame mouths.
+   * @param props The adopted lines, bindings, film plan and what was drawn.
    * @returns One measurement entry per line and actor in list order, and one
    *   without an actor for a line nobody is bound to.
    */
@@ -131,34 +110,22 @@ export class AutoMovieRenderAudio {
 export namespace AutoMovieRenderAudio {
   /** Inputs for measuring the drawn lip-sync of adopted dialogue. */
   export interface IMeasureDialogueLipSyncProps {
-    /** The adopted lines with receipts and 48 kHz samples. */
+    /** The adopted lines with their receipts and 48 kHz samples. */
     lines: readonly IAutoMovieMixFilmSound.ILine[];
 
-    /** The mouth track handed to the subject. */
-    track: IAutoMovieDialogueMouthTrack;
+    /** The film's speaker-to-actor bindings. */
+    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
 
-    /** The 48 kHz film clock and its frame count. */
+    /** The film clock at 48 kHz and its frame count. */
     plan: Pick<
       IAutoMovieProductionSoundPlan,
       "fps" | "frameRate" | "sampleRate" | "totalFrames"
     >;
 
-    /** Mouths read by the subject at each output frame, absent when none. */
-    drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
-  }
-
-  /** Inputs for planning a film's dialogue mouths. */
-  export interface IPlanDialogueMouthsProps {
-    /** The admitted dialogue lines. */
-    lines: readonly IAutoMovieMixFilmSound.ILine[];
-
     /**
-     * The film's speaker-to-actor bindings; a line moves the mouth of every
-     * actor its speaker binds to.
+     * How far the actor of each binding stood in its open sound at each output frame, by
+     * frame index, as `IAutoMovieDrawnPass.voices`.
      */
-    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-    /** The frame rate the lines were admitted on. */
-    frameRate: IAutoMovieProductionFrameRate;
+    drawn: readonly (readonly (number | null)[] | undefined)[];
   }
 }

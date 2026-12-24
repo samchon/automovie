@@ -1,5 +1,3 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
-
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
@@ -14,5 +12,4 @@ export interface IOpenedCaptureHost {
   browser: IAutoMovieHostChromium.IBrowser;
   page: AutoMovieHostPage.IServeDrawPageHandle;
   observe: AutoMovieHostCaptureSession.Observer | undefined;
-  compiler?: AutoMovieCompiler;
 }

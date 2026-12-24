@@ -136,7 +136,6 @@ async function withFlow<T>(
     describe: async (): Promise<never> => {
       throw new Error("described while measuring flow");
     },
-    speak: async (): Promise<void> => {},
     draw: async (): Promise<never> => {
       throw new Error("drew while measuring flow");
     },

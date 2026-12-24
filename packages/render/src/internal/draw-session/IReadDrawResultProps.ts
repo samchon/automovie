@@ -1,7 +1,6 @@
 import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawnFilmCameras,
-  IAutoMovieDrawnMouth,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
@@ -89,10 +88,8 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    */
   motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
 
-  /**
-   * The mouths read for the drawn second, if the subject speaks.
-   */
-  mouths: IAutoMovieDrawnMouth[] | undefined;
+  /** How far each speaking actor stands in its open sound, in a delivery. */
+  voices: readonly (number | null)[] | undefined;
 
   /**
    * The cameras of a delivered beauty picture, if this is one.

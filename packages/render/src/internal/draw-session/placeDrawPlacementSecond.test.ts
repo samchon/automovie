@@ -114,7 +114,7 @@ test("any other placement, another second or a non-reusing placement seeks again
   assert.deepEqual(plainJournal, ["seek 1", "seek 1"]);
 });
 
-test("reuses one seek across all guide passes, separates signed zero, invalidates on clearMouths and recovers after seek refusal", async (): Promise<void> => {
+test("reuses one seek across all guide passes, separates signed zero, invalidates when told to forget and recovers after seek refusal", async (): Promise<void> => {
   const journal: string[] = [];
   const at: IDrawPlacement = placement(journal, true);
   // All eight guide passes at one second perform exactly 1 seek (#4766 work-count guard).
@@ -137,9 +137,9 @@ test("reuses one seek across all guide passes, separates signed zero, invalidate
   await placeDrawPlacementSecond(at, plain, -0, undefined);
   assert.equal(journal.length, 2);
 
-  // Calling clearMouths invalidates the standing placement for the next pass.
-  await placeDrawPlacementSecond(at, plain, 1.25, undefined, (_placed, clearMouths): void => {
-    clearMouths();
+  // Calling forget invalidates the standing placement for the next pass.
+  await placeDrawPlacementSecond(at, plain, 1.25, undefined, (_placed, forget): void => {
+    forget();
   });
   await placeDrawPlacementSecond(at, plain, 1.25, undefined);
   assert.deepEqual(journal.slice(2), ["seek 1.25", "seek 1.25"]);

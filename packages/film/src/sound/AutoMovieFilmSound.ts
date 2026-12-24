@@ -5,8 +5,6 @@ import {
   type IAutoMovieConstraintError,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueActivityRange,
-  type IAutoMovieDialogueExpressionLayers,
-  type IAutoMovieDialogueMouth,
   type IAutoMovieDialogueVisemeCompilation,
   type IAutoMovieDialogueVisemeTimeline,
   type IAutoMovieHumanVisemeWeights,
@@ -21,25 +19,22 @@ import {
   type IAutoMovieProductionViseme,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
+  type IAutoMovieResolvedRig,
   type IAutoMovieResult,
-  type IAutoMovieSampleDialogueExpression,
-  type IAutoMovieSampleDialogueMouth,
   type IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
 import { soundEventTone as soundEventToneInternal } from "../internal/contact-foley/soundEventTone";
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
-import { sampleDialogueExpression as sampleDialogueExpressionInternal } from "../internal/dialogue-visemes/sampleDialogueExpression";
-import { sampleDialogueMouth as sampleDialogueMouthInternal } from "../internal/dialogue-visemes/sampleDialogueMouth";
 import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
 import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
+import { soundOpening as soundOpeningInternal } from "../internal/lip-sync/soundOpening";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
 import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
-import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
 import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
@@ -113,17 +108,6 @@ export namespace AutoMovieFilmSound {
     return dialogueActivityInternal(levels, range);
   }
 
-  /**
-   * Computes the opening of a human adult's jaw in millimetres for every frame of
-   * a line, in proportion to `dialogueActivity`.
-   */
-  export function dialogueEnvelopeJaws(
-    levels: ArrayLike<number>,
-    range?: IAutoMovieDialogueActivityRange,
-  ): number[] {
-    return dialogueEnvelopeJawsInternal(levels, range);
-  }
-
   /** Derives distance, arrival and spectral propagation for a sound cue. */
   export function deriveSoundPropagation(
     props: IAutoMovieDeriveSoundPropagation.IProps,
@@ -188,6 +172,22 @@ export namespace AutoMovieFilmSound {
     props: IAutoMovieMeasureLipSyncLag.IProps,
   ): IAutoMovieMeasureLipSyncLag.IResult {
     return measureLipSyncLagInternal(props);
+  }
+
+  /**
+   * Tells how far a body stands in one of its sounds, from 0 at rest to 1 in the whole
+   * sound, or null where the body has no such sound.
+   *
+   * @param rig The admitted rig of the body.
+   * @param values The values of all its coordinates.
+   * @param sound Id of the sound in `IAutoMovieRig.sounds`.
+   */
+  export function soundOpening(
+    rig: Pick<IAutoMovieResolvedRig, "rig" | "coordinates" | "shares">,
+    values: ArrayLike<number>,
+    sound: string,
+  ): number | null {
+    return soundOpeningInternal(rig, values, sound);
   }
 
   /** Samples one dialogue line's linear RMS level on its film-frame clock. */
@@ -263,20 +263,6 @@ export namespace AutoMovieFilmSound {
     IAutoMovieConstraintError
   > {
     return renderProductionSoundInternal(props);
-  }
-
-  /** Samples one actor's dialogue expression at an arbitrary film second. */
-  export function sampleDialogueExpression(
-    props: IAutoMovieSampleDialogueExpression.IProps,
-  ): IAutoMovieDialogueExpressionLayers {
-    return sampleDialogueExpressionInternal(props);
-  }
-
-  /** Samples one actor's dialogue mouth at an arbitrary film second. */
-  export function sampleDialogueMouth(
-    props: IAutoMovieSampleDialogueMouth.IProps,
-  ): IAutoMovieDialogueMouth {
-    return sampleDialogueMouthInternal(props);
   }
 
   /** Samples the viseme weights active at an arbitrary film second. */

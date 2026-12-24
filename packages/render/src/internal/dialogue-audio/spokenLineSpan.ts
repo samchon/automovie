@@ -15,7 +15,6 @@ export function spokenLineSpan(
     text: line.text,
     language: line.language,
     ...(line.speaker === undefined ? {} : { speaker: line.speaker }),
-    ...(line.volume === undefined ? {} : { volume: line.volume }),
     startFrame: line.startFrame,
     endFrame,
     ...(line.fadeInSeconds === undefined ? {} : { fadeInSeconds: line.fadeInSeconds }),

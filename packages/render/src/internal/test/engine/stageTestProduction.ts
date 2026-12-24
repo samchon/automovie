@@ -10,7 +10,7 @@ import type {
 /**
  * Let plays of a retained edit show a staging. Each body has one link of its own id
  * and stands at x = its shot second. A body of `gone` does not exist. The motion covers
- * the 8 s of the shot, or is the given one, and its report is empty but for the given
+ * the 8 s of the shot, or is the given one, every body has the given values, and its report is empty but for the given
  * lists.
  */
 export function stageTestProduction(
@@ -18,6 +18,7 @@ export function stageTestProduction(
   plays: Readonly<Record<string, {
     readonly bodies: readonly string[];
     readonly gone?: readonly string[];
+    readonly values?: readonly number[];
     readonly motion?: Partial<IAutoMovieStagedMotion>;
     readonly report?: Partial<IAutoMovieStagingReport>;
   }>>,
@@ -34,7 +35,7 @@ export function stageTestProduction(
     if (!play) return view;
     const bodies: readonly IAutoMovieStagedSampleBody[] = play.bodies.map((id): IAutoMovieStagedSampleBody =>
       play.gone?.includes(id) ? { type: "absent" } : {
-        type: "present", frames: Float64Array.of(view.shotSecond, 0, 0, 0, 0, 0, 1), values: new Float64Array(0),
+        type: "present", frames: Float64Array.of(view.shotSecond, 0, 0, 0, 0, 0, 1), values: Float64Array.from(play.values ?? []),
         velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
       });
     return {

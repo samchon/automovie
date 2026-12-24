@@ -30,7 +30,7 @@ export interface IAutoMovieFilmSound {
    */
   cues: IAutoMovieFilmSound.ICue[];
 
-  /** Speaker-to-actor bindings that move each speaking actor's mouth. */
+  /** The actors that are seen to say the lines of each speaker. */
   speakers: IAutoMovieDialogueSpeakerBinding[];
 
   /**
@@ -79,16 +79,8 @@ export namespace IAutoMovieFilmSound {
     /** Language tag of the speech, such as `en-GB`. */
     language: string;
 
-    /** Speaker whose binding moves an actor's mouth; absent, no mouth moves. */
+    /** Speaker whose bindings name the actors that say it. Absent for a voice that nobody is seen to speak. */
     speaker?: string;
-
-    /**
-     * The level of the acted voice in decibels above conversation; negative for
-     * a quieter one. The jaw opens further in the visemes of a louder voice. It
-     * leaves the recording's own level in the mix unchanged. Omitted: 0,
-     * conversation.
-     */
-    volume?: number;
 
     /**
      * Film-global start frame, a nonnegative safe integer.

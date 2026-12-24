@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureSubject,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnPass,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
@@ -57,7 +56,6 @@ export async function openRenderCheckpoint(
   let compiler: AutoMovieCompiler | undefined;
   // The draw session's open, once begun.
   let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
-  let pendingSpeech: IAutoMovieDialogueMouthTrack | undefined;
   async function close(): Promise<void> {
     try {
       // A session that failed to open has nothing to close; its failure
@@ -181,10 +179,6 @@ export async function openRenderCheckpoint(
               throw new Error(
                 `Render checkpoint subject or backend changed in ${directory}`,
               );
-            if (pendingSpeech !== undefined) {
-              await session.speak(pendingSpeech);
-              pendingSpeech = undefined;
-            }
             return session;
           })());
     return {
@@ -193,10 +187,6 @@ export async function openRenderCheckpoint(
         subject,
         backend,
         close,
-        async speak(track: IAutoMovieDialogueMouthTrack): Promise<void> {
-          if (checked === undefined) pendingSpeech = track;
-          else await (await checked).speak(track);
-        },
         async frame(
           seconds,
           passes,

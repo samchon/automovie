@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
@@ -34,7 +33,7 @@ import type { IAutoMovieRenderSurfaces } from "./IAutoMovieRenderSurfaces";
  * from `optics` and `shading` to `softPropsAt`, `beforeDraw`, `marks`, `views`
  * and the inspection sources, describes the film as last placed, the placed
  * shot at its own shot-local time, and takes the film second only to name the
- * picture; only the dialogue mouths follow the film second.
+ * picture.
  */
 export interface IAutoMovieRenderFilmProduction {
   /** Scene the Viewer renders, owned by this mount. */
@@ -90,6 +89,12 @@ export interface IAutoMovieRenderFilmProduction {
 
   /** Passes of the film's own beside the built-in ones. */
   passes?: readonly IAutoMovieRenderPass[];
+
+  /**
+   * The most each picture of the film may take. A picture over a limit is a
+   * finding, which stops a delivery only where the limit says so.
+   */
+  costLimits?: IAutoMovieRenderDrawScene["costLimits"];
 
   /**
    * Supply source layers, allowances and motion cells for the placed shot.
@@ -174,7 +179,8 @@ export interface IAutoMovieRenderFilmProduction {
   /**
    * Supply authored sound for delivery mixing.
    *
-   * Leave `delivery.audio.path` unset when providing this list.
+   * Leave `delivery.audio.path` unset when providing this list. Its lines move nobody:
+   * an actor speaks by the motion of its staging.
    */
   sound?: IAutoMovieFilmSound;
 
@@ -185,14 +191,6 @@ export interface IAutoMovieRenderFilmProduction {
    * Leave `delivery.audio.path` unset when enabling event sound.
    */
   eventSound?: true;
-
-  /**
-   * Accept rendered dialogue mouths once before capture or delivery.
-   *
-   * Read jaw, or visemes with their voice effort, at the film second during
-   * each placement. Layer them over the authored expression. The interactive inspector supplies no track.
-   */
-  speak?: (mouths: IAutoMovieDialogueMouths) => void;
 
   /**
    * Supply the cut, layout and motion breaks.
@@ -254,7 +252,6 @@ export interface IAutoMovieRenderFilmProduction {
   /**
    * Place the named shot at its own clock during the given film second.
    *
-   * Read dialogue mouths on the film clock and other state on the shot clock.
    * Allow shutter and trail samples in the handles. Clamp beyond shot bounds.
    * Transitions require this path and place the shown shot last.
    */

@@ -1,143 +1,66 @@
 import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
 import type {
-  IAutoMovieCompilerMotion,
   IAutoMovieDialogueLipSync,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { statelessMotion } from "../compiler-services/statelessMotion";
+import type { IBoundSpeaker } from "./IBoundSpeaker";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
-import { unmeasured } from "./unmeasured";
+import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 
 /**
- * Measure the lip-sync of every actor that speaks a dialogue line, each from its
- * own drawn mouth readings.
+ * Measure the lip-sync of every actor that speaks a dialogue line, each from its own body
+ * as it was drawn.
  *
- * Mark lines without a bound actor, a phoneme track or drawn visemes as
- * unmeasured. Compare viseme jaw weights, scaled by the drawn voice effort, and
- * dialogue levels, with missing readings treated as zero. Widen the speech window
- * by the frames `AutoMovieFilmLipSync` searches on each side and clip it to the
- * film bounds.
+ * The loudness of the line is compared with how far the body stands in its open sound,
+ * frames without the body counted as closed. The span of the speech is widened by the
+ * frames `AutoMovieFilmLipSync` searches on each side and clipped to the film.
  *
- * @param props The adopted lines, handed mouth track, film plan and drawn
- *   frame mouths.
- * @returns One measurement entry per line and actor, in list order; one without
- *   an actor for a line nobody is bound to.
+ * @param props The adopted lines, bindings, film plan and what was drawn.
+ * @returns One entry per line and actor, in list order; one without an actor for a line
+ *   nobody is bound to.
  */
 export function measureDialogueLipSync(
-  props: IMeasureDialogueLipSyncProps,
+  { lines, speakers, plan, drawn }: IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
-  const fps: number = props.track.fps;
   const reach: number = AutoMovieFilmSound.lipSyncWindowFrames(
-    fps,
+    plan.fps,
     AutoMovieFilmLipSync.windowSeconds,
   );
-  function read(
-    frame: number,
-    actor: string,
-  ): IAutoMovieDrawnMouth | undefined {
-    return props.drawn[frame]?.find(
-      (mouth: IAutoMovieDrawnMouth): boolean => mouth.actor === actor,
-    );
-  }
-  return props.lines.flatMap(
-    (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
-      const planned: IAutoMovieDialogueMouthTrack.ILine[] =
-        props.track.lines.filter(
-          (line: IAutoMovieDialogueMouthTrack.ILine): boolean =>
-            line.line === entry.line.id,
-        );
-      return planned.length === 0
-        ? [
-            {
-              line: entry.line.id,
-              actor: null,
-              status: "unmeasured",
-              reason: "speaker-not-bound",
-            },
-          ]
-        : planned.map(
-            (
-              line: IAutoMovieDialogueMouthTrack.ILine,
-            ): IAutoMovieDialogueLipSync =>
-              measure(entry, line),
-          );
+  return lines.flatMap(
+    ({ line, samples }: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
+      const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
+      if (bound.length === 0)
+        return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
+      const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(plan, line, samples);
+      return bound.map(({ binding, startFrame, endFrame }): IAutoMovieDialogueLipSync => {
+        const { actor } = binding;
+        const own: number = speakers.indexOf(binding);
+        const channel: number[] = [];
+        const level: number[] = [];
+        let staged: boolean = false;
+        const last: number = Math.min(plan.totalFrames, endFrame + reach);
+        for (let frame: number = Math.max(0, startFrame - reach); frame < last; ++frame) {
+          const open: number | null = drawn[frame]?.[own] ?? null;
+          staged ||= open !== null && frame >= startFrame && frame < endFrame;
+          channel.push(open ?? 0);
+          level.push(levels[frame - line.startFrame] ?? 0);
+        }
+        return staged
+          ? {
+              line: line.id,
+              actor,
+              status: "measured",
+              ...AutoMovieFilmSound.measureLipSyncLag({
+                channel,
+                level,
+                fps: plan.fps,
+                windowSeconds: AutoMovieFilmLipSync.windowSeconds,
+                minimumCorrelation: AutoMovieFilmLipSync.minimumCorrelation,
+              }),
+            }
+          : { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
+      });
     },
   );
-
-  function measure(
-    entry: IAutoMovieMixFilmSound.ILine,
-    planned: IAutoMovieDialogueMouthTrack.ILine,
-  ): IAutoMovieDialogueLipSync {
-    if (planned.ranges === null)
-      return unmeasured(entry, planned, "envelope-jaw");
-
-    // How the subject moved the actor's figure during the line.
-    let visemes: boolean = false;
-    let jaw: boolean = false;
-    for (
-      let frame: number = planned.startFrame;
-      frame < planned.endFrame;
-      ++frame
-    ) {
-      const mouth: IAutoMovieDrawnMouth | undefined = read(
-        frame,
-        planned.actor,
-      );
-      visemes ||= mouth?.visemes !== undefined;
-      if (visemes) break;
-      jaw ||= mouth?.jaw !== undefined || mouth?.channels !== undefined;
-    }
-    if (!visemes)
-      return unmeasured(
-        entry,
-        planned,
-        jaw ? "envelope-jaw" : "mouth-not-drawn",
-      );
-
-    const first: number = Math.max(0, planned.startFrame - reach);
-    const last: number = Math.min(
-      props.plan.totalFrames,
-      planned.endFrame + reach,
-    );
-    const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(
-      props.plan,
-      entry.line,
-      entry.samples,
-    );
-    const mouth: number[] = [];
-    const level: number[] = [];
-    for (let frame: number = first; frame < last; ++frame) {
-      const drawn: IAutoMovieDrawnMouth | undefined = read(
-        frame,
-        planned.actor,
-      );
-      const weights: IAutoMovieDrawnMouth["visemes"] = drawn?.visemes;
-      if (weights === undefined) mouth.push(0);
-      else {
-        const result: ReturnType<IAutoMovieCompilerMotion["author"]["visemes"]> =
-          statelessMotion().author.visemes(weights);
-        if (!result.success)
-          throw new Error("Cannot read drawn visemes", { cause: result.errors });
-        mouth.push(
-          (result.value.get("jawOpen") ?? 0) * (drawn?.voiceEffort ?? 1),
-        );
-      }
-      level.push(levels[frame - entry.line.startFrame] ?? 0);
-    }
-    return {
-      line: entry.line.id,
-      actor: planned.actor,
-      status: "measured",
-      ...AutoMovieFilmSound.measureLipSyncLag({
-        channel: mouth,
-        level,
-        fps,
-        windowSeconds: AutoMovieFilmLipSync.windowSeconds,
-        minimumCorrelation: AutoMovieFilmLipSync.minimumCorrelation,
-      }),
-    };
-  }
 }

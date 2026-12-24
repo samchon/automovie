@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawFlowCall,
@@ -15,12 +14,11 @@ import type { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
  */
 export type IAutoMovieRenderDrawPageRequest =
   | IAutoMovieRenderDrawPageRequest.IDescribe
-  | IAutoMovieRenderDrawPageRequest.ISpeak
   | IAutoMovieRenderDrawPageRequest.IDraw
   | IAutoMovieRenderDrawPageRequest.IFlow
   | IAutoMovieRenderDrawPageRequest.IDepth;
 
-/** The describe, speak, draw, flow and depth requests. */
+/** The describe, draw, flow and depth requests. */
 export namespace IAutoMovieRenderDrawPageRequest {
   /** Describe the page's subject and renderer. */
   export interface IDescribe {
@@ -29,18 +27,6 @@ export namespace IAutoMovieRenderDrawPageRequest {
 
     /** The draw function's global name. */
     name: AutoMovieRenderDrawGlobals.INames["draw"];
-  }
-
-  /** Hand the subject the film's dialogue mouths. */
-  export interface ISpeak {
-    /** The request's kind. */
-    kind: "speak";
-
-    /** The draw function's global name. */
-    name: AutoMovieRenderDrawGlobals.INames["draw"];
-
-    /** The mouths over the film. */
-    track: IAutoMovieDialogueMouthTrack;
   }
 
   /** Draw one call. */

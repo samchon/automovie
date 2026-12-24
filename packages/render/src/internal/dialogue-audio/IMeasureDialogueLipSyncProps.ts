@@ -1,33 +1,26 @@
 import type {
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
+  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
 /** What measuring lip sync reads. */
 export interface IMeasureDialogueLipSyncProps {
-  /**
-   * The adopted lines with their receipts and 48 kHz samples.
-   */
+  /** The adopted lines with their receipts and 48 kHz samples. */
   lines: readonly IAutoMovieMixFilmSound.ILine[];
 
-  /**
-   * The mouth track the subject was handed.
-   */
-  track: IAutoMovieDialogueMouthTrack;
+  /** The film's speaker-to-actor bindings. */
+  speakers: readonly IAutoMovieDialogueSpeakerBinding[];
 
-  /**
-   * The film clock at 48 kHz and its frame count.
-   */
+  /** The film clock at 48 kHz and its frame count. */
   plan: Pick<
     IAutoMovieProductionSoundPlan,
     "fps" | "frameRate" | "sampleRate" | "totalFrames"
   >;
 
   /**
-   * The mouths the subject read at each output frame, by frame index; absent
-   * where it read none.
+   * How far the actor of each binding stood in its open sound at each output frame, by
+   * frame index, as `IAutoMovieDrawnPass.voices`.
    */
-  drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
+  drawn: readonly (readonly (number | null)[] | undefined)[];
 }

@@ -6,13 +6,10 @@ import type {
   IAutoMovieCapturePlanProps,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
-  IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRunCaptureProps,
-  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
-  AutoMovieRenderAudio,
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
   IAutoMovieRenderDrawActivity,
@@ -71,16 +68,14 @@ export class AutoMovieHostCaptureSession {
   /**
    * Draw one subject's requested cells and close its session.
    *
-   * Use the delivery clock and mouth plan for dialogue stills. Record the
-   * production revision. With resume enabled, journal draws and reuse only
-   * stills verified for the same capture.
+   * Record the production revision. With resume enabled, journal draws and
+   * reuse only stills verified for the same capture.
    */
   public async capture(
     props: IAutoMovieHostCaptureInput,
   ): Promise<
     IAutoMovieResult<
       IAutoMovieCaptureCompleteRecord,
-      | IAutoMovieVideoEncodingError
       | IAutoMovieCaptureAdmissionError
       | IAutoMovieConstraintError
       | IAutoMovieInspectionViewError,
@@ -185,12 +180,6 @@ export namespace AutoMovieHostCaptureSession {
 
   /** The render package's operations a capture reads from its host. */
   export interface IRender {
-    /** Dialogue admission and mouth planning (`AutoMovieRenderAudio`). */
-    readonly AutoMovieRenderAudio: Pick<
-      typeof AutoMovieRenderAudio,
-      "admitDialogue" | "planDialogueMouths"
-    >;
-
     /** Capture planning and drawing (`AutoMovieRenderCapture`). */
     readonly AutoMovieRenderCapture: ICapture;
 
@@ -199,9 +188,6 @@ export namespace AutoMovieHostCaptureSession {
 
     /** The draw page's session (`AutoMovieRenderDrawSession`). */
     readonly AutoMovieRenderDrawSession: IDrawSession;
-
-    /** The presentation rate (`AutoMovieRenderVideo`). */
-    readonly AutoMovieRenderVideo: IVideo;
   }
 
   /** The capture operations of `AutoMovieRenderCapture`. */
@@ -263,22 +249,5 @@ export namespace AutoMovieHostCaptureSession {
     open(
       props: AutoMovieRenderDrawSession.IOpenProps,
     ): Promise<AutoMovieRenderDrawSession>;
-  }
-
-  /** The rate operation of `AutoMovieRenderVideo`. */
-  export interface IVideo {
-    /**
-     * FFmpeg's exact rational presentation rate for a numeric frame rate.
-     *
-     * @param fps The frame rate, frames per second.
-     * @returns The rate as numerator and denominator.
-     */
-    frameRate(
-      fps: number,
-    ): IAutoMovieResult<
-      IAutoMovieProductionFrameRate,
-      IAutoMovieVideoEncodingError,
-      null
-    >;
   }
 }

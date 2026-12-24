@@ -6,7 +6,6 @@ import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieW
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
-import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
  * One decoded pass of a sampled subject frame. AutoMovieRenderDrawSession.frame emits
@@ -50,8 +49,10 @@ export interface IAutoMovieDrawnPass {
   undrawn?: readonly string[];
 
   /**
-   * The dialogue mouths the subject read for this picture's second, one per
-   * actor; absent when the subject took no dialogue mouths.
+   * How far each actor that speaks stands in the open sound of its body at this picture's
+   * second, in the order of `IAutoMovieFilmSound.speakers`: 0 at rest and 1 in the
+   * whole sound. Null where the shown play does not have the actor, or its body has no
+   * such sound. Absent outside a delivery and in a film without a staged play.
    */
-  mouths?: IAutoMovieDrawnMouth[];
+  voices?: readonly (number | null)[];
 }

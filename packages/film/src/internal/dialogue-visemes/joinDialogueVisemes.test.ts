@@ -2,10 +2,7 @@ import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieDialogueExpressionLayers,
   IAutoMovieDialogueVisemeCompilation,
-  IAutoMovieExpression,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieJoinDialogueVisemes,
   IAutoMovieProductionDialogueLine,
   IAutoMovieProductionLipSyncJoin,
@@ -13,8 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { joinDialogueVisemes } from "./joinDialogueVisemes";
-import { test12ValuesClose } from "../test/engine/test12ValuesClose";
-import { sampleDialogueExpression } from "./sampleDialogueExpression";
 
 const LINE: IAutoMovieProductionDialogueLine = { id: "l1", text: "map", language: "en", speaker: "ana", startFrame: 10, endFrame: 20 };
 
@@ -63,19 +58,11 @@ const rates: { sourceSampleRate: number; fps: number } = {
   fps: 24,
 };
 
-function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
-  return Object.entries(weights).reduce(
-    (best: [string, number], entry: [string, number | undefined]) =>
-      (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
-    ["", -1],
-  )[0];
-}
-
 describe("joinDialogueVisemes", (): void => {
   test("binds the unique speaker, starts at the first viseme and fills gaps between visemes with silence on the film clock", (): void => {
     // 2000 samples per frame at 24 fps from the line's frame 10.
     assert.deepEqual(joinDialogueVisemes(props({})), {
-      join: { success: true, value: { type: "available", actor: "actor-1", timing: "emission", composition: "mouth-layer-over-authored-expression" } },
+      join: { success: true, value: { type: "available", actor: "actor-1", timing: "emission" } },
       timeline: {
         line: "l1",
         actor: "actor-1",
@@ -118,7 +105,7 @@ describe("joinDialogueVisemes", (): void => {
     ] })), /viseme\[0\] is outside or overlaps/);
   });
 
-  test("supplied emission-frame visemes join explicitly, preserve gaps, and seek without history", (): void => {
+  test("supplied emission-frame visemes join explicitly and preserve gaps", (): void => {
     const compiled: IAutoMovieDialogueVisemeCompilation =
       joinDialogueVisemes({
         line: line(),
@@ -138,7 +125,6 @@ describe("joinDialogueVisemes", (): void => {
             type: "available",
             actor: "actor",
             timing: "emission",
-            composition: "mouth-layer-over-authored-expression",
           },
         },
         ranges: [
@@ -147,44 +133,6 @@ describe("joinDialogueVisemes", (): void => {
           { startFrame: 17, endFrame: 19, viseme: "I" },
         ],
       }, "an explicit speaker join creates a gap-free emission-clock timeline");
-
-    const authored: IAutoMovieExpression = {
-      preset: "sad",
-      intensity: 0.75,
-      blendshapes: null,
-    };
-    const active: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 13,
-        fps: 24,
-        authored,
-      });
-    const gapAfterSeek: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 16,
-        fps: 24,
-        authored,
-      });
-    const activeAgain: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 13,
-        fps: 24,
-        authored,
-      });
-    assert.ok(test12ValuesClose(authored, {
-        preset: "sad",
-        intensity: 0.75,
-        blendshapes: null,
-      }), "sampling leaves authored expression values unchanged");
-    assert.ok(heaviest(active.mouth.visemes) === "aa" &&
-        heaviest(gapAfterSeek.mouth.visemes) === "sil" &&
-        JSON.stringify(activeAgain.mouth.visemes) ===
-          JSON.stringify(active.mouth.visemes) &&
-        active.authored === authored &&
-        gapAfterSeek.authored === authored, "mouth-only sampling preserves authored emotion and arbitrary seek");
 
     assert.deepEqual({
         missingSpeaker: unavailableJoin(joinDialogueVisemes({

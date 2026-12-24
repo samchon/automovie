@@ -286,7 +286,7 @@ export namespace AutoMovieRenderDraw {
    *    which restores the previous inspection and places the shown layer on its
    *    own entry's clock, at each of the request's trail times and then at the
    *    call's second, by `seekShot` when it is a transition's outgoing shot, so
-   *    marks, trails, diagnostics, mouths, the camera record and every
+   *    marks, trails, diagnostics, the camera record and every
    *    structural pass follow the shot on screen. When the subject supplies
    *    diagnostics, the draw observes the settled scene on the requested
    *    diagnostic passes before applying the fresh inspection. Consecutive
@@ -320,9 +320,6 @@ export namespace AutoMovieRenderDraw {
    * inside a transition is placed as that transition's picture shows it,
    * through `seekShot`. Without `seekShot`, such a framing second shows the live
    * shot alone, like any picture inside a transition.
-   *
-   * `speak` hands a subject with `speak` the film's dialogue mouths; each
-   * result's `mouths` are what the subject read for the drawn second.
    *
    * ```ts
    * import { AutoMovieRenderDraw } from "@automovie/render";

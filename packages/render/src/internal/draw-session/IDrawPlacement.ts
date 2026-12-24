@@ -1,14 +1,13 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
-import type { IDialogueMouthRecord } from "../dialogue-audio/IDialogueMouthRecord";
 import type { IDrawFraming } from "./IDrawFraming";
 import type { IDrawMarkSelection } from "./IDrawMarkSelection";
 import type { IDrawSettledPlacement } from "./IDrawSettledPlacement";
 
 /**
- * The draw page's placement of its subject: the current inspection, the framing
- * boxes of fitted views and the dialogue mouths handed to the subject.
+ * The draw page's placement of its subject: the current inspection and the framing
+ * boxes of fitted views.
  *
  * {@link createDrawPlacement} opens one; {@link inspectDrawPlacement} places
  * a second and binds a fresh inspection, {@link frameDrawPlacement} frames a
@@ -39,9 +38,6 @@ export interface IDrawPlacement {
     readonly clock: string;
     readonly framing: IDrawFraming;
   };
-
-  /** The dialogue mouths handed to the subject, which record what it reads. */
-  spoken: IDialogueMouthRecord | null;
 
   /**
    * Whether `scene` counts its own placements, so a pass at the second and

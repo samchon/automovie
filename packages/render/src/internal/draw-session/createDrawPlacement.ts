@@ -4,8 +4,8 @@ import type { IDrawPlacement } from "./IDrawPlacement";
 import { countDrawSeeks } from "./countDrawSeeks";
 
 /**
- * Open the placement of a draw page's subject, with no inspection applied, no
- * framing measured and no mouths handed.
+ * Open the placement of a draw page's subject, with no inspection applied and no
+ * framing measured.
  *
  * With `reusesPlacement`, the placement's `scene` counts every placement the
  * subject performs, and every reader must place through that `scene`: a pass
@@ -34,7 +34,6 @@ export function createDrawPlacement(
     renderer,
     applied: null,
     framings: new Map(),
-    spoken: null,
     reusesPlacement,
     seeks: 0,
     settled: null,

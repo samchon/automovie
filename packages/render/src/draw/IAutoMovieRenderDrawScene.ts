@@ -4,7 +4,6 @@ import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieConstraintError,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
@@ -18,6 +17,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderCostLimit } from "../renderBudgetPreflight/IAutoMovieRenderCostLimit";
 import type { IAutoMovieRenderPickDescriber } from "../scene/inspection/IAutoMovieRenderPickDescriber";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderDrawView } from "./IAutoMovieRenderDrawView";
@@ -39,8 +39,7 @@ import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotion
  * and is asked right after that placement; its `seconds` is the output second
  * drawn. After `seekShot` it describes the placed shot at its own shot-local
  * time, so a transition's outgoing tail takes its own exposure, white balance,
- * focus and feeds, not the live entry's. Only what the subject reads on the
- * output clock, such as the dialogue mouths, follows `seconds`.
+ * focus and feeds, not the live entry's.
  *
  * @template TRenderer The renderer `beforeDraw` receives: the one the picture
  *   is drawn with, the page's `THREE.WebGLRenderer` unless a caller draws with
@@ -146,6 +145,18 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   passes?: readonly IAutoMovieRenderPass[];
 
   /**
+   * The most each picture of the subject may take: `drawCalls`, `triangles`,
+   * `lines`, `points`, `drawTime`, `gpuTime`, `textures`, `textureBytes` or
+   * `geometryBytes`.
+   *
+   * With at least one limit the capture and the inspector measure each picture
+   * they draw, over all its passes, and list what is over with the objects that
+   * took most of it. Without any, nothing is measured. The inspector leaves the
+   * GPU's time and the memory to a capture.
+   */
+  costLimits?: readonly IAutoMovieRenderCostLimit[];
+
+  /**
    * What the owners of the subject's objects tell of a picked point beside its
    * node, copy, bone and material, such as the wheel of a car or the panel of a
    * coat. The inspector and a capture's record carry it with the hit.
@@ -230,12 +241,10 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   beforeDraw?: (renderer: TRenderer, seconds: number) => void;
 
   /**
-   * Accept a dialogue track once before capture or delivery.
-   *
-   * Read it on the output clock during placement. Omission leaves mouths
-   * untracked for delivery. The interactive inspector supplies no track.
+   * How far each actor that `sound.speakers` binds stands in its open sound as last
+   * placed, as `IAutoMovieDrawnPass.voices`. A delivery measures lip-sync by it.
    */
-  speak?(mouths: IAutoMovieDialogueMouths): void;
+  voices?: () => readonly (number | null)[];
 
   /**
    * Place the delivery camera and every object at the requested second.
@@ -248,8 +257,7 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /**
    * Place the shot and camera on the shot clock and resolve when ready.
    *
-   * Read dialogue on the output clock. Allow samples in the shot handles,
-   * clamped beyond the source bounds. Transitions require this path and place
+   * Allow samples in the shot handles, clamped beyond the source bounds. Transitions require this path and place
    * the shown shot last.
    */
   seekShot?(shot: string, time: number, seconds: number): Promise<void>;

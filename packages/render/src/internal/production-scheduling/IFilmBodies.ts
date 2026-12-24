@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieSceneCollision,
@@ -19,6 +20,11 @@ export interface IFilmBodies {
   readonly allowances: (
     root: Object3D,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
+
+  /** How far each bound actor stands in its open sound, as `IAutoMovieDrawnPass.voices`. */
+  readonly voices: (
+    speakers: readonly IAutoMovieDialogueSpeakerBinding[],
+  ) => readonly (number | null)[];
 
   /**
    * Bind the kinds that are asked for, and return what marks the bodies of the shown play

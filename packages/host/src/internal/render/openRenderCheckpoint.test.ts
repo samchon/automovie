@@ -300,7 +300,6 @@ function drawSession(): {
             },
           ];
         },
-        speak: async (): Promise<void> => {},
         flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
           record.flows.push(call.seconds);
           return new Float32Array(call.width * call.height * 2).fill(call.next);

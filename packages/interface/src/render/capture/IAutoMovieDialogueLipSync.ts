@@ -5,15 +5,9 @@ import type { IAutoMovieDialogueLipSyncUnmeasured } from "./IAutoMovieDialogueLi
  * The lip-sync entry of one adopted line and one actor that speaks it, in the
  * render report.
  *
- * A phoneme-driven line whose bound actor the subject moved with visemes is
- * measured by the engine's `measureLipSyncLag`. It compares the line with the
- * mouth the subject read on each drawn frame. The entry carries the lag,
- * correlation and verdict, and a failed verdict blocks publication. Three kinds
- * are listed as unmeasured and do not block. `envelope-jaw` is a line without
- * phoneme chunks, or an actor moved only by the jaw or by channels of its own
- * body; its mouth follows the line with zero lag. `speaker-not-bound` is a line whose speaker
- * binds to no actor, so no mouth moves. `mouth-not-drawn` is a bound
- * line whose actor's mouth the subject never read.
+ * The loudness of the line on each drawn frame is compared with how far the actor's body
+ * stands in the sound that its binding names. The entry carries the lag, correlation and
+ * verdict, and a failed verdict blocks publication. An unmeasured entry does not block.
  */
 export type IAutoMovieDialogueLipSync =
   | (IAutoMovieDialogueLipSync.IMeasuredLine &
@@ -29,7 +23,7 @@ export namespace IAutoMovieDialogueLipSync {
   export interface IMeasuredLine {
     /** Line id. */
     line: string;
-    /** The bound actor whose drawn mouth was measured. */
+    /** The bound actor whose drawn body was measured. */
     actor: string;
     /** The line was measured. */
     status: "measured";

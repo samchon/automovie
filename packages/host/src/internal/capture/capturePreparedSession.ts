@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCell,
@@ -7,17 +6,13 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
-  IAutoMovieMixFilmSound,
-  IAutoMovieProductionFrameRate,
   IAutoMovieResult,
-  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
 } from "@automovie/render";
 import * as fs from "node:fs/promises";
-import * as path from "node:path";
 
 import type { IAutoMovieHostCaptureInput } from "../../capture/IAutoMovieHostCaptureInput";
 import { readProductionRevision } from "../production/readProductionRevision";
@@ -27,16 +22,15 @@ import { resolveCaptureFolder } from "./resolveCaptureFolder";
 
 /** Capture and publish one prepared subject, closing its session on completion or failure. */
 export async function capturePreparedSession(
-  host: Pick<IOpenedCaptureHost, "render" | "root" | "observe" | "compiler">,
+  host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
   session: Pick<
     AutoMovieRenderDrawSession,
-    "subject" | "speak" | "drawing" | "close"
+    "subject" | "drawing" | "close"
   >,
   props: IAutoMovieHostCaptureInput,
 ): Promise<
   IAutoMovieResult<
     IAutoMovieCaptureCompleteRecord,
-    | IAutoMovieVideoEncodingError
     | IAutoMovieCaptureAdmissionError
     | IAutoMovieConstraintError
     | IAutoMovieInspectionViewError,
@@ -45,7 +39,6 @@ export async function capturePreparedSession(
 > {
   const { render }: Pick<IOpenedCaptureHost, "render"> = host;
   const warnings: (
-    | IAutoMovieVideoEncodingError
     | IAutoMovieCaptureAdmissionError
     | IAutoMovieConstraintError
     | IAutoMovieInspectionViewError
@@ -57,71 +50,6 @@ export async function capturePreparedSession(
       session.subject.name,
     );
     props.admitFolder?.(root);
-
-    // A film with a sound list speaks in its stills as in its delivered
-    // frames: the same lines on the same clock give the same mouths.
-    const {
-      sound,
-      fps,
-      durationSeconds,
-    }: AutoMovieRenderDrawSession["subject"] = session.subject;
-    if (sound !== undefined) {
-      const rate: IAutoMovieResult<
-        IAutoMovieProductionFrameRate,
-        IAutoMovieVideoEncodingError,
-        null
-      > = render.AutoMovieRenderVideo.frameRate(fps);
-      if (!rate.success) return rate;
-      warnings.push(...(rate.warnings ?? []));
-      const frameRate: IAutoMovieProductionFrameRate = session.subject.schedule?.rate ??
-        rate.value;
-      let totalFrames: number;
-      if (session.subject.schedule)
-        totalFrames = session.subject.schedule.frames.length;
-      else {
-        const compiler: AutoMovieCompiler = (host.compiler ??=
-          new AutoMovieCompiler());
-        const count = compiler.film.clock.frameCount(
-          durationSeconds,
-          frameRate,
-        );
-        if (!count.success)
-          return {
-            success: false, value: null, warnings,
-            errors: count.errors.map((issue): IAutoMovieVideoEncodingError => ({
-              domain: "video-encoding", kind: "clock", severity: "error",
-              path: issue.path, value: durationSeconds, expected: issue.expected,
-              reason: issue.reason, fix: issue.fix,
-            })),
-          };
-        totalFrames = count.value;
-      }
-      const dialogue: IAutoMovieResult<
-        IAutoMovieMixFilmSound.ILine[],
-        IAutoMovieVideoEncodingError,
-        IAutoMovieMixFilmSound.ILine[] | null
-      > = await render.AutoMovieRenderAudio.admitDialogue({
-        sound,
-        frameRate,
-        totalFrames,
-        read: (file: string): Promise<Uint8Array> =>
-          fs.readFile(path.resolve(host.root, file)),
-      });
-      warnings.push(...(dialogue.warnings ?? []));
-      if (!dialogue.success)
-        return {
-          ...dialogue,
-          value: null,
-          ...(warnings.length === 0 ? {} : { warnings }),
-        };
-      await session.speak(
-        render.AutoMovieRenderAudio.planDialogueMouths({
-          lines: dialogue.value,
-          speakers: sound.speakers,
-          frameRate,
-        }),
-      );
-    }
     const planned: IAutoMovieResult<
       IAutoMovieCapturePlan,
       | IAutoMovieCaptureAdmissionError

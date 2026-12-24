@@ -251,10 +251,6 @@ describe("motion trails", (): void => {
     ): Promise<IAutoMovieDrawDescription>;
     function evaluate(
       task: unknown,
-      request: IAutoMovieRenderDrawPageRequest.ISpeak,
-    ): Promise<void>;
-    function evaluate(
-      task: unknown,
       request: IAutoMovieRenderDrawPageRequest.IDraw,
     ): Promise<IAutoMovieDrawResult>;
     function evaluate(
@@ -266,9 +262,8 @@ describe("motion trails", (): void => {
     async function evaluate(
       _task: unknown,
       request: IAutoMovieRenderDrawPageRequest,
-    ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult | void> {
+    ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult> {
       if (request.kind === "describe") return { subject, renderer: "fixture" };
-      if (request.kind === "speak") return;
       // A capture measures neither flow nor a shot's depth.
       if (request.kind === "flow" || request.kind === "depth")
         throw new Error(`measured ${request.kind} while capturing`);

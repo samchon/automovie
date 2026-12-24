@@ -85,7 +85,7 @@ export async function drawSessionFrame(
             : { filmCameras: result.filmCameras }),
           ...(result.picks === undefined ? {} : { picks: result.picks }),
           ...(result.tracked === undefined ? {} : { tracked: result.tracked }),
-          ...(result.mouths === undefined ? {} : { mouths: result.mouths }),
+          ...(result.voices === undefined ? {} : { voices: result.voices }),
         };
       },
     ),

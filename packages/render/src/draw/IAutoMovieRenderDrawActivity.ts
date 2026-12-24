@@ -37,7 +37,6 @@ export namespace IAutoMovieRenderDrawActivity {
       | "navigate"
       | "wait-for-draw"
       | "describe"
-      | "speak"
       | "prepare-render"
       | "draw-frame"
       | "draw-pass"

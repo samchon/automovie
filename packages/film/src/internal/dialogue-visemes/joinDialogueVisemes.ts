@@ -69,7 +69,6 @@ export function joinDialogueVisemes(
         type: "available",
         actor: binding.actor,
         timing: "emission",
-        composition: "mouth-layer-over-authored-expression",
       },
     },
     timeline: { line: props.line.id, actor: binding.actor, ranges },

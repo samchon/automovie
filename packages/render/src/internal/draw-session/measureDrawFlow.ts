@@ -13,8 +13,7 @@ import { readDrawFlowFrame } from "./readDrawFlowFrame";
  *
  * Each second is placed and read once for consecutive calls: the second a
  * call ends at is kept, and the next call that starts there reuses it. The
- * kept second is dropped when the raster changes, and by `installDraw`'s
- * `speak` when the subject is handed new mouths. A delivery asks for the flow from a
+ * kept second is dropped when the raster changes. A delivery asks for the flow from a
  * frame right after drawing that frame's passes, so the placement it starts
  * from is the one standing, and the placement it ends at stands for the next
  * frame's passes.

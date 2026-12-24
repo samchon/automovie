@@ -13,6 +13,7 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieSoftBodySurface,
   IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -151,7 +152,7 @@ describe("selectFilmSubject", (): void => {
       [bare.durationSeconds, bare.fps, bare.width, bare.height],
       [4, 24, 1280, 720],
     );
-    for (const key of ["delivery", "sound", "speak", "cut", "sequence", "playedCues", "views", "shading", "beforeDraw"] as const)
+    for (const key of ["delivery", "sound", "voices", "cut", "sequence", "playedCues", "views", "shading", "beforeDraw"] as const)
       assert.equal(key in bare, false, key);
     const sized: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({}, { width: 640, height: 360 }).film).create();
     assert.deepEqual([sized.width, sized.height], [640, 360]);
@@ -219,6 +220,32 @@ describe("selectFilmSubject", (): void => {
       });
       assert.deepEqual(report?.findings.filter(({ check }) => check === "staged-body").map(({ code, paths }) => [code, paths]),
         [["body-undrawn", ["horse"]]]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("tells how far each bound actor of the shown play stands in its open sound", async (): Promise<void> => {
+    const rig = {
+      rig: { sounds: [{ id: "aa", values: [{ of: "jaw", value: 20 }] }, { id: "bark", values: [{ of: "jaw", value: 10 }] }] },
+      links: [], coordinates: [{ of: "jaw", axis: null, rest: 0 }], shares: [],
+    };
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      createTestProduction([{ shot: "yard", duration: 4 }]), { "play-0": {
+        bodies: ["ann", "rex", "cart", "gone"], gone: ["gone"], values: [5],
+        motion: { bodies: [
+          { id: "ann", rig }, { id: "rex", rig }, { id: "cart", rig: { ...rig, rig: {} } }, { id: "gone", rig },
+        ] as unknown as IAutoMovieStagedMotion["bodies"] },
+      } });
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ playback: { production }, sound: {
+      lines: [], cues: [], speakers: [
+        { speaker: "a", actor: "ann" }, { speaker: "b", actor: "rex", sound: "bark" },
+        { speaker: "c", actor: "cart" }, { speaker: "d", actor: "gone" }, { speaker: "e", actor: "nobody" },
+      ],
+    } }).film).create();
+    try {
+      await mounted.seek(1);
+      assert.deepEqual(mounted.voices?.(), [0.25, 0.5, null, null, null]);
     } finally {
       mounted.dispose();
     }

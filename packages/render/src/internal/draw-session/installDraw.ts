@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawDepthResult,
@@ -27,6 +26,8 @@ import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
 import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { disposeFlowState } from "../optical-flow/disposeFlowState";
+import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
+import { recordGraphicsAllocations } from "../render-budget/recordGraphicsAllocations";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
@@ -43,7 +44,6 @@ import { measureDrawDepth } from "./measureDrawDepth";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { sendDrawFlow } from "./sendDrawFlow";
-import { speakDrawPlacement } from "./speakDrawPlacement";
 
 /**
  * Install the draw-only function on a page: read the props the host injected,
@@ -76,7 +76,7 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  *    which restores the previous inspection and places the shown layer on its
  *    own entry's clock, at each of the request's trail times and then at the
  *    call's second, by `seekShot` when it is a transition's outgoing shot, so
- *    marks, trails, diagnostics, mouths, the camera record and every
+ *    marks, trails, diagnostics, the camera record and every
  *    structural pass follow the shot on screen. When the subject supplies
  *    diagnostics, the draw observes the settled scene on the requested
  *    diagnostic passes before applying the fresh inspection. Consecutive
@@ -94,6 +94,8 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  *    and for the plate, then draws the witness cubes of the shown shot's
  *    diagnostics over the composite at full strength;
  * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
+ *    A subject with `costLimits` has steps 3 and 5 measured, and its diagnostics
+ *    list what is over.
  *
  * It reads the renderer's own canvas back in the same task. Beauty geometry is
  * multisampled in a frame of its own, while identity, depth and guide passes
@@ -111,9 +113,6 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  * through `seekShot`. Without `seekShot`, such a framing second is refused
  * like any picture inside a transition, which refuses the fitted view's every
  * cell.
- *
- * `speak` hands a subject with `speak` the film's dialogue mouths; each
- * result's `mouths` are what the subject read for the drawn second.
  *
  * ```ts
  * import { AutoMovieRenderDraw } from "@automovie/render";
@@ -163,6 +162,17 @@ export function installDraw<Props = unknown>(
         preserveDrawingBuffer: false,
       });
       renderer.setPixelRatio(1);
+      // The renderer has made only its empty textures of one texel until here.
+      const allocations: IAutoMovieRenderAllocations | undefined =
+        scene.costLimits === undefined
+          ? undefined
+          : recordGraphicsAllocations(
+              renderer.getContext() as WebGL2RenderingContext,
+            );
+      if (allocations !== undefined)
+        renderer.domElement.addEventListener("webglcontextlost", (): void =>
+          allocations.clear(),
+        );
       sortTransparentByDepth(renderer);
       const beauty: IDrawBeauty = createDrawBeauty(renderer);
       // Every reader places through the placement's counting subject, so a
@@ -177,6 +187,7 @@ export function installDraw<Props = unknown>(
         name,
         scene: placement.scene,
         renderer,
+        ...(allocations === undefined ? {} : { allocations }),
         rasterSize: new THREE.Vector2(),
         placement,
         inspection: createDrawInspection(),
@@ -219,13 +230,6 @@ export function installDraw<Props = unknown>(
           ),
         ),
       };
-    },
-    speak: async (track: IAutoMovieDialogueMouthTrack): Promise<void> => {
-      const loaded: ILoaded = await load();
-      loaded.inspection.clear();
-      // A kept flow second was read with the mouths handed before.
-      if (loaded.flow !== undefined) loaded.flow.kept = undefined;
-      speakDrawPlacement(loaded.placement, track);
     },
     draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
       drawCall(await load(), withSampling(call)),

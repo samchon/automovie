@@ -470,7 +470,7 @@ describe("lip-sync findings", () => {
             line: "hum",
             actor: "ann",
             status: "unmeasured",
-            reason: "envelope-jaw",
+            reason: "voice-not-staged",
           },
         ]),
         host.run,
@@ -482,7 +482,7 @@ describe("lip-sync findings", () => {
         listed.sound.lipSync.map((entry: IAutoMovieDialogueLipSync): string =>
           entry.status === "measured" ? entry.verdict : entry.reason,
         ),
-        ["inconclusive", "envelope-jaw"],
+        ["inconclusive", "voice-not-staged"],
       );
     });
   });
@@ -1262,8 +1262,6 @@ describe("control channels", () => {
             }),
           );
         },
-        // No sound list, so the dialogue mouths are never handed.
-        speak: async (): Promise<void> => {},
         // No --flow, so no forward flow is measured.
         flow: async (): Promise<never> => {
           throw new Error("measured flow without --flow");
@@ -1581,8 +1579,6 @@ describe("transparent layer", () => {
               }),
             );
           },
-          // No sound list, so the dialogue mouths are never handed.
-          speak: async (): Promise<void> => {},
           // No --flow, so no forward flow is measured.
           flow: async (): Promise<never> => {
             throw new Error("measured flow without --flow");

@@ -18,7 +18,7 @@ export interface IAutoMovieRenderDrawnVideoProps {
    */
   session: Pick<
     AutoMovieRenderDrawSession,
-    "subject" | "frame" | "speak" | "flow"
+    "subject" | "frame" | "flow"
   > &
     Partial<Pick<AutoMovieRenderDrawSession, "depth">>;
   /** Encoding controls; the frame format comes from the subject. */
@@ -34,8 +34,8 @@ export interface IAutoMovieRenderDrawnVideoProps {
   /** Read one sound-list file whole. */
   read: (path: string) => Promise<Uint8Array>;
   /**
-   * Encode no sound, though the subject has some. Its dialogue still moves the
-   * mouths. A transparent layer is always silent.
+   * Encode no sound, though the subject has some. A transparent layer is always
+   * silent.
    */
   silent?: boolean;
   /**

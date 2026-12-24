@@ -2,8 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieDrawnVideoResult,
@@ -36,10 +34,8 @@ import { recordControlTracks } from "../delivery-verification/recordControlTrack
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
-import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
@@ -54,7 +50,6 @@ import { POSE_PASS } from "../render-passes/POSE_PASS";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { readPassSettings } from "../render-passes/readPassSettings";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
-import type { ISpeech } from "./ISpeech";
 import { findFrozenFrames } from "./findFrozenFrames";
 import { measureControlDepth } from "./measureControlDepth";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
@@ -211,9 +206,8 @@ export async function renderDrawnVideo(
     }
   }
 
-  // The sound list is mixed before any frame is drawn, because the drawn mouths
-  // follow the lines that sound. A silent delivery writes no
-  // soundtrack, but its figures still speak, so its lines are admitted alone.
+  // The sound list is mixed before any frame is drawn, so a sound that cannot be
+  // written costs no drawing. A silent delivery reads none of it.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   const warnings: IAutoMovieVideoEncodingError[] = [
     ...(planned.warnings ?? []),
@@ -227,57 +221,31 @@ export async function renderDrawnVideo(
       : { ...finding, domain: "video-encoding", kind: "audio", source: finding };
   }
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
-  let speech: ISpeech | undefined;
-  if (filmSound !== undefined) {
+  if (filmSound !== undefined && soundtrack !== null) {
     let soundPath: string = "$input.session.subject.sound";
     try {
-      let lines: IAutoMovieMixFilmSound.ILine[];
-      if (soundtrack !== null) {
-        const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
-          sound: filmSound,
-          frameRate,
-          totalFrames: plan.frameCount,
-          read: props.read,
-          // A stated format rounds the sound itself, to the depth it keeps.
-          ...(spec.delivery === undefined ? {} : { samples: "float32" }),
-          ...(subject.delivery?.loudness === undefined
-            ? {}
-            : { loudness: subject.delivery.loudness }),
-          ...(subject.soundEvents === undefined
-            ? {}
-            : { events: subject.soundEvents }),
-          ...(subject.soundEventPreparation === undefined
-            ? {}
-            : { eventPreparation: subject.soundEventPreparation }),
-        });
-        warnings.push(...(mixing.warnings ?? []).map(audioFinding));
-        if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
-        mixed = mixing.value;
-        lines = mixed.lines;
-        soundPath = "$input.write";
-        await props.write(soundtrack, mixed.wav);
-        soundPath = "$input.session.subject.sound";
-      } else {
-        const dialogue: Awaited<ReturnType<typeof admitFilmDialogue>> = await admitFilmDialogue(
-          {
-            sound: filmSound,
-            frameRate,
-            totalFrames: plan.frameCount,
-            read: props.read,
-          },
-        );
-        warnings.push(...(dialogue.warnings ?? []));
-        if (!dialogue.success) lacking.push(...dialogue.errors);
-        lines = dialogue.value;
-      }
-      const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
-        lines,
-        speakers: filmSound.speakers,
+      const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+        sound: filmSound,
         frameRate,
+        totalFrames: plan.frameCount,
+        read: props.read,
+        // A stated format rounds the sound itself, to the depth it keeps.
+        ...(spec.delivery === undefined ? {} : { samples: "float32" }),
+        ...(subject.delivery?.loudness === undefined
+          ? {}
+          : { loudness: subject.delivery.loudness }),
+        ...(subject.soundEvents === undefined
+          ? {}
+          : { events: subject.soundEvents }),
+        ...(subject.soundEventPreparation === undefined
+          ? {}
+          : { eventPreparation: subject.soundEventPreparation }),
       });
-      soundPath = "$input.session.speak";
-      await props.session.speak(track);
-      speech = { lines, track };
+      warnings.push(...(mixing.warnings ?? []).map(audioFinding));
+      if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
+      mixed = mixing.value;
+      soundPath = "$input.write";
+      await props.write(soundtrack, mixed.wav);
     } catch (cause: unknown) {
       return {
         success: false,
@@ -418,7 +386,7 @@ export async function renderDrawnVideo(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const cameras: IAutoMovieControlRecordCamera[] = [];
   const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
-  const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
+  const voices: IAutoMovieDrawnPass["voices"][] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
   let refused: boolean = false;
@@ -512,7 +480,7 @@ export async function renderDrawnVideo(
       // The refused frame is already queued, so the loop reaches it first.
       fill();
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
-      mouths.push(pictures[0]!.mouths);
+      voices.push(pictures[0]!.voices);
       if (channels !== undefined)
         cameras.push(
           recordControlCamera(
@@ -660,9 +628,9 @@ export async function renderDrawnVideo(
       : reduceInspectionEpisodes(packets, times.length);
 
   // The soundtrack's record, with each line's lip sync measured against the
-  // mouths the subject read on the drawn frames.
+  // bodies on the drawn frames.
   const sound: IAutoMovieDrawnVideoResult["sound"] =
-    mixed === undefined || speech === undefined || soundtrack === null
+    mixed === undefined || filmSound === undefined || soundtrack === null
       ? undefined
       : {
           file: soundtrack,
@@ -678,10 +646,10 @@ export async function renderDrawnVideo(
           analysis: mixed.analysis,
           loudness: mixed.loudness,
           lipSync: measureDialogueLipSync({
-            lines: speech.lines,
-            track: speech.track,
+            lines: mixed.lines,
+            speakers: filmSound.speakers,
             plan: mixed.plan,
-            drawn: mouths,
+            drawn: voices,
           }),
         };
   const drawn: Pick<

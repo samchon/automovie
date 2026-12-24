@@ -6,7 +6,6 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawDepthResult,
@@ -181,8 +180,8 @@ export namespace AutoMovieHostRender {
     readonly background: "scene" | "transparent";
 
     /**
-     * Whether a `scene` delivery carries the film's sound. The figures speak in
-     * the picture either way.
+     * Whether a `scene` delivery carries the film's sound. The picture is the
+     * same either way.
      *
      * @default "film"
      */
@@ -323,19 +322,6 @@ export namespace AutoMovieHostRender {
       diagnosticPass?: string,
       options?: IAutoMovieRenderDrawFrameOptions,
     ): Promise<IAutoMovieDrawnPass[]>;
-
-    /**
-     * Provide the dialogue mouths before the first draw.
-     *
-     * @todo Waits for `film` to return the parameters a sound moves as
-     *   ordinary channels, and for `render` to open a session with them. Then
-     *   anything can move with a sound, and this method, the plan in
-     *   `capturePreparedSession` and the held track of the checkpoint go.
-     *
-     * @param track The dialogue mouth track.
-     * @returns When the subject has taken the track.
-     */
-    speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
 
     /**
      * Measure the forward optical flow from the film picture at

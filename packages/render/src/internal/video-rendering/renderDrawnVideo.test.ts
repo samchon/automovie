@@ -85,9 +85,6 @@ describe("renderDrawnVideo", (): void => {
             ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
           }));
         },
-        speak: async (): Promise<void> => {
-          events.push("speak");
-        },
         flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
           events.push(`flow ${call.seconds} ${call.next}`);
           const flow: Float32Array = new Float32Array(call.width * call.height * 2);
@@ -269,29 +266,6 @@ describe("renderDrawnVideo", (): void => {
       const { args }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
       assert.equal(args.includes("score.wav"), sounds);
     }
-  });
-
-  test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
-    const cause: Error = new Error("Dialogue track rejected by the draw host");
-    const { events, props }: IHost = host({
-      ...SUBJECT,
-      sound: { lines: [], cues: [], speakers: [] },
-    }, { background: "transparent" });
-    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
-      ...props,
-      session: {
-        ...props.session,
-        async speak(): Promise<void> {
-          throw cause;
-        },
-      },
-    });
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.path, "$input.session.speak");
-    assert.equal(result.errors[0]?.value, cause);
-    assert.deepEqual(events, []);
   });
 
   test("asks for two frames beyond the one it writes, never more", async (): Promise<void> => {

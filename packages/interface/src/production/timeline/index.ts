@@ -1,12 +1,7 @@
 export type * from "./AutoMovieViseme";
 export type * from "./IAutoMovieClassifyPlaybackBoundary";
 export type * from "./IAutoMovieDialogueActivityRange";
-export type * from "./IAutoMovieDialogueChannel";
-export type * from "./IAutoMovieDialogueExpressionLayers";
-export type * from "./IAutoMovieDialogueMouth";
 export type * from "./IAutoMovieDialogueMouthRange";
-export type * from "./IAutoMovieDialogueMouthTrack";
-export type * from "./IAutoMovieDialogueMouths";
 export type * from "./IAutoMovieDialogueSpeakerBinding";
 export type * from "./IAutoMovieDialogueVisemeCompilation";
 export type * from "./IAutoMovieDialogueVisemeTimeline";
@@ -22,5 +17,3 @@ export type * from "./IAutoMovieProductionFrameRate";
 export type * from "./IAutoMovieProductionPhonemesToVisemes";
 export type * from "./IAutoMovieProductionViseme";
 export type * from "./IAutoMovieResolveProductionFrameRate";
-export type * from "./IAutoMovieSampleDialogueExpression";
-export type * from "./IAutoMovieSampleDialogueMouth";
