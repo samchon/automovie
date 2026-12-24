@@ -9,6 +9,7 @@ import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerReco
 import { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
+import { findStaging } from "../motion-archive/findStaging";
 import { keepCompilation } from "../motion-archive/keepCompilation";
 import { locateCompilation } from "../motion-archive/locateCompilation";
 import { readJoin } from "../motion-archive/readJoin";
@@ -25,13 +26,11 @@ export function installStaging(
   { database, identity }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
-  const ask = recordCompilation(
+  const { compile, loads } = AutoMovieCompilerStagingCompilation.open({
     records,
-    AutoMovieCompilerStagingCompilation.install({
-      records,
-      rig: AutoMovieCompilerRigReading.install({ records }),
-    }),
-  );
+    rig: AutoMovieCompilerRigReading.install({ records }),
+  });
+  const ask = recordCompilation(records, compile);
   return (request) => {
     const open = ({ staging, continues }: IAutoMovieCompilerStaging.IRequest): {
       readonly request: IAutoMovieCompilerRequest;
@@ -71,6 +70,26 @@ export function installStaging(
           compile: ask,
           storage,
         }),
+      loads(props) {
+        const { request: laid, input } = open(props);
+        const { second, side } = props;
+        const { continues } = input;
+        return laid.run({ selection: select(props.staging) }, (context) => {
+          const found: ReturnType<typeof findStaging> = findStaging(
+            context,
+            input,
+            "staging.loads",
+          );
+          return found.success
+            ? loads(context, {
+                staging: found.value,
+                ...(continues && { continues }),
+                second,
+                side,
+              })
+            : found;
+        });
+      },
     };
   };
 }

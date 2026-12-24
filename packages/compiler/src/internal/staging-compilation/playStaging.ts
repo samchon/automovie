@@ -87,6 +87,7 @@ export function playStaging(
     success: true,
     value: {
       compilation: { motion, report: report.value },
+      timed: { staging, schedule },
       findings: [
         ...legs.value.findings,
         ...findings.map((finding) => ({ ...finding, segments: AutoMovieKinematicsStagingReading.locate({ staging, segments: finding.segments }) })),

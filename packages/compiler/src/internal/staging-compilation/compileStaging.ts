@@ -7,7 +7,6 @@ import type {
   IAutoMovieRig,
   IAutoMovieStagedState,
   IAutoMovieStaging,
-  IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
@@ -44,7 +43,7 @@ export function compileStaging(props: {
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
-}): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+}): IAutoMovieStagingResult<ICompiled, ICompiled | null> {
   const { passes, continues } = props;
   const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (declared.value === null) return answer(findingsOf(declared), null);
@@ -63,7 +62,7 @@ export function compileStaging(props: {
   for (;;) {
     const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
     if (played.success)
-      return answer([...told, ...played.value.findings], played.value.compilation);
+      return answer([...told, ...played.value.findings], played.value);
     const staging: IAutoMovieResolvedStaging = played.value?.staging ??
       playable(whole);
     // A reading leads its findings to the declaration itself.
@@ -78,7 +77,7 @@ export function compileStaging(props: {
     const drawn: IDrawn = standStaging(passes, staging);
     return answer(
       [...told, ...declare(staging, drawn.findings)],
-      drawn.compilation,
+      drawn,
     );
   }
 
@@ -136,6 +135,9 @@ export function compileStaging(props: {
   }
 }
 
+/** A motion with its report, and what it was played from. */
+type ICompiled = Omit<IDrawn, "findings">;
+
 /** Lead findings from their places in a text that was read to those in the declaration. */
 function declare(
   staging: IAutoMovieResolvedStaging,
@@ -153,8 +155,8 @@ function declare(
 /** The motion, if there is one, with everything that is to be said about it. */
 function answer(
   all: readonly IPasses.IFinding[],
-  value: IAutoMovieStagingCompilation | null,
-): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
+  value: ICompiled | null,
+): IAutoMovieStagingResult<ICompiled, ICompiled | null> {
   const findings: readonly IPasses.IFinding[] = distinctFindings(all);
   const errors: readonly IPasses.IFinding[] = findings.filter(
     ({ severity }) => severity === "error",

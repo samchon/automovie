@@ -77,7 +77,7 @@ function compile(broken: Partial<IPasses>): { readonly compilation: IAutoMovieSt
   db.close();
   assert.ok(!found.success);
   assert.ok(found.value !== null);
-  return { compilation: found.value, reasons: found.errors.map(({ reason }) => reason) };
+  return { compilation: found.value.compilation, reasons: found.errors.map(({ reason }) => reason) };
 }
 
 /** Where the root of a body is at a second. */

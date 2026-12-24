@@ -1,14 +1,17 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedLoad,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
 
 import { compileStaging } from "../internal/staging-compilation/compileStaging";
 import { registerPasses } from "../internal/staging-compilation/registerPasses";
@@ -55,6 +58,34 @@ export namespace AutoMovieCompilerStagingCompilation {
     request: IRequest,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
 
+  /** One second of the motion of a request. */
+  export interface ILoadRequest extends IRequest {
+    /** The second on the clock of the staging. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /**
+   * Read what each relation of the motion of a request bears, in the order of its relations.
+   * It is `null` for one that does not hold then or bears nothing. It fails only when there is
+   * no motion.
+   */
+  export type IReadLoads = (
+    context: IAutoMovieCompilerQueryContext,
+    request: ILoadRequest,
+  ) => IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]>;
+
+  /** What can be asked of a staging. */
+  export interface IOperations {
+    /** Compile it. */
+    readonly compile: ICompile;
+
+    /** Read its loads. The staging is compiled again for them, from the records of its parts. */
+    readonly loads: IReadLoads;
+  }
+
   /**
    * Register every part and return the function that compiles a staging.
    *
@@ -89,15 +120,55 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
+    return open(props).compile;
+  }
+
+  /** Register every part once and return all that can be asked of a staging. */
+  export function open(props: IProps): IOperations {
     const passes: ReturnType<typeof registerPasses> = registerPasses(
       props.records,
     );
-    return (context, { staging, continues }) =>
-      compileStaging({
-        passes: passes(context),
-        staging,
-        continues: continues ?? null,
-        rig: (reference) => props.rig(context, reference),
-      });
+    const draw = (
+      context: IAutoMovieCompilerQueryContext,
+      { staging, continues }: IRequest,
+    ): ReturnType<typeof compileStaging> => compileStaging({
+      passes: passes(context),
+      staging,
+      continues: continues ?? null,
+      rig: (reference) => props.rig(context, reference),
+    });
+    return {
+      compile: (context, request) => {
+        const drawn: ReturnType<typeof draw> = draw(context, request);
+        return drawn.success
+          ? { ...drawn, value: drawn.value.compilation }
+          : { ...drawn, value: drawn.value && drawn.value.compilation };
+      },
+      loads: (context, request) => {
+        const drawn: ReturnType<typeof draw> = draw(context, request);
+        const { value } = drawn;
+        if (value === null)
+          return {
+            success: false,
+            errors: drawn.success ? [] : drawn.errors,
+            ...(drawn.warnings && { warnings: drawn.warnings }),
+            value: [],
+          };
+        const { compilation: { motion }, timed } = value;
+        const { second, side } = request;
+        // Where every body only stands no relation is left.
+        return {
+          success: true,
+          value: timed === undefined
+            ? []
+            : AutoMovieKinematicsLoadReading.read({
+                ...timed,
+                motion,
+                second,
+                side,
+              }),
+        };
+      },
+    };
   }
 }

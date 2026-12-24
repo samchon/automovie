@@ -131,6 +131,8 @@ export function prepareStagedScene(
           ...(side ? { side } : {}),
           ...(rates ? { rates } : {}),
         }),
+      loads: (second, side): ReturnType<IStagedScene["loads"]> =>
+        request.staging.loads({ staging: selection, second, side }),
     },
     told,
   );

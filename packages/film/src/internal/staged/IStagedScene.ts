@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieCompilerStaging,
   IAutoMovieEnvironment,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
@@ -41,4 +42,10 @@ export interface IStagedScene {
     side?: AutoMovieCompilerSide,
     rates?: boolean,
   ): IAutoMovieStagedSample;
+
+  /** What each relation of the motion bears at a second, asked of the compiler. */
+  loads(
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<IAutoMovieCompilerStaging["loads"]>;
 }

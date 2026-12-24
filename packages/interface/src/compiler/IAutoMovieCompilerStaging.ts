@@ -1,9 +1,11 @@
 import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
+import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
 import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
+import type { AutoMovieCompilerSide } from "./AutoMovieCompilerSide";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 
@@ -53,6 +55,25 @@ export interface IAutoMovieCompilerStaging {
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale" | "storage">,
     IAutoMovieCompilerStaging.IKept | null
   >>;
+
+  /**
+   * Read what the relations of a staging bear at one second of its motion.
+   *
+   * No motion holds forces, because they follow from how its bodies move. So they are found
+   * when somebody asks. The staging is read again for it: from what the session has computed,
+   * or anew when its motion came from an earlier process.
+   *
+   * There is one entry for each relation of the motion, in their order, and `null` for one
+   * that does not hold at the second or bears nothing. What is wrong with the staging is told
+   * by `compile` and not again here. A failure means that there is no motion to read.
+   */
+  loads(
+    request: IAutoMovieCompilerStaging.ILoadRequest,
+  ): IAutoMovieResult<
+    readonly (IAutoMovieStagedLoad | null)[],
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    null
+  >;
 }
 export namespace IAutoMovieCompilerStaging {
   /** What is asked. */
@@ -66,6 +87,15 @@ export namespace IAutoMovieCompilerStaging {
      * and its loose parts. Absent, nothing went before.
      */
     readonly continues?: IAutoMovieStagingContinuation;
+  }
+
+  /** The second at which loads are asked. */
+  export interface ILoadRequest extends IRequest {
+    /** The second on the clock of the staging. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
   }
 
   /** A compilation that now stands in the storage. */

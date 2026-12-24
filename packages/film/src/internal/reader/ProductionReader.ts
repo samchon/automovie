@@ -13,6 +13,7 @@ import type {
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { IFindings } from "../diagnostics/IFindings";
+import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { gather } from "../diagnostics/gather";
 import { publish } from "../diagnostics/publish";
@@ -115,6 +116,27 @@ export class ProductionReader implements IAutoMovieProductionReader {
       play ? "Read the performance of this play." : "Choose a play entry from this production.");
     const { motion, report } = play.staged;
     return { success: true, value: { motion, report } };
+  }
+
+  public stagingLoads(
+    entryId: string,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<IAutoMovieProductionReader["stagingLoads"]> {
+    const played: ReturnType<IAutoMovieProductionReader["staging"]> = this.staging(
+      entryId,
+    );
+    if (!played.success) return played;
+    const loads = this.plays.get(entryId)!.staged!.loads(second, side);
+    if (loads.success) return { success: true, value: loads.value };
+    const { staging } = played.value.motion;
+    return {
+      success: false,
+      value: null,
+      errors: loads.errors.map((cause) =>
+        causedFinding("film.stagingLoads", cause.kind === "stale" ? "stale" : "service", ["entryId"], staging, cause),
+      ),
+    };
   }
 
   public project(

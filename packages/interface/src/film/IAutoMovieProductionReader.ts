@@ -10,6 +10,7 @@ import type {
   IAutoMoviePerformanceReader,
 } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
@@ -67,6 +68,19 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   staging(
     entryId: string,
   ): IAutoMovieResult<IAutoMovieStagingCompilation, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Read what the relations of a play's staging bear at a second on the staging's own clock.
+   *
+   * There is one entry for each relation of its motion, in their order, and `null` for one
+   * that does not hold then or bears nothing. The compiler finds them when they are asked, so
+   * unlike all other reads this one needs its session. A closed or edited one is a `stale`
+   * finding. Refuse the same entries as `staging`.
+   */
+  stagingLoads(
+    entryId: string,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieResult<readonly (IAutoMovieStagedLoad | null)[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Map a performance interval to this play's visible production seconds.
    *

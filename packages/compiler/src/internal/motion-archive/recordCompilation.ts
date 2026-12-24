@@ -2,15 +2,14 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
-  IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import { readStaging } from "../staging/readStaging";
 import { COMPILATION } from "./COMPILATION";
 import type { ICompilationInput } from "./ICompilationInput";
+import { findStaging } from "./findStaging";
 
 /**
  * Make the compile of a declared staging one computation of the session. So what it
@@ -32,21 +31,17 @@ export function recordCompilation(
     name: COMPILATION,
     identity: ({ id, scope }) => JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
     compute(context, { id, scope, continues }) {
-      const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =
-        context.member("staging", id, scope);
-      if (member)
-        return compile(context, { staging: readStaging(member), ...(continues && { continues }) });
-      return {
-        success: false, value: null, errors: [{
-          domain: "compiler", producer: "staging.compile", kind: "reference", severity: "error",
-          segments: [], path: "", sources: [], iterations: [], value: id,
-          expected: "One declared staging", reason: "The selected staging is absent in this scope.",
-          fix: "Choose a declared id in the selected scope or supply the missing declaration.",
-          feasible: { kind: "alternatives", values: context.index("staging", scope).map((
-            one,
-          ): string => one.id) },
-        }],
-      };
+      const found: ReturnType<typeof findStaging> = findStaging(
+        context,
+        { id, scope },
+        "staging.compile",
+      );
+      return found.success
+        ? compile(context, {
+            staging: found.value,
+            ...(continues && { continues }),
+          })
+        : found;
     },
   });
 }

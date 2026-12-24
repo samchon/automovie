@@ -70,6 +70,27 @@ describe("Compilation of a staging", (): void => {
     assert.ok(compiled?.report.statements.every((statement) => statement.unread.length === 0));
   });
 
+  test("what bears a body pushes with its weight, and nothing does where the relation does not hold", (): void => {
+    const db = createDatabase();
+    const { loads } = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db }),
+      rig: () => { throw new Error("Every body states its rig in place."); },
+    });
+    const at = (second: number) => {
+      const answer = read(db, (context) => loads(context, { staging: carries, second, side: "right" }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    // The two kilograms are carried on the level, one metre above the ground.
+    const [load, ...others] = at(1);
+    assert.deepEqual(others, []);
+    assert.ok(load?.type === "loaded");
+    assert.ok(Math.abs(load.force.y - 2 * 9.81) < 0.02);
+    assert.ok(Math.abs(load.point.y - 1) < 0.001);
+    assert.deepEqual(at(5), [null]);
+    db.close();
+  });
+
   test("the same staging gives the same motion, in one session and in two", (): void => {
     const [first, second] = compile(carries, 2);
     const [other] = compile({ ...carries, statements: [...carries.statements].sort((one, two) => Number(one.type === "instant") - Number(two.type === "instant")) });
