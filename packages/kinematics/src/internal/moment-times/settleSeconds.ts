@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ISecondsTry } from "./ISecondsTry";
 import type { SettledSeconds } from "./SettledSeconds";
 import { secantStep } from "./secantStep";
@@ -81,7 +83,7 @@ export function settleSeconds<T>(
         Math.abs(best.miss[one]) > Math.abs(best.miss[worst]) ? one : worst);
       return { type: "open", answer: best.answer, moment, second: best.seconds[moment], miss: best.miss[moment] };
     }
-    const part: number = failures < 2 ? 1 : 2 / 2 ** failures;
+    const part: number = failures < 2 ? 1 : AutoMovieGeometryMath.pow(2, 1 - failures);
     share = part;
     seconds = best.seconds.map((second: number, moment: number): number => Math.max(0, second + part * step[moment]));
   }
