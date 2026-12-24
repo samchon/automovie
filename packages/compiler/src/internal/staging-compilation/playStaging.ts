@@ -2,11 +2,11 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
-  IAutoMovieStagingCompilation,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IDrawn } from "./IDrawn";
 import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
@@ -23,12 +23,6 @@ import { setTimes } from "./setTimes";
 import { stiffLoose } from "./stiffLoose";
 import { tellFree } from "./tellFree";
 import { tellMissed } from "./tellMissed";
-
-/** A finished motion with everything in it that is not as declared. */
-interface IDrawn {
-  readonly compilation: IAutoMovieStagingCompilation;
-  readonly findings: readonly IPasses.IFinding[];
-}
 
 /**
  * Set the times of a staging, work out its movement, write and judge it.

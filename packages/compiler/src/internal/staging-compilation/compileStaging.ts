@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 
+import type { IDrawn } from "./IDrawn";
 import type { IPasses } from "./IPasses";
 import { distinctFindings } from "./distinctFindings";
 import { findingsOf } from "./findingsOf";
@@ -20,14 +21,16 @@ import { omitMissing } from "./omitMissing";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { stagingFinding } from "./stagingFinding";
+import { standStaging } from "./standStaging";
 
 /**
  * Compile one staging: read it, and play as much of it as can be played.
  *
  * What the engine does not calculate yet is left out first. When the rest cannot be played, the
  * statements that stand in the way go too, and it is tried again. Each time one goes at least, so
- * the work ends, at the latest with bodies that stand where they begin. Everything that was left
- * out or went otherwise than declared is told at its place beside the motion.
+ * the work ends, at the latest with bodies that stand where they begin. So whatever is declared,
+ * a staging that can be read has a motion. Everything that was left out or went otherwise than
+ * declared is told at its place beside it.
  */
 export function compileStaging(props: {
   readonly passes: IPasses;
@@ -55,27 +58,29 @@ export function compileStaging(props: {
       }),
     );
 
-  let compilation: IAutoMovieStagingCompilation | null = null;
-  for (let tried: IAutoMovieResolvedStaging | null = calculated; tried !== null; ) {
+  let drawn: IDrawn | null = null;
+  for (let tried: IAutoMovieResolvedStaging = calculated; drawn === null; ) {
     const known: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
       tried === staging
         ? { success: true, value: reads }
         : locateFindings(tried, tried.statements, passes.findReads(`${staging.staging.id}/played`, { staging: tried }));
     const played: ReturnType<typeof playStaging> = known.success ? playStaging(passes, tried, known.value) : known;
     if (played.success) {
-      later.push(...played.value.findings);
-      compilation = played.value.compilation;
+      drawn = played.value;
       break;
     }
     later.push(...played.errors);
-    tried = muteFailed(tried, played.errors);
+    const fewer: IAutoMovieResolvedStaging | null = muteFailed(tried, played.errors);
+    if (fewer === null) drawn = standStaging(passes, tried);
+    else tried = fewer;
   }
+  later.push(...drawn.findings);
   // The reading tells its own findings at the declaration already.
   const located: readonly IPasses.IFinding[] = later.map((finding) => ({
     ...finding,
     segments: AutoMovieKinematicsStagingReading.locate({ staging, segments: finding.segments }),
   }));
-  return answer([...findingsOf(read), ...located], compilation);
+  return answer([...findingsOf(read), ...located], drawn.compilation);
 }
 
 /** The motion, if there is one, with everything that is to be said about it. */

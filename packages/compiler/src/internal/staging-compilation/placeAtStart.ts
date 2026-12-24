@@ -12,6 +12,7 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { placeFramesIn } from "./placeFramesIn";
 import { placeStarts } from "./placeStarts";
 import { relativeTo } from "./relativeTo";
+import { standAtOrigin } from "./standAtOrigin";
 import { stagingFinding } from "./stagingFinding";
 
 /**
@@ -43,17 +44,7 @@ export function placeAtStart(props: {
       }),
     );
   }
-  const still = { x: 0, y: 0, z: 0 };
-  const origins: readonly IAutoMovieResolvedPose.IBody[] = missing.map((body) => {
-    const { coordinates } = props.staging.bodies[body]!.rig;
-    return {
-      body,
-      root: { position: still, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      values: Float64Array.from(coordinates, ({ rest }) => rest),
-      velocity: { linear: still, angular: still },
-      rates: new Float64Array(coordinates.length),
-    };
-  });
+  const origins: readonly IAutoMovieResolvedPose.IBody[] = missing.map((body) => standAtOrigin(props.staging, body));
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
     passes: props.passes,
     staging: props.staging,

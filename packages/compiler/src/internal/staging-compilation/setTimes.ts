@@ -4,11 +4,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type {
-  AutoMovieKinematicsHolderReading,
-  AutoMovieKinematicsMomentTimes,
-  AutoMovieKinematicsStretchOrder,
-} from "@automovie/kinematics";
+import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IPassState } from "./IPassState";
@@ -20,6 +16,7 @@ import { boundKeys } from "./boundKeys";
 import { boundWays } from "./boundWays";
 import { countErrors } from "./countErrors";
 import { cutSchedule } from "./cutSchedule";
+import { openMoments } from "./openMoments";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
 import { settleMoments } from "./settleMoments";
@@ -54,13 +51,7 @@ export function setTimes(props: {
   const told: IPasses.IFinding[] = [];
   const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
   const keyed: readonly IAskedDuration[] = boundKeys(passes, staging, props.keys ?? new Set());
-  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [
-    ...staging.statements.flatMap(({ statement, from }) => (statement.type === "instant" && statement.at?.type === "event" ? [from] : [])),
-    ...staging.choices.map(({ moment }) => moment),
-  ].map((moment) => ({ moment, second: null }));
-  const cuts: readonly AutoMovieKinematicsMomentTimes.ICut[] = staging.statements.flatMap(({ cuts: moments, from, to }) =>
-    from === -1 ? [] : Array.from(moments, (moment) => ({ moment, from, to })),
-  );
+  const open: ReturnType<typeof openMoments> = openMoments(staging);
   // The bounds that no author wrote. Their order is the same whether the speeds count or not.
   const asked = (keeps: (way: IWay) => boolean): readonly IAskedDuration[] => [
     ...boundWays(staging, ways, keeps),
@@ -70,12 +61,10 @@ export function setTimes(props: {
   ];
   const solve = (keeps: (way: IWay) => boolean): ReturnType<IPasses["solveTimes"]> =>
     passes.solveTimes(staging.staging.id, {
-      moments: staging.moments,
+      ...open,
       durations: [...staging.durations, ...asked(keeps).map(({ bound }): IAutoMovieResolvedDuration => bound)],
       tolerance: staging.staging.tolerance.time,
-      events,
       wanted: state.wanted,
-      cuts,
     });
   const askers: readonly number[] = asked(() => true).map(({ statement }) => statement);
   let times: ReturnType<typeof solve> = solve(() => true);
