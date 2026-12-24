@@ -93,9 +93,6 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
  * The film subject inspects each placed frame in `capture` mode and names no
  * layers of its own, so the inspection keeps its collision world from frame to
  * frame. The first frame builds the world and is told apart from the rest.
- *
- * @todo Waits for the engine to publish its work (`countWork`). Then the row
- *   also holds the moved proxies and the broad phase pairs of a frame.
  */
 export const collisionWorld: IMotionWorkload<ISource> = {
   name: "collision-world",

@@ -30,7 +30,6 @@ interface ITrial {
   readonly version: VersionName;
   readonly repeat: number;
   readonly rows: readonly IMotionRow[];
-  readonly counts: Readonly<Record<string, number>> | undefined;
   readonly profile: summarizeCpuProfile.ISummary | undefined;
 
   /** What stopped the process or one of its inputs. */
@@ -53,14 +52,13 @@ interface ISummary {
   readonly versions: readonly IVersion[];
   readonly cases: ICompared[];
   readonly errors: string[];
-  readonly counts: { workload: string; version: VersionName; counts: Readonly<Record<string, number>> }[];
   readonly profiles: { workload: string; profile: summarizeCpuProfile.ISummary }[];
 }
 
 // Measure the motion workloads of this checkout over an older one:
 //   node test/src/benchmarks/motion/compare.cts --base <checkout> [--workload a,b] [--input name=v1,v2]
 // Both versions run the workloads of this checkout, in turn, `--repeat` times.
-// `--counts` and `--profile` run once more, apart from the timed trials.
+// `--profile` runs once more, apart from the timed trials.
 const runner: string = path.join(__dirname, "run.cts");
 const head: string = path.resolve(__dirname, "../../../..");
 
@@ -110,7 +108,6 @@ async function runTrial(
   });
   const rows: IMotionRow[] = [];
   const errors: string[] = [];
-  let counts: ITrial["counts"];
   let profile: ITrial["profile"];
   for await (
     const line of
@@ -130,7 +127,6 @@ async function runTrial(
     const { stage, ...fields } = printed;
     if (stage === "row") rows.push(fields as unknown as IMotionRow);
     if (stage === "error") errors.push(String(fields.message));
-    if (stage === "work-counts") counts = fields.counts as ITrial["counts"];
     if (stage === "cpu-profile")
       profile = fields as unknown as summarizeCpuProfile.ISummary;
   }
@@ -140,7 +136,7 @@ async function runTrial(
   const explained: boolean = errors.length !== 0 ||
     status === "exit code 1" && rows.some(({ outcome }: IMotionRow): boolean => outcome !== "measured");
   if (status !== undefined && !explained) errors.push(status);
-  return { version: version.name, repeat, rows, counts, profile, errors };
+  return { version: version.name, repeat, rows, profile, errors };
 }
 
 /** Gather the rows of one case over every trial. */
@@ -206,7 +202,7 @@ function writeSummary(
   summary: ISummary,
   succeeded: boolean,
 ): void {
-  const { versions, cases, errors, counts, profiles } = summary;
+  const { versions, cases, errors, profiles } = summary;
   const [base, latest] = versions;
   const lines: string[] = [
     "## Motion benchmark",
@@ -244,18 +240,6 @@ function writeSummary(
     }
     lines.push("");
   }
-  if (counts.length !== 0) {
-    lines.push(
-      "### Work of the engine",
-      "",
-      "| Workload | Version | Work | Amount |",
-      "| --- | --- | --- | --- |",
-    );
-    for (const { workload, version, counts: amounts } of counts)
-      for (const [name, amount] of Object.entries(amounts))
-        lines.push(`| \`${workload}\` | ${version} | ${name} | ${amount} |`);
-    lines.push("");
-  }
   for (const { workload, profile } of profiles) {
     lines.push(
       `### Processor profile of \`${workload}\` (head)`,
@@ -281,7 +265,6 @@ async function main(): Promise<void> {
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
       repeat: { type: "string", default: "2" },
-      counts: { type: "boolean", default: false },
       profile: { type: "boolean", default: false },
       "summary-file": { type: "string" },
     },
@@ -313,7 +296,6 @@ async function main(): Promise<void> {
     versions,
     cases: [],
     errors: [],
-    counts: [],
     profiles: [],
   };
   record({
@@ -377,18 +359,6 @@ async function main(): Promise<void> {
         summary.cases.push(compared);
         record({ type: "comparison", ...compared });
       }
-      if (values.counts)
-        for (const version of versions) {
-          const trial: ITrial = await runTrial(
-            version,
-            name,
-            [...options, "--counts"],
-            0,
-          );
-          note(name, trial);
-          if (trial.counts !== undefined)
-            summary.counts.push({ workload: name, version: version.name, counts: trial.counts });
-        }
       if (values.profile) {
         const trial: ITrial = await runTrial(
           versions[1]!,

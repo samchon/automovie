@@ -29,9 +29,6 @@ export interface IMotionWorkload<Source = unknown> {
    * which the comparison always holds equal. Each entry is a fault.
    */
   compare?(base: IMotionRow, head: IMotionRow): readonly string[];
-
-  /** How a browser plays the workload, when it can be drawn. */
-  readonly screen?: IMotionWorkload.IScreen;
 }
 
 export declare namespace IMotionWorkload {
@@ -61,43 +58,4 @@ export declare namespace IMotionWorkload {
 
   /** A row without what the runner knows. */
   export type IReport = Pick<IMotionRow, "case" | "outcome" | "inputHash"> & Readonly<Record<string, unknown>>;
-
-  /** The page that plays the workload, and what it is played with. */
-  export interface IScreen {
-    /** The page's script, from this folder. It sets `playMotionWorkload` on the global object. */
-    readonly entry: string;
-
-    /** Blocks of arguments the page is played with. */
-    readonly inputs: readonly IInputs[];
-
-    /** Names of the views the page is played in, one after another. */
-    readonly views: readonly string[];
-  }
-
-  /** What the page's script receives. */
-  export interface IPlay {
-    /** The arguments to play. */
-    readonly input: IInput;
-
-    /** Seed of everything the page draws at random. */
-    readonly seed: number;
-
-    /** One of the screen's `views`. */
-    readonly view: string;
-
-    /** Frames drawn before the measured ones. */
-    readonly warmup: number;
-  }
-
-  /** What the page's script returns, beside its own numbers. */
-  export interface IPlayed {
-    /** Name of the graphics driver, as the WebGL context gives it. */
-    readonly renderer: string;
-
-    /** Whether that driver draws on the processor, so its times say nothing of a graphics card. */
-    readonly softwareRenderer: boolean;
-
-    /** The page's own numbers. */
-    readonly [field: string]: unknown;
-  }
 }

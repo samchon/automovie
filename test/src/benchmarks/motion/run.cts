@@ -1,8 +1,5 @@
-import type { Browser, Page } from "playwright";
-
 import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
-import type { presentation } from "./presentation.cts";
 
 const { createRequire }: typeof import("node:module") = require("node:module");
 const os: typeof import("node:os") = require("node:os");
@@ -22,14 +19,6 @@ const { loadSources }: {
 
 interface IEsbuild {
   readonly version: string;
-  build(options: {
-    absWorkingDir: string;
-    entryPoints: readonly string[];
-    bundle: true;
-    platform: "browser";
-    target: string;
-    write: false;
-  }): Promise<{ outputFiles: readonly { text: string }[] }>;
 }
 
 /** A workload with the values its inputs take. */
@@ -42,9 +31,7 @@ interface IRun {
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
 //   pnpm --filter @automovie/test exec node (Join-Path $PWD 'test/src/benchmarks/motion/run.cts') --workload cast --seed 307
 // `--input name=v1,v2` replaces the values of an input and can be repeated.
-// `--profile` samples the processor and `--counts` adds up the engine's own work.
-// `--screen` plays the workload in Chrome, `--view` keeps one of its views and
-// `--trace` also reads when Chrome presented the frames.
+// `--profile` samples the processor.
 // AUTOMOVIE_BENCHMARK_SOURCE_ROOT names another checkout to measure.
 const benchmarkRoot: string = path.resolve(__dirname, "../../../..");
 const root: string = path.resolve(
@@ -131,93 +118,6 @@ async function prepareInputs(
   };
 }
 
-/** Play every input of the workload's page in Chrome. */
-async function playInputs(
-  { workload, chosen, seed }: IRun,
-  { view: onlyView, trace }: { view: string | undefined; trace: boolean },
-): Promise<void> {
-  const { screen } = workload;
-  if (screen === undefined)
-    throw new Error(`${workload.name} has no page to play`);
-  if (root !== benchmarkRoot)
-    throw new Error("A page is played from the checkout of the benchmark");
-  if (onlyView !== undefined && !screen.views.includes(onlyView))
-    throw new Error(`${workload.name} has no view ${onlyView}. It has ${screen.views.join(", ")}.`);
-  const { expandInputs } = await import("./internal/expandInputs.ts");
-  const inputs: IMotionWorkload.IInput[] = expandInputs(screen.inputs, chosen);
-  const { build }: IEsbuild = fromRunner("esbuild");
-  const { chromium }: typeof import("playwright") = fromRunner("playwright");
-  const browser: Browser = await chromium.launch({
-    channel: "chrome",
-    headless: false,
-  });
-  try {
-    const bundle = await build({
-      absWorkingDir: root,
-      entryPoints: [path.join(__dirname, screen.entry)],
-      bundle: true,
-      platform: "browser",
-      target: `chrome${browser.version().split(".")[0]}`,
-      write: false,
-    });
-    for (const input of inputs)
-      for (const view of onlyView === undefined ? screen.views : [onlyView]) {
-        const shown = {
-          workload: workload.name,
-          input,
-          seed,
-          view,
-          browser: browser.version(),
-        };
-        const page: Page = await browser.newPage({
-          viewport: { width: 1920, height: 1080 },
-          deviceScaleFactor: 1,
-        });
-        try {
-          await page.setContent(
-            "<!doctype html><title>Motion benchmark</title><body style='margin:0;overflow:hidden'><canvas style='display:block;width:1920px;height:1080px'></canvas></body>",
-          );
-          await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-          const play = (): Promise<IMotionWorkload.IPlayed> => page.evaluate(
-            (
-              options: IMotionWorkload.IPlay,
-            ): Promise<IMotionWorkload.IPlayed> => (globalThis as typeof globalThis & {
-              playMotionWorkload(
-                options: IMotionWorkload.IPlay,
-              ): Promise<IMotionWorkload.IPlayed>;
-            }).playMotionWorkload(options),
-            { input, seed, view, warmup: 120 },
-          );
-          if (!trace) {
-            print("browser", { ...shown, ...await play() });
-            continue;
-          }
-          const { measurePresentation }: presentation = require(
-            "./presentation.cts",
-          );
-          const { playback, ...presented } = await measurePresentation(
-            page,
-            play,
-          );
-          print("browser", { ...shown, traced: true, ...playback });
-          const { renderer, softwareRenderer } = playback;
-          print("browser-presentation", {
-            ...shown,
-            renderer,
-            softwareRenderer,
-            ...presented,
-          });
-        } catch (error: unknown) {
-          printError(shown, error);
-        } finally {
-          await page.close();
-        }
-      }
-  } finally {
-    await browser.close();
-  }
-}
-
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -225,16 +125,8 @@ async function main(): Promise<void> {
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
       profile: { type: "boolean", default: false },
-      counts: { type: "boolean", default: false },
-      screen: { type: "boolean", default: false },
-      view: { type: "string" },
-      trace: { type: "boolean", default: false },
     },
   });
-  if (!values.screen && (values.trace || values.view !== undefined))
-    throw new Error("--view and --trace apply to --screen");
-  if (values.screen && (values.profile || values.counts))
-    throw new Error("--profile and --counts apply to the work of this process");
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),
@@ -247,25 +139,17 @@ async function main(): Promise<void> {
     chosen: readChosen(values.input),
     seed: readSeed(values.seed),
   };
-  if (values.screen) {
-    await playInputs(run, { view: values.view, trace: values.trace });
-    return;
-  }
-  const { countWork } = await import("./internal/countWork.ts");
   const { recordCpuProfile } = await import("./internal/recordCpuProfile.ts");
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
   const work: () => Promise<void> = await prepareInputs(run);
-  const counter = values.counts ? countWork() : undefined;
   if (values.profile)
     print("cpu-profile", {
       workload: workload.name,
       ...summarizeCpuProfile(await recordCpuProfile(work), [root, benchmarkRoot]),
     });
   else await work();
-  if (counter !== undefined)
-    print("work-counts", { workload: workload.name, counts: counter.read() });
 }
 
 main().catch((error: unknown): void => printError({}, error));

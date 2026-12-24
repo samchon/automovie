@@ -19,6 +19,7 @@ import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
 import { sdkWalk } from "../../fixtures/e2e-template-sdk/internal/sdkWalk";
 import { playStaged } from "../../internal/export/playStaged";
+import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IExportPlay } from "./IExportPlay";
 import { exportPolygonMesh } from "./exportPolygonMesh";
 import { prepareExportPlay } from "./prepareExportPlay";
@@ -28,8 +29,21 @@ export function createExportWalker(
   compiler: AutoMovieCompiler,
   recipient: string,
 ): IExportPlay {
-  const human: IAutoMovieHumanInput = structuredClone(sdkBody("walker"));
-  human.parameters!.head.face.intercanthalWidth += 4;
+  const { params } = M_AVERAGE;
+  const { head } = params;
+  const human: IAutoMovieHumanInput = {
+    ...sdkBody("walker"),
+    parameters: {
+      ...params,
+      head: {
+        ...head,
+        face: {
+          ...head.face,
+          intercanthalWidth: head.face.intercanthalWidth + 4,
+        },
+      },
+    },
+  };
   const { id: subject, location } = human;
   const body = compiler.model.product(human, { type: "humanoid" });
   if (!body.success) assert.fail(JSON.stringify(body.errors));

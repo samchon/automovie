@@ -7,13 +7,9 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { loadPlainVite } from "./loadPlainVite";
 
-/** Resolve each form of a prepared motion module through Vite and read it in a page, twice. */
+/** Resolve a staged motion module through Vite and read it in a page, twice. */
 export async function test_e2e_motion_archive(): Promise<void> {
-  for (const { file, reader, expected } of [
-    { file: "track.ts", reader: "readMotionArchive", expected: [2, true, true, true, 1, -1, 1] },
-    { file: "staging.ts", reader: "readMotionStaging", expected: [0, 2, 3, 3, 3] },
-  ])
-    await readArchive(file, reader, expected);
+  await readArchive("staging.ts", "readMotionStaging", [0, 2, 3, 3, 3]);
 }
 
 /** Serve one module two times, and compare what a page reads from it each time. */

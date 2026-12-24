@@ -16,8 +16,6 @@ interface ISource extends measureStaging.ISource {
 /**
  * Stagings whose holds overlap: supports that take turns, and two things in one hand. Each
  * demands what it promises, so a promise that is not kept stands among the findings.
- *
- * @todo The stages gain a quadruped on stepping stones and a gripper of three fingers.
  */
 export const heldStages: IMotionWorkload<ISource> = {
   name: "held-stages",
