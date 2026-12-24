@@ -15,14 +15,16 @@ import { layThreads } from "./layThreads";
 import { listThreads } from "./listThreads";
 import { pairFacets } from "./pairFacets";
 import { readFabric } from "./readFabric";
+import { readRestFolds } from "./readRestFolds";
 import { slopeFacets } from "./slopeFacets";
 
 /**
  * Read what the shape of a sheet without strain tells: areas, stretch along both threads, bends and
  * the rows of edges along the threads.
  *
- * It is that of its flat pieces where they are stated, and of its rest places else. What cannot be
- * read is told, and the rest places or an even matter count in its place.
+ * It is that of its flat pieces where they are stated, and of its rest places else. An edge that
+ * states its angle rests at it in both. What cannot be read is told, and the rest places or an even
+ * matter count in its place.
  */
 export function prepareSheet(
   report: IFindingReport,
@@ -71,7 +73,7 @@ export function prepareSheet(
     sheet,
     slopes: slopeFacets(facets, threads),
     areas: Float64Array.from(facets, ({ area }) => area),
-    ...(bends ? foldFacets(facets, threads, mates, lies) : { folds: [], curvatures: facets.map(() => []) }),
+    ...(bends ? foldFacets(facets, threads, mates, lies, readRestFolds(report, matter, sheet)) : { folds: [], curvatures: facets.map(() => []) }),
     ...listThreads(facets, threads),
   };
 }

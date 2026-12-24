@@ -4,6 +4,7 @@ import type { ILooseSweep } from "./ILooseSweep";
 import { foldMoves } from "./foldMoves";
 import { moveRows } from "./moveRows";
 import { readDrift } from "./readDrift";
+import { readFoldOpening } from "./readFoldOpening";
 
 /**
  * Bring each triangle of a sheet to its curvature: along the thread, mixed and across it, all three together.
@@ -42,7 +43,7 @@ export function bendSheet(
         folds[fold].points.map((point) => first + point),
       );
       for (const [row, share] of [xx, xy, yy].entries()) {
-        misses[row] += share * (angle - folds[fold].angle);
+        misses[row] += share * readFoldOpening(angle, folds[fold].angle);
         for (let at: number = 0; at < 12; ++at)
           moves[3 * (points.length * row +
           seats[k][Math.floor(at / 3)]) +

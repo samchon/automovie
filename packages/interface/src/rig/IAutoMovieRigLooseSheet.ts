@@ -12,11 +12,18 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * Shape of each triangle without strain, laid flat: x and y of its three corners in
    * turn, metres, six numbers for each triangle, either way around. It is for a sheet
    * joined from flat pieces, whose points at a seam lie in several of them. `rest`
-   * then tells only where the points begin, every edge between two triangles is flat
-   * at rest, and the mass counts by the flat area. Absent, no triangle and no edge is
+   * then tells only where the points begin, every edge between two triangles that `folds`
+   * does not name is flat at rest, and the mass counts by the flat area. Absent, no triangle and no edge is
    * strained where `rest` puts it.
    */
   readonly flat?: Float64Array;
+
+  /**
+   * Edges at which it rests folded, such as a pressed pleat, a crease of paper or the lines
+   * of a map. The angle counts in place of that which `flat` or `rest` gives the edge.
+   * Absent, none.
+   */
+  readonly folds?: readonly IAutoMovieRigLooseSheet.IFold[];
 
   /**
    * Thickness, metres.
@@ -108,6 +115,22 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly panels?: readonly IAutoMovieRigLooseSheet.IPanel[];
 }
 export namespace IAutoMovieRigLooseSheet {
+  /** Edges that rest at one angle. */
+  export interface IFold {
+    /** Numbers of both ends of each edge in turn. Two triangles meet at each of them. */
+    readonly edges: Uint32Array;
+
+    /**
+     * How far both triangles rest turned out of one plane. A positive angle turns those
+     * sides together from which their corners run counterclockwise, and 180 lays one on the
+     * other. Where the triangles run in different ways, that of the lower number counts.
+     *
+     * @minimum -180
+     * @maximum 180
+     */
+    readonly degrees: number;
+  }
+
   /** A run of triangles whose matter differs. Each number that is absent is that of the sheet. */
   export interface IPanel {
     /**

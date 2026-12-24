@@ -11,6 +11,7 @@ import { createMesh } from "./createMesh";
 import { divideMesh } from "./divideMesh";
 import { prepareSheet } from "./prepareSheet";
 import { readFold } from "./readFold";
+import { readFoldOpening } from "./readFoldOpening";
 import { weighMatter } from "./weighMatter";
 
 describe("A sheet without strain", (): void => {
@@ -50,7 +51,7 @@ describe("A sheet without strain", (): void => {
   /** The curvature of each triangle when its points lie at some places. */
   function bend({ curvatures, folds }: ILooseSheet, places: ArrayLike<number>): readonly (readonly [number, number, number])[] {
     const read = (point: number): readonly number[] => [places[3 * point], places[3 * point + 1], places[3 * point + 2]];
-    const angles = folds.map(({ points: [a, b, c, d], angle }) => readFold(read(a), read(b), read(c), read(d)) - angle);
+    const angles = folds.map(({ points: [a, b, c, d], angle }) => readFoldOpening(readFold(read(a), read(b), read(c), read(d)), angle));
     return curvatures.map((own) => own.reduce<[number, number, number]>(([xx, xy, yy], one) => [xx + one.xx * angles[one.fold], xy + one.xy * angles[one.fold], yy + one.yy * angles[one.fold]], [0, 0, 0]));
   }
   const even = (x: number, y: number): readonly [number, number, number] => [x, y, 0];
@@ -144,6 +145,40 @@ describe("A sheet without strain", (): void => {
     const parts = new Float64Array(matter.mesh.parents.length);
     for (const [cell, parent] of mesh.parents.entries()) parts[parent] += sheet.areas[cell];
     for (const part of parts) assert.ok(Math.abs(part - (SIZE * SIZE) / 2) < 1e-15);
+  });
+
+  test("a crease rests at its stated angle, in a sheet of one piece, of flat ones and in a cut one", (): void => {
+    const line = 3;
+    const edges = Uint32Array.from({ length: 2 * CELLS }, (_, k) => line + (CELLS + 1) * Math.ceil(k / 2));
+    for (const degrees of [120, -75, 180]) {
+      const turn = (degrees * Math.PI) / 180;
+      const creased = (declared: IAutoMovieRigLooseSheet): IAutoMovieRigLooseSheet => ({ ...declared, folds: [{ edges, degrees }] });
+      // The corners of the grid run counterclockwise from +Z, so a positive angle lifts what lies beyond the line.
+      const laid = grid((x, y) => { const far = Math.max(0, x - SIZE * line); return [x - far + far * Math3.cos(turn), y, far * Math3.sin(turn)]; });
+      const plain = grid(even);
+      for (const declared of [creased(plain), creased({ ...plain, flat: piece(plain, 0.7) })])
+        for (const curved of bend(prepare(declared), laid.rest)) for (const one of curved) assert.ok(Math.abs(one) < 1e-6, `${one} at ${degrees} degrees`);
+      assert.ok(bend(prepare(creased(plain)), plain.rest).some(([xx]) => Math.abs(xx) > 1), "flat, it is bent");
+
+      const whole = matterOf(plain);
+      const { mesh } = divideMesh(whole.mesh, plain.rest, [], [{ cell: 5, place: [SIZE * line, 0.04, 0] }]);
+      const place = (point: number, axis: number): number => [0, 1, 2].reduce((sum, own) => sum + mesh.weights[3 * point + own] * plain.rest[3 * mesh.points[3 * point + own] + axis], 0);
+      const rest = Float64Array.from({ length: 3 * mesh.count }, (_, k) => place(Math.floor(k / 3), k % 3));
+      const { folds } = prepareSheet(createFindingReport("test"), { ...whole, mesh, count: mesh.count, rest }, creased(plain));
+      const on = folds.filter(({ points: [a, b] }) => [a, b].every((point) => Math.abs(place(point, 0) - SIZE * line) < 1e-12));
+      assert.ok(on.length >= CELLS && on.every(({ angle }) => Math.abs(Math.abs(angle) - Math.abs(turn)) < 1e-12));
+      assert.ok(folds.every((fold) => on.includes(fold) || fold.angle === 0));
+    }
+  });
+
+  test("a crease that cannot be is told", (): void => {
+    const plain = grid(even);
+    const angles = (folds: IAutoMovieRigLooseSheet["folds"], told: readonly string[]): readonly number[] =>
+      prepare({ ...plain, folds }, told).folds.flatMap(({ angle }) => (angle === 0 ? [] : [Math.abs(angle)]));
+    // Two corners of the grid far apart, and a free side.
+    assert.deepEqual(angles([{ edges: Uint32Array.of(0, 20, 0, 1), degrees: 30 }], ["reference", "reference"]), []);
+    assert.deepEqual(angles([{ edges: Uint32Array.of(3, 10), degrees: 90 }, { edges: Uint32Array.of(10, 3), degrees: 45 }], ["conflict"]), [Math.PI / 2]);
+    assert.deepEqual(angles([{ edges: Uint32Array.of(3, 10), degrees: 200 }], ["range"]), [Math.PI]);
   });
 
   test("what cannot be read is told, and something is taken in its place", (): void => {

@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFacet } from "./ILooseFacet";
+import type { ILooseFold } from "./ILooseFold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseSheet } from "./ILooseSheet";
@@ -14,13 +15,14 @@ import { layFacets } from "./layFacets";
 import { namesPart } from "./namesPart";
 import { pairFacets } from "./pairFacets";
 import { prepareVolume } from "./prepareVolume";
+import { readFoldOpening } from "./readFoldOpening";
 import { slopeFacets } from "./slopeFacets";
 
 /**
  * Read the sheets and volumes at the rest shape that they have at a second.
  *
  * A thread stays along the same matter, so it goes to where the new shape carries it. A sheet of flat
- * pieces goes evenly from their lengths and from no bend to the new shape, and is then one of that shape
+ * pieces goes evenly from their lengths and folds to the new shape, and is then one of that shape
  * alone. A cell that has no extent in the new shape keeps its old one.
  *
  * @param base Rest places of all points at a second.
@@ -133,13 +135,21 @@ function shapeSheet(
         false,
       )
     : null;
+  const angles: ReadonlyMap<string, number> = new Map(
+    sheet.folds.map(({ points, angle }) => [points.join(), angle]),
+  );
+  /** The angle of a fold on its way from the old one, the short way across the closed state. */
+  function bendTo({ points, angle }: ILooseFold): number {
+    const from: number = angles.get(points.join()) ?? 0;
+    return pieces < 1 ? from + pieces * readFoldOpening(angle, from) : angle;
+  }
   return {
     ...sheet,
     slopes: slopeFacets(facets, threads),
     areas: Float64Array.from(facets, ({ area }, cell) => (areas[cell] > 0
       ? area
       : 0)),
-    ...(bent ? { curvatures: bent.curvatures, folds: bent.folds.map((fold) => ({ ...fold, angle: pieces * fold.angle })) } : {}),
+    ...(bent ? { curvatures: bent.curvatures, folds: bent.folds.map((fold) => ({ ...fold, angle: bendTo(fold) })) } : {}),
     threads: sheet.threads.map((thread) => ({
       ...thread,
       lengths: thread.lengths.map((length, edge) => {

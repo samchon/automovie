@@ -31,7 +31,8 @@ const BENT: number = 1 / 2;
  *
  * @param threads Unit direction of the first thread in each triangle.
  * @param mates Those of `pairFacets`.
- * @param flat Whether the triangles lie in flat pieces, so that no fold has an angle without strain.
+ * @param flat Whether the triangles lie in flat pieces, so that a fold has no angle without strain.
+ * @param stated Radians that are stated for a side, as `readRestFolds` tells them.
  * @reference Liang, Corotational Hinge-based Thin Plates/Shells, 2025, section 4.5, by
  *   `prepareFabricCurvature`: here with the axes of each triangle by itself, so that it needs no
  *   chart and no order of the corners; https://arxiv.org/abs/2502.10872
@@ -41,6 +42,7 @@ export function foldFacets(
   threads: readonly AutoMovieVector3Tuple[],
   mates: readonly (readonly ILooseMate[])[],
   flat: boolean,
+  stated: (a: number, b: number) => number | null = () => null,
 ): Pick<ILooseSheet, "folds" | "curvatures"> {
   const folds: ILooseFold[] = [];
   /** The folds at each side of each triangle, and by which sign they count there. */
@@ -60,6 +62,10 @@ export function foldFacets(
         one.corners[(corner + 2) % 3],
         beyond.corners[(start + 2) % 3],
       ];
+      const turned: number | null = stated(
+        one.points[corner],
+        one.points[(corner + 1) % 3],
+      );
       uses[side].push({ fold: folds.length, sign: 1 });
       uses[3 * other + start].push({
         fold: folds.length,
@@ -72,7 +78,8 @@ export function foldFacets(
           one.points[(corner + 2) % 3],
           beyond.points[(start + 2) % 3],
         ],
-        angle: flat ? 0 : readFold(a, b, c, d),
+        // `readFold` counts a turn away from the side of the normal.
+        angle: turned !== null ? 0 - turned : flat ? 0 : readFold(a, b, c, d),
       });
       if (!flat) continue;
       // Two triangles are of one piece when they lie side by side in its plane.
