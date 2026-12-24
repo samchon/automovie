@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { isPosedMesh } from "../collision-inspection/isPosedMesh";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
@@ -18,7 +17,8 @@ import { cutSurfaceOutline } from "./cutSurfaceOutline";
  * The surface starts at the triangle under the middle of the face and goes on
  * over the edges its triangles share, as far as they face the reader. So a label
  * takes the curve of the bottle, and neither the pane before a screen nor the
- * wall behind an open frame.
+ * wall behind an open frame. A mesh that bends is read at rest, and each triangle
+ * names its mesh and vertices for {@link followSurfaceGraphic}.
  *
  * @reference three.js 0.187.0 `examples/jsm/geometries/DecalGeometry.js` (MIT),
  *   which clips the triangles of a mesh to a projector box
@@ -52,8 +52,7 @@ export function readSurfaceRelief(
     if (
       isMesh(object) &&
       !isInstancedMesh(object) &&
-      explainUnreadMesh(object) === undefined &&
-      !isPosedMesh(object)
+      explainUnreadMesh(object) === undefined
     )
       read(object);
     object.children.forEach(visit);
@@ -140,6 +139,11 @@ export function readSurfaceRelief(
             points[order[2]]!.y,
           ],
           normals: [shades[order[0]]!, shades[order[1]]!, shades[order[2]]!],
+          body: {
+            mesh,
+            vertices: [corners[order[0]]!, corners[order[1]]!, corners[order[2]]!],
+            places: [places[order[0]]!, places[order[1]]!, places[order[2]]!],
+          },
         },
       });
     }

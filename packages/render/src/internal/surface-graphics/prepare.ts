@@ -33,6 +33,7 @@ import { assignTextureColorSpace } from "../material-textures/assignTextureColor
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
@@ -40,6 +41,7 @@ import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
+import { followSurfaceGraphic } from "./followSurfaceGraphic";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
 import { readSurfaceRelief } from "./readSurfaceRelief";
 import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
@@ -52,7 +54,8 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  * carry the whole face. A
  * fixed surface rides the mounted model root. An articulated surface rides
  * its built rigid part, keeping the authored model-rest reading frame even
- * when that part is already posed.
+ * when that part is already posed. On a surface that bends, such as a shirt, the
+ * graphic bends with it.
  *
  * Each root holds one group per key, clipped to a declared outline. Use the
  * returned `apply` to select the key at a shot-local second. Each placed prop
@@ -291,6 +294,7 @@ export async function prepare(
         surface.depth!,
         surface.outline,
       );
+      const sheets: ISurfaceGraphicSheet[] = [];
       const groups: THREE.Group[] = track.keys.map(
         (
           key: IAutoMovieSurfaceGraphicTrack["keys"][number],
@@ -336,7 +340,7 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
-            ...(relief === undefined ? {} : { relief }),
+            ...(relief === undefined ? {} : { relief, sheets }),
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
@@ -358,6 +362,7 @@ export async function prepare(
           return group;
         },
       );
+      if (relief !== undefined) followSurfaceGraphic(root, relief, sheets);
       keyGroups.push(groups);
       activeTracks.push(track);
     }

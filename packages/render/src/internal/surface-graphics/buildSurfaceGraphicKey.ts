@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
+import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
@@ -146,10 +147,14 @@ export function buildSurfaceGraphicKey(
   if (props.relief !== undefined) cuts.push(props.relief);
   for (const cells of cuts)
     for (const child of layered) {
+      const anchors: ISurfaceGraphicAnchor[] = [];
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
         cells,
+        anchors,
       );
+      if (cells === props.relief)
+        props.sheets?.push({ geometry: clipped, anchors });
       owned.push(clipped);
       child.geometry = clipped;
     }

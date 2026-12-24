@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
+import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
+import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
+import { followSurfaceGraphic } from "./followSurfaceGraphic";
+import { readSurfaceRelief } from "./readSurfaceRelief";
+
+interface IPrint {
+  source: THREE.Group;
+  sheet: THREE.BufferGeometry;
+}
+
+/** A 1 by 0.5 m print on the middle of a cloth, placed away from the origin. */
+function print(cloth: THREE.Mesh): IPrint {
+  const source: THREE.Group = new THREE.Group();
+  source.position.set(3, -2, 5);
+  source.rotation.set(0.3, 0.7, -0.2);
+  const root: THREE.Group = new THREE.Group();
+  source.add(cloth, root);
+  source.updateMatrixWorld(true);
+  const cells: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(source, root, 1, 0.5);
+  assert.ok(cells !== undefined);
+  const anchors: ISurfaceGraphicAnchor[] = [];
+  const sheet: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+    createSurfaceGraphicQuad(1, 0.5, SURFACE_GRAPHIC_FULL_BOX), cells, anchors,
+  );
+  followSurfaceGraphic(root, cells, [{ geometry: sheet, anchors }]);
+  source.updateMatrixWorld(true);
+  return { source, sheet };
+}
+
+/** A flat cloth facing up, 2 by 1 m, and its places when it is bent. */
+function cloth(): { geometry: THREE.PlaneGeometry; bent: Float32Array } {
+  const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 1, 8, 4);
+  geometry.rotateX(-Math.PI / 2);
+  const bent: Float32Array = Float32Array.from(geometry.getAttribute("position").array);
+  for (let i: number = 0; i < bent.length; i += 3) bent[i + 1] = bent[i]! + 1;
+  return { geometry, bent };
+}
+
+/** The print lies on the slope y = x + 1 and faces as it does. */
+function assertBent({ sheet }: IPrint, uv: readonly number[]): void {
+  const position = sheet.getAttribute("position");
+  const normal = sheet.getAttribute("normal");
+  assert.ok(position.count > 0);
+  for (let i: number = 0; i < position.count; ++i) {
+    assert.ok(Math.abs(position.getY(i) - position.getX(i) - 1) < 1e-5);
+    assert.ok(Math.abs(normal.getX(i) + Math.SQRT1_2) < 1e-5 && Math.abs(normal.getY(i) - Math.SQRT1_2) < 1e-5);
+    // Each point of the cloth keeps its point of the picture.
+    assert.ok(Math.abs(uv[2 * i]! - position.getX(i) - 0.5) < 1e-5);
+  }
+  assert.ok(sheet.boundingSphere!.center.y > 0.9);
+}
+
+describe("followSurfaceGraphic", (): void => {
+  test("keeps a print on a cloth that a shape bends, and brings it back", (): void => {
+    const { geometry, bent } = cloth();
+    geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    const made: IPrint = print(mesh);
+    const rest: number[] = Array.from(made.sheet.getAttribute("position").array);
+    const uv: number[] = Array.from(made.sheet.getAttribute("uv").array);
+    mesh.morphTargetInfluences![0] = 1;
+    made.source.updateMatrixWorld();
+    assertBent(made, uv);
+    assert.deepEqual(Array.from(made.sheet.getAttribute("uv").array), uv);
+    mesh.morphTargetInfluences![0] = 0;
+    made.source.updateMatrixWorld();
+    const back: ArrayLike<number> = made.sheet.getAttribute("position").array;
+    rest.forEach((value: number, i: number): void => assert.ok(Math.abs(back[i]! - value) < 1e-6));
+  });
+
+  test("follows a cloth whose vertices are written anew, and leaves a still one alone", (): void => {
+    const { geometry, bent } = cloth();
+    const made: IPrint = print(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+    const uv: number[] = Array.from(made.sheet.getAttribute("uv").array);
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    assert.equal(position.version, 0);
+    const drawn: THREE.BufferAttribute = geometry.getAttribute("position") as THREE.BufferAttribute;
+    drawn.copyArray(bent);
+    drawn.needsUpdate = true;
+    made.source.updateMatrixWorld();
+    assertBent(made, uv);
+    const { version } = position;
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, version);
+  });
+});
