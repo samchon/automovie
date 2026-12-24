@@ -14,10 +14,7 @@ export interface IHumanMuscleBelly {
   /** The belly's sections, by increasing `at`. */
   sections: readonly IHumanMuscleBelly.ISection[];
 
-  /** Place of the thickest section, which does not move as the belly shortens. */
-  peak: number;
-
-  /** Share of its length by which the belly's middle shortens at full effort. */
+  /** Share of its length by which the belly shortens at full effort. */
   contraction: number;
 
   /** Share of the belly's lift that the skin above its middle takes. */

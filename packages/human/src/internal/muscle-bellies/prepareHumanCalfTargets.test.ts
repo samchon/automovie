@@ -61,22 +61,31 @@ function swept(skin: ReturnType<typeof legs>, shifts: readonly number[], absolut
   return volume;
 }
 
-test("a slice of a belly keeps its volume and its ends stay", (): void => {
-  const belly: IHumanMuscleBelly = HUMAN_CALF_BELLIES[0]!;
-  const lift: Float64Array = liftHumanMuscleBelly(belly, (): [number, number] => [0.05, 0.05], 64);
-  const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(belly.sections, belly.peak);
-  // At the peak a slice is `1 - contraction` as long, the ramps being whole there.
-  const radius: number = 0.05 * Math.sqrt(width * depth);
-  const law: number = radius * (1 / Math.sqrt(1 - belly.contraction) - 1);
-  assert.ok(Math.abs(lift[42]! - law) < 0.12 * law, `${lift[42]} against ${law}`);
-  for (const i of [0, 10, 20]) assert.ok(Math.abs(lift[i]!) < 1e-9);
-
-  const still: Float64Array = liftHumanMuscleBelly(
-    { ...belly, contraction: 0 },
-    (): [number, number] => [0.05, 0.05],
-    64,
-  );
-  assert.ok(still.every((x: number): boolean => Math.abs(x) < 1e-12));
+test("a shorter belly keeps its volume, thins nowhere and runs out at its ends", (): void => {
+  for (const belly of HUMAN_CALF_BELLIES) {
+    const lifts: number[] = Array.from({ length: 101 }, (_: unknown, i: number): number => {
+      const at: number = i / 100;
+      const lift: number = liftHumanMuscleBelly(belly, [0.05, 0.05], at);
+      const inside: boolean = at >= belly.sections[0]!.at && at <= belly.sections.at(-1)!.at;
+      if (!inside) assert.equal(lift, 0);
+      else {
+        const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(belly.sections, at);
+        const radius: number = 0.05 * Math.sqrt(width * depth);
+        const volume: number = ((radius + lift) / radius) ** 2 * (1 - belly.contraction);
+        assert.ok(Math.abs(volume - 1) < 1e-12, `${belly.name} ${at} ${volume}`);
+        assert.ok(lift > 0);
+      }
+      assert.equal(liftHumanMuscleBelly({ ...belly, contraction: 0 }, [0.05, 0.05], at), 0);
+      return lift;
+    });
+    // From nothing it rises to one thickest place and falls again.
+    const top: number = lifts.indexOf(Math.max(...lifts));
+    for (let i: number = 1; i <= 100; ++i)
+      assert.ok((lifts[i]! - lifts[i - 1]!) * (i <= top ? 1 : -1) >= -2e-4, `${belly.name} ${i}`);
+    // The lower end lies under open skin; the upper one ends beneath the knee's fade.
+    const end: number = liftHumanMuscleBelly(belly, [0.05, 0.05], belly.sections[0]!.at);
+    assert.ok(end < 0.1 * lifts[top]!, `${belly.name} ${end} of ${lifts[top]}`);
+  }
 });
 
 test("the raised heel thickens the back of the calf and adds no volume", (): void => {

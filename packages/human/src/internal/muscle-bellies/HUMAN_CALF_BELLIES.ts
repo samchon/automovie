@@ -33,7 +33,7 @@ const BENT: number = (1.45 * 180) / Math.PI;
  * complex architecture in man", J Physiol 512).
  *
  * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg-contours.js`,
- *   `paths` and `calfPeaks`, `calf-fibres.js`, `calfFibres`, and
+ *   `paths`, `calf-fibres.js`, `calfFibres`, and
  *   `lower-leg.js`, `lowerLegDrive`.
  */
 export const HUMAN_CALF_BELLIES: readonly IHumanMuscleBelly[] = [
@@ -46,7 +46,6 @@ export const HUMAN_CALF_BELLIES: readonly IHumanMuscleBelly[] = [
       [84, -0.346, -0.508, 0.347, 0.238], [91, -0.388, -0.445, 0.246, 0.173],
       [96, -0.37, -0.399, 0.146, 0.082], [98, -0.355, -0.368, 0.079, 0.042],
     ]),
-    peak: 0.654,
     contraction: 0.36,
     gain: 1.55,
     flank: 0,
@@ -61,7 +60,6 @@ export const HUMAN_CALF_BELLIES: readonly IHumanMuscleBelly[] = [
       [90, 0.374, -0.46, 0.263, 0.196], [96, 0.395, -0.404, 0.128, 0.087],
       [98, 0.392, -0.379, 0.071, 0.044],
     ]),
-    peak: 0.711,
     contraction: 0.36,
     gain: 1.55,
     flank: 0,
@@ -76,7 +74,6 @@ export const HUMAN_CALF_BELLIES: readonly IHumanMuscleBelly[] = [
       [79, -0.017, -0.224, 0.614, 0.103], [84, 0.072, -0.194, 0.472, 0.079],
       [88, 0.293, -0.181, 0.173, 0.043], [89, 0.356, -0.18, 0.063, 0.017],
     ]),
-    peak: 0.47,
     contraction: 0.32,
     gain: 0.46,
     flank: 0.87,

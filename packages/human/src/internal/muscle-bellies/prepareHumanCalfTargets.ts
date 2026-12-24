@@ -14,9 +14,6 @@ import { readHumanBellySection } from "./readHumanBellySection";
 /** Places along the shin where its extents are measured. */
 const STATIONS: number = 24;
 
-/** Places along the shin where the bellies' lift is known. */
-const SLICES: number = 64;
-
 /** Share of the shin's length on either side of a station that it reads. */
 const BAND: number = 0.042;
 
@@ -135,6 +132,7 @@ function legOf(
       a: a!,
       b: b!,
       edge,
+      extent: [rx!, rz!],
       flux: 0,
       balance:
         edge *
@@ -169,18 +167,10 @@ function legOf(
     prepareHumanSkinTargetShape(skin, points.keys());
   const shift: Float64Array = new Float64Array(positions.length);
   return HUMAN_CALF_BELLIES.map((belly: IHumanMuscleBelly): IAutoMovieMeshMorphTarget => {
-    const lift: Float64Array = liftHumanMuscleBelly(
-      belly,
-      (at: number): [number, number] => {
-        const [, , rx, rz]: number[] = sectionAt(at);
-        return [rx!, rz!];
-      },
-      SLICES,
-    );
     const lifts: Map<number, number> = new Map();
     let added: number = 0;
     for (const [v, point] of points) {
-      const own: number = transfer(belly, lift, point);
+      const own: number = transfer(belly, point);
       lifts.set(v, own);
       added += point.flux * own;
     }
@@ -209,20 +199,17 @@ function legOf(
 }
 
 /** The share of a belly's lift that reaches one point of the skin. */
-function transfer(belly: IHumanMuscleBelly, lift: Float64Array, point: IPoint): number {
+function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
   const { sections, gain, flank }: IHumanMuscleBelly = belly;
-  if (point.at < sections[0]!.at || point.at > sections.at(-1)!.at) return 0;
   const { out, front, width, depth }: IHumanMuscleBelly.ISection =
     readHumanBellySection(sections, point.at);
   const x: number = (point.a - out) / (width + 0.22);
   const z: number = (point.b - front) / (depth + 0.23);
-  const f: number = point.at * SLICES;
-  const i: number = Math.min(SLICES - 1, Math.floor(f));
   return (
     point.edge *
     (gain + flank * point.a * point.a) *
     Math.exp(-0.77 * (x * x + z * z)) *
-    (lift[i]! + (f - i) * (lift[i + 1]! - lift[i]!))
+    liftHumanMuscleBelly(belly, point.extent, point.at)
   );
 }
 
@@ -260,6 +247,8 @@ interface IPoint {
   /** Direction away from the shin's axis, outward and forward. */
   a: number;
   b: number;
+  /** Half extents of the limb at its place, outward and forward, in metres. */
+  extent: readonly [out: number, front: number];
   /** Fades out towards both joints. */
   edge: number;
   /** Volume swept per metre of lift, six times. */
