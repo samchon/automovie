@@ -1,0 +1,108 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigFreedom,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import { deriveHumanJawRig } from "./deriveHumanJawRig";
+import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
+
+describe("the rig of a drawn skin", () => {
+  test("rests where the skin is bound", () => {
+    const { derived, rest } = prepare();
+    for (const { bone, parent, rest: own } of derived.skeleton.bones) {
+      const posed: IAutoMovieResolvedBone = rest.get(bone)!;
+      const upper: IAutoMovieResolvedBone | undefined = rest.get(parent ?? "");
+      const from = upper ?? { worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: Q.identity() };
+      const place = V.add(
+        from.worldPosition,
+        Q.rotateVector(from.worldRotation, own.translation),
+      );
+      assert.ok(V.length(V.subtract(posed.worldPosition, place)) < 1e-9, bone);
+      assert.ok(
+        turnBetween(posed.worldRotation, Q.multiply(from.worldRotation, own.rotation)) < 1e-6,
+        bone,
+      );
+    }
+  });
+
+  test("states every value within its range at rest", () => {
+    const { rig } = prepare();
+    const values = (rig.rig.joints ?? []).flatMap(({ motion }): readonly IAutoMovieRigFreedom[] =>
+      motion.type === "axes"
+        ? motion.axes
+        : motion.type === "ball"
+          ? [motion.x, motion.y, motion.twist]
+          : [],
+    );
+    for (const { range, rest } of values)
+      if (range) assert.ok(range.least <= rest && rest <= range.most);
+  });
+
+  test("bends an elbow from the clinical zero and not from the bind", () => {
+    const { rig, place } = prepare();
+    const read = (value: number): Map<string, IAutoMovieResolvedBone> =>
+      place({
+        root: null,
+        values: [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value }],
+      });
+    const joint = rig.rig.joints!.find(({ id }) => id === "rightLowerArm")!;
+    for (const angle of [0, 90]) {
+      const posed = read(angle);
+      const parent = posed.get("rightUpperArm")!.worldRotation;
+      const zero: IAutoMovieQuaternion = Q.multiply(parent, joint.frame.rotation);
+      assert.ok(Math.abs(turnBetween(zero, posed.get("rightLowerArm")!.worldRotation) - angle) < 1e-6);
+    }
+  });
+
+  test("turns a joint by its channel and lets a stated value win", () => {
+    const { rig, place, rest } = prepare();
+    const opened: IAutoMovieRigPose.IValue = { coordinate: { of: "jawOpen" }, value: 1 };
+    const turned = place({ root: null, values: [opened] });
+    const stated = place({
+      root: null,
+      values: [opened, { coordinate: { of: "jaw", axis: "flexion" }, value: 0 }],
+    });
+    assert.ok(rig.rig.channels!.some(({ id }) => id === "jawOpen"));
+    const still = rest.get("jaw")!.worldRotation;
+    assert.ok(Math.abs(turnBetween(still, turned.get("jaw")!.worldRotation) - 10) < 1e-6);
+    assert.ok(turnBetween(still, stated.get("jaw")!.worldRotation) < 1e-6);
+  });
+});
+
+function prepare() {
+  const derived: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    createHumanSkinTubeFrames(),
+    deriveHumanJawRig(createHumanSkinTubeFace().mouth),
+  );
+  const rig: IAutoMovieSkinRig = stateHumanSkinRig({
+    ...derived,
+    expressionJoints: [{ channel: "jawOpen", joint: "jaw", flexion: 10, abduction: 0, twist: 0 }],
+    shapes: [],
+  });
+  const poser = RigPose.prepareRigPoser(rig);
+  const place = (pose: IAutoMovieRigPose): Map<string, IAutoMovieResolvedBone> =>
+    new Map(
+      RigPose.linkBones(poser.rig, poser.pose(pose).frames).map((bone) => [bone.bone, bone]),
+    );
+  return { derived, rig, place, rest: place({ root: null, values: [] }) };
+}
+
+/** Angle between two attitudes, degrees. */
+function turnBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  const { x, y, z, w } = Q.multiply(Q.inverse(a), b);
+  return (360 / Math.PI) * Math.atan2(Math.hypot(x, y, z), Math.abs(w));
+}

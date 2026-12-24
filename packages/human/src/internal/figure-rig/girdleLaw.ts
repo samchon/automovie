@@ -1,0 +1,90 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieClinicalAxis,
+  IAutoMovieJointFollow,
+  IAutoMovieRigCouplingSwing,
+  IAutoMovieRigRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
+import type { IGirdleLaw } from "./IGirdleLaw";
+import { armBall } from "./armBall";
+import { clinicalDirection } from "./clinicalDirection";
+import { girdleRows } from "./girdleRows";
+
+/**
+ * The turns of the girdle of a shoulder: as far as the raised arm takes it along, and beside that a
+ * rise, a fall and a way ahead and back of its own.
+ *
+ * `abductionFollows` goes with the arm, `abduction` is the free raise about the same axis, and
+ * `flexion` goes ahead. Both free ones rest at 0, so a figure that states none of them stands as
+ * the raised arm alone has it. Directions are those of the figure, whose links stand along its
+ * left, up and forward.
+ *
+ * @param follow The law of the girdle, settled for the body.
+ */
+export function girdleLaw(
+  follow: IAutoMovieJointFollow,
+  side: "left" | "right",
+): IGirdleLaw {
+  const { bone: id, axis } = follow;
+  const led: string = `${axis}Follows`;
+  const directionOf = (name: AutoMovieClinicalAxis): IAutoMovieVector3 =>
+    clinicalDirection(
+      id,
+      name,
+      AutoMovieHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes,
+    );
+  const rows: readonly IAutoMovieRigCouplingSwing.IRow[] = girdleRows(follow);
+  /** The way that the arm takes it. */
+  const taken: IAutoMovieRigRange = {
+    least: Math.min(...rows.map(({ follower }) => follower)),
+    most: Math.max(...rows.map(({ follower }) => follower)),
+  };
+  return {
+    axes: [
+      { id: led, motion: "turn", range: taken, rest: 0, direction: directionOf(axis) },
+      {
+        id: axis,
+        motion: "turn",
+        // Alone it may take back what the arm has raised. The sum of both holds the whole.
+        range: { least: RAISE.least - taken.most, most: RAISE.most - taken.least },
+        rest: 0,
+        direction: directionOf(axis),
+      },
+      { id: "flexion", motion: "turn", range: AHEAD, rest: 0, direction: directionOf("flexion") },
+    ],
+    coupling: {
+      type: "swing",
+      id: `${id}.follows`,
+      ball: `${side}UpperArm`,
+      follower: { of: id, axis: led },
+      rows,
+      from: V.normalize(Q.rotateVector(Q.inverse(armBall(side).rotation), follow.from)),
+    },
+    whole: {
+      type: "sum",
+      id: `${id}.raise`,
+      terms: [
+        { coordinate: { of: id, axis: led }, factor: 1 },
+        { coordinate: { of: id, axis }, factor: 1 },
+      ],
+      range: RAISE,
+    },
+  };
+}
+
+/**
+ * How far a girdle rises and falls from where it hangs, degrees, whether the arm takes it along or
+ * not. ASSUMED: no source with a measured shrug was found, and the studies of the raised arm
+ * measured none.
+ */
+const RAISE: IAutoMovieRigRange = { least: -10, most: 45 };
+
+/** How far it goes ahead and back, degrees. ASSUMED like the raise, and probably too little. */
+const AHEAD: IAutoMovieRigRange = { least: -15, most: 15 };

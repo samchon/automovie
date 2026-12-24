@@ -12,8 +12,8 @@ import { storeHumanMesh } from "./storeHumanMesh";
 
 /**
  * Write a prepared skin as an archive of arrays. Every array returns bit for bit,
- * and what follows from the rest is left out: the shared skeleton and meshes of the
- * model, and the padding of the influences.
+ * and what follows from the rest is left out: the shared skeleton, the rig and the
+ * meshes of the model, and the padding of the influences.
  */
 export function encodeHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -39,7 +39,7 @@ export function encodeHumanSkin(
     model,
     ...data
   } = prepared;
-  const { skeleton: _skeleton, parts, ...properties } = model;
+  const { skeleton: _skeleton, rig: _rig, parts, ...properties } = model;
   forms.set(data.coordinates, { stride: 3 });
   const document: IHumanStoredSkin = {
     ...data,

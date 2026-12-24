@@ -1,4 +1,5 @@
 import type {
+  AutoMovieClinicalAxis,
   IAutoMovieRigCouplingTable,
   IAutoMovieRigRange,
   IAutoMovieRigRangeBy,
@@ -8,6 +9,12 @@ import type {
 export interface IFigureTurn {
   /** Id of the axis that follows. */
   readonly id: string;
+
+  /** The angle of the joint that leads it. */
+  readonly by: AutoMovieClinicalAxis;
+
+  /** The turn that comes with an angle of the leading axis, degrees. */
+  readonly at: (angle: number) => number;
 
   /** What it covers. */
   readonly range: IAutoMovieRigRange;

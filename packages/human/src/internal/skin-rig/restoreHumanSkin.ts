@@ -5,10 +5,13 @@ import type {
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
+import { weighSkinShapes } from "./weighSkinShapes";
 
 /**
  * Bind the readers shared by newly prepared and decoded skins.
@@ -16,6 +19,9 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  * Instances share the material charts, strain operator and contact fields.
  * Prepare a CPU projector only on the first query for that surface.
  * Each instance then owns a workspace for the shared operator.
+ *
+ * The model takes its rig here, and the driven shapes the coordinates that they read, so an archive
+ * stores neither.
  */
 export function restoreHumanSkin(
   data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
@@ -49,8 +55,20 @@ export function restoreHumanSkin(
     tongue?.skin?.strain === undefined
       ? undefined
       : lazyProjection(tongue);
+  const shaped: readonly IAutoMovieMesh[] = [bodyMesh, ...data.mouthMeshes.map(({ mesh }) => mesh)];
+  const rig: IAutoMovieSkinRig = stateHumanSkinRig({
+    skeleton: data.skeleton,
+    jointAxes: data.jointAxes,
+    restFrames: data.restFrames,
+    expressionJoints: data.model.expressionJoints ?? [],
+    shapes: shaped.flatMap(({ targets = [] }) => targets),
+  });
+  // The parts of the model hold these same meshes.
+  for (const mesh of shaped)
+    if (mesh.targets) mesh.targets = weighSkinShapes(mesh.targets, rig);
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
+    model: { ...data.model, rig },
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
       if (coordinates.length === 0)
         throw new Error("Prepared skin archive omitted material coordinates.");

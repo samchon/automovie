@@ -44,12 +44,14 @@ export function figureTurn(
       leading.max,
     ]),
   ].sort((a, b) => a - b);
-  const turns: readonly number[] = places.map((at) =>
-    AutoMovieGeometryPoseResolutionOperations.readJointTurn(rows, at),
-  );
+  const turnAt = (at: number): number =>
+    AutoMovieGeometryPoseResolutionOperations.readJointTurn(rows, at);
+  const turns: readonly number[] = places.map(turnAt);
   const id: string = `${axis}Follows`;
   return {
     id,
+    by,
+    at: turnAt,
     range: { least: Math.min(...turns), most: Math.max(...turns) },
     coupling: {
       type: "table",

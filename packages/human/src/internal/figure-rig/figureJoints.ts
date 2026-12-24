@@ -5,15 +5,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  IAutoMovieAngleRange,
-  IAutoMovieFlexedCeiling,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieRigAxis,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
-  IAutoMovieRigRangeBy,
   IAutoMovieRigStrength,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,13 +21,12 @@ import { isHumanLegMotion } from "../joint/read-human-joint-strength/isHumanLegM
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
 import type { IFigureGirdle } from "./IFigureGirdle";
-import type { IFigureTurn } from "./IFigureTurn";
 import type { IHumanFigure } from "./IHumanFigure";
 import { armBall } from "./armBall";
+import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
-import { coneRows } from "./coneRows";
-import { figureTurn } from "./figureTurn";
-import { shoulderBorder } from "./shoulderBorder";
+import { clinicalOrder } from "./clinicalOrder";
+import { shoulderBall } from "./shoulderBall";
 import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 
 /**
@@ -104,77 +100,31 @@ export function figureJoints(
     const basis: IAutoMovieJointAxes = own.get(bone) ??
       AutoMovieHumanoidJointAxes[bone] ??
       AutoMovieGeometryDefaultJointAxes;
-    return orderOf(basis).flatMap((name): readonly IAutoMovieRigAxis[] => {
-      const range: IAutoMovieAngleRange | null = limits[name];
-      if (range === null) return [];
-      const flexed: IAutoMovieFlexedCeiling | null | undefined =
-        name === "abduction" ? limits.abductionFlexed : name === "twist" ? limits.twistFlexed : null;
-      const turn: IFigureTurn | null = figureTurn(bone, name, limits);
-      const direction: IAutoMovieVector3 = clinicalDirection(bone, name, basis);
-      const rows: readonly IAutoMovieRigRangeBy.IRow[] | null = turn
-        ? turn.rows
-        : name === "abduction"
-          ? coneRows(limits)
-          : flexed
-            ? [
-                { at: 0, least: range.min, most: range.max },
-                { at: flexed.flexion, least: flexed.min ?? range.min, most: flexed.max },
-              ]
-            : null;
-      const freedom: IAutoMovieRigFreedom = {
-        range: {
-          least: Math.min(range.min, ...(rows ?? []).map(({ least }) => least)),
-          most: Math.max(range.max, ...(rows ?? []).map(({ most }) => most)),
-        },
-        rest: 0,
-        ...(rows ? { rangeBy: { coordinate: turn?.coupling.leader ?? { of: bone, axis: "flexion" }, rows } } : {}),
-        ...strength(bone, name, 1),
-      };
-      return [
-        ...(turn ? [{ id: turn.id, motion: "turn", direction, range: turn.range, rest: 0 } as const] : []),
-        { id: name, motion: "turn", direction, ...freedom },
-      ];
+    const order: readonly AutoMovieClinicalAxis[] = clinicalOrder(basis);
+    return clinicalAxes({
+      bone, limits, order,
+      directionOf: (name) => clinicalDirection(bone, name, basis),
+      restOf: () => 0,
+    }).map((axis): IAutoMovieRigAxis => {
+      const name: AutoMovieClinicalAxis | undefined = order.find((one) => one === axis.id);
+      return name ? { ...axis, ...strength(bone, name, 1) } : axis;
     });
   }
 
-  /**
-   * The ball about the hanging arm.
-   *
-   * The measured border alone holds the directions of the arm, so the ranges of `x` and `y`
-   * only span every swing that a ball has.
-   */
+  /** The ball about the hanging arm, with the strength of the person. */
   function shoulder(
     side: "left" | "right",
     limits: IAutoMovieJointConstraint,
     girdle: IFigureGirdle | null,
   ): IAutoMovieRigJointBall {
     const bone = `${side}UpperArm` as const;
-    const { axis, side: across } = armBall(side);
-    // `y` and `twist` rise with the clinical value on the right and against it on the left.
     const way: 1 | -1 = side === "left" ? -1 : 1;
-    const { min, max } = limits.twist!;
+    const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle);
     return {
-      type: "ball",
-      axis,
-      side: across,
-      x: {
-        range: { least: -180, most: 180 },
-        rest: 0,
-        ...strength(bone, "flexion", 1),
-      },
-      y: {
-        range: { least: -180, most: 180 },
-        rest: 0,
-        ...strength(bone, "abduction", way),
-      },
-      twist: {
-        range: way > 0
-          ? { least: min, most: max }
-          : { least: 0 - max, most: 0 - min },
-        rest: 0,
-        ...strength(bone, "twist", way),
-      },
-      border: shoulderBorder(side, girdle),
+      ...ball,
+      x: { ...ball.x, ...strength(bone, "flexion", 1) },
+      y: { ...ball.y, ...strength(bone, "abduction", way) },
+      twist: { ...ball.twist, ...strength(bone, "twist", way) },
     };
   }
 
@@ -204,15 +154,4 @@ export function figureJoints(
         : { raising: toMinimum!, lowering: toMaximum! },
     };
   }
-}
-
-/** The axes of the shared skeleton from the parent to the child. */
-function orderOf(
-  { rotationOrder, twistPlacement }: IAutoMovieJointAxes,
-): readonly AutoMovieClinicalAxis[] {
-  if (rotationOrder === "flexion-abduction-twist")
-    return ["flexion", "abduction", "twist"];
-  return twistPlacement === "distal"
-    ? ["abduction", "flexion", "twist"]
-    : ["twist", "abduction", "flexion"];
 }

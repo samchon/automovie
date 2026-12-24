@@ -11,9 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
-import type { IFigureGirdle } from "./IFigureGirdle";
+import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
 import { armBall } from "./armBall";
+import { readSwingRows } from "./readSwingRows";
 import { sampleLaw } from "./sampleLaw";
 
 /**
@@ -28,7 +29,7 @@ import { sampleLaw } from "./sampleLaw";
  */
 export function shoulderBorder(
   side: "left" | "right",
-  girdle: IFigureGirdle | null,
+  girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
   const limits = AutoMovieHumanDefaultHumanoidRom[`${side}UpperArm`]!;
@@ -40,8 +41,8 @@ export function shoulderBorder(
   // The rays belong to the twist axis, against which one of both arms points.
   const way: number = V.dot(axis, u);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
-  const turned: (degrees: number) => IAutoMovieQuaternion = girdle?.joint.motion.type === "axes"
-    ? Q.prepareAxisAngle(girdle.joint.motion.axes[0]!.direction)
+  const turned: (degrees: number) => IAutoMovieQuaternion = girdle
+    ? Q.prepareAxisAngle(girdle.axes[0]!.direction)
     : () => Q.identity();
 
   const pole: IAutoMovieVector3 = middle();
@@ -89,16 +90,7 @@ export function shoulderBorder(
   }
 
   function follower(angle: number): number {
-    const next: number = rows.findIndex((row) => row.angle > angle);
-    if (next === 0) return rows[0]!.follower;
-    if (next < 0) return rows[rows.length - 1]!.follower;
-    const [low, high] = [rows[next - 1]!, rows[next]!];
-    return low.follower +
-      ((angle -
-      low.angle) /
-      (high.angle -
-      low.angle)) * (high.follower -
-      low.follower);
+    return readSwingRows(rows, angle);
   }
 
   /** The mean of the allowed directions, in the frame of the ball. Any direction well inside serves. */

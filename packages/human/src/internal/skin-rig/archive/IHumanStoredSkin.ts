@@ -9,8 +9,9 @@ import type {
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";
 
 /**
- * The model shares its skeleton and meshes with the skin. Parts reference
- * the meshes in preparation order (body, eyes, mouth). A load ran no stages.
+ * The model shares its skeleton and meshes with the skin, and its rig is stated
+ * again from them. Parts reference the meshes in preparation order (body, eyes,
+ * mouth). A load ran no stages.
  */
 export interface IHumanStoredSkin extends Omit<
   IAutoMovieHumanPreparedSkin,
@@ -30,7 +31,7 @@ export interface IHumanStoredSkin extends Omit<
   mouthMeshes: (Omit<IAutoMovieHumanPreparedSkinMouthPart, "mesh"> & {
     mesh: IHumanStoredMesh;
   })[];
-  model: Omit<IAutoMovieModel, "skeleton" | "parts"> & {
+  model: Omit<IAutoMovieModel, "skeleton" | "rig" | "parts"> & {
     parts: Omit<IAutoMovieModelPart, "geometry">[];
   };
 }
