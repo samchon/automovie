@@ -78,11 +78,11 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
   extremities: {
     hands: {
       left: {
-        handLength: 170.9, palmLength: 108.31, handBreadth: 69.3, thumbLength: 51.2,
+        handLength: 170.9, palmLength: 102.76, handBreadth: 69.3, thumbLength: 51.2,
         indexFingerLength: 72.7, ringFingerLength: 72.4, littleFingerLength: 51.3,
       },
       right: {
-        handLength: 170.9, palmLength: 108.31, handBreadth: 69.3, thumbLength: 51.2,
+        handLength: 170.9, palmLength: 102.76, handBreadth: 69.3, thumbLength: 51.2,
         indexFingerLength: 72.7, ringFingerLength: 72.4, littleFingerLength: 51.3,
       },
     },
