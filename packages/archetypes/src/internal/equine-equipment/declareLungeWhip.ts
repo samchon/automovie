@@ -53,7 +53,10 @@ export function declareLungeWhip(
   ): IAutoMovieModelJoint<AutoMovieArchetypeLungeWhip.Affordance> => ({
     id,
     kind: "hinge",
-    at: { ...at(y, z), facing: { out: { x: about, y: 0, z: 0 } } },
+    at: {
+      ...at(y, z),
+      facing: { out: { x: about, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+    },
     carries,
     travel: 180,
     rides,
