@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeCandle } from "../../models/props/household/Auto
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 
 type Dimension = AutoMovieArchetypeCandle.Dimension;
@@ -20,6 +21,10 @@ export function createCandleArchetype(
   const length: Bind = quantity("length");
   const wick: Bind = quantity("wick");
   const diameter: Bind = quantity("diameter");
+  const colors: Readonly<Record<AutoMovieArchetypeCandle.Colored, string>> = {
+    ...LIGHT_COLORS.candle,
+    ...params.colors,
+  };
   return {
     type: "model",
     location: params.location,
@@ -44,7 +49,7 @@ export function createCandleArchetype(
           from: { part: null },
           to: { part: null, offset: { y: difference(length, wick) } },
         },
-        color: "#f4efe1",
+        color: colors.wax,
       },
       {
         id: "wick",
@@ -54,7 +59,7 @@ export function createCandleArchetype(
           from: { part: "shaft", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
-        color: "#3b3631",
+        color: colors.wick,
       },
     ],
     sites: [

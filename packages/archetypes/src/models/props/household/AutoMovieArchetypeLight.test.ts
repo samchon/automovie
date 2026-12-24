@@ -177,12 +177,12 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
         column: 5,
       },
       ...LIGHT_INPUTS.fireTorch,
-      headDiameter: LIGHT_INPUTS.fireTorch.length,
+      headLength: LIGHT_INPUTS.fireTorch.length,
     }),
   );
   assert.ok(
     !overHead.success &&
-      overHead.errors.some(({ segments }) => segments.includes("headDiameter")),
+      overHead.errors.some(({ segments }) => segments.includes("headLength")),
     "fire torch head must leave positive shaft length",
   );
 
@@ -278,6 +278,40 @@ test("keeps the fire torch grip clear below the burning head and puts light at t
     ) <= 1e-12,
     "light socket points upward",
   );
+});
+
+test("sizes a fire torch and its head as its author says", (): void => {
+  for (const sizes of [
+    { length: 0.4, diameter: 0.025, headDiameter: 0.06, headLength: 0.12, mass: 0.3 },
+    { length: 0.9, diameter: 0.04, headDiameter: 0.1, headLength: 0.05, mass: 1.4 },
+    { length: 1.6, diameter: 0.05, headDiameter: 0.09, headLength: 0.3, mass: 2.8 },
+  ]) {
+    const torch = prepareStationery(
+      AutoMovieArchetypeFireTorch.create({
+        location: {
+          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+          line: 290,
+          column: 7,
+        },
+        ...sizes,
+      }),
+    );
+    const head = archetypeExtent(torch.reader, "y", ["head"]);
+    const wide = archetypeExtent(torch.reader, "x", ["head"]).size;
+    const shaft = archetypeExtent(torch.reader, "x", ["shaft"]).size;
+    assert.ok(Math.abs(head.high - sizes.length) <= 1e-12, "overall length");
+    assert.ok(Math.abs(head.size - sizes.headLength) <= 1e-12, "head length");
+    assert.ok(Math.abs(wide - sizes.headDiameter) <= 1e-9, "head diameter");
+    assert.ok(Math.abs(shaft - sizes.diameter) <= 1e-9, "shaft diameter");
+    assert.ok(Math.abs(torch.model.properties!.mass - sizes.mass) <= 1e-12, "mass");
+    assert.ok(
+      Math.abs(
+        stationerySite(torch.model, "grip").length! -
+          (sizes.length - sizes.headLength),
+      ) <= 1e-12,
+      "bare shaft",
+    );
+  }
 });
 
 test("responds to authored lantern fount and wire dimensions and keeps contacts on their carriers", (): void => {
@@ -613,6 +647,15 @@ test("carries a standing lamp's shade on wires of the author's thickness", (): v
     assert.ok(
       Math.abs(archetypeExtent(lamp.reader, "y", ["spoke-0"]).size - expected) <= 1e-4,
       "the wire is that thick",
+    );
+  }
+  for (const spokes of [2, 5]) {
+    const lamp = prepareStationery(
+      AutoMovieArchetypeLight.create({ ...SPECIMENS.floorLamp, spokes }),
+    );
+    assert.equal(
+      lamp.model.parts.filter(({ id }) => id.startsWith("spoke-")).length,
+      spokes,
     );
   }
 });

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An upright wax bar with a wick out of its top, a light at the wick's end and a grip round the middle, drawn at the author's length, diameter and mass. The wick is shorter than the candle and thinner than the wax.
+An upright wax bar with a wick out of its top, a light at the wick's end and a grip round the middle, drawn at the author's length, diameter and mass and in the author's colors or two authored ones. The wick is shorter than the candle and thinner than the wax.
 
 - satisfied: true
 

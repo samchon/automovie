@@ -5,13 +5,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
 type Dimension = AutoMovieArchetypePendantLamp.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const SHADE: string = "#d9d4c7";
 
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
@@ -27,6 +26,8 @@ export function createPendantLampArchetype(
   AutoMovieArchetypePendantLamp.Affordance,
   Dimension
 > {
+  const colors: Readonly<Record<AutoMovieArchetypePendantLamp.Colored, string>> =
+    { ...LIGHT_COLORS.pendant, ...params.colors };
   const drop: Bind = scaled(-1, quantity("cord"));
   const wall: Bind = quantity("wall");
   const shade: Bind = scaled(0.5, quantity("shade"));
@@ -53,12 +54,12 @@ export function createPendantLampArchetype(
           from: { part: null },
           to: { part: null, offset: { y: drop } },
         },
-        color: "#2c2f33",
+        color: colors.cord,
       },
       {
         id: "shade",
         shape: shadeWall<Dimension>(shade, shade, quantity("height"), wall),
-        color: SHADE,
+        color: colors.shade,
       },
       {
         id: "lid",
@@ -67,7 +68,7 @@ export function createPendantLampArchetype(
           radius: difference(shade, wall),
           height: wall,
         },
-        color: SHADE,
+        color: colors.shade,
       },
     ],
     connections: [

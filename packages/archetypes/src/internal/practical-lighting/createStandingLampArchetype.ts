@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
@@ -14,11 +15,12 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 /** Authored diameter of the shade's wires where the author states none, metres. */
 const SPOKE: number = 0.003;
 
-const METAL: string = "#b8bbbe";
+/** Authored number of those wires where the author states none. */
+const SPOKES: number = 3;
 
 /**
  * A round base plate, a stem up to the lampholder and a hollow shade round it,
- * open above and below, which three wires at the stem's top carry.
+ * open above and below, which wires at the stem's top carry.
  */
 export function createStandingLampArchetype(
   params: AutoMovieArchetypeStandingLamp.IParams,
@@ -27,6 +29,9 @@ export function createStandingLampArchetype(
   AutoMovieArchetypeStandingLamp.Affordance,
   Dimension
 > {
+  const colors: Readonly<
+    Record<AutoMovieArchetypeStandingLamp.Colored, string>
+  > = { ...LIGHT_COLORS.standing, ...params.colors };
   const stem: Bind = quantity("stem");
   const shade: Bind = scaled(0.5, quantity("shade"));
   const hem: Bind = difference(quantity("overall"), quantity("height"));
@@ -49,7 +54,7 @@ export function createStandingLampArchetype(
           from: { part: null },
           to: { part: null, offset: { y: quantity("plate") } },
         },
-        color: METAL,
+        color: colors.metal,
       },
       {
         id: "stem",
@@ -59,7 +64,7 @@ export function createStandingLampArchetype(
           from: { part: "base", align: { y: "max" } },
           to: { part: null, offset: { y: stem } },
         },
-        color: METAL,
+        color: colors.metal,
       },
       {
         id: "spoke",
@@ -72,7 +77,7 @@ export function createStandingLampArchetype(
             offset: { y: stem, z: difference(shade, quantity("wall")) },
           },
         },
-        color: METAL,
+        color: colors.metal,
       },
       {
         id: "shade",
@@ -82,11 +87,17 @@ export function createStandingLampArchetype(
           quantity("height"),
           quantity("wall"),
         ),
-        color: "#efece4",
+        color: colors.shade,
         mass: quantity("shadeMass"),
       },
     ],
-    repeats: [{ parts: ["spoke"], course: { type: "circle" }, count: 3 }],
+    repeats: [
+      {
+        parts: ["spoke"],
+        course: { type: "circle" },
+        count: params.spokes ?? SPOKES,
+      },
+    ],
     connections: [placeAt("shade", { y: hem }, { y: "min" })],
     sites: [
       {

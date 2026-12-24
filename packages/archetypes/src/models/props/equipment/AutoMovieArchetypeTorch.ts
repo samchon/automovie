@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
 import { createTorchArchetype } from "../../../internal/practical-lighting/createTorchArchetype";
@@ -15,7 +15,8 @@ import { createTorchArchetype } from "../../../internal/practical-lighting/creat
  */
 export namespace AutoMovieArchetypeTorch {
   /**
-   * Declare a Maglite-style flashlight standing on its tail along `+Y`.
+   * Declare a round flashlight, one of Maglite's or its author's own, standing on
+   * its tail along `+Y`.
    *
    * The barrel grip faces `-Z`, the lens follows the upward beam axis, and the
    * switch on the `+Z` side stands out of the barrel by `switchTravel` metres
@@ -63,15 +64,34 @@ export namespace AutoMovieArchetypeTorch {
     TORCH_UNITS;
 
   /**
+   * Where length, both diameters and mass come from: `published` takes one of the
+   * {@link MODELS}, `specimen` the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** The parts that have a color of their own. */
+  export type Colored = "barrel" | "head" | "button";
+
+  /** A flashlight's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.torch;
+
+  /**
    * Source location, optional scene ID, model selection and explicit head and
-   * switch dimensions. The selected catalogue row supplies length, diameter
-   * and mass together; explicit overrides of those measurements are refused.
+   * switch dimensions. The selected catalogue row supplies length, diameters
+   * and mass together, and an override of one of them is refused; a specimen
+   * names no model and states all four.
    */
   export interface IParams extends Partial<
-    Record<"length" | "diameter" | "mass", number>
+    Record<"length" | "diameter" | "headDiameter" | "mass", number>
   > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Selects a Maglite D-cell model. Supply this or a compiler `seed`. */
     model?: Model;

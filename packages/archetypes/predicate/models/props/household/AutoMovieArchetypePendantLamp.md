@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cord runs down from the ceiling hook at the origin to a shade closed above and open below, with the light under its closed top. Cord and shade swing about the hook as one piece on two crossed hinges. The author gives the mass, and as a `specimen` every size. The compiler ends each swing where the shade's upper rim meets the ceiling, or at the author's smaller `sway`, and refuses one that would lift the rim past the ceiling. Swung far about both axes at once, the rim still goes through it: a joint's range cannot depend on where another joint stands, and the `@todo` in `createPendantLampArchetype.ts` marks the place.
+A cord runs down from the ceiling hook at the origin to a shade closed above and open below, with the light under its closed top. Cord and shade swing about the hook as one piece on two crossed hinges. The author gives the mass and, where the authored two do not suit, the colors, and as a `specimen` every size. The compiler ends each swing where the shade's upper rim meets the ceiling, or at the author's smaller `sway`, and refuses one that would lift the rim past the ceiling. Swung far about both axes at once, the rim still goes through it: a joint's range cannot depend on where another joint stands, and the `@todo` in `createPendantLampArchetype.ts` marks the place.
 
 - satisfied: false
 

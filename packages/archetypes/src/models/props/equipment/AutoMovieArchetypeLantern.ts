@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
@@ -95,5 +96,14 @@ export namespace AutoMovieArchetypeLantern {
 
     /** How far the globe and its cap rise in metres; 0.015 when absent. */
     lift?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The painted tin, the globe's glass, and the bail's and the lever's wire. */
+  export type Colored = "tin" | "glass" | "wire";
+
+  /** A lantern's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.lantern;
 }

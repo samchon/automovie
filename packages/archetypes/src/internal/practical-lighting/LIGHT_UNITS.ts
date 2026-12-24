@@ -9,6 +9,7 @@ export const LIGHT_UNITS: Readonly<
   length: "m",
   diameter: "m",
   headDiameter: "m",
+  headLength: "m",
   height: "m",
   shade: "m",
   cord: "m",

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createCandleArchetype } from "../../../internal/practical-lighting/createCandleArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
@@ -60,5 +61,14 @@ export namespace AutoMovieArchetypeCandle {
 
     /** Total candle mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "wax" | "wick";
+
+  /** A candle's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.candle;
 }

@@ -10,17 +10,12 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
 type Dimension = AutoMovieArchetypeLantern.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The painted tin of the fount and the cap. */
-const TIN: string = "#9c2a22";
-
-/** The bail's wire. */
-const WIRE: string = "#4a4d50";
 
 /** Authored diameter of the air tubes of a lantern whose author states none, metres. */
 const TUBE: number = 0.012;
@@ -43,6 +38,10 @@ export function createLanternArchetype(
   params: AutoMovieArchetypeLantern.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLantern.Affordance, Dimension> {
+  const colors: Readonly<Record<AutoMovieArchetypeLantern.Colored, string>> = {
+    ...LIGHT_COLORS.lantern,
+    ...params.colors,
+  };
   const wire: Bind = quantity("wire");
   const wireRadius: Bind = scaled(0.5, wire);
   const tube: Bind = quantity("tube");
@@ -81,7 +80,7 @@ export function createLanternArchetype(
           from: { part: null, offset: { x, y: quantity("fount") } },
           to: { part: null, offset: { x, y: sum(ring, tubeRadius) } },
         },
-        color: TIN,
+        color: colors.tin,
       },
       {
         id: `elbow${side}`,
@@ -97,7 +96,7 @@ export function createLanternArchetype(
             },
           },
         },
-        color: TIN,
+        color: colors.tin,
       },
     ];
   };
@@ -147,7 +146,7 @@ export function createLanternArchetype(
           from: { part: null },
           to: { part: null, offset: { y: quantity("fount") } },
         },
-        color: TIN,
+        color: colors.tin,
       },
       {
         id: "globe",
@@ -157,7 +156,7 @@ export function createLanternArchetype(
           quantity("height"),
           quantity("wall"),
         ),
-        color: "#e8eef0",
+        color: colors.glass,
         // Blended glass swatch so a staged emitter stays visible inside the globe.
         opacity: 0.15,
       },
@@ -169,9 +168,15 @@ export function createLanternArchetype(
           from: { part: "globe", align: { y: "max" } },
           to: { part: null, offset: { y: quantity("overall") } },
         },
-        color: TIN,
+        color: colors.tin,
       },
-      roundPart<Dimension>("collar", sum(crown, tubeRadius), tube, TIN, crown),
+      roundPart<Dimension>(
+        "collar",
+        sum(crown, tubeRadius),
+        tube,
+        colors.tin,
+        crown,
+      ),
       ...airTube("Left"),
       ...airTube("Right"),
       {
@@ -195,17 +200,17 @@ export function createLanternArchetype(
             },
           },
         },
-        color: WIRE,
+        color: colors.wire,
       },
       {
         id: "bailLeft",
         shape: { type: "strut", radius: wireRadius, ...wireOf("max") },
-        color: WIRE,
+        color: colors.wire,
       },
       {
         id: "bailRight",
         shape: { type: "strut", radius: wireRadius, ...wireOf("min") },
-        color: WIRE,
+        color: colors.wire,
       },
       {
         id: "bail",
@@ -215,7 +220,7 @@ export function createLanternArchetype(
           from: { part: "bailRight", align: { y: "max" } },
           to: { part: "bailLeft", align: { y: "max" } },
         },
-        color: WIRE,
+        color: colors.wire,
       },
     ],
     connections: [

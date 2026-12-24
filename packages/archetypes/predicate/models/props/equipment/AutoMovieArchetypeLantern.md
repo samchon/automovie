@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A fuel fount, a hollow glass globe, a cap, two air tubes that rise to a ring round the cap and a bail of three straight wires are declared from one measured lantern or, as a `specimen`, from the author's sizes, with a light in the globe and a grip on the bail. The globe lifts by the wire at its foot and takes the cap up through the ring. The bail hinges at the fount's rim and falls back until the compiler finds its wire on the floor. The compiler keeps the bail clear of globe, cap and tubes, raised and fallen and with the globe down and up, and the tubes clear of the globe. It does not read the bail between its two ends: the `@todo` in `createLanternArchetype.ts` marks where a relation through a joint's whole travel is missing.
+A fuel fount, a hollow glass globe, a cap, two air tubes that rise to a ring round the cap and a bail of three straight wires are declared from one measured lantern or, as a `specimen`, from the author's sizes, with a light in the globe and a grip on the bail. The colors of tin, glass and wire are inputs. The globe lifts by the wire at its foot and takes the cap up through the ring. The bail hinges at the fount's rim and falls back until the compiler finds its wire on the floor. The compiler keeps the bail clear of globe, cap and tubes, raised and fallen and with the globe down and up, and the tubes clear of the globe. It does not read the bail between its two ends: the `@todo` in `createLanternArchetype.ts` marks where a relation through a joint's whole travel is missing.
 
 - satisfied: false
 

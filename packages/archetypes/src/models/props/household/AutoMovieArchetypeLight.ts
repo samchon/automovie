@@ -167,7 +167,7 @@ export namespace AutoMovieArchetypeLight {
    *
    * - Candle and torch length and shaft diameter describe the upright body. A
    *   candle's `wick` and `wire` are the length and diameter of its wick.
-   * - Torch `headDiameter` measures its wider head.
+   * - Torch `headDiameter` and `headLength` measure its wider head.
    * - Shade `height` and `shade` describe axial height and diameter.
    * - `wall` is the thickness of a shade or globe and `shadeMass` a standing
    *   lamp's shade within `mass`.
@@ -189,6 +189,7 @@ export namespace AutoMovieArchetypeLight {
     | "length"
     | "diameter"
     | "headDiameter"
+    | "headLength"
     | "height"
     | "shade"
     | "cord"

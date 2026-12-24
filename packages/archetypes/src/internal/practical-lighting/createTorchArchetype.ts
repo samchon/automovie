@@ -1,8 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
+
+type Dimension = AutoMovieArchetypeTorch.Dimension;
 
 /** Authored diameter of a switch whose author states none, metres. */
 const SWITCH: number = 0.012;
@@ -18,6 +22,10 @@ export function createTorchArchetype(
   AutoMovieArchetypeTorch.Affordance,
   AutoMovieArchetypeTorch.Dimension
 > {
+  const colors: Readonly<Record<AutoMovieArchetypeTorch.Colored, string>> = {
+    ...LIGHT_COLORS.torch,
+    ...params.colors,
+  };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -95,13 +103,32 @@ export function createTorchArchetype(
         },
       ],
       choices: {
-        model: {
-          value: params.model,
-          options: {
-            twoCellD: { figures: TORCH_MODELS.twoCellD },
-            threeCellD: { figures: TORCH_MODELS.threeCellD },
+        source: specimenChoice<Dimension>(
+          params.source,
+          {},
+          TORCH_UNITS,
+          {
+            headDiameter: {
+              required: true,
+              unit: "m",
+              minimum: "diameter",
+              maximum: null,
+              source: "The head is at least as wide as the barrel.",
+            },
           },
-        },
+          {
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  twoCellD: { figures: TORCH_MODELS.twoCellD },
+                  threeCellD: { figures: TORCH_MODELS.threeCellD },
+                },
+              },
+            },
+            fixes: ["length", "diameter", "headDiameter", "mass"],
+          },
+        ),
       },
     },
     parts: [
@@ -113,7 +140,7 @@ export function createTorchArchetype(
           from: { part: null },
           to: { part: null, offset: { y: barrel } },
         },
-        color: "#2c2f33",
+        color: colors.barrel,
       },
       {
         id: "head",
@@ -123,7 +150,7 @@ export function createTorchArchetype(
           from: neck,
           to: { part: null, offset: { y: length } },
         },
-        color: "#3a3d42",
+        color: colors.head,
       },
       {
         // As deep in the barrel as it stands out of it, so it ends flush.
@@ -140,7 +167,7 @@ export function createTorchArchetype(
           },
           to: { ...side, offset: { y: down, z: switchTravel } },
         },
-        color: "#1b1d20",
+        color: colors.button,
       },
     ],
     joints: [

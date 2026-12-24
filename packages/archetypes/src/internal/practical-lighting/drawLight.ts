@@ -212,7 +212,8 @@ export function drawLight(
             limits: {
               length: positiveMetres,
               diameter: positiveMetres,
-              headDiameter: within(
+              headDiameter: positiveMetres,
+              headLength: within(
                 "length",
                 "The burning head leaves a positive gripped shaft length.",
               ),

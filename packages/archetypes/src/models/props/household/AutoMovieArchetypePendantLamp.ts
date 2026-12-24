@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createPendantLampArchetype } from "../../../internal/practical-lighting/createPendantLampArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
@@ -82,5 +83,14 @@ export namespace AutoMovieArchetypePendantLamp {
 
     /** Total pendant mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "cord" | "shade";
+
+  /** A pendant's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.pendant;
 }

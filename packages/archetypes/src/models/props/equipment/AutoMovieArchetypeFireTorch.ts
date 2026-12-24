@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
@@ -52,10 +53,23 @@ export namespace AutoMovieArchetypeFireTorch {
     /** Gripped shaft diameter in metres. */
     diameter: number;
 
-    /** Burning head diameter and axial head height in metres. */
+    /** Burning head diameter in metres. */
     headDiameter: number;
+
+    /** Length of the head along the shaft in metres; its diameter when absent. */
+    headLength?: number;
 
     /** Total torch mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "shaft" | "head";
+
+  /** A torch's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    LIGHT_COLORS.fireTorch;
 }

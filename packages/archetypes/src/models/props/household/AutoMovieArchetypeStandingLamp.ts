@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createStandingLampArchetype } from "../../../internal/practical-lighting/createStandingLampArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
@@ -10,7 +11,7 @@ import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 export namespace AutoMovieArchetypeStandingLamp {
   /**
    * Declare a round base at Y zero, an upright stem and a hollow shade open
-   * above and below, carried by three wires at the stem's top.
+   * above and below, carried by wires at the stem's top.
    *
    * The `light` socket points `+Y` from the top of the stem, inside the shade.
    * The `grip` lies on the stem halfway between base and shade and faces `-X`.
@@ -83,8 +84,14 @@ export namespace AutoMovieArchetypeStandingLamp {
     /** Diameter of the stem in metres. */
     post?: number;
 
-    /** Diameter of the three wires that carry the shade in metres; 0.003 when absent. */
+    /** Diameter of the wires that carry the shade in metres; 0.003 when absent. */
     spoke?: number;
+
+    /** Number of those wires, evenly round the stem; 3 when absent. */
+    spokes?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Mass of the shade within the lamp's mass in kilograms. */
     shadeMass?: number;
@@ -109,6 +116,13 @@ export namespace AutoMovieArchetypeStandingLamp {
         /** Optional total floor lamp mass override in kilograms. */
         mass?: number;
       });
+
+  /** The metal of base, stem and wires, and the shade. */
+  export type Colored = "metal" | "shade";
+
+  /** A standing lamp's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    LIGHT_COLORS.standing;
 
   /** The two accepted standing forms in table-then-floor order. */
   export const KINDS: readonly Kind[] = ["tableLamp", "floorLamp"];
