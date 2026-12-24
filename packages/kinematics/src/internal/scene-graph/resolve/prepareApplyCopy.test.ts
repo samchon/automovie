@@ -25,7 +25,6 @@ function group(id: string, transform: IAutoMovieTransform): IAutoMovieNode {
     id,
     name: null,
     parent: null,
-    kind: "group",
     transform,
     mesh: null,
     camera: null,

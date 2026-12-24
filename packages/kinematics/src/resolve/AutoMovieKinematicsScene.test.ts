@@ -33,7 +33,6 @@ describe("composeScene", (): void => {
       id,
       name: null,
       parent,
-      kind: "group",
       transform: { ...IDENTITY, translation: { x: tx, y: 0, z: 0 } },
       mesh: null,
       camera: null,
@@ -109,7 +108,6 @@ describe("resolveDrivers weights", (): void => {
       id,
       name: null,
       parent: null,
-      kind: "mesh",
       transform: {
         translation: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -226,7 +224,6 @@ describe("resolveFrame", (): void => {
       id,
       name: null,
       parent: null,
-      kind: "group",
       transform: IDENTITY,
       mesh: null,
       camera: null,
@@ -431,7 +428,6 @@ describe("resolveFrame drivers", (): void => {
       id,
       name: null,
       parent: null,
-      kind: "group",
       transform: {
         translation: { x, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -504,7 +500,6 @@ describe("resolveFrame profile drivers", (): void => {
       id,
       name: null,
       parent: null,
-      kind: "group",
       transform: { ...IDENTITY, translation },
       mesh: null,
       camera: null,
@@ -701,7 +696,6 @@ describe("resolveFrame profile limits", (): void => {
       id,
       name: null,
       parent: null,
-      kind: "group",
       transform: IDENTITY,
       mesh: null,
       camera: null,
@@ -848,7 +842,6 @@ describe("resolveFrame door profile", (): void => {
       id,
       name: null,
       parent,
-      kind: "group",
       transform:
         id === "hinge"
           ? { ...IDENTITY, translation: { x: 0, y: 1, z: 0 } }
@@ -1127,9 +1120,9 @@ describe("sceneToNodes prop lowering", (): void => {
 
   /**
    * Lower articulated prop nodes beneath their placement with prefixed ids and
-   * parents, checking parent references, hinge translation and node kind. A rigid
-   * prop contributes only its placement; articulated cardinality and every copied
-   * field are not checked here.
+   * parents, checking parent references and hinge translation. A rigid prop
+   * contributes only its placement; articulated cardinality and every copied field
+   * are not checked here.
    *
    * Scenarios:
    *
@@ -1137,11 +1130,11 @@ describe("sceneToNodes prop lowering", (): void => {
    *    `frontDoor`), `frontDoor/hinge` and `frontDoor/handleMirror` (parents
    *    `frontDoor/root`).
    * 2. Transforms carry verbatim (the hinge keeps its authored `(0, 1, 0)` local
-   *    translation), and the node kind carries too.
+   *    translation).
    * 3. A rigid prop (`articulation: null`) lowers only its placement group: the
    *    negative twin of the subtree.
    */
-  test("lower articulated prop nodes beneath their placement with prefixed ids and parents, checking parent references, hinge translation and node kind", (): void => {
+  test("lower articulated prop nodes beneath their placement with prefixed ids and parents, checking parent references and hinge translation", (): void => {
     const base: IAutoMoviePropSpec = createDoorPropSpec();
     // Give the hinge a distinctive local translation so "verbatim" is provable
     // (the fixture's joints are all identity, which any zeroing bug would mimic).
@@ -1193,7 +1186,6 @@ describe("sceneToNodes prop lowering", (): void => {
         y: 1,
         z: 0,
       }), "the hinge transform carries verbatim");
-    assert.deepEqual(byId.get("frontDoor/hinge")?.kind, "group", "the node kind carries verbatim");
 
     const rigid: IAutoMovieNode[] = sceneToNodes({
       scene: placedScene(),

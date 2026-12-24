@@ -44,7 +44,6 @@ test("builds a prop's articulation", (): void => {
     id: "mount",
     name: null,
     parent: null,
-    kind: "group",
     transform: {
       ...identity,
       translation: { x: 1, y: 0, z: 0 },
@@ -208,7 +207,6 @@ test("a joint carries a node of an imported model by its path, with what the nod
                 id: "hinge",
                 name: null,
                 parent: null,
-                kind: "group",
                 transform: { ...identity, translation: { x: -1, y: 1, z: 0 } },
                 mesh,
                 camera: null,

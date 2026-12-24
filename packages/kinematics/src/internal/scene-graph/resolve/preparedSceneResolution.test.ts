@@ -330,7 +330,6 @@ function node(
     id,
     parent,
     name: null,
-    kind: "group",
     transform: rest,
     mesh: null,
     camera: null,

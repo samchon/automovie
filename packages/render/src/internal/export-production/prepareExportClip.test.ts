@@ -81,7 +81,7 @@ test("expresses a handoff in its fixed exported parent and reads one final frame
 test("uses the final driver result and refuses the same pose if a driver is unresolved", (): void => {
   function node(id: string, parent: string | null, x: number): IAutoMovieNode {
     return {
-      id, name: null, parent, kind: "group", mesh: null, camera: null, light: null, skin: null,
+      id, name: null, parent, mesh: null, camera: null, light: null, skin: null,
       transform: {
         translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
       },

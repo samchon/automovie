@@ -20,7 +20,6 @@ import { takePart } from "../fault/takePart";
 import { readGltfClipDuration } from "../gltf/animation/readGltfClipDuration";
 import { indexGltfParents } from "./indexGltfParents";
 import { indexIds } from "./indexIds";
-import { kindOf } from "./kindOf";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 import { toTrack } from "./toTrack";
 
@@ -52,10 +51,6 @@ export function ingestGltfDocument(
     },
   );
 
-  const jointSet: Set<Node> = new Set<Node>();
-  for (const skin of root.listSkins())
-    for (const joint of skin.listJoints()) jointSet.add(joint);
-
   const meshIds: Map<Mesh, string> = indexIds(root.listMeshes());
   const cameraIds: Map<Camera, string> = indexIds(root.listCameras());
   const skinIds: Map<Skin, string> = indexIds(root.listSkins());
@@ -70,7 +65,6 @@ export function ingestGltfDocument(
         id: idByNode.get(node)!,
         name: node.getName() === "" ? null : node.getName(),
         parent: parent !== undefined ? idByNode.get(parent)! : null,
-        kind: kindOf(node, jointSet),
         transform: readGltfNodeTransform(node),
         mesh: mesh !== null ? meshIds.get(mesh)! : null,
         camera: camera !== null ? cameraIds.get(camera)! : null,

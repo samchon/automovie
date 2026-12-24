@@ -38,11 +38,11 @@ describe("skeleton node lowering", () => {
       rootParent: "placement",
     });
     assert.deepEqual(
-      nodes.map(({ id, parent, kind }) => [id, parent, kind]),
+      nodes.map(({ id, parent }) => [id, parent]),
       [
-        ["actor/root", "placement", "group"],
-        ["actor/hips", "actor/root", "bone"],
-        ["actor/spine", "actor/hips", "bone"],
+        ["actor/root", "placement"],
+        ["actor/hips", "actor/root"],
+        ["actor/spine", "actor/hips"],
       ],
     );
     for (const [index, { rest }] of skeleton.bones.entries()) {

@@ -15,7 +15,6 @@ function jointNode(id: string, parent: string | null = null): IAutoMovieNode {
     id,
     name: null,
     parent,
-    kind: "group",
     transform: IDENTITY,
     mesh: null,
     camera: null,

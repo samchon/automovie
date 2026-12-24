@@ -11,7 +11,6 @@ const base = { temporal: null, interactsWith: [] };
 const SCRIPT: IAutoMovieScript = {
   logline: "",
   theme: "",
-  cast: [],
   beats: [],
   tree: [
     { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "", theme: "" } },

@@ -10,7 +10,6 @@ function script(tree?: IAutoMovieScriptNode[] | null): IAutoMovieScript {
   return {
     logline: "A cook loses a knife.",
     theme: "Loss",
-    cast: [],
     beats: [
       { id: "b1", name: "Search", summary: "She looks.", durationHint: 1 },
       { id: "b2", name: "Find", summary: "She finds it.", durationHint: 1 },

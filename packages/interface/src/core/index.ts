@@ -1,6 +1,5 @@
 export type * from "./AutoMovieChannelValueType";
 export type * from "./AutoMovieInterpolation";
-export type * from "./AutoMovieNodeKind";
 export type * from "./IAutoMovieAffineCoefficients";
 export type * from "./IAutoMovieAimDriver";
 export type * from "./IAutoMovieBinary64Dyadic";

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryProductionModelOperations as Model } from "@automovie/geometry";
 import {
-  AutoMovieNodeKind,
   IAutoMovieModel,
   IAutoMovieNode,
   IAutoMoviePropArticulation,
@@ -44,7 +43,6 @@ export function sceneToNodes(
       id: placement.id,
       name: null,
       parent: null,
-      kind: "group",
       transform: placement.transform,
       mesh: null,
       camera: null,
@@ -93,7 +91,6 @@ export function sceneToNodes(
       id: camera.id,
       name: null,
       parent: null,
-      kind: "camera",
       transform: camera.transform,
       mesh: null,
       camera: camera.id,
@@ -106,7 +103,6 @@ export function sceneToNodes(
       id: light.id,
       name: null,
       parent: null,
-      kind: "light",
       transform: light.transform,
       mesh: null,
       camera: null,
@@ -121,7 +117,7 @@ export function sceneToNodes(
  * Lower a prop's articulation joints under its placement: ids and parent refs
  * take the placement prefix, a `null` parent seats directly under the placement
  * group (props declare their own root joint: no synthetic root is added, unlike
- * the skeleton lowering), and every other node field (kind, transform, payload
+ * the skeleton lowering), and every other node field (transform, payload
  * refs) carries verbatim (`forgeProp` already gated well-formedness).
  */
 function lowerArticulationNodes(
@@ -136,7 +132,6 @@ function lowerArticulationNodes(
       id: string;
       parent: string;
       name: string | null;
-      kind: AutoMovieNodeKind;
       transform: IAutoMovieTransform;
       mesh: string | null;
       camera: string | null;

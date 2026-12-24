@@ -29,7 +29,6 @@ function place(
     id,
     name: null,
     parent,
-    kind: "group",
     transform: {
       translation: { x, y, z },
       rotation: { x: 0, y: 0, z: 0, w: 1 },

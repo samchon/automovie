@@ -5,7 +5,7 @@ import type { IAutoMovieScript, IAutoMovieScriptNode } from "@automovie/interfac
 import { buildBeatCaptions } from "./buildBeatCaptions";
 
 function script(tree: IAutoMovieScriptNode[] | null | undefined): IAutoMovieScript {
-  return { logline: "", theme: "", cast: [], beats: [], tree };
+  return { logline: "", theme: "", beats: [], tree };
 }
 
 const base = { temporal: null, interactsWith: [] };

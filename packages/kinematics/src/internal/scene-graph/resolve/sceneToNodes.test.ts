@@ -59,17 +59,16 @@ describe("scene node lowering", () => {
     });
 
     assert.deepEqual(
-      nodes.map(({ id, kind, parent, camera, light }) => [
+      nodes.map(({ id, parent, camera, light }) => [
         id,
-        kind,
         parent,
         camera,
         light,
       ]),
       [
-        ["stand", "group", null, null, null],
-        ["camera", "camera", null, "camera", null],
-        ["fill", "light", null, null, "fill"],
+        ["stand", null, null, null],
+        ["camera", null, "camera", null],
+        ["fill", null, null, "fill"],
       ],
     );
     assert.equal(nodes[0]!.transform, stand.transform);

@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieNodeKind } from "./AutoMovieNodeKind";
 
 /**
  * A node in the scene graph: the universal transformable element. Characters,
@@ -18,8 +17,8 @@ import type { AutoMovieNodeKind } from "./AutoMovieNodeKind";
  * order, and it throws on a duplicate id, a missing parent or a parent cycle.
  * It does not check that the transform is finite or that the rotation is a unit
  * quaternion. The resolve pipeline reads only `id`, `parent` and `transform`;
- * `name`, `kind` and the payload ids are carried for renderers and
- * round-tripping.
+ * `name` and the payload ids are carried for renderers and round-tripping. What
+ * a node is follows from the payload it carries, so it states no kind.
  */
 export interface IAutoMovieNode {
   /**
@@ -36,9 +35,6 @@ export interface IAutoMovieNode {
    * `transform` is expressed in.
    */
   parent: string | null;
-
-  /** What the author or importer calls the node; no reader branches on it. */
-  kind: AutoMovieNodeKind;
 
   /**
    * Local TRS relative to `parent`; the rest pose when no channel animates it.

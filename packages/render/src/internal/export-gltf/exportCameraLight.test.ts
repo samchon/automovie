@@ -330,7 +330,7 @@ describe("staged camera and light delivery", (): void => {
               camera: entry.entry === 0 ? "wide" : "close",
               crop: entry.entry === 0 ? { left: 0, top: 0, right: 1, bottom: 1 } : crop,
               omitted: { cameraIntent: [{
-                start: 0.75, framing: "wide", move: "static", focalLength: 50, fNumber: 2,
+                start: 0.75, focalLength: 50, fNumber: 2,
                 focus: { x: 0, y: 0, z: -3 }, focusPull: { start: 0.75, end: 1, to: { x: 0, y: 0, z: -5 } },
               }] },
             };
