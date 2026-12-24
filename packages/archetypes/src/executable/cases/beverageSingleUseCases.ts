@@ -77,7 +77,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     ],
   },
   "beverage-single-use-slim-can-open": {
-    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", diameter: 0.057, neckDiameter: 0.053, height: 0.146, shoulderHeight: 0.006, recessDepth: 0.005, wallThickness: 0.001, tabLength: 0.021, tabWidth: 0.012, tabThickness: 0.001, mass: 0.012, build: { mouth: { centre: 0.55, across: 0.36, along: 0.33 }, lift: 50, fold: 80 } }),
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", diameter: 0.057, neckDiameter: 0.053, height: 0.146, shoulderHeight: 0.006, recessDepth: 0.005, wallThickness: 0.001, tabLength: 0.021, tabWidth: 0.012, tabThickness: 0.001, mass: 0.012, build: { mouth: { centre: 0.55, across: 0.36, along: 0.33, flap: 0.95 }, lift: 50, fold: 80 } }),
     state: travelEndState({ pullTab: "travel", mouthFlap: "travel" }),
     promises: [
       MASS_PROMISE, travelPromise("pullTab"), spanPromise("x", "diameter"),

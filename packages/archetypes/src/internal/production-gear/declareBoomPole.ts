@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { PRODUCTION_COLORS } from "./PRODUCTION_COLORS";
 
 type Dimension = AutoMovieArchetypeProductionGear.Dimension;
 
@@ -31,6 +32,7 @@ export function declareBoomPole(
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
+  const painted = { ...PRODUCTION_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const outerLength = quantity<Dimension>("outerLength");
   const innerDiameter = quantity<Dimension>("innerDiameter");
@@ -62,13 +64,13 @@ export function declareBoomPole(
         "outerTube",
         bore,
         outerLength,
-        "#2a2c31",
+        painted.tube,
         scaled(0.5, innerDiameter),
       ),
-      roundPart("lowerSleeve", sleeveRadius, sleeveLength, "#151517", bore),
-      roundPart("upperSleeve", sleeveRadius, sleeveLength, "#151517", bore),
-      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, "#8a8f96", bore),
-      roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, "#8a8f96"),
+      roundPart("lowerSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
+      roundPart("upperSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
+      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, painted.steel, bore),
+      roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, painted.steel),
       {
         id: "capsule",
         shape: {
@@ -78,7 +80,7 @@ export function declareBoomPole(
             outer: scaled(width, micRadius),
           })),
         },
-        color: "#3a3d42",
+        color: painted.head,
       },
     ],
     connections: [

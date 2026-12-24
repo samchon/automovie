@@ -13,6 +13,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { PRODUCTION_COLORS } from "./PRODUCTION_COLORS";
 
 type Dimension = AutoMovieArchetypeProductionGear.Dimension;
 
@@ -29,11 +30,19 @@ const FORWARD = { x: 90 } as const;
 export function declareTripodCameraRig(
   params: AutoMovieArchetypeProductionGear.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-  { leg, head, handle, lens, finder }: AutoMovieArchetypeProductionGear.IBuild,
+  {
+    leg,
+    head,
+    handle,
+    lens,
+    finder,
+    edge,
+  }: AutoMovieArchetypeProductionGear.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
+  const painted = { ...PRODUCTION_COLORS, ...params.colors };
   const headHeight = quantity<Dimension>("headHeight");
   const legDiameter = quantity<Dimension>("legDiameter");
   const column = quantity<Dimension>("columnDiameter");
@@ -100,7 +109,7 @@ export function declareTripodCameraRig(
           to: down(leg.upper),
           round: true,
         },
-        color: "#2b2b2e",
+        color: painted.tube,
       },
       {
         id: "legRod",
@@ -111,80 +120,79 @@ export function declareTripodCameraRig(
           to: down(1),
           round: true,
         },
-        color: "#8a8f96",
+        color: painted.steel,
       },
       roundPart(
         "hub",
         sum(pivotZ, scaled(0.5, legDiameter)),
         legDiameter,
-        "#3a3d42",
+        painted.head,
       ),
       roundPart(
         "headBase",
         scaled(head.base / 2, column),
         scaled(head.baseHeight, column),
-        "#3a3d42",
+        painted.head,
       ),
       bevelledBlock(
         "neck",
         {
           x: scaled(head.neck, column),
-          // From just inside the base up into the drum.
-          y: scaled(head.drum - head.baseHeight + 0.1, column),
+          // From the base's top to the middle of the drum.
+          y: scaled(head.drum - head.baseHeight, column),
           z: scaled(head.neck, column),
         },
-        scaled(0.05, column),
-        "#3a3d42",
+        scaled(edge.head, column),
+        painted.head,
       ),
-      roundPart("tiltDrum", scaled(0.5, column), scaled(head.drum, column), "#55595f"),
+      roundPart("tiltDrum", scaled(0.5, column), scaled(head.drum, column), painted.drum),
       bevelledBlock(
         "tiltPlate",
         { x: cameraWidth, y: scaled(head.thickness, column), z: cameraDepth },
-        scaled(0.05, column),
-        "#1c1c1f",
+        scaled(edge.head, column),
+        painted.plate,
       ),
       bevelledBlock(
         "camera",
         { x: cameraWidth, y: cameraHeight, z: cameraDepth },
-        scaled(0.06, cameraHeight),
-        "#202226",
+        scaled(edge.camera, cameraHeight),
+        painted.camera,
       ),
       roundPart(
         "lens",
         scaled(lens.barrel / 2, lensDiameter),
         scaled(1 - lens.hood, lensLength),
-        "#111114",
+        painted.lens,
       ),
       roundPart(
         "lensGlass",
         scaled(lens.glass / 2, lensDiameter),
-        scaled(0.02, lensLength),
-        "#26364f",
+        scaled(lens.glassThickness, lensLength),
+        painted.glass,
       ),
       roundPart(
         "lensHood",
         scaled(0.5, lensDiameter),
         scaled(lens.hood, lensLength),
-        "#111114",
+        painted.lens,
         scaled(lens.barrel / 2, lensDiameter),
       ),
       roundPart(
         "ring",
-        scaled(0.48, lensDiameter),
+        scaled(lens.ringWidth / 2, lensDiameter),
         scaled(lens.ringLength, lensLength),
-        "#4a4d53",
-        // It turns on the barrel with a hundredth of the lens's width to spare.
-        scaled(lens.barrel / 2 + 0.01, lensDiameter),
+        painted.ring,
+        scaled(lens.barrel / 2 + lens.clear, lensDiameter),
       ),
       bevelledBlock(
         "focusTab",
         {
-          x: scaled(0.1, lensDiameter),
-          y: scaled(0.1, lensDiameter),
-          z: scaled(0.6 * lens.ringLength, lensLength),
+          x: scaled(lens.tab.width, lensDiameter),
+          y: scaled(lens.tab.width, lensDiameter),
+          z: scaled(lens.tab.length * lens.ringLength, lensLength),
         },
-        scaled(0.02, lensDiameter),
-        "#8a8f96",
+        scaled(lens.tab.edge, lensDiameter),
+        painted.steel,
       ),
       bevelledBlock(
         "viewfinder",
@@ -193,15 +201,15 @@ export function declareTripodCameraRig(
           y: scaled(finder.height, cameraHeight),
           z: scaled(finder.depth, cameraDepth),
         },
-        scaled(0.03, cameraHeight),
-        "#17171a",
+        scaled(edge.finder * finder.height, cameraHeight),
+        painted.finder,
       ),
       rodPart(
         "handleRod",
         scaled(handle.rod / 2, column),
-        alongHandle(-0.05),
+        alongHandle(-handle.root),
         alongHandle(1),
-        "#8a8f96",
+        painted.steel,
         false,
       ),
       {
@@ -213,7 +221,7 @@ export function declareTripodCameraRig(
           to: { part: "handleRod", align: { y: "max" } },
           round: true,
         },
-        color: "#151517",
+        color: painted.sleeve,
       },
     ],
     repeats: [
@@ -260,7 +268,7 @@ export function declareTripodCameraRig(
     connections: [
       placeAt("hub", { y: difference(headHeight, legDiameter) }),
       placeAt("headBase", { y: headHeight }),
-      placeAt("neck", { y: above(head.baseHeight - 0.05) }, { y: "min" }),
+      placeAt("neck", { y: above(head.baseHeight) }, { y: "min" }),
       placeAt("tiltDrum", { y: above(head.drum) }, { y: "center" }, { z: 90 }),
       placeAt("tiltPlate", { y: plateTop }, { y: "max" }),
       placeAt("camera", { y: plateTop }, { y: "min" }),
@@ -269,7 +277,14 @@ export function declareTripodCameraRig(
       placeAt("lensHood", { y: lensY, z: alongLens(1 - lens.hood) }, undefined, FORWARD),
       placeAt("ring", { y: lensY, z: alongLens(lens.ring) }, undefined, FORWARD),
       placeAt("focusTab", {
-        y: sum(lensY, scaled(0.52, lensDiameter)),
+        // Its foot is let into the ring by its own bevel.
+        y: sum(
+          lensY,
+          scaled(
+            (lens.ringWidth + lens.tab.width) / 2 - lens.tab.edge,
+            lensDiameter,
+          ),
+        ),
         z: alongLens(lens.ring + lens.ringLength / 2),
       }),
       placeAt(
@@ -277,7 +292,7 @@ export function declareTripodCameraRig(
         {
           x: scaled(-finder.aside, cameraWidth),
           y: sum(plateTop, cameraHeight),
-          z: scaled(-0.4, cameraDepth),
+          z: scaled(-finder.behind, cameraDepth),
         },
         { y: "min" },
       ),
@@ -359,7 +374,7 @@ export function declareTripodCameraRig(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         rides: "focusRing",
-        aperture: scaled(0.96, lensDiameter),
+        aperture: scaled(lens.ringWidth, lensDiameter),
         length: scaled(lens.ringLength, lensLength),
       },
       {

@@ -68,12 +68,12 @@ export function createProductionGearArchetype(
     seed,
     [
       {
-        terms: { width: 1, stickHeight: -5 },
+        terms: { width: 1, stickHeight: -1 },
         minimum: 0,
-        reason: "The clap stick is a long bar.",
+        reason: "The clap stick is longer than it is high.",
       },
       {
-        terms: { diameter: 0.9, innerDiameter: -1 },
+        terms: { diameter: 1, innerDiameter: -1 },
         minimum: 0,
         reason: "The inner tube runs inside the outer one.",
       },

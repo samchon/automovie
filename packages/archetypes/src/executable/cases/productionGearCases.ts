@@ -70,7 +70,16 @@ const OWN_CHANGES: Readonly<Record<Kind, Changes>> = OWN;
 /** A second build: more stripes, longer sleeves, wider-set legs, another ring. */
 const OWN_BUILD: Build = {
   ...BUILD,
-  sticks: { stripes: 5, stripe: 0.08, lean: 0.02, bolt: 0.3 },
+  sticks: {
+    stripes: 5,
+    stripe: 0.08,
+    lean: 0.02,
+    bare: 0.1,
+    proud: 1.1,
+    bolt: 0.3,
+    boltLength: 1.5,
+    grip: { at: 0.3, length: 0.3 },
+  },
   sleeve: { length: 0.2, diameter: 1.3, upper: 0.3 },
   collar: 1.2,
   capsule: [
@@ -79,7 +88,17 @@ const OWN_BUILD: Build = {
     { at: 1, width: 0.6 },
   ],
   leg: { pivot: 0.6, upper: 0.55, lower: 0.4, rod: 0.6 },
-  lens: { barrel: 0.8, glass: 0.7, hood: 0.3, ring: 0.2, ringLength: 0.3 },
+  lens: {
+    barrel: 0.8,
+    glass: 0.7,
+    glassThickness: 0.03,
+    hood: 0.3,
+    ring: 0.2,
+    ringLength: 0.3,
+    ringWidth: 0.92,
+    clear: 0.02,
+    tab: { width: 0.12, length: 0.5, edge: 0.03 },
+  },
 };
 
 const gear = (kind: Kind, changes: Changes = {}) =>
@@ -122,10 +141,11 @@ const radians = (degrees: number) => (degrees * Math.PI) / 180;
 /** The clap stick's grip stands this many degrees open about the hinge. */
 const clapped = (
   size: Sizes<"clapperboard">,
+  { sticks }: Build,
   degrees: number,
 ): readonly IArchetypePromise[] => {
   const angle = radians(degrees);
-  const reach = 0.85 * size.width;
+  const reach = (0.5 + sticks.grip.at) * size.width;
   return placedAt("stickGrip", {
     x:
       -size.width / 2 +
@@ -159,13 +179,13 @@ const focused = (end: "travel" | "reverse") =>
   both(
     "tripodCameraRig",
     `rig-focused-${end === "travel" ? "near" : "far"}`,
-    (size) => [
+    (size, { lens }) => [
       partReaches(
         "focusTab",
         "x",
         "center",
         (end === "travel" ? -1 : 1) *
-          0.52 *
+          ((lens.ringWidth + lens.tab.width) / 2 - lens.tab.edge) *
           size.lensDiameter *
           Math.sin(radians(size.focusTravel)),
         1e-6,
@@ -179,7 +199,7 @@ const RODS = ["legRod-0", "legRod-1", "legRod-2"] as const;
 
 /** What a crew needs of the slate, pole and camera rig. */
 export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...both("clapperboard", "clapperboard", (size) => [
+  ...both("clapperboard", "clapperboard", (size, build) => [
     RESTING_PROMISE,
     MASS_PROMISE,
     facingPromise("slateGrip", "x", 180),
@@ -188,13 +208,13 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
     partReaches("clapStick", "y", "max", size.height + 2 * size.stickHeight),
     partReaches("hingeBolt", "x", "center", -size.width / 2),
     partReaches("hingeBolt", "y", "center", size.height + size.stickHeight),
-    ...clapped(size, 0),
+    ...clapped(size, build, 0),
     liesOn("clapStick", "lowerStick"),
   ]),
   ...both(
     "clapperboard",
     "clapperboard-open",
-    (size) => clapped(size, size.clapTravel),
+    (size, build) => clapped(size, build, size.clapTravel),
     travelEndState("hinge"),
   ),
   ...both("boomPole", "boom-pole", (size) => [
@@ -346,12 +366,12 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
   ...focused("reverse"),
   "productionGear-stubby-stick": fault(
     "clapperboard",
-    { stickHeight: 0.06 },
-    "The clap stick is a long bar.",
+    { stickHeight: 0.3 },
+    "The clap stick is longer than it is high.",
   ),
   "productionGear-thick-inner": fault(
     "boomPole",
-    { innerDiameter: 0.034 },
+    { innerDiameter: 0.036 },
     "The inner tube runs inside the outer one.",
   ),
   "productionGear-short-inner": fault(

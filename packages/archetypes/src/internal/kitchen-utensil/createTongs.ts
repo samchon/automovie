@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 /**
@@ -24,7 +25,8 @@ export function createTongs(
   params: AutoMovieArchetypeKitchenUtensil.ITongsParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const length = quantity<Dimension>("armLength");
   const armWidth = quantity<Dimension>("armWidth");
   const thickness = quantity<Dimension>("armThickness");
@@ -45,7 +47,7 @@ export function createTongs(
       to: { part: null, offset: { x: scaled(side, half), y, z: length } },
       lies: side > 0 ? "above" : "below",
     },
-    color: STEEL,
+    color: painted.steel,
     surface: "steel",
   });
   const tip = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
@@ -54,7 +56,7 @@ export function createTongs(
       type: "ellipsoid",
       radii: { x: tipRadius, y, z: tipHalf },
     },
-    color: STEEL,
+    color: painted.steel,
     surface: "steel",
   });
   const tipFace = (side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
@@ -128,7 +130,7 @@ export function createTongs(
             { y: armWidth, outer: bend, inner: difference(bend, thickness) },
           ],
         },
-        color: STEEL,
+        color: painted.steel,
         surface: "steel",
       },
       arm(1),
@@ -189,12 +191,12 @@ export function createTongs(
         symmetry: "half",
         at: {
           part: null,
-          offset: { y, z: scaled(0.4, length) },
+          offset: { y, z: scaled(0.5, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        // The width across both open arms at 0.4 of their length.
-        aperture: sum(scaled(0.4, openWidth), scaled(0.6, armWidth)),
-        length: scaled(0.5, length),
+        // The width across both open arms at their middle.
+        aperture: sum(half, bend),
+        length: difference<Dimension>(length, scaled(2, tipHalf)),
         rides: null,
       },
       {
@@ -224,5 +226,3 @@ type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const STEEL: string = "#cfd2d6";

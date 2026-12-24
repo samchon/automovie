@@ -39,5 +39,11 @@ export const KITCHEN_UTENSIL_UNITS: Readonly<
   neckDiameter: "m",
   tipLength: "m",
   tipThickness: "m",
+  bendPlace: "m",
+  slotLength: "m",
+  toothWidth: "m",
+  bladeRoot: "m",
+  shoulderLength: "m",
+  rootWidth: "m",
   mass: "kg",
 };

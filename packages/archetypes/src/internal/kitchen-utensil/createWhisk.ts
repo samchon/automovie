@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 /**
@@ -19,7 +20,8 @@ export function createWhisk(
   params: AutoMovieArchetypeKitchenUtensil.IWhiskParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, loops = 6, ...fixed } = params;
+  const { kind: _kind, location, id, loops = 6, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -61,7 +63,13 @@ export function createWhisk(
         wireDiameter: "The wire is a positive diameter.",
         mass: "The whisk has a positive mass.",
       },
-      // Both rows order the lengths and widths of the one head.
+      open: {
+        rootWidth: [
+          scaled(0.6, handleDiameter),
+          "The wires leave the handle in a ring.",
+        ],
+      },
+      // Every row orders the lengths and widths of the one head.
       constraints: [
         {
           terms: { headLength: 1, headWidth: -0.5 },
@@ -72,6 +80,11 @@ export function createWhisk(
           terms: { headWidth: 1, handleDiameter: -1 },
           minimum: 0,
           reason: "The loops are wider than the handle.",
+        },
+        {
+          terms: { handleDiameter: 1, rootWidth: -1, wireDiameter: -1 },
+          minimum: 0,
+          reason: "The wires end within the handle.",
         },
       ],
     }),
@@ -86,7 +99,7 @@ export function createWhisk(
           from: { part: null, offset: { y: handleRadius } },
           to: neck,
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
       {
@@ -96,7 +109,7 @@ export function createWhisk(
           radius: wire,
           round: true,
           points: [
-            { x: scaled(0.3, handleDiameter), y: 0, z: 0 },
+            { x: scaled(0.5, quantity<Dimension>("rootWidth")), y: 0, z: 0 },
             {
               center: { x: 0, y: crown },
               radii: { x: half, y: half },
@@ -105,7 +118,7 @@ export function createWhisk(
             },
           ],
         },
-        color: "#cfd2d6",
+        color: painted.steel,
         surface: "steel",
       },
     ],

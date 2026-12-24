@@ -8,6 +8,7 @@ import type {
 import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
 import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
+import { PRODUCTION_COLORS } from "../../../internal/production-gear/PRODUCTION_COLORS";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
 export namespace AutoMovieArchetypeProductionGear {
@@ -100,7 +101,16 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What of the gear has a colour of its own. */
+  export type Colored = keyof typeof PRODUCTION_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRODUCTION_COLORS;
 
   /** How the gear is made. Each kind reads its own rows. */
   export interface IBuild {
@@ -130,6 +140,24 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** The viewfinder on the camera, of the camera's sizes. */
     finder: IFinder;
+
+    /** How far the edges of each body are cut. */
+    edge: IEdges;
+  }
+
+  /** The bevels along the edges of the bodies. */
+  export interface IEdges {
+    /** Of the slate and its sticks, of their thickness. */
+    slate: number;
+
+    /** Of the head's neck and plate, in column diameters. */
+    head: number;
+
+    /** Of the camera, of its height. */
+    camera: number;
+
+    /** Of the viewfinder, of its own height. */
+    finder: number;
   }
 
   /** Two sticks and the bolt they turn on. */
@@ -143,8 +171,27 @@ export namespace AutoMovieArchetypeProductionGear {
     /** How far a stripe leans over from its middle, of the stick's length. */
     lean: number;
 
+    /** Bare height above and below each stripe, of the stick's. */
+    bare: number;
+
+    /** Depth of a stripe, of the slate's thickness; above 1 it stands proud. */
+    proud: number;
+
     /** The bolt's diameter, of the stick's height. */
     bolt: number;
+
+    /** The bolt's length, of the slate's thickness. */
+    boltLength: number;
+
+    /** Where a hand holds the upper stick. */
+    grip: IStickGrip;
+  }
+
+  /** A hand's place on the upper stick, in lengths of the stick. */
+  export interface IStickGrip {
+    /** Its middle, from the stick's middle away from the hinge. */
+    at: number;
+    length: number;
   }
 
   /** A pole's hand sleeve. */
@@ -217,6 +264,9 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** How far the handle falls to its end, in column diameters. */
     fall: number;
+
+    /** How far its root runs in under the camera's plate, of its length. */
+    root: number;
   }
 
   /** A lens, of its own diameter and length. */
@@ -227,6 +277,9 @@ export namespace AutoMovieArchetypeProductionGear {
     /** Diameter of the front glass. */
     glass: number;
 
+    /** Thickness of the front glass. */
+    glassThickness: number;
+
     /** Length of the hood at the front. */
     hood: number;
 
@@ -235,12 +288,36 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** Length of the focus ring. */
     ringLength: number;
+
+    /** Outer diameter of the focus ring. */
+    ringWidth: number;
+
+    /** The room between the ring and the barrel it turns on. */
+    clear: number;
+
+    /** The tab on the focus ring. */
+    tab: ITab;
+  }
+
+  /** A focus ring's tab, let into the ring by its own bevel. */
+  export interface ITab {
+    /** Its width and height, of the lens's diameter. */
+    width: number;
+
+    /** Its length, of the ring's. */
+    length: number;
+
+    /** Its bevel, of the lens's diameter. */
+    edge: number;
   }
 
   /** A viewfinder over the camera's back. */
   export interface IFinder {
     /** Its middle to the right of the camera's, of the camera's width. */
     aside: number;
+
+    /** Its middle behind the camera's, of the camera's depth. */
+    behind: number;
     width: number;
     height: number;
     depth: number;

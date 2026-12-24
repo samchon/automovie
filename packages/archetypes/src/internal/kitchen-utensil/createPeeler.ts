@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 /**
@@ -18,7 +19,8 @@ export function createPeeler(
   params: AutoMovieArchetypeKitchenUtensil.IPeelerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const radius = scaled(0.5, handleDiameter);
@@ -26,10 +28,10 @@ export function createPeeler(
   const half = scaled(0.5, headWidth);
   const headLength = quantity<Dimension>("headLength");
   const end = sum<Dimension>(handleLength, headLength);
-  const bend = sum<Dimension>(handleLength, scaled(0.55, headLength));
+  const bend = sum<Dimension>(handleLength, quantity("bendPlace"));
   const armRadius = scaled(0.5, quantity<Dimension>("armDiameter"));
   const bladeDepth = quantity<Dimension>("bladeDepth");
-  const slotHalf = scaled(0.4, headWidth);
+  const slotHalf = scaled(0.5, quantity<Dimension>("slotLength"));
   const slotRise = scaled(0.5, quantity<Dimension>("slotWidth"));
   const arm = (
     side: 1 | -1,
@@ -45,7 +47,7 @@ export function createPeeler(
         { x: scaled(side, half), y: radius, z: end },
       ],
     },
-    color: "#c5c9ce",
+    color: painted.steel,
     surface: "steel",
   });
   return {
@@ -75,6 +77,11 @@ export function createPeeler(
           "The blade has a positive thickness.",
         ],
         slotWidth: [scaled(0.3, bladeDepth), "The peel passes the slot."],
+        slotLength: [scaled(0.8, headWidth), "The slot runs along the blade."],
+        bendPlace: [
+          scaled(0.55, headLength),
+          "The arms spread before they run straight.",
+        ],
       },
       // Every row orders the widths of one peeler along its length.
       constraints: [
@@ -84,9 +91,19 @@ export function createPeeler(
           reason: "The arms are no thicker than the handle.",
         },
         {
-          terms: { bladeDepth: 0.8, slotWidth: -1 },
+          terms: { bladeDepth: 1, slotWidth: -1 },
           minimum: 0,
           reason: "The slot leaves the blade its two edges.",
+        },
+        {
+          terms: { headWidth: 1, slotLength: -1, armDiameter: -1 },
+          minimum: 0,
+          reason: "The slot ends between the arms.",
+        },
+        {
+          terms: { headLength: 1, bendPlace: -1 },
+          minimum: 0,
+          reason: "The arms bend before the blade.",
         },
         {
           terms: { headWidth: 1, handleDiameter: -1 },
@@ -112,7 +129,7 @@ export function createPeeler(
           start: radius,
           end: scaled(0.5, radius),
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
       arm(1),
@@ -137,7 +154,7 @@ export function createPeeler(
           ],
           depth: quantity<Dimension>("bladeThickness"),
         },
-        color: "#dfe2e6",
+        color: painted.blade,
         surface: "steel",
       },
     ],

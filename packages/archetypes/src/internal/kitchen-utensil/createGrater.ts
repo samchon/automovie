@@ -9,13 +9,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const STEEL: string = "#c3c7cc";
 
 /** The three columns' own names, from `-X`. Other counts number theirs. */
 const THREE: readonly string[] = ["toothRight", "toothMiddle", "toothLeft"];
@@ -35,9 +34,10 @@ export function createGrater(
     id,
     columns = 3,
     rows = 5,
-    gripRoom = GRIP_ROOM,
+    colors,
     ...fixed
   } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -76,7 +76,7 @@ export function createGrater(
   ): Node<IAutoMovieModelElement> => ({
     id: name,
     shape: across,
-    color: STEEL,
+    color: painted.steel,
     surface: "steel",
   });
   return {
@@ -87,11 +87,15 @@ export function createGrater(
     draw: declareKitchenDraw({
       kind: "grater",
       seed,
-      fixed: { ...fixed, gripRoom },
+      fixed,
       open: {
         toothRise: [
           scaled(0.2, quantity<Dimension>("holeHeight")),
           "Each tooth stands out of the face.",
+        ],
+        toothWidth: [
+          scaled(0.8, quantity<Dimension>("holeWidth")),
+          "Each tooth has a positive width.",
         ],
       },
       reasons: {
@@ -103,23 +107,29 @@ export function createGrater(
         holeHeight: "Each opening has a positive height.",
         handleRise: "The handle arches above the top.",
         handleDiameter: "The handle is a positive diameter.",
-        gripRoom: "Fingers have a thickness.",
+        ...(fixed.gripRoom === undefined
+          ? {}
+          : { gripRoom: "Fingers have a thickness." }),
         mass: "The grater has a positive mass.",
       },
       // The first two rows divide the face among its openings.
       constraints: [
         {
-          terms: { width: 0.8 * stepX, holeWidth: -1 },
+          terms: { width: stepX, holeWidth: -1 },
           minimum: 0,
           reason: "The openings stand apart across the face.",
         },
         {
-          terms: { height: 0.72 * stepY, holeHeight: -1 },
+          terms: { height: stepY, holeHeight: -1 },
           minimum: 0,
           reason: "The openings stand apart up the face.",
         },
         {
-          terms: { handleRise: 1, handleDiameter: -0.5, gripRoom: -1 },
+          terms: {
+            handleRise: 1,
+            handleDiameter: -0.5,
+            ...(fixed.gripRoom === undefined ? {} : { gripRoom: -1 }),
+          },
           minimum: 0,
           reason: "The fingers pass under the top handle.",
         },
@@ -139,13 +149,13 @@ export function createGrater(
           holes: openings,
           depth: wall,
         },
-        color: STEEL,
+        color: painted.steel,
         surface: "steel",
       },
       ...teeth.map((column) =>
         plate(column.id, {
           type: "plate",
-          width: scaled(1.6, holeWidth),
+          width: quantity<Dimension>("toothWidth"),
           thickness: wall,
           from: { part: null },
           to: {
@@ -189,7 +199,7 @@ export function createGrater(
             { x: scaled(-1, reach), y: height, z: 0 },
           ],
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
     ],
@@ -269,6 +279,3 @@ export function createGrater(
     },
   };
 }
-
-/** Room under the top handle where the author states none, metres. */
-const GRIP_ROOM: number = 0.035;

@@ -7,6 +7,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
+import { ROLLING_PIN_HANDLE } from "./ROLLING_PIN_HANDLE";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 /**
@@ -17,7 +19,15 @@ export function createRollingPin(
   params: AutoMovieArchetypeKitchenUtensil.IRollingPinParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    colors,
+    handle: turned = ROLLING_PIN_HANDLE,
+    ...fixed
+  } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const barrelLength = quantity<Dimension>("barrelLength");
   const barrelDiameter = quantity<Dimension>("barrelDiameter");
   const radius = scaled(0.5, barrelDiameter);
@@ -31,14 +41,12 @@ export function createRollingPin(
     id: name,
     shape: {
       type: "tube" as const,
-      stations: [
-        { y: 0, outer: scaled(0.6, grip) },
-        { y: scaled(0.2, handleLength), outer: grip },
-        { y: scaled(0.85, handleLength), outer: grip },
-        { y: handleLength, outer: scaled(0.6, grip) },
-      ],
+      stations: turned.map((row) => ({
+        y: scaled(row.at, handleLength),
+        outer: scaled(row.radius, grip),
+      })),
     },
-    color: WOOD,
+    color: painted.wood,
     surface: "wood" as const,
   });
   return {
@@ -66,7 +74,7 @@ export function createRollingPin(
       // Both rows order the diameters along one axis.
       constraints: [
         {
-          terms: { handleDiameter: 0.6, rodDiameter: -1 },
+          terms: { handleDiameter: turned[0]!.radius, rodDiameter: -1 },
           minimum: 0,
           reason: "The rod ends inside the handles.",
         },
@@ -87,7 +95,7 @@ export function createRollingPin(
             { y: barrelLength, outer: radius, inner: rod },
           ],
         },
-        color: WOOD,
+        color: painted.wood,
         surface: "wood",
       },
       {
@@ -98,7 +106,7 @@ export function createRollingPin(
           from: { part: null, offset: { x: scaled(-1, half), y: radius } },
           to: { part: null, offset: { x: half, y: radius } },
         },
-        color: WOOD,
+        color: painted.wood,
         surface: "wood",
       },
       handle("leftGrip"),
@@ -198,5 +206,3 @@ export function createRollingPin(
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
-const WOOD: string = "#c79a63";

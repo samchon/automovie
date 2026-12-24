@@ -27,7 +27,7 @@ export function createBeverageCan(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, build, ...fixed } = params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
-  const { mouth, lift, fold } = made;
+  const { mouth, rivet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
   const edge: number = mouth.centre - mouth.along;
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
@@ -103,8 +103,8 @@ export function createBeverageCan(
         type: "extrusion",
         outer: ellipse(
           scaled(-mouth.centre, lidRadius),
-          scaled(0.97 * mouth.across, lidRadius),
-          scaled(0.97 * mouth.along, lidRadius),
+          scaled(mouth.flap * mouth.across, lidRadius),
+          scaled(mouth.flap * mouth.along, lidRadius),
           24,
         ),
         depth: scaled(0.5, wall),
@@ -116,8 +116,8 @@ export function createBeverageCan(
       id: "rivet",
       shape: {
         type: "cylinder",
-        radius: scaled(0.12, tabWidth),
-        height: scaled(1.5, tabThickness),
+        radius: scaled(rivet.radius, tabWidth),
+        height: scaled(rivet.height, tabThickness),
       },
       color: made.endColor,
       surface: "aluminium",
@@ -128,8 +128,8 @@ export function createBeverageCan(
         type: "tube",
         stations: [0, scaled(0.5, tabThickness)].map((y) => ({
           y,
-          outer: scaled(0.16, tabWidth),
-          inner: scaled(0.12, tabWidth),
+          outer: scaled(rivet.plate, tabWidth),
+          inner: scaled(rivet.radius, tabWidth),
         })),
       },
       color: made.tabColor,
@@ -154,8 +154,8 @@ export function createBeverageCan(
           },
         ],
         holes: [
-          ellipse(0, scaled(0.17, tabWidth), scaled(0.17, tabWidth), 10),
-          ellipse(fingerEnd, scaled(0.3, tabWidth), scaled(0.3, tabWidth), 12),
+          ellipse(0, scaled(rivet.hole, tabWidth), scaled(rivet.hole, tabWidth), 10),
+          ellipse(fingerEnd, scaled(finger, tabWidth), scaled(finger, tabWidth), 12),
         ],
         depth: tabThickness,
       },
@@ -215,7 +215,7 @@ export function createBeverageCan(
           reason: "The tab lies on the lid inside the rim.",
         },
         {
-          terms: { tabLength: 1, tabWidth: -1.5 },
+          terms: { tabLength: 1, tabWidth: -(1 + finger + rivet.hole) },
           minimum: 0,
           reason: "The finger hole lies clear of the rivet.",
         },

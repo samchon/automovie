@@ -191,7 +191,7 @@ function rollsDough(): IStagedCase {
   const [thick, thin] = [0.02, 0.01];
   const on = (z: number): IAutoMovieFrameReference => shifted(workBench.spot(0, z), { y: thin });
   const leans = { "chest.flexion": 15 };
-  const grip = (side: AutoMovieHumanSide) => barGrip.join(side, { on: onPart("pin", `${side}Handle`), radius: 0.0125 });
+  const grip = (side: AutoMovieHumanSide) => barGrip.join(side, { on: onPart("pin", `${side}Grip`), radius: 0.0125 });
   return companyCase("kitchen-roll-dough", {
     seconds: 4, boxes: [workBench(), dough(0.52, { width: 0.2, height: thick, depth: 0.24, sites: { middle: [2, 2] } })],
     things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],

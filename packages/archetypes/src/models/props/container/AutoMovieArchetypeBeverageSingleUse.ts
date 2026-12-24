@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `wallThickness`: the wall's thickness.
    * - `sleeveBase`, `sleeveHeight`, `sleeveThickness`: the sleeve.
    * - `lidHeight`, `sipDiameter`: the lid and its sip hole.
-   * - `strawLength`, `strawDiameter`: the optional straw.
+   * - `strawLength`, `strawDiameter`, `strawWall`: the optional straw.
    * - `diameter`, `neckDiameter`: the can's body and its narrowed ends.
    * - `shoulderHeight`: the height of each taper of the can.
    * - `recessDepth`: the lid below the can's rim.
@@ -138,7 +138,8 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | CupDimension
     | CanDimension
     | "strawLength"
-    | "strawDiameter";
+    | "strawDiameter"
+    | "strawWall";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -157,21 +158,32 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     /** How far its spout stands up from its plate. */
     spout: number;
 
+    /** The spout's middle in from the plate's edge, in sip holes. */
+    spoutInset: number;
+
+    /** Radius of the spout at its foot, in sip holes. */
+    spoutRoot: number;
+
+    /** Radius of the spout at its top, in sip holes. */
+    spoutTop: number;
+
+    /** Diameter of the hole for a straw, of the straw's. */
+    strawHole: number;
+
     /** Colour of the lid, as `#rrggbb`. */
     color: string;
   }
 
   /** What a can's end is made to. */
   export interface ICanBuild {
-    /**
-     * The opening, as shares of the end's radius: its centre from the rivet, and
-     * its half sizes across and along.
-     */
-    mouth: {
-      centre: number;
-      across: number;
-      along: number;
-    };
+    /** The opening in the end. */
+    mouth: ICanMouth;
+
+    /** The rivet that holds the tab. */
+    rivet: IRivet;
+
+    /** Radius of the tab's finger hole, of the tab's width. */
+    finger: number;
 
     /** Degrees the tab lifts. */
     lift: number;
@@ -190,6 +202,36 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Colour of the tab, as `#rrggbb`. */
     tabColor: string;
+  }
+
+  /** A can's opening, in radii of the end. */
+  export interface ICanMouth {
+    /** Its centre, from the rivet. */
+    centre: number;
+
+    /** Half its size across. */
+    across: number;
+
+    /** Half its size along. */
+    along: number;
+
+    /** The flap's size, of the opening's, so that a scored line shows round it. */
+    flap: number;
+  }
+
+  /** The rivet of a can, in widths of the tab unless stated. */
+  export interface IRivet {
+    /** Its radius. */
+    radius: number;
+
+    /** Its height, of the tab's thickness. */
+    height: number;
+
+    /** Radius of the plate it holds on the end. */
+    plate: number;
+
+    /** Radius of the hole round it in the tab. */
+    hole: number;
   }
 
   /** What each is made to where the author states nothing. */
@@ -229,6 +271,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Outer diameter, metres. */
     diameter: number;
+
+    /** Thickness of its wall, metres; 0.075 of the diameter when left out. */
+    wall?: number;
   }
 
   /** The cup's, its lid's or the can's parameters. */

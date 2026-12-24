@@ -41,6 +41,7 @@ export function createTakeawayCup(
   const sleeveBase = quantity<Dimension>("sleeveBase");
   const sleeveHeight = quantity<Dimension>("sleeveHeight");
   const strawRadius = scaled(0.5, quantity<Dimension>("strawDiameter"));
+  const strawBore = difference<Dimension>(strawRadius, quantity("strawWall"));
   const lid = lidded
     ? declareTakeawayLid({
         rim: height,
@@ -52,6 +53,7 @@ export function createTakeawayCup(
   if (straw !== undefined) {
     drawn.strawLength = straw.length;
     drawn.strawDiameter = straw.diameter;
+    if (straw.wall !== undefined) drawn.strawWall = straw.wall;
   }
   const parts: Node<IAutoMovieModelElement>[] = [
     {
@@ -117,12 +119,12 @@ export function createTakeawayCup(
                 {
                   y: 0,
                   outer: strawRadius,
-                  inner: scaled(0.85, strawRadius),
+                  inner: strawBore,
                 },
                 {
                   y: quantity<Dimension>("strawLength"),
                   outer: strawRadius,
-                  inner: scaled(0.85, strawRadius),
+                  inner: strawBore,
                 },
               ],
             },
@@ -231,9 +233,20 @@ export function createTakeawayCup(
                   ? {
                       strawLength: "The straw has a positive length.",
                       strawDiameter: "The straw is a positive diameter.",
+                      strawWall: "The straw's wall has a thickness.",
                     }
                   : {}),
               }),
+              ...(straw !== undefined
+                ? {
+                    laws: {
+                      strawWall: scaled(
+                        STRAW_WALL,
+                        quantity<Dimension>("strawDiameter"),
+                      ),
+                    },
+                  }
+                : {}),
             },
             takeawayLid: {},
             beverageCan: {},
@@ -287,10 +300,15 @@ export function createTakeawayCup(
                   height: -1,
                   ...(lidded ? { lidHeight: -1 } : {}),
                 },
-                minimum: 0.02,
+                minimum: 0,
                 reason: lidded
                   ? "Lips close round the straw above the lid."
                   : "Lips close round the straw above the rim.",
+              },
+              {
+                terms: { strawDiameter: 1, strawWall: -2 },
+                minimum: 0,
+                reason: "The straw is open inside its wall.",
               },
             ]
           : []),
@@ -310,3 +328,6 @@ type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
 type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** A straw's wall where its author states none, of its diameter; authored. */
+const STRAW_WALL: number = 0.075;
