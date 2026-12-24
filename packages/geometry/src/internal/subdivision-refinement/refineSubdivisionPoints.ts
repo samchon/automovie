@@ -6,7 +6,7 @@ import type {
 
 import { overflowed } from "./overflowed";
 import { subdivisionEdgeSmoothness } from "./subdivisionEdgeSmoothness";
-import { subdivisionVertexMask } from "./subdivisionVertexMask";
+import { subdivisionVertexMasks } from "./subdivisionVertexMasks";
 
 export function refineSubdivisionPoints(
   topology: IAutoMovieSubdivisionTopology,
@@ -80,9 +80,7 @@ export function refineSubdivisionPoints(
       crease * (ez / 2);
   }
 
-  const masks: IAutoMovieSubdivisionVertexMask[] =
-    new Array<IAutoMovieSubdivisionVertexMask>(vertexCount);
-  const sharpnessScratch: number[] = [];
+  const masks: IAutoMovieSubdivisionVertexMask[] = subdivisionVertexMasks(topology);
   for (let v: number = 0; v < vertexCount; ++v) {
     const eStart: number = fanEdgeOffsets[v]!;
     const eEnd: number = fanEdgeOffsets[v + 1]!;
@@ -90,14 +88,7 @@ export function refineSubdivisionPoints(
     const cStart: number = fanCornerOffsets[v]!;
     const cEnd: number = fanCornerOffsets[v + 1]!;
     const cCount: number = cEnd - cStart;
-    sharpnessScratch.length = eCount;
-    for (let i: number = 0; i < eCount; ++i)
-      sharpnessScratch[i] = edgeSharpness[fanEdges[eStart + i]!]!;
-    const mask: IAutoMovieSubdivisionVertexMask = subdivisionVertexMask(
-      sharpnessScratch,
-      cCount,
-    );
-    masks[v] = mask;
+    const mask: IAutoMovieSubdivisionVertexMask = masks[v]!;
     const vAt: number = v * 3;
     let sx: number = mask.vertex * positions[vAt]!;
     let sy: number = mask.vertex * positions[vAt + 1]!;
