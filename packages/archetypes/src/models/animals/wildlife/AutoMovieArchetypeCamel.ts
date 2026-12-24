@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeCamel {
   }
 
   /**
-   * Explicit pooled gallery reference and authored complete mass; neither class
+   * Pooled reference and authored complete mass; neither class
    * nor overall source supplied weight.
    */
   export const REFERENCE: Readonly<Required<Pick<IParams, "mass" | "cohort">>> =

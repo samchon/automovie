@@ -12,7 +12,7 @@ import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
 
-/** Constructs the rock archetype from its recipe. */
+/** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {
   /**
    * The kinds, by the Udden-Wentworth size classes:

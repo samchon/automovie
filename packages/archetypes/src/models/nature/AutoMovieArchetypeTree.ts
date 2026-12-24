@@ -14,7 +14,7 @@ import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
 
-/** Constructs the tree archetype from its recipe. */
+/** A standing tree with a crown of drawn leaves, on request with branches to climb. */
 export namespace AutoMovieArchetypeTree {
   /**
    * A standing tree: a mature white oak, an old-growth Douglas-fir, or a tree of

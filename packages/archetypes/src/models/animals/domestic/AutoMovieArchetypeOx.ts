@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeOx {
     | "hind";
 
   /**
-   * Explicit gallery mass and control distances. Neither is a measured Kathani
+   * Authored mass and distances between the joints. Neither is a measured Kathani
    * population trait.
    */
   export const REFERENCE: Readonly<Pick<IParams, "mass" | "rig">> = {

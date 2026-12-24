@@ -11,7 +11,7 @@ import { FIRE_RING_SEGMENTS } from "../../internal/outdoor-structures/FIRE_RING_
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
 
-/** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
+/** A steel band that stands on the ground round a campfire. */
 export namespace AutoMovieArchetypeFireRing {
   /**
    * A campground fire ring: a steel band standing on the ground round a fire.

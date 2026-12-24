@@ -4,7 +4,7 @@ import { createEquidArchetype } from "../../../internal/equine-equipment/createE
 import { PONY_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
 import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-/** Use the individual animal’s proportions, mass and fitted tack. */
+/** A pony of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypePony {
   export const ARCHETYPE = "pony";
   /** Brooks et al. cohort means. Mass and limb proportions remain independent. */

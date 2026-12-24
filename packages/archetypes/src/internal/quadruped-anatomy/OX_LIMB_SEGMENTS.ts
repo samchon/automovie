@@ -1,7 +1,7 @@
 import type { IOxLimbSegments } from "./IOxLimbSegments";
 
 /**
- * Gallery control distances in metres. Hakim et al. 2019, Table 3, p. 52,
+ * Distances between the joints in metres. Hakim et al. 2019, Table 3, p. 52,
  * digital FH surface distances (https://journal.ipb.ac.id/index.php/ipthp/article/download/26574/17155/#page=6).
  * These lengths are explicit specimen inputs, with no transfer by withers
  * height and no claim of Kathani skeletal measurements.

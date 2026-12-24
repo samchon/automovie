@@ -9,10 +9,7 @@ import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMI
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
 
-/**
- * Constructs the grooming brush archetype from its recipe, with its types and
- * bands.
- */
+/** A body brush for the coat of a horse. */
 export namespace AutoMovieArchetypeGroomingBrush {
   /**
    * A horse's body brush: a flat wooden back held in the palm and a block of

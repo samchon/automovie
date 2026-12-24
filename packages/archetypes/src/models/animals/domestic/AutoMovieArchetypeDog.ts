@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeDog {
   }
 
   /**
-   * A 22 kg authoring preset for the gallery's specimen.
+   * An authored preset of 22 kg.
    *
    * Pass that mass explicitly to `create`. The cohort measurement table
    * supplies separate heights and girths.

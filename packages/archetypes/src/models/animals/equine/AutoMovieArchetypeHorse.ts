@@ -4,7 +4,7 @@ import { createEquidArchetype } from "../../../internal/equine-equipment/createE
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-/** Use the individual animal’s proportions, mass and fitted tack. */
+/** A horse of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeHorse {
   export const ARCHETYPE = "horse";
   /** Coarse staging rig. Select it explicitly when individual anatomy is unnecessary. */

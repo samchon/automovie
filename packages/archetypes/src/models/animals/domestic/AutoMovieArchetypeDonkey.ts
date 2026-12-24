@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 
-/** Declare the measured animal with its own proportions and fitted equipment. */
+/** A donkey of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeDonkey {
   export const ARCHETYPE = DONKEY_ARCHETYPE;
   export type IParams = AutoMovieArchetypeEquine.IParams;
