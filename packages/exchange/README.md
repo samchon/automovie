@@ -63,7 +63,7 @@ For a document that glTF Transform has already parsed, `AutoMovieIngestDocument.
 
 A meter such as 6/4 may have two beats or six. The score marks it `ambiguous` and reads it as six until you pass `grouping`.
 
-The `read` functions return only the sounded MIDI keys and report the rest in `unsupported` and `findings`.
+The `read` functions return only the sounded MIDI keys and report the rest in `unsupported` and `findings`. They play out grace notes and ornaments: by what the file states about their time and steps, and otherwise by convention. `unsupported` lists each one read by convention, so that you can place its notes yourself.
 
 ## Read pictures and fonts
 
@@ -103,6 +103,8 @@ These changes ask for an edit in code that was written against an earlier versio
 - The readers of fonts, scores, sounds, pictures, looks, models and motion take a part that breaks its format out of the result, or read it in a stated way, and list it in `findings`. They used to throw. Check `findings` where your code caught that error.
 - `admitReceipt` and `admitRecording` return a sound that differs from its receipt, with each difference in `findings`.
 - The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
+- `AutoMovieIngestMusicXml.read` returns the notes of grace notes and ornaments, which it used to leave out, and `division` is then at least 960. Use `decode` for the notes as written.
+- A timeline has a video track for each layer of the sequence, between the entries and the sound. Find the sound by the `kind` of a track and not by its position.
 - A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
 
 These changes need no edit:

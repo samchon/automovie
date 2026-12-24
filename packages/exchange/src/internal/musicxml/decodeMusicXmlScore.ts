@@ -136,6 +136,15 @@ export function decodeMusicXmlScore(
       }
       return numeric(value, what) * scale;
     };
+    /** What a grace note says of its time, with a time of its own in ticks. */
+    const graceOf = (
+      stated: Readonly<Record<string, string>>,
+    ): Readonly<Record<string, string>> => {
+      const made: string | undefined = stated["make-time"];
+      return made === undefined
+        ? stated
+        : { ...stated, "make-time": String(amount(made, "time of a grace note")) };
+    };
     const ticks = (element: IXmlElement, what: string): number => {
       const value: string | null = xmlText(element, "duration");
       if (value === null) {
@@ -253,7 +262,8 @@ export function decodeMusicXmlScore(
               id === undefined
                 ? null
                 : (instruments.get(id) ?? { id, name: null, key: null }),
-            grace: grace === undefined ? null : grace.attributes,
+            grace: grace === undefined ? null : graceOf(grace.attributes),
+            ...(grace !== undefined && chord ? { chord } : {}),
             cue: has("cue"),
             marks: xmlChildren(element, "notations").flatMap(
               ({ children }: IXmlElement): IAutoMovieScore.IMark[] =>

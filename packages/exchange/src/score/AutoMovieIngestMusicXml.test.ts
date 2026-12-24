@@ -49,14 +49,16 @@ describe("AutoMovieIngestMusicXml", () => {
 
   test("backup and forward place two staves of one part, a divisions change joins one grid, and a tie sounds as one note", () => {
     const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(PIANO);
-    // Divisions 2 and then 3 meet on a grid of 6 ticks per quarter.
-    assert.equal(score.division, 6);
+    // Divisions 2 and then 3 meet on a grid of 6 ticks per quarter, which the grace note
+    // divides into 960.
+    const fine: number = 160;
+    assert.equal(score.division, 6 * fine);
     assert.deepEqual(score.meters, [{ tick: 0, numerator: 6, denominator: 8 }]);
     // 3+3/8 beats once per group of three eighths; the short last bar keeps
     // only its downbeat.
-    assert.deepEqual(score.beats.map(({ tick, bar, beat }) => [tick, bar, beat]), [[0, 0, 1], [9, 0, 2], [18, 1, 1]]);
+    assert.deepEqual(score.beats.map(({ tick, bar, beat }) => [tick / fine, bar, beat]), [[0, 0, 1], [9, 0, 2], [18, 1, 1]]);
     assert.deepEqual(
-      score.notes.map(({ pitch, onset, duration, staff, voice, fingering }) => [pitch, onset, duration, staff, voice, fingering]),
+      score.notes.map(({ pitch, onset, duration, staff, voice, fingering }) => [pitch, onset / fine, duration / fine, staff, voice, fingering]),
       [
         // Right hand: a dotted half C5 tied over the bar to a quarter.
         [72, 0, 24, 1, "1", 5],
@@ -64,14 +66,16 @@ describe("AutoMovieIngestMusicXml", () => {
         // <forward> skips an eighth before G2.
         [48, 6, 3, 2, "5", 1],
         [43, 12, 6, 2, "5", null],
-        // Second measure, after a divisions change to 3: a triplet eighth.
-        [74, 24, 2, 1, "1", 4],
+        // Second measure, after a divisions change to 3: a triplet eighth, of which the
+        // grace note before it takes half.
+        [76, 24, 1, 1, "1", null],
+        [74, 25, 1, 1, "1", 4],
       ],
     );
     // The measure's own <sound tempo> is quarter notes per minute.
     assert.deepEqual(score.tempos, [{ tick: 0, secondsPerQuarter: 60 / 90, second: 0 }]);
     assert.deepEqual(
-      score.unsupported.map(({ kind, track, tick }) => [kind, track, tick]),
+      score.unsupported.map(({ kind, track, tick }) => [kind, track, tick / fine]),
       [
         ["graceNote", 0, 24],
         ["repeat", 0, 26],
@@ -154,6 +158,70 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.deepEqual(drum.instrument, { id: "D1", name: "Snare Drum", key: 38 });
     assert.deepEqual(drum.display, { step: "C", octave: 5 });
     assert.deepEqual(score.unsupported.map(({ kind }) => kind), ["missingTempo"]);
+  });
+
+  /** Key, onset and length in quarter notes of what a measure of 60 quarters per minute sounds. */
+  function played(content: string, tempo: string = `<sound tempo="60"/>`): { notes: (readonly number[])[]; told: string[] } {
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(
+      document(`<measure number="1"><attributes><divisions>4</divisions></attributes>${tempo}${content}</measure>`),
+    );
+    return {
+      notes: score.notes.map(({ pitch, onset, duration }) => [pitch, onset / score.division, duration / score.division]),
+      told: score.unsupported.map(({ kind }) => kind),
+    };
+  }
+
+  test("takes the time of a grace note from the note that the file names, or by convention", () => {
+    const grace = (attributes: string, step: string, more: string = ""): string =>
+      `<note><grace${attributes}/>${more}<pitch><step>${step}</step><octave>5</octave></pitch></note>`;
+    const [before, after] = [note("C", 4, 4, ""), note("G", 4, 4, "")];
+    // What the file states is told by nobody.
+    assert.deepEqual(played(before + grace(` steal-time-previous="25"`, "A") + after),
+      { notes: [[60, 0, 0.75], [81, 0.75, 0.25], [67, 1, 1]], told: [] });
+    assert.deepEqual(played(before + grace(` steal-time-following="25"`, "A") + after),
+      { notes: [[60, 0, 1], [81, 1, 0.25], [67, 1.25, 0.75]], told: [] });
+    // Two of four divisions of its own come from the note after it.
+    assert.deepEqual(played(before + grace(` make-time="2"`, "A") + after),
+      { notes: [[60, 0, 1], [81, 1, 0.5], [67, 1.5, 0.5]], told: ["graceNote"] });
+    // An appoggiatura takes half of a plain note and two thirds of a dotted one.
+    assert.deepEqual(played(grace("", "A") + after), { notes: [[81, 0, 0.5], [67, 0.5, 0.5]], told: ["graceNote"] });
+    assert.deepEqual(played(grace("", "A") + note("G", 4, 6, "")), { notes: [[81, 0, 1], [67, 1, 0.5]], told: ["graceNote"] });
+    // A slashed chord sounds together, 70 ms before the beat, or on it where nothing stands before.
+    const [short, rest]: readonly [number, number] = [67 / 960, 893 / 960];
+    const crushed: string = grace(` slash="yes"`, "A") + grace(` slash="yes"`, "C", "<chord/>");
+    assert.deepEqual(played(before + crushed + after),
+      { notes: [[60, 0, rest], [72, rest, short], [81, rest, short], [67, 1, 1]], told: ["graceNote"] });
+    assert.deepEqual(played(crushed + after).notes, [[72, 0, short], [81, 0, short], [67, short, rest]]);
+    // Several in a row keep their written order, whatever their heights.
+    assert.deepEqual(played(before + grace("", "B") + grace("", "A") + after).notes.map(([key]) => key), [60, 83, 81, 67]);
+  });
+
+  test("plays out the ornaments that a mark states and keeps the note of one it does not know", () => {
+    const ornament = (marks: string, duration: number = 4): ReturnType<typeof played> =>
+      played(note("C", 5, duration, `<ornaments>${marks}</ornaments>`));
+    // Four notes from the upper one, a whole step above, are what the format takes by itself.
+    const trill: (readonly number[])[] = [[74, 0, 0.25], [72, 0.25, 0.25], [74, 0.5, 0.25], [72, 0.75, 0.25]];
+    assert.deepEqual(ornament("<trill-mark/>"), { notes: trill, told: ["ornament"] });
+    assert.deepEqual(ornament(`<trill-mark trill-step="whole"/><wavy-line type="start"/>`), { notes: trill, told: [] });
+    assert.deepEqual(ornament(`<trill-mark trill-step="half" start-note="main" two-note-turn="half"/>`, 12).notes,
+      [[72, 0, 0.75], [73, 0.75, 0.75], [72, 1.5, 0.75], [73, 2.25, 0.25], [71, 2.5, 0.25], [72, 2.75, 0.25]]);
+    assert.deepEqual(ornament(`<mordent trill-step="half" second-beat="25" last-beat="50"/>`).notes,
+      [[72, 0, 0.25], [71, 0.25, 0.25], [72, 0.5, 0.5]]);
+    assert.deepEqual(ornament("<inverted-mordent/>").notes.map(([key]) => key), [72, 74, 72]);
+    assert.deepEqual(ornament("<turn/>").notes.map(([key]) => key), [74, 72, 70, 72]);
+    assert.deepEqual(ornament("<delayed-inverted-turn/>").notes,
+      [[72, 0, 0.5], [70, 0.5, 0.125], [72, 0.625, 0.125], [74, 0.75, 0.125], [72, 0.875, 0.125]]);
+    assert.deepEqual(ornament("<other-ornament>x</other-ornament>"), { notes: [[72, 0, 1]], told: ["ornament"] });
+  });
+
+  test("repeats the notes of a tremolo by its marks, and alternates two", () => {
+    const tremolo = (marks: string, type: string): string => `<ornaments><tremolo type="${type}">${marks}</tremolo></ornaments>`;
+    // One mark on a quarter note gives eighth notes.
+    assert.deepEqual(played(note("C", 4, 4, tremolo("1", "single"))), { notes: [[60, 0, 0.5], [60, 0.5, 0.5]], told: [] });
+    assert.deepEqual(played(note("C", 4, 4, tremolo("1", "start")) + note("E", 4, 4, tremolo("1", "stop"))),
+      { notes: [[60, 0, 0.5], [64, 0.5, 0.5], [60, 1, 0.5], [64, 1.5, 0.5]], told: [] });
+    const roll = played(note("C", 4, 4, tremolo("0", "unmeasured")));
+    assert.deepEqual([roll.notes.length, roll.told], [8, ["ornament"]]);
   });
 
   test("sounds a transposing part where it is heard", () => {

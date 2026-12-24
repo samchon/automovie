@@ -6,11 +6,13 @@ import type {
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IKeyedScoreReading } from "./IKeyedScoreReading";
 import type { IScoreReading } from "./IScoreReading";
+import { playScoreNotes } from "./playScoreNotes";
 
 /**
  * State the part of a score that a keyboard sounds: MIDI keys, one finger from 1
- * to 5 and ticks per quarter note. Whatever that form cannot hold is reported in
- * `unsupported`.
+ * to 5 and ticks per quarter note. Grace notes and ornaments are played out, which divides
+ * the quarter note more finely. Whatever that form cannot hold, and what the file leaves
+ * open about a grace note or an ornament, is reported in `unsupported`.
  *
  * Ticks that divide a second become ticks of quarter notes that last a second each:
  * with `numerator` ticks in `denominator` seconds, a tick times `denominator` is a whole
@@ -22,16 +24,22 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
     ...(score.findings ?? []),
   ];
   const { clock }: IScoreReading = score;
-  const scale: number = clock.type === "quarter" ? 1 : clock.denominator;
+  const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [
+    ...score.unsupported,
+  ];
+  const played: ReturnType<typeof playScoreNotes> = playScoreNotes(
+    score,
+    unsupported,
+  );
+  const scale: number = clock.type === "quarter"
+    ? played.scale
+    : clock.denominator;
   if (clock.type === "second")
     findings.push({
       path: "clock",
       reason:
         "The ticks divide a second by a time code and not a quarter note. The score was restated on quarter notes that last one second each.",
     });
-  const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [
-    ...score.unsupported,
-  ];
   for (const { tick, numerator, denominator, ambiguous } of score.meters)
     if (ambiguous)
       unsupported.push({
@@ -56,7 +64,7 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
   });
 
   const notes: IAutoMovieDecodedScore.INote[] = [];
-  for (const note of score.notes) {
+  for (const note of played.notes) {
     const { track, onset: tick, pitch }: IAutoMovieScore.INote = note;
     const report = (
       kind: IAutoMovieDecodedScore.IUnsupported["kind"],
@@ -64,13 +72,6 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
     ): void => {
       unsupported.push({ kind, track, tick, reason });
     };
-    if (note.grace !== null) {
-      report(
-        "graceNote",
-        "a grace note has no duration of its own and is left out",
-      );
-      continue;
-    }
     if (note.cue) {
       report("cueNote", "a cue note is not sounded and is left out");
       continue;
@@ -93,11 +94,6 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
       });
       continue;
     }
-    if (note.marks.some(({ type }): boolean => type === "ornaments"))
-      report(
-        "ornament",
-        "an ornament is not played out; the written note is read",
-      );
     if (note.marks.some(({ type }): boolean => type === "fermata"))
       report(
         "fermata",
@@ -127,8 +123,9 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
       channel: note.channel,
       pitch,
       velocity: note.velocity,
-      onset: tick * scale,
-      duration: note.duration * scale,
+      // Each place is a whole number of the finer ticks up to rounding.
+      onset: Math.round(tick * scale),
+      duration: Math.round(note.duration * scale),
       voice: note.voice,
       staff: note.staff,
       fingering: held ? finger : null,
@@ -137,10 +134,15 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
   }
   return {
     format: score.format,
-    division: clock.type === "quarter" ? clock.ticks : clock.numerator,
+    division: clock.type === "quarter" ? clock.ticks * scale : clock.numerator,
     tempos:
       clock.type === "quarter"
-        ? score.tempos
+        ? score.tempos.map(
+            (tempo): IAutoMovieDecodedScore.ITempo => ({
+              ...tempo,
+              tick: tempo.tick * scale,
+            }),
+          )
         : [{ tick: 0, secondsPerQuarter: 1, second: 0 }],
     meters: score.meters.map(
       ({ tick, numerator, denominator }): IAutoMovieDecodedScore.IMeter => ({
@@ -159,7 +161,7 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
     unsupported: unsupported
       .map((entry): IAutoMovieDecodedScore.IUnsupported => ({
         ...entry,
-        tick: entry.tick * scale,
+        tick: Math.round(entry.tick * scale),
       }))
       .sort(
         (a, b): number =>

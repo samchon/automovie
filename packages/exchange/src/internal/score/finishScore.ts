@@ -43,7 +43,9 @@ export function finishScore(
           a.onset - b.onset ||
           a.track - b.track ||
           (a.channel ?? 0) - (b.channel ?? 0) ||
-          (a.pitch ?? -1) - (b.pitch ?? -1),
+          // Grace notes stand before the notes of their tick, and in their written order.
+          Number(a.grace === null) - Number(b.grace === null) ||
+          (a.grace === null ? (a.pitch ?? -1) - (b.pitch ?? -1) : 0),
       )
       .map((note): IAutoMovieScore.INote => {
         const start: number | null = seconds(note.onset);
