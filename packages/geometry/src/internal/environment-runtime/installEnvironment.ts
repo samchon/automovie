@@ -3,13 +3,15 @@ import type {
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable, IAutoMovieModelPublication, IAutoMovieModelReader,
-  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRoutePlan,
+  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRouteError, IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
+import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
 import { finiteInputs } from "../family/finiteInputs";
+import { unanswered } from "../family/unanswered";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
@@ -42,7 +44,8 @@ export function installEnvironment(
   registry: IAutoMovieCompilerRegistry,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
   type Key = IAutoMovieCompilerEnvironment.IKey;
-  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
+  type Result<T> = IAutoMovieResult<T, Told, T | null>;
   interface IRetained {
     readonly state: IEnvironmentState;
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
@@ -135,39 +138,28 @@ export function installEnvironment(
       anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
       anchors: (key) => read(key, (state) => state.anchors),
       architecture: (key) => read(key, (state) => state.buildings),
-      instances(key) {
-        const result = resolve(key);
-        if (!result.success) return result;
-        return environmentAttempt("environment.instances", () => result.value.instances.map(({ prototypes, ...set }) =>
-          ({ ...structuredClone(set), prototypes: prototypes.map(({ id, model }) => ({ id, model })) })));
-      },
+      instances: (key) => ask(key, ({ instances }) => environmentAttempt("environment.instances", () =>
+        instances.map(({ prototypes, ...set }) =>
+          ({ ...structuredClone(set), prototypes: prototypes.map(({ id, model }) => ({ id, model })) })))),
       props: (key) => read(key, (state) => state.props),
       mounts: (key) => read(key, (state) => state.mounts),
-      display(key) {
-        const result = resolve(key);
-        if (!result.success) return result;
-        const { state } = result.value;
+      display: (key) => ask(key, ({ state }): Result<readonly IAutoMovieCompilerEnvironment.IDraw[]> => {
         const drawings = new Map(state.drawings.map((row) => [row.placement, row]));
+        const errors: Told[] = [];
         for (const input of state.terrain) {
           const draw = request.run({}, (context) => terrain(context, { type: "content", input }));
-          if (!draw.success) return draw;
-          drawings.set(input.placement, draw.value);
+          if (draw.success) drawings.set(input.placement, draw.value);
+          else errors.push(...draw.errors);
         }
-        return environmentAttempt("environment.display", () => structuredClone(
-          state.layout.placements.map(({ id }) => drawings.get(id)!)));
-      },
-      supportReport(key) {
-        const result = resolve(key);
-        if (!result.success) return result;
-        const { layout, patches, drawings, terrain, mounts, props } = result.value.state;
-        return request.run({}, (context) => report(context, { type: "content",
-          input: { layout, patches, drawings, terrain, mounts, props } }));
-      },
-      clearances(key) {
-        const result = resolve(key);
-        if (!result.success) return result;
-        return request.run({}, (context) => sweeps(context, { type: "content", input: result.value.state.sweeps }));
-      },
+        // A ground that cannot be drawn is told, and everything else is drawn.
+        const value = structuredClone(state.layout.placements.flatMap(({ id }) => drawings.get(id) ?? []));
+        return errors.length ? { success: false, value, errors } : { success: true, value };
+      }),
+      supportReport: (key) => ask(key, ({ state: { layout, patches, drawings, terrain, mounts, props } }) =>
+        request.run({}, (context) => report(context, { type: "content",
+          input: { layout, patches, drawings, terrain, mounts, props } }))),
+      clearances: (key) => ask(key, ({ state }) =>
+        request.run({}, (context) => sweeps(context, { type: "content", input: state.sweeps }))),
       lights: (key) => read(key, (state) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
         if (images.some((image) => !sameImage(image, images[0]!)))
@@ -205,10 +197,7 @@ export function installEnvironment(
           obstacles: state.layout.placements.flatMap((p) => p.bounds && p.entryId !== space.path[0] ? [p.bounds] : []),
         });
       }),
-      walkable({ environment, spaceId, agent }) {
-        const result = resolve(environment);
-        if (!result.success) return result;
-        const { state } = result.value;
+      walkable: ({ environment, spaceId, agent }) => ask(environment, ({ state }): Result<IAutoMovieEnvironmentWalkable> => {
         const selected = environmentAttempt("environment.walkable", () => {
           layer(state, spaceId);
           return { spaceId, agent, patches: state.patches.filter((p) => p.support.spaceId === spaceId),
@@ -216,26 +205,31 @@ export function installEnvironment(
         });
         if (!selected.success) return selected;
         return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
-      },
+      }),
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
-        if (!result.success) return result;
+        if (result.value === null) return unanswered(result);
         const { state, placements } = result.value;
-        const errors = finiteInputs("environment.route", { at, states });
-        if (errors.length) return { success: false, value: null, errors };
-        const selected = environmentAttempt("environment.route", () => environmentStates(placements, states, at));
-        if (!selected.success) return selected;
+        const broken = finiteInputs("environment.route", { at, states });
+        if (broken.length) return { success: false, value: null, errors: broken };
+        const errors: Told[] = result.success ? [] : [...result.errors];
+        const selected: Result<ReturnType<typeof environmentStates>> =
+          environmentAttempt("environment.route", () => environmentStates(placements, states, at));
+        if (!selected.success) errors.push(...selected.errors);
         const moved = new Map<string, readonly IAutoMovieEnvironmentCollisionShape[]>();
-        for (const [placement, joints] of selected.value) {
+        // A mechanism whose state cannot be read stands as it is declared.
+        for (const [placement, joints] of selected.value ?? []) {
           const shapes = stand(placement, joints);
-          if (!shapes.success) return shapes;
-          moved.set(placement.id, shapes.value);
+          if (!shapes.success) errors.push(...shapes.errors);
+          if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }
         // The scene holds the second already, so equal scenes share one plan.
         const scene = environmentScene(state, at, moved);
         const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
-        return plan.success ? plan.value : plan;
+        const answer = plan.success ? plan.value : plan;
+        return errors.length ? beside<IAutoMovieRoutePlan.IRoute, Told | IAutoMovieRouteError>(
+          { success: false, value: null, errors }, answer) : answer;
       },
       fixture: ({ environment, path }) => read(environment, (state) => {
         const fixture = pathValue(state.fixtures, path);
@@ -247,11 +241,8 @@ export function installEnvironment(
         if (!track) throw new RangeError("Unknown track path");
         return track;
       }),
-      prepare({ environment, ...input }): Result<IAutoMovieEnvironmentReader> {
-        const result = resolve(environment);
-        if (!result.success) return result;
-        return environmentAttempt("environment.prepare", () => environmentReader(result.value.state, input));
-      },
+      prepare: ({ environment, ...input }) => ask(environment, ({ state }): Result<IAutoMovieEnvironmentReader> =>
+        environmentAttempt("environment.prepare", () => environmentReader(state, input))),
     };
 
     function compile(
@@ -288,7 +279,7 @@ export function installEnvironment(
       retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value,
         placements: snapshot.placements });
       const heard = result.warnings && { warnings: result.warnings };
-      return errors.length ? { success: false, value: null, errors, ...heard } : { success: true, value: snapshot, ...heard };
+      return errors.length ? { success: false, value: snapshot, errors, ...heard } : { success: true, value: snapshot, ...heard };
     }
 
     /** Place the solids of a placed model with its joints at a state. */
@@ -298,9 +289,9 @@ export function installEnvironment(
     ): Result<readonly IAutoMovieEnvironmentCollisionShape[]> {
       if (model === null) return { success: true, value: [] };
       const rest = request.model.product(model, { type: "solids" });
-      if (!rest.success) return dependent(rest.errors);
+      if (rest.value === null) return dependent(rest.success ? [] : rest.errors);
       const reader = request.model.prepare(model, { tables: ["solids"], sites: [] });
-      if (!reader.success) return dependent(reader.errors);
+      if (reader.value === null) return dependent(reader.success ? [] : reader.errors);
       const { surfaces, material } = model.model;
       const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
       for (const part of Object.keys(rest.value)) {
@@ -312,24 +303,30 @@ export function installEnvironment(
       return { success: true, value: shapes };
     }
 
-    function dependent(errors: readonly IAutoMovieCompilerFinding[]): Result<never> {
+    function dependent(errors: readonly IAutoMovieCompilerFinding[]): IAutoMovieResult.IFailure<null, Told> {
       return { success: false, value: null,
         errors: errors.map((error) => ({ ...error, kind: "dependency", causes: [error] })) };
     }
 
     function resolve(key: Key): Result<IRetained> {
-      const snapshot = typeof key === "object" && "key" in key ? { success: true as const, value: key } : compile(key);
-      if (!snapshot.success) return snapshot;
+      const snapshot: Result<IAutoMovieCompiledEnvironment> = typeof key === "object" && "key" in key
+        ? { success: true, value: key } : compile(key);
+      if (snapshot.value === null) return unanswered(snapshot);
       const entry = retained.get(snapshot.value);
-      if (entry && snapshot.value.key === entry.state.layout.key) return { success: true, value: entry };
+      if (entry && snapshot.value.key === entry.state.layout.key)
+        return beside<IRetained, Told>(snapshot, { success: true, value: entry });
       return { success: false, value: null, errors: [familyFinding("environment.snapshot", "reference", [], null,
         "Unknown environment occurrence.", "Use this compiler's retained environment.")] };
     }
 
     function read<Value>(key: Key, operation: (state: IEnvironmentState, view: IRetained) => Value): Result<Value> {
+      return ask(key, (view) => environmentAttempt("environment.read", () => structuredClone(operation(view.state, view))));
+    }
+
+    /** Answer about an environment, with what is wrong in it before what the question met. */
+    function ask<Value>(key: Key, answer: (view: IRetained) => Result<Value>): Result<Value> {
       const result = resolve(key);
-      if (!result.success) return result;
-      return environmentAttempt("environment.read", () => structuredClone(operation(result.value.state, result.value)));
+      return result.value === null ? unanswered(result) : beside<Value, Told>(result, answer(result.value));
     }
 
     function layer(state: IEnvironmentState, spaceId: string): void {

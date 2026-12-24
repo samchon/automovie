@@ -48,26 +48,41 @@ export interface IAutoMovieCompilerModel {
    *
    * Resolve local dependencies in the current module without changing it.
    * Report independent errors in declaration order with their part paths and
-   * current source chains. Skip checks that require a failed prerequisite.
+   * current source chains. A failure still carries the publication: a faulty
+   * statement is left out or takes the nearest admitted value, what hangs on it
+   * names its error as the cause, and everything else is built. The value is
+   * null only where nothing of the model could be built.
    * Compilation requires no renderer or graphics context.
-   * For meshes used as solids for mass or collision, refuse open boundaries,
-   * inconsistent winding and nonpositive volume. A display mesh alone makes
-   * no claim of being a solid.
+   * A mesh used as a solid for mass or collision that has open boundaries,
+   * inconsistent winding or no positive volume is drawn, and an error says which
+   * of its measures are missing. A display mesh alone makes no claim of being a
+   * solid.
    */
   compile(
     model: IAutoMovieCompilerModel.ISource,
-  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieModelPublication | null>;
 
-  /** Resolve only the requested rest product. An unavailable measurement refuses. */
+  /**
+   * Resolve only the requested rest product.
+   *
+   * Asked by a declaration, a failure states what is wrong in the model and still
+   * carries the product of what was built. Asked by a publication, it states only
+   * what this product met, since the compilation has told the rest. The value is
+   * null where the product does not exist, such as an unavailable measurement.
+   */
   product<const Request extends IAutoMovieCompilerModel.IProduct>(
     ...request: Request
-  ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<
+    IAutoMovieModelProducts[Request[1]["type"]],
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+    IAutoMovieModelProducts[Request[1]["type"]] | null
+  >;
 
   /** Check a compiled or declared model against a geometric form expectation. */
   checkForm(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     expectation: IAutoMovieFormExpectation,
-  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieFormCheck | null>;
 
   /**
    * Derive a four-component tangent and handedness per vertex.
@@ -104,7 +119,7 @@ export interface IAutoMovieCompilerModel {
   prepare(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     request: IAutoMovieModelReader.IPreparation,
-  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieModelReader | null>;
 
   /** Prepare pure-geometry rest-pose implicit skin contact and corrective displacement bindings. */
   prepareSkinContact(

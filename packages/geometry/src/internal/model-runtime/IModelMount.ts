@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 export interface IModelMount {
-  readonly frame: IAutoMovieTransform;
+  /** Where the wearer carries the model. Absent where that could not be read, which has its own finding. */
+  readonly frame?: IAutoMovieTransform;
   readonly measured: Readonly<Partial<IAutoMovieBodyMeasure>>;
 }
 

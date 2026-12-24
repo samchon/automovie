@@ -30,7 +30,7 @@ import { program } from "./internal/test/program";
 import { ringBones } from "./internal/test/ringBones";
 
 function width(model: IAutoMovieCompilerModel): number {
-  const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+  const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
     model.product("box", { type: "restExtent" });
   assert.ok(extent.success);
   return extent.value.max.x - extent.value.min.x;
@@ -79,7 +79,7 @@ test("open independent entries and retain a source across a refused batch and li
   assert.equal(width(compiler.model), 2);
   assert.equal(width(other.model), 4);
   pin.release();
-  const stale: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+  const stale: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
     pin.model.product("box", { type: "restExtent" });
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");

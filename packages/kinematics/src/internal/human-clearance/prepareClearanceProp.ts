@@ -19,6 +19,7 @@ import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceContext } from "./IClearanceContext";
 import type { IClearanceEnvelope } from "./IClearanceEnvelope";
 import { bindPropSolids } from "./bindPropSolids";
+import { withoutValue } from "../query-answer/withoutValue";
 
 /** Bind the complete assembly. A site on one link cannot stand for the other parts. */
 export function prepareClearanceProp(
@@ -35,9 +36,9 @@ export function prepareClearanceProp(
     : { target: subject.type, id: subject.id, scope: [...(snapshot.selection.scope ?? []),
       { type: "performance", id: snapshot.selection.id }, { type: "prop", id }] };
   const compiled: ReturnType<Model["compile"]> = request.model.compile(source);
-  if (!compiled.success) return compiled;
+  if (!compiled.success) return withoutValue(compiled);
   const rest = request.model.product(compiled.value, { type: "solids" });
-  if (!rest.success) return rest;
+  if (!rest.success) return withoutValue(rest);
   const solids: IAutoMoviePhysicalShape[] = [];
   for (const part of compiled.value.model.parts) {
     if (!Object.hasOwn(rest.value, part.id) || !rest.value[part.id]!.length)
@@ -63,7 +64,7 @@ export function prepareClearanceProp(
   }
   const envelope: IClearanceEnvelope | null = MotionEnvelope.of(reader);
   const prepared: ReturnType<Model["prepare"]> = request.model.prepare(compiled.value, { tables: ["solids"], sites: [] });
-  if (!prepared.success) return prepared;
+  if (!prepared.success) return withoutValue(prepared);
   const model: IAutoMovieModelReader = prepared.value;
   for (const joint of drives)
     if (!model.joints.some((candidate) => candidate.id === joint && candidate.axes.length === 1))

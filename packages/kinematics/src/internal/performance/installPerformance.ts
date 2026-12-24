@@ -59,6 +59,7 @@ import { type IRetainedProps, retainedPropsOf } from "./retainedProps";
 import { rigsOf, rigSite } from "./retainedRigs";
 import { selectWindow } from "./selectWindow";
 import { validateDemand } from "./validateDemand";
+import { withoutValue } from "../query-answer/withoutValue";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
 type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
@@ -308,7 +309,7 @@ export function installPerformance(
           target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
             : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
         });
-        if (!compiled.success) return { success: true, value: compiled };
+        if (!compiled.success) return { success: true, value: withoutValue(compiled) };
         placements = compiled.value.placements;
       }
       const demand: Reader.IRequest = keepClearActor ? { shapes: [performerId] } : {};

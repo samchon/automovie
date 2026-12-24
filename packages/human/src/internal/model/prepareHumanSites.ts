@@ -16,7 +16,7 @@ import { humanFinding } from "./humanFinding";
 export function prepareHumanSites(
   names: readonly Model.IHumanoidSite["site"][],
   measure: (name: Model.IHumanoidSite["site"]) =>
-    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, null>,
+    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IHumanoidSite | null>,
 ): ReturnType<Model["prepareSites"]> {
   const sites: IAutoMovieModelProducts.IHumanoidSite[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];

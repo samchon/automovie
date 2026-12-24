@@ -5,8 +5,10 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 
+import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
+import { unanswered } from "../family/unanswered";
 import { checkFormExpectation } from "../form-check/checkFormExpectation";
 import { installCut } from "../garment-cut/installCut";
 import type { IModelDraw } from "../model-draw/IModelDraw";
@@ -51,7 +53,8 @@ export function installModel(
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
   type Product = IAutoMovieCompilerModel.IProduct;
-  type Result<Value> = IAutoMovieResult<Value, IAutoMovieCompilerFinding<Finding | "stale">, null>;
+  type Told = IAutoMovieCompilerFinding<Finding | "stale">;
+  type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
   type Published = { readonly record: IModelRecord; readonly contents: IModelContents };
@@ -83,7 +86,7 @@ export function installModel(
     name: "model.product", keying: "content",
     execute(context, { input: { target, demand } }) {
       const result: Relative<IModelRecord> = load(context, target);
-      if (result.value === null) return unbuilt(result);
+      if (result.value === null) return unanswered(result);
       if (isContentDemand(demand)) {
         const content = contents(context, { type: "content", input: { record: result.value, type: demand.type } });
         return content.success ? beside(result, compute(context, content.value, demand)) : content;
@@ -98,7 +101,7 @@ export function installModel(
     name: "model.formCheck", keying: "content",
     execute(context, { input: { target, expectation } }) {
       const result: Relative<IModelRecord> = load(context, target);
-      if (result.value === null) return unbuilt(result);
+      if (result.value === null) return unanswered(result);
       return beside(result, modelAttempt("model.formCheck", () =>
         context.service("model.formCheck", (record: IModelRecord) =>
           checkFormExpectation(record.scene, expectation), result.value!)));
@@ -177,7 +180,7 @@ export function installModel(
               ?? { dimensions: {}, provenance: { models: {}, units: {}, bands: {}, figures: {} } };
             const bound: IModelInput = bindModel(context, member, scope, own,
               (input, path, dependency) => issues.take(draw(context, { type: "content", input: { draw: input } }), path, dependency),
-              issues, mount?.frame);
+              issues, mount && (mount.frame ?? null));
             const children: Record<number, IModelRecord> = {};
             for (const [i, part] of bound.parts.entries()) {
               if (part.shape.type !== "assembly") continue;
@@ -247,24 +250,6 @@ export function installModel(
     return build(context, "supplied" in target ? { success: true, value: target.supplied }
       : binding(context, { type: "content", input: target.lookup }));
   }
-  /** The answer to a question about a model of which nothing could be built. */
-  function unbuilt(
-    model: Relative<IModelRecord>,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerRegistry.IRelative<Finding>> {
-    return { success: false, value: null, errors: model.success ? [] : model.errors,
-      ...(model.warnings && { warnings: model.warnings }) };
-  }
-  /** An answer about a model, with what is wrong in that model before what the question met. */
-  function beside<Value>(model: Relative<IModelRecord>, answer: Relative<Value>): Relative<Value> {
-    if (model.success) return answer;
-    const warnings = [...(model.warnings ?? []), ...(answer.warnings ?? [])];
-    return { success: false, value: answer.value,
-      errors: [...model.errors, ...(answer.success ? [] : answer.errors)], ...(warnings.length ? { warnings } : {}) };
-  }
-  /** The public answer has no value beside an error yet, so it ends here. */
-  function edge<Value>(result: Relative<Value>): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null> {
-    return result.success ? result : { ...result, value: null };
-  }
   function compute(
     context: IAutoMovieCompilerQueryContext, content: IModelContents[ContentDemand["type"]], demand: ContentDemand,
   ): Relative<ReturnType<typeof contentProduct>> {
@@ -277,7 +262,7 @@ export function installModel(
     name: "model.publication", keying: "content", opaque: true,
     execute(context, { input }) {
       const result: Relative<IModelRecord> = load(context, input);
-      if (result.value === null) return unbuilt(result);
+      if (result.value === null) return unanswered(result);
       const taken: Partial<Record<ContentDemand["type"], IModelContents[ContentDemand["type"]]>> = {};
       for (const type of Object.keys(MODEL_CONTENTS) as ContentDemand["type"][]) {
         const content = contents(context, { type: "content", input: { record: result.value, type } });
@@ -297,17 +282,19 @@ export function installModel(
       [ENVIRONMENT_MODEL](source: Source, seed?: number): Result<IAutoMovieModelPublication> {
         const result = read(source, (context, target) => published(context, { type: "content", input: target }), seed);
         // An opaque answer comes back uncopied, its findings too.
-        if (!result.success) return structuredClone(result);
-        const { value, ...rest } = result;
-        const { record }: Published = value;
+        if (result.value === null) return structuredClone(unanswered(result));
+        const { record }: Published = result.value;
         const publication: IAutoMovieModelPublication = { key: record.key, model: structuredClone(record.model) };
-        publications.set(publication, value);
-        return { ...structuredClone(rest), value: publication };
+        publications.set(publication, result.value);
+        const warnings = result.warnings && { warnings: structuredClone(result.warnings) };
+        return result.success ? { success: true, value: publication, ...warnings }
+          : { success: false, value: publication, errors: structuredClone(result.errors), ...warnings };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
         const result = resolve(source);
-        if (!result.success) return result;
-        return modelAttempt("model.prepare", () => modelReader(result.value, preparation));
+        if (result.value === null) return unanswered(result);
+        const record: IModelRecord = result.value;
+        return beside<IAutoMovieModelReader, Told>(result, modelAttempt("model.prepare", () => modelReader(record, preparation)));
       },
       product,
       checkForm(source, expectation) {
@@ -365,7 +352,7 @@ export function installModel(
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),
         ] };
-        return request.run({}, (context) => edge(select(context, published)));
+        return request.run<Value, Finding, Value | null>({}, (context) => select(context, published));
       }
       const id: string = typeof source === "string" ? source : source.id;
       const site: IAutoMovieCompilerRequest.ISite = typeof source === "string" ? { selection: { target: "model", id } }
@@ -374,70 +361,85 @@ export function installModel(
       const tag = site.selection?.target ?? site.local?.type;
       if (tag === "human" || tag === "skin" || tag === "dressing") {
         const scene = people().product(source, { type: "scene" });
-        if (!scene.success) return scene;
-        return request.run(site, (context) => edge(select(context, { supplied: { scene: scene.value } })));
+        if (scene.value === null) return unanswered(scene);
+        const supplied: Asset = { scene: scene.value };
+        return beside<Value, Told>(scene, request.run<Value, Finding, Value | null>(site, (context) => select(context, { supplied })));
       }
       const lookup: Lookup = {
         tag: tag === "supplied-model" ? tag : "model", id, scope, fallback: typeof source === "string", seed,
       };
-      const initial = request.run<{ output: Value } | IModelMount.IPlan, Finding>(site, (context) => {
-        if (tag === "model") {
-          const member = context.member("model", id, scope);
-          const attachment = member?.field("attachment")?.value;
-          if (member && attachment) return modelAttempt("model.attachment", () =>
-            planMount(context, member, scope, attachment));
-        }
-        const result = edge(select(context, { lookup }));
-        return result.success ? { ...result, value: { output: result.value } } : result;
+      type Initial = { output: Value } | IModelMount.IPlan;
+      const initial = request.run<Initial, Finding, Initial | null>(site, (context) => {
+        const member = tag === "model" ? context.member("model", id, scope) : undefined;
+        const attachment = member?.field("attachment")?.value;
+        const plan = member && attachment && modelAttempt("model.attachment", () =>
+          planMount(context, member, scope, attachment));
+        if (plan?.success) return plan;
+        // A model whose wearer gives it no place stands in its own frame.
+        const answer: Relative<Value> = select(context,
+          { lookup: plan ? { ...lookup, fallback: false, mount: { measured: {} } } : lookup });
+        const result: Relative<Value> = plan ? beside(plan, answer) : answer;
+        return result.success ? { ...result, value: { output: result.value } }
+          : { ...result, value: result.value === null ? null : { output: result.value } };
       });
-      if (!initial.success) return initial;
-      if ("output" in initial.value) return { ...initial, value: initial.value.output };
+      if (initial.value === null) return unanswered(initial);
+      if ("output" in initial.value) {
+        const { output } = initial.value;
+        return initial.success ? { ...initial, value: output } : { ...initial, value: output };
+      }
       const plan = initial.value;
       const own: readonly string[] = [id, ...ownerPath(scope)];
-      if (mounts.some((mount) => mount.length === own.length && mount.every((step, i) => step === own[i]))) return request.run<Value, Finding>(site, () => ({
+      const cyclic: boolean = mounts.some((mount) => mount.length === own.length && mount.every((step, i) => step === own[i]));
+      const mounted: Result<IModelMount> = cyclic ? request.run<IModelMount, Finding>(site, () => ({
         success: false, value: null, errors: [familyFinding("model.attachment", "cycle", ["attachment"], id,
           "Cyclic wearer reference.", "Remove the recursive attachment.")],
-      }));
-      const mounted = resolveMount(plan);
-      if (!mounted.success) return mounted;
-      return request.run<Value, Finding>(site, (context) =>
-        edge(select(context, { lookup: { ...lookup, fallback: false, mount: mounted.value } })));
+      })) : resolveMount(plan);
+      const mount: IModelMount = mounted.value ?? { measured: {} };
+      return beside<Value, Told>(mounted, request.run<Value, Finding, Value | null>(site, (context) =>
+        select(context, { lookup: { ...lookup, fallback: false, mount } })));
 
       function resolveMount(plan: IModelMount.IPlan): Result<IModelMount> {
         const { wearer } = plan;
         const measured: Partial<IAutoMovieBodyMeasure> = {};
         if (wearer.target !== "human") {
           const carrier = resolve(wearer, seed, [...mounts, own]);
-          if (!carrier.success) return carrier;
+          if (carrier.value === null) return unanswered(carrier);
           const { scene, joints, model } = carrier.value;
           const bones = scene.skeleton?.bones ?? scene.entity?.rig.bones ?? joints;
-          return request.run(site, () => modelAttempt("model.attachment", () => ({
+          return beside<IModelMount, Told>(carrier, request.run(site, () => modelAttempt("model.attachment", () => ({
             frame: mountFrame(plan, bones, model.affordances), measured,
-          })));
+          }))));
         }
         const humanSource = { target: "human", id: wearer.id, scope: wearer.scope } as const;
-        const errors: IAutoMovieCompilerFinding<Finding | "stale">[] = [];
+        const errors: Told[] = [];
+        // Every product of one person repeats what is wrong with that person.
+        const heard: Set<string> = new Set();
+        const take = <Part>(answer: Result<Part>): Part | null => {
+          if (!answer.success) for (const error of answer.errors) {
+            const key: string = JSON.stringify([error.producer, error.segments, error.reason]);
+            if (!heard.has(key)) errors.push(error);
+            heard.add(key);
+          }
+          return answer.value;
+        };
         for (const name of plan.names) {
-          const value = people().product(humanSource, { type: "bodyMeasure", name });
-          if (value.success) measured[name] = value.value;
-          else errors.push(...value.errors);
+          const value: number | null = take(people().product(humanSource, { type: "bodyMeasure", name }));
+          if (value !== null) measured[name] = value;
         }
-        if (errors.length) return { success: false, value: null, errors };
-        let surface: IAutoMovieModelProducts.IHumanoidSite | undefined;
+        let surface: IAutoMovieModelProducts.IHumanoidSite | null = null;
         if (plan.target === "site") {
-          if (!oriented(plan.id)) return request.run<IModelMount, Finding>(site, () => ({
-            success: false, value: null, errors: [familyFinding("model.attachment", "reference",
-              ["attachment", "id"], plan.id, "Unknown oriented Human site.", "Select a measured contact frame.")],
-          }));
-          const contact = people().product(humanSource, { type: "humanoidSite", site: plan.id });
-          if (!contact.success) return contact;
-          surface = contact.value;
+          const { id } = plan;
+          surface = oriented(id) ? take(people().product(humanSource, { type: "humanoidSite", site: id }))
+            : take(request.run<IAutoMovieModelProducts.IHumanoidSite, Finding>(site, () => ({
+              success: false, value: null, errors: [familyFinding("model.attachment", "reference",
+                ["attachment", "id"], id, "Unknown oriented Human site.", "Select a measured contact frame.")],
+            })));
         }
-        const rig = people().product(humanSource, { type: "humanoid" });
-        if (!rig.success) return rig;
-        return request.run(site, () => modelAttempt("model.attachment", () => ({
-          frame: mountFrame(plan, rig.value.skeleton.bones, [], surface), measured,
-        })));
+        const rig = plan.target === "site" && !surface ? null : take(people().product(humanSource, { type: "humanoid" }));
+        const frame = rig && take(request.run(site, () => modelAttempt("model.attachment", () =>
+          mountFrame(plan, rig.skeleton.bones, [], surface ?? undefined))));
+        const value: IModelMount = { measured, ...(frame && { frame }) };
+        return errors.length ? { success: false, value, errors } : { success: true, value };
 
         function oriented(id: string): id is IAutoMovieCompilerModel.IHumanoidSite["site"] {
           return id === "sternum" || /^(palm|grip|handBack|heel|ball|toe|sole|instep|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(id);

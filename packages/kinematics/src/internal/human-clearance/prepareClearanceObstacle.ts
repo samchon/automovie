@@ -21,6 +21,7 @@ import { retainedPropsOf } from "../performance/retainedProps";
 import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceContext } from "./IClearanceContext";
 import type { IClearanceEnvelope } from "./IClearanceEnvelope";
+import { withoutValue } from "../query-answer/withoutValue";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
@@ -201,7 +202,7 @@ export function prepareClearanceObstacle(
         ],
       };
   const affordances = context.request.model.product(source, { type: "affordances" });
-  if (!affordances.success) return affordances;
+  if (!affordances.success) return withoutValue(affordances);
   const apertures = affordances.value.filter((item) =>
     item.kind === "aperture" && (apertureId === undefined || item.id === apertureId));
   if (apertures.length !== 1) {

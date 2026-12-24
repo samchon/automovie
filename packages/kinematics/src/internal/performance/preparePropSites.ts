@@ -16,6 +16,7 @@ import { projectPropsInput } from "./projectPropsInput";
 import type { IRetainedProps } from "./retainedProps";
 import { wornOrigin } from "./wornOrigin";
 import { stageSheath } from "./stageSheath";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function preparePropSites(
   request: IAutoMovieCompilerRequest,
@@ -89,7 +90,7 @@ export namespace preparePropSites {
           { type: "performance", id: selection.id }, { type: "prop", id }] };
       const available = request.model.product(model, { type: "affordances" });
       if (!available.success) {
-        refuse(id, available);
+        refuse(id, withoutValue(available));
         continue;
       }
       const handles = pickups.get(id);
@@ -97,7 +98,7 @@ export namespace preparePropSites {
         handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
       const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
       if (solids && !solids.success) {
-        refuse(id, solids);
+        refuse(id, withoutValue(solids));
         continue;
       }
       let shapes: NonNullable<Prop["shapes"]>[number][] | undefined;

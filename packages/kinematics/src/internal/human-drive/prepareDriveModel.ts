@@ -8,18 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import type { IDriveModel } from "./IDriveModel";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function prepareDriveModel(model: Model, source: Model.ISource): Result<IDriveModel, Finding, null> {
   const sites = model.product(source, { type: "affordances" });
-  if (!sites.success) return sites;
+  if (!sites.success) return withoutValue(sites);
   const prepared = model.prepare(source, {
     tables: ["site", "state"], sites: sites.value.map(({ id }) => id),
   });
-  if (!prepared.success) return prepared;
+  if (!prepared.success) return withoutValue(prepared);
   const lines = model.product(source, { type: "lines" });
-  if (!lines.success) return lines;
+  if (!lines.success) return withoutValue(lines);
   const solids = lines.value.length ? null : model.product(source, { type: "solids" });
-  if (solids && !solids.success) return solids;
+  if (solids && !solids.success) return withoutValue(solids);
   const reader = prepared.value;
   const flexible: Set<string> = new Set();
   for (const line of lines.value) for (const end of [line.from, line.to])

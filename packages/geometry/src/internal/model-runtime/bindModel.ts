@@ -41,6 +41,9 @@ import { detachModelData } from "./detachModelData";
  * and the declarations that are taken whole because their dimensions are their
  * own. A field the table lacks is told and left out, and so is an entry that has an
  * expression without a value.
+ *
+ * @param mount Where a wearer carries the model, and `null` where that is told to be
+ *   unknown. Absent where nothing reads the model's own attachment.
  */
 export function bindModel(
   context: IAutoMovieCompilerQueryContext,
@@ -53,7 +56,7 @@ export function bindModel(
     id: string,
   ) => IModelDraw,
   issues: ModelIssues,
-  mount?: IAutoMovieTransform,
+  mount?: IAutoMovieTransform | null,
 ): IModelInput {
   type Path = readonly (string | number)[];
   type Indices = NonNullable<IModelInput["indices"]>;
@@ -66,7 +69,7 @@ export function bindModel(
   const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
-  if (!mount && member.field("attachment")?.value)
+  if (mount === undefined && member.field("attachment")?.value)
     issues.errors.push(familyFinding("model.bind", "unsupported", ["attachment"], null,
       "The assembly supplies its own placement.", "Mount the attached model independently."));
   const lists = {

@@ -12,6 +12,7 @@ import { bindEntity } from "../movement/bindEntity";
 import { movementEntity } from "../movement/movementEntity";
 import { solveMovement } from "../movement/solveMovement";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { withoutValue } from "../query-answer/withoutValue";
 
 export function prepareEntityTracks(
   request: IAutoMovieCompilerRequest,
@@ -47,11 +48,11 @@ export function prepareEntityTracks(
       entity = model.value;
       if (clock.source.type === "vehicle") {
         const gear = request.model.product(ref, { type: "runningGear" });
-        if (!gear.success) return gear;
+        if (!gear.success) return withoutValue(gear);
         inputs = { gear: gear.value };
       } else if (clock.source.type === "legged" || clock.posture?.keys.some((key) => key.heading)) {
         const dimensions = request.model.product(ref, { type: "dimensions" });
-        if (!dimensions.success) return dimensions;
+        if (!dimensions.success) return withoutValue(dimensions);
         inputs = { dimensions: dimensions.value };
       }
     }
