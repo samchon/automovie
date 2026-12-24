@@ -6,7 +6,9 @@ import { describe, test } from "vitest";
 import { AutoMovieRenderStyle } from "../../scene/material/AutoMovieRenderStyle";
 import { drawBeautyScene } from "../film-compositing/drawBeautyScene";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addDrawBinding } from "../skeletal-pose/addDrawBinding";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { disposeCartoonStage } from "./disposeCartoonStage";
 
 /**
@@ -120,6 +122,34 @@ describe("drawCartoonScene", (): void => {
     });
     assert.ok(numbers[0]! > 0 && numbers[1]! < 0);
     set.untouched();
+    disposeCartoonStage(set.gl);
+  });
+
+  test("fills the uniforms of a deformation and of a cutout before the bodies are drawn", (): void => {
+    const set = harness();
+    const map: THREE.Texture = new THREE.Texture();
+    map.offset.set(0.25, 0);
+    Object.assign(set.body.material, { alphaTest: 0.5, map });
+    const seen: THREE.BufferGeometry[] = [];
+    bindVertexDeformations(set.body, [{
+      bounded: true,
+      // As a skin does, whose corrections follow the pose of the mesh that is drawn.
+      install: (material): void => addDrawBinding(material, (_renderer, geometry): void => void seen.push(geometry)),
+    }]);
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    // A second picture draws with the same material.
+    for (let picture: number = 1; picture <= 2; ++picture) {
+      set.draws.length = 0;
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      const material = set.draws[1]!.worn.get(set.body) as THREE.ShaderMaterial;
+      seen.length = 0;
+      map.matrix.identity();
+      material.onBeforeRender(set.gl, set.scene, set.camera, set.body.geometry, set.body, null as unknown as THREE.Group);
+      assert.equal(seen.length, 1);
+      assert.equal(seen[0], set.body.geometry);
+      assert.equal(map.matrix.elements[6], 0.25);
+      assert.ok(material.uniforms.uBody!.value > 0);
+    }
     disposeCartoonStage(set.gl);
   });
 
