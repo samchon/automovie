@@ -1,5 +1,6 @@
 import type {
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentEdge,
   IAutoMovieGarmentFold,
   IAutoMovieVector2,
 } from "@automovie/interface";
@@ -47,9 +48,12 @@ export function cutFold(
         degrees: angle,
       };
 
-  /** The outline of the panel along some runs, whichever way they are named. */
+  /** The outline of the panel or the rim of its opening along some runs, whichever way they are named. */
   function follow(runs: readonly string[]): IAutoMovieVector2[] {
-    const { edges } = chart!.panel;
+    const { edges: outline, openings = [] } = chart!.panel;
+    const edges: readonly IAutoMovieGarmentEdge[] = openings.map(({ lips }) => lips).find((
+      lips,
+    ) => lips.some((lip) => runs.includes(lip.id))) ?? outline;
     const first: number = Math.min(
       ...runs.map((run) => edges.findIndex((edge) => edge.id === run)),
     );

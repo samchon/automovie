@@ -5,10 +5,12 @@ import type {
   IAutoMovieGarmentEdge,
   IAutoMovieGarmentInnerDart,
   IAutoMovieGarmentLeg,
+  IAutoMovieGarmentPanelOpening,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import type { ICutChart } from "./ICutChart";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutLength } from "./cutLength";
@@ -167,6 +169,28 @@ export function draftPanel(
     join(`Dart ${id}`, first, second, ease);
     innerDarts.push({ id, legs: [flip(first), flip(second)] });
   }
+  const openings: IAutoMovieGarmentPanelOpening[] = [];
+  for (const { id, when, from, to, legs } of piece.openings ?? []) {
+    if (!cutPresent(values, when)) continue;
+    if (!id || openings.some((other) => other.id === id))
+      throw new RangeError(`Repeated or empty opening name ${id}`);
+    const [a, b] = [point(from), point(to)];
+    const drawn = legs.map((lip) => {
+      if (!lip.id || lengths.has(lip.id))
+        throw new RangeError(`Repeated or empty lip name ${lip.id}`);
+      if (lip.allowance < 0)
+        throw new RangeError(`Negative allowance on ${lip.id}`);
+      const { points, ...rest } = flip(leg(a, b, lip));
+      lengths.set(lip.id, cutLength(points));
+      return { id: lip.id, points, allowance: lip.allowance, ...rest,
+        ...(lip.opening === undefined ? {} : { opening: lip.opening }) };
+    }) as [IAutoMovieGarmentEdge, IAutoMovieGarmentEdge];
+    // The cloth lies to the left of a lip, so the two go clockwise round the hole.
+    const [first, second] = measurePlanarArea(
+      [...drawn[0].points, ...drawn[1].points.slice(1, -1).reverse()],
+    ) < 0 ? drawn : [drawn[1], drawn[0]];
+    openings.push({ id, lips: [first, { ...second, points: [...second.points].reverse() }] });
+  }
   const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = piece.placement;
   const placement: IAutoMovieGarmentCut.IPlacement | undefined = place && {
     pivot: reflect(point(place.pivot ?? { x: 0, y: 0 })),
@@ -184,6 +208,7 @@ export function draftPanel(
       edges: piece.mirror ? edges.reverse() : edges,
       ...(darts.length ? { darts } : {}),
       ...(innerDarts.length ? { innerDarts } : {}),
+      ...(openings.length ? { openings } : {}),
       ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }),
       ...(piece.plies === undefined ? {} : { plies: piece.plies }),
       ...(piece.fabric === undefined ? {} : { fabric: piece.fabric }),
@@ -203,12 +228,12 @@ export function draftPanel(
     return { points: points.map(reflect), ...rest };
   }
 
-  /** One side of a dart from its first end to its second. */
+  /** One side of a dart or of an opening, from its first end to its second. */
   function leg(
     from: IAutoMovieVector2, to: IAutoMovieVector2, { through, bend, segments: steps }: IAutoMovieGarmentDeclaration.ILeg,
   ): IAutoMovieGarmentLeg {
     if (through && bend !== undefined)
-      throw new RangeError(`Choose one construction for a dart leg of piece ${piece.id}`);
+      throw new RangeError(`Choose one construction for a leg of piece ${piece.id}`);
     if (bend === undefined)
       return { points: [from, ...(through ?? []).map(point), to] };
     if (
@@ -217,7 +242,7 @@ export function draftPanel(
       steps < 1 ||
       steps >= 0xffffffff
     )
-      throw new RangeError(`Invalid segment count for a dart leg of piece ${piece.id}`);
+      throw new RangeError(`Invalid segment count for a leg of piece ${piece.id}`);
     const control: IAutoMovieVector2[] = curve({ from, to, bend });
     return {
       points: Array.from({ length: steps + 1 }, (_, i) =>

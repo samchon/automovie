@@ -8,6 +8,7 @@ import type {
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import type { ICutChart } from "./ICutChart";
 import { cutCoordinates } from "./cutCoordinates";
+import { cutEdges } from "./cutEdges";
 import { cutLength } from "./cutLength";
 import { cutLine } from "./cutLine";
 import { cutStation } from "./cutStation";
@@ -52,7 +53,7 @@ export function cutSite(
   function stretch(
     { run, from = 0, to = 1 }: IAutoMovieGarmentSite.IRun, panel: IAutoMovieGarmentPanel, reverse: boolean,
   ): IAutoMovieVector2[] {
-    const edge = panel.edges.find((row) => row.id === run);
+    const edge = cutEdges(panel).find((row) => row.id === run);
     if (!edge)
       throw new RangeError(`Site ${id} names the unknown run ${panel.id}.${run}`);
     if (from < 0 || from >= to || to > 1)

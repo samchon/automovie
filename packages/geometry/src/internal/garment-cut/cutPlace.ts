@@ -10,6 +10,7 @@ import { planarCross } from "../planar-intersection/planarCross";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import { cutChain } from "./cutChain";
+import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
 import { cutMiddle } from "./cutMiddle";
 import { cutNearest } from "./cutNearest";
@@ -90,8 +91,8 @@ export function cutPlace(
       !cutTouch(panel, point, near)
     )
       return false;
-    // A point on a leg of a dart lies on the cloth beside it.
-    return cutHoles(panel).every((ring) => placeInRing(point, ring) <= 0 ||
+    // A point on a leg of a dart or on a lip lies on the cloth beside it.
+    return [...cutHoles(panel), ...cutGaps(panel)].every((ring) => placeInRing(point, ring) <= 0 ||
       cutNearest({ edges: [{ id: "", allowance: 0, points: [...ring, ring[0]!] }] }, point, near).gap <= 2 * near);
   };
   let held: (typeof found)[number] | null = null;

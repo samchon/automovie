@@ -26,8 +26,8 @@ export function levelGarment(
   const levels: Map<number, number> = new Map();
   for (const { opening, depth } of cut.holds) {
     if (depth !== undefined)
-      for (const { id, edges } of cut.pattern.panels) {
-        const runs = edges.flatMap((edge) =>
+      for (const { id, edges, openings = [] } of cut.pattern.panels) {
+        const runs = [...edges, ...openings.flatMap(({ lips }) => lips)].flatMap((edge) =>
           edge.opening !== opening
             ? []
             : edge.points.slice(1).map((end, i) => ({

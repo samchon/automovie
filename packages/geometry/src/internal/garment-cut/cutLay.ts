@@ -9,6 +9,8 @@ import { placeInRing } from "../planar-outline/placeInRing";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
+import { cutEdges } from "./cutEdges";
+import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
 import { cutLegs } from "./cutLegs";
 import { cutMark } from "./cutMark";
@@ -23,8 +25,9 @@ import { cutStation } from "./cutStation";
  * Match the runs of an overlay to the line below them.
  *
  * The line counts only the cloth it crosses. A sewn-out dart leaves none, so the
- * line continues from one leg of the dart to the other. Its stations on the stitch
- * loop become stations of that loop, before a seam there is matched.
+ * line continues from one leg of the dart to the other. An opening leaves none either, so
+ * the line goes on beyond it. Its stations on the stitch loop or on a lip become stations
+ * there, before a seam is matched.
  *
  * @param runs Runs of every piece, which receive the stations.
  * @returns The pairs from top to below, and each stretch of the line with the
@@ -42,11 +45,11 @@ export function cutLay(
   for (const [run, shares] of marks)
     for (const share of shares) cutMark(loop.get(run)!, share);
 
-  const mouths: IAutoMovieVector2[][] = cutHoles(panel);
+  const mouths: IAutoMovieVector2[][] = [...cutHoles(panel), ...cutGaps(panel)];
   const legs: (readonly IAutoMovieVector2[])[] = [
     ...(panel.darts ?? []).flatMap((dart) => cutLegs(panel.edges, dart)), ...(panel.innerDarts ?? []).flatMap((
       dart,
-    ) => dart.legs),
+    ) => dart.legs), ...(panel.openings ?? []).flatMap(({ lips }) => lips),
   ].map((leg) => leg.points);
   const stretches: IAutoMovieVector2[][] = [];
   let open: IAutoMovieVector2[] | null = null;
@@ -120,7 +123,7 @@ export function cutLay(
             : t === 1
               ? edge.points[edge.points.length - 1]!
               : cutStation(edge.points, t * length);
-          const { gap, run, share, place } = cutNearest(panel, point, near);
+          const { gap, run, share, place } = cutNearest({ edges: cutEdges(panel) }, point, near);
           if (gap > 2 * near) return point;
           cutMark(loop.get(run)!, share);
           return place;

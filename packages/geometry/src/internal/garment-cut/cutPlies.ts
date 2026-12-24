@@ -7,6 +7,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { cutEdges } from "./cutEdges";
+
 /**
  * Count the cloths that lie on each other at each draw vertex.
  *
@@ -37,10 +39,10 @@ export function cutPlies(
       sewn
         ? sewn.runs.some((run) => run.panel === panel && run.edge === edge.id)
         : edge.opening === opening;
-    for (const { id, edges } of pieces)
-      for (const edge of edges) if (belongs(id, edge)) {
-        const row = turned.get(id) ?? [];
-        turned.set(id, row);
+    for (const piece of pieces)
+      for (const edge of cutEdges(piece)) if (belongs(piece.id, edge)) {
+        const row = turned.get(piece.id) ?? [];
+        turned.set(piece.id, row);
         row.push({
           points: edge.points,
           reach: edge.allowance / (plies - 1) + 2 * near,
@@ -49,9 +51,8 @@ export function cutPlies(
       }
   }
   for (const { a, b } of seams) for (const { panel, edge: run } of [...a, ...b]) {
-    const edge = pieces.find(({ id }) => id === panel)?.edges.find(
-      ({ id }) => id === run,
-    );
+    const piece = pieces.find(({ id }) => id === panel);
+    const edge = piece && cutEdges(piece).find(({ id }) => id === run);
     if (!edge?.allowance) continue;
     const row = turned.get(panel) ?? [];
     turned.set(panel, row);

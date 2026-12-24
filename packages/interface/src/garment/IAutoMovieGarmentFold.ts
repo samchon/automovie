@@ -53,7 +53,7 @@ export interface IAutoMovieGarmentFold {
 }
 
 export namespace IAutoMovieGarmentFold {
-  /** A stretch of the piece's own outline. */
+  /** A stretch of the piece's own outline, or of the rim of one opening inside it. */
   export interface IRuns {
     /** @minItems 1 */
     readonly runs: readonly string[];
