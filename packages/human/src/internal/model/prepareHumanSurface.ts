@@ -54,7 +54,9 @@ export function prepareHumanSurface(
   if (rig && !rig.success) errors.push(...rig.errors);
   errors.push(...admitSkinConstruction(construction));
   const jaw: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanInput["jaw"]> = human.field("jaw")?.value;
-  if (jaw && resolved.success) errors.push(...admitHumanJawIdentity(resolved.value.head, jaw));
+  // The skin is drawn with the law's jaw where the registered one is another head's.
+  const warnings: ReturnType<typeof admitHumanJawIdentity> = jaw && resolved.success
+    ? admitHumanJawIdentity(resolved.value.head, jaw) : [];
   if ((rig && !rig.success) || !resolved.success || errors.length)
     return { success: false, value: null, errors };
   let parameters = resolved.value;
@@ -71,7 +73,7 @@ export function prepareHumanSurface(
   readAppearance?.(human.child("parameters")!);
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction, parameters, ...registration,
-    ...(jaw ? { jaw: humanJawRegistration(jaw) } : {}),
+    ...(jaw && !warnings.length ? { jaw: humanJawRegistration(jaw) } : {}),
   };
-  return { success: true, value: { ...input, identity: humanSkinIdentity(context, input) } };
+  return { success: true, value: { ...input, identity: humanSkinIdentity(context, input) }, ...(warnings.length ? { warnings } : {}) };
 }

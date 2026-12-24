@@ -2,6 +2,7 @@ import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as 
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanJawArticulation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinJaw,
@@ -99,10 +100,39 @@ test("neutral-relative opening stays continuous below the rest separation", (): 
   assert.equal(reads, before);
 });
 
+/** Channels of a registered jaw besides its opening, and what is noted about them. */
+function sidesOf(
+  mouth: Parameters<typeof deriveRegisteredHumanJaw>[0], input: Registration,
+): { channels: string[]; notes: string[]; metric: IAutoMovieHumanPreparedSkinJaw.IInterincisal } {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const { channels, registration: made } = deriveRegisteredHumanJaw(mouth, input, undefined, notes);
+  return { channels: channels.slice(1).map(({ channel }) => channel), notes: notes.map(({ contract, detail }) => `${contract}: ${detail}`), metric: made!.metric };
+}
+
 test("a numerical turn cannot conceal a protrusion through an overlapping incisor", (): void => {
   const input: Registration = registration();
   input.protrusion = { rotation: [1e-12, 0, 0, 1], slide: [8.5, 0, 0] };
-  assert.throws(() => deriveRegisteredHumanJaw({ teeth: incisors() }, input), /clearance/u);
+  const { channels, notes } = sidesOf({ teeth: incisors() }, input);
+  assert.deepEqual(channels, ["jawForward"]);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!, /jawForward: .*through the edge of the upper/u);
+});
+
+test("a registered motion that cannot be drawn is left out and named", (): void => {
+  const turned = (angle: number): IAutoMovieHumanPreparedSkinJaw.IExcursion => ({
+    rotation: [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)], slide: [0, 0, 0],
+  });
+  const [left, right] = [turned(0.09), turned(-0.09)];
+  for (const [lateral, names] of [
+    [{ left, right: left }, [/jawRight: .*without a turn/u, /jawRight: .*other way/u, /jawLeft: .*other side/u]],
+    [{ left: { ...left, rotation: [0, 0, 0, 2] }, right }, [/jawLeft: .*unit length/u, /jawRight: .*other side/u]],
+    [{ left: turned(0.5), right: turned(-0.5) }, [/jawLeft, jawRight: .*further than 25 mm/u]],
+  ] as [NonNullable<Registration["lateral"]>, RegExp[]][]) {
+    const { channels, notes, metric } = sidesOf({ teeth: incisors() }, { ...registration(), lateral });
+    assert.deepEqual([channels, metric.left, metric.right, metric.lateral], [[], 0, 0, 0]);
+    assert.equal(notes.length, names.length, notes.join("\n"));
+    names.forEach((name, i) => assert.match(notes[i]!, name));
+  }
 });
 
 test("edge-to-edge rest and measured maximum both invert on the increasing branch", (): void => {
@@ -147,8 +177,13 @@ test("paired yaw endpoints support different left and right excursions", (): voi
   assert.ok(Math.abs(left.jawLeft - 0.5) < 1e-12);
   assert.ok(Math.abs(right.jawRight - 0.5) < 1e-12);
   assert.throws(() => AutoMovieHumanJawPose.read(prepared, { lateralExcursion: -7 }), /guidance/u);
+  // The motions that were observed outweigh a limit that differs from them.
   input.head.mandibularLaterotrusion = 10;
-  assert.throws(() => deriveRegisteredHumanJaw({ teeth: incisors() }, input), /limit/u);
+  const { channels, notes, metric } = sidesOf({ teeth: incisors() }, input);
+  assert.deepEqual(channels, ["jawLeft", "jawRight"]);
+  assert.ok(Math.abs(metric.lateral - 9) < 1e-9 && metric.lateral === metric.left, `${metric.lateral}`);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!, /9\.00 mm aside and the head names 10\.00 mm/u);
 });
 
 test("a donor speech slide cannot supply an unobserved jaw excursion", (): void => {
@@ -374,17 +409,18 @@ test("a lateral shift alone and a protrusion through the upper crown lack guidan
   const shift: IAutoMovieHumanPreparedSkinJaw.IExcursion = {
     rotation: [0, 0, 0, 1], slide: [0, 0, -9],
   };
-  assert.throws(() => deriveRegisteredHumanJaw(mouth, {
-    ...input, lateral: { left: shift, right: { ...shift, slide: [0, 0, 9] } },
-  }), /guided condylar turn/u);
+  const aside = sidesOf(mouth, { ...input, lateral: { left: shift, right: { ...shift, slide: [0, 0, 9] } } });
+  assert.deepEqual(aside.channels, ["jawLeft", "jawRight"]);
+  assert.equal(aside.notes.length, 2);
+  for (const note of aside.notes) assert.match(note, /without a turn about the condyle/u);
   for (const tooth of mouth.teeth) {
     if (!tooth.name.endsWith(".centralIncisor")) continue;
     const [x, y]: [number, number] = tooth.jaw === "upper" ? [100, 1518] : [98, 1520];
     tooth.neck = V.sub([x, y, tooth.neck[2]], V.scale(tooth.axis, tooth.crown.height));
   }
-  assert.throws(() => deriveRegisteredHumanJaw(mouth, {
-    ...input, protrusion: { ...shift, slide: [8.5, 0, 0] },
-  }), /without clearance/u);
+  const ahead = sidesOf(mouth, { ...input, protrusion: { ...shift, slide: [8.5, 0, 0] } });
+  assert.deepEqual(ahead.channels, ["jawForward"]);
+  assert.match(ahead.notes.join("\n"), /through the edge of the upper/u);
 });
 
 test("registered guidance turns about the working condyle", (): void => {

@@ -27,7 +27,7 @@ test("the jaw found from the measures is the jaw of the prepared skin", (): void
   const station = SURVEY.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
   const { x, y, z } = station.position;
   const jaw: IHumanJawRig = placeHumanJaw(
-    options.mouth, frames.get("eye")!.origin, options.leftFrames!.get("eye")!.origin, undefined, [z, y, -x],
+    options.mouth, frames.get("eye")!.origin, options.leftFrames!.get("eye")!.origin, undefined, [z, y, -x], [],
   );
   assert.deepEqual(joint.pivot, { x, y, z });
   assert.equal(joint.range.flexion.max, jaw.flexionLimit);

@@ -2,6 +2,7 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
@@ -13,16 +14,23 @@ import { humanJawAngles } from "./humanJawAngles";
 import { humanJawCircle } from "./humanJawCircle";
 import { humanJawFlexion } from "./humanJawFlexion";
 
+/** Widest excursion aside that a prepared jaw states, in millimetres. */
+const WIDEST: number = 25;
+
 /**
  * Register one neutral mandible and its maximum opening in figure mm.
  * A fixed effective centre reproduces the two observations exactly. The
  * intervening arc is an approximation (Mehl et al., 2025, Fig. 4).
  * https://pmc.ncbi.nlm.nih.gov/articles/PMC12553608/
+ *
+ * @param notes Takes each registered motion that contradicts the others.
+ * @throws RangeError when the closed and the open jaw form no hinge.
  */
 export function deriveRegisteredHumanJaw(
   mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
   registration: IAutoMovieHumanPreparedSkinJaw.IRegistration,
   nativePivot?: AutoMovieVector3Tuple,
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanJawRig {
   const { head, opening, leftCondyle, rightCondyle, occlusalForward }: typeof registration = registration;
   const maximum: number = head.mouthOpening;
@@ -63,7 +71,7 @@ export function deriveRegisteredHumanJaw(
       tooth.jaw !== (bit < 4 ? "upper" : "lower") ||
       tooth.crown.kind !== "incisor"
     )
-      throw new Error(`Expected exactly one registered ${tooth.name}.`);
+      throw new RangeError(`Expected exactly one registered ${tooth.name}.`);
     seen |= bit;
     const edge: AutoMovieVector3Tuple = bit < 4 ? upper : lower;
     for (let i: number = 0; i < 3; ++i)
@@ -79,7 +87,7 @@ export function deriveRegisteredHumanJaw(
         : !(seen & 4)
           ? "lower.left"
           : "lower.right";
-    throw new Error(`Expected exactly one registered ${name}.centralIncisor.`);
+    throw new RangeError(`Expected exactly one registered ${name}.centralIncisor.`);
   }
   const neutral: number = V.distance(upper, lower);
   if (!(maximum > neutral))
@@ -148,24 +156,31 @@ export function deriveRegisteredHumanJaw(
     },
   ];
 
+  function note(channel: string, detail: string): void {
+    notes.push({ node: "jaw", contract: `the registered motion ${channel}`, detail });
+  }
   // A displacement limit alone cannot identify condylar or incisal
   // guidance. Only the observed rigid channels are available.
   function excursion(
     channel: "jawLeft" | "jawRight" | "jawForward",
     endpoint: IAutoMovieHumanPreparedSkinJaw.IExcursion,
-  ): number {
+  ): { readonly motion: IHumanJawRig.IChannel; readonly distance: number } | null {
     const q: AutoMovieQuaternionTuple = endpoint.rotation;
-    if (!(Math.abs(Math.hypot(...q) - 1) <= 64 * Number.EPSILON))
-      throw new RangeError("A jaw excursion needs a unit rotation.");
+    if (!(Math.abs(Math.hypot(...q) - 1) <= 64 * Number.EPSILON)) {
+      note(channel, "Its rotation has no unit length. The jaw is drawn without this motion.");
+      return null;
+    }
     const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> = humanJawAngles(
       q,
       axes,
     );
     if (channel !== "jawForward" &&
         !((channel === "jawLeft" ? -abduction : abduction) > 0))
-      throw new RangeError("A lateral excursion needs a guided condylar turn.");
-    if (!(flexion >= 0 && flexion <= flexionLimit))
-      throw new RangeError("Excursion flexion exceeds the opening range.");
+      note(channel, "It shifts the jaw aside without a turn about the condyle of that side. It is drawn as it was registered.");
+    if (!(flexion >= 0 && flexion <= flexionLimit)) {
+      note(channel, `It opens the jaw by ${flexion.toFixed(2)} degrees, outside 0 to ${flexionLimit.toFixed(2)}. The jaw is drawn without this motion.`);
+      return null;
+    }
     const shift: AutoMovieVector3Tuple = V.add(
       V.sub(humanSkeletonMathRotate(q, arm), arm),
       endpoint.slide,
@@ -177,8 +192,10 @@ export function deriveRegisteredHumanJaw(
     const distance: number = channel === "jawForward"
       ? V.dot(shift, axes[0])
       : V.dot(shift, axes[2]) * (channel === "jawLeft" ? -1 : 1);
-    if (distance <= 0)
-      throw new RangeError("The observed jaw excursion must move in the requested direction.");
+    if (!(distance > 0)) {
+      note(channel, "It moves the lower incisors the other way. The jaw is drawn without this motion.");
+      return null;
+    }
     if (channel === "jawForward") {
       // Playback rotates a linearly blended rest target. For its path
       // P + R(t)(lever + t d), |R'| <= w, |R''| <= w², |d| = |residual|.
@@ -198,36 +215,46 @@ export function deriveRegisteredHumanJaw(
       if (overjet >= -error && overjet <= distance + error &&
           !(rise * overjet + error * Math.hypot(rise, distance) <=
             V.dot(rest, axes[1]) * distance))
-        throw new RangeError("Protrusion crosses the upper incisal edge without clearance.");
+        note(channel, "It takes the lower incisors through the edge of the upper ones. It is drawn as it was registered.");
     }
-    channels.push({
-      channel,
-      flexion,
-      abduction,
-      twist,
-      rotation: [...q],
-      residual: V.scale(residual, 0.001),
-      incisorShift: V.scale(shift, 0.001),
-    });
-    return distance;
+    return {
+      distance,
+      motion: {
+        channel,
+        flexion,
+        abduction,
+        twist,
+        rotation: [...q],
+        residual: V.scale(residual, 0.001),
+        incisorShift: V.scale(shift, 0.001),
+      },
+    };
   }
   let left: number = 0;
   let rightward: number = 0;
-  if (registration.lateral) {
-    left = excursion("jawLeft", registration.lateral.left);
-    rightward = excursion("jawRight", registration.lateral.right);
+  let aside: number = 0;
+  const sides = registration.lateral && [
+    excursion("jawLeft", registration.lateral.left), excursion("jawRight", registration.lateral.right),
+  ] as const;
+  if (sides?.[0] && sides[1]) {
+    [left, rightward] = [sides[0].distance, sides[1].distance];
+    aside = Math.max(left, rightward);
     const precision: number = 128 * Number.EPSILON * V.norm(arm);
-    if (
-      !(lateral > 0 &&
-      Math.abs(Math.max(left, rightward) - lateral) <= precision)
-    )
-      throw new RangeError("The lateral endpoints must agree with the registered limit.");
-    if (Math.abs(left - lateral) <= precision) left = lateral;
-    if (Math.abs(rightward - lateral) <= precision) rightward = lateral;
-  }
-  const protrusion: number = registration.protrusion
-    ? excursion("jawForward", registration.protrusion)
-    : 0;
+    if (aside > WIDEST) {
+      note("jawLeft, jawRight", `The incisors move ${aside.toFixed(2)} mm aside, further than ${WIDEST} mm. The jaw is drawn without these motions.`);
+      left = rightward = aside = 0;
+    } else {
+      if (Math.abs(aside - lateral) <= precision) aside = lateral;
+      else note("jawLeft, jawRight", `The incisors move ${aside.toFixed(2)} mm aside and the head names ${lateral.toFixed(2)} mm. The registered motions are drawn.`);
+      if (Math.abs(left - aside) <= precision) left = aside;
+      if (Math.abs(rightward - aside) <= precision) rightward = aside;
+      channels.push(sides[0].motion, sides[1].motion);
+    }
+  } else if (sides && (sides[0] ?? sides[1]))
+    note(sides[0] ? "jawLeft" : "jawRight", "The other side has no motion that can be drawn, and the two are drawn together or not at all.");
+  const forwards: ReturnType<typeof excursion> = registration.protrusion ? excursion("jawForward", registration.protrusion) : null;
+  if (forwards) channels.push(forwards.motion);
+  const protrusion: number = forwards?.distance ?? 0;
   return {
     pivot: nativePivot ?? V.scale(pivot, 0.001),
     incisor: V.scale(lower, 0.001),
@@ -246,7 +273,7 @@ export function deriveRegisteredHumanJaw(
         travel: 2 * metric.reach * Math.sin(angle / 2),
         flexionLimit,
         protrusion,
-        lateral: registration.lateral ? lateral : 0,
+        lateral: aside,
         left,
         right: rightward,
         ...metric,

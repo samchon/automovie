@@ -49,8 +49,9 @@ export function humanJawJoint(
     const { mouth }: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
       layHumanFace(joints, measures, head, notes), joints, humanBodyAnatomySexOf(parameters), head.face.mouth.dentition,
     );
+    const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
     const eye = ([left, up, forward]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [forward, up, -left];
-    const jaw: IHumanJawRig = placeHumanJaw(mouth, eye(joints.rightEye!), eye(joints.leftEye!), registration, [z, y, -x]);
+    const jaw: IHumanJawRig = placeHumanJaw(mouth, eye(joints.rightEye!), eye(joints.leftEye!), registration, [z, y, -x], jawNotes);
     const { flexion, abduction, twist } = humanSkinFaceAxes(jaw).jaw;
     return {
       success: true,
@@ -59,6 +60,8 @@ export function humanJawJoint(
         axes: { flexion: turn(flexion), abduction: turn(abduction), twist: turn(twist) },
         range: humanJawConstraint(jaw),
       },
+      ...(jawNotes.length ? { warnings: jawNotes.map(({ contract, detail }) =>
+        ({ ...humanFinding(producer, "reference", ["jaw"], contract, detail), severity: "warning" as const })) } : {}),
     };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;

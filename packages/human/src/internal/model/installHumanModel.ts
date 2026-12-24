@@ -82,6 +82,7 @@ import { prepareModelSkin } from "./prepareModelSkin";
 import { readHumanScope } from "./readHumanScope";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
+import { withHumanWarnings } from "./withHumanWarnings";
 
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
@@ -521,12 +522,12 @@ export function installHumanModel(
                 };
               });
               if (!prepared.success) return prepared;
-              return registered.appearance(context, prepared.value, author, demand.size);
+              return withHumanWarnings(prepared.warnings, registered.appearance(context, prepared.value, author, demand.size));
             },
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return registered.skin(context, prepared.value);
+              return withHumanWarnings(prepared.warnings, registered.skin(context, prepared.value));
             },
             wearer: (): IProjection<"wearer"> => {
               neutralWearer ??= resolveWearer();
@@ -534,7 +535,7 @@ export function installHumanModel(
             },
             wearerSkin: (): IProjection<"wearerSkin"> => {
               const prepared = prepareWearer();
-              return prepared.success ? registered.wearerSkin(context, prepared.value) : prepared;
+              return prepared.success ? withHumanWarnings(prepared.warnings, registered.wearerSkin(context, prepared.value)) : prepared;
             },
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();
@@ -584,7 +585,7 @@ export function installHumanModel(
                 ("type" in source && source.type === "skin") || ("target" in source && source.target === "skin")
               )) {
                 const skin: IProjection<"skin"> = results.skin!();
-                return skin.success ? { success: true, value: skin.value.model } : skin;
+                return skin.success ? { ...skin, value: skin.value.model } : skin;
               }
               if (typeof source === "string" || ("type" in source && source.type === "human") ||
                   ("target" in source && source.target === "human"))

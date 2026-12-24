@@ -128,7 +128,8 @@ export function prepareHumanSkin(
     throw new Error('prepareHumanSkin: missing left segment frame "eye".');
   const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
   if (registered && !pivot) throw new Error("Missing native jaw pivot.");
-  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot);
+  const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot, jawNotes);
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
     // Only the sagittal anatomy carries a 2D pivot. Intersect the
@@ -651,6 +652,7 @@ export function prepareHumanSkin(
     mouth,
     constructionDiagnostics: [
       ...options.diagnostics ?? [],
+      ...jawNotes,
       ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
         node: "skin",
         contract: "a vertex follows a joint",

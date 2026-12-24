@@ -49,6 +49,7 @@ test("a skin cannot borrow another head's opening or lateral limit", (): void =>
     opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
   };
   assert.deepEqual(admitHumanJawIdentity(jaw.head, jaw), []);
-  assert.equal(admitHumanJawIdentity({ mouthOpening: 50, mandibularLaterotrusion: 10 }, jaw).length, 2);
+  const borrowed = admitHumanJawIdentity({ mouthOpening: 50, mandibularLaterotrusion: 10 }, jaw);
+  assert.deepEqual(borrowed.map(({ severity }) => severity), ["warning", "warning"]);
   assert.equal(admitHumanJawIdentity(jaw.head, { ...jaw, opening: { ...jaw.opening, separation: 47 } }).length, 1);
 });

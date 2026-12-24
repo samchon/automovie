@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
@@ -149,6 +150,17 @@ describe("deriveHumanJawRig", (): void => {
         channel.channel,
       );
     });
+  });
+
+  test("a jaw whose incisors stand near its joint opens a quarter turn and says so", (): void => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const near: IHumanJawRig = deriveHumanJawRig(
+      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_LAW,
+      [(incisor[0] - 6) / 1000, (incisor[1] + 8) / 1000, 0], notes,
+    );
+    assert.ok(Math.abs(near.flexionLimit - 90) < 1e-9, `${near.flexionLimit}`);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0]!.detail, /stand 10\.00 mm .* opens by 14\.14 mm/u);
   });
 
   test("mirrors jawRight's angles and lateral shift from jawLeft's", (): void => {

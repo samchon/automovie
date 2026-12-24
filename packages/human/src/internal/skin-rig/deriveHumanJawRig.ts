@@ -1,6 +1,7 @@
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
@@ -48,6 +49,7 @@ import { humanJawAngles } from "./humanJawAngles";
  * @param mouth The mouth, millimetres.
  * @param law The jaw's landmarks and channels.
  * @param observedPivot This person's own hinge, metres.
+ * @param notes Takes an opening that the hinge does not reach.
  * @returns The jaw's joint and channels, metres and degrees.
  */
 export function deriveHumanJawRig(
@@ -55,6 +57,7 @@ export function deriveHumanJawRig(
   mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
   law: IHumanJawLaw = HUMAN_JAW_LAW,
   observedPivot?: AutoMovieVector3Tuple,
+  notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanJawRig {
   const centrals: IAutoMovieHumanToothPlacement[] = mouth.teeth
     .filter((t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "lower")
@@ -114,8 +117,12 @@ export function deriveHumanJawRig(
     incisor[2] - pivot[2],
   ];
   const reach: number = Math.hypot(lever[0], lever[1]);
-  if (reach <= OPENING / 2)
-    throw new Error("A jaw's incisors stand too near its joint to open.");
+  // The chord of a quarter turn is the widest that a mouth is drawn with.
+  const opening: number = Math.min(OPENING, Math.SQRT2 * reach);
+  if (opening < OPENING) notes.push({
+    node: "jaw", contract: "the opening of the mouth",
+    detail: `The incisors stand ${reach.toFixed(2)} mm from the joint of the jaw, too near to open by ${OPENING.toFixed(2)} mm. The jaw opens by ${opening.toFixed(2)} mm.`,
+  });
 
   const offset: AutoMovieVector3Tuple = [
     pivot[0] - centre[0],
@@ -166,7 +173,7 @@ export function deriveHumanJawRig(
     incisor: [incisor[0] / 1000, incisor[1] / 1000, 0],
     headTurn: Math.atan2(kb, ka) * DEGREES,
     reach: reach / 1000,
-    flexionLimit: 2 * Math.asin(OPENING / (2 * reach)) * DEGREES,
+    flexionLimit: 2 * Math.asin(opening / (2 * reach)) * DEGREES,
     channels,
   };
 }
