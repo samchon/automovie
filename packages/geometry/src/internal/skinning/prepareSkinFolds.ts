@@ -19,21 +19,24 @@ import { restoreSkinOffset } from "./restoreSkinOffset";
  *
  * A fold's share is the product of one bell per axis, whole up to `PLATEAU` of
  * the radius. Each pass is a Jacobi step of the umbrella operator on the mesh
- * welded by position, so a texture seam stays closed.
+ * welded by position, so a texture seam stays closed. A place inside several
+ * folds follows the one that works it most in the pose, for the passes of that
+ * one.
  *
- * The skin is blended by its joints after its corrective displacements, so the
+ * The skin is blended by its joints after its rest displacements, so the
  * change of a posed vertex goes back through its own blend into them.
  *
- * @returns The evaluator. It adds the fairing at one pose to the pose's
- *   corrective displacements.
+ * @returns The evaluator. It adds the fairing at one pose to displacements that
+ *   are zero.
  * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`:
  *   the bells, the largest share of overlapping folds, the setting in by angle
- *   and the passes. The source evens the shoulder at rest too. Here every fold
- *   sets in with its bend, so the rest skin keeps its own shape.
+ *   and the passes. The source takes the largest share before the pose, and
+ *   evens the shoulder at rest too. Here every fold sets in with its bend, so
+ *   the rest skin keeps its own shape.
  */
 export function prepareSkinFolds(
   mesh: IAutoMovieMesh,
-  folds: IAutoMovieMeshSkinCorrectives.IFolds,
+  { folds, moved }: IAutoMovieMeshSkinCorrectives,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
 ): (
@@ -41,21 +44,20 @@ export function prepareSkinFolds(
   offsets: Float64Array,
   helperPoses?: readonly IAutoMovieHelperPose[],
 ) => void {
-  const { places, passes }: typeof folds = folds;
-  const directions: IAutoMovieVector3[][] = places.map(
+  const directions: IAutoMovieVector3[][] = folds.map(
     ({ swings }: IAutoMovieMeshSkinCorrectives.IFold): IAutoMovieVector3[] =>
       swings.map((swing) => directionOf(rest, swing)),
   );
   const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
 
-  // The place of largest share at each vertex the network can move.
+  // Each vertex's folds with its share in them, and its largest share.
   const share: Float64Array = new Float64Array(positions.length / 3);
-  const owner: Int32Array = new Int32Array(share.length);
-  const { moved }: IAutoMovieMeshSkinCorrectives = skin.correctives!;
+  const within: Map<number, [fold: number, share: number][]> = new Map();
   for (let i: number = 0; i < moved.length; ++i) {
     const v: number = moved[i]!;
-    places.forEach(
+    const own: [number, number][] = [];
+    folds.forEach(
       (
         { center, radius, share: whole }: IAutoMovieMeshSkinCorrectives.IFold,
         k,
@@ -65,15 +67,16 @@ export function prepareSkinFolds(
           bell((positions[3 * v]! - center.x) / radius.x) *
           bell((positions[3 * v + 1]! - center.y) / radius.y) *
           bell((positions[3 * v + 2]! - center.z) / radius.z);
-        if (s <= share[v]!) return;
-        share[v] = s;
-        owner[v] = k;
+        if (s <= 0) return;
+        own.push([k, s]);
+        share[v] = Math.max(share[v]!, s);
       },
     );
+    if (own.length > 0) within.set(v, own);
   }
 
-  // One node per position of a fold or next to one, the folds' first and by
-  // place. Every vertex at a node's position is one of its copies.
+  // One node per position of a fold or next to one, the folds' first. Every
+  // vertex at a node's position is one of its copies.
   const indices: ArrayLike<number> = mesh.indices ?? [];
   const near: Uint8Array = new Uint8Array(share.length);
   for (let t: number = 0; t < indices.length; t += 3) {
@@ -105,13 +108,8 @@ export function prepareSkinFolds(
   const nodes: number[][] = [];
   /** The node of each position, or -1. */
   const node: Int32Array = new Int32Array(found.length).fill(-1);
-  const spans: number[] = [0];
-  places.forEach((_, k: number): void => {
-    found.forEach((copies: number[], at: number): void => {
-      if (copies.every((v) => share[v] !== 0) && owner[copies[0]!] === k)
-        node[at] = nodes.push(copies) - 1;
-    });
-    spans.push(nodes.length);
+  found.forEach((copies: number[], at: number): void => {
+    if (copies.every((v) => share[v] !== 0)) node[at] = nodes.push(copies) - 1;
   });
   const count: number = nodes.length;
   const rings: Set<number>[] = nodes.map(() => new Set());
@@ -141,10 +139,10 @@ export function prepareSkinFolds(
   const columns: Int32Array = Int32Array.from(
     rings.flatMap((ring): number[] => [...ring]),
   );
-  const shares: Float64Array = Float64Array.from(
-    { length: count },
-    (_, i): number => share[nodes[i]![0]!]!,
-  );
+  /** The folds of each node, with its share in them. */
+  const works: [number, number][][] = nodes
+    .slice(0, count)
+    .map(([first]) => within.get(first!)!);
 
   const stride: number = skin.influences ?? 4;
   const sources: number[] = nodes.map((copies) => copies[0]!);
@@ -166,71 +164,67 @@ export function prepareSkinFolds(
     rest,
     helpers,
   );
-  const shift: Float64Array = new Float64Array(3 * sources.length);
-  const blended: Float64Array = new Float64Array(shift.length);
-  const points: Float64Array = new Float64Array(shift.length);
+  const blended: Float64Array = new Float64Array(3 * sources.length);
+  const points: Float64Array = new Float64Array(blended.length);
   const next: Float64Array = new Float64Array(3 * count);
   const matrices: Float64Array = new Float64Array(9 * count);
+  /** What each node takes of the way in the pose, and for how many passes. */
+  const shares: Float64Array = new Float64Array(count);
+  const turns: Uint32Array = new Uint32Array(count);
 
   return (posed, offsets, helperPoses): void => {
-    const gains: number[] = places.map(
+    const gains: number[] = folds.map(
       ({ swings, from, to }: IAutoMovieMeshSkinCorrectives.IFold, k): number =>
         smoothstep(
           Math.min(1, Math.max(0, (Math.max(
             ...swings.map((swing, i): number =>
-              angleBetween(directionOf(posed, swing), directions[k]![i]!)),
+              bendOf(directionOf(posed, swing), directions[k]![i]!, swing.toward)),
           ) - from) / (to - from))),
         ),
     );
     if (gains.every((gain) => gain === 0)) return;
-    sources.forEach((v, i) => {
-      for (let k: number = 0; k < 3; ++k)
-        shift[3 * i + k] = offsets[3 * v + k]!;
+    let most: number = 0;
+    works.forEach((own, i): void => {
+      shares[i] = 0;
+      turns[i] = 0;
+      for (const [k, s] of own) {
+        if (gains[k]! * s <= shares[i]!) continue;
+        shares[i] = gains[k]! * s;
+        turns[i] = folds[k]!.passes;
+      }
+      most = Math.max(most, turns[i]!);
     });
     // The folds' nodes come first, so the matrices end with them.
-    evaluate(posed, helperPoses, undefined, shift)(
-      undefined,
-      matrices,
-      blended,
-    );
+    evaluate(posed, helperPoses)(undefined, matrices, blended);
     points.set(blended);
-    for (let pass: number = 0; pass < passes; ++pass) {
-      gains.forEach((gain, k) => {
-        if (gain !== 0) relax(spans[k]!, spans[k + 1]!, gain);
-      });
-      gains.forEach((gain, k) => {
-        if (gain === 0) return;
-        const [low, high]: number[] = [3 * spans[k]!, 3 * spans[k + 1]!];
-        points.set(next.subarray(low, high), low);
-      });
+    for (let pass: number = 0; pass < most; ++pass) {
+      for (let i: number = 0; i < count; ++i) if (turns[i]! > pass) relax(i);
+      for (let i: number = 0; i < count; ++i)
+        if (turns[i]! > pass)
+          for (let o: number = 3 * i; o < 3 * i + 3; ++o) points[o] = next[o]!;
     }
-    gains.forEach((gain, k) => {
-      if (gain !== 0)
-        for (let i: number = spans[k]!; i < spans[k + 1]!; ++i)
-          restore(i, offsets);
-    });
+    for (let i: number = 0; i < count; ++i)
+      if (turns[i] !== 0) restore(i, offsets);
   };
 
-  /** One pass over some nodes, into `next`. */
-  function relax(low: number, high: number, gain: number): void {
-    for (let i: number = low; i < high; ++i) {
-      let x: number = 0;
-      let y: number = 0;
-      let z: number = 0;
-      const end: number = starts[i + 1]!;
-      for (let k: number = starts[i]!; k < end; ++k) {
-        const at: number = 3 * columns[k]!;
-        x += points[at]!;
-        y += points[at + 1]!;
-        z += points[at + 2]!;
-      }
-      const s: number = gain * shares[i]!;
-      const each: number = s / (end - starts[i]!);
-      const o: number = 3 * i;
-      next[o] = (1 - s) * points[o]! + each * x;
-      next[o + 1] = (1 - s) * points[o + 1]! + each * y;
-      next[o + 2] = (1 - s) * points[o + 2]! + each * z;
+  /** One pass over a node, into `next`. */
+  function relax(i: number): void {
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    const end: number = starts[i + 1]!;
+    for (let k: number = starts[i]!; k < end; ++k) {
+      const at: number = 3 * columns[k]!;
+      x += points[at]!;
+      y += points[at + 1]!;
+      z += points[at + 2]!;
     }
+    const s: number = shares[i]!;
+    const each: number = s / (end - starts[i]!);
+    const o: number = 3 * i;
+    next[o] = (1 - s) * points[o]! + each * x;
+    next[o + 1] = (1 - s) * points[o + 1]! + each * y;
+    next[o + 2] = (1 - s) * points[o + 2]! + each * z;
   }
 
   /** Add a node's posed change, taken back through its blend, to its copies. */
@@ -304,13 +298,27 @@ function directionOf(
   return rotateVector(multiply(inverse(frame!), turn!), axis);
 }
 
-/** Angle between two directions of the same length. */
-function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return (
+/** How far a direction has bent from its rest towards one side, radians. */
+function bendOf(
+  now: IAutoMovieVector3,
+  rest: IAutoMovieVector3,
+  toward: IAutoMovieVector3,
+): number {
+  const angle: number =
     2 *
     Math.atan2(
-      Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z),
-      Math.hypot(a.x + b.x, a.y + b.y, a.z + b.z),
-    )
-  );
+      Math.hypot(now.x - rest.x, now.y - rest.y, now.z - rest.z),
+      Math.hypot(now.x + rest.x, now.y + rest.y, now.z + rest.z),
+    );
+  const along: number = now.x * rest.x + now.y * rest.y + now.z * rest.z;
+  const [x, y, z]: readonly [number, number, number] = [
+    now.x - along * rest.x,
+    now.y - along * rest.y,
+    now.z - along * rest.z,
+  ];
+  const across: number = Math.hypot(x, y, z);
+  return across === 0
+    ? 0
+    : (angle * Math.max(0, x * toward.x + y * toward.y + z * toward.z)) /
+      across;
 }

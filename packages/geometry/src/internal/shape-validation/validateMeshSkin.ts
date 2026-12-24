@@ -99,7 +99,6 @@ export function validateMeshSkin(
       vertexCount,
       `${path}.correctives`,
       boneNames,
-      new Set([...boneNames, ...helperNames, ...skeletonHelperNames]),
       collector,
     );
 

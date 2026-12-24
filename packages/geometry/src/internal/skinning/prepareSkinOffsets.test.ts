@@ -12,12 +12,6 @@ import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const EMPTY: IAutoMovieMeshSkinCorrectives.IRows = {
-  starts: Uint32Array.of(0),
-  columns: new Uint32Array(0),
-  values: new Float32Array(0),
-};
-
 /** The hinge's two bones, the upper one turned by `angle` about an axis. */
 function bones(axis: "x" | "y" | "z", angle: number): IAutoMovieResolvedBone[] {
   const base: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.sin(0.2), w: Math.cos(0.2) };
@@ -43,18 +37,24 @@ const FOLD: IAutoMovieMeshSkinCorrectives.IFold = {
   center: { x: 0, y: 0.3, z: 0 },
   radius: { x: 0.8, y: 0.8, z: 0.8 },
   share: 0.4,
-  swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } }],
+  passes: 3,
+  // A turn about +Z takes +Y towards -X.
+  swings: [bend({ x: -1, y: 0, z: 0 })],
   from: 0.5,
   to: 1.5,
 };
 
+/** The upper bone's bend to one side. */
+function bend(toward: IAutoMovieMeshSkinCorrectives.ISwing["toward"]): IAutoMovieMeshSkinCorrectives.ISwing {
+  return { bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward };
+}
+
 /**
- * A raised centre inside a ring of six at radius one. The network moves
- * nothing, so every offset is the fairing's. A second centre at the first
- * one's place stands for a texture seam.
+ * A raised centre inside a ring of six at radius one. A second centre at the
+ * first one's place stands for a texture seam.
  */
 function fan(
-  change: Partial<IAutoMovieMeshSkinCorrectives.IFolds> = {},
+  folds: IAutoMovieMeshSkinCorrectives.IFold[] = [FOLD],
   moved: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
 ): IAutoMovieMesh {
   const positions: number[] = [0, 0.3, 0, 0, 0.3, 0];
@@ -76,24 +76,7 @@ function fan(
       influences: 2,
       boneIndices: positions.flatMap((_, i): number[] => (i % 3 === 0 ? [0, 1] : [])),
       weights,
-      correctives: {
-        network: {
-          vertices: 1,
-          hidden: EMPTY,
-          output: EMPTY,
-          blend: { ...EMPTY, starts: Uint32Array.of(0, 0) },
-        },
-        joints: [],
-        swings: [],
-        turns: [],
-        carriers: [],
-        moved,
-        places: {
-          ...EMPTY,
-          starts: new Uint32Array(moved.length + 1),
-        },
-        folds: { passes: 3, places: [FOLD], ...change },
-      },
+      correctives: { moved, folds },
     },
   } as unknown as IAutoMovieMesh;
 }
@@ -134,14 +117,17 @@ function check(
 
 describe("prepareSkinOffsets", (): void => {
   test("each pass takes the posed fold its share towards its neighbours' mean", (): void => {
-    for (const axis of ["x", "z"] as const)
-      check(fan(), bones(axis, 1.7), 1 - 0.6 ** 3);
-    check(fan({ passes: 1 }), bones("z", -1.7), 0.4);
+    const forward: IAutoMovieMeshSkinCorrectives.IFold = {
+      ...FOLD, swings: [bend({ x: 0, y: 0, z: 1 })],
+    };
+    check(fan(), bones("z", 1.7), 1 - 0.6 ** 3);
+    check(fan([forward]), bones("x", 1.7), 1 - 0.6 ** 3);
+    check(fan([{ ...FOLD, passes: 1 }]), bones("z", 1.7), 0.4);
   });
 
-  test("the fairing sets in with the bend and ignores a twist", (): void => {
+  test("the fairing sets in with the bend to its side and ignores a twist", (): void => {
     const place = prepareSkinOffsets(fan(), REST);
-    for (const posed of [REST, bones("z", 0.49), bones("y", 2)])
+    for (const posed of [REST, bones("z", 0.49), bones("y", 2), bones("z", -1.7), bones("x", 1.7)])
       for (const x of place(posed)) assert.equal(Math.abs(x), 0);
     // Halfway through the range a pass takes half the share.
     check(fan(), bones("z", 1), 1 - 0.8 ** 3);
@@ -151,32 +137,21 @@ describe("prepareSkinOffsets", (): void => {
   });
 
   test("the bone turned furthest works a fold, and overlapping folds take the larger share", (): void => {
-    const { swings } = FOLD;
     const idle: IAutoMovieMeshSkinCorrectives.ISwing = {
-      bone: "hips",
-      parent: "hips",
-      axis: { x: 0, y: 1, z: 0 },
+      ...bend({ x: -1, y: 0, z: 0 }), bone: "hips",
     };
     const wide: IAutoMovieMeshSkinCorrectives.IFold = {
       ...FOLD,
       share: 0.7,
-      swings: [idle, ...swings],
+      passes: 2,
+      swings: [idle, ...FOLD.swings],
     };
-    check(fan({ places: [FOLD, wide] }), bones("z", 1.7), 1 - 0.3 ** 3);
-    check(
-      fan({ places: [FOLD, { ...wide, swings: [idle] }] }),
-      bones("z", 1.7),
-      0,
-    );
+    check(fan([FOLD, wide]), bones("z", 1.7), 1 - 0.3 ** 2);
+    // One that rests leaves the place to the other, however large its share.
+    check(fan([FOLD, { ...wide, swings: [idle] }]), bones("z", 1.7), 1 - 0.6 ** 3);
   });
 
-  test("a vertex the network cannot move stays, and so does its seam copy", (): void => {
-    check(fan({}, [0, 2, 3]), bones("z", 1.7), 0);
-  });
-
-  test("a skin without folds takes the network's displacements alone", (): void => {
-    const mesh: IAutoMovieMesh = fan();
-    delete mesh.skin!.correctives!.folds;
-    check(mesh, bones("z", 1.7), 0);
+  test("a vertex that no fold may move stays, and so does its seam copy", (): void => {
+    check(fan([FOLD], [0, 2, 3]), bones("z", 1.7), 0);
   });
 });
