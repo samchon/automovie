@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerQueryContext, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import type { IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
 
 export function read<Value>(
   db: Pick<IDatabase, "bind">,

@@ -50,9 +50,8 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
     const actual: string = samples(film, reader);
     assert.equal(samples(film, prepare(session, structuredClone(source))), actual);
     assert.deepEqual(calls, []);
-    for (const enabled of [true, false]) {
-      const fresh: ISession = createSession({}, productionServices);
-      fresh.database.store.enabled = enabled;
+    for (const props of [{}, { capacity: 0 }]) {
+      const fresh: ISession = createSession(props, productionServices);
       try {
         assert.equal(samples(fresh.open("").film, prepare(fresh, source)), actual);
       } finally {

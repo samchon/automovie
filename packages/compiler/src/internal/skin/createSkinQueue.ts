@@ -2,8 +2,8 @@ import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerSkinRequest, IAutoMovieCompilerStorage } from "../../session";
-import type { IDatabase } from "../database";
 import { finding } from "../diagnostics";
+import type { IDatabase } from "../records/IDatabase";
 import { skinAddress } from "./skinAddress";
 import type { IPending } from "./IPending";
 import type { ISkinJob } from "./ISkinJob";

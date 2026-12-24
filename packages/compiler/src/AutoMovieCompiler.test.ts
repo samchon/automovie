@@ -22,7 +22,7 @@ import type {
   IAutoMovieCompilerPin,
   IAutoMovieCompilerStorage,
 } from "./index";
-import { rootKey } from "./internal/inputs";
+import { rootKey } from "./internal/records/inputs/rootKey";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";

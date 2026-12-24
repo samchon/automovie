@@ -13,7 +13,10 @@ import type {
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerPin, IAutoMovieCompilerStorage } from "../../session";
 import { archive } from "../archive/archive";
-import { createDatabase, type IBinding, type IDatabase, type ISourcePin } from "../database";
+import type { IBinding } from "../records/IBinding";
+import type { IDatabase } from "../records/IDatabase";
+import type { ISourcePin } from "../records/ISourcePin";
+import { createDatabase } from "../records/createDatabase";
 import { prepareSkin } from "../skin/prepareSkin";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
@@ -57,7 +60,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
         return motionView;
       },
       get staging(): IAutoMovieCompilerStaging {
-        stagingView ??= (staging ??= services.staging(registry))(view);
+        stagingView ??= (staging ??= services.staging(registry, { database, identity: props.identity }))(view);
         return stagingView;
       },
       get film(): IAutoMovieCompilerFilm {

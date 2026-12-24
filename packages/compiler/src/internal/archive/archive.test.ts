@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerStorage } from "../../session";
-import { createDatabase, type IBinding, type IDatabase } from "../database";
 import { finding } from "../diagnostics";
+import type { IBinding } from "../records/IBinding";
+import type { IDatabase } from "../records/IDatabase";
+import { createDatabase } from "../records/createDatabase";
 import { program } from "../test/program";
 import { query } from "../test/query";
 import { archive } from "./archive";
@@ -144,7 +146,7 @@ test("restore archived queries across unrelated declaration edits and rebuild wh
   assert.equal(calls, 2);
 });
 
-test("restored archive memos verify per-memo input edges incrementally across post-restore edits", async (): Promise<void> => {
+test("an edit after a restore makes only the answers anew that read it", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
   let callsA: number = 0;
   let callsB: number = 0;
@@ -188,7 +190,7 @@ test("restored archive memos verify per-memo input edges incrementally across po
   }
 });
 
-test("composite query keys with interned or specified values restore on the first reload", async (): Promise<void> => {
+test("an answer whose input holds a part of another answer is restored on the first reload", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
   let buildCalls: number = 0;
   let directCalls: number = 0;
@@ -204,16 +206,11 @@ test("composite query keys with interned or specified values restore on the firs
     const db: IDatabase = createDatabase({ identity: () => identity });
     try {
       db.submit("", [program("a", "alpha")]);
-      db.register<string, { readonly name: string }, string, "content">({
-        name: "test.baseSlice", keying: "content",
-        execute: (_ctx, key) => ({ success: true, value: { name: key.input } }),
-      });
       const base = db.register<string, { readonly slice: { readonly name: string } }, string, "content">({
         name: "test.base", keying: "content",
         execute: (ctx, key) => {
           ++buildCalls;
           const slice = { name: String(ctx.member("program", key.input)?.field("name")?.value ?? "") };
-          ctx.specify?.("test.baseSlice", key.input, { success: true, value: slice });
           return { success: true, value: { slice } };
         },
       });
@@ -238,7 +235,7 @@ test("composite query keys with interned or specified values restore on the firs
           if (!b.success) return b;
           const d = direct(ctx, { type: "content", input: b.value.slice });
           if (!d.success) return d;
-          const c = composite(ctx, { type: "content", input: { slice: b.value.slice, tag: "v1" } });
+          const c = composite(ctx, { type: "content", input: { ...b.value, tag: "v1" } });
           if (!c.success) return c;
           return { success: true, value: `${d.value}|${c.value}` };
         },

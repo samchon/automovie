@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
 
 export function query<Value>(
   db: Pick<IDatabase, "register">,

@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompilerRecording } from "../../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../../services/AutoMovieCompilerStagingCompilation";
-import { createDatabase } from "../../database";
+import { createDatabase } from "../../records/createDatabase";
 import { read } from "../read";
 import type { ITrialReader } from "./ITrialReader";
 import { listStatements } from "./listStatements";

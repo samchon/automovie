@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
-import type { IBinding } from "./internal/database";
+import type { IBinding } from "./internal/records/IBinding";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { guard } from "./internal/test/guard";

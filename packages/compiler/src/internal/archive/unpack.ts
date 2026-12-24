@@ -2,56 +2,45 @@ import { AutoMovieGeometryPicture } from "@automovie/geometry";
 
 import type { IAutoMovieCompilerStorage } from "../../session";
 import { decode } from "../content";
-import type { IQuery } from "../memo";
-import type { pack } from "./pack";
+import type { IRead } from "../records/IRead";
+import type { ISavedAnswer } from "../records/ISavedAnswer";
 
-function validInput(entry: unknown): entry is pack.IInput {
-  if (!entry || typeof entry !== "object") return false;
-  const item = entry as Partial<pack.IInput>;
-  return typeof item.collection === "string"
-    && (item.id === undefined || typeof item.id === "string")
-    && Array.isArray(item.path)
-    && (item.mode === "index" || item.mode === "presence" || item.mode === "value")
-    && (item.digest === undefined || typeof item.digest === "string");
-}
-
-function validMemoId(key: unknown): key is string {
-  return typeof key === "string"
-    && key.length > 2
-    && (key.startsWith("c:") || key.startsWith("l:"));
-}
-
+/** Read the bytes of `pack`. Undefined when they are absent, damaged or those of another product. */
 export function unpack(
   address: string,
   stored: IAutoMovieCompilerStorage.IStored | null,
-): unpack.IResult | undefined {
-  if (!stored || stored.bytes.length !== stored.size || stored.size <= address.length) return;
-  const bytes: Uint8Array = stored.bytes;
+): ReadonlyMap<string, ISavedAnswer> | undefined {
+  if (!stored || stored.bytes.length !== stored.size || stored.size <= address.length) return undefined;
+  const { bytes }: IAutoMovieCompilerStorage.IStored = stored;
   const payload: Uint8Array = bytes.subarray(address.length);
   const checksum: string = AutoMovieGeometryPicture.digestAutoMovieBytes(payload);
   for (let i: number = 0; i < checksum.length; ++i)
-    if (bytes[i] !== checksum.charCodeAt(i)) return;
+    if (bytes[i] !== checksum.charCodeAt(i)) return undefined;
   try {
-    const row: unknown = decode(payload);
-    if (!Array.isArray(row) || row.length !== 4 || row[0] !== address
-        || !(row[1] instanceof Map) || !Array.isArray(row[2]) || !(row[3] instanceof Map)) return;
-    for (const [key, result] of row[1])
-      if (!validMemoId(key) || typeof result.success !== "boolean" || !("value" in result)) return;
-    for (const item of row[2]) if (!validInput(item)) return;
-    for (const [key, list] of row[3]) {
-      if (!validMemoId(key) || !Array.isArray(list)) return;
-      for (const item of list) if (!validInput(item)) return;
-    }
-    return { rows: row[1], inputs: row[2], edges: row[3] };
+    const content: unknown = decode(payload);
+    if (!Array.isArray(content) || content.length !== 2 || content[0] !== address || !(content[1] instanceof Map))
+      return undefined;
+    const rows: ReadonlyMap<unknown, unknown> = content[1];
+    return [...rows].every(([name, row]) => typeof name === "string" && isSaved(row))
+      ? rows as ReadonlyMap<string, ISavedAnswer> : undefined;
   } catch {
-    return;
+    return undefined;
   }
 }
 
-export namespace unpack {
-  export interface IResult {
-    readonly rows: ReadonlyMap<string, ReturnType<IQuery["execute"]>>;
-    readonly inputs: readonly pack.IInput[];
-    readonly edges: ReadonlyMap<string, readonly pack.IInput[]>;
-  }
+function isSaved(row: unknown): row is ISavedAnswer {
+  if (!row || typeof row !== "object") return false;
+  const { answer, reads }: Partial<ISavedAnswer> = row;
+  return !!answer && answer.success && "value" in answer && Array.isArray(reads) && reads.every(isRead);
+}
+
+function isRead(entry: unknown): entry is IRead {
+  if (!entry || typeof entry !== "object") return false;
+  const { collection, root, id, path, mode, digest }: Partial<IRead> = entry;
+  return typeof collection === "string" && isName(root) && isName(id) && Array.isArray(path)
+    && (mode === "index" || mode === "presence" || mode === "value") && isName(digest);
+}
+
+function isName(value: unknown): boolean {
+  return value === undefined || typeof value === "string";
 }

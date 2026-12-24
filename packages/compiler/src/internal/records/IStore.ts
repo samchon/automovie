@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
+import type { IArchiving } from "./IArchiving";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -33,4 +34,7 @@ export interface IStore {
   oldest?: IRecord;
   hand?: IRecord;
   queued: number;
+
+  /** The product that is prepared now. Absent, nothing is saved and nothing restored. */
+  archiving?: IArchiving;
 }

@@ -296,13 +296,15 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     assert.deepEqual(extent1, expectedExtent);
     assert.deepEqual(events.splice(0), ["execute:model.product"]);
 
-    // Publication product memos must store a compact key rather than a full IModelRecord clone.
-    const productMemos = [...session.database.store.memos.values()].filter((memo) => memo.name === "model.product");
-    assert.equal(productMemos.length, 1);
-    assert.ok(
-      productMemos[0]!.bytes < 2048,
-      `expected compact publication product memo header (< 2048 bytes), got ${productMemos[0]!.bytes}`,
-    );
+    // The product of a publication names the record of the assembly and holds no copy of it.
+    const { records, charges } = session.database.store;
+    const products = [...records.values()].filter(({ query }) => query.name === "model.product");
+    assert.equal(products.length, 1);
+    const { input, edges, answer } = products[0]!.owners;
+    const own: number = [...input, ...edges, ...answer]
+      .filter(([owner]) => charges.get(owner)!.references === 1)
+      .reduce((sum, [, bytes]) => sum + bytes, 0);
+    assert.ok(own < 2048, `expected a product that holds less than 2048 bytes of its own, got ${own}`);
     const retainedDelta = session.database.memory().retained - retainedBefore;
     assert.ok(
       retainedDelta < 4096,

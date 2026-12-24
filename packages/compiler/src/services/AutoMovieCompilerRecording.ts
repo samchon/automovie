@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerRegistry,
+  IAutoMovieMotionInterval,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,13 +23,10 @@ export namespace AutoMovieCompilerRecording {
    * that is used twice is refused with an exception when it is registered,
    * because it is a fault of the program and of no declaration.
    *
-   * `identity` and `differs` are promises about cost. Whether they are used
-   * changes how often something is computed and never what is answered.
+   * `identity`, `differs` and `within` are promises about cost. They change how
+   * often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
-    // @todo `internal/records` uses both, and a session still opens the older core of
-    // `internal/database`, which uses neither. The session has to open the new one, so
-    // that an edit of a long staging computes only what it reaches.
     return {
       record: (definition) => record(props.registry, definition),
     };
@@ -40,6 +38,7 @@ export namespace AutoMovieCompilerRecording {
   ): (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
+    seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
     const fetch = registry.register<Input, Output, Kind, "content">({
       name: definition.name,
@@ -47,8 +46,9 @@ export namespace AutoMovieCompilerRecording {
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
       ...(definition.identity === undefined ? {} : { identity: definition.identity }),
       ...(definition.differs === undefined ? {} : { differs: definition.differs }),
+      ...(definition.within === undefined ? {} : { within: definition.within }),
       execute: (context, key) => definition.compute(context, key.input),
     });
-    return (context, input) => fetch(context, { type: "content", input });
+    return (context, input, seconds) => fetch(context, { type: "content", input }, seconds);
   }
 }

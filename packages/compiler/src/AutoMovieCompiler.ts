@@ -136,7 +136,8 @@ export declare namespace AutoMovieCompiler {
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
-     * Retained memo capacity in bytes. Zero disables retention across requests.
+     * Bytes of answers kept between requests. Zero keeps none. Absent, nothing is
+     * dropped before the session closes, so state it for a session that lives long.
      *
      * @type uint64
      * @maximum 9007199254740991

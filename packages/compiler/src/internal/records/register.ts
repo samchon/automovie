@@ -7,17 +7,18 @@ import type {
 
 import type { IAnswer } from "./IAnswer";
 import type { IAsked } from "./IAsked";
-import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
+import { captureAnswer } from "./captureAnswer";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
+import { restoreAnswer } from "./restoreAnswer";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -26,7 +27,7 @@ import { workOf } from "./workOf";
 export function register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
   store: IStore,
   active: () => IRequest | undefined,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
@@ -41,7 +42,9 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       throw new Error("Wrong query key mode");
     if (seconds && !query.within) throw new Error("No part of this answer can be read: " + query.name);
     const frame: IFrame = request.frame;
-    const { record, answer } = find(request, frame, query, readInput(store, query, key));
+    const asked: IAsked = readInput(store, query, key);
+    const { record, answer } = find(request, frame, query, asked);
+    captureAnswer(request, frame, asked, { record, answer });
     if (frame.edges && record.edges.length) note(frame, record, seconds ?? null);
     const seen: IAnswer = seconds && answer.success
       ? { ...answer, value: query.within!(answer.value, seconds) } : answer;
@@ -52,7 +55,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
 
 function enter<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
   store: IStore,
-  definition: IDefinition<Key, Value, Kind, Mode>,
+  definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition) throw new Error("Duplicate compiler query: " + definition.name);
@@ -81,12 +84,12 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
-    return { record, answer: runRecord(request, record, frame, input) };
+    return { record, answer: make(request, record, frame, input) };
   }
   if (known.busy) return findAside(request, frame, query, asked);
   if (known.version !== asked.version) return known.used === request.number
     ? findAside(request, frame, query, asked)
-    : { record: known, answer: runRecord(request, known, frame, asked) };
+    : { record: known, answer: make(request, known, frame, asked) };
   const state: ReturnType<typeof testRecord> = testRecord(request, known, frame);
   if (state === "taken") return findAside(request, frame, query, asked);
   if (state === "ran" || !known.answer)
@@ -104,9 +107,14 @@ function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAske
   const known: IRecord | undefined = request.aside.get(place);
   if (known?.answer) return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   const { record, input } = begin(query, frame, asked);
-  const answer: IAnswer = runRecord(request, record, frame, input);
+  const answer: IAnswer = make(request, record, frame, input);
   request.aside.set(place, record);
   return { record, answer };
+}
+
+/** Take the answer that an earlier process saved for a new version, or compute it. */
+function make(request: IRequest, record: IRecord, frame: IFrame, asked: IAsked): IAnswer {
+  return restoreAnswer(request, record, frame, asked) ?? runRecord(request, record, frame, asked);
 }
 
 /** Make a record and own its input once. `runRecord` measures what stands in it. */

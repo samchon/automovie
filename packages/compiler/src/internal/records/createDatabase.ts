@@ -15,7 +15,6 @@ import { report } from "../diagnostics/report";
 import type { IAnswer } from "./IAnswer";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
-import type { IDefinition } from "./IDefinition";
 import type { IFrame } from "./IFrame";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
@@ -179,7 +178,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       request.bases.add(base);
       try {
         const seen: IPlace = layOver(request, place, laid);
-        const frame: IFrame = { ...seen, start: seen, inner: [], edges: null, called: new Map() };
+        const frame: IFrame = { ...seen, start: seen, inner: [], edges: null, called: new Map(), plain: false };
         return report(frame.forest, site, enter(request, frame, operation));
       } catch (error) {
         if (request.refusal && error === request.refusal)
@@ -249,7 +248,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   }
 
   function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
-    definition: IDefinition<Key, Value, Kind, Mode>,
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
   ): ReturnType<typeof register<Key, Value, Kind, Mode>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
@@ -309,5 +308,6 @@ function openInside(request: IRequest, frame: IFrame, place: IPlace, laid: reado
   const seen: IPlace = layOver(request, start, inner);
   return {
     ...seen, owner: place.owner ?? start.owner, start, inner, edges: frame.edges, called: frame.called,
+    plain: frame.plain,
   };
 }

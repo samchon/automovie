@@ -14,9 +14,7 @@ The method is a trace of verified reads. An answer holds as long as everything t
 
 It has no tolerance. Two numbers are equal when they are equal to the last bit. The capacity in bytes is stated by the session, and without a statement nothing is dropped before the session closes. Reaching it drops answers and never changes one. The bytes of an answer count 8 for each number and reference, 2 for each character and the whole buffer behind a view.
 
-A session still opens the older core in `internal/database`, which follows the two stamps of Salsa, uses neither `identity` nor `differs`, and drops at 500 MiB, a number whose source sizes another kind of program. The repair is that `internal/session/createSession.ts` opens `internal/records`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 

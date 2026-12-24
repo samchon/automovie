@@ -3,7 +3,7 @@ import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 import type { IAutoMovieCompilerSkinRequest } from "../../session";
 import { digest } from "../content";
-import type { IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
 import type { ISession } from "../session/ISession";
 import { createSkinQueue } from "./createSkinQueue";
 

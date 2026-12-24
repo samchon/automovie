@@ -1,7 +1,7 @@
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerPin, IAutoMovieCompilerSkinRequest } from "../../session";
 import type { archive } from "../archive/archive";
-import type { IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
 import type { IView } from "./IView";
 
 export interface ISession {

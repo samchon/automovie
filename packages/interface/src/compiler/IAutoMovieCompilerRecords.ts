@@ -18,12 +18,18 @@ export interface IAutoMovieCompilerRecords {
    * The returned function must be called with the context of the running
    * request. What it reads through that context decides when its answer is
    * computed again. An equal new answer stops the effect of an edit.
+   *
+   * A call that names `seconds` gets the part of the answer that `within` gives,
+   * and a change outside them leaves its reader alone. Both ends belong to them.
+   * Without them the whole answer is read. They are refused with an exception when
+   * the definition has no `within`.
    */
   record<Input, Output, Kind extends string>(
     definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     input: Input,
+    seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
 }
 export namespace IAutoMovieCompilerRecords {
@@ -54,6 +60,13 @@ export namespace IAutoMovieCompilerRecords {
      * reader.
      */
     readonly differs?: (before: Output, after: Output) => readonly IAutoMovieMotionInterval[];
+
+    /**
+     * The part of an answer that a reader of these seconds may see. It needs
+     * `differs`, because a reader is left alone only by a change that it could not
+     * have seen. Absent, the answer can only be read as a whole.
+     */
+    readonly within?: (answer: Output, seconds: IAutoMovieMotionInterval) => Output;
 
     /** Keep a runtime object that is no plain data, as the registry defines it. */
     readonly opaque?: boolean;

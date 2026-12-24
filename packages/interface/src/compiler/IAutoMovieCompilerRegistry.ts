@@ -11,12 +11,14 @@ export interface IAutoMovieCompilerRegistry {
    * Return a tracked call bound to this definition.
    *
    * Reject name collisions and foreign or expired contexts before executing any domain code.
+   * A call that names `seconds` reads only this part of the answer, given by `within`.
    */
   register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    seconds?: IAutoMovieMotionInterval,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
 }
 
@@ -84,39 +86,25 @@ export namespace IAutoMovieCompilerRegistry {
      * The identity of an input. Inputs with one identity are versions of one
      * thing, so an edit replaces the old answer. Absent, the content of the input is
      * its identity.
-     *
-     * @todo The session has to replace the old answer by it. Until then every
-     *   version is kept like an input of its own, which costs room and no answer.
      */
     readonly identity?: (key: Key) => string;
     /**
      * The seconds in which two answers over time differ. Absent, any difference
      * reaches every reader.
-     *
-     * @todo The session has to leave readers of other seconds alone by it. Until
-     *   then they are computed again, which costs time and no answer.
      */
     readonly differs?: (before: Value, after: Value) => readonly IAutoMovieMotionInterval[];
+    /**
+     * The part of an answer that a reader of these seconds may see. It needs
+     * `differs`, because a reader is left alone only by a change that it could not
+     * have seen.
+     */
+    readonly within?: (answer: Value, seconds: IAutoMovieMotionInterval) => Value;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
      * Dependency tracking, incremental verification, LRU eviction and session close remain active.
      */
     readonly opaque?: boolean;
-    /**
-     * Report additional storage retained outside the returned data.
-     *
-     * The database counts ordinary data and the entire backing allocation of
-     * each view automatically. Report any other owner at its full byte size.
-     * Shared owners count once until the last retaining memo is released.
-     */
-    readonly allocations?: (value: Value, retain: (owner: object, bytes: number) => void) => void;
-    /**
-     * Opt-in fixed-point cycle recovery following Salsa 72657530fc98
-     * `src/cycle.rs` and `src/function/execute.rs` (Apache-2.0/MIT).
-     * When omitted, cycles throw immediately.
-     */
-    readonly cycle?: IAutoMovieCompilerRegistry.ICycle<Key, Value, Kind, Mode>;
     /**
      * Attach current sources at each use.
      *
@@ -126,27 +114,5 @@ export namespace IAutoMovieCompilerRegistry {
       context: IAutoMovieCompilerQueryContext,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
-  }
-
-  /** Opt-in fixpoint cycle recovery configuration for one query definition. */
-  export interface ICycle<Key, Value, Kind extends string, Mode extends "content" | "occurrence"> {
-    /** Provisional initial value returned when a recursive cycle reaches this head. */
-    readonly initial: (
-      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
-    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
-    /** Optional candidate refinement across fixpoint iterations. */
-    readonly refine?: (
-      previous: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
-      candidate: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
-      iteration: number,
-      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
-    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
-    /**
-     * Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200).
-     *
-     * @todo Waits for the compiler to refuse a cycle without this value by its
-     *   name; then this field is required and its default goes.
-     */
-    readonly maxIterations?: number;
   }
 }

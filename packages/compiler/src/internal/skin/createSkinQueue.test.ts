@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerStorage } from "../../session";
-import { createDatabase, type IDatabase } from "../database";
+import type { IDatabase } from "../records/IDatabase";
+import { createDatabase } from "../records/createDatabase";
 import { program } from "../test/program";
 import type { ISkinJob } from "./ISkinJob";
 import { createSkinQueue } from "./createSkinQueue";
