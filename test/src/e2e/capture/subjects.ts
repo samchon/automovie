@@ -3,6 +3,7 @@ import type {
   AutoMovieRenderDrawSubjects,
   IAutoMovieRenderDrawScene,
 } from "@automovie/render";
+import { setImmediate } from "node:timers/promises";
 import { PerspectiveCamera, Scene } from "three";
 
 /** Supply a required, optional or missing collision reader without constructing WebGL. */
@@ -22,6 +23,7 @@ export const subjects: AutoMovieRenderDrawSubjects = () => ({
   },
 });
 
+/** A scene that is placed only some time after a seek, so a reader that does not wait finds no placed frame. */
 function fixture(required: boolean): IAutoMovieRenderDrawScene {
   let prepared: boolean = false;
   let placed: number | null = null;
@@ -33,6 +35,8 @@ function fixture(required: boolean): IAutoMovieRenderDrawScene {
       prepared = mode === "preflight";
     },
     async seek(t: number): Promise<void> {
+      placed = null;
+      await setImmediate();
       placed = prepared ? t : null;
     },
     inspectPlaced(
