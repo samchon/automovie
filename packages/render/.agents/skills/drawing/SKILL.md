@@ -24,13 +24,15 @@ When a placed pose is wrong, correct the declaration or the compiler service tha
 - Apply the expression before the pose, and take the contacts and strain of a skin from the geometry service over both.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
 - Place the drawn second again after sampling shutter times or trails.
+- A seek replaces the placement in use, even while a pass of the earlier one is pending.
+- Restore the rest vertices when a contact ends, and test a contact through separated, overlapping and separated poses.
 - Upload only what changed. An unchanged repeat uploads nothing.
 
 ## Verify
 
 Judge what the viewer, the capture or a recipient reads, never the arrays one path wrote.
 
-- Compare drawing with a reimport through Three's `GLTFLoader`, and check the arithmetic against an independent reference, because two consumers of the same prepared buffers can agree on a wrong value.
+- Compare drawing with a reimport through Three's `GLTFLoader`, and check the arithmetic against an independent reference, because two consumers of the same prepared buffers can agree on a wrong value. Require equal binary32 values where both sides narrow the same binary64 value, and allow one binary32 spacing where one side first divides by a length.
 - Include split morph regions, repeated indices, reversed winding and unreferenced vertices.
 - Require that reading a frame of a prepared motion runs no solve, search or integration. Only a live pose solves its contacts, when no kept result fits.
 - Check a cut between output samples, and a duration that is not a whole number of frames on both sides of its last frame.
