@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
-import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 
 /**
@@ -29,7 +28,7 @@ export function declareQuadrupedEntity(
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
           const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
-          const { end } = QUADRUPED_LIMB_PLACES[limb];
+          const { end, blade, folds } = QUADRUPED_LIMB_PLACES[limb];
           const chain = body.chains?.[end];
           const slope: number =
             chain === undefined
@@ -45,11 +44,8 @@ export function declareQuadrupedEntity(
                 along: { x: -1, y: 0, z: 0 },
               },
             },
-            chain:
-              limb === "leftFore" || limb === "rightFore"
-                ? [QUADRUPED_SCAPULA_BONES[limb], ...bones]
-                : bones,
-            swingFold: { link: bones[2], direction: end === "fore" ? 1 : -1 },
+            chain: blade === null ? bones : [blade, ...bones],
+            swingFold: { link: bones[2], direction: folds },
           } as const;
         },
       ),
@@ -60,7 +56,7 @@ export function declareQuadrupedEntity(
           part: "hindquarters",
           touch: {
             about: {
-              part: QUADRUPED_SCAPULA_BONES.leftFore,
+              part: QUADRUPED_LIMB_PLACES.leftFore.blade,
               align: { y: "min" },
               axes: "model",
               turn: { y: 180 },

@@ -7,14 +7,14 @@ import type {
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
-import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
+import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { measureQuadruped } from "./measureQuadruped";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 
 /**
  * One limb: a bar for each of its four bones from its uppermost joint down, and
- * a fore limb's shoulder blade.
+ * the shoulder blade of a limb that has one.
  *
  * Each bar above the digit ends round, as a joint's condyles do, and the digit
  * keeps its flat sole. The blade is drawn on the midline, from the point it
@@ -33,8 +33,7 @@ export function declareQuadrupedLimb(
   withers: number,
   top: Readonly<Record<"x" | "z", IAutoMovieModelDeclaration.IBind<number, string>>>,
 ): Limb {
-  const fore: boolean = limb === "leftFore" || limb === "rightFore";
-  const side: "fore" | "hind" = fore ? "fore" : "hind";
+  const { end: side, blade: scapulaId } = QUADRUPED_LIMB_PLACES[limb];
   const chain: Readonly<IQuadrupedProportionsChain> | undefined =
     body.chains?.[side];
   const lengths: QuadrupedProportionsLimbValues | undefined = body.lengths[side];
@@ -115,8 +114,7 @@ export function declareQuadrupedLimb(
       };
     },
   );
-  if (limb !== "leftFore" && limb !== "rightFore")
-    return { parts: bars, ...floor };
+  if (scapulaId === null) return { parts: bars, ...floor };
 
   // The blade beyond the point it turns about.
   const scapula = body.scapula ?? AutoMovieArchetypeQuadrupedBody.SCAPULA;
@@ -132,7 +130,7 @@ export function declareQuadrupedLimb(
     parts: [
       {
         ...look,
-        id: QUADRUPED_SCAPULA_BONES[limb],
+        id: scapulaId,
         shape: {
           type: "strut",
           radius: measureQuadruped(body.bones.upperLimb, withers),

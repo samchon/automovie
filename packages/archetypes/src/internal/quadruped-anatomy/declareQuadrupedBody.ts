@@ -245,7 +245,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   const limbs = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) =>
     declareQuadrupedLimb(limb, body, withers, {
       x: scaled(QUADRUPED_LIMB_PLACES[limb].across, track),
-      z: QUADRUPED_LIMB_PLACES[limb].end === "fore" ? middle : behind,
+      z: scaled(QUADRUPED_LIMB_PLACES[limb].ahead, trunk),
     }),
   );
   parts.push(...limbs.flatMap((limb) => limb.parts));
