@@ -1,7 +1,5 @@
 import type { IGaussLegendreRule } from "./IGaussLegendreRule";
 
-const RULES: Map<number, IGaussLegendreRule> = new Map();
-
 /**
  * The Gauss-Legendre rule of `count` nodes, exact for polynomials of degree at
  * most `2 count - 1`.
@@ -9,11 +7,9 @@ const RULES: Map<number, IGaussLegendreRule> = new Map();
  * The nodes are the roots of the Legendre polynomial. Newton steps from the
  * cosine estimate of each root run until a step no longer gets smaller. The
  * weight is `2 / ((1 - x^2) P'(x)^2)` (Davis and Rabinowitz, Methods of
- * Numerical Integration, 2.7). A rule is computed once per count.
+ * Numerical Integration, 2.7).
  */
 export function gaussLegendreRule(count: number): IGaussLegendreRule {
-  const known: IGaussLegendreRule | undefined = RULES.get(count);
-  if (known !== undefined) return known;
   const nodes: number[] = new Array<number>(count).fill(0);
   const weights: number[] = new Array<number>(count).fill(0);
   for (let i: number = 0; 2 * i < count; i++) {
@@ -43,7 +39,5 @@ export function gaussLegendreRule(count: number): IGaussLegendreRule {
     weights[i] = weight;
     weights[count - 1 - i] = weight;
   }
-  const rule: IGaussLegendreRule = { nodes, weights };
-  RULES.set(count, rule);
-  return rule;
+  return { nodes, weights };
 }
