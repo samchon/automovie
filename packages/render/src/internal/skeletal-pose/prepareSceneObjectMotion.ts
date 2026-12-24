@@ -1,5 +1,5 @@
+import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type { IAutoMovieClip } from "@automovie/interface";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import * as THREE from "three";
 
 import { applySampledObjectMotion } from "./applySampledObjectMotion";
@@ -40,8 +40,8 @@ export function prepareSceneObjectMotion(
   t: number,
   resolve: (node: string) => THREE.Object3D | undefined,
 ) => void {
-  const sampler: AutoMovieKinematicsSequence.ISampleClip =
-    AutoMovieKinematicsSequence.prepareSampleClip(clip);
+  const sampler: AutoMovieGeometryKeyframesOperations.ISampleClip =
+    AutoMovieGeometryKeyframesOperations.prepareSampleClip(clip);
   return (
     t: number,
     resolve: (node: string) => THREE.Object3D | undefined,

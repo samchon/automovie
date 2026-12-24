@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { namedFacts, nclose, qclose, throwsError } from "@automovie/config";
 import type { AutoMovieMotionLoop, IAutoMovieChannel, IAutoMovieClip, IAutoMovieSampledChannel, IAutoMovieTrack } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { clip } from "../internal/test/engine/clip";
-import { verifyFiniteClipSampling } from "../internal/test/engine/verifyFiniteClipSampling";
-import { AutoMovieKinematicsSequence, AutoMovieKinematicsSequence as Sequence } from "./AutoMovieKinematicsSequence";
+import type { ISampleClip } from "./ISampleClip";
+import { prepareSampleClip } from "./prepareSampleClip";
+import { prepareSampleClipSequence } from "./prepareSampleClipSequence";
 
-describe("AutoMovieKinematicsSequence", () => {
+describe("a sampled clip and a sequence of clips", () => {
   test(
     "samples finite range crossings at negative loops and authored boundaries",
     verifyFiniteClipSampling,
@@ -26,7 +26,7 @@ describe("AutoMovieKinematicsSequence", () => {
     const replacement = clip("replacement", 0.3, "repeat", [
       slide("door", [0.2, 0.25, 0.3], [10, 20, 30]),
     ]);
-    const { keys, sample } = Sequence.prepareSampleClipSequence([
+    const { keys, sample } = prepareSampleClipSequence([
       original,
       replacement,
     ]);
@@ -59,8 +59,8 @@ describe("AutoMovieKinematicsSequence", () => {
     const linear = slide("linear", [...times], [0, 2, 4, 6], "linear");
     const shifted = slide("shifted", [0, 1.5, 2.5, 3], [10, 20, 30, 40]);
     const input = clip("shared", 3, "repeat", [stepped, linear, shifted]);
-    const standalone = Sequence.prepareSampleClip(input);
-    const sequence = Sequence.prepareSampleClipSequence([input]);
+    const standalone = prepareSampleClip(input);
+    const sequence = prepareSampleClipSequence([input]);
 
     times[1] = 1.25;
     linear.times[1] = 1.25;
@@ -90,7 +90,7 @@ describe("AutoMovieKinematicsSequence", () => {
     const input = clip("point", 0, "repeat", [
       slide("door", [0, 2], [7, 9], "linear"),
     ]);
-    assert.deepEqual(Sequence.prepareSampleClip(input).sample(3)[0]!.value, [7, 0, 0]);
+    assert.deepEqual(prepareSampleClip(input).sample(3)[0]!.value, [7, 0, 0]);
   });
 
   test("snapshots flat STEP values without slicing a separate source array for every key", () => {
@@ -104,7 +104,7 @@ describe("AutoMovieKinematicsSequence", () => {
       times,
       values,
     };
-    const read = Sequence.prepareSampleClip(clip("step", count, "repeat", [track]));
+    const read = prepareSampleClip(clip("step", count, "repeat", [track]));
     const afterPreparation = values.slices;
     times[159] = 500;
     values[3 * 159] = 1e4;
@@ -140,7 +140,7 @@ describe("AutoMovieKinematicsSequence", () => {
           return Reflect.get(target, key, receiver);
         },
       });
-    const read = Sequence.prepareSampleClip(
+    const read = prepareSampleClip(
       clip("rounded-step", 4, "none", [slide("slider", times, [10, 20])]),
     );
     const preparedReads: number = endReads;
@@ -180,7 +180,7 @@ function slide(
   };
 }
 
-describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
+describe("the channels of a sampled clip", (): void => {
   function NODE(
     path: "translation" | "rotation" | "scale" | "weights",
   ): IAutoMovieChannel {
@@ -211,7 +211,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
   }
 
   function val(
-    clip: AutoMovieKinematicsSequence.ISampleClip,
+    clip: ISampleClip,
     t: number,
     key: string,
   ): number[] {
@@ -267,7 +267,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
   test("sample existing linear, step and cubic tracks across scalar, vector, quaternion and weights channels, including time normalization and malformed-input refusals", (): void => {
     verifyFiniteClipSampling();
     // 1. linear vec3
-    const lin = AutoMovieKinematicsSequence.prepareSampleClip(
+    const lin = prepareSampleClip(
       clip(
         [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "linear")],
         1,
@@ -275,7 +275,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
     );
     assert.ok(close(val(lin, 0.5, "node:n:translation"), [5, 10, 15]), "linear vec3 midpoint");
 
-    const multi = AutoMovieKinematicsSequence.prepareSampleClip(
+    const multi = prepareSampleClip(
       clip(
         [
           track(PTR, [0, 1], [0, 1], "linear"),
@@ -302,7 +302,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
       ]), { closeMultiGet: true, closeMultiGet2: true }, "distinct channels sample together");
 
     // 2. step holds left
-    const stepClip = AutoMovieKinematicsSequence.prepareSampleClip(
+    const stepClip = prepareSampleClip(
       clip(
         [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "step")],
         1,
@@ -314,7 +314,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
     // v_k for t_k <= t < t_(k+1), and the fixed sampling clock makes exact
     // frame-aligned hits the norm, so holding the PREVIOUS key here played
     // every step change one sample late (#1054)
-    const stepThree = AutoMovieKinematicsSequence.prepareSampleClip(
+    const stepThree = prepareSampleClip(
       clip([track(PTR, [0, 1, 2], [10, 20, 30], "step")], 2),
     );
     assert.deepEqual(namedFacts([
@@ -341,14 +341,14 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
         closeValStepThree4: true,
       }, "step exact interior hit takes the hit key, asymptotes stay held");
 
-    const weights = AutoMovieKinematicsSequence.prepareSampleClip(
+    const weights = prepareSampleClip(
       clip([track(NODE("weights"), [0, 1], [0, 0, 1, 1], "linear")], 1),
     );
     assert.ok(close(val(weights, 0.5, "node:n:weights"), [0.5, 0.5]), "weights channel accepts variable width");
 
     // 3. linear rotation slerps
     const s: number = Math.SQRT1_2;
-    const rot = AutoMovieKinematicsSequence.prepareSampleClip(
+    const rot = prepareSampleClip(
       clip(
         [track(NODE("rotation"), [0, 1], [0, 0, 0, 1, 0, s, 0, s], "linear")],
         1,
@@ -365,7 +365,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
       ) && close(quarter, [0, Math.sin(Math.PI / 16), 0, Math.cos(Math.PI / 16)]), "linear rotation slerps at the midpoint and quarter point");
 
     // 4. cubicspline scalar, zero tangents → Hermite blend
-    const cubic = AutoMovieKinematicsSequence.prepareSampleClip(
+    const cubic = prepareSampleClip(
       clip([track(PTR, [0, 1], [0, 0, 0, 0, 10, 0], "cubicspline")], 1),
     );
     assert.ok(close(val(cubic, 0.5, "ptr:/x"), [5]) &&
@@ -375,7 +375,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
     assert.ok(close(val(cubic, 1, "ptr:/x"), [10]), "cubicspline end reads the value past the in-tangent");
 
     // 5. cubicspline rotation renormalizes
-    const cubicRot = AutoMovieKinematicsSequence.prepareSampleClip(
+    const cubicRot = prepareSampleClip(
       clip(
         [
           track(
@@ -417,26 +417,26 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
     assert.ok(nclose(Math.hypot(cr[0]!, cr[1]!, cr[2]!, cr[3]!), 1, 1e-6), "cubicspline rotation stays unit length");
 
     // 6. before first (first key time > 0) and at/after last
-    const offset = AutoMovieKinematicsSequence.prepareSampleClip(
+    const offset = prepareSampleClip(
       clip([track(PTR, [0.5, 1], [3, 9], "linear")], 1),
     );
     assert.ok(close(val(offset, 0.2, "ptr:/x"), [3]), "before first keyframe returns first value");
     assert.ok(close(val(offset, 1, "ptr:/x"), [9]), "at last keyframe returns last value");
 
     // 7. single keyframe
-    const single = AutoMovieKinematicsSequence.prepareSampleClip(
+    const single = prepareSampleClip(
       clip([track(PTR, [0.5], [7], "linear")], 1),
     );
     assert.ok(close(val(single, 0.5, "ptr:/x"), [7]), "single keyframe returns its value");
 
     // 8. interior segment of three keyframes
-    const three = AutoMovieKinematicsSequence.prepareSampleClip(
+    const three = prepareSampleClip(
       clip([track(PTR, [0, 1, 2], [0, 10, 30], "linear")], 2),
     );
     assert.ok(close(val(three, 1.5, "ptr:/x"), [20]), "three-keyframe interior segment");
 
     // 9. looping wrap (positive and negative)
-    const loop = AutoMovieKinematicsSequence.prepareSampleClip(
+    const loop = prepareSampleClip(
       clip([track(PTR, [0, 1], [0, 10], "linear")], 1, "repeat"),
     );
     assert.ok(close(val(loop, 1.25, "ptr:/x"), [2.5]), "loop wraps t=1.25 to 0.25");
@@ -444,44 +444,44 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
 
     // 10. clamp past end, and zero-duration
     assert.ok(close(val(lin, 5, "node:n:translation"), [10, 20, 30]), "non-loop clamps past end to last value");
-    const zero = AutoMovieKinematicsSequence.prepareSampleClip(
+    const zero = prepareSampleClip(
       clip([track(PTR, [0, 1], [4, 8], "linear")], 0),
     );
     assert.ok(close(val(zero, 5, "ptr:/x"), [4]), "zero-duration normalizes to start");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [], [], "linear")], 1),
           ),
         'track "ptr:/x" must have keyframes to sample',
       ), "empty track keyframes reject sampling");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(clip([], -1)),
+        (): ISampleClip =>
+          prepareSampleClip(clip([], -1)),
         ["clip duration", "non-negative", "-1"],
       ), "negative clip duration rejects");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [-0.5, 0.5], [0, 1], "linear")], 1),
           ),
         ['track "ptr:/x"', "keyframe times", "non-negative", "-0.5"],
       ), "track keyframe times reject negative start");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0, 2], [0, 1], "linear")], 1),
           ),
         ['track "ptr:/x"', "clip duration", "1", "2"],
       ), "track keyframe times reject past clip duration");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip(
               [
                 track(PTR, [0, 1], [0, 1], "linear"),
@@ -494,48 +494,48 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
       ), "duplicate track channels reject sampling");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0, 0], [0, 1], "linear")], 1),
           ),
         ['track "ptr:/x"', "strictly increasing"],
       ), "track keyframe times reject duplicates");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0], [], "linear")], 1),
           ),
         ['track "ptr:/x"', "values", "must not be empty"],
       ), "track values reject empty payload");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0, 1], [0, 1, 2], "linear")], 1),
           ),
         ['track "ptr:/x"', "values length", "divide evenly"],
       ), "track values reject uneven keyframe stride");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0], [0, 1], "cubicspline")], 1),
           ),
         ['track "ptr:/x"', "cubicspline", "divisible by 3"],
       ), "cubicspline values reject non-triplet stride");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip([track(PTR, [0, 1], [0, 0, 1, 1], "linear")], 1),
           ),
         ['track "ptr:/x"', "value width", "1", "2"],
       ), "scalar channel rejects vec2-width values");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip(
+        (): ISampleClip =>
+          prepareSampleClip(
             clip(
               [track(NODE("rotation"), [0, 1], [0, 0, 1, 0, 0, 1], "linear")],
               1,
@@ -546,7 +546,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
   });
 });
 
-describe("AutoMovieKinematicsSequence.prepareSampleClip key search", (): void => {
+describe("prepareSampleClip key search", (): void => {
   const DT: number = 0.1;
 
   const N: number = 240;
@@ -612,8 +612,8 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip key search", (): void =>
    */
   test("check keyframe selection on a prepared 240-key translation ramp", (): void => {
     const clip: IAutoMovieClip = rampClip();
-    const { keys, sample }: AutoMovieKinematicsSequence.ISampleClip =
-      AutoMovieKinematicsSequence.prepareSampleClip(clip);
+    const { keys, sample }: ISampleClip =
+      prepareSampleClip(clip);
     const place: number = keys.indexOf(KEY);
     assert.deepEqual(keys, ["node:n:scale", KEY], "track keys in clip order");
 
@@ -648,8 +648,8 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip key search", (): void =>
     assert.ok(sameValues(translationAt(200 * DT).value, [200, 0, 0]), "exact key 200 returns x=200");
 
     assert.ok(throwsError(
-        (): AutoMovieKinematicsSequence.ISampleClip =>
-          AutoMovieKinematicsSequence.prepareSampleClip({
+        (): ISampleClip =>
+          prepareSampleClip({
             ...clip,
             tracks: [
               {
@@ -664,3 +664,30 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip key search", (): void =>
       ), "equal adjacent translation key times are refused at preparation");
   });
 });
+
+/** Build the clip fixture shared by the sequence checks. */
+function clip(
+  id: string,
+  duration: number,
+  loop: IAutoMovieClip["loop"],
+  tracks: IAutoMovieTrack[],
+): IAutoMovieClip {
+  return { id, name: null, duration, loop, tracks };
+}
+
+/** Verify finite interpolation at exact keys and at negative held and looped times. */
+function verifyFiniteClipSampling(): void {
+  const extent = Number.MAX_VALUE;
+  const track: IAutoMovieTrack = {
+    channel: { kind: "node", node: "slider", path: "translation" },
+    interpolation: "linear",
+    times: [0, 1, 2],
+    values: [-extent, extent, 0, extent, -extent, 4, extent, -extent, 4],
+  };
+  const held = prepareSampleClip(clip("held", 2, "none", [track]));
+  const loop = prepareSampleClip(clip("loop", 2, "repeat", [track]));
+  assert.deepEqual(held.sample(0.5)[0]!.value, [0, 0, 2]);
+  assert.deepEqual(held.sample(1)[0]!.value, [extent, -extent, 4]);
+  assert.deepEqual(loop.sample(-1.5)[0]!.value, [0, 0, 2]);
+  assert.deepEqual(held.sample(-1.5)[0]!.value, [-extent, extent, 0]);
+}
