@@ -172,7 +172,7 @@ export namespace AutoMovieArchetypeLight {
    * - `wall` is the thickness of a shade or globe and `shadeMass` a standing
    *   lamp's shade within `mass`.
    * - Pendant `cord` and `wire` measure the cord's length from its hook to the
-   *   shade and its diameter. `sway` is an author's farthest swing in degrees.
+   *   shade and its diameter. `sway` is its farthest swing in degrees.
    *   Of it follow `swayRest`, what is left to a right angle, `swayDrop`, the
    *   depth of the shade's upper end under the hook, and `swayRise`, the height
    *   the shade's width then spans.

@@ -134,7 +134,7 @@ const FITS: Readonly<
   ],
 };
 
-/** An author's farthest swing of a pendant. */
+/** The farthest swing of a pendant. */
 const SWING: IAutoMovieModelLimit<Dimension> = {
   required: true,
   unit: "degrees",
@@ -163,8 +163,7 @@ export function drawLight(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const { size, ...fixed } = params;
-  // A pendant whose author states no swing swings up to the ceiling.
-  const swung: boolean = kind === "pendant" && params.sway !== undefined;
+  const swung: boolean = kind === "pendant";
   const product = (
     name: AutoMovieArchetypeLight.Kind,
     limits: IAutoMovieModelOption<Dimension>["limits"] = {},
@@ -218,7 +217,7 @@ export function drawLight(
           },
           pendant: product("pendant", {
             mass: positiveMass,
-            ...(swung ? { sway: SWING } : {}),
+            sway: SWING,
           }),
           tableLamp: product("tableLamp", { mass: positiveMass, ...SPOKES }),
           floorLamp: product("floorLamp", SPOKES),

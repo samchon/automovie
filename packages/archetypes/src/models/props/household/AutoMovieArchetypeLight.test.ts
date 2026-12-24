@@ -522,12 +522,12 @@ test("takes every size of a specimen, and reports one without a size or with par
   }
 });
 
-test("swings the pendant as one piece until its shade meets the ceiling, and folds the lantern's bail to the floor", (): void => {
+test("swings the pendant as one piece under the ceiling, and folds the lantern's bail to the floor", (): void => {
   for (const declaration of [
     OWN.pendant(1),
     AutoMovieArchetypeLight.create(SPECIMENS.pendant),
-    // A short cord under a wide shade meets the ceiling early.
-    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, cord: 0.1, shade: 0.6 }),
+    // A short cord over a wide shade leaves it little room.
+    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, cord: 0.1, shade: 0.6, sway: 15 }),
   ]) {
     const pendant = prepareStationery(declaration, true);
     const reach: number = pendant.model.dimensions.cord!;
@@ -544,8 +544,8 @@ test("swings the pendant as one piece until its shade meets the ceiling, and fol
           `${joint} ${turn} swings the cord`,
         );
         assert.ok(
-          Math.abs(archetypeExtent(pendant.reader, "y", ["shade"], state).high) <= 1e-6,
-          `${joint} ${turn} ends at the ceiling`,
+          archetypeExtent(pendant.reader, "y", ["shade"], state).high < 0,
+          `${joint} ${turn} stays under the ceiling`,
         );
       }
     }

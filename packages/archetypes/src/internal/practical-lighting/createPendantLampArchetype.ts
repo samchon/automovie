@@ -12,31 +12,24 @@ import { shadeWall } from "./shadeWall";
 
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
- * origin, about which the whole lamp swings both ways until the shade's upper
- * rim meets the ceiling, or as far as its author's `sway` in any direction.
+ * origin, about which the whole lamp swings as far as its `sway` in any direction.
  *
  * The shade's weight keeps the cord taut, so the two swing as one piece.
  */
 export function createPendantLampArchetype(
-  params: AutoMovieArchetypePendantLamp.IParams,
+  given: AutoMovieArchetypePendantLamp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePendantLamp.Affordance,
   Dimension
 > {
+  const params = { ...given, sway: given.sway ?? PENDANT_SWAY };
   const colors: Readonly<Record<AutoMovieArchetypePendantLamp.Colored, string>> =
     { ...LIGHT_COLORS.pendant, ...params.colors };
   const drop: Bind = scaled(-1, quantity("cord"));
   const wall: Bind = quantity("wall");
   const shade: Bind = scaled(0.5, quantity("shade"));
-  /** Where a swing ends, by the side of the shade's upper rim that leads it. */
-  const end = (align: Readonly<{ x?: "min" | "max"; z?: "min" | "max" }>) =>
-    params.sway === undefined
-      ? {
-          point: { part: "shade", align: { y: "max" as const, ...align } },
-          plane: { part: null },
-        }
-      : quantity<Dimension>("sway");
+  const sway: Bind = quantity("sway");
   return {
     type: "model",
     location: params.location,
@@ -74,8 +67,6 @@ export function createPendantLampArchetype(
       placeAt("lid", { y: drop }, { y: "max" }),
     ],
     joints: [
-      // Without a stated `sway` each range ends at the ceiling by itself, so a
-      // lamp that swings about both axes at once can pass through it.
       {
         id: "swayX",
         kind: "hinge",
@@ -83,8 +74,8 @@ export function createPendantLampArchetype(
           part: null,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: end({ z: "min" }),
-        reverse: end({ z: "max" }),
+        travel: sway,
+        reverse: sway,
         carries: [],
         rides: null,
       },
@@ -92,8 +83,8 @@ export function createPendantLampArchetype(
         id: "swayZ",
         kind: "hinge",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
-        travel: end({ x: "max" }),
-        reverse: end({ x: "min" }),
+        travel: sway,
+        reverse: sway,
         carries: ["cord", "shade", "lid"],
         rides: "swayX",
       },
@@ -122,30 +113,26 @@ export function createPendantLampArchetype(
       },
       { id: "hook", at: { part: null } },
     ]),
-    ...(params.sway === undefined
-      ? {}
-      : {
-          rig: {
-            coordinates: [
-              {
-                // Both turns together stay in the circle of the sway.
-                coordinate: { of: "swayZ" },
-                rangeBy: {
-                  coordinate: { of: "swayX" },
-                  rows: Array.from({ length: 13 }, (_, row) => {
-                    const angle: number = ((row - 6) * Math.PI) / 12;
-                    const most: Bind = scaled(Math.cos(angle), quantity("sway"));
-                    return {
-                      at: scaled<Dimension>(Math.sin(angle), quantity("sway")),
-                      least: scaled<Dimension>(-1, most),
-                      most,
-                    };
-                  }),
-                },
-              },
-            ],
+    rig: {
+      coordinates: [
+        {
+          // Both turns together stay in the circle of the sway.
+          coordinate: { of: "swayZ" },
+          rangeBy: {
+            coordinate: { of: "swayX" },
+            rows: Array.from({ length: 13 }, (_, row) => {
+              const angle: number = ((row - 6) * Math.PI) / 12;
+              const most: Bind = scaled(Math.cos(angle), sway);
+              return {
+                at: scaled<Dimension>(Math.sin(angle), sway),
+                least: scaled<Dimension>(-1, most),
+                most,
+              };
+            }),
           },
-        }),
+        },
+      ],
+    },
     physics: {
       mass: quantity("mass"),
       material: "composite",
@@ -153,6 +140,12 @@ export function createPendantLampArchetype(
     },
   };
 }
+/**
+ * Farthest swing of a lamp whose author states none, degrees; authored. It keeps
+ * the shade under the ceiling where the cord is as long as half the shade's width.
+ */
+const PENDANT_SWAY = 45;
+
 type Dimension = AutoMovieArchetypePendantLamp.Dimension;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
