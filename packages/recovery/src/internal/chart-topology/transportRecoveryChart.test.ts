@@ -38,9 +38,7 @@ describe("transportRecoveryChart", (): void => {
     const result = transported(
       transportRecoveryChart(
         seed,
-        chart([[0, 0, 0], [4, 0, 0], [8, 0, 0], [8, 8, 0], [0, 8, 0]], ["a", null, "b", "c", "d"], [0, 2, 3, 4]),
-        "ordinary-ordered",
-      ),
+        chart([[0, 0, 0], [4, 0, 0], [8, 0, 0], [8, 8, 0], [0, 8, 0]], ["a", null, "b", "c", "d"], [0, 2, 3, 4])),
     );
     // The free point sits halfway along a-b, so halfway between phases 0 and 1/4.
     assert.deepEqual(result.row.phase, [0, 1 / 8, 1 / 4, 1 / 2, 3 / 4, 1]);
@@ -58,7 +56,7 @@ describe("transportRecoveryChart", (): void => {
 
   test("walks a reversed current cycle backwards", (): void => {
     const result = transported(
-      transportRecoveryChart(seed, chart([[0, 0, 0], [0, 8, 0], [8, 8, 0], [8, 0, 0]], ["a", "d", "c", "b"]), "ordinary-ordered"),
+      transportRecoveryChart(seed, chart([[0, 0, 0], [0, 8, 0], [8, 8, 0], [8, 0, 0]], ["a", "d", "c", "b"])),
     );
     assert.equal(result.direction, -1);
     assert.deepEqual(result.row.anchorIds, ["a", "b", "c", "d"]);
@@ -71,7 +69,7 @@ describe("transportRecoveryChart", (): void => {
       pointsMm: [[2, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0], [0, 0, 0]],
       anchorIds: [null, "b", "c", "d", "a"],
     };
-    const result = transported(transportRecoveryChart(shifted, chart(seed.pointsMm, ["a", "b", "c", "d"]), "ordinary-ordered"));
+    const result = transported(transportRecoveryChart(shifted, chart(seed.pointsMm, ["a", "b", "c", "d"])));
     assert.equal(result.virtualSeam, true);
     assert.deepEqual(result.row.phase, [0, 1 / 8, 3 / 8, 5 / 8, 7 / 8, 1]);
     assert.deepEqual([result.row.pointsMm[0], result.row.anchorIds[0]], [[2, 0, 0], null]);
@@ -79,22 +77,29 @@ describe("transportRecoveryChart", (): void => {
     assert.equal(result.originalPointsRetained, true);
   });
 
-  test("refuses unordered relations, too few or conflicting anchors and a seed without length", (): void => {
+  test("finds the direction by distance when fewer than three marks tell it", (): void => {
+    // The same square walked the other way: every mark that is left keeps its phase.
+    const reversed = chart([[0, 0, 0], [0, 4, 0], [4, 4, 0], [4, 0, 0]], [null, null, null, null]);
+    for (const anchorIds of [[null, null, null, null], ["a", null, null, null], ["a", null, "c", null]]) {
+      const result = transported(transportRecoveryChart(seed, { ...reversed, anchorIds }));
+      assert.equal(result.direction, -1);
+      assert.deepEqual(result.row.phase, [0, 1 / 4, 1 / 2, 3 / 4, 1]);
+      assert.deepEqual(result.row.pointsMm, seed.pointsMm);
+      assert.equal(result.persistentAnchors.length, anchorIds.filter((id) => id !== null).length);
+    }
+  });
+
+  test("refuses conflicting marks and a seed without length", (): void => {
     const current = chart([[0, 0, 0], [8, 0, 0], [8, 8, 0], [0, 8, 0]], ["a", "b", "c", "d"]);
-    assert.match(refusal(transportRecoveryChart(seed, current, "event")), /observed ordinary ordered relation/u);
     assert.match(
-      refusal(transportRecoveryChart(seed, { ...current, anchorIds: ["a", "b", null, null] }, "ordinary-ordered")),
-      /At least three uniquely ordered persistent anchors/u,
+      refusal(transportRecoveryChart(seed, { ...current, anchorIds: ["a", "c", "b", "d"] })),
+      /marks in different orders/u,
     );
     assert.match(
-      refusal(transportRecoveryChart(seed, { ...current, anchorIds: ["a", "c", "b", "d"] }, "ordinary-ordered")),
-      /Persistent anchor order conflicts/u,
-    );
-    assert.match(
-      refusal(transportRecoveryChart({ ...seed, pointsMm: [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]] }, current, "ordinary-ordered")),
+      refusal(transportRecoveryChart({ ...seed, pointsMm: [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]] }, current)),
       /no physical length/u,
     );
-    assert.throws(() => transportRecoveryChart(seed, { ...current, anchorIds: ["a", "b", "c"] }, "ordinary-ordered"), /Malformed closed observation chart/u);
-    assert.throws(() => transportRecoveryChart(seed, { ...current, corners: [4] }, "ordinary-ordered"), /name current observations/u);
+    assert.throws(() => transportRecoveryChart(seed, { ...current, anchorIds: ["a", "b", "c"] }), /Malformed closed observation chart/u);
+    assert.throws(() => transportRecoveryChart(seed, { ...current, corners: [4] }), /name current observations/u);
   });
 });

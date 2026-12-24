@@ -578,19 +578,18 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Transports closed contour phase through at least three ordered persistent
-   * anchors.
+   * Transports the phase of a closed contour onto the next one.
    *
-   * Supply finite millimetre points and an `ordinary-ordered` relation. Omitted
-   * phase uses normalized observed arclength. Conflicts or an unresolved seam
-   * return diagnostics and preserve the path. Invalid chart structure throws.
+   * Supply finite millimetre points and any number of marks that both contours
+   * carry. Where the marks leave the start or the direction open, the nearest
+   * one is taken. Omitted phase uses normalized observed arclength. Conflicts or
+   * an unresolved seam return findings. Invalid chart structure throws.
    */
   export function transportChart(
     previous: IAutoMovieRecoveryObservationChartSeed,
     current: IAutoMovieRecoveryObservationChart,
-    relation: string,
   ): IAutoMovieRecoveryObservationTransport {
-    return transportRecoveryChart(previous, current, relation);
+    return transportRecoveryChart(previous, current);
   }
 
   /**

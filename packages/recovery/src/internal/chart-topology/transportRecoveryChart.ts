@@ -12,18 +12,30 @@ import type {
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
- * Transport the phase of a closed observed contour through at least three
- * uniquely ordered persistent anchors.
+ * Transport the phase of a closed observed contour onto the next one.
  *
- * The order of anchors says which points correspond on the two contours. It
- * does not say how the material moved between them, and no guide curve along
- * the surface is read.
+ * Marks that each contour carries once fix the phases of their points. Without
+ * a mark, the point nearest to the start of the previous contour takes phase
+ * zero. Of the two directions, those that contradict the order of the marks fall
+ * out, and of the rest the one is taken whose points lie nearest to the previous
+ * contour at equal phase, by the sum of squared distances.
+ *
+ * The result says which points correspond on the two contours. It does not say
+ * how the material moved between them, and no guide curve along the surface is
+ * read.
  */
 export function transportRecoveryChart(
   previous: IAutoMovieRecoveryObservationChartSeed,
   current: IAutoMovieRecoveryObservationChart,
-  relation: string,
 ): IAutoMovieRecoveryObservationTransport {
+  /** One way to lay the current contour: its points in order and their phases. */
+  interface ILaying {
+    direction: 1 | -1;
+    indices: number[];
+    unwrapped: number[];
+  }
+  /** A mark's phase and the current point that takes it. */
+  type Hold = Pick<IAutoMovieRecoveryObservationAnchor, "phase" | "currentIndex">;
   function refuse(
     reason: string,
   ): IAutoMovieRecoveryObservationTransport {
@@ -65,10 +77,6 @@ export function transportRecoveryChart(
       a[2] + (b[2] - a[2]) * t,
     ];
   }
-  if (relation !== "ordinary-ordered")
-    return refuse(
-      "This transport requires an observed ordinary ordered relation; it does not infer event attachments",
-    );
   const np: number = previous.pointsMm.length,
     n: number = current.pointsMm.length;
   if (
@@ -138,82 +146,122 @@ export function transportRecoveryChart(
         b: IAutoMovieRecoveryObservationAnchor,
       ): number => a.phase - b.phase,
     );
-  if (anchors.length < 3)
-    return refuse(
-      "At least three uniquely ordered persistent anchors are required for this ordinary transport",
-    );
-  const ids: string[] = anchors.map(
-    (anchor: IAutoMovieRecoveryObservationAnchor): string => anchor.id,
-  ),
-    selected: Set<string> = new Set(ids),
-    start: number = anchors[0]!.currentIndex;
-  function ordered(direction: 1 | -1): string[] {
-    return Array.from(
-      { length: n },
-      (_: unknown, j: number): string | null =>
-        current.anchorIds[(start + direction * j + n) % n]!,
-    ).filter(
-      (id: string | null): id is string => id !== null && selected.has(id),
-    );
-  }
-  let direction: 1 | -1 = 1;
-  if (!ordered(1).every((id: string, i: number): boolean => id === ids[i])) {
-    direction = -1;
-    if (!ordered(-1).every((id: string, i: number): boolean => id === ids[i]))
-      return refuse(
-        "Persistent anchor order conflicts; no coordinate matching resolves it",
-      );
-  }
-  const indices: number[] = Array.from(
-    { length: n },
-    (_: unknown, j: number): number => (start + direction * j + n) % n,
-  );
-  const slots: Map<number, number> = new Map(
-    indices.map((index: number, i: number): [number, number] => [index, i]),
-  );
-  const points: Readonly<AutoMovieVector3Tuple>[] = indices.map(
-    (i: number): Readonly<AutoMovieVector3Tuple> => current.pointsMm[i]!,
-  ),
-    cumulative: number[] = [0];
-  for (let i: number = 0; i < n; i++) {
-    const distance: number = norm(sub(points[(i + 1) % n]!, points[i]!)),
-      sum: number = cumulative.at(-1)! + distance;
-    if (distance <= 0 || sum <= cumulative.at(-1)!)
-      return refuse(
-        "Current observed edges overflow and representably increasing",
-      );
-    cumulative.push(sum);
-  }
-  const anchorIndices: number[] = anchors.map(
-    (anchor: IAutoMovieRecoveryObservationAnchor): number =>
-      slots.get(anchor.currentIndex)!,
-  );
-  const unwrapped: number[] = Array.from(
-    { length: n + 1 },
-    (): number => Number.NaN,
-  );
-  unwrapped[n] = anchors[0]!.phase + 1;
-  for (let j: number = 0; j < anchors.length; j++) {
-    const a: number = anchorIndices[j]!,
-      b: number = j + 1 < anchors.length ? anchorIndices[j + 1]! : n;
-    const u: number = anchors[j]!.phase,
-      v: number =
-        j + 1 < anchors.length ? anchors[j + 1]!.phase : anchors[0]!.phase + 1;
-    const denominator: number = cumulative[b]! - cumulative[a]!;
-    for (let i: number = a; i < b; i++)
-      unwrapped[i] =
-        i === a
-          ? u
-          : u + ((v - u) * (cumulative[i]! - cumulative[a]!)) / denominator;
+  function squared(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number {
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   }
   if (
-    unwrapped.some(
-      (u: number, i: number): boolean => i > 0 && u <= unwrapped[i - 1]!,
+    current.pointsMm.some(
+      (point: Readonly<AutoMovieVector3Tuple>, i: number): boolean =>
+        norm(sub(current.pointsMm[(i + 1) % n]!, point)) <= 0,
     )
   )
+    return refuse("The current contour holds an edge without length");
+  // Without a mark the point nearest to the previous start takes phase zero.
+  let nearest: number = 0;
+  current.pointsMm.forEach(
+    (point: Readonly<AutoMovieVector3Tuple>, i: number): void => {
+      if (
+        squared(point, previous.pointsMm[0]!) <
+          squared(current.pointsMm[nearest]!, previous.pointsMm[0]!)
+      )
+        nearest = i;
+    },
+  );
+  const holds: readonly Hold[] = anchors.length
+    ? anchors
+    : [{ phase: 0, currentIndex: nearest }];
+  /** The slot of every hold when the current contour runs in one direction. */
+  function slotsOf(direction: 1 | -1): number[] {
+    return holds.map(
+      (hold: Hold): number =>
+        (direction * (hold.currentIndex - holds[0]!.currentIndex) + n) % n,
+    );
+  }
+  /** Phases by arc length between the holds, or nothing when they collapse. */
+  function lay(direction: 1 | -1): ILaying | undefined {
+    const indices: number[] = Array.from(
+      { length: n },
+      (_: unknown, j: number): number =>
+        (holds[0]!.currentIndex + direction * j + n) % n,
+    );
+    const cumulative: number[] = [0];
+    for (let i: number = 0; i < n; i++)
+      cumulative.push(
+        cumulative[i]! +
+          norm(
+            sub(
+              current.pointsMm[indices[(i + 1) % n]!]!,
+              current.pointsMm[indices[i]!]!,
+            ),
+          ),
+      );
+    const slots: number[] = [...slotsOf(direction), n];
+    const phases: number[] = [
+      ...holds.map((hold: Hold): number => hold.phase),
+      holds[0]!.phase + 1,
+    ];
+    const unwrapped: number[] = [];
+    for (let j: number = 0; j < holds.length; j++) {
+      const a: number = slots[j]!,
+        b: number = slots[j + 1]!,
+        u: number = phases[j]!,
+        v: number = phases[j + 1]!;
+      const length: number = cumulative[b]! - cumulative[a]!;
+      for (let i: number = a; i < b; i++)
+        unwrapped.push(
+          i === a ? u : u + ((v - u) * (cumulative[i]! - cumulative[a]!)) / length,
+        );
+    }
+    unwrapped.push(phases.at(-1)!);
+    return unwrapped.some(
+        (u: number, i: number): boolean => i > 0 && !(u > unwrapped[i - 1]!),
+      )
+      ? undefined
+      : { direction, indices, unwrapped };
+  }
+  /** Summed squared distance to the previous contour at equal phase. */
+  function departure(laying: ILaying): number {
+    let sum: number = 0;
+    let k: number = 0;
+    laying.indices.forEach((index: number, i: number): void => {
+      const u: number = laying.unwrapped[i]! % 1;
+      while (u < previousPhase![k]! || u >= previousPhase![k + 1]!)
+        k = (k + 1) % np;
+      const t: number = (u - previousPhase![k]!) /
+        (previousPhase![k + 1]! - previousPhase![k]!);
+      sum += squared(
+        current.pointsMm[index]!,
+        mix(previous.pointsMm[k]!, previous.pointsMm[(k + 1) % np]!, t),
+      );
+    });
+    return sum;
+  }
+  const directions: (1 | -1)[] = ([1, -1] as const).filter(
+    (direction: 1 | -1): boolean =>
+      slotsOf(direction).every(
+        (slot: number, i: number, all: number[]): boolean =>
+          i === 0 || slot > all[i - 1]!,
+      ),
+  );
+  if (directions.length === 0)
+    return refuse("The two contours carry their marks in different orders");
+  const layings: ILaying[] = directions
+    .map(lay)
+    .filter((laying: ILaying | undefined): laying is ILaying => laying !== undefined);
+  if (layings.length === 0)
     return refuse(
       "Transport collapses a phase interval in binary64; original geometry is retained",
     );
+  const { direction, indices, unwrapped }: ILaying = layings.reduce(
+    (best: ILaying, laying: ILaying): ILaying =>
+      departure(laying) < departure(best) ? laying : best,
+  );
+  const points: Readonly<AutoMovieVector3Tuple>[] = indices.map(
+    (i: number): Readonly<AutoMovieVector3Tuple> => current.pointsMm[i]!,
+  );
   const cornerSet: Set<number> = new Set(current.corners),
     scheduleSet: Set<number> = new Set(current.schedule);
   const entries: IAutoMovieRecoveryObservationEntry[] = indices.map(

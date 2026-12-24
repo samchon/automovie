@@ -16,15 +16,9 @@ import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinua
 export function prepareRecoveryOpenRuns(
   bundle: IAutoMovieRecoveryMeshSections,
   graph: IAutoMovieRecoveryOpenContinuation,
-  operator: "quadratic" | "ruled",
 ): IRecoveryOpenRuns {
-  if (
-    (operator !== "quadratic" && operator !== "ruled") ||
-    bundle.policy.toleranceMm <= 0
-  )
-    throw new Error(
-      "Explicit interpolation and a positive physical approximation budget required",
-    );
+  if (bundle.policy.toleranceMm <= 0)
+    throw new Error("A positive physical approximation budget is required");
   const {
     outgoing,
     incoming,

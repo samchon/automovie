@@ -80,9 +80,8 @@ export namespace AutoMovieRecoveryOpenRun {
   export function prepareOpenRuns(
     bundle: IAutoMovieRecoveryMeshSections,
     graph: IAutoMovieRecoveryOpenContinuation,
-    operator: "quadratic" | "ruled",
   ): IRecoveryOpenRuns {
-    return prepareRecoveryOpenRuns(bundle, graph, operator);
+    return prepareRecoveryOpenRuns(bundle, graph);
   }
   /**
    * Normalizes the phase widths of one saved open millimetre cubic.
