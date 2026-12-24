@@ -21,7 +21,7 @@ Give a line or cue a `place` when the audience should hear where it comes from, 
 <!-- @reference `IAutoMovieEventSound`, `IAutoMovieEventSoundRecording`, `IAutoMovieEventSoundGraph` and `AutoMovieAcousticMaterial` in `@automovie/interface`. -->
 
 - Set `acoustic` on models and supports so that contacts sound from their materials, and an event's `sound.strike` when the impulse and time of its contact are known.
-- Set an event's `sound.source` to an adopted recording or a synthesis graph when its kind and materials do not give the sound.
+- Set `sound.source` to an adopted recording or a synthesis graph on a contact whose materials do not give the sound, and on every other event that should be heard, which is silent without one.
 - Place an action sound without an event as an adopted cue at the played moment.
 
 ### Rooms
