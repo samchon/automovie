@@ -14,6 +14,6 @@ Equal temperament appears as `octave: 12` in the repeat's spacing and not as pow
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases put the twelfth fret at its equal-temperament distance, each stop midway behind its fret and the outer strings at the scale's length. The unit test refuses laws that an author tries to supply as dimensions.
+The instrument cases put the twelfth fret at its equal-temperament distance, each stop midway behind its fret and the outer strings at the scale's length. A right-handed guitar is asked for its high string and its lap on `+Z`, a left-handed one for both on `-Z`. The unit test refuses laws that an author tries to supply as dimensions.
 
 - satisfied: true

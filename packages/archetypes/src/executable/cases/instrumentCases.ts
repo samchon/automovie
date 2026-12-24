@@ -13,7 +13,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "instrument-dispatch-violin": {
-    create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 12, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 16, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -22,11 +22,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the strings lie across the neck, the first and the fourth apart",
+        name: "the strings lie across the neck, the highest on the +Z edge",
         read: {
           type: "distance",
-          from: { site: "string1" },
-          to: { site: "string4" },
+          from: { site: "string4" },
+          to: { site: "string1" },
           along: "z",
         },
         least: 0.01,
@@ -138,7 +138,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin": {
-    create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 137, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 141, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -153,11 +153,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         most: { read: { type: "dimension", id: "scale" }, times: 1.02 },
       },
       {
-        name: "the strings lie across the neck, the first and the fourth apart",
+        name: "the strings lie across the neck, the highest on the +Z edge",
         read: {
           type: "distance",
-          from: { site: "string1" },
-          to: { site: "string4" },
+          from: { site: "string4" },
+          to: { site: "string1" },
           along: "z",
         },
         least: 0.01,
@@ -165,7 +165,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum": {
-    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 164, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum }, 1),
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 168, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum }, 1),
     promises: [
       {
         name: "the side drum weighs its mass dimension",
@@ -185,8 +185,33 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "instrument-guitar-left-handed": {
+    create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 189, column: 19 }, ...INSTRUMENT_INPUTS.guitar, handed: "left" }, 1),
+    promises: [
+      {
+        name: "the high string lies on the -Z edge",
+        read: { type: "distance", from: { site: "string1" }, to: { site: "string6" }, along: "z" },
+        least: 0.03,
+      },
+      {
+        name: "the lap lies on the high string's side",
+        read: { type: "distance", from: { site: "lap" }, to: { site: "string1" }, along: "z" },
+        least: 0.03,
+      },
+    ],
+  },
+  "instrument-violin-left-handed": {
+    create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 204, column: 19 }, ...INSTRUMENT_INPUTS.violin, handed: "left" }, 1),
+    promises: [
+      {
+        name: "the highest string lies on the -Z edge",
+        read: { type: "distance", from: { site: "string1" }, to: { site: "string4" }, along: "z" },
+        least: 0.01,
+      },
+    ],
+  },
   "instrument-guitar": {
-    create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 185, column: 19 }, ...INSTRUMENT_INPUTS.guitar }, 1),
+    create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 214, column: 19 }, ...INSTRUMENT_INPUTS.guitar }, 1),
     promises: [
       {
         name: "the guitar weighs its mass dimension",
@@ -201,11 +226,21 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         most: { read: { type: "dimension", id: "scale" }, times: 1.001 },
       },
       {
-        name: "the high string lies on the -Z edge, the low one across the neck from it",
+        name: "the high string lies on the +Z edge, the low one across the neck from it",
+        read: {
+          type: "distance",
+          from: { site: "string6" },
+          to: { site: "string1" },
+          along: "z",
+        },
+        least: 0.03,
+      },
+      {
+        name: "the lap lies on the high string's side",
         read: {
           type: "distance",
           from: { site: "string1" },
-          to: { site: "string6" },
+          to: { site: "lap" },
           along: "z",
         },
         least: 0.03,

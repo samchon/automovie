@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeGuitar {
    * A steel-string guitar with numbered fret and string contacts.
    *
    * The guitar lies on its back with the neck along +X, the body to -X and
-   * string1 on its -Z edge. The neck and body contacts support fretting and
+   * string1, the highest, on its +Z edge. The neck and body contacts support fretting and
    * strumming.
    *
    * @param params The source location, construction sizes and measured overrides.
@@ -62,10 +62,12 @@ export namespace AutoMovieArchetypeGuitar {
    *   at equal-temperament distances from the nut.
    * - `string1` to `string6`: each string from the nut to the saddle, a bar
    *   framed at its middle with `+X` along it toward the nut. `string1` is the
-   *   high E on the `-Z` edge; the outer strings span the nut's width at the
+   *   high E on the `+Z` edge, the player's right hand's side of the neck seen
+   *   from the body; the outer strings span the nut's width at the
    *   nut and the saddle's at the saddle.
    * - `lap`: the `+Z` body face, centred on the rim with its normal toward
    *   the player's thigh when the neck points left and the board faces out.
+   * - A left-handed guitar has `string1` and `lap` on the `-Z` side.
    * - `strapTail` and `strapHeel`: strap attachment hooks at the centres of
    *   the `-X` and `+X` body faces, with their normals pointing out of the body.
    */
@@ -83,6 +85,13 @@ export namespace AutoMovieArchetypeGuitar {
     Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /**
+     * The player it is strung for. A left-handed one has its highest string
+     * and its lap on the `-Z` side; right-handed when absent.
+     */
+    handed?: "right" | "left";
+
     head: number;
     headWidthRatio: number;
   };

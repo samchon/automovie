@@ -7,8 +7,8 @@ export namespace AutoMovieArchetypeViolin {
   /**
    * A violin with four bowed-string contacts and a neck grasp.
    *
-   * The violin lies on its back with the neck along +X and string1 on its -Z
-   * edge. The bow is made separately with
+   * The violin lies on its back with the neck along +X and string1, the
+   * highest, on its +Z edge. The bow is made separately with
    * `AutoMovieArchetypeInstrument.createViolinBow`.
    *
    * @param params The source location, construction sizes and measured overrides.
@@ -54,8 +54,9 @@ export namespace AutoMovieArchetypeViolin {
    * - `string1` to `string4`: each string from the nut, at the neck's thickness
    *   above the top, to the bridge, at the bridge's height. Each is a bar
    *   framed at its middle with `+Y` up and `+X` along it toward the nut.
-   *   `string1` is the E on the `-Z` edge, and the strings are spaced as the
-   *   luthiers' table gives at the nut and the bridge.
+   *   `string1` is the E on the `+Z` edge, on the `-Z` edge of a left-handed
+   *   violin, and the strings are spaced as the luthiers' table gives at the
+   *   nut and the bridge.
    */
   export type Affordance = "neck" | `string${number}`;
 
@@ -63,6 +64,13 @@ export namespace AutoMovieArchetypeViolin {
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /**
+     * The player it is strung for. A left-handed one has its highest string
+     * on the `-Z` edge; right-handed when absent.
+     */
+    handed?: "right" | "left";
+
     scroll: number;
   };
 }

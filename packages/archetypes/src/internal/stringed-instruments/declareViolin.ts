@@ -133,6 +133,7 @@ export function declareViolin(
           },
           span: bridgeSpacing,
         },
+        params.handed,
       ),
       {
         id: "neck",

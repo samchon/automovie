@@ -113,8 +113,11 @@ export function declareGuitar(
         materialPart: "body",
         at: {
           part: "body",
-          align: { z: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: "x" },
+          align: { z: params.handed === "left" ? "min" : "max" },
+          facing: {
+            out: { x: 0, y: 0, z: params.handed === "left" ? -1 : 1 },
+            along: "x",
+          },
         },
         width: bodyLength,
         depth: bodyDepth,
@@ -143,6 +146,7 @@ export function declareGuitar(
         6,
         { at: end, span: nut },
         { at: { ...end, offset: { x: bridge } }, span: saddle },
+        params.handed,
       ),
       {
         id: "neck",

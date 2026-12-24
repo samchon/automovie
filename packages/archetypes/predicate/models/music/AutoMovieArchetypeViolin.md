@@ -14,6 +14,6 @@ The bridge stands the scale's length from the nut, written as the neck less the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument cases measure an outer string at the scale's length, find the first and the fourth string across the neck from each other and compare the weight with the mass dimension.
+The instrument cases measure an outer string at the scale's length, find the highest string on the `+Z` edge of a right-handed violin and on the `-Z` edge of a left-handed one, and compare the weight with the mass dimension.
 
 - satisfied: true
