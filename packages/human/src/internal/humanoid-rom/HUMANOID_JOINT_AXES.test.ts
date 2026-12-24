@@ -12,16 +12,16 @@ import { clinicalTurn } from "../figure-rig/clinicalTurn";
 import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "./HUMANOID_REST_FRAMES";
 
-describe("canonical hip joint axes", () => {
-  test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
+describe("canonical axes of the hip and the knee", () => {
+  test.each(["leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"] as const)("%s twists along the bent bone", (bone) => {
     const axes = HUMANOID_JOINT_AXES[bone]!;
     const seated = { flexion: 83.3, abduction: 20, twist: 55.2 };
     const crossed = clinicalTurn(bone, seated);
     const untilted = clinicalTurn(bone, { ...seated, twist: 0 });
-    const femur = { x: 0, y: -1, z: 0 };
+    const length = { x: 0, y: -1, z: 0 };
     assert.ok(AutoMovieGeometryVector3.distance(
-      AutoMovieGeometryQuaternion.rotateVector(crossed, femur),
-      AutoMovieGeometryQuaternion.rotateVector(untilted, femur),
+      AutoMovieGeometryQuaternion.rotateVector(crossed, length),
+      AutoMovieGeometryQuaternion.rotateVector(untilted, length),
     ) <= 1e-12);
     const order = clinicalOrder(axes);
     const read = AutoMovieGeometryRigPoseOperations.readAxisTurns(

@@ -1,4 +1,5 @@
 import { HUMAN_PHALANGES } from "../model/HUMAN_PHALANGES";
+import { DEFAULT_JOINT_AXES } from "./DEFAULT_JOINT_AXES";
 import type { IHumanJointAxes } from "./IHumanJointAxes";
 
 /**
@@ -21,9 +22,9 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
  * swings the thigh forward and positive ankle and toe flexion lift the toes
  * (dorsiflexion), the senses the table's ranges give them: hip flexion to 120°,
  * ankle dorsiflexion to 20° and toe dorsiflexion to 80°. Both sides share the
- * axis; abduction and twist keep the default Z and Y. The knee, spine, neck,
- * head, jaw and eyes already align with the default basis, so they are omitted
- * (and fall back to it).
+ * axis; abduction and twist keep the default Z and Y. The spine, neck, head, jaw
+ * and eyes already align with the default basis, so they are omitted (and fall
+ * back to it). The knee has that basis too, with an order of its own.
  *
  * The hand and every finger and thumb segment flex about Z, carrying the
  * fingertips toward the −Y palm, and twist about their length. The hand, the
@@ -57,9 +58,15 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
  *
  * The hips compose flexion, abduction and then internal or external axial
  * rotation, as in the ISB hip coordinate system and OpenSim Gait2392. Axial
- * rotation follows the femur even in a deeply flexed seated pose. Both knees,
- * ankles and toes retain their existing composition and ranges.
+ * rotation follows the femur even in a deeply flexed seated pose. The knees
+ * compose alike: the shin turns about its own length wherever the bend has taken
+ * it, so the turn that comes with a bend leaves the foot where the bend put it.
+ * Ankles and toes twist before they swing.
  *
+ * @reference Grood and Suntay 1983, "A joint coordinate system for the clinical
+ *   description of three-dimensional motions: application to the knee",
+ *   J. Biomech. Eng. 105:136-144: flexion about the femur's axis, rotation about
+ *   the tibia's, and abduction about the line between.
  * @see https://isbweb.org/standards/hip.pdf
  * @see https://github.com/opensim-org/opensim-core/blob/7e60ab548bd77562a78d1fdac1447a7bec64c17f/Bindings/Java/Matlab/examples/testData/Subject01/subject01_gait2392_scaled.osim
  *
@@ -119,5 +126,7 @@ export const HUMANOID_JOINT_AXES: Partial<
         ? { rotationOrder: "flexion-abduction-twist" as const }
         : {}),
     };
+  for (const s of ["leftLowerLeg", "rightLowerLeg"])
+    table[s] = { ...DEFAULT_JOINT_AXES, rotationOrder: "flexion-abduction-twist" };
   return table;
 })();

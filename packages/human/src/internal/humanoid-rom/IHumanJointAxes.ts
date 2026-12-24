@@ -22,8 +22,8 @@ export interface IHumanJointAxes {
   twistPlacement?: "proximal" | "distal";
 
   /**
-   * The order that the ISB recommends for the hip, from the parent to the child. It goes before
-   * `twistPlacement`.
+   * The order that the ISB recommends for the hip and the knee, from the parent to the child. It
+   * goes before `twistPlacement`.
    *
    * @see https://www.isbweb.org/standards/hip.pdf
    */
