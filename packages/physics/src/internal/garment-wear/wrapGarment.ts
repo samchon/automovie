@@ -18,6 +18,7 @@ import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import type { prepareGarmentTube } from "./prepareGarmentTube";
 import { raiseGarmentCollar } from "./raiseGarmentCollar";
 import { raiseGarmentHood } from "./raiseGarmentHood";
+import { readGarmentGap } from "./readGarmentGap";
 import { rollGarmentLegs } from "./rollGarmentLegs";
 import { rollGarmentPieces } from "./rollGarmentPieces";
 import { setGarmentSleeve } from "./setGarmentSleeve";
@@ -93,6 +94,7 @@ export function wrapGarment(props: {
   }
   if (tubes.has("leftLeg") || tubes.has("rightLeg")) rollGarmentLegs(wrap);
   const cloth: number[] = indices.map((i) => particles[i]!);
+  const gap: number = readGarmentGap([{ clearance }, ...under]);
   const surfaces = meshes.map((mesh, i) => prepareGarmentDistance(mesh, i > 0));
   sew();
   if (tubes.has("neck")) raiseGarmentCollar(wrap);
@@ -150,7 +152,7 @@ export function wrapGarment(props: {
       const k: number = 3 * particles[i]!;
       if (p) points[k / 3] = [joined[k]!, joined[k + 1]!, joined[k + 2]!];
     }
-    clearGarmentStart(points, cloth, surfaces, GAP);
+    clearGarmentStart(points, cloth, surfaces, gap);
     if (whole && points.every((p) => p)) {
       const pose: Float64Array = Float64Array.from(points.flatMap((p) => p!));
       const read = (i: number): GarmentPoint => [
@@ -169,7 +171,7 @@ export function wrapGarment(props: {
         })),
         clear: (moved): void => {
           for (const i of moved) points[i] = read(i);
-          clearGarmentStart(points, cloth, surfaces, GAP, moved);
+          clearGarmentStart(points, cloth, surfaces, gap, moved);
           for (const [i, p] of points.entries()) pose.set(p!, 3 * i);
         },
       });
@@ -184,6 +186,3 @@ export function wrapGarment(props: {
     }
   }
 }
-
-/** Metres between the body and a cloth that starts on it, the `gap` that `checkShirt.js` settles at. */
-const GAP: number = 0.006;

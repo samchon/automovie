@@ -7,13 +7,18 @@ import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /** Physical operations supplied to dressing queries by the compiler. */
 export interface IAutoMovieGarmentSolver {
-  /** Settle the pieces and return XYZ metres in sewn particle order. */
+  /**
+   * Settle the pieces on their wearer.
+   *
+   * A garment that does not fit or does not come to rest has its best places beside what is wrong with it. `null` is
+   * left for one that is only cut and not sewn.
+   */
   wear(
     cut: IAutoMovieGarmentCut,
     support: IAutoMovieGarmentSupport,
     left: IAutoMovieVector3,
     under: readonly IAutoMovieGarmentSolver.IObstacle[],
-  ): IAutoMovieResult<{ positions: Float64Array; extension: number }, IAutoMovieArchetypeError, null>;
+  ): IAutoMovieResult<IAutoMovieGarmentSolver.IWorn, IAutoMovieArchetypeError, IAutoMovieGarmentSolver.IWorn | null>;
 
   /** Prepare a stationary wearer and lower layers for a particle pose check. */
   prepareClearance(props: {
@@ -42,6 +47,15 @@ export interface IAutoMovieGarmentSolver {
 }
 
 export namespace IAutoMovieGarmentSolver {
+  /** A garment on its wearer. */
+  export interface IWorn {
+    /** `XYZ` metres in the order of the sewn particles. */
+    readonly positions: Float64Array;
+
+    /** Largest extension per metre of flat cloth in any direction. */
+    readonly extension: number;
+  }
+
   /** Outward triangles over XYZ metres. */
   export interface ISurface {
     readonly positions: ArrayLike<number>;

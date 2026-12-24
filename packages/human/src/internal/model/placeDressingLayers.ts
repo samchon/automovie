@@ -34,6 +34,9 @@ import { separated } from "./separated";
  * GarmentCode d44962997902 pygarment/garmentcode/panel.py:338–346.
  * A rigid chart preserves both yarn lengths. A seam whose endpoints still
  * disagree requires a drape solution and cannot be averaged into contact.
+ *
+ * What is wrong with a layer is told beside the layers that could be placed, the innermost ones up to the first that has
+ * no place. A garment that the solver could not bring to rest, or that does not fit, is worn as well as it can be.
  */
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -44,8 +47,13 @@ export function placeDressingLayers(
   vertices?: readonly number[],
   solver?: IAutoMovieGarmentSolver,
   stance: IAutoMovieModelProducts.ILayer["stance"] = [],
-): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<
+  IAutoMovieModelProducts["layers"],
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  IAutoMovieModelProducts["layers"] | null
+> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  const warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
   const axis = garmentLeftAxis(wearer.joints);
   if (!axis.success) return {
@@ -59,16 +67,20 @@ export function placeDressingLayers(
   for (const [index, layer] of layers.entries()) {
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
-    function refuse(kind: IAutoMovieModelReader.Finding, reason: string): void {
-      errors.push(
-        humanFinding(
-          "human.layers",
-          kind,
-          ["layers", index],
-          "a separated, fully registered rest placement",
-          reason,
-        ),
+    function describe(
+      kind: IAutoMovieModelReader.Finding,
+      reason: string,
+    ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> {
+      return humanFinding(
+        "human.layers",
+        kind,
+        ["layers", index],
+        "a separated, fully registered rest placement",
+        reason,
       );
+    }
+    function refuse(kind: IAutoMovieModelReader.Finding, reason: string): void {
+      errors.push(describe(kind, reason));
     }
     if (!topology || !topology.indices.length) {
       refuse("closure", "Missing sewn triangles.");
@@ -130,7 +142,8 @@ export function placeDressingLayers(
         else if (budget.maximum < budget.minimum)
           refuse("range", `${hold.opening}: extended rim at most ${budget.maximum} m, support requires at least ${budget.minimum} m.`);
       }
-      if (errors.length !== initialErrors) continue;
+      // The solver hangs the garment at its level all the same.
+      if (errors.length !== initialErrors && !solver) continue;
     }
     const positions: number[] = [];
     const normals: number[] = [];
@@ -179,11 +192,12 @@ export function placeDressingLayers(
           clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
         })),
       );
-      if (!solved.success) {
-        for (const finding of solved.errors)
-          refuse("uncertain", finding.axis + ": " + finding.reason);
-        continue;
-      }
+      if (!solved.success)
+        for (const { axis, reason } of solved.errors)
+          refuse("uncertain", axis + ": " + reason);
+      for (const { axis, reason } of solved.warnings ?? [])
+        warnings.push({ ...describe("uncertain", axis + ": " + reason), severity: "warning" });
+      if (!solved.value) continue;
       const xyz: Float64Array = solved.value.positions;
       for (const [row, id] of topology.particles.entries()) {
         const x: number = xyz[3 * id]!;
@@ -344,9 +358,10 @@ export function placeDressingLayers(
       },
     });
   }
+  const beside = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value: null, errors }
-    : { success: true, value: placed };
+    ? { success: false, value: placed, errors, ...beside }
+    : { success: true, value: placed, ...beside };
 }
 
 /** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */

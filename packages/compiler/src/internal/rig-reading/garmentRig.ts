@@ -4,14 +4,13 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
-import type { IGarmentCloth } from "./IGarmentCloth";
 import type { ILaidPieces } from "./ILaidPieces";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import { assumedCloth } from "./assumedCloth";
 import { clothMaterials } from "./clothMaterials";
-import { garmentSheet } from "./garmentSheet";
 import { garmentSites } from "./garmentSites";
 import { layPieces } from "./layPieces";
 import { linkMass } from "./linkMass";
@@ -46,10 +45,10 @@ export function garmentRig(
       reason: `The garment "${id}" states no density, so its pieces are not sewn and have no mass.`,
       fix: "State the density of the garment.",
     })] };
-  const cloth: IGarmentCloth = fabric ?? assumedCloth(density);
+  const cloth: AutoMoviePhysicsGarmentSheet.ICloth = fabric ?? assumedCloth(density);
   const laid: ILaidPieces = layPieces(topology, cloth.thickness);
   const points: readonly number[] = sewnPoints(topology, []);
-  const sheet: IAutoMovieRigLooseSheet = garmentSheet(
+  const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
     cut,
     topology,
     cloth,

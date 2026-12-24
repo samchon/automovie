@@ -38,4 +38,7 @@ export interface IAutoMovieGarmentSupport {
    * Required for a cut with closures.
    */
   readonly fastened?: readonly string[];
+
+  /** Gravity in which it comes to rest, metres per second squared. Absent: standard gravity, downward. */
+  readonly gravity?: IAutoMovieVector3;
 }

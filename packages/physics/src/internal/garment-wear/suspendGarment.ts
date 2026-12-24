@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
-import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
+import type { IGarmentLevel } from "./IGarmentLevel";
 
 /**
  * Suspend the seams of an otherwise unsupported garment during

@@ -84,6 +84,31 @@ test("a folded or closing piece goes to the shell solver", (): void => {
   assert.deepEqual(fastened, ["button"]);
 });
 
+test("a garment that does not come to rest is worn beside what is told of it", (): void => {
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = {
+    ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
+  };
+  const count: number = folded.topology!.masses.length;
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear: () => ({
+      success: false,
+      value: { positions: Float64Array.from({ length: 3 * count }, (_, i) => i), extension: 0 },
+      errors: [{
+        domain: "archetype", kind: "parameter", severity: "error", archetype: "patch", axis: "at",
+        path: "at", value: null, feasible: null, expected: "a rest", reason: "still moves", fix: "none",
+      }],
+    }),
+  };
+  const result = placeDressingLayers(surface, [layer], [folded], {}, undefined, solver);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ reason }) => reason), ["at: still moves"]);
+  assert.equal(result.value?.length, 1);
+  const first: number = folded.topology!.particles[0]!;
+  assert.deepEqual([...result.value![0]!.surface.mesh.positions].slice(0, 3), [3 * first, 3 * first + 1, 3 * first + 2]);
+});
+
 test("the solver meets a coarser skin and keeps its deviation as further clearance", (): void => {
   // A flat square of many vertices has the shape of a few.
   const side: number = 16;

@@ -5,11 +5,11 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
 import { clothMaterials } from "./clothMaterials";
-import { garmentSheet } from "./garmentSheet";
 import { garmentSites } from "./garmentSites";
 import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
@@ -55,7 +55,7 @@ export function dressingRig(
     if (shut.length > 0)
       losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
     const points: readonly number[] = sewnPoints(topology, shut);
-    const sheet: IAutoMovieRigLooseSheet = garmentSheet(
+    const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
       layer.cut,
       topology,
       layer.support.fabric,

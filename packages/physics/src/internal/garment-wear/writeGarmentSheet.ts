@@ -26,7 +26,7 @@ import type { IGarmentCloth } from "./IGarmentCloth";
  * @param points The point of each particle. All that one point joins begins in the middle.
  * @param over Ids of the sheets inside of it.
  */
-export function garmentSheet(
+export function writeGarmentSheet(
   { pattern }: Pick<IAutoMovieGarmentCut, "pattern">,
   { flat, particles, indices, masses, panels, plies, folds }: IAutoMovieGarmentTopology,
   fabric: IGarmentCloth,

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryGravity } from "@automovie/geometry";
-
-import type { IGarmentCloth } from "./IGarmentCloth";
+import type { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
 /**
  * A plain woven cloth of a stated weight, for a garment that states nothing else of its cloth.
@@ -13,7 +12,7 @@ import type { IGarmentCloth } from "./IGarmentCloth";
  * @reference Peirce, "The 'handle' of cloth as a measurable quantity", Journal of the Textile
  *   Institute 21, 1930, T377: flexural rigidity as weight by area and the cube of the bending length.
  */
-export function assumedCloth(density: number): IGarmentCloth {
+export function assumedCloth(density: number): AutoMoviePhysicsGarmentSheet.ICloth {
   return {
     id: "cloth",
     thickness: density / BULK,

@@ -74,6 +74,7 @@ import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
+import { passHumanFindings } from "./passHumanFindings";
 import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareHumanSurface } from "./prepareHumanSurface";
 import { prepareModelSkin } from "./prepareModelSkin";
@@ -394,7 +395,9 @@ export function installHumanModel(
       },
     },
   );
-  const placement: IQuery<IPlacement, "layers"> = registry.register<IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content">(
+  const placement: IQuery<IPlacement, "layers"> = registry.register<
+    IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content", IAutoMovieModelProducts["layers"] | null
+  >(
     {
       name: "human.layers",
       keying: "content",
@@ -420,9 +423,12 @@ export function installHumanModel(
   ): IAutoMovieCompilerModelProvider.IView => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
-    ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
+    ): IAutoMovieResult<
+      IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+      IAutoMovieModelProducts[Request[1]["type"]] | null
+    > {
       const [source, demand]: IAutoMovieCompilerModel.IProduct = args;
-      return request.run<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieModelReader.Finding>(
+      return request.run<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieModelReader.Finding, IAutoMovieModelProducts[Request[1]["type"]] | null>(
         site(source),
         (
           context: IAutoMovieCompilerQueryContext,
@@ -683,12 +689,13 @@ export function installHumanModel(
             },
             fit: (): IProjection<"fit"> => {
               const placed: IProjection<"layers"> = results.layers!();
-              if (!placed.success) return placed;
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
+              if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
               const member: ReturnType<typeof dressing> = dressing()!;
-              return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value,
+              const fit = bindDressingFit(neutral.value, member.field("layers")!.value.slice(0, placed.value.length), placed.value,
                 member.field("coverage")?.value, vertices, undefined, solver);
+              return passHumanFindings(placed, fit.value, fit);
             },
             scene: (): IProjection<"scene"> => {
               if (typeof source !== "string" && (
@@ -704,8 +711,8 @@ export function installHumanModel(
               if (!member)
                 return unavailable("scene", "a registered dressing or a bound Human drawing");
               const dressed: IProjection<"dressed"> = results.dressed!();
-              if (!dressed.success) return dressed;
-              return { success: true, value: dressingScene(member.id, member.field("layers")!.value, dressed.value) };
+              return passHumanFindings(dressed, dressed.value &&
+                dressingScene(member.id, member.field("layers")!.value.slice(0, dressed.value.layers.length), dressed.value));
             },
             humanoid: (): IProjection<"humanoid"> => {
               const rig = results.skeleton!();
@@ -790,9 +797,10 @@ export function installHumanModel(
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
-              if (!placed.success) return placed;
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
+              if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["dressed"]>(placed, null);
+              const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
               const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
               const member: ReturnType<typeof dressing> = dressing()!;
               const coverage: IAutoMovieDressing["coverage"] = member.field("coverage")?.value;
@@ -800,8 +808,8 @@ export function installHumanModel(
               const contributors: Map<number, Set<string>> = new Map();
               let layers: IAutoMovieModelProducts["layers"] = placed.value;
               if (coverage) {
-                const binding: IProjection<"fit"> = bindDressingFit(neutral.value, member.field("layers")!.value,
-                  placed.value, coverage, vertices, (
+                const binding: IProjection<"fit"> = bindDressingFit(neutral.value,
+                  member.field("layers")!.value.slice(0, placed.value.length), placed.value, coverage, vertices, (
                     triangle: number,
                     layer: string,
                   ): void => {
@@ -809,14 +817,13 @@ export function installHumanModel(
                     names.add(layer);
                     contributors.set(triangle, names);
                   }, solver);
-                if (!binding.success) return binding;
-                const buffers: Float32Array[] = binding.value.layers.map(
+                const buffers: Float32Array[] = (binding.value?.layers ?? []).map(
                   (layer: IAutoMovieGarmentStretchFit.ILayer): Float32Array => new Float32Array(layer.positions.length),
                 );
-                report = binding.value.update(positions, buffers);
-                if (!report.success) return {
-                  success: false, value: null,
-                  errors: [humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
+                if (!binding.success) errors.push(...binding.errors);
+                report = binding.value?.update(positions, buffers) ?? null;
+                if (report && !report.success)
+                  errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
                     [...report.findings ?? [], ...report.regions.filter((
                       region: IAutoMovieGarmentStretchFit.IRegion,
                     ): boolean => !region.success)
@@ -824,9 +831,9 @@ export function installHumanModel(
                         region: IAutoMovieGarmentStretchFit.IRegion,
                       ): string =>
                         region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)]
-                      .join(" ") || "The draw buffers do not preserve the admitted fit.")],
-                };
-                layers = placed.value.map((
+                      .join(" ") || "The draw buffers do not preserve the admitted fit."));
+                // Without an admitted fit the layers are drawn where they were placed.
+                if (report?.success) layers = placed.value.map((
                   layer: IAutoMovieModelProducts.ILayer,
                   i: number,
                 ): IAutoMovieModelProducts.ILayer => ({
@@ -836,7 +843,7 @@ export function installHumanModel(
                   },
                 }));
               }
-              return { success: true, value: {
+              const value: IAutoMovieModelProducts["dressed"] = {
                 body: [{
                   positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
                   ...(physicalVertices ? { physicalVertices } : {}),
@@ -845,7 +852,8 @@ export function installHumanModel(
                   [triangle, names],
                 ): IAutoMovieModelProducts.ICoverage =>
                   ({ mesh: "body.0", triangle, layers: [...names] })),
-              } };
+              };
+              return passHumanFindings(placed, value, errors.length ? { success: false, value, errors } : { success: true, value });
             },
             anthropometry: (): IProjection<"anthropometry"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
@@ -1089,8 +1097,12 @@ interface IMeasure {
   readonly headCircumference: number;
 }
 
+/** Products that are drawn as well as they can be beside what is wrong with them. */
+type AutoMovieDrawnProduct = "layers" | "fit" | "scene" | "dressed";
+
 type IProjection<Name extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
-  IAutoMovieModelProducts[Name], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
+  IAutoMovieModelProducts[Name], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  IAutoMovieModelProducts[Name & AutoMovieDrawnProduct] | null
 >;
 
 type IQuery<Key, Name extends keyof IAutoMovieModelProducts> = (
