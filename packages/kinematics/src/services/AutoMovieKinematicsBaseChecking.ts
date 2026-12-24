@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { checkMovement } from "../internal/least-work/checkMovement";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Find where a movement does not meet what is asked, and the least that mends it. */
 export namespace AutoMovieKinematicsBaseChecking {
@@ -50,6 +51,13 @@ export namespace AutoMovieKinematicsBaseChecking {
      */
     readonly wanted: readonly IWanted[];
 
+    /**
+     * Frames that belong to another movement than this one. A frame with the rule `base` is
+     * found here by what it says. One that is missing leaves what reads it untested. Absent,
+     * no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -62,7 +70,7 @@ export namespace AutoMovieKinematicsBaseChecking {
   }
 
   /** What was handed at a look, with what it found. */
-  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted"> {
+  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted" | "tracks"> {
     /** Its answer. */
     readonly checked: IChecked;
   }

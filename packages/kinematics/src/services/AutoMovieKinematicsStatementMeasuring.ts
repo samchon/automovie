@@ -15,6 +15,7 @@ import type {
 } from "@automovie/physics";
 
 import { measureStatement } from "../internal/statement-measuring/measureStatement";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Tell how far a pose is from what a statement asks. */
 export namespace AutoMovieKinematicsStatementMeasuring {
@@ -60,6 +61,13 @@ export namespace AutoMovieKinematicsStatementMeasuring {
      * row and is told as missing. Only the pairs that name the statement are read.
      */
     readonly solids: ISolids | null;
+
+    /**
+     * Frames that belong to another movement than this one, read at this second with their
+     * value and rate. A frame with the rule `base` is found here by what it says. One that is
+     * missing leaves what reads it untested. Absent, no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The bodies where only their bases place them, or `null` when no frame asks for

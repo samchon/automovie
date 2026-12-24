@@ -10,12 +10,21 @@ import type {
 
 import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 
 /** Write what was asked and what the finished motion shows of it. */
 export namespace AutoMovieKinematicsStagingReporting {
   /** What is asked. */
   export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion"> {
+    /**
+     * Frames that belong to another movement than this one. A frame with the rule `base` is
+     * found here by what it says. One that is missing leaves what reads it untested. Absent,
+     * no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
     /** The movements of the common masses. */
     readonly masses: readonly IAutoMovieResolvedMass[];
 
@@ -24,6 +33,20 @@ export namespace AutoMovieKinematicsStagingReporting {
      * without a way.
      */
     readonly laid: IAutoMovieStagedMotion | null;
+
+    /**
+     * What each addition and each draw brought by itself, as it was laid: on coordinates in
+     * `parts`, on frames in `frames`. What the played motion lacks of it is told as taken.
+     * Absent, no share is known.
+     */
+    readonly added?: Pick<AutoMovieKinematicsMotionAddition.IAdded, "parts" | "frames">;
+
+    /**
+     * Where the additions on frames led these frames from the settled movement. What the
+     * played frame lacks of it was taken from the additions, and a correction below them is
+     * no part of it. Absent, no such place is known.
+     */
+    readonly wanted?: readonly AutoMovieKinematicsBaseChecking.IWanted[];
 
     /** What the solves found to stand against a statement. */
     readonly held: readonly IAutoMovieStagingHeld[];

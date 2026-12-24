@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { solvePose } from "../internal/pose-solve/solvePose";
+import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Solve the poses of one part at one moment. */
@@ -78,6 +79,13 @@ export namespace AutoMovieKinematicsPoseSolve {
      * read again in every round. A pair counts by its own rank.
      */
     readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+    /**
+     * Frames that belong to another movement than this one, read at this second with their
+     * value and rate. A frame with the rule `base` is found here by what it says. One that is
+     * missing leaves what reads it untested. Absent, no such frame is known.
+     */
+    readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
     /**
      * The bodies where only their bases place them, or `null` when no frame asks for

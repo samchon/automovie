@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
@@ -82,6 +85,25 @@ export namespace AutoMovieKinematicsFrameReading {
      * statements. Absent, it stands still.
      */
     readonly velocity?: Required<IAutoMovieStagingVelocity>;
+  }
+
+  /**
+   * Where a frame is over time that belongs to another movement than the one that is asked
+   * about: that of the bases, the ways and the additions alone, or the one without some
+   * statements. At one second it is an entry of `kept`.
+   */
+  export interface ITrack {
+    /** The frame. It is found again by what it says, since each statement has one of its own. */
+    readonly frame: IAutoMovieResolvedFrameDerived;
+
+    /** Seconds in which it is known. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Its place in the world, metres. */
+    readonly place: IAutoMovieStagedCurve;
+
+    /** Its attitude in the world, a quaternion. */
+    readonly attitude: IAutoMovieStagedCurve;
   }
 
   /** One frame in the world. */
