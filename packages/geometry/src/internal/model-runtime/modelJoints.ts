@@ -265,6 +265,9 @@ export function modelJoints(
       const { at, carries, rides, travel: stop, reverse: back, follows, beam, ...spec } = joint;
       const { turns, way: direction } = jointTraits(joint);
       const linear: boolean = !turns;
+      if (joint.axis && !length(joint.axis))
+        issues.tell("model.assembly", "range", [...path, "axis"],
+          `The axis of joint ${id} has no length, so it moves as one that states none`, id);
       const travel: number | undefined = reach("travel", stop, 1);
       const declared: number | undefined = reach("reverse", back, -1);
       const { minimum, maximum } = affordanceTravelRange({

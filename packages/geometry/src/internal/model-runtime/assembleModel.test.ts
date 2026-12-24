@@ -1549,7 +1549,7 @@ test("a valve, a joystick and a slide along a slanted way are declared by their 
   const { x, y, z } = slide!.axes[0]!.direction;
   assert.ok(x === 0 && Math.abs(y - Math.SQRT1_2) < 1e-15 && Math.abs(z - Math.SQRT1_2) < 1e-15);
   assert.throws(() => compile({ ...panel, joints: [{ ...panel.joints[0]!, axis: { x: 0, y: 0, z: 0 } } as IModelInput["joints"][number]] }),
-    /needs a length above 0/);
+    /has no length, so it moves as one that states none/);
 });
 
 test("a joint ends the other way where a point it moves meets a plane", (): void => {
