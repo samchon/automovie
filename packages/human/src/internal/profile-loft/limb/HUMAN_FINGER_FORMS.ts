@@ -61,7 +61,7 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipSide: { place: 3.4949, direction: 0.0988, height: 0.0817, above: 0.4146, below: 0.3747, width: 36.773 },
         tipSideFar: { place: 3.5563, direction: 214.66, height: 0.1924, above: 0.5759, below: 0.5153, width: 37.027 },
       },
-      reach: { from: 0.62, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.66, to: 1.1 }, round: [{ from: 0.85, to: 0.62, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
+      reach: { from: 0.4, root: 0.85, to: 4, depth: 0.1, near: 0, band: { from: 0.44, to: 1.15 }, round: [{ from: 0.63, to: 0.4, power: 2 }, { from: 3.38, to: 4, power: 2.3 }] },
     },
   },
   middle: {

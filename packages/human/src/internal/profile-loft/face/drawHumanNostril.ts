@@ -1,6 +1,7 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { limitHumanOffset } from "../limitHumanOffset";
 import type { IHumanHead } from "./IHumanHead";
 import { betweenHumanPoints } from "./betweenHumanPoints";
 
@@ -68,7 +69,14 @@ export function drawHumanNostril({ front, landmarks: { alare, pronasale, subnasa
   });
   const row = (deep: number, size: number): AutoMovieVector3Tuple[] => {
     const centre: AutoMovieVector3Tuple = V.sub(middle, V.scale(out, deep * wing));
-    return rim.map((point, i) => betweenHumanPoints(centre, V.add(point, V.scale(inward[i]!, deep * wing)), size));
+    const [own, ...beside] = [0, 1, POINTS - 1].map((step) => (i: number) => {
+      const k: number = (i + step) % POINTS;
+      return { at: rim[k]!, out: V.scale(inward[k]!, -Math.sign(deep)) };
+    });
+    return rim.map((point, i) => {
+      const way: number = limitHumanOffset(own!(i), beside.map((other) => other(i)), Math.abs(deep) * wing);
+      return betweenHumanPoints(centre, V.sub(point, V.scale(own!(i).out, way)), size);
+    });
   };
   return {
     detail: DETAIL, start: V.add(middle, V.scale(out, 1.5 * BEFORE[0] * wing)), end: V.sub(middle, V.scale(out, DOME * wing)),

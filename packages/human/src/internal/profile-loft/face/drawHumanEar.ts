@@ -2,11 +2,12 @@ import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V }
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { smoothHumanShare } from "../limb/smoothHumanShare";
+import { limitHumanOffset } from "../limitHumanOffset";
 import type { IHumanEar } from "./IHumanEar";
 import { betweenHumanPoints } from "./betweenHumanPoints";
 import { roundHumanCourse } from "./roundHumanCourse";
 
-const DETAIL: number = 1.2;
+const DETAIL: number = 1.4;
 /** Points of a sketch round the ear. */
 const POINTS: number = 72;
 /**
@@ -70,6 +71,12 @@ export function drawHumanEar(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISke
   };
 }
 
+/** Way from the middle of the concha to the edge at a turn, along the plate. */
+function outwardAt({ middle, edge }: IHumanEar, turn: number): AutoMovieVector3Tuple {
+  const [back, up] = V.sub(edge(turn), middle);
+  return V.unit([back, up, 0]) ?? [1, 0, 0];
+}
+
 /** Section of the ear at a turn, from the floor of the concha over the edge into the head. */
 function trace(ear: IHumanEar, turn: number): AutoMovieVector3Tuple[] {
   const { middle, helix, narrow, crus } = ear;
@@ -85,10 +92,11 @@ function trace(ear: IHumanEar, turn: number): AutoMovieVector3Tuple[] {
   const start: AutoMovieVector3Tuple = betweenHumanPoints(base!, [beside[0], beside[1], base![2]], lost);
   const foot: AutoMovieVector3Tuple = floor(start, base![2]);
   const root: number = ear.rooted(turn);
-  const outward: AutoMovieVector3Tuple = V.unit([edge![0] - middle[0], edge![1] - middle[1], 0]) ?? [1, 0, 0];
+  const outward: AutoMovieVector3Tuple = outwardAt(ear, turn);
   const low: number = Math.min(middle[2], base![2]) - DEEP;
   const end = (from: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const [back, up] = V.sub(from, V.scale(outward, narrow * (from[2] - low)));
+    const beside = [-1, 1].map((step) => ({ at: ear.behind(turn + step / POINTS), out: outwardAt(ear, turn + step / POINTS) }));
+    const [back, up] = V.sub(from, V.scale(outward, limitHumanOffset({ at: from, out: outward }, beside, narrow * (from[2] - low))));
     return [back, up, low];
   };
 

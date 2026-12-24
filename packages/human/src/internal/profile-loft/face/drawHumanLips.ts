@@ -29,7 +29,7 @@ const PRESS: number = 2;
 /** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this height there and near them, in millimetres. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
 const LOW: number = 0.8;
-/** The body of the lips lies this far behind their border. */
+/** The body of the lips lies this far behind their border. Past the corners it closes round with the skin. */
 const BEHIND: number = 13;
 
 /** Draw both lips from one corner of the mouth to the other. */
@@ -39,15 +39,21 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
     const upper: AutoMovieVector2Tuple[] = lip(head, mouth, x, "upper");
     const lower: AutoMovieVector2Tuple[] = lip(head, mouth, x, "lower");
     const [[top, over], [bottom, under]]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [upper[0]!, lower[0]!];
+    const deep: number = behind(mouth, x);
     const body: AutoMovieVector2Tuple[] = [
-      [bottom, under - BEHIND], [(top + bottom) / 2, (over + under) / 2 - BEHIND], [top, over - BEHIND],
+      [bottom, under - deep], [(top + bottom) / 2, (over + under) / 2 - deep], [top, over - deep],
     ];
     return [...upper, contactAt(head, mouth, x), ...lower.reverse(), ...body].map(([up, ahead]): AutoMovieVector3Tuple => [x, up, ahead]);
   });
   const far: number = mouth.half + mouth.breadth;
   const [corner] = mouth.contact(1);
-  const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - BEHIND / 2];
+  const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - behind(mouth, reach.at(-1)!) / 2];
   return { detail: DETAIL, start: reflect(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflect)), ...left] };
+}
+
+/** Depth of the body behind the border. */
+function behind({ half, breadth }: IHumanMouth, x: number): number {
+  return BEHIND * Math.sqrt(Math.max(0, 1 - (Math.max(0, x - half) / breadth) ** 2));
 }
 
 /** Line where the lips meet, and the skin past its end. */

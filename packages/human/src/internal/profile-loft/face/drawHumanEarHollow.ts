@@ -48,7 +48,7 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     const over: number = smoothHumanShare((ear.head(foot[0], foot[1]) - foot[2] + CLEAR) / CLEAR);
     const low: number = Math.min(middle[2], foot[2]) - over * UNDER;
     return [
-      at(0.6 * wall(foot), low), at(0.95 * wall(foot), low), at(wall(foot), foot[2]), at(wall(rim), rim[2]),
+      at(0.5 * wall(foot), low), at(0.85 * wall(foot), low), at(wall(foot), foot[2]), at(wall(rim), rim[2]),
       at(wall(rim), rim[2] + OPEN), at(0.5 * wall(rim), rim[2] + OPEN),
     ];
   });

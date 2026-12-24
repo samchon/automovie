@@ -36,8 +36,8 @@ const BODY: number = 0.45;
 /** Sketches by their shares of the plate's length. */
 const ALONG: readonly number[] = [-0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0.7, 0.85, 0.94, 1];
 /**
- * At the free edge the last sketch closes towards the middle of the digit, by
- * these shares of the way. The skin of the tip closes round before it, so
+ * At the free edge the last sketch closes towards the middle of the tip before
+ * it, by these shares of the way. The skin of the tip closes round there, so
  * sketches laid on that skin would run through each other.
  */
 const FRONT: readonly number[] = [0.12, 0.35, 0.65];
@@ -78,7 +78,7 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
   const rows: AutoMovieVector3Tuple[][] = ALONG.map((share, i) =>
     [under(i, -0.92, RIM), ...outer.map((x) => put(share, x * halfAt(share)).at), under(i, 0.92, RIM), under(i, 0, BODY)]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
-  const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]));
+  const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at((placeAt(1) + tube.reach.to) / 2, turn)]));
   rows.push(...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))));
   // The root closes in the middle of its sketch.
   const start: AutoMovieVector3Tuple = V.scale(V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!), 1 / 2);

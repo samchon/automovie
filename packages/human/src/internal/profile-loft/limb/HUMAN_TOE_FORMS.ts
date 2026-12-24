@@ -32,7 +32,7 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         tipSide: { place: 2.5015, direction: 339.0157, height: 0.1797, above: 1, below: 0.3832, width: 33.059 },
         tipSideFar: { place: 2.683, direction: 221.0768, height: 0.1957, above: 0.5901, below: 0.5279, width: 31.5176 },
       },
-      reach: { from: 0.78, root: 0.9, to: 3, depth: 0.1, near: 0, band: { from: 0.8, to: 1.04 }, round: [{ from: 0.9, to: 0.78, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
+      reach: { from: 0.62, root: 0.9, to: 3, depth: 0.1, near: 0, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
     },
   },
   indextoe: {
