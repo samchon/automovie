@@ -2,29 +2,42 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { boundKeys } from "../motion-measuring/boundKeys";
 import type { IRelationShare } from "../solve-order/IRelationShare";
+import { listAtoms } from "../staging-reading/listAtoms";
 import { holdValue } from "./holdValue";
 
 /**
- * Write the share that a relation gives over one phase as a curve of one piece, or
- * `null` for a stated curve.
+ * Write the share that a relation gives over one phase as a curve.
  *
  * A lead that goes over follows `3u^2 - 2u^3` between its two moments, which is a cubic.
- * So its part inside the phase is written exactly. A relation in which nobody leads gives
- * no part of a place.
+ * So its part inside the phase is one piece and exact. A stated curve goes through its keys
+ * in the same cubics that every other reader of the statement takes, cut at the phase. A
+ * relation in which nobody leads gives no part of a place.
  *
- * @todo Write a stated curve of a share, whose keys name moments.
+ * @returns The curve, or `null` for a stated one of which no key ever comes.
  */
 export function writeLead(
   { seconds }: IAutoMovieResolvedSchedule,
+  statement: IAutoMovieResolvedStatement,
   share: IRelationShare | null,
   phase: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve | null {
   if (share === null || typeof share === "number") return holdValue("scalar", [share ?? 0], phase);
-  if ("keys" in share) return null;
+  if ("keys" in share) {
+    const moments: readonly number[] = listAtoms(statement).flatMap((atom) => (atom.type === "moment" && atom.path[0] === "lead" ? [atom.moment] : []));
+    const keys = share.keys.map(({ value, rate }, key: number) => ({ second: seconds[moments[key]!]!, value, rate: rate ?? null }));
+    if (!keys.some(({ second }) => second > -Infinity)) return null;
+    const { cuts, from } = boundKeys(keys);
+    if (phase.start === phase.end) return holdValue("scalar", [from(phase.start)[0]!], phase);
+    const times: Float64Array = Float64Array.of(phase.start, ...cuts.filter((second) => second > phase.start && second < phase.end), phase.end);
+    const pieces: readonly Float64Array[] = Array.from(times.subarray(0, -1), from);
+    return { kind: "scalar", width: 1, times, coefficients: Float64Array.from(pieces.flatMap((piece) => Array.from(piece))) };
+  }
   const start: number = seconds[share.from]!;
   const coefficients: Float64Array = new Float64Array(4);
   AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 0, seconds[share.to]! - start, share.rises ? 0 : 1, 0, share.rises ? 1 : 0, 0);

@@ -16,12 +16,14 @@ import { overlaps } from "./overlaps";
  *
  * The seconds are compared to the last bit, because both sides come from one schedule.
  *
+ * @param last Second at which the motion ends.
  * @param entries The entries of the body, by their begin.
  * @param held Who holds each body in each phase.
  */
 export function checkCoverage(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
+  last: number,
   number: number,
   exists: IAutoMovieMotionInterval | null,
   entries: readonly IAutoMovieResolvedPieces[],
@@ -51,7 +53,10 @@ export function checkCoverage(
     if (!attitude) missing(interval.start, interval.end, "the attitude of the root");
     if (coordinates.length !== rig.coordinates.length || still.length !== rig.coordinates.length)
       missing(interval.start, interval.end, `each of the ${rig.coordinates.length} coordinates`);
-    const other = held.find((one) => one.body === number && one.holder !== holder && overlaps(schedule.phases[one.phase]!.interval, interval));
+    const other = held.find((one) => {
+      const { start, end } = schedule.phases[one.phase]!.interval;
+      return one.body === number && one.holder !== holder && overlaps({ start, end: Math.min(end, last) }, interval);
+    });
     if (other) {
       const name = (relation: number): string => (relation < 0 ? "the world" : `the relation ${staging.statements[relation]?.address.path.join("/") ?? relation}`);
       report({

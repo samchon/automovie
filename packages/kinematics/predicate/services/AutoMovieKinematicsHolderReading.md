@@ -16,6 +16,6 @@ The distance to what is fixed is a breadth first search over the relations, and 
 
 `AutoMovieKinematicsHolderReading.test.ts` lets a person, an excavator and a horse take a glass from a table with one link and hand it to another, with stated leads and without. Further tests vary parts of a share, contacts on one link and on two, leaders that name no link, rings of two to four bodies in several orders, a body that holds itself, bodies that come late or never, and one pose without length. Two tests read whole stagings of a person and of an excavator. The service refuses nothing.
 
-Unproven: the two tests of whole stagings need `AutoMovieKinematicsStagingReading.read` and `AutoMovieKinematicsPhaseCut.cut`, whose bodies are missing. Repair: write those bodies and run the tests.
+Unproven: the two tests of whole stagings were not run since `AutoMovieKinematicsStagingReading.read` and `AutoMovieKinematicsPhaseCut.cut` have bodies. Repair: run the file.
 
 - satisfied: false

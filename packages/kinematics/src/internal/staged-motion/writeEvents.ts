@@ -14,21 +14,22 @@ import { spanOf } from "./spanOf";
  * Write what happens at single moments, in order of time: the impacts that were found,
  * and everything that follows from the schedule.
  *
- * A statement that lasts begins and ends. One that lasts to the end of the staging has no
- * end, because nothing ends there but the motion. A statement that changes a body, and
- * a body that comes or goes meanwhile, give a change. Where a relation begins or ends is
- * not known here.
+ * A statement that lasts begins and ends. One that lasts to the end of the staging, or
+ * goes on where the motion ends earlier, has no end, because nothing ends there but the
+ * motion. A statement that changes a body, and a body that comes or goes meanwhile, give a
+ * change. Where a relation begins or ends is not known here.
  *
+ * @param interval The time of the motion.
  * @param numbers Number of each statement among the written relations, -1 for others.
  */
 export function writeEvents(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
+  { start, end }: IAutoMovieMotionInterval,
   impacts: readonly IAutoMovieStagedEvent[],
   numbers: Int32Array,
   report: ReportFinding,
 ): readonly IAutoMovieStagedEvent[] {
-  const [start, end] = [schedule.seconds[0]!, schedule.seconds[1]!];
   const nothing = { normal: null, point: null, impulse: null, speed: null };
   const events: IAutoMovieStagedEvent[] = [];
   const relations: Map<string, number> = new Map();
@@ -53,14 +54,14 @@ export function writeEvents(
       add(second, "change", namedBodies(one));
       continue;
     }
-    const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, cuts);
+    const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, cuts, end);
     if (!span) continue;
     const bodies: Int32Array = namedBodies(one);
     add(span.start, changes ? "change" : "begin", bodies);
-    if (span.end < end || (to !== 1 && schedule.seconds[to]! === end)) add(span.end, changes ? "change" : "end", bodies);
+    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment]! === span.end)) add(span.end, changes ? "change" : "end", bodies);
   }
   for (const [number, body] of staging.bodies.entries()) {
-    const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to);
+    const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to, [], end);
     if (!span) continue;
     for (const [moment, second] of [[body.from, span.start], [body.to, span.end]] as const)
       if (second > start && second < end && !changed.has(moment))

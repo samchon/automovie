@@ -76,20 +76,31 @@ export function checkSeams(
   }
 }
 
-/** List the knots of a curve inside a span of time at which its sides differ by more than rounding. */
+/**
+ * List the knots of a curve inside a span of time at which its sides differ by more than
+ * rounding.
+ *
+ * Before its first and behind its last knot a curve keeps its value, so a rate there is a
+ * jump like any other.
+ */
 function listSeams({ width, times, coefficients }: IAutoMovieStagedCurve, what: string, { start, end }: IAutoMovieMotionInterval): readonly ISeam[] {
   const seams: ISeam[] = [];
-  for (let piece: number = 1; piece < times.length - 1; ++piece) {
-    const second: number = times[piece]!;
+  const pieceAt = (piece: number): compareSides.IPiece | null =>
+    piece < 0 || piece > times.length - 2 ? null : { coefficients, first: 4 * width * piece, seconds: times[piece + 1]! - times[piece]! };
+  const rest = (piece: compareSides.IPiece, second: number): compareSides.IPiece => ({
+    coefficients: Float64Array.from({ length: 4 * width }, (_, index) =>
+      (index % 4 ? 0 : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, piece.first + index, second))),
+    first: 0, seconds: piece.seconds,
+  });
+  for (const [knot, second] of times.entries()) {
     if (second <= start || second >= end) continue;
-    const seconds: number = second - times[piece - 1]!;
-    const begin: number = 4 * width * piece;
-    const apart = compareSides(
-      width, { coefficients, first: begin - 4 * width, seconds }, { coefficients, first: begin, seconds: times[piece + 1]! - second },
-    );
+    const [before, behind] = [pieceAt(knot - 1), pieceAt(knot)];
+    const left: compareSides.IPiece = before ?? rest(behind!, 0);
+    const right: compareSides.IPiece = behind ?? rest(before!, before!.seconds);
+    const apart = compareSides(width, left, right);
     if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan) continue;
-    const sides: readonly number[] = Array.from({ length: width }, (_, component) => begin + 4 * component).flatMap((next) =>
-      [AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, next - 4 * width, seconds), coefficients[next]!]);
+    const sides: readonly number[] = Array.from({ length: width }, (_, component) => 4 * component).flatMap((at) =>
+      [AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, left.first + at, left.seconds), right.coefficients[right.first + at]!]);
     seams.push({ second, what, sides, ...apart });
   }
   return seams;

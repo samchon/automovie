@@ -2,21 +2,20 @@ import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieK
 import type { ReportFinding } from "./ReportFinding";
 import { pointsAt } from "./pointsAt";
 
-/**
- * Name what is asked and cannot be written yet, and every number of a body that the
- * staging does not have.
- *
- * @todo Write a motion that ends earlier, stored states of loose parts and curves that
- *   repeat. Until then a request with one of them is refused as a whole.
- */
-export function checkWriting(props: AutoMovieKinematicsMotionWriting.IProps, report: ReportFinding): void {
-  const refuse = (segments: readonly (string | number)[], what: string): void => report({
-    kind: "unsupported", segments, value: null, expected: "Curves that pass once, over the whole time of the staging, of bodies of links and joints",
-    reason: `${what} cannot be written yet.`, fix: "Leave it out, or wait for a version that has it.",
-  });
-  if (props.end !== undefined && props.end !== props.schedule.seconds[1]!) refuse(["end"], "A motion that ends before its staging");
-  props.loose.forEach(({ body }, index) => refuse(["loose", index], `A loose part of the body ${props.staging.bodies[body]?.id ?? body}`));
-  const { bodies } = props.staging;
+/** Name every number that the staging does not have, and an end outside of its time. */
+export function checkWriting({ staging, schedule, pieces, masses, loose, events, end }: AutoMovieKinematicsMotionWriting.IProps, report: ReportFinding): void {
+  const [first, last] = [schedule.seconds[0]!, schedule.seconds[1]!];
+  if ((first <= last) === false)
+    report({
+      kind: "range", segments: ["end"], value: last, expected: `A second from ${first} on`,
+      reason: `The staging ends at ${last} s and begins at ${first} s.`, fix: "Let the staging end behind its begin.",
+    });
+  else if (end !== undefined && (end >= first && end <= last) === false)
+    report({
+      kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
+      reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
+    });
+  const { bodies, statements } = staging;
   const names = (segments: readonly (string | number)[], body: number): void => {
     if (!pointsAt(body, bodies.length))
       report({
@@ -24,10 +23,22 @@ export function checkWriting(props: AutoMovieKinematicsMotionWriting.IProps, rep
         reason: `The staging has no body with the number ${body}.`, fix: "Name a body that the staging has.",
       });
   };
-  props.pieces.forEach(({ body }, index) => names(["pieces", index, "body"], body));
-  props.events.forEach((event, index) => event.bodies.forEach((body, at) => names(["events", index, "bodies", at], body)));
-  props.pieces.forEach(({ body, place, attitude, coordinates }, index) => {
-    if ([place, attitude, ...coordinates].some((curve) => curve?.repeats))
-      refuse(["pieces", index], `A curve of the body ${props.staging.bodies[body]?.id ?? body} that repeats`);
+  pieces.forEach(({ body }, index) => names(["pieces", index, "body"], body));
+  loose.forEach(({ body }, index) => names(["loose", index, "body"], body));
+  events.forEach((event, index) => event.bodies.forEach((body, at) => names(["events", index, "bodies", at], body)));
+  masses.forEach((mass, index) => {
+    mass.bodies.forEach((body, at) => names(["masses", index, "bodies", at], body));
+    if (!pointsAt(mass.phase, schedule.phases.length))
+      report({
+        kind: "reference", segments: ["masses", index, "phase"], value: mass.phase, expected: `The number of one of ${schedule.phases.length} phases`,
+        reason: `The schedule has no phase with the number ${mass.phase}.`, fix: "Name a phase of the schedule.",
+      });
+    mass.loads.forEach(({ relation }, at) => {
+      if (statements[relation]?.statement.type !== "relation")
+        report({
+          kind: "reference", segments: ["masses", index, "loads", at, "relation"], value: relation, expected: "The number of a relation of the staging",
+          reason: `The statement with the number ${relation} is no relation, so it bears nothing.`, fix: "Name the relation that bears the load.",
+        });
+    });
   });
 }

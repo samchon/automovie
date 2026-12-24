@@ -16,16 +16,18 @@ import { spanOf } from "./spanOf";
 import { writeLead } from "./writeLead";
 
 /**
- * Write each relation that comes, with its time and who leads in it.
+ * Write each relation that comes before the motion ends, with its time and who leads in it.
  *
- * @todo Write the curves of its force, its moment and its point of touch from the
- *   movement of the common masses. Until then each of them has the number -1, which says
- *   that it was not computed.
+ * What it bears is written when the bodies can be placed, so its force, its moment and its
+ * point have the number -1 here.
+ *
+ * @param motion The time of the motion.
  * @returns The relations, and the number of each statement among them, -1 for others.
  */
 export function writeRelations(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
+  motion: IAutoMovieMotionInterval,
   list: CurveList,
   instants: InstantList,
   report: ReportFinding,
@@ -33,21 +35,22 @@ export function writeRelations(
   const leads: readonly ICurvePart[][] = staging.statements.map(() => []);
   const refused: Set<number> = new Set();
   schedule.phases.forEach(({ interval }, phase) => {
+    if (interval.start >= motion.end && interval.start > motion.start) return;
     for (const { relation, share } of relationShares(staging, schedule, phase)) {
-      const curve: IAutoMovieStagedCurve | null = writeLead(schedule, share, interval);
+      const curve: IAutoMovieStagedCurve | null = writeLead(schedule, staging.statements[relation]!, share, interval);
       if (curve) leads[relation]!.push({ interval, curve });
       else refused.add(relation);
     }
   });
   for (const number of refused)
     report({
-      kind: "unsupported", segments: ["statements", number, "lead"], value: null, expected: "A share that is a number, or none",
-      reason: "A share that is stated as a curve cannot be written yet.", fix: "State it as a number, or leave it to the rules.",
+      kind: "missing", segments: ["statements", number, "lead", "keys"], value: null, expected: "A key whose moment comes",
+      reason: "The share is stated as a curve, and none of its keys has a second.", fix: "State the share at a moment that comes, or as a number.",
     });
   const numbers: Int32Array = new Int32Array(staging.statements.length).fill(-1);
   const relations: IAutoMovieStagedRelation[] = [];
   for (const [number, { statement, address, from, to, cuts, frames }] of staging.statements.entries()) {
-    const interval: IAutoMovieMotionInterval | null = statement.type === "relation" ? spanOf(schedule, from, to, cuts) : null;
+    const interval: IAutoMovieMotionInterval | null = statement.type === "relation" ? spanOf(schedule, from, to, cuts, motion.end) : null;
     if (!interval || refused.has(number)) continue;
     numbers[number] = relations.length;
     const lead: IAutoMovieStagedCurve = joinCurves(leads[number]!);

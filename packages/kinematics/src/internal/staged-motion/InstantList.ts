@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -7,7 +8,7 @@ import type {
 
 /**
  * The instants of a motion: those that the staging declares, and behind them each other
- * moment that a frame of a relation reads.
+ * moment that a frame of a relation reads. One that the motion does not reach has no second.
  */
 export class InstantList {
   /** The instants by their number. */
@@ -18,6 +19,7 @@ export class InstantList {
   public constructor(
     private readonly staging: IAutoMovieResolvedStaging,
     private readonly schedule: IAutoMovieResolvedSchedule,
+    private readonly interval: IAutoMovieMotionInterval,
   ) {
     for (const { statement, address, from } of staging.statements) if (statement.type === "instant") this.add(from, address);
   }
@@ -34,9 +36,9 @@ export class InstantList {
   }
 
   private add(moment: number, statement: IAutoMovieStagedInstant["statement"]): number {
-    const { seconds } = this.schedule;
-    const second: number = seconds[moment]!;
-    const number: number = this.instants.push({ statement, second: second >= seconds[0]! && second <= seconds[1]! ? second : null }) - 1;
+    const second: number = this.schedule.seconds[moment]!;
+    const { start, end } = this.interval;
+    const number: number = this.instants.push({ statement, second: second >= start && second <= end ? second : null }) - 1;
     if (!this.numbers.has(moment)) this.numbers.set(moment, number);
     return number;
   }

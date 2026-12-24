@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -8,6 +7,8 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
+
+import { prepareFrames } from "../internal/staged-motion/prepareFrames";
 
 /** Follow frames of a motion without reading whole bodies. */
 export namespace AutoMovieKinematicsFramePlaying {
@@ -55,9 +56,6 @@ export namespace AutoMovieKinematicsFramePlaying {
   export function prepare(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>> {
-    // @todo Resolve the frames against the motion, keep the curves and links
-    // above them and evaluate these alone. Film, light, sound and events follow
-    // places of bodies through it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsFramePlaying.prepare", props);
+    return prepareFrames(props);
   }
 }
