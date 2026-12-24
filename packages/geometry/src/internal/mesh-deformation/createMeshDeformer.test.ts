@@ -25,7 +25,6 @@ function clean(
   };
 }
 
-// Ported from the legacy host geometry/meshDeformation.test.ts.
 describe("createMeshDeformer", () => {
   test("gives the mesh as it comes out and names what is wrong with it", (): void => {
     const mesh: IAutoMovieMesh = {

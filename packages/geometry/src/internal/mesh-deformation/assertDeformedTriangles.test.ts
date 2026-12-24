@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { assertDeformedTriangles } from "./assertDeformedTriangles";
 
-// The legacy host's refusal helper, inlined.
 function throwsError(task: () => unknown, messageIncludes: string | readonly string[] = []): boolean {
   const fragments: readonly string[] = typeof messageIncludes === "string" ? [messageIncludes] : messageIncludes;
   try {
@@ -13,7 +12,6 @@ function throwsError(task: () => unknown, messageIncludes: string | readonly str
   }
 }
 
-// Ported from the legacy host geometry/meshDeformation.test.ts.
 describe("assertDeformedTriangles", () => {
   test("admits huge finite cofactors and refuses an infinite one", (): void => {
     const slanted: number[] = [0, 0, 0, 0, 0, 1, 1, -1, 0];

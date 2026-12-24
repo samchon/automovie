@@ -67,7 +67,7 @@ describe("fitHermiteField", (): void => {
     }
   });
 
-  it("matches legacy number[][] solveDenseSystem bitwise (0 ULP) and returns null on singular input", (): void => {
+  it("matches solveDenseSystem over rows of numbers bitwise (0 ULP) and returns null on singular input", (): void => {
     const subCount: number = 10;
     const subCentres: number[] = centres.slice(0, subCount * 3);
     const subNormals: number[] = normals.slice(0, subCount * 3);
@@ -99,18 +99,18 @@ describe("fitHermiteField", (): void => {
         subNormals[3 * k + 2]!,
       );
     }
-    const legacy: number[] | null = solveDenseSystem(rows, right);
-    assert.ok(legacy !== null);
+    const plain: number[] | null = solveDenseSystem(rows, right);
+    assert.ok(plain !== null);
     const fastField: IHermiteField | null = fitHermiteField(
       subCentres,
       subNormals,
     );
     assert.ok(fastField !== null);
     for (let j: number = 0; j < subCount; ++j) {
-      assert.ok(Object.is(fastField.alphas[j], legacy[4 * j]));
-      assert.ok(Object.is(fastField.betas[3 * j], legacy[4 * j + 1]));
-      assert.ok(Object.is(fastField.betas[3 * j + 1], legacy[4 * j + 2]));
-      assert.ok(Object.is(fastField.betas[3 * j + 2], legacy[4 * j + 3]));
+      assert.ok(Object.is(fastField.alphas[j], plain[4 * j]));
+      assert.ok(Object.is(fastField.betas[3 * j], plain[4 * j + 1]));
+      assert.ok(Object.is(fastField.betas[3 * j + 1], plain[4 * j + 2]));
+      assert.ok(Object.is(fastField.betas[3 * j + 2], plain[4 * j + 3]));
     }
     // Singular duplicate-centre input must return null identically.
     const singularMatrix: Float64Array = new Float64Array(2 * 3);

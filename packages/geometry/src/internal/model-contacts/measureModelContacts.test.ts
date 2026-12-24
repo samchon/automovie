@@ -41,7 +41,6 @@ const pair = (b: IAutoMovieModelPart): IAutoMovieModelContact => measureModelCon
 /** Whether a gap between faces is the stated one but for the rounding of places below 4 m. */
 const close = (x: number, y: number): boolean => nclose(x, y, ulps(4, 8));
 
-// Ported from the legacy host test_engine_geometry_model_contacts.
 describe("measureModelContacts", () => {
   test("classifies cube pairs as apart, touching, crossing or contained with face gaps", () => {
     const apart: IAutoMovieModelContact = pair(moved(1.5));

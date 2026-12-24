@@ -38,14 +38,14 @@ describe("validateDeclaredReferences", (): void => {
 describe("validateRange", (): void => {
   /**
    * `validateRange` admits a scalar against independently open or closed
-   * endpoints; the default interval is closed and the legacy form is open at the
-   * lower end.
+   * endpoints; the default interval is closed, and one without its lower
+   * end is stated by one argument.
    *
    * Scenarios:
    *
    * 1. An open (0, 180) interval refuses 0, 180 and 181 at `$camera` with the
    *    expected text "(0, 180)", and accepts 0.001, 90 and 179.999.
-   * 2. The default interval [0, 90] accepts 0 and 90; the legacy open-lower (0, 90]
+   * 2. The default interval [0, 90] accepts 0 and 90; the interval (0, 90]
    *    accepts 90; the refusal texts read "[0, 90]" for -1 and "(0, 90]" for 91.
    * 3. An unbounded maximum accepts the finite value 1 under either upper endpoint
    *    policy.
@@ -53,7 +53,7 @@ describe("validateRange", (): void => {
    *    lower infinite end excludes -Infinity by IEEE order with one located
    *    diagnostic carrying the authored value.
    */
-  test("validateRange admits a scalar against independently open or closed endpoints; the default interval is closed and the legacy form is open at the lower end", (): void => {
+  test("validateRange admits a scalar against independently open or closed endpoints; the default interval is closed, and one without its lower end is stated by one argument", (): void => {
     function camera(value: number): IAutoMovieConstraintViolation[] {
       const violations: IAutoMovieConstraintViolation[] = [];
       validateRange(
@@ -101,7 +101,7 @@ describe("validateRange", (): void => {
       violations,
       false,
     );
-    assert.deepEqual(violations, [], "legacy equalities");
+    assert.deepEqual(violations, [], "stated ends");
     validateRange(
       -1,
       "$default",
@@ -124,7 +124,7 @@ describe("validateRange", (): void => {
     );
     assert.ok(violations.some((item: IAutoMovieConstraintViolation): boolean =>
         item.expected.includes("(0, 90]"),
-      ), "legacy bracket");
+      ), "open lower bracket");
     for (const inclusiveMax of [true, false]) {
       const unbounded: IAutoMovieConstraintViolation[] = [];
       validateRange(

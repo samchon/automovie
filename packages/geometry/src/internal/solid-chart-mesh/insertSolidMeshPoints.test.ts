@@ -146,7 +146,6 @@ describe("insertSolidMeshPoints", () => {
     );
   });
 
-  // Replaces legacy test_engine_geometry_solid_mesh_insert_collinear (#4818).
   test("inserts grid points that round off an existing diagonal onto alternating sides without collinear triangles", () => {
     const a: AutoMovieVector2Tuple = [20.916666666666668, 2.7791011935602015];
     const b: AutoMovieVector2Tuple = [22.15, 2.5374402202071407];

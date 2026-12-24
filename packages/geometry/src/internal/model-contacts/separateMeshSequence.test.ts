@@ -4,7 +4,6 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { separateMeshSequence } from "./separateMeshSequence";
 
-// Ported from the legacy host geometry/meshSequence.test.ts.
 describe("separateMeshSequence", () => {
   test("mesh sequence separates overlapping members along the authored axis and leaves other axes intact", (): void => {
   function plane(z: number, x: number = 0): IAutoMovieMesh {
