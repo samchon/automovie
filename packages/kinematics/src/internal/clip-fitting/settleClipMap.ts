@@ -114,8 +114,9 @@ export function settleClipMap(
   const reaches = (segments: Segments, name: string, end: string, base: string, tip: "tip" | "point", link: string | null): boolean => {
     const number: number = findRigEnd(rig, end);
     if (number < 0) return add("reference", [...segments, name], end, "An end of the rig", `The rig has no end ${end}. The entry is left out.`, "Name one of its ends.");
-    // @todo Waits for the admission of a rig to state the joints that carry loose matter.
-    //   Such an end has no links there, so no chain can be fitted to it.
+    // @todo Waits for the admission of a rig to state the joints that carry the held points of loose matter, with
+    //   the place of the site at rest against the last of them. An end on it has no links there yet. Then its chain is
+    //   fitted to that place like any other, and the matter goes along by its own simulation.
     if (rig.sites[rig.ends[number]!.site]!.link < 0)
       return add("unsupported", [...segments, name], end, "An end whose site is fixed to a link", `The site of ${end} follows loose matter, whose place no angle gives. The entry is left out.`, "Name an end on a link.");
     if (!known([...segments, "carrier"], base)) return false;
