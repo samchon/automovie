@@ -7,9 +7,11 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IMovement } from "./IMovement";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { holderLink } from "./holderLink";
+import { ledSections } from "./ledSections";
 import { placeLink } from "./placeLink";
 import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
@@ -24,13 +26,20 @@ import { rootSections } from "./rootSections";
  * reads the body, so what is solved there keeps the exact hold. A place that nothing holds
  * keeps the difference, and so does a hold that was missed by more than its tolerance:
  * nothing glides into a hand that did not reach it.
+ *
+ * A base, a way or a mass that leads a root from there on is met alike. One that begins elsewhere by
+ * more than the tolerance is a jump that was stated. It is played, and the writer of the motion
+ * tells it.
+ *
+ * @param led Times in which a root has places of its own although no base states them.
  */
 export function keepHolders(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
+  led: readonly IMovement.ILed[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging } = timed;
-  const sections: readonly IRootSection[] = rootSections(timed, true);
+  const sections: readonly IRootSection[] = ledSections(rootSections(timed, true), led);
   let all: readonly IAutoMovieResolvedPieces[] = pieces;
   for (const section of sections) {
     const { body, interval } = section;
@@ -39,7 +48,7 @@ export function keepHolders(
       (one) => one.body === body && one.interval.start === second,
     );
     const earlier: boolean = all.some((one) => one.body === body && one.interval.end === second && one.interval.start < second);
-    if (entry === undefined || !earlier || section.by === "base" || typeof section.by === "object") continue;
+    if (entry === undefined || !earlier) continue;
     const link: { readonly body: number; readonly link: number } | null =
       entry.holder === -1 ? { body: -1, link: -1 } : holderLink(staging, body, entry.holder);
     if (link === null || entry.place === null || entry.attitude === null) continue;
@@ -57,8 +66,9 @@ export function keepHolders(
     const offset: Float64Array = offsetOf(entry.place, entry.attitude, place);
     if (offset.every((value) => value === 0)) continue;
     const missed: boolean = isMissed(timed, section, offset);
-    const until: number = typeof section.by === "number" && !missed ? nextMoment(timed, section) : entry.interval.end;
+    if (missed && typeof section.by !== "number") continue;
     const rest: boolean = section.by === "rest" || missed;
+    const until: number = rest ? entry.interval.end : nextMoment(timed, section);
     const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion({
       pieces: all,
       corrections: [
@@ -98,9 +108,10 @@ function offsetOf(
 }
 
 function isMissed({ staging }: ITimed, { by }: IRootSection, offset: Float64Array): boolean {
-  if (typeof by !== "number") return false;
-  const { statement } = staging.statements[by]!;
-  const own = statement.type === "relation" ? statement.tolerance : undefined;
+  // What rests stays where it is, however far that is from where it had been let go.
+  if (by === "rest") return false;
+  const statement = typeof by === "number" ? staging.statements[by]!.statement : null;
+  const own = statement?.type === "relation" ? statement.tolerance : undefined;
   const distance: number = own?.distance ?? staging.staging.tolerance.distance;
   const angle: number = own?.angle ?? staging.staging.tolerance.angle;
   // The four numbers of two attitudes are half of the angle between them apart.

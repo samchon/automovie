@@ -47,6 +47,6 @@ export function playMovement(
     tolerance,
   );
   if (!roots.success) return roots;
-  const kept: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepHolders(timed, roots.value);
+  const kept: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepHolders(timed, roots.value, movement.led);
   return kept.success ? { success: true, value: { ...movement, added, pieces: kept.value } } : kept;
 }

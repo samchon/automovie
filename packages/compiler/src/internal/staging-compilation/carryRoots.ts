@@ -27,6 +27,7 @@ import { holderLink } from "./holderLink";
 import { invertMotion } from "./invertMotion";
 import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
+import { ledSections } from "./ledSections";
 import { locateStatement } from "./locateStatement";
 import { moveCurve } from "./moveCurve";
 import { placeLink } from "./placeLink";
@@ -95,13 +96,7 @@ export function carryRoots(
 
   // What stands still is asked with the bases also where the ways are asked without them.
   const givers: readonly IRootSection[] = rootSections(timed, true);
-  const sections: readonly IRootSection[] = (below === null ? givers : rootSections(timed, false)).map((found): IRootSection => {
-    const isLed: boolean = led.some(
-      ({ body, interval: { start, end } }) =>
-        body === found.body && start <= found.interval.start && found.interval.end <= end,
-    );
-    return found.by === "rest" && isLed ? { ...found, by: "base" } : found;
-  });
+  const sections: readonly IRootSection[] = ledSections(below === null ? givers : rootSections(timed, false), led);
   for (const section of divideSections(staging, sections)) {
     if (below !== null && !below.has(section.body)) continue;
     const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
