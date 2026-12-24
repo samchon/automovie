@@ -58,6 +58,8 @@ export function declareDoorbell(
       placeAt("collar", { z: plateDepth }, undefined, { x: 90 }),
       placeAt("buttonCap", { z: plateDepth }, undefined, { x: 90 }),
     ],
+    // The collar round the button lies wholly on the plate's front.
+    relations: [{ type: "on", things: ["collar"], of: "plate" }],
     joints: [
       {
         id: "button",

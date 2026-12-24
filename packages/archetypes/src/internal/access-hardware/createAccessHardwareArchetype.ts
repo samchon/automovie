@@ -51,19 +51,14 @@ export function createAccessHardwareArchetype(
     params.kind,
     params,
     seed,
-    // @todo The relation of two parts that keep apart or lie inside one another
-    // replaces the rows at rest, and its proof over a joint's travel the rows
-    // with `travel`.
+    // @todo A relation that rests a thing on a face refuses a key as soon as it is
+    // pressed in. One that reads the thing at rest replaces the two rows that keep
+    // the keys on the plate.
     [
       {
         terms: { bowSize: 0.7, bladeWidth: -1 },
         minimum: 0,
         reason: "The blade is narrower than the bow.",
-      },
-      {
-        terms: { keyPitch: 1, keySize: -1.1 },
-        minimum: 0,
-        reason: "Neighbouring keys stand apart.",
       },
       {
         terms: { plateWidth: 1, keyPitch: -2, keySize: -1 },
@@ -79,16 +74,6 @@ export function createAccessHardwareArchetype(
         terms: { keySize: build.keyHeight, travel: -1 },
         minimum: 0,
         reason: "A pressed key stays proud of the plate.",
-      },
-      {
-        terms: { plateWidth: 1, buttonDiameter: -build.collarOuter },
-        minimum: 0,
-        reason: "The button and its collar fit across the plate.",
-      },
-      {
-        terms: { plateHeight: 1, buttonDiameter: -build.collarOuter },
-        minimum: 0,
-        reason: "The button and its collar fit up the plate.",
       },
       {
         terms: { buttonDepth: 1, travel: -1 },

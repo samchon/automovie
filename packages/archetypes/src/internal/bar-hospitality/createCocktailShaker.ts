@@ -74,8 +74,7 @@ export function createCocktailShaker(
           },
         },
       },
-      // @todo The compiler has no relation that keeps two parts apart by a
-      // stated distance; it takes the place of these sums of sizes.
+      // Each row bounds one shell by its own sizes; no two parts are compared.
       constraints: [
         {
           terms: { tinDiameter: 1, neckDiameter: -1 },

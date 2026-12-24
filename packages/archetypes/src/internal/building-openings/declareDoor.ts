@@ -477,6 +477,25 @@ export function declareDoor(
     parts,
     connections,
     sites,
+    // The deadbolt's cylinder and rose lie on the leaf, clear of its hardware.
+    ...(deadbolt === undefined
+      ? {}
+      : {
+          relations: [
+            {
+              type: "on" as const,
+              things: ["deadbolt-cylinder", "deadbolt-rose"],
+              of: "leaf",
+            },
+            {
+              type: "apart" as const,
+              things: ["deadbolt-cylinder", "deadbolt-rose"],
+              from: turns
+                ? ["pull-stem", "pull-grip", "push-stem", "push-grip"]
+                : ["pull-bar", "push-plate"],
+            },
+          ],
+        }),
     joints: [
       sliding
         ? {

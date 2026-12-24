@@ -203,8 +203,8 @@ export function createBeverageCan(
           },
         },
       },
-      // @todo The compiler cannot refuse sizes at which declared parts meet. A
-      // relation that keeps parts apart or inside each other replaces these sums.
+      // @todo A relation names parts and sites, not a hole. One that names the
+      // tab's finger hole and the lid's opening replaces the last two rows.
       constraints: [
         {
           terms: { diameter: 1, neckDiameter: -1 },

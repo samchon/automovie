@@ -83,8 +83,8 @@ export function createFastenedBelt(
       seed,
       fixed: authored,
       choices: { kind: { value: "fastenedBelt", options: ACCESSORY_LIMITS } },
-      // @todo The compiler cannot refuse sizes at which declared parts meet. A
-      // relation that keeps parts apart or inside each other replaces these sums.
+      // @todo A relation names parts and sites, not a hole. One that names the
+      // buckle's opening replaces the first row.
       constraints: [
         {
           terms: { buckleWidth: 1, width: -1, thickness: -2 },

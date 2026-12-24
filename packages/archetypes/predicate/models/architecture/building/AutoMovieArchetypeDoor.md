@@ -8,7 +8,7 @@ A hinged or a sliding leaf in its frame is declared with lever, knob or pull har
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Sizes are chosen from the published nominal tables or stated by the author, frame and hardware are inputs with a default, and the hardware stands at offsets from the latch edge. The knock panel runs from the hinges' edge until the compiler meets the first piece of hardware, and lies midway between the two. A sliding leaf keeps a stated part in its frame. The deadbolt's clearances to the hardware, the top edge and the jamb are constraints, sums of sizes in `constrainDoorDeadbolt.ts`, because a declaration cannot yet state that parts stay clear of one another. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
+Sizes are chosen from the published nominal tables or stated by the author, frame and hardware are inputs with a default, and the hardware stands at offsets from the latch edge. The knock panel runs from the hinges' edge until the compiler meets the first piece of hardware, and lies midway between the two. A sliding leaf keeps a stated part in its frame. Relations keep the deadbolt's cylinder on the leaf and clear of the hardware. The room its thumbturn sweeps is still three sums in `constrainDoorDeadbolt.ts`, because a relation reads only the ends of a turn. A proof of clearance over a joint's whole travel replaces them.
 
 - satisfied: false
 

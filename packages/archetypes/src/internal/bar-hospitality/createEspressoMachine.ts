@@ -123,48 +123,14 @@ export function createEspressoMachine(
           },
         },
       },
-      // @todo The compiler has no relation that keeps two parts apart by a
-      // stated distance; it takes the place of these sums of sizes.
       constraints: [
-        {
-          terms: {
-            height: 1,
-            headHeight: -1,
-            groupDrop: -1,
-            basketHeight: -1,
-            plinthHeight: -1,
-            trayHeight: -1,
-          },
-          minimum: made.cupRoom,
-          reason: "A cup fits under the portafilter.",
-        },
         {
           terms: { handleLength: 1, groupDiameter: -0.5 * made.gripStart },
           minimum: made.gripRoom,
           reason: "A whole hand fits on the handle in front of the group.",
         },
-        {
-          terms: { depth: 1, columnDepth: -1, trayDepth: -1 },
-          minimum: 0,
-          reason: "The tray lies in front of the column.",
-        },
-        {
-          terms: {
-            height: 1,
-            headHeight: -1,
-            wandLength: -1,
-            wandDiameter: -1.5,
-            plinthHeight: -1,
-            trayHeight: -1,
-          },
-          minimum: 0,
-          reason: "The hanging wand ends above the tray.",
-        },
-        {
-          terms: { width: made.wandPlace, groupDiameter: -0.5, wandDiameter: -1.5 },
-          minimum: 0,
-          reason: "The wand hangs beside the group.",
-        },
+        // @todo A relation that rests a thing on a face refuses a button as soon as
+        // it is pressed in. One that reads the thing at rest replaces this row.
         {
           terms: { headHeight: 1, buttonDiameter: -1 },
           minimum: 0,
@@ -458,6 +424,19 @@ export function createEspressoMachine(
         child: { part: "brewButton", align: { y: "min" } },
       },
       ...(tamped ? tamper.connections : []),
+    ],
+    relations: [
+      // A cup fits under the spouts, locked in and turned out.
+      {
+        type: "apart",
+        things: ["spoutLeft", "spoutRight"],
+        from: ["trayGrid"],
+        distance: made.cupRoom,
+      },
+      { type: "apart", things: ["tray", "trayGrid"], from: ["column"] },
+      // The wand ends above the tray and hangs beside the group.
+      { type: "apart", things: ["wand"], from: ["trayGrid", "plinth"] },
+      { type: "apart", things: ["wandBall", "wand"], from: ["group"] },
     ],
     joints: [
       {

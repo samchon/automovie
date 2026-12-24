@@ -44,6 +44,7 @@ export function declareKeypad(
   const keySize = quantity<Dimension>("keySize");
   const keyPitch = quantity<Dimension>("keyPitch");
   const readerWidth = scaled(0.8, plateWidth);
+  const caps: readonly string[] = KEYS.map(({ id }) => `${id}Cap`);
   const front = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 1, y: 0, z: 0 },
@@ -94,6 +95,15 @@ export function declareKeypad(
           { z: "min" },
         ),
       ),
+    ],
+    // Neighbouring keys stand a tenth of a key apart, and all clear the reader.
+    relations: [
+      {
+        type: "apart",
+        things: caps,
+        from: [...caps, "cardReader"],
+        distance: scaled(0.1, keySize),
+      },
     ],
     joints: KEYS.map(({ id }) => ({
       id,

@@ -130,7 +130,19 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-no-room-for-a-cup": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 60, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),
-    refused: "A cup fits under the portafilter.",
+    refused: true,
+  },
+  "bar-hospitality-tray-into-column": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, trayDepth: 0.3 }, 1),
+    refused: true,
+  },
+  "bar-hospitality-wand-into-tray": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, wandLength: 0.3 }, 1),
+    refused: true,
+  },
+  "bar-hospitality-wand-inside-group": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: AT, kind: "espressoMachine", ...R.espressoMachine, build: { wandPlace: 0.1 } }, 1),
+    refused: true,
   },
   "bar-hospitality-handle-too-short": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 64, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
@@ -143,9 +155,6 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   ...refusalCases((change: Partial<typeof R.espressoMachine>) =>
     AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 73, column: 5 }, kind: "espressoMachine", ...R.espressoMachine, ...change }, 1), {
-    "bar-hospitality-tray-into-column": [{ trayDepth: 0.3 }, "The tray lies in front of the column."],
-    "bar-hospitality-wand-into-tray": [{ wandLength: 0.3 }, "The hanging wand ends above the tray."],
-    "bar-hospitality-wand-inside-group": [{ groupDiameter: 0.25 }, "The wand hangs beside the group."],
     "bar-hospitality-button-taller-than-head": [{ buttonDiameter: 0.12 }, "The button lies on the head's front."],
   }),
 };

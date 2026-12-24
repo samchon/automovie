@@ -41,7 +41,7 @@ const hardware = (
 const refusal = (
   kind: Kind,
   changes: Changes,
-  reason: string,
+  reason: string | true,
 ): IArchetypeCase => ({
   create: () => hardware(kind, changes),
   refused: reason,
@@ -211,7 +211,7 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "accessHardware-keys-touching": refusal(
     "accessKeypad",
     { keyPitch: 0.019 },
-    "Neighbouring keys stand apart.",
+    true,
   ),
   "accessHardware-keys-off-the-side": refusal(
     "accessKeypad",
@@ -231,12 +231,12 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "accessHardware-bell-too-wide": refusal(
     "doorbell",
     { plateWidth: 0.025 },
-    "The button and its collar fit across the plate.",
+    true,
   ),
   "accessHardware-bell-too-tall": refusal(
     "doorbell",
     { plateHeight: 0.025 },
-    "The button and its collar fit up the plate.",
+    true,
   ),
   "accessHardware-bell-sunk": refusal(
     "doorbell",

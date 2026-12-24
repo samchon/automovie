@@ -54,8 +54,7 @@ export function createShakerCap(
           },
         },
       },
-      // @todo The compiler has no relation that keeps two parts apart by a
-      // stated distance; it takes the place of these sums of sizes.
+      // The neck belongs to the shaker, so its stated height bounds the cap here.
       constraints: [
         {
           terms: { capHeight: made.straight, neckHeight: -1 },

@@ -8,7 +8,7 @@ A shaker, its cap, an espresso machine and a loose tamper each have a producer, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every outer measure is the author's. Holes, slots, profiles, turns and the least room for a cup and a hand are inputs too, with an authored `BUILD` where the author states none. The `constraints` of the shaker, the cap and the machine restate by hand how parts fit, such as the wand beside the group and above the tray. A relation that keeps two parts apart by a stated distance replaces them.
+Every outer measure is the author's. Holes, slots, profiles, turns and the least room for a cup and a hand are inputs too, with an authored `BUILD` where the author states none. Relations keep the machine's spouts a cup's height over the tray, the tray before the column and the wand clear of tray and group. One row in `bar-hospitality/createEspressoMachine.ts` still compares the brew button with the head's height by hand, because a relation that rests a thing on a face refuses a pressed button. A relation that reads the button at rest replaces it.
 
 - satisfied: false
 

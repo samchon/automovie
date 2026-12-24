@@ -59,8 +59,8 @@ export function createBelt(
       seed,
       fixed: params,
       choices: { kind: { value: "belt", options: ACCESSORY_LIMITS } },
-      // @todo The compiler cannot refuse sizes at which declared parts meet. A
-      // relation that keeps parts apart or inside each other replaces these sums.
+      // @todo The strap is sewn round the buckle's bar, so it meets the frame it
+      // passes. A relation that names the frame's hole replaces the middle row.
       constraints: [
         {
           terms: { length: 1, width: -1, buckleWidth: -3 },

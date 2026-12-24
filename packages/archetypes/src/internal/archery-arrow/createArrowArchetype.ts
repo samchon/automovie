@@ -90,14 +90,6 @@ export function createArrowArchetype(
             featherMass: authoredLimit("kg", "The feathers have a mass."),
           }),
     },
-    // @todo The relation of a grip that lies wholly on its part replaces this.
-    constraints: [
-      {
-        terms: { pinch: 1.5, length: -1 },
-        maximum: 0,
-        reason: "Nocking pinch handle must lie on the shaft.",
-      },
-    ],
     choices: {
       model: {
         value: model,

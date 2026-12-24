@@ -40,8 +40,7 @@ export function drawBlanket(
     units: BLANKET_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    // @todo The compiler cannot refuse a site that reaches past the face it lies
-    // on. That check replaces both sums.
+    // Both rows bound the solid panel's rim; a sheet of cloth has none.
     constraints: [
       {
         terms: { width: 1, thickness: -4 * build.flat },

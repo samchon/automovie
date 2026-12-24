@@ -8,7 +8,7 @@ One family declares a flat key, a card, a wall keypad with eleven push keys and 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The key's bow and cuts, the keypad's key height and the doorbell's collar are shares the author may give in `build`, with authored defaults. Eight hand-written rows in `createAccessHardwareArchetype.ts` still keep the parts apart, among them that a pressed key stays proud of its plate. A relation between named parts, proven over the joint's travel, replaces them.
+The key's bow and cuts, the keypad's key height and the doorbell's collar are shares the author may give in `build`, with authored defaults. Relations keep the keys apart and the bell's collar on its plate. Two hand-written rows in `createAccessHardwareArchetype.ts` still keep the keys inside the keypad's plate, because a relation that rests a thing on a face refuses a pressed key. A relation that reads the key at rest replaces them.
 
 - satisfied: false
 

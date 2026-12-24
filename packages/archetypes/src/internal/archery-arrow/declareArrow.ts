@@ -134,6 +134,8 @@ export function declareArrow(
               }) as const,
           )),
     ],
+    // The pinch at the nock lies on the wood, behind a head.
+    relations: [{ type: "inside", things: [{ site: "nockGrip" }], of: "shaft" }],
     sites: [
       {
         id: "nock",

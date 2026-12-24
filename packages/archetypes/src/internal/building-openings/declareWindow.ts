@@ -180,6 +180,18 @@ export function declareWindow(
       ...seat("sash", "pane", moving, track),
       ...(paired ? seat("fixed-sash", "fixed-pane", fixed, -track) : []),
     ],
+    // A sash that slides stays between the sill, the head and the jambs.
+    ...(paired
+      ? {
+          relations: [
+            {
+              type: "apart" as const,
+              things: ["sash-left", "sash-right", "sash-bottom", "sash-top"],
+              from: ["wall", "head", "jamb-left", "jamb-right"],
+            },
+          ],
+        }
+      : {}),
     joints: [
       {
         id: "sash",

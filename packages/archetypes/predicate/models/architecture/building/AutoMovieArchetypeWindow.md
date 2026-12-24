@@ -8,9 +8,9 @@ The kind decides whether the sash turns out, rises or slides aside, and pane and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rails and pane are the sash less its rails, and two sashes share the opening and one rail. The size, swing, travel and mass that no source gives are required from the author, and constraints in `createWindowArchetype.ts` keep the handle between the sill and the sash's top and a moving sash inside its frame, because a declaration cannot yet state that one part lies within another. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
+Rails and pane are the sash less its rails, and two sashes share the opening and one rail. The size, swing, travel and mass that no source gives are required from the author. A relation keeps a sliding or hung sash off the sill, the head and the jambs, and two limits keep the handle's authored height between the sill and the sash's top.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

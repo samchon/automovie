@@ -90,11 +90,9 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
-    // @todo The compiler cannot refuse sizes at which declared parts meet. A
-    // relation that keeps a part inside another, at rest and over its travel,
-    // replaces these sums.
     constraints: [
-      // A hung sash carries its handle on its bottom rail instead.
+      // The handle's place is its author's height above the floor, as the sash's
+      // ends are. A hung sash carries its handle on its bottom rail instead.
       ...(params.kind === "hung"
         ? []
         : [
@@ -107,18 +105,6 @@ export function createWindowArchetype(
               terms: { handleHeight: 1, sillHeight: -1, height: -1 },
               maximum: -handle.radius,
               reason: "The handle stands below the sash's top.",
-            },
-          ]),
-      ...(params.kind === "casement"
-        ? []
-        : [
-            {
-              terms: {
-                travel: 1,
-                [params.kind === "hung" ? "height" : "width"]: -0.5,
-              },
-              maximum: -rail / 2,
-              reason: "The sash stops inside its frame over the fixed one.",
             },
           ]),
     ],

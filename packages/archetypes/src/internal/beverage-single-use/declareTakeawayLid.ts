@@ -162,8 +162,8 @@ export function declareTakeawayLid(props: {
         depth: scaled(2, lidRadius),
       },
     ],
-    // @todo The compiler cannot refuse sizes at which declared parts meet. A
-    // relation that keeps parts apart or inside each other replaces these sums.
+    // @todo A relation names parts and sites, not a hole. One that keeps the spout
+    // clear of the straw's hole replaces the last row.
     constraints: [
       {
         terms: { lidHeight: 1, wallThickness: -2 },

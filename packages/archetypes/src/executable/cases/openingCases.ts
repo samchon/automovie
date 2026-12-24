@@ -372,7 +372,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "The sash stops inside its frame over the fixed one.",
+    refused: true,
   },
   "window-made-otherwise": {
     create: () =>

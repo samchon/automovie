@@ -297,9 +297,6 @@ export function createAircraft(
           AIRCRAFT_UNITS,
         ),
       },
-      // @todo The compiler cannot refuse sizes at which declared parts meet. A
-      // relation that keeps parts apart, at rest and over a joint's travel, has
-      // to refuse a door past its strut or a seat through the cabin's back.
       laws: {
         chord: { operator: "/", left: { dimension: "wingArea" }, right: span },
       },
@@ -342,6 +339,42 @@ export function createAircraft(
       ...placed.connections,
       ...cabin.connections,
       ...surfaces.connections,
+    ],
+    // @todo A relation is read at a joint's ends and not between them. Once the
+    // engine proves a clearance over a joint's whole travel, that proof keeps the
+    // doors clear of the struts on their way too.
+    relations: [
+      ...SIDES.map(([side]) => ({
+        type: "apart" as const,
+        things: [`${side}-door`, `${side}-door-handle`],
+        from: [`${side}-strut`],
+      })),
+      // A seat fits between its door, the other seat, the roof and the tailcone.
+      ...SIDES.map(([side]) => ({
+        type: "apart" as const,
+        things: [`${side}-seat`, `${side}-seat-base`, `${side}-seat-back`],
+        from: [
+          `cabin-${side}`,
+          `${side}-door`,
+          `${side}-door-pull`,
+          "cabin-roof",
+          "tailcone",
+        ],
+      })),
+      {
+        type: "apart",
+        things: ["left-seat", "left-seat-back"],
+        from: ["right-seat", "right-seat-back"],
+      },
+      // A pedal pushed to its stop does not reach the solid nose.
+      {
+        type: "apart",
+        things: SIDES.flatMap(([side]) => [
+          `${side}-seat-left-pedal`,
+          `${side}-seat-right-pedal`,
+        ]),
+        from: ["cowling"],
+      },
     ],
     joints: [
       {
