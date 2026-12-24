@@ -18,6 +18,7 @@ import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepare
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
+import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
 const CHOICE = { bottom: "boxerBriefs", top: "bra", color: "#124155" } as const;
@@ -87,21 +88,20 @@ describe("prepareHumanUnderwearMount", (): void => {
 
   let diagnostic: string | undefined;
   function shown(): void {
-    try {
-      mount.update();
-    } catch (error) {
+    const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
+    if (!report.success) {
       const wearer = AutoMovieHumanGarmentWearer.prepare(skin);
-      if (!wearer.success || !(error instanceof Error)) throw error;
+      assert.ok(wearer.success, JSON.stringify(report));
       diagnostic ??= profileGarmentStandoff(wearer.value.neutral, [top, bottom].map(({ name, geometry }) => ({
         name: name.slice("underwear.".length),
         positions: geometry.getAttribute("position").array, indices: geometry.index!.array,
       })), AutoMovieArchetypeUnderwear.COVERAGE, HUMAN_CAPTURE_KNIT.support.clearance);
-      throw new Error(diagnostic + " " + error.message, { cause: error });
+      assert.fail(diagnostic + " " + JSON.stringify(report));
     }
     assert.ok(top.visible && bottom.visible);
   }
 
-  function hidden(reason: RegExp | ((error: unknown) => boolean)): void {
+  function hidden(reason: RegExp): void {
     assert.throws(() => mount.update(), reason);
     assert.ok(!top.visible && !bottom.visible);
   }
@@ -114,18 +114,14 @@ describe("prepareHumanUnderwearMount", (): void => {
     shown();
   });
 
-  it("hides both layers over an uncovered pelvis and names its area", (): void => {
+  it("draws both layers over an uncovered pelvis and names its area", (): void => {
     assert.ok(top.geometry.index!.count && bottom.geometry.index!.count);
     pull = 0.1;
-    hidden((error: unknown): boolean => {
-      assert.ok(error instanceof Error && /Garment coverage failed/u.test(error.message));
-      const { regions } = error.cause as IAutoMovieGarmentStretchFit.IReport;
-      const pelvis = regions.find(({ name }) => name === "pelvis");
-      assert.ok(pelvis && !pelvis.success && pelvis.uncovered > 0);
-      // A capture record keeps only the message, so it names the failed evidence.
-      assert.ok(error.message.includes(`pelvis: ${pelvis.uncovered.toPrecision(6)} uncovered`));
-      return true;
-    });
+    const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
+    assert.ok(top.visible && bottom.visible && !report.success);
+    const pelvis = report.regions.find(({ name }) => name === "pelvis");
+    assert.ok(pelvis && !pelvis.success && pelvis.uncovered > 0);
+    assert.ok(describeHumanGarmentCoverage(report).includes(`pelvis: ${pelvis.uncovered.toPrecision(6)} uncovered`));
     pull = 0;
     shown();
   });
