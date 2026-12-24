@@ -4,7 +4,7 @@
 
 Keep fixture choices and test instrumentation outside public interfaces.
 
-Compute each quantity at one owner and read it from there. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
+Compute each quantity at one owner and read it from there. The `AGENTS.md` of each package states what it owns. Record a decided exclusion, with its reopening condition, there or in the JSDoc of the closest type. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
 
 Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body. Never try one value after another in place of a method.
 
@@ -32,6 +32,6 @@ Check only the domain conditions that the algorithm needs and the types cannot e
 
 ## Algorithms
 
-Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for an existing operation before writing a helper. Choose its method under [optimization](../optimization/SKILL.md).
+Search for an existing operation before writing a helper. Choose the method under [optimization](../optimization/SKILL.md).
 
 Use the owning compiler service's documented tolerance and iteration budget. Copy, port or learn from an outside implementation under the [foreign source](foreign-source.md) rules.
