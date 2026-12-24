@@ -108,7 +108,6 @@ export function modelSheets(
         rest: Float64Array.from(sheet.points.flatMap((point) => AutoMovieGeometryVector3.toTuple(solidly(sheet.form, point)))),
         fixed: firm ? fixedBy(sheet) : [],
         material: sheet.material,
-        damping: 0,
         ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
         triangles: sheet.triangles,
         thickness: sheet.form.thickness,

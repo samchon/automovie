@@ -9,7 +9,7 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
  * Name what the rig of a figure assumes and what it lacks, so that nobody takes a guess for
  * a measurement.
  */
-export function figureWarnings({ joints, sites }: IAutoMovieModelProducts["rig"]): readonly Finding[] {
+export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProducts["rig"]): readonly Finding[] {
   const { SITES, SKIN } = AutoMovieHumanRigIds;
   const strong: readonly string[] = (joints ?? []).filter(hasStrength).map(({ id }) => id);
   return [
@@ -30,6 +30,14 @@ export function figureWarnings({ joints, sites }: IAutoMovieModelProducts["rig"]
       "leftLowerArm, rightLowerArm", "the measured place of the elbow by the place of the hand",
       "The elbow is assumed to stay down and back. The direction says nothing for a hand high above the shoulder.",
     ),
+    warning(
+      "leftUpperLeg, rightUpperLeg", "a border of a hip over flexion and side lift together",
+      "The skin bounds the whole swing of a hip. The rig bounds each of its axes alone, so it lets a thigh that is bent and lifted aside swing further.",
+    ),
+    ...(shares?.length ? [warning(
+      shares.map(({ id }) => id).join(", "), "a measured division of the turns of trunk and head",
+      "Each of two joints takes the part that its range has in the sum of both. Nobody measured that division.",
+    )] : []),
     ...(strong.length === 0 ? [] : [warning(
       strong.join(", "), "torques measured over the angle and the speed of each joint",
       "The greatest torque of these joints is one number for every angle and speed. Some were measured in a held position and others in motion.",

@@ -53,7 +53,6 @@ export function garmentSheet(
     rest,
     fixed: [],
     material: fabric.id,
-    damping: 0,
     retardation: fabric.damping,
     triangles: Uint32Array.from(triangles),
     thickness: fabric.thickness,

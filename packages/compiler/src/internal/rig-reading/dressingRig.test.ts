@@ -126,10 +126,17 @@ describe("The rig of a dressing", (): void => {
     assert.deepEqual(rig.materials, [{ id: "sheet" }]);
   });
 
+  test("tells of every layer that its fitting counts as no strain, and states no damping that nobody measured", (): void => {
+    const result = dressingRig("stand", [layer, { ...layer, id: "coat" }]);
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube, coat"]]);
+    assert.ok(result.value.loose!.every((part) => !("damping" in part)));
+  });
+
   test("names what one sheet does not carry and refuses pieces that are not sewn", (): void => {
     const shut = dressingRig("stand", [{ ...layer, support: { ...layer.support, fastened: ["zipper"] } }]);
     assert.ok(shut.success);
-    assert.deepEqual(shut.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube"]]);
+    assert.deepEqual(shut.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "tube"], ["warning", "tube"]]);
     const cut = dressingRig("stand", [{ ...layer, cut: { ...layer.cut, topology: null } }]);
     assert.ok(!cut.success);
     assert.deepEqual(cut.errors.map(({ kind, segments }) => [kind, segments]), [["missing", ["layers", 0, "garment"]]]);

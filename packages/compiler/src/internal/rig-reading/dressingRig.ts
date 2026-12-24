@@ -47,6 +47,7 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
       }));
       continue;
     }
+    losses.push([layer.id, "Cloth counts as unstrained in the place in which it was fitted, so what the fitting stretched and bent pulls no more."]);
     if (topology.plies?.some((count) => count !== 1)) losses.push([layer.id, "Cloth of several plies is as thick and as stiff as one."]);
     if (topology.folds?.length) losses.push([layer.id, "A pressed fold rests at the angle at which the garment was fitted."]);
     if (topology.overlays?.length) losses.push([layer.id, "A piece that is sewn onto another one is not fast to it."]);
