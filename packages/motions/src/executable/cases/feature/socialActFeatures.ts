@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanSocial as Social } from "../../../templates/interac
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { actPromises as See } from "../internal/actPromises";
 import { socialActCase } from "../internal/socialActCase";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
 import { companyFeatures } from "./companyFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -137,7 +138,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
         angle: 8, tilt: { toward: "right", degrees: 8 } }),
     ], ["ready", "relax"], { seen: [
       See.clearance(["a", "mouth"], ["b", "earLeft"], held, 0.03),
-      See.past(["a", "palmLeft"], ["a", "mouth"], X, held, 0.04),
+      See.past(["a", "palmLeft"], ["a", "mouth"], X, held, { minimum: 0.45, per: HAND_BREADTHS }),
       // Hollow, not the flat of the hand.
       See.bends("a", "leftMiddleIntermediate", 10, held),
       See.apart(["a", "palmLeft"], ["a", "mouth"], held, { maximum: HAND_LENGTH }),
@@ -404,7 +405,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
     ], seen: [
       See.arrives("a", 0, 1.8, See.at("release")),
       // Side on, the leading palm first and the other at the waist.
-      See.past(["a", "hipLeft"], ["a", "hipRight"], Z, strolling, 0.1),
+      See.past(["a", "hipLeft"], ["a", "hipRight"], Z, strolling, { minimum: 1.15, per: HAND_BREADTHS }),
       See.past(["a", "palmLeft"], ["a", "shoulderLeft"], Z, walking),
       See.meets(["a", "palmRight"], ["a", "abdomen"], walking),
       See.bends("a", "head", 8,
@@ -419,7 +420,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       way: { mode: "yieldAside", from: "left", turnDegrees: 30, nodDegrees: 8 },
     }), ["walk", "release"], { performers: withPartner(0.5, 0.9, 180), seen: [
       See.arrives("a", -0.4, 0, See.at("release")),
-      See.past(["a", "shoulderRight"], ["a", "shoulderLeft"], Z, strolling, 0.1),
+      See.past(["a", "shoulderRight"], ["a", "shoulderLeft"], Z, strolling, { minimum: 1.15, per: HAND_BREADTHS }),
       See.nods("a", "walk", "release", 8),
     ] }),
     one("social-act-crowd-push", () => Social.crowdNavigate({

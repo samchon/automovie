@@ -101,27 +101,30 @@ export function actingMeets(
   return { type: "meet", a: { type: "region", region: a }, b: { type: "region", region: b }, during };
 }
 
-/** The metres between two places on the performer lie within a range. */
+/** The distance between two places on the performer lies within a range. */
 export function actingApart(
   a: AutoMovieHumanoidRegion,
   b: AutoMovieHumanoidRegion,
   during: IMotionFeatureCase.Span,
-  range: IMotionFeaturePromise.IRange,
+  range: IMotionFeaturePromise.IBodyRange,
 ): IMotionFeaturePromise {
   return { type: "apart", a: { type: "region", region: a }, b: { type: "region", region: b }, during, ...range };
 }
 
-/** One place on the performer lies past another toward the left, up or ahead by at least these metres. */
+/**
+ * One place on the performer lies past another toward the left, up or ahead, by at least
+ * these metres or by a range.
+ */
 export function actingPast(
   point: AutoMovieHumanoidRegion,
   way: keyof typeof WAYS,
   of: AutoMovieHumanoidRegion,
   during: IMotionFeatureCase.Span,
-  minimum: number = 0,
+  range: number | IMotionFeaturePromise.IBodyRange = 0,
 ): IMotionFeaturePromise.IPast {
   return {
     type: "past", point: { type: "region", region: point }, of: { type: "region", region: of },
-    along: WAYS[way], during, minimum,
+    along: WAYS[way], during, ...(typeof range === "number" ? { minimum: range } : range),
   };
 }
 
@@ -131,12 +134,12 @@ const WAYS = {
   below: { x: 0, y: -1, z: 0 }, ahead: { x: 0, y: 0, z: 1 }, behind: { x: 0, y: 0, z: -1 },
 } as const;
 
-/** A place on the performer rises between two instants by metres within a range; it falls below 0. */
+/** A place on the performer rises between two instants by a height within a range; it falls below 0. */
 export function actingRises(
   region: AutoMovieHumanoidRegion,
   from: string,
   to: string,
-  range: IMotionFeaturePromise.IRange,
+  range: IMotionFeaturePromise.IBodyRange,
 ): IMotionFeaturePromise.ITravel {
   return {
     type: "travel", measure: "height", point: { type: "region", region },
@@ -144,12 +147,12 @@ export function actingRises(
   };
 }
 
-/** A place on the performer moves between two instants by metres within a range. */
+/** A place on the performer moves between two instants by a distance within a range. */
 export function actingMoves(
   region: AutoMovieHumanoidRegion,
   from: string,
   to: string,
-  range: IMotionFeaturePromise.IRange,
+  range: IMotionFeaturePromise.IBodyRange,
 ): IMotionFeaturePromise.ITravel {
   return {
     type: "travel", point: { type: "region", region },

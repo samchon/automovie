@@ -34,7 +34,7 @@ What differs from the raised thumb is one authored palm direction. The forearm's
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-thumbs-down` uses the left hand. The thumb tip must lie 4 cm or more below the index tip through the hold, the index be folded and the mouth frown at the stroke, while the right hand stays. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-thumbs-down` uses the left hand. The thumb tip must lie 0.45 breadths of the hand or more below the index tip through the hold, the index be folded and the mouth frown at the stroke, while the right hand stays. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Closing the ring is a contact target between two digits in the emblem table, so 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-ok-sign` requires the index tip to meet the thumb tip through the hold, the middle fingertip 12 cm or more above the wrist, a straight little finger and a still left hand. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-ok-sign` requires the index tip to meet the thumb tip through the hold, the middle fingertip 1.35 breadths of the hand or more above the wrist, the three free fingers bent as the sign declares and a still left hand. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Place and palm are two lookups joined in one place record. Beside the cheek, the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Two cases cover each value of both options with opposite hands. Index and middle tips stand 3 cm or more apart, both straight with the ring finger folded. The palm lies ahead of or behind the back of the hand as asked, and the hand near the cheek or ahead of the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Two cases cover each value of both options with opposite hands. Index and middle tips stand 0.35 breadths of the hand or more apart, both straight with the ring finger folded. The palm lies ahead of or behind the back of the hand as asked, and the hand near the cheek or ahead of the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ Both ends of the pump are authored places in body shares, and the author's `at` 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-rock-horns` checks straight index and little fingers with the two between them folded, a finger 15 cm or more above the shoulder, a palm 4 cm or more lower half a pump later, the order of the pumps and the hold, and a still left hand. The case `gesture-rock-horns-overhead` moves both ends over the crown with the left hand. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-rock-horns` checks every finger bent as the sign declares, a finger 0.8 lengths of the hand or more above the shoulder, a palm 0.45 breadths of the hand or more lower half a pump later, the order of the pumps and the hold, and a still left hand. The case `gesture-rock-horns-overhead` moves both ends over the crown with the left hand. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -134,7 +134,7 @@ The two ends of the rocking differ only in the authored palm direction, so the h
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-shaka` checks a straight little finger, folded index and middle fingers, thumb and little fingertips 12 cm or more apart, and a thumb tip that has travelled 4 cm or more half a rocking later. The right hand stays. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-shaka` checks every finger bent as the sign declares, thumb and little fingertips 1.35 breadths of the hand or more apart, and a thumb tip that has travelled 0.45 breadths of the hand or more half a rocking later. The right hand stays. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ The template fixes the sides to both and looks up one of two pairs of places, of
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gesture-claws-cheek` and `gesture-claws-chest` check, for each hand, a middle joint bent between 25 and 80 degrees, a palm facing ahead, a scratch that goes 2 cm or more ahead, and fingers above the chin or palms below it by the place asked for. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `gesture-claws-cheek` and `gesture-claws-chest` check, for each hand, every joint of the four fingers at the bend the claw declares, a palm facing ahead, a scratch that goes 0.25 breadths of the hand or more ahead, and fingers above the chin or palms below it by the place asked for. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -214,7 +214,7 @@ Both ends are measured from the live throat site, a stated share of the forearm 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gesture-cut-throat-threat` and `-offAir` use opposite hands and forms with one and three slashes. Each slash must take the authored seconds, carry the tip 10 cm or more toward the hand's own side, and keep it ahead of the throat all the way. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `gesture-cut-throat-threat` and `-offAir` use opposite hands and forms with one and three slashes. Each slash must take the authored seconds, carry the tip 1.15 breadths of the hand or more toward the hand's own side, and keep it ahead of the throat all the way. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -234,7 +234,7 @@ The upright hand's goal is the palm site of the level one, a live reference betw
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-time-out` puts the left hand on top. The right middle fingertip must meet the left palm through the hold and stand 12 cm or more above its wrist, while the left hand lies level within 5 cm and faces down. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-time-out` puts the left hand on top. The right middle fingertip must meet the left palm through the hold and stand 1.35 breadths of the hand or more above its wrist, while the left hand lies level within 0.55 of its breadth and faces down. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -254,6 +254,6 @@ Each pass is a contact between two pads of the same hand. Whether a pass lands o
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-money-rub` plays the preset's eight passes in order. The thumb pad must meet the index pad at the first, third and seventh and the middle pad at the second, fourth and eighth, with the hand raised 10 cm or more and the left hand still. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-money-rub` plays the preset's eight passes in order. The thumb pad must meet the index pad at the first, third and seventh and the middle pad at the second, fourth and eighth, with the hand raised 1.15 of its breadths or more and the left hand still. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false

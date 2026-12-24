@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanGait as Gait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { gaitPromises } from "../internal/gaitPromises";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -40,12 +41,12 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
       ...walks("fast"), ...elbowsBent(35), actingShows("mouthPressLeft", "carried", 0.2),
     ]),
     styled("trudge", Gait.trudge({ ...Gait.TRUDGE, to: NEAR }), NEAR, [
-      ...walks("slow"), bows("chest", 7), bows("head", 4), ...solesLow(0.05),
+      ...walks("slow"), bows("chest", 7), bows("head", 4), ...solesLow(0.55),
     ]),
     styled("swagger", Gait.swagger({ ...Gait.SWAGGER, to: NEAR }), NEAR, [
       ...walks("normal"), bows("chest", -3), bows("head", -2.5), actingShows("mouthSmileRight", "carried", 0.25),
       // The arms swing clear of the ribs.
-      actingPast("palmLeft", "left", "hipLeft", CARRY, 0.02), actingPast("palmRight", "right", "hipRight", CARRY, 0.02),
+      actingPast("palmLeft", "left", "hipLeft", CARRY, { minimum: 0.25, per: HAND_BREADTHS }), actingPast("palmRight", "right", "hipRight", CARRY, { minimum: 0.25, per: HAND_BREADTHS }),
     ]),
     styled("timid", Gait.timidWalk({ ...Gait.TIMID, to: NEAR }), NEAR, [
       actingOrder("carried", "dartLeft", "dartLeftHeld", "dartRight", "dartRightHeld", "carriedEnd"),
@@ -56,16 +57,16 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
       actingShows("browInnerUpLeft", "carried", 0.4),
     ]),
     styled("sneak-crouched", Gait.sneak({ ...Gait.SNEAKS.crouchCreep, to: NEAR }), NEAR, [
-      ...walks("slow"), ...heelsClear(), actingRises("hipLeft", "start", "carried", { maximum: -0.06 }),
-      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, 0.05)),
+      ...walks("slow"), ...heelsClear(), actingRises("hipLeft", "start", "carried", { maximum: -0.7, per: HAND_BREADTHS }),
+      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, { minimum: 0.6, per: HAND_BREADTHS })),
     ]),
     styled("sneak-along-wall", Gait.sneak({
       ...Gait.SNEAKS.wallHug, to: ASIDE, face: 0, facing: { type: "yaw", yaw: 0 },
     }), ASIDE, [
       ...walks("slow", { x: 1, y: 0, z: 0 }), ...heelsClear(),
       // The back stays to the wall: the chest looks away from it while the feet go sideways.
-      actingPast("sternum", "ahead", "upperBack", CARRY, 0.1),
-      actingPast("palmLeft", "left", "hipLeft", CARRY, 0.05), actingPast("palmRight", "right", "hipRight", CARRY, 0.05),
+      actingPast("sternum", "ahead", "upperBack", CARRY, { minimum: 1.15, per: HAND_BREADTHS }),
+      actingPast("palmLeft", "left", "hipLeft", CARRY, { minimum: 0.6, per: HAND_BREADTHS }), actingPast("palmRight", "right", "hipRight", CARRY, { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
     styled("power-walk", Gait.powerWalk({ ...Gait.POWER_WALK, to: NEAR }), NEAR, [...walks("fast"), ...elbowsBent(65)]),
     styled("panicked-run", Gait.panickedRun({ ...Gait.PANIC, to: FAR }), FAR, [
@@ -77,7 +78,7 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
     ]),
     styled("angry-march", Gait.angryMarch({ ...Gait.ANGRY, to: NEAR }), NEAR, [
       ...walks("fast"), actingShows("browDownLeft", "carried", 0.6),
-      ...SIDES.map((side) => actingApart(sided("middleTip", side), sided("palm", side), CARRY, { maximum: 0.05 })),
+      ...SIDES.map((side) => actingApart(sided("middleTip", side), sided("palm", side), CARRY, { maximum: 0.55, per: HAND_BREADTHS })),
     ]),
     styled("parade-march", Gait.formalParadeMarch({ ...Gait.PARADE, to: NEAR }), NEAR, [
       ...walks("normal"),
@@ -85,11 +86,11 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
         type: "bend", bone: LOWER_ARM[side], axis: "flexion", maximum: 15, during: CARRY,
       })),
       // At each landing one straight arm is far ahead and the other far behind.
-      actingApart("palmLeft", "palmRight", actingAt("footfall2", "footfall3", "footfall4"), { minimum: 0.6 }),
+      actingApart("palmLeft", "palmRight", actingAt("footfall2", "footfall3", "footfall4"), { minimum: 3.1, per: HANDS }),
     ]),
     styled("exhausted", Gait.exhaustedStumble({ ...Gait.EXHAUSTED, to: NEAR }), NEAR, [
       actingOrder("carried", "stumble", "stumbleHeld", "stumbleLeave", "stumbleEnd", "carriedEnd"),
-      gaitPromises.keepsFloor(), ...solesLow(0.06), bows("chest", 10), bends("spine", "flexion", "stumble", "stumbleHeld", 7),
+      gaitPromises.keepsFloor(), ...solesLow(0.65), bows("chest", 10), bends("spine", "flexion", "stumble", "stumbleHeld", 7),
       actingShows("jawOpen", "stumbleHeld", 0.2),
     ]),
     styled("intoxicated", Gait.intoxicatedStagger({ ...Gait.DRUNK, to: NEAR }), NEAR, [
@@ -107,13 +108,14 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
       ...walks("slow"), bows("chest", 9), ...looks(AHEAD, CARRY),
     ]),
     styled("elderly-shuffle", Gait.elderlyWalk({ ...Gait.ELDERLY.cautiousShuffle, to: NEAR }), NEAR, [
-      ...walks("slow"), bows("chest", 9), ...looks(AHEAD, CARRY), ...solesLow(0.04),
+      ...walks("slow"), bows("chest", 9), ...looks(AHEAD, CARRY), ...solesLow(0.44),
     ]),
     styled("joyful-bounce", Gait.joyfulSkip({ ...Gait.JOYFUL.bouncyWalk, to: NEAR }), NEAR, [
       ...walks("normal"), actingShows("mouthSmileLeft", "carried", 0.3), bows("chest", -2),
-      // The hips go up and down once in each of two steps, by nearly the 5 cm the style asks.
+      // The hips go up and down once in each of two steps, as far as the style declares.
       {
-        type: "swings", point: { type: "joint", bone: "hips" }, along: { x: 0, y: 1, z: 0 }, count: 2, least: 0.045,
+        type: "swings", point: { type: "joint", bone: "hips" }, along: { x: 0, y: 1, z: 0 }, count: 2,
+        least: 2 * Gait.JOYFUL.bouncyWalk.gait.bob.amplitude - Tolerance.FILM_SITE,
         during: actingDuring("footfall2", "footfall4"),
       },
     ]),
@@ -130,7 +132,7 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
       // Each foot comes down on the line the hips go along, and not beside it.
       ...(["footfall3", "footfall4"] as const).map((landing): IMotionFeaturePromise => ({
         type: "past", point: { type: "region", region: "heelLeft" }, of: { type: "region", region: "heelRight" },
-        along: { x: 1, y: 0, z: 0 }, minimum: -0.05, maximum: 0.05, during: actingAt(landing),
+        along: { x: 1, y: 0, z: 0 }, minimum: -0.55, maximum: 0.55, per: HAND_BREADTHS, during: actingAt(landing),
       })),
       actingShows("mouthSmileRight", "carried", 0.25),
     ]),
@@ -142,7 +144,7 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
       ...EYES.map((bone): IMotionFeaturePromise => ({
         type: "aim", bone, at: { type: "world", point: THREAT_EYES }, during: CARRY, maximum: Tolerance.FILM_SITE_ATTITUDE,
       })),
-      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, 0.1)),
+      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, { minimum: 1.15, per: HAND_BREADTHS })),
       { type: "aim", bone: "chest", at: { type: "world", point: { ...THREAT, y: 1.3 } }, during: CARRY, maximum: 25 },
     ]),
     nervousPacing(),
@@ -153,8 +155,8 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
 /**
  * The toes stand 14 degrees out, and the trunk leans 4 degrees over one leg and then over the other.
  *
- * The ball of the foot is 18 cm ahead of the heel, so it lies 4 cm out from it, and 2 cm in the
- * 7 degrees of a common stance. The neck is half a metre over the hips and goes 3.5 cm to each side.
+ * The ball lies 0.67 of the foot's length ahead of the heel, so it lies 0.15 of it out from the heel,
+ * and 0.08 in the 7 degrees of a common stance. The neck is half a metre over the hips and goes 3.5 cm to each side.
  */
 function waddles(): readonly IMotionFeaturePromise[] {
   const middle = (from: string, to: string): IMotionFeatureCase.IShare =>
@@ -163,7 +165,7 @@ function waddles(): readonly IMotionFeaturePromise[] {
   return [
     ...SIDES.map((side): IMotionFeaturePromise => ({
       type: "past", point: { type: "socket", socket: sided("ball", side) }, of: { type: "socket", socket: sided("heel", side) },
-      along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.027, during: actingAt("footfall3", "footfall4"),
+      along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.105, per: { measures: ["footLength"] }, during: actingAt("footfall3", "footfall4"),
     })),
     {
       type: "scatter", what: "the trunk leans over one leg and then over the other", minimum: 0.02,
@@ -174,20 +176,20 @@ function waddles(): readonly IMotionFeaturePromise[] {
 
 /** Each way to keep the hands through a stroll holds them there from `carried` to `carriedEnd`. */
 function strollHands(): readonly IMotionFeatureCase[] {
-  const { HANDS } = AutoMovieMotionHumanCarriage;
+  const { HANDS: ways } = AutoMovieMotionHumanCarriage;
   const rows = [
-    ["pockets", HANDS.pockets, SIDES.map((side) => actingMeets(sided("palm", side), sided("pocketFront", side), CARRY))],
-    ["behind-back", HANDS.behindBack, [
+    ["pockets", ways.pockets, SIDES.map((side) => actingMeets(sided("palm", side), sided("pocketFront", side), CARRY))],
+    ["behind-back", ways.behindBack, [
       actingMeets("handBackLeft", "lowerBack", CARRY), actingMeets("handBackRight", "palmLeft", CARRY),
     ]],
-    ["clasped", HANDS.claspedFront, [
-      actingApart("palmLeft", "palmRight", CARRY, { maximum: 0.12 }), actingPast("palmLeft", "ahead", "abdomen", CARRY),
-      actingPast("palmRight", "below", "sternum", CARRY, 0.1),
+    ["clasped", ways.claspedFront, [
+      actingApart("palmLeft", "palmRight", CARRY, { maximum: 1.3, per: HAND_BREADTHS }), actingPast("palmLeft", "ahead", "abdomen", CARRY),
+      actingPast("palmRight", "below", "sternum", CARRY, { minimum: 1.15, per: HAND_BREADTHS }),
     ]],
-    ["crossed", HANDS.crossed, [
+    ["crossed", ways.crossed, [
       actingMeets("palmLeft", "upperArmRight", CARRY), actingMeets("palmRight", "upperArmLeft", CARRY),
     ]],
-    ["hips", HANDS.hips, SIDES.map((side) => actingMeets(sided("palm", side), sided("hip", side), CARRY))],
+    ["hips", ways.hips, SIDES.map((side) => actingMeets(sided("palm", side), sided("hip", side), CARRY))],
   ] as const;
   return rows.map(([label, hands, promises]) => styled(
     `stroll-${label}`,
@@ -223,14 +225,14 @@ function nervousPacing(): IMotionFeatureCase {
     ...pacing("nervous", Gait.paceNervously({ ...Gait.NERVOUS_PACING, ends: ENDS })),
     promises: [
       { type: "order", instants: [one!("checkWatchHeld"), one!("end"), two!("carried"), three!("touchFaceHeld"), four!("sighHeld")] },
-      { type: "apart", a: { type: "region", region: "wristLeft" }, b: { type: "region", region: "sternum" }, maximum: 0.4,
+      { type: "apart", a: { type: "region", region: "wristLeft" }, b: { type: "region", region: "sternum" }, maximum: 4.4, per: HAND_BREADTHS,
         during: { type: "at", instants: [one!("checkWatchHeld")] } },
       // The eyes read the watch they raised.
       ...EYES.map((bone): IMotionFeaturePromise => ({
         type: "aim", bone, at: { type: "region", region: "wristLeft" }, maximum: Tolerance.FILM_SITE_ATTITUDE,
         during: { type: "between", from: one!("checkWatchHeld"), to: one!("checkWatchLeave") },
       })),
-      { type: "apart", a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" }, maximum: 0.12,
+      { type: "apart", a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" }, maximum: 1.3, per: HAND_BREADTHS,
         during: { type: "at", instants: [two!("carried")] } },
       { type: "meet", a: { type: "region", region: "indexPadRight" }, b: { type: "region", region: "cheekRight" },
         during: { type: "between", from: three!("touchFaceHeld"), to: three!("touchFaceLeave") } },
@@ -376,15 +378,15 @@ function looks(way: IAutoMovieVector3, during: IMotionFeatureCase.Span): readonl
 function heelsClear(): readonly IMotionFeaturePromise[] {
   return SIDES.map((side) => ({
     type: "past", point: { type: "region", region: sided("heel", side) }, of: { type: "world", point: { x: 0, y: 0, z: 0 } },
-    along: { x: 0, y: 1, z: 0 }, minimum: 0.02, during: CARRY,
+    along: { x: 0, y: 1, z: 0 }, minimum: 0.25, per: HAND_BREADTHS, during: CARRY,
   }));
 }
 
-/** The soles of both feet stay within these metres of the floor. */
-function solesLow(metres: number): readonly IMotionFeaturePromise[] {
+/** The soles of both feet stay within so many breadths of the hand of the floor. */
+function solesLow(breadths: number): readonly IMotionFeaturePromise[] {
   return SIDES.map((side) => ({
     type: "past", point: { type: "region", region: sided("sole", side) }, of: { type: "world", point: { x: 0, y: 0, z: 0 } },
-    along: { x: 0, y: 1, z: 0 }, maximum: metres, during: CARRY,
+    along: { x: 0, y: 1, z: 0 }, maximum: breadths, per: HAND_BREADTHS, during: CARRY,
   }));
 }
 

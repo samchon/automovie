@@ -3,6 +3,8 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureTouch as Touch } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTouch";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { digitPromises } from "../internal/digitPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -25,7 +27,7 @@ function hushing(): readonly IMotionFeatureCase[] {
       actingMeets(sided("indexPad", side), "mouth", STANDS),
       // The finger stands upright on the lips.
       actingPast(sided("indexTip", side), "above", sided("indexPad", side), STANDS, 0.003),
-      actingPast("mouth", "above", sided("wrist", side), actingAt("stroke"), 0.05),
+      actingPast("mouth", "above", sided("wrist", side), actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
       actingShows("mouthPucker", "stroke", 0.4),
       ...(manner === "urgent" ? [actingShows("eyeWideLeft", "stroke", 0.4)] : []),
       ...(manner === "conspiratorial" ? [glance(1 / 4, 18), glance(3 / 4, -18)] : []),
@@ -36,11 +38,11 @@ function hushing(): readonly IMotionFeatureCase[] {
 
 function listening(): IMotionFeatureCase {
   return actingCase("gesture-ear-cup", Touch.earCup({ ...Touch.EAR_CUP, side: "right", approach: 0.5 }), [
-    actingApart("palmRight", "earRight", STANDS, { maximum: 0.1 }),
+    actingApart("palmRight", "earRight", STANDS, { maximum: 1.1, per: HAND_BREADTHS }),
     actingPast("palmRight", "right", "earRight", actingAt("stroke")),
     // Turned to the left, the right ear is in front.
     actingBends("head", "twist", "stroke", Touch.EAR_CUP.turnDegrees),
-    actingPast("earRight", "ahead", "earLeft", STANDS, 0.04), still("right"),
+    actingPast("earRight", "ahead", "earLeft", STANDS, { minimum: 0.45, per: HAND_BREADTHS }), still("right"),
   ]);
 }
 
@@ -65,16 +67,16 @@ function dial(): IMotionFeatureCase {
     ...Touch.WATCH_TAP, wrist: "right", approach: 0.5, dial: { type: "site", site: "handBackRight" },
     at: { from: { side: "shoulder" }, out: -0.5, up: 0.2, ahead: 0.9 },
   }), [
-    actingPast("palmRight", "above", "shoulderRight", actingAt("tap1"), 0.03),
+    actingPast("palmRight", "above", "shoulderRight", actingAt("tap1"), { minimum: 0.35, per: HAND_BREADTHS }),
     actingMeets("indexTipLeft", "handBackRight", actingAt("tap1", "tap2")),
-    actingApart("indexTipLeft", "handBackRight", actingAt("stroke"), { minimum: 0.02, maximum: 0.04 }),
+    actingApart("indexTipLeft", "handBackRight", actingAt("stroke"), { minimum: 0.25, maximum: 0.4, per: HAND_BREADTHS }),
   ]);
 }
 
 function watch(): IMotionFeatureCase {
   return actingCase("gesture-watch-tap", Touch.watchTap({ ...Touch.WATCH_TAP, wrist: "left", approach: 0.5 }), [
     actingOrder("stroke", "tap1", "tap2", "strokeEnd", "strokeLeave"),
-    ...["tap1", "tap2"].map((tap) => actingApart("indexTipRight", "wristLeft", actingAt(tap), { maximum: 0.05 })),
+    ...["tap1", "tap2"].map((tap) => actingApart("indexTipRight", "wristLeft", actingAt(tap), { maximum: 0.55, per: HAND_BREADTHS })),
     {
       type: "travel", point: { type: "region", region: "indexTipRight" }, from: actingEvent("stroke"), to: actingEvent("tap1"),
       minimum: Touch.WATCH_TAP.liftMetres - 0.01, maximum: Touch.WATCH_TAP.liftMetres + 0.01,
@@ -90,7 +92,7 @@ function kisses(): readonly IMotionFeatureCase[] {
   }), [
     actingMeets("indexTipLeft", "mouth", actingDuring("open", "openLeave")),
     // The author throws the hand open over the head.
-    actingPast("palmLeft", "above", "crown", actingAt("stroke"), 0.02),
+    actingPast("palmLeft", "above", "crown", actingAt("stroke"), { minimum: 0.25, per: HAND_BREADTHS }),
     actingPast("palmLeft", "ahead", "handBackLeft", actingAt("stroke"), 0.005),
   ])];
 }
@@ -99,9 +101,9 @@ function kiss(): IMotionFeatureCase {
   return actingCase("gesture-chefs-kiss", Touch.chefsKiss({ ...Touch.CHEFS_KISS, side: "right", approach: 0.4 }), [
     actingOrder("open", "openLeave", "stroke", "strokeLeave"),
     actingMeets("indexTipRight", "mouth", actingDuring("open", "openLeave")),
-    actingApart("thumbTipRight", "indexTipRight", actingAt("open"), { maximum: 0.03 }),
-    actingMoves("palmRight", "openLeave", "stroke", { minimum: 0.15 }),
-    { type: "bend", bone: "rightIndexIntermediate", axis: "flexion", during: actingAt("stroke"), maximum: 15 },
+    actingApart("thumbTipRight", "indexTipRight", actingAt("open"), { maximum: 0.3, per: HAND_BREADTHS }),
+    actingMoves("palmRight", "openLeave", "stroke", { minimum: 0.8, per: HANDS }),
+    ...digitPromises("right", "count5", actingAt("stroke")),
     actingShows("mouthPucker", "openLeave", 0.5), actingShows("mouthSmileLeft", "stroke", 0.7),
     { type: "show", channel: "mouthPucker", maximum: 0.05, during: actingAt("stroke") },
     actingBends("head", "flexion", "stroke", -Touch.CHEFS_KISS.liftDegrees), still("right", "open"),
@@ -159,7 +161,7 @@ function half(count: number): IMotionFeatureCase.IAt {
 }
 
 function still(side: AutoMovieHumanSide, event: string = "stroke"): IMotionFeaturePromise {
-  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", event, { maximum: 0.06 });
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", event, { maximum: 0.65, per: HAND_BREADTHS });
 }
 
 /** While the hand is in its place. */

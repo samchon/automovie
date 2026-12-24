@@ -74,7 +74,7 @@ The back foot's mark is a `proportional` frame from its own sole as the curtsy b
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gesture-curtsy-light` and `gesture-curtsy-formal` use opposite feet. They check the order of the step, the depth and the rise, a sole 15 cm or more behind the other, hips that fall by the stated depth, the stated dip of the head, and both soles back where they stood. `gesture-curtsy-cloth` takes a loose cloth by two corners in the skirt's place and checks that both grips hold it, lift it and are open again at the end. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `gesture-curtsy-light` and `gesture-curtsy-formal` use opposite feet. They check the order of the step, the depth and the rise, a sole 0.8 lengths of the hand or more behind the other, hips that fall by the stated depth, the stated dip of the head, and both soles back where they stood. `gesture-curtsy-cloth` takes a loose cloth by two corners in the skirt's place and checks that both grips hold it, lift it and are open again at the end. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ The place is the acting arm stretched straight ahead to an authored share of its
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-stop-palm` uses the left hand with the preset. Through the hold the palm must be at 95 hundredths of the arm's length from the shoulder, 35 cm or more ahead of it, face straight ahead within the attitude tolerance, and have the fingers up. The brow must be lowered at the stroke and the right hand still. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-stop-palm` uses the left hand with the preset. Through the hold the palm must be at 95 hundredths of the arm's length from the shoulder, 1.85 lengths of the hand or more ahead of it, face straight ahead within the attitude tolerance, and have the fingers up. The brow must be lowered at the stroke and the right hand still. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -154,6 +154,6 @@ Each form is the fingertip on the chosen landmark's own point, the finger's dire
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The two military cases require the fingertip to meet the temple through the hold, with the back of the hand up or the palm ahead. `gesture-salute-casualTwoFinger` requires the left index tip to meet the temple at first and to leave it by 15 cm or more. `gesture-salute-brim` requires the fingertip on the point of a named brim on all three axes within the site tolerance. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The two military cases require the fingertip to meet the temple through the hold, with the back of the hand up or the palm ahead. `gesture-salute-casualTwoFinger` requires the left index tip to meet the temple at first and to leave it by 0.8 lengths of the hand or more. `gesture-salute-brim` requires the fingertip on the point of a named brim on all three axes within the site tolerance. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

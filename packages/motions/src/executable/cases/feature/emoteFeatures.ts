@@ -5,6 +5,8 @@ import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanEmote as Emote } from "../../../templates/expression/expressive/AutoMovieMotionHumanEmote";
 import { actPromises as See } from "../internal/actPromises";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { digitPromises } from "../internal/digitPromises";
 import {
   actingApart, actingAt, actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
   actingRises, actingShows,
@@ -28,8 +30,8 @@ function triumphs(): readonly IMotionFeatureCase[] {
   const { standing, spinning } = Emote.VICTORIES;
   const raised = SIDES.flatMap((side): IMotionFeaturePromise[] => [
     actingPast(sided("palm", side), "above", "crown", actingAt("stroke", "strokeEnd", "celebrated")),
-    actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("stroke", "celebrated"), 0.15),
-    closed(side, "stroke", "celebrated"),
+    actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("stroke", "celebrated"), { minimum: 0.8, per: HANDS }),
+    ...digitPromises(side, "fist", actingDuring("stroke", "celebrated")),
   ]);
   return [
     workCase({ name: "emote-victory-standing", play: Emote.victoryCelebrate(standing), promises: [
@@ -49,7 +51,7 @@ function triumphs(): readonly IMotionFeatureCase[] {
       // A turn to the left takes the left shoulder back first.
       See.past(See.joint("a", "rightUpperArm"), See.joint("a", "leftUpperArm"), AHEAD, {
         type: "at", instants: [flown(0.25)],
-      }, 0.1),
+      }, { minimum: 1.15, per: HAND_BREADTHS }),
       { type: "end", base: "standing" },
     ] }),
   ];
@@ -62,11 +64,11 @@ function overhead(): IMotionFeatureCase {
     at: { from: { reach: { out: 0, up: 88, stretch: 0.97 } } },
     to: { from: { reach: { out: 0, up: 80, stretch: 0.9 } } },
   }), promises: SIDES.flatMap((side): IMotionFeaturePromise[] => [
-    actingPast(sided("palm", side), "above", "crown", actingDuring("stroke", "celebrated"), 0.1),
+    actingPast(sided("palm", side), "above", "crown", actingDuring("stroke", "celebrated"), { minimum: 1.15, per: HAND_BREADTHS }),
     // The arm is upright: across the floor the wrist stays within a hand's breadth of the shoulder.
     {
       type: "apart", a: See.joint("a", `${side}Hand`), b: See.joint("a", `${side}UpperArm`), on: "floor",
-      during: actingAt("stroke"), maximum: 0.1,
+      during: actingAt("stroke"), maximum: 1.1, per: HAND_BREADTHS,
     },
   ]) });
 }
@@ -80,9 +82,9 @@ function joys(): readonly IMotionFeatureCase[] {
       ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
         actingPast(sided("palm", side), "behind", sided("hip", side), actingAt("crouched")),
         actingPast(sided("palm", side), "above", "crown", actingAt("airborne")),
-        actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("airborne"), 0.1),
+        actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("airborne"), { minimum: 1.15, per: HAND_BREADTHS }),
         // The hands are open.
-        { type: "bend", bone: `${side}IndexIntermediate`, axis: "flexion", during: actingAt("airborne"), maximum: 15 },
+        ...digitPromises(side, "count5", actingAt("airborne")),
         See.bends("a", `${side}LowerLeg`, 20, actingAt("crouched"), actingEvent("start")),
         // The knees give after the touch.
         See.bends("a", `${side}LowerLeg`, 10, {
@@ -106,13 +108,13 @@ function rages(): readonly IMotionFeatureCase[] {
     const brow = See.point(["a", "forehead"]);
     return workCase({ name: `emote-tantrum-${manner}`, play: Emote.angryTantrum({ ...rage, stompFoot }), promises: [
       actingOrder("stroke", "strokeEnd", "loaded", ...stamps, "vented"),
-      ...SIDES.map((side) => closed(side, "stroke", "vented")), ...shaken(shakes.count),
+      ...SIDES.flatMap((side) => digitPromises(side, "fist", actingDuring("stroke", "vented"))), ...shaken(shakes.count),
       ...(manner === "stamping" ? SIDES.map((side) => actingPast(sided("palm", side), "above", "sternum", actingAt("stroke")))
         : SIDES.map((side) => actingPast(sided("hip", side), "above", sided("palm", side), actingAt("stroke")))),
       // The hips go over the foot that stays before the other leaves.
       {
         type: "travel", point: See.joint("a", "hips"), from: actingEvent("start"), to: actingEvent("loaded"),
-        along: { x: other === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.04,
+        along: { x: other === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.45, per: HAND_BREADTHS,
       },
       {
         type: "contact", part: `${other}Foot`, kind: "plant", open: true, during: actingDuring("start", "end"),
@@ -151,7 +153,7 @@ function welcomes(): readonly IMotionFeatureCase[] {
       actingOrder("loaded", "stroke", ...(manner === "guest" ? [until] : [])),
       ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
         actingPast(sided("wrist", side), side, sided("shoulder", side), kept, manner === "guest" ? 0.1 : 0.25),
-        actingPast(sided("palm", side), "ahead", "sternum", kept, 0.05),
+        actingPast(sided("palm", side), "ahead", "sternum", kept, { minimum: 0.6, per: HAND_BREADTHS }),
         // The palms are offered up, or face the guest.
         { type: "faces", point: See.point(["a", sided("palm", side)]), toward: manner === "guest" ? UP : AHEAD, during: kept, maximum: 45 },
       ]),
@@ -177,7 +179,7 @@ function childWelcome(): IMotionFeatureCase {
   }), promises: [
     ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
       actingPast("abdomen", "above", sided("palm", side), actingDuring("stroke", "strokeLeave")),
-      actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("stroke"), 0.1),
+      actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("stroke"), { minimum: 1.15, per: HAND_BREADTHS }),
     ]),
     ...See.watches("a", See.world(0, 0.9, 2), actingDuring("stroke", "strokeLeave")),
   ] });
@@ -203,7 +205,7 @@ function coy(): IMotionFeatureCase {
     actingMeets("handBackLeft", "lowerBack", STANDS), actingMeets("handBackRight", "palmLeft", STANDS),
     ...turnedIn("left", "ball", toe.inwardDegrees),
     // The heel is off the floor and the ball stays on it.
-    actingRises("heelLeft", "start", "stroke", { minimum: 0.02 }),
+    actingRises("heelLeft", "start", "stroke", { minimum: 0.25, per: HAND_BREADTHS }),
     ...hunched(body.angles.head[0]),
     ...See.watches("a", See.world(face.x, face.y, face.z), STANDS),
     swayed(1 / (4 * count), sway), swayed(3 / (4 * count), -sway),
@@ -226,10 +228,10 @@ function tongueTied(): IMotionFeatureCase {
     actingOrder("stroke", "strokeLeave"),
     ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
       actingPast(sided("indexPad", side), "ahead", "abdomen", STANDS),
-      actingPast("abdomen", "above", sided("indexPad", side), STANDS, 0.05),
+      actingPast("abdomen", "above", sided("indexPad", side), STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
       actingPast(sided("indexPad", side), "above", "groin", STANDS, -0.1),
       // Two fingertips hold the cloth.
-      actingApart(sided("indexPad", side), sided("thumbPad", side), actingAt("stroke"), { maximum: 0.02 }),
+      actingApart(sided("indexPad", side), sided("thumbPad", side), actingAt("stroke"), { maximum: 0.2, per: HAND_BREADTHS }),
       // One hand turns up as the other turns down.
       plucked(side, 1 / (4 * count), side === "left" ? pluck : -pluck),
       plucked(side, 3 / (4 * count), side === "left" ? -pluck : pluck),
@@ -265,7 +267,7 @@ function peeking(): IMotionFeatureCase {
         See.past(eye, finger("ringPad"), sideways(side), STANDS),
         // The gap opens at the eye.
         {
-          type: "apart", a: See.point(finger("middlePad")), b: See.point(finger("ringPad")), during: peeps, minimum: 0.03,
+          type: "apart", a: See.point(finger("middlePad")), b: See.point(finger("ringPad")), during: peeps, minimum: 0.35, per: HAND_BREADTHS,
         },
         See.past(finger("middlePad"), eye, sideways(side), peeps, 0.005), See.past(eye, finger("ringPad"), sideways(side), peeps, 0.005),
       ];
@@ -278,7 +280,7 @@ function peeking(): IMotionFeatureCase {
 function covered(from: string, to: string): readonly IMotionFeaturePromise[] {
   return SIDES.flatMap((side) => [
     actingMeets(sided("palm", side), sided("cheek", side), actingDuring(from, to)),
-    actingPast(sided("middleTip", side), "above", sided("palm", side), actingDuring(from, to), 0.05),
+    actingPast(sided("middleTip", side), "above", sided("palm", side), actingDuring(from, to), { minimum: 0.6, per: HAND_BREADTHS }),
   ]);
 }
 
@@ -320,11 +322,6 @@ function shaken(count: number): readonly IMotionFeaturePromise[] {
     type: "swings", point: See.point(["a", sided("palm", side)]), along: { x: 0, y: -1, z: 0 }, count,
     during: actingDuring("stroke", "strokeEnd"),
   }));
-}
-
-/** The fingers of a hand are shut all the while. */
-function closed(side: AutoMovieHumanSide, from: string, to: string): IMotionFeaturePromise {
-  return { type: "bend", bone: `${side}IndexIntermediate`, axis: "flexion", during: actingDuring(from, to), minimum: 60 };
 }
 
 /** The body crouches, leaves the floor and rises as high as asked. */

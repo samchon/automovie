@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { actPromises as See } from "../internal/actPromises";
 import { gaitPromises } from "../internal/gaitPromises";
 import { socialActCase } from "../internal/socialActCase";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { actingAt, actingDuring, actingOrder } from "./actingCase";
 import { AHEAD as FORWARD, UP, goesTo, gripsOn, region, siteAt, still, workCase, X } from "./workCase";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
@@ -54,7 +55,7 @@ export function locomotionFeatures(cane?: {
         // It stands before it leaves and after it arrives.
         { type: "last", from: { type: "film", bound: "start" }, to: "move", minimum: 0.5 - Tolerance.FILM_REFINEMENT, maximum: 0.5 + Tolerance.FILM_REFINEMENT },
         { type: "last", from: "arrive", to: { type: "film", bound: "end" }, minimum: 0.7 - Tolerance.FILM_REFINEMENT },
-        { type: "travel", point: { type: "joint", bone: "hips" }, measure: "floor", from: { type: "film", bound: "start" }, to: "move", maximum: 0.05 },
+        { type: "travel", point: { type: "joint", bone: "hips" }, measure: "floor", from: { type: "film", bound: "start" }, to: "move", maximum: 0.55, per: HAND_BREADTHS },
         faces({ x: 0, y: 0, z: 1 }, ["move", "arrive"]),
       ],
     ),
@@ -106,7 +107,7 @@ export function locomotionFeatures(cane?: {
         type: "stays", point: region(palm), on: { type: "joint", bone: "chest" }, within: 0.05, during: { type: "between", from: "footfall2", to: "footfall4" },
       }))),
     stands("travel-wide-arms", travelled({ mode: "walk", path: [AHEAD], armSwing: 2, seconds: 6 }), AHEAD, ["move", "arrive"], [{
-      type: "apart", a: region("palmLeft"), b: region("palmRight"), minimum: 0.7, during: { type: "at", instants: ["footfall3", "footfall4"] },
+      type: "apart", a: region("palmLeft"), b: region("palmRight"), minimum: 3.65, per: HANDS, during: { type: "at", instants: ["footfall3", "footfall4"] },
     }]),
     stands("travel-elbows-out", travelled({ mode: "walk", path: [AHEAD], elbows: 25, seconds: 6 }), AHEAD, ["move", "arrive"],
       (["leftUpperArm", "rightUpperArm"] as const).map((bone) => ({
@@ -334,6 +335,9 @@ function aged(): IMotionFeatureCase {
   };
 }
 
+/** Metres the feet of a walking frame clear the floor by on their way. */
+const FRAME_CLEARANCE = 0.04;
+
 /** Three stations behind a walking frame, which goes ahead before either foot does. */
 function framed(): IMotionFeatureCase {
   const stationed = (n: number) => ({ x: 0, z: n * AIDED_STEP, duration: 3, brace: { advance: 0.8, settle: 0.4, lead: 0.8, load: 0.25 } });
@@ -344,7 +348,7 @@ function framed(): IMotionFeatureCase {
       location: LOCATION, id: "frame", variant: "standard", diameter: 0.027, depth: 0.4572, wheelWidth: 0.024,
     }, 1), socialActCase.at(0, 0, FRAME))],
     play: AutoMovieMotionHumanLocomotion.aidWalk({
-      kind: "walker", prop: "frame", trail: "left", reach: 0.8, clearance: 0.04, footLift: 0.06,
+      kind: "walker", prop: "frame", trail: "left", reach: 0.8, clearance: FRAME_CLEARANCE, footLift: 0.06,
       stations: [stationed(1), stationed(2), stationed(3)],
     }),
     promises: [
@@ -356,7 +360,7 @@ function framed(): IMotionFeatureCase {
       })),
       // It is off the floor on its way and stands still under both steps.
       ...[1, 2].map((n) => See.lifts(
-        See.siteOf("frame", "tip"), See.event(`aidUnload${n}`), See.between(`aidUnload${n}`, `aidPlant${n + 1}`, 0.5), 0.03,
+        See.siteOf("frame", "tip"), See.event(`aidUnload${n}`), See.between(`aidUnload${n}`, `aidPlant${n + 1}`, 0.5), FRAME_CLEARANCE,
       )),
       still("frame", "tip", "aidPlant1", "aidUnload1"), still("frame", "tip", "aidPlant2", "aidUnload2"),
       // Neither foot moves before the frame stands.
@@ -392,7 +396,7 @@ function crutches(mode: AutoMovieMotionHumanLocomotion.ICrutchWalk["mode"]): IMo
         // The spared foot never comes down.
         {
           type: "past" as const, point: { type: "socket" as const, socket: "soleLeft" as const }, of: { type: "world" as const, point: HERE }, along: UP,
-          during: actingDuring("tipsDown1", "end"), minimum: 0.04,
+          during: actingDuring("tipsDown1", "end"), minimum: 0.45, per: HAND_BREADTHS,
         },
       ] : [
         actingOrder("held", "rightTipDown1", "leftFootDown1", "leftTipDown1", "rightFootDown1", "rightTipDown2", "leftFootDown2", "leftTipDown2", "rightFootDown2"),

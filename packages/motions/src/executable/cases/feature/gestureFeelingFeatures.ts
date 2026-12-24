@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide, AutoMovieHumanoidRegion } from "@automovie/int
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureFeeling as Feeling } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureFeeling";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -20,7 +21,7 @@ export function gestureFeelingFeatures(): readonly IMotionFeatureCase[] {
 
 function shrugs(): readonly IMotionFeatureCase[] {
   const up = (side: AutoMovieHumanSide): IMotionFeaturePromise =>
-    actingRises(sided("shoulder", side), "start", "stroke", { minimum: 0.015 });
+    actingRises(sided("shoulder", side), "start", "stroke", { minimum: 0.2, per: HAND_BREADTHS });
   const open = (side: AutoMovieHumanSide): IMotionFeaturePromise =>
     actingPast(sided("palm", side), "above", sided("handBack", side), STANDS, 0.01);
   return [
@@ -40,11 +41,11 @@ function shrugs(): readonly IMotionFeatureCase[] {
       actingBends("rightShoulder", "abduction", "stroke", Feeling.SHRUGS.shouldersOnly.raiseDegrees),
       actingBends("head", "abduction", "stroke", -8), actingBends("head", "abduction", "end", 0),
       // The hands only ride along on the shoulders.
-      actingMoves("palmLeft", "start", "stroke", { maximum: 0.08 }),
+      actingMoves("palmLeft", "start", "stroke", { maximum: 0.85, per: HAND_BREADTHS }),
       actingShows("mouthFrownLeft", "stroke", 0.35),
     ]),
     actingCase("gesture-shrug-oneHand", Feeling.shrug({ ...Feeling.SHRUGS.oneHand, side: "left" }), [
-      up("left"), open("left"), actingPast("palmLeft", "left", "shoulderLeft", STANDS, 0.05),
+      up("left"), open("left"), actingPast("palmLeft", "left", "shoulderLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
       actingRises("shoulderRight", "start", "stroke", { maximum: 0.01 }), still("left"),
     ]),
   ];
@@ -54,8 +55,8 @@ function palms(): IMotionFeatureCase {
   return actingCase("gesture-palms-up", Feeling.palmsUp({ sides: ["left", "right"], approach: 0.4, hold: 0.6 }), [
     actingPast("palmLeft", "above", "handBackLeft", STANDS, 0.01),
     actingPast("palmRight", "above", "handBackRight", STANDS, 0.01),
-    actingPast("palmLeft", "ahead", "elbowLeft", STANDS, 0.12),
-    actingPast("palmLeft", "left", "palmRight", STANDS, 0.2),
+    actingPast("palmLeft", "ahead", "elbowLeft", STANDS, { minimum: 1.35, per: HAND_BREADTHS }),
+    actingPast("palmLeft", "left", "palmRight", STANDS, { minimum: 1.05, per: HANDS }),
   ]);
 }
 
@@ -65,7 +66,7 @@ function offered(): IMotionFeatureCase {
     sides: ["right"], approach: 0.4, hold: 0.6, at: { up: -1, out: 1.6 },
   }), [
     actingPast("palmRight", "above", "handBackRight", STANDS, 0.01),
-    actingPast("abdomen", "above", "palmRight", STANDS), actingPast("palmRight", "right", "shoulderRight", STANDS, 0.05),
+    actingPast("abdomen", "above", "palmRight", STANDS), actingPast("palmRight", "right", "shoulderRight", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
     still("right"),
   ]);
 }
@@ -79,7 +80,7 @@ function bearings(): readonly IMotionFeatureCase[] {
       actingBends("chest", "flexion", "stroke", SLUMP.roundDegrees),
       actingBends("leftShoulder", "abduction", "stroke", -SLUMP.dropDegrees),
       actingBends("head", "flexion", "stroke", SLUMP.nodDegrees),
-      actingRises("crown", "start", "stroke", { maximum: -0.02 }), ...plumb("stroke", "strokeLeave"),
+      actingRises("crown", "start", "stroke", { maximum: -0.25, per: HAND_BREADTHS }), ...plumb("stroke", "strokeLeave"),
       actingBends("chest", "flexion", "end", 0),
     ]),
     // Hands that rest on something ride along with the back.
@@ -104,8 +105,8 @@ function bearings(): readonly IMotionFeatureCase[] {
       actingBends("chest", "flexion", "stroke", -SQUARE_SHOULDERS.openDegrees),
       actingBends("leftShoulder", "flexion", "stroke", -SQUARE_SHOULDERS.drawDegrees),
       actingBends("rightShoulder", "flexion", "stroke", -SQUARE_SHOULDERS.drawDegrees),
-      { type: "bend", bone: "leftIndexIntermediate", axis: "flexion", during: actingAt("stroke"), minimum: 60 },
-      { type: "bend", bone: "rightIndexIntermediate", axis: "flexion", during: actingAt("stroke"), minimum: 60 },
+      // Both hands are closed: the longest finger's tip lies in the palm.
+      ...SIDES.map((side) => actingApart(sided("middleTip", side), sided("palm", side), actingAt("stroke"), { maximum: 0.6, per: HAND_BREADTHS })),
       actingBends("chest", "flexion", "end", 0),
     ]),
     // Open hands, and no way back: the bearing lasts to the end.
@@ -158,10 +159,10 @@ function knees(): IMotionFeatureCase {
 /** The palms lie on each other before the breast, the nose or the brow. */
 function prayers(): readonly IMotionFeatureCase[] {
   const place = {
-    sternum: actingPast("chin", "above", "palmLeft", actingAt("stroke"), 0.08),
-    clasped: actingPast("chin", "above", "palmLeft", actingAt("stroke"), 0.03),
-    nose: actingApart("thumbTipLeft", "nose", actingAt("stroke"), { maximum: 0.09 }),
-    forehead: actingApart("thumbTipLeft", "noseBridge", actingAt("stroke"), { maximum: 0.09 }),
+    sternum: actingPast("chin", "above", "palmLeft", actingAt("stroke"), { minimum: 0.9, per: HAND_BREADTHS }),
+    clasped: actingPast("chin", "above", "palmLeft", actingAt("stroke"), { minimum: 0.35, per: HAND_BREADTHS }),
+    nose: actingApart("thumbTipLeft", "nose", actingAt("stroke"), { maximum: 0.95, per: HAND_BREADTHS }),
+    forehead: actingApart("thumbTipLeft", "noseBridge", actingAt("stroke"), { maximum: 0.95, per: HAND_BREADTHS }),
   } as const;
   return (["namaste", "gassho", "thaiWaiPeer", "thaiWaiElder", "thaiWaiReverent", "claspedPrayer"] as const)
     .map((manner) => {
@@ -170,7 +171,7 @@ function prayers(): readonly IMotionFeatureCase[] {
       return actingCase(`gesture-prayer-${manner}`, Feeling.prayer({ ...prayer, approach: 0.6 }), [
         actingOrder("stroke", "strokeLeave"),
         actingMeets("palmLeft", "palmRight", STANDS),
-        actingPast("middleTipLeft", "above", "wristLeft", STANDS, 0.05),
+        actingPast("middleTipLeft", "above", "wristLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
         actingBends("head", "flexion", "stroke", body.angles.head[0]),
         place[prayer.form],
         ...(!("lean" in body) ? [] : [{
@@ -186,14 +187,14 @@ function prayers(): readonly IMotionFeatureCase[] {
 function prayed(): readonly IMotionFeatureCase[] {
   const under = [
     actingPast("chin", "above", "palmLeft", STANDS), actingPast("palmLeft", "above", "sternum", STANDS),
-    actingApart("palmLeft", "chin", STANDS, { maximum: 0.2 }),
+    actingApart("palmLeft", "chin", STANDS, { maximum: 2.2, per: HAND_BREADTHS }),
   ];
   const place = {
-    chin: under, claspedChin: under, overhead: [actingPast("palmLeft", "above", "crown", STANDS, 0.1)],
+    chin: under, claspedChin: under, overhead: [actingPast("palmLeft", "above", "crown", STANDS, { minimum: 1.15, per: HAND_BREADTHS })],
   } as const;
   return (["chin", "claspedChin", "overhead"] as const).map((form) =>
     actingCase(`gesture-prayer-${form}`, Feeling.prayer({ form, approach: 0.6, hold: 0.8 }), [
-      actingMeets("palmLeft", "palmRight", STANDS), actingPast("middleTipLeft", "above", "wristLeft", STANDS, 0.05),
+      actingMeets("palmLeft", "palmRight", STANDS), actingPast("middleTipLeft", "above", "wristLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
       ...place[form],
     ]));
 }
@@ -206,9 +207,9 @@ function plea(): IMotionFeatureCase {
     {
       type: "travel", measure: "height", point: { type: "region", region: "palmLeft" }, from: actingEvent("stroke"),
       to: { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * repeat.count) },
-      maximum: -0.03,
+      maximum: -0.35, per: HAND_BREADTHS,
     },
-    actingRises("palmLeft", "stroke", "strokeEnd", { minimum: -0.02, maximum: 0.02 }),
+    actingRises("palmLeft", "stroke", "strokeEnd", { minimum: -0.2, maximum: 0.2, per: HAND_BREADTHS }),
     actingShows("browInnerUpLeft", "stroke", 0.6),
   ]);
 }
@@ -249,7 +250,7 @@ function buried(): readonly IMotionFeatureCase[] {
     (["left", "right"] as const).map((side) => actingMeets(sided(hand, side), on(side), STANDS));
   return [
     actingCase("gesture-head-in-hands-temples", Feeling.headInHands({ ...standing, approach: 0.8 }), [
-      ...both("palm", (side) => sided("temple", side)), actingRises("crown", "start", "stroke", { maximum: -0.03 }),
+      ...both("palm", (side) => sided("temple", side)), actingRises("crown", "start", "stroke", { maximum: -0.35, per: HAND_BREADTHS }),
     ]),
     actingCase("gesture-head-in-hands-cheeks", Feeling.headInHands({ ...standing, cover: "cheek", approach: 0.8 }), [
       ...both("palm", (side) => sided("cheek", side)),
@@ -282,7 +283,7 @@ function laidIn(): readonly IMotionFeaturePromise[] {
 }
 
 function still(side: AutoMovieHumanSide): IMotionFeaturePromise {
-  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.08 });
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.85, per: HAND_BREADTHS });
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

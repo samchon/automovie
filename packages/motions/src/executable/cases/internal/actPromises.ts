@@ -81,7 +81,7 @@ export namespace actPromises {
   }
 
   /** Two places stand this far apart. */
-  export function apart(a: Place, b: Place, span: Span, range: IMotionFeaturePromise.IRange): IMotionFeaturePromise {
+  export function apart(a: Place, b: Place, span: Span, range: IMotionFeaturePromise.IBodyRange): IMotionFeaturePromise {
     return { type: "apart", a: point(a), b: point(b), during: span, ...range };
   }
 
@@ -90,11 +90,14 @@ export namespace actPromises {
     return apart(a, b, span, { minimum: metres - Tolerance.FILM_SITE, maximum: metres + Tolerance.FILM_SITE });
   }
 
-  /** One point lies past another by at least these metres. */
+  /** One point lies past another by at least these metres, or by a range. */
   export function past(
-    place: Place, of: Place, along: IAutoMovieVector3, span: Span, minimum: number = 0,
+    place: Place, of: Place, along: IAutoMovieVector3, span: Span, range: number | IMotionFeaturePromise.IBodyRange = 0,
   ): IMotionFeaturePromise {
-    return { type: "past", point: point(place), of: point(of), along, during: span, minimum };
+    return {
+      type: "past", point: point(place), of: point(of), along, during: span,
+      ...(typeof range === "number" ? { minimum: range } : range),
+    };
   }
 
   /** A place has gone over the floor by exactly these shares of the first performer's lengths since an instant. */

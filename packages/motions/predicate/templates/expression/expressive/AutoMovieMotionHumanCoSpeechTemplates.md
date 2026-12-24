@@ -34,7 +34,7 @@ The helper `pointedPlace` nests frame declarations: a line aimed from the live s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Four cases point the index and the open palm with either hand at a target two metres to that side and ahead. The tip must lie at least 12 cm past the wrist along the diagonal to it for the whole hold, the wrist must lie at the stated share of the arm's length from the shoulder, and the open palm must face up. `co-speech-deictic-thumbBack` asks for the thumb behind the wrist and `co-speech-deictic-self` for the palm meeting the sternum. Each checks that the other hand rests. `co-speech-deictic-self-heart` lays the right palm on the left chest instead. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Four cases point the index and the open palm with either hand at a target two metres to that side and ahead. The tip must lie at least 1.35 breadths of the hand past the wrist along the diagonal to it for the whole hold, the wrist must lie at the stated share of the arm's length from the shoulder, and the open palm must face up. `co-speech-deictic-thumbBack` asks for the thumb behind the wrist and `co-speech-deictic-self` for the palm meeting the sternum. Each checks that the other hand rests. `co-speech-deictic-self-heart` lays the right palm on the left chest instead. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Half of the authored width goes to each hand's side of the middle, which only sp
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `co-speech-iconic-span` and `-sphere` measure 0.4 m between the palms through the hold, and only the sphere may round the fingers. `-height` measures the right palm 1.1 m above the floor, palm down. `-tiny` keeps thumb and index apart but near. `-path` draws two equal legs in 1.2 s and measures the diagonal between the ends of the drawing. `-small-ball` shows a ball of 12 cm higher up with digits of the author's own. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `co-speech-iconic-span` and `-sphere` measure 0.4 m between the palms through the hold, and every finger to be bent as declared, round for the sphere and straight for the span. `-height` measures the right palm 1.1 m above the floor, palm down. `-tiny` keeps thumb and index apart but near. `-path` draws two equal legs in 1.2 s and measures the diagonal between the ends of the drawing. `-small-ball` shows a ball of 12 cm higher up and checks the author's own digits. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The template picks authored places by the image and puts the author's changes ov
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Six cases, one per image and a second list of steps, check an upturned palm ahead of the elbow; scales that have changed heights and a head rolled to each side by the stated degrees at the matching shares of a weighing; a hand swept outward by 20 cm or more; hands that start apart and end together; three steps outward on one level in order; and five closer ones that begin where the author says. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Six cases, one per image and a second list of steps, check an upturned palm ahead of the elbow; scales that have changed heights and a head rolled to each side by the stated degrees at the matching shares of a weighing; a hand swept outward by 2.25 of its breadths or more; hands that start apart and end together; three steps outward on one level in order; and five closer ones that begin where the author says. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ The lean's degrees are handed on as an authored angle and the hands' place is st
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `co-speech-open-palm-appeal` requires both palms to face up through the hold, 30 cm or more apart, the neck to have moved over the floor with the lean, and the inner brows to be raised at the stroke. The runner's audit judges balance and continuity of the lean. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `co-speech-open-palm-appeal` requires both palms to face up through the hold, 1.55 lengths of the hand or more apart, the neck to have moved over the floor with the lean, and the inner brows to be raised at the stroke. The runner's audit judges balance and continuity of the lean. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -174,7 +174,7 @@ The template names the first and the last stress for the bend's rise and fall an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `co-speech-chop-knife` and `-ring` require the right palm to fall 8 cm or more onto the first stress, both stresses to stop at one height within the site tolerance, and the head to be bent by the authored degrees at each of them. The left hand must stay at rest. The ring must keep the index tip on the thumb tip at both stresses. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `co-speech-chop-knife` and `-ring` require the right palm to fall 0.9 breadths of the hand or more onto the first stress, both stresses to stop at one height within the site tolerance, and the head to be bent by the authored degrees at each of them. The left hand must stay at rest. The ring must keep the index tip on the thumb tip at both stresses. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -194,7 +194,7 @@ Each authored width is halved to either side of the middle. Which hand comes sec
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `co-speech-frame-bracket`, `-narrow` and `-expand` measure the palms' sideways distance against each preset's width at the open and the final frame. `co-speech-frame-partition` requires the right hand to rest while the left is set, the left to keep its place while the right rises, and the two to stand 30 cm or more apart. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `co-speech-frame-bracket`, `-narrow` and `-expand` measure the palms' sideways distance against each preset's width at the open and the final frame. `co-speech-frame-partition` requires the right hand to rest while the left is set, the left to keep its place while the right rises, and the two to stand 1.55 lengths of the hand or more apart. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -214,6 +214,6 @@ There is no arithmetic. The hold is the author's, the place and shape come from 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `co-speech-pause-palm` requires the right palm to face ahead through the hold with the fingers above the wrist. `co-speech-pause-finger` requires the left index tip 12 cm or more above the wrist, that index straight and the middle finger folded. The hand that is not asked stays at rest in both. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `co-speech-pause-palm` requires the right palm to face ahead through the hold with the fingers above the wrist. `co-speech-pause-finger` requires the left index tip 1.35 breadths of the hand or more above the wrist and every finger bent as the sign declares. The hand that is not asked stays at rest in both. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

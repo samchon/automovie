@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanSignLanguage as Sign } from "../../../templates/expression/expressive/AutoMovieMotionHumanSignLanguage";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast, actingSeatedCase,
 } from "./actingCase";
@@ -53,11 +54,11 @@ function standing(): IMotionFeatureCase {
   }), [
     actingOrder("sign1", "sign1End", "sign1Leave", "sign2", "sign2Over", "sign2To", "sign2ToLeave", "sign3", "sign3End", "sign3Leave"),
     // The palms are apart on either side of the breastbone, and in front of it.
-    actingApart("palmLeft", "palmRight", actingAt("sign1", "sign1Leave"), { minimum: 0.12 }),
+    actingApart("palmLeft", "palmRight", actingAt("sign1", "sign1Leave"), { minimum: 1.35, per: HAND_BREADTHS }),
     actingPast("wristRight", "ahead", "sternum", actingDuring("sign1", "sign1Leave")),
     actingPast("wristLeft", "ahead", "sternum", actingDuring("sign1", "sign1Leave")),
     actingMeets("middlePadRight", "chin", actingAt("sign2")),
-    actingMoves("middlePadRight", "sign2", "sign2To", { minimum: 0.15 }),
+    actingMoves("middlePadRight", "sign2", "sign2To", { minimum: 0.8, per: HANDS }),
     actingMeets("indexTipRight", "palmLeft", actingAt("sign3", "sign3End")),
     // The palm goes round once in its own plane, which looks to the side.
     {
@@ -71,7 +72,7 @@ function standing(): IMotionFeatureCase {
     said("sign3", 1 / 8, "twist", Sign.SIGNING.shake.head), said("sign3", 3 / 8, "twist", -Sign.SIGNING.shake.head),
     said("sign3", 5 / 8, "twist", Sign.SIGNING.shake.head),
     // The hands are back where they were.
-    actingMoves("palmRight", "start", "end", { maximum: 0.03 }), actingMoves("palmLeft", "start", "end", { maximum: 0.03 }),
+    actingMoves("palmRight", "start", "end", { maximum: 0.3, per: HAND_BREADTHS }), actingMoves("palmLeft", "start", "end", { maximum: 0.3, per: HAND_BREADTHS }),
     { type: "end", base: "standing" },
   ]);
 }
@@ -92,7 +93,7 @@ function seated(): IMotionFeatureCase {
     actingPast("wristLeft", "ahead", "sternum", actingDuring("sign1", "sign1Leave")),
     actingBends("leftShoulder", "abduction", "sign1", Sign.SIGNING.shrug),
     // The head lies over to the left while the sign lasts.
-    actingPast("crown", "left", "chin", actingAt("sign1", "sign1Leave"), 0.02),
+    actingPast("crown", "left", "chin", actingAt("sign1", "sign1Leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     // The palm turns up and back twice.
     ...[1, 3].map((quarter): IMotionFeaturePromise => ({
       type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 1, z: 0 }, maximum: 25,

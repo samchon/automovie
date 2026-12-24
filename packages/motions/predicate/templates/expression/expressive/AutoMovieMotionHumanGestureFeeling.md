@@ -34,7 +34,7 @@ There is one place for either hand, in shares of the shoulders and the forearm, 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-palms-up` asks both palms to face up through the hold, the left one 12 cm or more ahead of its elbow and 20 cm or more to the left of the right one. `gesture-palms-up-low` changes the place of one hand and asks for it below the belly and outside the shoulder, with the other still. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-palms-up` asks both palms to face up through the hold, the left one 1.35 breadths of the hand or more ahead of its elbow and 1.05 lengths of the hand or more to the left of the right one. `gesture-palms-up-low` changes the place of one hand and asks for it below the belly and outside the shoulder, with the other still. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Rounding, roll, drop and nod are the author's degrees at named joints, and no ot
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-slump` compares the chest, shoulder and head angles at the stroke with the stated ones, asks both arms to hang down almost straight from the bent back and the crown to sink 2 cm or more, and asks the chest to be back at the end when a way back is given. `gesture-slump-kept` asks that arms which are kept do not turn in their shoulders or elbows. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-slump` compares the chest, shoulder and head angles at the stroke with the stated ones, asks both arms to hang down almost straight from the bent back and the crown to sink 0.25 breadths of the hand or more, and asks the chest to be back at the end when a way back is given. `gesture-slump-kept` asks that arms which are kept do not turn in their shoulders or elbows. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -154,7 +154,7 @@ Only one arm has a path, whose two ends `at` and `to` change. The other follows 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-plead-beg` asks the palms to stay together through the shakes and the hold, to be 3 cm or more lower half a shake in and back at the same height after the last, and the inner brows to be raised. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-plead-beg` asks the palms to stay together through the shakes and the hold, to be 0.35 breadths of the hand or more lower half a shake in and back at the same height after the last, and the inner brows to be raised. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 

@@ -12,6 +12,7 @@ import type { AutoMovieMotionHumanGesture } from "../../../primitives/human/auth
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGestureTemplates as Templates } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTemplates";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import {
   actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast, actingRises,
 } from "./actingCase";
@@ -73,20 +74,20 @@ function own(props: Gesture): readonly IMotionFeaturePromise[] {
       return [actingPast("palmRight", "above", "crown", HELD, 0.18 - SITE), faces("right", "ahead", HELD)];
     case "stopPalm":
       return [
-        actingPast("palmRight", "ahead", "shoulderRight", HELD, 0.15),
-        faces("right", "ahead", HELD), actingPast("middleTipRight", "above", "palmRight", HELD, 0.05),
+        actingPast("palmRight", "ahead", "shoulderRight", HELD, { minimum: 0.8, per: HANDS }),
+        faces("right", "ahead", HELD), actingPast("middleTipRight", "above", "palmRight", HELD, { minimum: 0.6, per: HAND_BREADTHS }),
       ];
     case "thumbsDown":
-      return [actingPast("thumbTipRight", "below", "indexTipRight", HELD, 0.04)];
+      return [actingPast("thumbTipRight", "below", "indexTipRight", HELD, { minimum: 0.45, per: HAND_BREADTHS })];
     case "point":
       // From the knuckle to the tip the finger runs along the line to the target.
       return [{
         type: "past", point: { type: "region", region: "indexTipRight" },
-        of: { type: "joint", bone: "rightIndexProximal" }, along: TO_GOAL, during: HELD, minimum: 0.06,
+        of: { type: "joint", bone: "rightIndexProximal" }, along: TO_GOAL, during: HELD, minimum: 0.7, per: HAND_BREADTHS,
       }];
     case "wave":
       return [
-        faces("right", "ahead", STROKE), actingPast("middleTipRight", "above", "palmRight", STROKE, 0.05),
+        faces("right", "ahead", STROKE), actingPast("middleTipRight", "above", "palmRight", STROKE, { minimum: 0.6, per: HAND_BREADTHS }),
         ...swings("palmRight", props.count, { x: -1, y: 0, z: 0 }, 0.05),
       ];
     case "beckon":
@@ -156,7 +157,7 @@ function own(props: Gesture): readonly IMotionFeaturePromise[] {
       ];
     case "bow":
       return [
-        actingPast("crown", "ahead", "seat", HELD, 0.25), actingRises("crown", "start", "strokeEnd", { maximum: -0.05 }),
+        actingPast("crown", "ahead", "seat", HELD, { minimum: 1.3, per: HANDS }), actingRises("crown", "start", "strokeEnd", { maximum: -0.6, per: HAND_BREADTHS }),
       ];
     case "squareShoulders":
       return SIDES.map((side) => ({

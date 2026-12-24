@@ -4,6 +4,7 @@ import type { AutoMovieFacialControlChannel, AutoMovieHumanoidBone, IAutoMovieVe
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanSecondary } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanSecondary";
 import { AutoMovieMotionHumanFacial as Facial } from "../../../templates/expression/expressive/AutoMovieMotionHumanFacial";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
 import {
   actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingPast, actingRests, actingShows, actingSpares,
 } from "./actingCase";
@@ -132,7 +133,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     }), [
       actingShows("noseSneerLeft", "peak", 0.6),
       // The head has turned away to the right.
-      actingPast("nose", "right", "headBack", actingAt("peak", "leave"), 0.02),
+      actingPast("nose", "right", "headBack", actingAt("peak", "leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     ]),
     actingCase("facial-disgust-revulsion", Facial.disgust(Facial.DISGUST.revulsion), [
       actingShows("tongueOut", "peak", 0.1),
@@ -148,7 +149,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       actingShows("browDownLeft", "peak", 0.35),
       actingShows("browInnerUpRight", "peak", 0.25),
       // The head lies over to the right.
-      actingPast("crown", "right", "chin", actingAt("peak", "leave"), 0.02),
+      actingPast("crown", "right", "chin", actingAt("peak", "leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     ]),
     actingCase("facial-concentration-calm", Facial.concentration(Facial.CONCENTRATION.calm), [
       actingShows("browDownLeft", "peak", 0.35),
@@ -177,7 +178,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       actingShows("eyeBlinkLeft", "peak", 0.7),
       actingShows("noseSneerLeft", "peak", 0.5),
       // The face goes away from the pain, to the left.
-      actingPast("nose", "left", "headBack", actingAt("peak", "leave"), 0.02),
+      actingPast("nose", "left", "headBack", actingAt("peak", "leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     ]),
     actingCase("facial-pain-wince-ache", Facial.painWince(Facial.PAIN_WINCE.sustainedAche), [
       actingShows("mouthFrownLeft", "leave", 0.3),
@@ -225,7 +226,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       // The smile comes after the look, and the lips are pressed on it.
       actingRests("mouthSmileRight", "trail"), actingShows("mouthSmileRight", "full", 0.25), actingShows("mouthPressRight", "full", 0.3),
       actingBends("head", "flexion", "peak", Facial.EMBARRASSMENT.head.pitch),
-      actingPast("nose", "right", "headBack", actingAt("peak", "leave"), 0.02),
+      actingPast("nose", "right", "headBack", actingAt("peak", "leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     ]),
     // The palm rubs the back of the neck there and back, as often as stated.
     actingCase("facial-embarrassment-nape", Facial.embarrassment({

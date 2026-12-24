@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanPropActs as Props } from "../../../templates/intera
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { socialActCase } from "../internal/socialActCase";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -53,8 +54,8 @@ function cut(): IMotionFeatureCase {
     ...staged("push-pull-press-cut", "ahead", PRESS, [
       { type: "order", instants: [actingEvent("press"), actingEvent("release"), next] },
       // The trunk still leans at the cut, moves little in the next frame and stands at the end of the blend.
-      { type: "past", point: neck, of: hips, along: AHEAD, minimum: 0.03, during: { type: "at", instants: [next] } },
-      { type: "travel", point: neck, from: next, to: after(frame), maximum: 0.04 },
+      { type: "past", point: neck, of: hips, along: AHEAD, minimum: 0.35, per: HAND_BREADTHS, during: { type: "at", instants: [next] } },
+      { type: "travel", point: neck, from: next, to: after(frame), maximum: 0.4, per: HAND_BREADTHS },
       { type: "past", as: "share", point: neck, of: hips, along: AHEAD, maximum: 0.1, during: { type: "at", instants: [after(BLEND + frame)] } },
       ...SIDES.map((side) => touches(side, "sled", false, { type: "at", instants: [{ type: "film", bound: "end" }] })),
       { type: "end", base: "standing" },

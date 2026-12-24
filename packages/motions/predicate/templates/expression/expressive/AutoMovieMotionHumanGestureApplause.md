@@ -14,7 +14,7 @@ The striking goal is the place of the struck palm with an authored slant of the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The three presets play as `gesture-clap-polite`, `-enthusiastic` and `-single` with either striking hand. The palms must meet at every named clap, a cycle apart, stand 8 cm or more apart at the start and the end, and stay below the shoulder in the low form. The smile and the lowered brow of their presets are read too. `gesture-clap-overhead` states all three places from the crown and asks for a clap above it. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The three presets play as `gesture-clap-polite`, `-enthusiastic` and `-single` with either striking hand. The palms must meet at every named clap, a cycle apart, stand 0.9 breadths of the hand or more apart at the start and the end, and stay below the shoulder in the low form. The smile and the lowered brow of their presets are read too. `gesture-clap-overhead` states all three places from the crown and asks for a clap above it. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ Opening wide is an authored place, not a scaled version of the ordinary clap. Th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-clap-slow` requires the palms to meet at each of three claps 1.2 s apart and to stand at least 25 cm apart at the first and the last instant, which the ordinary clap does not reach. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-clap-slow` requires the palms to meet at each of three claps 1.2 s apart and to stand at least 2.8 breadths of the hand apart at the first and the last instant, which the ordinary clap does not reach. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The time in the air is the length of the flight operation, which the compiler de
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-cheer-bouncing` checks both fists above the crown at each pump and 12 cm or more lower at the first drop, hips that sink by the dip, and planted feet. `gesture-cheer-hopping` checks feet off the floor halfway, a flight that lasts twice the free fall from the apex, a landing before the second pump, hips that sink by the dip with the second drop and a standing end. `gesture-cheer-seated` states neither a dip nor a hop and asks for hips that stay on the seat. A unit test checks the base each of the three is laid on. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-cheer-bouncing` checks both fists above the crown at each pump and 1.35 breadths of the hand or more lower at the first drop, hips that sink by the dip, and planted feet. `gesture-cheer-hopping` checks feet off the floor halfway, a flight that lasts twice the free fall from the apex, a landing before the second pump, hips that sink by the dip with the second drop and a standing end. `gesture-cheer-seated` states neither a dip nor a hop and asks for hips that stay on the seat. A unit test checks the base each of the three is laid on. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The two ends are fist places mirrored for the side, and the author may change ei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-fist-pump` requires the right wrist to fall 12 cm or more to the named low instant and to rise as far again, with the fingers folded at both ends and the left hand still. The order of the pull and the hold is checked. `gesture-fist-pump-overhead` states both places anew and asks for a fist over the crown that comes down to between the crown and the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-fist-pump` requires the right wrist to fall 1.35 breadths of the hand or more to the named low instant and to rise as far again, with the fingers folded at both ends and the left hand still. The order of the pull and the hold is checked. `gesture-fist-pump-overhead` states both places anew and asks for a fist over the crown that comes down to between the crown and the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

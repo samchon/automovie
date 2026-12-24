@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanTerrain as Terrain } from "../../../templates/locom
 import { actPromises as See } from "../internal/actPromises";
 import { gaitPromises } from "../internal/gaitPromises";
 import { socialActCase } from "../internal/socialActCase";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import {
   actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMoves, actingOrder, actingPast, actingShows,
 } from "./actingCase";
@@ -52,7 +53,7 @@ function slips(): readonly IMotionFeatureCase[] {
           See.tips("a", "chest", recover.outcome.trunk.ahead, See.at("caught", "rising")),
           ...See.crouches("a", recover.outcome.knees.caught, See.at("caught", "rising")),
           // The feet stand wide and bear to the end.
-          actingApart("soleLeft", "soleRight", actingAt("caught"), { minimum: 0.3 }),
+          actingApart("soleLeft", "soleRight", actingAt("caught"), { minimum: 1.55, per: HANDS }),
           See.lands("a", See.during("caught", "end")),
           { type: "end", base: "standing" },
         ],
@@ -160,7 +161,7 @@ function frights(): readonly IMotionFeatureCase[] {
       name: "hazard-startled-hop", play: Reaction.startledJumpBack(hop),
       promises: [
         actingOrder("loaded", "leap", "landed", "backed", "calming"), ...back({ x: 0, y: 0, z: -1 }, hop.retreat), ...thrown, ...inAir,
-        actingPast("palmLeft", "ahead", "sternum", actingAt("backed"), 0.1), actingPast("palmRight", "ahead", "sternum", actingAt("backed"), 0.1),
+        actingPast("palmLeft", "ahead", "sternum", actingAt("backed"), { minimum: 1.15, per: HAND_BREADTHS }), actingPast("palmRight", "ahead", "sternum", actingAt("backed"), { minimum: 1.15, per: HAND_BREADTHS }),
         { type: "end", base: "standing" },
       ],
     }),
@@ -185,7 +186,7 @@ function frights(): readonly IMotionFeatureCase[] {
     ...(["plain", "asking"] as const).map((variant) => actingCase(
       `hazard-confused-${variant}`, Reaction.confusedLookAround(Reaction.CONFUSED[variant]), [
         actingOrder("carried", "lookLeftHeld", "lookRightHeld", "lookBehindHeld", "carriedEnd"),
-        actingPast("nose", "left", "crown", actingAt("lookLeftHeld"), 0.02), actingPast("nose", "right", "crown", actingAt("lookRightHeld"), 0.02),
+        actingPast("nose", "left", "crown", actingAt("lookLeftHeld"), { minimum: 0.25, per: HAND_BREADTHS }), actingPast("nose", "right", "crown", actingAt("lookRightHeld"), { minimum: 0.25, per: HAND_BREADTHS }),
         ...([["lookLeft", 50], ["lookRight", -50], ["lookBehind", -105]] as const).flatMap(([look, azimuth]) =>
           See.watches("a", around(azimuth), See.at(`${look}Held`, `${look}Leave`))),
         // Halfway into the first look the eyes are there and the head is not.
@@ -195,9 +196,9 @@ function frights(): readonly IMotionFeatureCase[] {
           minimum: 2 * Tolerance.FILM_SITE_ATTITUDE,
         },
         // The trunk turns with the look behind.
-        actingPast("shoulderLeft", "ahead", "shoulderRight", actingAt("lookBehindHeld"), 0.05),
+        actingPast("shoulderLeft", "ahead", "shoulderRight", actingAt("lookBehindHeld"), { minimum: 0.6, per: HAND_BREADTHS }),
         actingShows("browOuterUpRight", "carried", 0.4),
-        ...(variant === "plain" ? [] : [actingApart("palmLeft", "palmRight", actingAt("askHeld"), { minimum: 0.35 })]),
+        ...(variant === "plain" ? [] : [actingApart("palmLeft", "palmRight", actingAt("askHeld"), { minimum: 1.85, per: HANDS })]),
         actingMoves("soleLeft", "start", "end", { maximum: 0.01 }), actingMoves("soleRight", "start", "end", { maximum: 0.01 }),
       ],
     )),

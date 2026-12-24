@@ -1,9 +1,18 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanHandSequencePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
+import { posedDigit } from "../../../internal/hand/posedDigit";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanCoSpeech as CoSpeech } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanCoSpeech";
 import { AutoMovieMotionHumanCoSpeechTemplates as Templates } from "../../../templates/expression/expressive/AutoMovieMotionHumanCoSpeechTemplates";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { digitPromises } from "../internal/digitPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -31,29 +40,29 @@ function beats(): readonly IMotionFeatureCase[] {
         ...run, sides: [side], style: CoSpeech.BEATS[style],
       }), [
         actingOrder("raised1", "beat1", "raised2", "beat2", "beat2Leave"),
-        actingRises(sided("palm", side), "raised1", "beat1", { maximum: -LEAST }),
-        actingRises(sided("palm", side), "beat1", "raised2", { minimum: LEAST }),
-        actingRises(sided("palm", side), "raised2", "beat2", { maximum: -LEAST }),
+        actingRises(sided("palm", side), "raised1", "beat1", FALLS),
+        actingRises(sided("palm", side), "beat1", "raised2", { minimum: LEAST, per: HAND_BREADTHS }),
+        actingRises(sided("palm", side), "raised2", "beat2", FALLS),
         rests(side, "beat1"),
         // The open pulse opens the fingers at the stress; the pinch stays closed.
         ...(style === "openPulse" ? [
-          { type: "bend", bone: `${side}IndexProximal`, axis: "flexion", during: actingAt("raised1"), minimum: 20 },
-          { type: "bend", bone: `${side}IndexProximal`, axis: "flexion", during: actingAt("beat1"), maximum: 10 },
-        ] satisfies IMotionFeaturePromise[] : []),
+          ...digitPromises(side, CoSpeech.BEATS.openPulse.raised.fingers, actingAt("raised1")),
+          ...digitPromises(side, CoSpeech.BEATS.openPulse.struck.fingers, actingAt("beat1")),
+        ] : []),
       ]);
     }),
     actingCase("co-speech-beat-both-hands", Templates.beatTime({
       ...run, sides: ["left", "right"], style: CoSpeech.BEATS.tap,
     }), [
-      actingRises("palmLeft", "raised1", "beat1", { maximum: -LEAST }),
-      actingRises("palmRight", "raised1", "beat1", { maximum: -LEAST }),
-      actingPast("palmLeft", "left", "palmRight", actingAt("beat1"), 0.1),
+      actingRises("palmLeft", "raised1", "beat1", FALLS),
+      actingRises("palmRight", "raised1", "beat1", FALLS),
+      actingPast("palmLeft", "left", "palmRight", actingAt("beat1"), { minimum: 1.15, per: HAND_BREADTHS }),
     ]),
     ...(["knife", "ring"] as const).map((form) => actingCase(`co-speech-chop-${form}`, Templates.emphasizingChop({
       ...run, side: "right", form, nodDegrees: 5,
     }), [
       actingOrder("raised1", "beat1", "raised2", "beat2", "beat2Leave"),
-      actingRises("palmRight", "raised1", "beat1", { maximum: -0.08 }),
+      actingRises("palmRight", "raised1", "beat1", { maximum: -0.9, per: HAND_BREADTHS }),
       // Both chops stop at one level.
       actingRises("palmRight", "beat1", "beat2", { minimum: -SITE, maximum: SITE }),
       actingBends("head", "flexion", "beat1", 5),
@@ -78,9 +87,9 @@ function pointing(): readonly IMotionFeatureCase[] {
         {
           type: "past", point: { type: "region", region: tip }, of: { type: "region", region: sided("wrist", side) },
           along: { x: x * Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, during: actingDuring("stroke", "strokeLeave"),
-          minimum: 0.12,
+          minimum: 1.35, per: HAND_BREADTHS,
         },
-        actingPast(tip, "ahead", sided("shoulder", side), actingAt("stroke"), 0.3),
+        actingPast(tip, "ahead", sided("shoulder", side), actingAt("stroke"), { minimum: 1.55, per: HANDS }),
         // The arm is stretched as far as asked, from the shoulder to the wrist.
         {
           type: "apart", a: { type: "joint", bone: `${side}UpperArm` }, b: { type: "joint", bone: `${side}Hand` },
@@ -93,8 +102,8 @@ function pointing(): readonly IMotionFeatureCase[] {
       ]);
     })),
     actingCase("co-speech-deictic-thumbBack", Templates.deictic({ ...TIMES, form: "thumbBack", side: "right" }), [
-      actingPast("thumbTipRight", "behind", "wristRight", actingDuring("stroke", "strokeLeave"), 0.03),
-      actingPast("palmRight", "above", "elbowRight", actingAt("stroke"), 0.05),
+      actingPast("thumbTipRight", "behind", "wristRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.35, per: HAND_BREADTHS }),
+      actingPast("palmRight", "above", "elbowRight", actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
       rests("right", "stroke"),
     ]),
     actingCase("co-speech-deictic-self", Templates.deictic({ ...TIMES, form: "self", side: "left" }), [
@@ -113,14 +122,11 @@ function shapes(): readonly IMotionFeatureCase[] {
   return [
     // An orange between the hands, higher up, with digits of the author's own.
     actingCase("co-speech-iconic-small-ball", Templates.iconic({
-      ...TIMES, shape: "sphere", metres: 0.12, at: { up: 0.4 },
-      fingers: (["thumb", "index", "middle", "ring", "little"] as const).map((digit) => ({
-        type: "pose", digit, flexion: digit === "thumb" ? [20, 25, 25] : [35, 50, 30],
-      })),
+      ...TIMES, shape: "sphere", metres: 0.12, at: { up: 0.4 }, fingers: ROUNDED,
     }), [
       actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.12 - 2 * SITE, maximum: 0.12 + 2 * SITE }),
-      actingPast("palmLeft", "above", "sternum", actingAt("stroke"), 0.05),
-      { type: "bend", bone: "leftMiddleProximal", axis: "flexion", during: actingAt("stroke"), minimum: 30 },
+      actingPast("palmLeft", "above", "sternum", actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
+      ...SIDES.flatMap((side) => digitPromises(side, ROUNDED, actingAt("stroke"))),
     ]),
     ...(["span", "sphere"] as const).map((shape) => actingCase(`co-speech-iconic-${shape}`, Templates.iconic({
       ...TIMES, shape, metres: 0.4,
@@ -128,10 +134,7 @@ function shapes(): readonly IMotionFeatureCase[] {
       actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.4 - 2 * SITE, maximum: 0.4 + 2 * SITE }),
       actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), 0.4 - 2 * SITE),
       // Only the ball rounds the fingers.
-      {
-        type: "bend", bone: "leftMiddleProximal", axis: "flexion", during: actingAt("stroke"),
-        ...(shape === "sphere" ? { minimum: 12 } : { maximum: 10 }),
-      },
+      ...SIDES.flatMap((side) => digitPromises(side, shape === "sphere" ? Templates.CUPPED : "saluteFlat", actingAt("stroke"))),
     ])),
     actingCase("co-speech-iconic-height", Templates.iconic({ ...TIMES, shape: "height", side: "right", metres: 1.1 }), [
       {
@@ -143,8 +146,8 @@ function shapes(): readonly IMotionFeatureCase[] {
       rests("right", "stroke"),
     ]),
     actingCase("co-speech-iconic-tiny", Templates.iconic({ ...TIMES, shape: "tiny", side: "right" }), [
-      actingApart("thumbTipRight", "indexTipRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.003, maximum: 0.06 }),
-      actingPast("palmRight", "above", "elbowRight", actingAt("stroke"), 0.05),
+      actingApart("thumbTipRight", "indexTipRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.05, maximum: 0.65, per: HAND_BREADTHS }),
+      actingPast("palmRight", "above", "elbowRight", actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
     actingCase("co-speech-iconic-path", Templates.iconic({
       approach: 0.5, retract: 0.5, shape: "path", side: "right", seconds: 1.2,
@@ -169,18 +172,18 @@ function thoughts(): readonly IMotionFeatureCase[] {
   return [
     actingCase("co-speech-metaphoric-present", Templates.metaphoric({ ...TIMES, image: "present", sides: ["right"] }), [
       actingPast("palmRight", "above", "handBackRight", actingDuring("stroke", "strokeLeave"), 0.01),
-      actingPast("palmRight", "ahead", "elbowRight", actingAt("stroke"), 0.15),
+      actingPast("palmRight", "ahead", "elbowRight", actingAt("stroke"), { minimum: 0.8, per: HANDS }),
       rests("right", "stroke"),
     ]),
     actingCase("co-speech-metaphoric-weigh", Templates.metaphoric({
       ...TIMES, image: "weigh", repeat: { count: 2, cycle: 0.9 }, rollDegrees: 5,
     }), [
       actingOrder("stroke", "strokeEnd", "strokeLeave"),
-      actingPast("palmLeft", "above", "palmRight", actingAt("stroke"), 0.08),
+      actingPast("palmLeft", "above", "palmRight", actingAt("stroke"), { minimum: 0.9, per: HAND_BREADTHS }),
       // Half a weighing later the scales have turned.
       {
         type: "past", point: { type: "region", region: "palmRight" }, of: { type: "region", region: "palmLeft" },
-        along: { x: 0, y: 1, z: 0 }, minimum: 0.08,
+        along: { x: 0, y: 1, z: 0 }, minimum: 0.9, per: HAND_BREADTHS,
         during: { type: "at", instants: [
           { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 0.25 },
         ] },
@@ -196,19 +199,19 @@ function thoughts(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("co-speech-metaphoric-sweep", Templates.metaphoric({ ...TIMES, image: "sweep", side: "right", move: 0.4 }), [
       actingOrder("open", "stroke", "strokeLeave"),
-      outward("palmRight", "open", "stroke", -1, 0.2),
+      outward("palmRight", "open", "stroke", -1, 2.25),
       rests("right", "stroke"),
     ]),
     actingCase("co-speech-metaphoric-gather", Templates.metaphoric({ ...TIMES, image: "gather", move: 0.5 }), [
-      actingApart("palmLeft", "palmRight", actingAt("open"), { minimum: 0.45 }),
-      actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeLeave"), { maximum: 0.25 }),
+      actingApart("palmLeft", "palmRight", actingAt("open"), { minimum: 2.35, per: HANDS }),
+      actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeLeave"), { maximum: 2.75, per: HAND_BREADTHS }),
     ]),
     actingCase("co-speech-metaphoric-steps", Templates.metaphoric({
       ...TIMES, image: "steps", side: "left", count: 3, move: 0.3, rest: 0.25,
     }), [
       actingOrder("step1", "step1Leave", "step2", "step2Leave", "step3", "step3Leave"),
       ...([["step1", "step2"], ["step2", "step3"]] as const).flatMap(([from, to]) => [
-        outward("palmLeft", from, to, 1, 0.08),
+        outward("palmLeft", from, to, 1, 0.9),
         // Every step stands on one level.
         actingRises("palmLeft", from, to, { minimum: -SITE, maximum: SITE }),
       ]),
@@ -219,15 +222,15 @@ function thoughts(): readonly IMotionFeatureCase[] {
       ...TIMES, image: "steps", side: "right", count: 5, move: 0.25, rest: 0.2, at: { out: 0.4 }, apart: 0.3,
     }), [
       actingOrder(...[1, 2, 3, 4, 5].flatMap((n) => [`step${n}`, `step${n}Leave`])),
-      ...[1, 2, 3, 4].map((n) => outward("palmRight", `step${n}`, `step${n + 1}`, -1, 0.03)),
-      actingPast("sternum", "left", "palmRight", actingAt("step1"), 0.03),
+      ...[1, 2, 3, 4].map((n) => outward("palmRight", `step${n}`, `step${n + 1}`, -1, 0.35)),
+      actingPast("sternum", "left", "palmRight", actingAt("step1"), { minimum: 0.35, per: HAND_BREADTHS }),
     ]),
     actingCase("co-speech-open-palm-appeal", Templates.openPalmAppeal({ ...Templates.OPEN_PALM_APPEAL, approach: 0.5 }), [
       actingPast("palmLeft", "above", "handBackLeft", actingDuring("stroke", "strokeLeave"), 0.01),
       actingPast("palmRight", "above", "handBackRight", actingDuring("stroke", "strokeLeave"), 0.01),
-      actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), 0.3),
+      actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), { minimum: 1.55, per: HANDS }),
       // The trunk leans to the listener.
-      { type: "travel", measure: "floor", point: { type: "joint", bone: "neck" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.03 },
+      { type: "travel", measure: "floor", point: { type: "joint", bone: "neck" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.35, per: HAND_BREADTHS },
       actingShows("browInnerUp", "stroke", 0.3),
     ]),
     ...(["once", "twice"] as const).map((manner, i) => {
@@ -241,10 +244,10 @@ function thoughts(): readonly IMotionFeatureCase[] {
       }), [
         actingOrder("stroke", "strokeEnd"),
         // The fingers stand above the wrist, and hang below it when the hand has flicked.
-        actingPast(sided("middleTip", side), "above", sided("wrist", side), actingAt("stroke"), 0.05),
+        actingPast(sided("middleTip", side), "above", sided("wrist", side), actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
         {
           type: "past", point: { type: "region", region: sided("wrist", side) },
-          of: { type: "region", region: sided("middleTip", side) }, along: { x: 0, y: 1, z: 0 }, minimum: 0.03,
+          of: { type: "region", region: sided("middleTip", side) }, along: { x: 0, y: 1, z: 0 }, minimum: 0.35, per: HAND_BREADTHS,
           during: { type: "at", instants: [flicked] },
         },
         // The head turns away from the hand; left is positive.
@@ -264,19 +267,15 @@ function counting(): readonly IMotionFeatureCase[] {
       ...run, form: "extend", order: "indexFirst", side: "right",
     }), [
       order,
-      opened("right", "Index", ["item1", "item2", "item3"]),
-      folded("right", "Middle", ["item1"]), opened("right", "Middle", ["item2", "item3"]),
-      folded("right", "Ring", ["item1", "item2"]), opened("right", "Ring", ["item3"]),
-      folded("right", "Little", ["item1", "item2", "item3"]),
+      ...digitPromises("right", "count1", actingAt("item1")), ...digitPromises("right", "count2", actingAt("item2")),
+      ...digitPromises("right", "count3", actingAt("item3")),
       rests("right", "item1"),
     ]),
     actingCase("co-speech-enumerate-extend-thumb-first", Templates.enumerate({
       ...run, form: "extend", order: "thumbFirst", side: "left",
     }), [
       order,
-      folded("left", "Index", ["item1"]), opened("left", "Index", ["item2", "item3"]),
-      folded("left", "Middle", ["item1", "item2"]), opened("left", "Middle", ["item3"]),
-      folded("left", "Ring", ["item1", "item2", "item3"]),
+      ...[1, 2, 3].flatMap((n) => digitPromises("left", fromThumb(n), actingAt(`item${n}`))),
       rests("left", "item1"),
     ]),
     // The sixth and the seventh finger are the other hand's, beside the five of the first.
@@ -284,11 +283,11 @@ function counting(): readonly IMotionFeatureCase[] {
       ...run, count: 7, form: "extend", order: "thumbFirst", side: "right",
     }), [
       actingOrder("item5", "item6", "item7", "item7Leave"),
-      opened("right", "Little", ["item5", "item6", "item7"]),
-      folded("left", "Index", ["item6"]), opened("left", "Index", ["item7"]),
-      folded("left", "Little", ["item6", "item7"]),
+      ...digitPromises("right", fromThumb(4), actingAt("item4")),
+      ...digitPromises("right", fromThumb(5), actingAt("item5", "item6", "item7")),
+      ...[1, 2].flatMap((n) => digitPromises("left", fromThumb(n), actingAt(`item${n + 5}`))),
       rests("left", "item4"),
-      actingPast("palmLeft", "above", "elbowLeft", actingAt("item6", "item7"), 0.05),
+      actingPast("palmLeft", "above", "elbowLeft", actingAt("item6", "item7"), { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
     // The tapped hand taps the other one after its own five.
     actingCase("co-speech-enumerate-tap-six", Templates.enumerate({
@@ -335,7 +334,7 @@ function quoting(): readonly IMotionFeatureCase[] {
         type: "bend", bone: `${side}IndexIntermediate`, axis: "flexion", since: actingEvent("stroke"),
         during: at(1 / 2), minimum: -ANGLE, maximum: ANGLE,
       },
-      actingPast(sided("indexTip", side), "above", sided("shoulder", side), actingAt("stroke"), 0.05),
+      actingPast(sided("indexTip", side), "above", sided("shoulder", side), actingAt("stroke"), { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
   ])];
 }
@@ -359,10 +358,10 @@ function framing(): readonly IMotionFeatureCase[] {
     actingCase("co-speech-frame-partition", Templates.framing({ ...TIMES, form: "partition", first: "left", move: 0.4 }), [
       rests("left", "open"),
       actingPast("palmLeft", "above", "elbowLeft", actingAt("open"), 0),
-      actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), 0.3),
+      actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), { minimum: 1.55, per: HANDS }),
       // The first side stays while the second is set.
       actingMoves("palmLeft", "open", "stroke", { maximum: SITE }),
-      actingRises("palmRight", "open", "stroke", { minimum: 0.15 }),
+      actingRises("palmRight", "open", "stroke", { minimum: 0.8, per: HANDS }),
     ]),
   ];
 }
@@ -372,12 +371,12 @@ function pausing(): readonly IMotionFeatureCase[] {
   return [
     actingCase("co-speech-pause-palm", Templates.pausingHand({ ...TIMES, side: "right", form: "palm" }), [
       actingPast("palmRight", "ahead", "handBackRight", actingDuring("stroke", "strokeLeave"), 0.01),
-      actingPast("middleTipRight", "above", "wristRight", actingAt("stroke"), 0.08),
+      actingPast("middleTipRight", "above", "wristRight", actingAt("stroke"), { minimum: 0.9, per: HAND_BREADTHS }),
       rests("right", "stroke"),
     ]),
     actingCase("co-speech-pause-finger", Templates.pausingHand({ ...TIMES, side: "left", form: "finger" }), [
-      actingPast("indexTipLeft", "above", "wristLeft", actingDuring("stroke", "strokeLeave"), 0.12),
-      opened("left", "Index", ["stroke"]), folded("left", "Middle", ["stroke"]),
+      actingPast("indexTipLeft", "above", "wristLeft", actingDuring("stroke", "strokeLeave"), { minimum: 1.35, per: HAND_BREADTHS }),
+      ...digitPromises("left", "count1", actingAt("stroke")),
       rests("left", "stroke"),
     ]),
   ];
@@ -385,36 +384,41 @@ function pausing(): readonly IMotionFeatureCase[] {
 
 /** The other hand has not left its place since the play began. */
 function rests(side: AutoMovieHumanSide, event: string): IMotionFeaturePromise {
-  return actingMoves(side === "left" ? "palmRight" : "palmLeft", "start", event, { maximum: 0.06 });
+  return actingMoves(side === "left" ? "palmRight" : "palmLeft", "start", event, { maximum: 0.65, per: HAND_BREADTHS });
 }
 
-/** A hand goes at least this far to one side between two instants; the performer's left is 1. */
+/** A hand goes at least so many of its breadths to one side between two instants; the performer's left is 1. */
 function outward(
-  region: "palmLeft" | "palmRight", from: string, to: string, way: 1 | -1, metres: number,
+  region: "palmLeft" | "palmRight", from: string, to: string, way: 1 | -1, breadths: number,
 ): IMotionFeaturePromise {
   return {
     type: "travel", along: { x: way, y: 0, z: 0 }, point: { type: "region", region },
-    from: actingEvent(from), to: actingEvent(to), minimum: metres,
+    from: actingEvent(from), to: actingEvent(to), minimum: breadths, per: HAND_BREADTHS,
   };
 }
 
-function opened(side: AutoMovieHumanSide, digit: Digit, events: readonly string[]): IMotionFeaturePromise {
-  return { type: "bend", bone: `${side}${digit}Intermediate`, axis: "flexion", during: actingAt(...events), maximum: 15 };
+/** The fingers of a hand that counts from the thumb: the first of them straight, the rest in the palm. */
+function fromThumb(count: number): readonly IAutoMovieMotionHumanHandSequencePose[] {
+  return (["index", "middle", "ring", "little"] as const).map((digit, i) =>
+    posedDigit(digit, i < count - 1 ? [0, 0, 0] : FOLDED_FINGER));
 }
 
-function folded(side: AutoMovieHumanSide, digit: Digit, events: readonly string[]): IMotionFeaturePromise {
-  return { type: "bend", bone: `${side}${digit}Intermediate`, axis: "flexion", during: actingAt(...events), minimum: 60 };
-}
-
-type Digit = "Index" | "Middle" | "Ring" | "Little";
+/** Fingers round something the size of an orange. */
+const ROUNDED: readonly IAutoMovieMotionHumanHandSequencePose[] = [
+  posedDigit("thumb", [20, 25, 25]), posedDigit("index", [35, 50, 30]), posedDigit("middle", [35, 50, 30]),
+  posedDigit("ring", [35, 50, 30]), posedDigit("little", [35, 50, 30]),
+];
 
 function at(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
 }
 
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
 /** The times of a gesture whose preset states none. */
 const TIMES = { approach: 0.5, hold: 0.5, retract: 0.5 } as const;
 
-/** The least a hand comes down for a beat to be seen. */
-const LEAST = 0.025;
+/** The least a hand comes down for a beat to be seen, in breadths of the hand. */
+const LEAST = 0.3;
+const FALLS = { maximum: -LEAST, per: HAND_BREADTHS } as const;
 const { FILM_SITE: SITE, FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;

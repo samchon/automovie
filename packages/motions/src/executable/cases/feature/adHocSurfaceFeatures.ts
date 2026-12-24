@@ -6,6 +6,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAdHocSurface as AdHoc } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanAdHocSurface";
 import { actPromises as See } from "../internal/actPromises";
 import { socialActCase } from "../internal/socialActCase";
+import { HANDS } from "../internal/bodyLengths";
 import { actingAt, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -29,7 +30,7 @@ const BRACED_DEPTH: number = -0.2;
 const SEATED: IMotionFeatureCase.IBetween = See.during("seated", "rise");
 
 /** Each way of resting the hands, with what lies on what. */
-const HANDS: readonly (readonly [AdHoc.PerchHands, readonly (readonly [See.Place, See.Place])[]])[] = [
+const HAND_RESTS: readonly (readonly [AdHoc.PerchHands, readonly (readonly [See.Place, See.Place])[]])[] = [
   [
     {
       handPose: "braceEdge",
@@ -161,7 +162,7 @@ function squeezed(armTuck: "atSides" | "handsAtChest"): IMotionFeatureCase {
       { type: "past", point: region("sternum"), of: point(0, 0, 0.8), along: AHEAD, minimum: 0.4, during: actingAt("release") },
       // Between the walls the right shoulder goes ahead of the left one.
       {
-        type: "past", point: region("shoulderRight"), of: region("shoulderLeft"), along: AHEAD, minimum: 0.15,
+        type: "past", point: region("shoulderRight"), of: region("shoulderLeft"), along: AHEAD, minimum: 0.8, per: HANDS,
         during: between,
       },
       ...(armTuck === "handsAtChest" ? [
@@ -181,7 +182,7 @@ export function adHocSurfaceFeatures(): readonly IMotionFeatureCase[] {
   return [
     squeezed("handsAtChest"),
     squeezed("atSides"),
-    ...HANDS.map(([hands, rests]) => perched(
+    ...HAND_RESTS.map(([hands, rests]) => perched(
       hands.handPose.toLowerCase(), hands, rests.map(([a, b]) => See.meets(a, b, SEATED)),
     )),
     perched("edge", { style: "edgePerch" }, [leaning(AHEAD, 4)]),

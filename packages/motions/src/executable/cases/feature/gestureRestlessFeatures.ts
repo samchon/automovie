@@ -4,6 +4,8 @@ import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureRestless as Restless } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureRestless";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { digitPromises } from "../internal/digitPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -28,12 +30,12 @@ function snapping(): readonly IMotionFeatureCase[] {
     }), [
       actingOrder(...each.flatMap((n) => [`press${n}`, `press${n}Leave`, `snap${n}`])),
       ...(manner === "attention"
-        ? [actingPast(sided("palm", side), "above", sided("shoulder", side), actingAt("press1"), 0.1)]
+        ? [actingPast(sided("palm", side), "above", sided("shoulder", side), actingAt("press1"), { minimum: 1.15, per: HAND_BREADTHS })]
         : []),
       ...each.flatMap((n): IMotionFeaturePromise[] => [
         actingMeets(sided("middlePad", side), sided("thumbPad", side), actingDuring(`press${n}`, `press${n}Leave`)),
-        actingApart(sided("middleTip", side), sided("thumbTip", side), actingAt(`snap${n}`), { minimum: 0.03 }),
-        { type: "bend", bone: `${side}MiddleProximal`, axis: "flexion", during: actingAt(`snap${n}`), minimum: 70 },
+        actingApart(sided("middleTip", side), sided("thumbTip", side), actingAt(`snap${n}`), { minimum: 0.35, per: HAND_BREADTHS }),
+        ...digitPromises(side, Restless.STRUCK, actingAt(`snap${n}`)),
         { type: "last", from: actingEvent(`press${n}Leave`), to: actingEvent(`snap${n}`), minimum: snap - CLOCK, maximum: snap + CLOCK },
       ]),
       actingBends(`${side}Hand`, "flexion", "snap1", flickDegrees, "press1Leave"),
@@ -64,8 +66,8 @@ function drumming(): IMotionFeatureCase {
     actingOrder("stroke", "ring", "middle", "index", "littleEnd", "ringEnd", "middleEnd", "indexEnd"),
     { type: "last", from: actingEvent("stroke"), to: actingEvent("index"), minimum: 3 * stagger - CLOCK, maximum: 3 * stagger + CLOCK },
     lifted("Little", "stroke", "littleEnd"), lifted("Index", "index", "indexEnd"),
-    actingApart("littleTipRight", "thighFrontRight", actingAt("stroke"), { maximum: 0.08 }),
-    actingPast("indexPadRight", "left", "littlePadRight", actingAt("stroke"), 0.03),
+    actingApart("littleTipRight", "thighFrontRight", actingAt("stroke"), { maximum: 0.85, per: HAND_BREADTHS }),
+    actingPast("indexPadRight", "left", "littlePadRight", actingAt("stroke"), { minimum: 0.35, per: HAND_BREADTHS }),
     { type: "end", base: "seated" },
   ]);
 }
@@ -80,8 +82,8 @@ function tapping(): readonly IMotionFeatureCase[] {
       { type: "height", bones: ["rightToes"], during: actingAt("up1", "up6"), minimum: 0.02 },
       { type: "height", bones: ["rightToes"], during: actingAt("tap1", "tap6"), minimum: -0.01, maximum: 0.01 },
       // The heel stays where it stood, and the weight goes to the other foot.
-      actingMoves("heelRight", "stroke", "tap6", { maximum: 0.02 }),
-      { type: "travel", along: { x: 1, y: 0, z: 0 }, point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.02 },
+      actingMoves("heelRight", "stroke", "tap6", { maximum: 0.2, per: HAND_BREADTHS }),
+      { type: "travel", along: { x: 1, y: 0, z: 0 }, point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.25, per: HAND_BREADTHS },
       { type: "end", base: "standing" },
     ]),
     actingSeatedCase("gesture-tap-foot-seated", Restless.tapFoot({ ...seatedHeelBounce, side: "left" }), [
@@ -91,7 +93,7 @@ function tapping(): readonly IMotionFeatureCase[] {
         to: { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * seatedHeelBounce.repeat.count) },
       },
       { type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), to: actingEvent("strokeEnd"), minimum: -0.01, maximum: 0.01 },
-      actingMoves("heelRight", "stroke", "strokeEnd", { maximum: 0.02 }),
+      actingMoves("heelRight", "stroke", "strokeEnd", { maximum: 0.2, per: HAND_BREADTHS }),
       { type: "end", base: "seated" },
     ]),
   ];
@@ -149,8 +151,8 @@ function stretching(): readonly IMotionFeatureCase[] {
     ...([["overheadInterlaced", overheadInterlaced], ["waking", waking]] as const).map(([name, stretch]) =>
       actingCase(`gesture-stretch-${name}`, Restless.casualStretch(stretch), [
         actingOrder("open", "stroke", "strokeLeave"),
-        actingApart("palmLeft", "palmRight", actingAt("open"), { maximum: 0.12 }),
-        actingPast("palmLeft", "above", "crown", STANDS, 0.15), actingPast("palmRight", "above", "crown", STANDS, 0.15),
+        actingApart("palmLeft", "palmRight", actingAt("open"), { maximum: 1.3, per: HAND_BREADTHS }),
+        actingPast("palmLeft", "above", "crown", STANDS, { minimum: 0.8, per: HANDS }), actingPast("palmRight", "above", "crown", STANDS, { minimum: 0.8, per: HANDS }),
         actingPast("palmLeft", "above", "handBackLeft", STANDS, 0.005),
         actingBends("chest", "flexion", "stroke", -stretch.archDegrees.chest),
         {
@@ -192,8 +194,8 @@ function stretching(): readonly IMotionFeatureCase[] {
           },
           // Down at the start, over the first side at a quarter and back at the half.
           ...bowed(actingAt("stroke"), stretch.bowDegrees), ...bowed(turned(1 / 2), -stretch.backDegrees),
-          actingPast("crown", way, "sternum", turned(1 / 4), 0.02),
-          actingPast("sternum", way, "crown", turned(3 / 4), 0.02),
+          actingPast("crown", way, "sternum", turned(1 / 4), { minimum: 0.25, per: HAND_BREADTHS }),
+          actingPast("sternum", way, "crown", turned(3 / 4), { minimum: 0.25, per: HAND_BREADTHS }),
           actingBends("head", "flexion", "end", 0), actingBends("head", "abduction", "end", 0),
         ]);
       }),
@@ -206,22 +208,22 @@ function cracking(): readonly IMotionFeatureCase[] {
   return [
     actingCase("gesture-crack-knuckles-push", Restless.crackKnuckles(interlacedPush), [
       actingOrder("open", "stroke", "strokeLeave"),
-      actingApart("palmLeft", "palmRight", STANDS, { maximum: 0.12 }),
+      actingApart("palmLeft", "palmRight", STANDS, { maximum: 1.3, per: HAND_BREADTHS }),
       actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
-      actingPast("palmLeft", "ahead", "shoulderLeft", STANDS, 0.35),
+      actingPast("palmLeft", "ahead", "shoulderLeft", STANDS, { minimum: 1.85, per: HANDS }),
     ]),
     actingCase("gesture-crack-knuckles-push-low", Restless.crackKnuckles({
       ...interlacedPush, to: { up: -0.6, ahead: 1.4, palm: { x: 0, y: -0.5, z: 1 } },
     }), [
-      actingApart("palmLeft", "palmRight", STANDS, { maximum: 0.12 }),
+      actingApart("palmLeft", "palmRight", STANDS, { maximum: 1.3, per: HAND_BREADTHS }),
       actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
       // The author pushes them out below the chest.
-      actingPast("chestLeft", "above", "palmLeft", STANDS, 0.05),
+      actingPast("chestLeft", "above", "palmLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
     actingCase("gesture-crack-knuckles-press", Restless.crackKnuckles({ ...singleHandPress, fist: "left" }), [
       actingOrder("stroke", "crack1", "crack2", "crack3", "strokeEnd", "strokeLeave"),
       actingMeets("palmRight", "handBackLeft", actingDuring("stroke", "strokeEnd")),
-      { type: "bend", bone: "leftIndexIntermediate", axis: "flexion", during: actingAt("stroke"), minimum: 60 },
+      ...digitPromises("left", "fist", actingAt("stroke")),
       ...["crack1", "crack2", "crack3"].map((crack): IMotionFeaturePromise => ({
         type: "travel", measure: "height", point: { type: "region", region: "handBackLeft" }, from: actingEvent("stroke"), to: actingEvent(crack),
         minimum: -singleHandPress.pressMetres - 0.005, maximum: -singleHandPress.pressMetres + 0.005,
@@ -231,7 +233,7 @@ function cracking(): readonly IMotionFeatureCase[] {
 }
 
 function still(side: AutoMovieHumanSide, event: string): IMotionFeaturePromise {
-  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", event, { maximum: 0.06 });
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", event, { maximum: 0.65, per: HAND_BREADTHS });
 }
 
 /** Seconds a clock reading may differ by. */

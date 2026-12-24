@@ -36,7 +36,7 @@ The aids, the spared leg, the stations or the route and the seconds are paramete
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `locomotion-crutches-swingTo` and `locomotion-crutches-swingThrough` ask for the order of tips and foot, for tips that stay where they stand under the swing and for a spared foot 4 centimetres clear of the floor from the first plant to the end. `locomotion-crutches-fourPoint` asks for the order of the four. `locomotion-rollator` asks for both hands on the handles and for wheels that stay at the height of the floor and stop under the brakes, and `locomotion-rollator-seat` for a walker who sits on it afterwards.
+The cases `locomotion-crutches-swingTo` and `locomotion-crutches-swingThrough` ask for the order of tips and foot, for tips that stay where they stand under the swing and for a spared foot 0.45 breadths of the hand clear of the floor from the first plant to the end. `locomotion-crutches-fourPoint` asks for the order of the four. `locomotion-rollator` asks for both hands on the handles and for wheels that stay at the height of the floor and stop under the brakes, and `locomotion-rollator-seat` for a walker who sits on it afterwards.
 
 Broken: the compiler refuses keys with a posture, a second crutch and a foot that never lands in one support, so the two swings do not play, and the other cases are written, not run. Repair: play such a support, as the `@todo` at `crutchWalk` says, then run them all when the engine is finished.
 

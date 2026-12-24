@@ -16,7 +16,7 @@ Broken: `STRUCK` folds the middle finger by three angles that stand for its blow
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The three `gesture-snap-*` cases ask, for every snap, that the middle pad meets the thumb pad while pressing, that the tips are 3 cm or more apart and the finger folded at the strike, and that the strike lasts as stated. The first flick must have the stated degrees. The call for attention is snapped at a place of the author's own and has to stand over the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The three `gesture-snap-*` cases ask, for every snap, that the middle pad meets the thumb pad while pressing, that the tips are 0.35 breadths of the hand or more apart and every finger bent as declared at the strike, and that the strike lasts as stated. The first flick must have the stated degrees. The call for attention is snapped at a place of the author's own and has to stand over the shoulder. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -122,6 +122,6 @@ Broken: the laced hands of the push are two places beside each other, `LACED_LOW
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-crack-knuckles-push` asks the palms to stay close, to face ahead and to be 35 cm or more ahead of the shoulder. `gesture-crack-knuckles-push-low` pushes them to a place of the author's own and asks for palms below the chest. `gesture-crack-knuckles-press` asks for the palm on the folded fist's back throughout and a fall of the stated metres at each of three named cracks. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-crack-knuckles-push` asks the palms to stay close, to face ahead and to be 1.85 lengths of the hand or more ahead of the shoulder. `gesture-crack-knuckles-push-low` pushes them to a place of the author's own and asks for palms below the chest. `gesture-crack-knuckles-press` asks for the palm on the folded fist's back throughout and a fall of the stated metres at each of three named cracks. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

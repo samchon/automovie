@@ -7,6 +7,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGestureGreeting as Greeting } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureGreeting";
+import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
@@ -42,17 +43,17 @@ function waving(): readonly IMotionFeatureCase[] {
       ...Greeting.WAVES[manner], sides: [side], approach: 0.5,
     }), [
       actingOrder("stroke", "strokeEnd", "strokeLeave"),
-      actingPast(sided("middleTip", side), "above", sided("wrist", side), actingAt("stroke", "strokeEnd"), 0.1),
+      actingPast(sided("middleTip", side), "above", sided("wrist", side), actingAt("stroke", "strokeEnd"), { minimum: 1.15, per: HAND_BREADTHS }),
       manner === "subtle"
         ? actingPast(sided("shoulder", side), "above", sided("palm", side), actingAt("stroke"))
-        : actingPast(sided("middleTip", side), "above", sided("shoulder", side), actingAt("stroke"), 0.1),
+        : actingPast(sided("middleTip", side), "above", sided("shoulder", side), actingAt("stroke"), { minimum: 1.15, per: HAND_BREADTHS }),
       ...(manner === "enthusiastic" ? [actingPast(sided("palm", side), "above", "crown", actingAt("stroke"))] : []),
       manner === "royalParade" ? {
         // The hand turns on the spot: the thumb goes round and the palm stays.
-        type: "travel", point: { type: "region", region: sided("thumbTip", side) }, from: actingEvent("stroke"), to: far, minimum: 0.03,
+        type: "travel", point: { type: "region", region: sided("thumbTip", side) }, from: actingEvent("stroke"), to: far, minimum: 0.35, per: HAND_BREADTHS,
       } : {
         type: "travel", point: { type: "region", region: sided("middleTip", side) }, along: { x: out, y: 0, z: 0 },
-        from: actingEvent("stroke"), to: far, minimum: 0.06,
+        from: actingEvent("stroke"), to: far, minimum: 0.7, per: HAND_BREADTHS,
       },
       ...(manner === "royalParade" ? [] : [trailed(side, repeat.count)]),
       still(side),
@@ -88,7 +89,7 @@ function wavingBoth(): IMotionFeatureCase {
   }), [
     actingPast("palmLeft", "above", "crown", actingAt("stroke")),
     actingPast("palmRight", "above", "crown", actingAt("stroke")),
-    actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), 0.2),
+    actingPast("palmLeft", "left", "palmRight", actingAt("stroke"), { minimum: 1.05, per: HANDS }),
     // A cycle leans to one side in its first half and to the other in its second.
     swayed(1 / (4 * repeat.count), swayDegrees), swayed(3 / (4 * repeat.count), -swayDegrees),
   ]);
@@ -106,11 +107,11 @@ function farewell(): IMotionFeatureCase {
     walk: { to: { x: 3, y: 0, z: -0.5 } },
   }), promises: [
     actingOrder("wave", "waveEnd", "farewell", "farewellEnd", "walked"),
-    actingPast("middleTipRight", "above", "shoulderRight", actingAt("wave", "farewell"), 0.05),
+    actingPast("middleTipRight", "above", "shoulderRight", actingAt("wave", "farewell"), { minimum: 0.6, per: HAND_BREADTHS }),
     // The eyes take the last degrees of a look over the shoulder, and the path is looked at again after it.
     looks("wave", 15), looks("farewell", 45),
     { type: "aim", bone: "head", at: { type: "world", point: face }, during: actingAt("walked"), minimum: 75 },
-    { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("start"), to: actingEvent("waveEnd"), maximum: 0.1 },
+    { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("start"), to: actingEvent("waveEnd"), maximum: 1.1, per: HAND_BREADTHS },
     { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("waveEnd"), to: actingEvent("end"), minimum: 2 },
     // The hand is down again before the walk is over.
     actingPast("hipRight", "above", "middleTipRight", actingAt("walked")),
@@ -178,7 +179,7 @@ function curtsyWithCloth(): IMotionFeatureCase {
       ...(["left", "right"] as const).flatMap((side): IMotionFeaturePromise[] => [
         { type: "contact", part: `${side}Hand`, kind: "grip", with: "skirt", open: true, during: actingDuring("placed", "stroke") },
         { type: "contact", part: `${side}Hand`, kind: "grip", with: "skirt", open: false, during: actingAt("risen") },
-        actingRises(sided("palm", side), "placed", "stroke", { minimum: 0.08 }),
+        actingRises(sided("palm", side), "placed", "stroke", { minimum: 0.9, per: HAND_BREADTHS }),
       ]),
     ]),
     props: [skirt, table],
@@ -192,7 +193,7 @@ function curtsying(): readonly IMotionFeatureCase[] {
     const front: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(backFoot);
     return actingCase(`gesture-curtsy-${depth}`, Greeting.curtsy({ ...props, backFoot }), [
       actingOrder("placed", "stroke", "strokeLeave", "risen"),
-      actingPast(sided("sole", backFoot), "behind", sided("sole", front), actingAt("placed", "stroke"), 0.15),
+      actingPast(sided("sole", backFoot), "behind", sided("sole", front), actingAt("placed", "stroke"), { minimum: 0.8, per: HANDS }),
       {
         type: "travel", measure: "height", point: { type: "joint", bone: "hips" },
         from: actingEvent("placed"), to: actingEvent("stroke"), minimum: -props.depth - SLACK, maximum: -props.depth + SLACK,
@@ -210,30 +211,30 @@ function raising(): readonly IMotionFeatureCase[] {
   const during: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");
   return [
     actingCase("gesture-raise-classroom", Greeting.raiseHand({ ...TIMES, side: "right", form: "classroom" }), [
-      actingPast("middleTipRight", "above", "crown", during, 0.2), stretched("right", 1, during), still("right"),
+      actingPast("middleTipRight", "above", "crown", during, { minimum: 1.05, per: HANDS }), stretched("right", 1, during), still("right"),
     ]),
     // A place of the author's own: the arm of a tired pupil, half stretched and leaning in.
     actingCase("gesture-raise-tired", Greeting.raiseHand({
       ...TIMES, side: "left", form: "classroom", at: { from: { reach: { out: -10, up: 70, stretch: 0.6 } } },
     }), [
-      stretched("left", 0.6, during), actingPast("palmLeft", "above", "shoulderLeft", during, 0.2),
+      stretched("left", 0.6, during), actingPast("palmLeft", "above", "shoulderLeft", during, { minimum: 1.05, per: HANDS }),
       actingPast("shoulderLeft", "left", "palmLeft", during), still("left"),
     ]),
     actingCase("gesture-raise-tentative", Greeting.raiseHand({ ...TIMES, side: "left", form: "tentative" }), [
-      actingPast("middleTipLeft", "above", "shoulderLeft", during, 0.1),
+      actingPast("middleTipLeft", "above", "shoulderLeft", during, { minimum: 1.15, per: HAND_BREADTHS }),
       actingPast("crown", "above", "palmLeft", during),
       still("left"),
     ]),
     actingCase("gesture-raise-hailTaxi", Greeting.raiseHand({ ...TIMES, side: "right", form: "hailTaxi" }), [
-      actingPast("middleTipRight", "above", "shoulderRight", during, 0.3),
-      actingPast("palmRight", "ahead", "shoulderRight", during, 0.2),
-      actingPast("palmRight", "right", "shoulderRight", during, 0.05),
+      actingPast("middleTipRight", "above", "shoulderRight", during, { minimum: 1.55, per: HANDS }),
+      actingPast("palmRight", "ahead", "shoulderRight", during, { minimum: 1.05, per: HANDS }),
+      actingPast("palmRight", "right", "shoulderRight", during, { minimum: 0.6, per: HAND_BREADTHS }),
       stretched("right", 0.95, during), still("right"),
     ]),
     actingCase("gesture-stop-palm", Greeting.stopPalm({ ...Greeting.STOP_PALM, side: "left" }), [
-      stretched("left", 0.95, during), actingPast("palmLeft", "ahead", "shoulderLeft", during, 0.35),
+      stretched("left", 0.95, during), actingPast("palmLeft", "ahead", "shoulderLeft", during, { minimum: 1.85, per: HANDS }),
       { type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 0, z: 1 }, during, maximum: ATTITUDE },
-      actingPast("middleTipLeft", "above", "wristLeft", during, 0.12),
+      actingPast("middleTipLeft", "above", "wristLeft", during, { minimum: 1.35, per: HAND_BREADTHS }),
       actingShows("browDownLeft", "stroke", 0.4),
       still("left"),
     ]),
@@ -311,8 +312,8 @@ function saluting(): readonly IMotionFeatureCase[] {
     actingCase("gesture-salute-casualTwoFinger", Greeting.salute({ ...casualTwoFinger, side: "left" }), [
       actingOrder("open", "stroke", "strokeLeave"),
       actingMeets("indexTipLeft", "templeLeft", actingAt("open")),
-      actingMoves("indexTipLeft", "open", "stroke", { minimum: 0.15 }),
-      actingPast("indexTipLeft", "ahead", "templeLeft", actingAt("stroke"), 0.1),
+      actingMoves("indexTipLeft", "open", "stroke", { minimum: 0.8, per: HANDS }),
+      actingPast("indexTipLeft", "ahead", "templeLeft", actingAt("stroke"), { minimum: 1.15, per: HAND_BREADTHS }),
       still("left"),
     ]),
     // The fingers go to the brim the author names instead of the temple.
@@ -331,7 +332,7 @@ function saluting(): readonly IMotionFeatureCase[] {
 
 /** The hand that does not signal has not left its place. */
 function still(side: AutoMovieHumanSide): IMotionFeaturePromise {
-  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.06 });
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.65, per: HAND_BREADTHS });
 }
 
 function planted(): readonly IMotionFeaturePromise[] {

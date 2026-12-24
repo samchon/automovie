@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { actPromises as See } from "../internal/actPromises";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
+import { HAND_BREADTHS } from "../internal/bodyLengths";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -514,7 +515,7 @@ function handing(): readonly IMotionFeaturePromise[] {
       b: { type: "joint", subject: "a", bone: "rightUpperArm" },
       during: { type: "at", instants: [end] },
       on: "floor",
-      maximum: 0.12,
+      maximum: 1.3, per: HAND_BREADTHS,
     },
   ];
 }

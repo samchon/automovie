@@ -34,7 +34,7 @@ The hand's place is measured from the live ear, so it turns with the head, and t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-ear-cup` asks the palm to be within 10 cm of the right ear and outside it, the head to have turned by the stated degrees, and that ear to lie 4 cm or more ahead of the other. `gesture-ear-cup-source` turns the other way over a bow of the author's own, asks for the degrees of both and for both eyes to stay within 3 degrees of a point. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-ear-cup` asks the palm to be within 1.1 breadths of the hand of the right ear and outside it, the head to have turned by the stated degrees, and that ear to lie 0.45 breadths of the hand or more ahead of the other. `gesture-ear-cup-source` turns the other way over a bow of the author's own, asks for the degrees of both and for both eyes to stay within 3 degrees of a point. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Without a named dial, the target is a declared frame at the wrist with the turn 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-watch-tap` asks for the order of two taps, a tip within 5 cm of the wrist at both, a first fall as long as the stated lift, and the hand's back up. `gesture-watch-tap-dial` names another dial and holds the arm at another place. It asks for a palm over the shoulder, for a finger that meets the dial at both taps and for one that hovers over it before. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-watch-tap` asks for the order of two taps, a tip within 0.55 breadths of the hand of the wrist at both, a first fall as long as the stated lift, and the hand's back up. `gesture-watch-tap-dial` names another dial and holds the arm at another place. It asks for a palm over the shoulder, for a finger that meets the dial at both taps and for one that hovers over it before. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ Each face has a window named by the beats, so their exchange moves with the hand
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-chefs-kiss` asks the index tip to meet the mouth for the whole rest with the thumb beside it, the palm to go 15 cm or more away, a straight index at the end, a pursed mouth that has given way to a smile, and the stated lift of the chin. `gesture-chefs-kiss-high` throws the other hand open at a place of the author's own and asks for a palm over the crown. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-chefs-kiss` asks the index tip to meet the mouth for the whole rest with the thumb beside it, the palm to go 0.8 lengths of the hand or more away, four straight fingers at the end, a pursed mouth that has given way to a smile, and the stated lift of the chin. `gesture-chefs-kiss-high` throws the other hand open at a place of the author's own and asks for a palm over the crown. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
