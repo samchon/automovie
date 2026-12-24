@@ -1,4 +1,4 @@
-import type { IAutoMovieProductionReader, IAutoMovieStagingReportPair } from "@automovie/interface";
+import type { IAutoMovieProductionReader, IAutoMovieStagingCompilation, IAutoMovieStagingReportPair } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -16,7 +16,46 @@ function pair(a: string, b: string, depth: number, change: object = {}): IAutoMo
   };
 }
 
+/** A compilation of bodies whose links state how far they are drawn outside of their solids. */
+function compile(
+  pairs: readonly IAutoMovieStagingReportPair[],
+  drawn: Readonly<Record<string, readonly (number | undefined)[]>> = {},
+): IAutoMovieStagingCompilation {
+  const bodies = Object.entries(drawn).map(([id, links]) =>
+    ({ id, rig: { rig: { links: [{ solids: [] }, ...links.map((value) => ({ solids: [{}], drawn: value }))] } } }));
+  return { motion: { bodies }, report: { pairs } } as unknown as IAutoMovieStagingCompilation;
+}
+
 describe("contacts of staged bodies", (): void => {
+  test("takes the difference of the drawn surfaces from the rigs that state it, and never more than the estimate", (): void => {
+    const drawnOf = (drawn: Parameters<typeof compile>[1]): number =>
+      listStagedContacts(compile([pair("crane", "crate", 0)], drawn), (interval) => ({ ...interval, source: interval, endInclusive: false }))[0]!.drawn;
+    // A link without solids meets nothing, so it need not state anything.
+    assert.equal(drawnOf({ crane: [0.001, 0.004], crate: [0.002] }), 0.006);
+    assert.equal(drawnOf({ crane: [0.001, undefined], crate: [0.002] }), DRAWN_CONTACT_DEPTH);
+    assert.equal(drawnOf({ crane: [0.2], crate: [0.002] }), DRAWN_CONTACT_DEPTH);
+    assert.equal(drawnOf({ crane: [0.001] }), DRAWN_CONTACT_DEPTH);
+  });
+
+  test("uses up a kept distance before the drawn surfaces may touch", (): void => {
+    const root: THREE.Scene = new THREE.Scene();
+    const bodies: readonly THREE.Mesh[] = ["crane", "crate"].map((name): THREE.Mesh => Object.assign(new THREE.Mesh(), { name }));
+    root.add(...bodies);
+    const allowed = (distance: number): number => collectStagedAllowances(root,
+      listStagedContacts(compile([pair("crane", "crate", -distance)], { crane: [0.004], crate: [0.002] }),
+        (interval) => ({ ...interval, source: interval, endInclusive: false })),
+      (id): THREE.Object3D | undefined => bodies.find(({ name }): boolean => name === id))[0]!.maxPenetration;
+    assert.ok(Math.abs(allowed(0.001) - 0.005) < 1e-12);
+    assert.equal(allowed(0.5), 0);
+  });
+
+  test("excuses no pair that lies deeper than its statement asks for", (): void => {
+    const deeper: IAutoMovieStagingReportPair = pair("crane", "crate", 0.05, {
+      answer: { interval: { start: 1, end: 3 }, part: null, worst: 1, outcome: { type: "nearest", remains: { value: 0.04, unit: "m" }, against: [] } },
+    });
+    assert.deepEqual(listStagedContacts(compile([deeper]), () => assert.fail("no pair is left")), []);
+  });
+
   test("permits the drawn parts of any two bodies to touch while a met statement lets them", (): void => {
     const root: THREE.Scene = new THREE.Scene();
     const bodies: ReadonlyMap<string, THREE.Group> = new Map((["crane", "crate"] as const).map((id, i): [string, THREE.Group] => {
@@ -32,13 +71,13 @@ describe("contacts of staged bodies", (): void => {
     }));
     // The film shows the staging from its second 2 on, for four seconds.
     const production: IAutoMovieProductionReader = createTestProduction([{ shot: "yard", start: 2, duration: 4 }]);
-    const contacts = listStagedContacts([
+    const contacts = listStagedContacts(compile([
       pair("crane", "crate", 0.002),
       pair("crate", "crate", 0),
       pair("crane", "crate", 0.5, { meeting: null }),
       pair("crane", "crate", 0.5, { answer: { interval: { start: 1, end: 3 }, part: null, worst: null, outcome: { type: "untested", missing: "solids" } } }),
       pair("crane", "bird", 0),
-    ], (interval) => {
+    ]), (interval) => {
       const seen = production.project("play-0", interval);
       assert.ok(seen.success);
       return seen.value;

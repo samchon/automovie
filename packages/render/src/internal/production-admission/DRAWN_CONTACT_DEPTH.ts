@@ -1,7 +1,8 @@
 /**
- * How deep two drawn surfaces may lie in each other where their bodies touch, metres.
+ * How far two drawn surfaces together are taken to stand out of the solids that the
+ * motion was made with, metres, where their rigs do not state it.
  *
- * Skin and soft matter give way under a touch, and a drawn surface differs from the
- * solid that the motion was made with.
+ * This is an estimate for every body and measured on none. A rig that states how far
+ * its links are drawn outside of their solids replaces it, but never by more.
  */
 export const DRAWN_CONTACT_DEPTH: number = 0.015;

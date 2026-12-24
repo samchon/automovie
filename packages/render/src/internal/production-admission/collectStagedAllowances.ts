@@ -3,12 +3,16 @@ import type { Mesh, Object3D } from "three";
 
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { resolveContactMeshes } from "../inspection-identity/resolveContactMeshes";
-import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
+
 import type { IStagedContact } from "./IStagedContact";
 
 /**
  * Permit the drawn surfaces of staged bodies to touch where the bodies do, as deep as
- * the bodies were found and by what a drawn surface differs from its body.
+ * their solids lie in each other within the statement of the author, and by what the
+ * drawn surfaces stand out of these solids. Solids that keep a distance use that up first,
+ * so a pair that is to stay clear is not excused by it.
+ *
+ * Whatever lies deeper is still drawn and named.
  *
  * @param objectOf The drawn model of a body, `undefined` for one that nothing shows.
  */
@@ -28,9 +32,9 @@ export function collectStagedAllowances(
     }
     return known;
   }
-  return contacts.flatMap(({ a, b, depth, start, end, endInclusive }): readonly IAutoMovieSceneCollision.IAllowance[] =>
+  return contacts.flatMap(({ a, b, depth, drawn, start, end, endInclusive }): readonly IAutoMovieSceneCollision.IAllowance[] =>
     pathsOf(a).flatMap((first, i): readonly IAutoMovieSceneCollision.IAllowance[] =>
       (a === b ? pathsOf(b).slice(i + 1) : pathsOf(b)).map((second): IAutoMovieSceneCollision.IAllowance => ({
-        first, second, startSeconds: start, endSeconds: end, endInclusive, maxPenetration: depth + DRAWN_CONTACT_DEPTH,
+        first, second, startSeconds: start, endSeconds: end, endInclusive, maxPenetration: Math.max(0, depth + drawn),
       }))));
 }

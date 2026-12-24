@@ -48,7 +48,7 @@ export function prepareFilmBodies(
     let contacts: readonly IStagedContact[] | undefined = touches.get(entryId);
     if (!contacts) {
       const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
-      touches.set(entryId, contacts = compiled ? listStagedContacts(compiled.report.pairs,
+      touches.set(entryId, contacts = compiled ? listStagedContacts(compiled,
         (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
     }
     return contacts;
