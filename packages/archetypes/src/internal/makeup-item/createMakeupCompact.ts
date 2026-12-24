@@ -6,13 +6,17 @@ import { quantity } from "../authored-measures/quantity";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
+import { makeupCoat } from "./makeupCoat";
 
-/** A shut powder compact with a mirrored lid and a pan. */
+/**
+ * A shut powder compact with a mirrored lid and a pan. With a stated `powder` the pan is
+ * covered with it, and the channel `worn` bares the pan again.
+ */
 export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, powder, ...fixed } = params;
   const shell = declareClamshell<Affordance>({
     hinge: "lid",
     grip: "grip",
@@ -20,6 +24,10 @@ export function createMakeupCompact(
     tab: "lidTab",
     pan: "pan",
   });
+  const coat =
+    powder === undefined
+      ? null
+      : makeupCoat({ channel: "worn", material: "powderCoat", color: powder, worn: true });
   return {
     type: "model",
     location,
@@ -49,8 +57,32 @@ export function createMakeupCompact(
       },
       constraints: shell.constraints,
     },
-    parts: shell.parts,
-    connections: shell.connections,
+    parts: [
+      ...shell.parts,
+      ...(coat === null
+        ? []
+        : shell.parts
+            .filter(({ id: part }) => part === "pan")
+            .map(({ shape }) => ({
+              id: "powderCoat",
+              shape,
+              material: "powderCoat",
+              drawn: true as const,
+            }))),
+    ],
+    connections: [
+      ...shell.connections,
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "pan" }, child: { part: "powderCoat" } }]),
+    ],
+    ...(coat === null
+      ? {}
+      : {
+          materials: coat.materials,
+          outputs: coat.outputs,
+          rig: { channels: coat.channels },
+        }),
     joints: shell.joints,
     sites: touching(shell.sites),
     physics: {

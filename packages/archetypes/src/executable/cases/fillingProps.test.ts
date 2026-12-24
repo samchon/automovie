@@ -1,0 +1,110 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieModelOutput } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+
+/** What the channels of a compiled model move in its picture. */
+const outputs = (declaration: IAutoMovieModelDeclaration): readonly IAutoMovieModelOutput[] =>
+  requireArchetypeFixture(compiler.model.product(declaration, { type: "scene" })).outputs ?? [];
+
+/** The share that is full at rest of the one room of a model. */
+const full = (declaration: IAutoMovieModelDeclaration): number => {
+  const [one, ...others] = outputs(declaration);
+  assert.equal(others.length, 0);
+  assert.equal(one?.channel, "filling");
+  assert.ok(one.to.type === "fill");
+  return one.to.share;
+};
+
+const near = (value: number, expected: number): void =>
+  assert.ok(Math.abs(value - expected) < 1e-9, `${value} is not ${expected}`);
+
+describe("what vessels hold", () => {
+  test("a straight glass is as full as its level stands high", () => {
+    const glass = (fill: number) =>
+      AutoMovieArchetypeDrinkware.create({
+        kind: "glass", height: 0.15, diameter: 0.08, wall: 0.002, mass: 0.25,
+        floorDiameter: 0.08, fullContents: 0.4, fill, level: 0.5,
+      });
+    near(full(glass(0.5)), 0.5);
+    assert.equal(outputs(glass(0)).length, 0);
+  });
+
+  test("a bottle's room goes up to its mouth", () => {
+    const share = full(
+      AutoMovieArchetypeDrinkware.create({
+        kind: "waterBottle", height: 0.3, diameter: 0.08, neckDiameter: 0.04, neckHeight: 0.035,
+        wall: 0.0005, mass: 0.03, fullContents: 1, fill: 1, level: 1,
+      }),
+    );
+    assert.ok(share > 0.9 && share < 1);
+  });
+
+  test("milk, food and mascara fill the share their author states", () => {
+    near(
+      full(
+        AutoMovieArchetypeFeedingBottle.create({
+          height: 0.24, diameter: 0.07, teatLength: 0.04, teatDiameter: 0.03, mass: 0.2,
+          teatMass: 0.015, milk: { mass: 0.12, level: 0.5 },
+        }),
+      ),
+      0.5,
+    );
+    const bag = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
+    near(
+      full(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag })),
+      bag.fill / (bag.bagHeight - bag.wallThickness),
+    );
+    near(
+      full(
+        AutoMovieArchetypeMakeupItem.create({
+          kind: "mascaraTube", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraTube,
+          mascara: { level: 0.8 },
+        }),
+      ),
+      0.8,
+    );
+  });
+});
+
+describe("powder and mascara", () => {
+  const color = { r: 0.6, g: 0.2, b: 0.2 };
+  const R = AutoMovieArchetypeMakeupItem.REFERENCE;
+  for (const [name, by, factor, declaration] of [
+    ["powder on a brush", "powder", 1,
+      AutoMovieArchetypeMakeupItem.create({ kind: "makeupBrush", ...R.makeupBrush, powder: color, give: 0.01 })],
+    ["mascara on a wand", "mascara", 1,
+      AutoMovieArchetypeMakeupItem.create({ kind: "mascaraWand", ...R.mascaraWand, mascara: color })],
+    ["powder in a compact", "worn", -1,
+      AutoMovieArchetypeMakeupItem.create({ kind: "compactMirror", ...R.compactMirror, powder: color })],
+  ] as const)
+    test(`${name} comes and goes by its channel`, () => {
+      const [one, ...others] = outputs(declaration);
+      assert.equal(others.length, 0);
+      assert.deepEqual([one?.channel, one?.factor], [by, factor]);
+      assert.ok(one?.to.type === "material" && one.to.property === "opacity");
+    });
+});
+
+describe("a bean bag under a sitter", () => {
+  const bag = (laden?: readonly AutoMovieArchetypeFloorCushion.ISlump[]) =>
+    AutoMovieArchetypeFloorCushion.create({
+      kind: "beanBag", ...AutoMovieArchetypeFloorCushion.REFERENCE.beanBag, laden,
+    });
+
+  test("keeps its outline until a laden one is stated", () => {
+    assert.deepEqual([bag().formings, bag().joints, bag().rig], [undefined, undefined, undefined]);
+    const giving = bag(
+      AutoMovieArchetypeFloorCushion.SLUMP.map(({ up, out }) => ({ up: 0.6 * up, out })),
+    );
+    assert.deepEqual(giving.rig?.channels?.map(({ id }) => id), ["load"]);
+    assert.ok(compiler.model.compile(giving).success);
+  });
+});

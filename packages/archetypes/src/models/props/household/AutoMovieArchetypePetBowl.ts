@@ -23,8 +23,9 @@ export namespace AutoMovieArchetypePetBowl {
    * rim and its inner wall narrows to a flat floor. The `foodScoop` kind is a
    * hollow open cup with a straight handle reaching along `+Z`. The `foodBag`
    * kind is an open bag of four thin walls with its label on `+Z`, holding dry
-   * food up to its `fill`. The bag and its food are one rigid body, so a pour
-   * is a separate stream from its `mouth`.
+   * food up to its `fill`. The food slides level as the bag tilts, as far as its
+   * `repose` lets it, and the channel `filling` takes from it as a share of the
+   * whole bag. What falls is a separate stream from its `mouth`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -183,7 +184,13 @@ export namespace AutoMovieArchetypePetBowl {
      */
     foodDensity?: number;
 
-    /** How deep an indenter sank into the food; the food is hard when absent. */
+    /** Greatest slope at which the food still lies, degrees; 35, authored, when absent. */
+    repose?: number;
+
+    /**
+     * How deep an indenter sank into the food; the food is hard when absent. Food that
+     * gives way keeps its form in the bag and does not slide or pour.
+     */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** The bag's and the food's colours; the stock ones when absent. */

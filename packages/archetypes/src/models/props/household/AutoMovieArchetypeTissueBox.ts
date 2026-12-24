@@ -17,8 +17,9 @@ export namespace AutoMovieArchetypeTissueBox {
    *
    * The carton is hollow and holds a stack of tissues; its top carries an oval
    * slot with the top tissue standing gathered in it. `tissuePull` draws that
-   * tissue up until its lower end leaves the slot; the loose sheet in the hand
-   * from there on is a separate `Tissue` model.
+   * tissue up until its lower end leaves the slot, and the next one follows it and
+   * stands in the slot at the end. The loose sheet in the hand from there on is a
+   * separate `Tissue` model.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.

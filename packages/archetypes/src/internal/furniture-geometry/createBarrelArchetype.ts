@@ -17,6 +17,8 @@ import { BARREL_WALLS } from "./BARREL_WALLS";
 /**
  * An upright closed barrel with its axis along model `+Y`: a thin wall with two
  * heads, and what it holds, which is weighed and not drawn.
+ *
+ * The contents weigh as one still block, which does not shift when the barrel tilts.
  */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,

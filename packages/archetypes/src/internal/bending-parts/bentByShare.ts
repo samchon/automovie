@@ -9,8 +9,9 @@ import type {
  *
  * @param bent The channel's name, the part, the direction in its own axes that it
  *   bends about, how far the place that moves the most goes in metres, the length that
- *   bends, where on the part that length starts, what is held, what goes along and
- *   whether it bends to the other side as well, down to a share of -1.
+ *   bends, where on the part that length starts, what is held, what goes along,
+ *   whether it bends to the other side as well, down to a share of -1, and a part of the
+ *   same shape that lies on it as a coat and bends alike.
  * @returns The bend and the rig with its channel, or nothing where no way is stated.
  */
 export function bentByShare<D extends string>(bent: {
@@ -23,23 +24,23 @@ export function bentByShare<D extends string>(bent: {
   readonly held: NonNullable<IAutoMovieModelBend["held"]>;
   readonly carries?: readonly string[];
   readonly bothWays?: true;
+  readonly coat?: string;
 }): Pick<IAutoMovieModelDeclaration<never, D>, "bends" | "rig"> {
-  const { name, part, about, sag, length, start, held, carries, bothWays } = bent;
+  const { name, part, about, sag, length, start, held, carries, bothWays, coat } = bent;
   if (sag === undefined) return {};
+  const course: Omit<IAutoMovieModelDeclaration.INode<IAutoMovieModelBend, D>, "id" | "part"> = {
+    ...(start === undefined ? {} : { start, length }),
+    about,
+    sag,
+    longest: { operator: "*", left: 1 / 2 ** HALVINGS, right: length },
+    halvings: HALVINGS,
+    held,
+    by: { coordinate: { of: name }, full: 1 },
+  };
   return {
     bends: [
-      {
-        id: `${name}Bend`,
-        part,
-        ...(start === undefined ? {} : { start, length }),
-        about,
-        sag,
-        longest: { operator: "*", left: 1 / 2 ** HALVINGS, right: length },
-        halvings: HALVINGS,
-        held,
-        by: { coordinate: { of: name }, full: 1 },
-        ...(carries === undefined ? {} : { carries }),
-      },
+      { id: `${name}Bend`, part, ...course, ...(carries === undefined ? {} : { carries }) },
+      ...(coat === undefined ? [] : [{ id: `${coat}Bend`, part: coat, ...course }]),
     ],
     rig: {
       channels: [

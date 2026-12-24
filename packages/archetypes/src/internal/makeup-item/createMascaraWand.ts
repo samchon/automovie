@@ -9,19 +9,21 @@ import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
+import { makeupCoat } from "./makeupCoat";
 
 /**
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
  *
  * With a stated `give` the channel `lean` bends the brush to either side, away from the
- * lashes it goes through.
+ * lashes it goes through. With a stated `mascara` the channel `mascara` brings it on the
+ * brush, from none to all over.
  */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, give, ...fixed } = params;
+  const { kind: _kind, location, id, give, mascara, ...fixed } = params;
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
   const capDiameter = quantity<Dimension>("capDiameter");
@@ -32,6 +34,28 @@ export function createMascaraWand(
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const belly = scaled(0.5, brushLength);
+  const head = {
+    type: "loft",
+    outer: [
+      { y: 0, radius: stemRadius },
+      { y: belly, radius: brushRadius },
+      { y: brushLength, radius: scaled(0.4, brushRadius) },
+    ],
+  } as const;
+  const coat =
+    mascara === undefined
+      ? null
+      : makeupCoat({ channel: "mascara", material: "mascaraCoat", color: mascara });
+  const bend = bentByShare<Dimension>({
+    name: "lean",
+    part: "brush",
+    about: { x: 1, y: 0, z: 0 },
+    sag: give,
+    length: brushLength,
+    held: "first",
+    bothWays: true,
+    ...(coat === null ? {} : { coat: "mascaraCoat" }),
+  });
   const skirtDepth = quantity<Dimension>("skirtDepth");
   /** The cap's length beyond its hollow skirt. */
   const solid = difference<Dimension>(capLength, skirtDepth);
@@ -149,17 +173,13 @@ export function createMascaraWand(
       },
       {
         id: "brush",
-        shape: {
-          type: "loft",
-          outer: [
-            { y: 0, radius: stemRadius },
-            { y: belly, radius: brushRadius },
-            { y: brushLength, radius: scaled(0.4, brushRadius) },
-          ],
-        },
+        shape: head,
         color: "#111013",
         surface: "fabric",
       },
+      ...(coat === null
+        ? []
+        : [{ id: "mascaraCoat", shape: head, material: "mascaraCoat", density: 0 }]),
     ],
     connections: [
       {
@@ -201,16 +221,19 @@ export function createMascaraWand(
         parent: { part: "stem", align: { y: "max" } },
         child: { part: "brush", align: { y: "min" } },
       },
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "brush" }, child: { part: "mascaraCoat" } }]),
     ],
-    ...bentByShare<Dimension>({
-      name: "lean",
-      part: "brush",
-      about: { x: 1, y: 0, z: 0 },
-      sag: give,
-      length: brushLength,
-      held: "first",
-      bothWays: true,
-    }),
+    ...(coat === null ? {} : { materials: coat.materials, outputs: coat.outputs }),
+    ...(bend.bends === undefined ? {} : { bends: bend.bends }),
+    ...(give === undefined && coat === null
+      ? {}
+      : {
+          rig: {
+            channels: [...(bend.rig?.channels ?? []), ...(coat?.channels ?? [])],
+          },
+        }),
     sites: touching([
       {
         id: "capGrip",

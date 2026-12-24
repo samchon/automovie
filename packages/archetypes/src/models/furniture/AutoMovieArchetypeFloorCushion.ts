@@ -42,10 +42,13 @@ export namespace AutoMovieArchetypeFloorCushion {
    * - `backBolster`: the front of the bean bag's bolster above the seat, square
    *   to its sloping face.
    *
+   * - `bolsterSink`: the bolster's way down with a bean bag whose `laden` outline is
+   *   stated; the channel `load` moves it.
+   *
    * The form is the cushion's unloaded one. How far the seat sinks under a
    * sitter is what `squeeze` in {@link ICommonParams} states.
    */
-  export type Affordance = "seat" | "edgeGrip" | "backBolster";
+  export type Affordance = "seat" | "edgeGrip" | "backBolster" | "bolsterSink";
 
   /** Measurements of a zabuton, in metres. */
   export type ZabutonDimension = "width" | "length" | "thickness" | "seam";
@@ -134,6 +137,14 @@ export namespace AutoMovieArchetypeFloorCushion {
      * `SLUMP` when absent. A bag with little filling spreads lower down.
      */
     slump?: readonly ISlump[];
+
+    /**
+     * The same outline under a sitter, one entry for each of `slump` in its order, still
+     * in shares of the unladen height and radius. The channel `load` from 0 to 1 then
+     * lets the bag, its seat and the bolster down to it. Its last `up` is at most 1.
+     * The bag keeps its outline when absent.
+     */
+    laden?: readonly ISlump[];
   }
 
   /** One height of a settled bag. */

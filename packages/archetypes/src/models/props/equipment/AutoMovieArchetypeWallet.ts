@@ -70,6 +70,7 @@ export namespace AutoMovieArchetypeWallet {
    * - `pocketWidth`, `pocketHeight`: the outer size of a card pocket.
    * - `pocketDrop`: how far a card pocket's middle lies below the leaf's.
    * - `bevel`: the cut of the spine's edges.
+   * - `spineBulge`: how far the spine bows out beyond `width` while the wallet is shut.
    */
   export type LesserDimension =
     | "leather"
@@ -79,7 +80,8 @@ export namespace AutoMovieArchetypeWallet {
     | "pocketWidth"
     | "pocketHeight"
     | "pocketDrop"
-    | "bevel";
+    | "bevel"
+    | "spineBulge";
 
   /** Every size of the wallet. */
   export type Dimension = MainDimension | LesserDimension;

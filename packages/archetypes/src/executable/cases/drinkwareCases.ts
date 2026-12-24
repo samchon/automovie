@@ -101,9 +101,15 @@ const clear = (
   name: string,
   from: { x: number; y: number; z: number },
   to: { x: number; y: number; z: number },
+  parts?: readonly string[],
 ): IArchetypePromise => ({
   name,
-  read: { type: "crossings", from: { at: from }, to: { at: to } },
+  read: {
+    type: "crossings",
+    from: { at: from },
+    to: { at: to },
+    ...(parts === undefined ? {} : { parts }),
+  },
   equals: 0,
 });
 
@@ -160,6 +166,8 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
         "the mug is open from above down to the tea",
         { x: 0, y: 0.13, z: 0 },
         { x: 0, y: 0.06, z: 0 },
+        // The drawn room of the tea reaches up to the rim.
+        ["bottom", "body", "handle", "handle-low", "handle-high", "drink"],
       ),
     ],
   },

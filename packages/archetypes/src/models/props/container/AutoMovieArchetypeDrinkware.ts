@@ -29,9 +29,11 @@ export namespace AutoMovieArchetypeDrinkware {
    * the clear loop height.
    *
    * A vessel without a fill is empty. A fill puts the drink into the body as a
-   * part of its own, `fill` times `fullContents` heavy. It stands still: the
-   * author states its `level`, and it neither flows nor pours. Mugs and cups are
-   * of ceramic, water bottles of plastic and the other vessels of glass.
+   * part of its own, `fill` times `fullContents` heavy, which stands at `level`.
+   * It is seen level however the vessel tilts, and the channel `filling` adds to it
+   * or takes from it as a share of the whole inside, up to the mouth: 0 is the stated
+   * drink. Its weight stays that of rest. Mugs and cups are of ceramic, water bottles
+   * of plastic and the other vessels of glass.
    *
    * @example
    *   // A glass beer mug, by its parts: a clear tumbler with a loop.

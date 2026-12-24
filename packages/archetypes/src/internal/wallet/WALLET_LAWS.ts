@@ -31,4 +31,5 @@ export const WALLET_LAWS: Readonly<
   pocketHeight: share("height", 0.6),
   pocketDrop: share("height", 0.1),
   bevel: share("leather", 0.2),
+  spineBulge: share("thickness", 0.2),
 };

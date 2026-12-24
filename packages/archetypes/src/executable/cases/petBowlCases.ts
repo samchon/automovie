@@ -219,6 +219,8 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "crossings",
           from: { at: { y: BAG.bagHeight + 0.01 } },
           to: { at: { y: BAG.wallThickness + BAG.fill + 0.001 } },
+          // The drawn room of the food reaches up to the top.
+          parts: ["floor", "leftWall", "rightWall", "frontWall", "backWall", "food"],
         },
         equals: 0,
       },

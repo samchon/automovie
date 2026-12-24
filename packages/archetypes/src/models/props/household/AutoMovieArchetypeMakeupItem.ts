@@ -1,5 +1,6 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieColor,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
@@ -20,8 +21,8 @@ export namespace AutoMovieArchetypeMakeupItem {
    * The `compactMirror` kind is a shut powder compact with a mirrored lid; the
    * `makeupBrush` kind lies along `+Z` on its butt and its bristles; the
    * `mascaraTube` kind stands open on its foot; the `mascaraWand` kind lies along
-   * `+Z` on its cap and its brush. Either brush bends to a stated `give`. No powder
-   * or mascara is present.
+   * `+Z` on its cap and its brush. Either brush bends to a stated `give`. A stated
+   * colour puts powder or mascara on them, which a channel brings on or wears off.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -219,6 +220,12 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Selects the compact. */
     kind: "compactMirror";
 
+    /**
+     * Linear colour of the powder that covers the pan. The channel `worn` then bares the
+     * pan again, from 0 to 1. The pan is bare when absent.
+     */
+    powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -240,6 +247,12 @@ export namespace AutoMovieArchetypeMakeupItem {
      */
     give?: number;
 
+    /**
+     * Linear colour of the powder that the brush takes up. The channel `powder` then
+     * brings it on the bristles, from 0, clean, to 1. They stay clean when absent.
+     */
+    powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -255,11 +268,26 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Selects the mascara tube. */
     kind: "mascaraTube";
 
+    /** The mascara in it, which is part of the `mass`. It looks empty when absent. */
+    mascara?: IMascara;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
+  }
+
+  /** What stands in a mascara tube. */
+  export interface IMascara {
+    /**
+     * How much of the tube's hollow it fills, from zero to one. The channel `filling`
+     * takes from it: minus `level` is used up.
+     */
+    level: number;
+
+    /** Its color, as `#rrggbb`; near black when absent. */
+    color?: string;
   }
 
   /** The mascara wand's parameters. */
@@ -275,6 +303,12 @@ export namespace AutoMovieArchetypeMakeupItem {
      * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
      */
     give?: number;
+
+    /**
+     * Linear colour of the mascara that the brush takes up. The channel `mascara` then
+     * brings it on, from 0, clean, to 1. The brush stays clean when absent.
+     */
+    mascara?: Pick<IAutoMovieColor, "r" | "g" | "b">;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

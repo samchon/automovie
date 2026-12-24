@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
@@ -34,6 +35,17 @@ export function createFeedingBottleArchetype(
   );
   const mouth = scaled(neck, teatRadius);
   const rest = difference<Dimension>(mass, teatMass);
+  const hollow = difference<Dimension>(barrel, 4 * wall);
+  const contents =
+    milk === undefined
+      ? null
+      : contentsOf<Dimension>({
+          id: "milkRoom",
+          shape: { type: "cylinder", radius: inner, height: hollow },
+          color: build.milkColor,
+          on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
+          share: milk.level,
+        });
   const span = authoredLimit<Dimension>(
     "m",
     "Measured span of the assembled bottle.",
@@ -108,21 +120,19 @@ export function createFeedingBottleArchetype(
       ...(milk === undefined
         ? []
         : [
-            // What the bottle holds is a still body at the author's level.
+            // The milk weighs where it stands at rest, and its room shows it.
             {
               id: "milk",
               shape: {
                 type: "cylinder" as const,
                 radius: inner,
-                height: scaled<Dimension>(
-                  milk.level,
-                  difference(barrel, 4 * wall),
-                ),
+                height: scaled<Dimension>(milk.level, hollow),
               },
-              color: build.milkColor,
+              opacity: 0,
               mass: quantity<Dimension>("milkMass"),
             },
           ]),
+      ...(contents?.parts ?? []),
       {
         id: "teat",
         shape: {
@@ -159,11 +169,13 @@ export function createFeedingBottleArchetype(
               child: { part: "milk", align: { y: "min" as const } },
             },
           ]),
+      ...(contents?.connections ?? []),
       {
         parent: { part: "barrel", align: { y: "max" } },
         child: { part: "teat", align: { y: "min" } },
       },
     ],
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "grip",

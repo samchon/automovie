@@ -70,10 +70,11 @@ export function drawFloorCushion(
     kind,
     ...stated
   } = params;
-  const { slump = BEAN_BAG_SLUMP, ...fixed } = {
-    slump: undefined,
-    ...stated,
-  };
+  const {
+    slump = BEAN_BAG_SLUMP,
+    laden: _laden,
+    ...fixed
+  } = { slump: undefined, laden: undefined, ...stated };
   return {
     family: "floorCushion",
     units: FLOOR_CUSHION_UNITS,

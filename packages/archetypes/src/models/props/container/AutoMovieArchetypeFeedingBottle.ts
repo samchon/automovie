@@ -94,7 +94,11 @@ export namespace AutoMovieArchetypeFeedingBottle {
     hole: number;
   }
 
-  /** What stands in the bottle. */
+  /**
+   * What stands in the bottle. It is seen level however the bottle tilts, and the
+   * channel `filling` takes from it as a share of the hollow: minus `level` is drunk
+   * up. Its weight stays that of rest.
+   */
   export interface IMilk {
     /** Its mass, kilograms, which is part of the bottle's. */
     mass: number;

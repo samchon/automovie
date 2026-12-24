@@ -117,6 +117,8 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "crossings",
           from: { at: { y: 0.16 } },
           to: { at: { y: 0.3 } },
+          // The drawn room of the milk reaches up to the shoulder.
+          parts: ["barrel", "milk", "teat"],
         },
         equals: 0,
       },

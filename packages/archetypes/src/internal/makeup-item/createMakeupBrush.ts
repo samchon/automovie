@@ -8,19 +8,20 @@ import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
+import { makeupCoat } from "./makeupCoat";
 
 /**
  * A makeup brush lying along `+Z` on its butt and its bristles: handle, ferrule
  * and a dome of bristles, its axis rising toward the wider end.
  *
- * With a stated `give` the channel `lean` bends the bristles to either side. Powder on
- * them, in the pan or on a cheek is a colour that a staging changes.
+ * With a stated `give` the channel `lean` bends the bristles to either side. With a
+ * stated `powder` the channel `powder` brings it on them, from none to all over.
  */
 export function createMakeupBrush(
   params: AutoMovieArchetypeMakeupItem.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, give, ...fixed } = params;
+  const { kind: _kind, location, id, give, powder, ...fixed } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -30,6 +31,28 @@ export function createMakeupBrush(
   const bristleRadius = scaled(0.5, quantity<Dimension>("bristleDiameter"));
   const buttRadius = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const belly = quantity<Dimension>("bristleBelly");
+  const head = {
+    type: "loft",
+    outer: [
+      { y: 0, radius: ferruleRadius },
+      { y: belly, radius: bristleRadius },
+      { y: bristleLength, radius: scaled(0.5, quantity<Dimension>("bristleTip")) },
+    ],
+  } as const;
+  const coat =
+    powder === undefined
+      ? null
+      : makeupCoat({ channel: "powder", material: "powderCoat", color: powder });
+  const bend = bentByShare<Dimension>({
+    name: "lean",
+    part: "bristles",
+    about: { x: 1, y: 0, z: 0 },
+    sag: give,
+    length: bristleLength,
+    held: "first",
+    bothWays: true,
+    ...(coat === null ? {} : { coat: "powderCoat" }),
+  });
   return {
     type: "model",
     location,
@@ -134,20 +157,13 @@ export function createMakeupBrush(
       },
       {
         id: "bristles",
-        shape: {
-          type: "loft",
-          outer: [
-            { y: 0, radius: ferruleRadius },
-            { y: belly, radius: bristleRadius },
-            {
-              y: bristleLength,
-              radius: scaled(0.5, quantity<Dimension>("bristleTip")),
-            },
-          ],
-        },
+        shape: head,
         color: "#6b4a3a",
         surface: "fabric",
       },
+      ...(coat === null
+        ? []
+        : [{ id: "powderCoat", shape: head, material: "powderCoat", density: 0 }]),
     ],
     connections: [
       {
@@ -183,16 +199,19 @@ export function createMakeupBrush(
         parent: { part: "ferrule", align: { y: "max" } },
         child: { part: "bristles", align: { y: "min" } },
       },
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "bristles" }, child: { part: "powderCoat" } }]),
     ],
-    ...bentByShare<Dimension>({
-      name: "lean",
-      part: "bristles",
-      about: { x: 1, y: 0, z: 0 },
-      sag: give,
-      length: bristleLength,
-      held: "first",
-      bothWays: true,
-    }),
+    ...(coat === null ? {} : { materials: coat.materials, outputs: coat.outputs }),
+    ...(bend.bends === undefined ? {} : { bends: bend.bends }),
+    ...(give === undefined && coat === null
+      ? {}
+      : {
+          rig: {
+            channels: [...(bend.rig?.channels ?? []), ...(coat?.channels ?? [])],
+          },
+        }),
     sites: touching([
       {
         id: "grip",

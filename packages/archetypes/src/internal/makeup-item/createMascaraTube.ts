@@ -6,18 +6,20 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 /**
  * An open mascara tube standing on its foot, its hollow neck without the wand.
  *
- * The mascara in the tube is not drawn.
+ * A stated `mascara` stands in the tube as a paste that keeps its form when the tube
+ * tilts. The channel `filling` uses it up. The tube's `mass` includes it.
  */
 export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, mascara, ...fixed } = params;
   const tubeLength = quantity<Dimension>("tubeLength");
   const tubeDiameter = quantity<Dimension>("tubeDiameter");
   const tubeRadius = scaled(0.5, tubeDiameter);
@@ -27,6 +29,21 @@ export function createMascaraTube(
   const neckRadius = difference<Dimension>(capRadius, wall);
   const mouthRadius = difference<Dimension>(capRadius, scaled(2, wall));
   const neckHeight = quantity<Dimension>("neckLength");
+  const contents =
+    mascara === undefined
+      ? null
+      : contentsOf<Dimension>({
+          id: "mascaraRoom",
+          shape: {
+            type: "cylinder",
+            radius: difference(tubeRadius, wall),
+            height: difference(tubeLength, scaled(2, wall)),
+          },
+          color: mascara.color ?? MASCARA,
+          on: { part: "tubeBottom", align: { y: "max" } },
+          share: mascara.level,
+          repose: 90,
+        });
   return {
     type: "model",
     location,
@@ -144,6 +161,7 @@ export function createMascaraTube(
         color: COLOR,
         surface: "plastic",
       },
+      ...(contents?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "tubeBottom", align: { y: "min" } } },
@@ -159,7 +177,9 @@ export function createMascaraTube(
         parent: { part: "shoulder", align: { y: "max" } },
         child: { part: "neck", align: { y: "min" } },
       },
+      ...(contents?.connections ?? []),
     ],
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "tubeBody",
@@ -190,3 +210,6 @@ type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
 
 const COLOR: string = "#1d1b22";
+
+/** The mascara where the author states no colour: authored. */
+const MASCARA: string = "#0b0a0c";

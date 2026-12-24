@@ -9,6 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { contentsOf } from "../vessel-contents/contentsOf";
+import { roundRoom } from "../vessel-contents/roundRoom";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
 import { cutDrinkwareOutline } from "./cutDrinkwareOutline";
 import { outlineDrinkware } from "./outlineDrinkware";
@@ -34,8 +36,8 @@ const ROUND = {
  * A hollow wall on a separate floor, open at its top, with the loop, the stem and
  * the neck its form has and what stands in it.
  *
- * The drink is a still body whose level the author states. It tilts with its
- * vessel and is not poured.
+ * The drink is seen level however its vessel tilts, and the channel `filling` takes
+ * from it or adds to it. Its weight stays where the author's level puts it at rest.
  *
  * @param level Where the drink's surface stands as a share of the height inside
  *   the body, or `null` in an empty vessel.
@@ -72,7 +74,29 @@ export function declareDrinkware(
       scaled(station.end, end),
     );
   const outline = outlineDrinkware(form.outline, belly);
-  const drink = level === null ? [] : cutDrinkwareOutline(outline, level);
+  const inside = (stations: readonly IDrinkwareStation[]) =>
+    stations.map((station) => ({
+      y: scaled(station.at, body),
+      outer: difference(outerAt(station), wall),
+    }));
+  const drink = level === null ? [] : inside(cutDrinkwareOutline(outline, level));
+  /** All that is open to a drink, up to the rim or the mouth. */
+  const room = [
+    ...inside(outline),
+    ...(necked
+      ? [{ y: sum(body, dim("neckHeight")), outer: difference(end, wall) }]
+      : []),
+  ];
+  const contents =
+    level === null
+      ? null
+      : contentsOf<Dimension>({
+          id: "drinkRoom",
+          shape: { type: "tube", stations: room },
+          color: form.drinkColor,
+          on: { part: "bottom", align: { y: "max" } },
+          share: { operator: "/", left: roundRoom(drink), right: roundRoom(room) },
+        });
   const charge = {
     operator: "*",
     left: dim("fullContents"),
@@ -112,17 +136,12 @@ export function declareDrinkware(
         : [
             {
               id: "drink",
-              color: form.drinkColor,
+              opacity: 0,
               mass: charge,
-              shape: {
-                type: "tube" as const,
-                stations: drink.map((station) => ({
-                  y: scaled(station.at, body),
-                  outer: difference(outerAt(station), wall),
-                })),
-              },
+              shape: { type: "tube" as const, stations: drink },
             },
           ]),
+      ...(contents?.parts ?? []),
       ...fitted.flatMap((each) => each.parts),
     ],
     connections: [
@@ -142,9 +161,11 @@ export function declareDrinkware(
               child: { part: "drink", align: { y: "min" as const } },
             },
           ]),
+      ...(contents?.connections ?? []),
       ...fitted.flatMap((each) => each.connections),
     ],
     relations: fitted.flatMap((each) => each.relations),
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "body",

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelShapeLoft,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -44,7 +45,8 @@ const LAWS = {
  * one standing gathered in the slot.
  *
  * A measured tissue is limp above the slot, which holds it gathered; else it is
- * one stiff sheet.
+ * one stiff sheet. The next one lies on the stack and is drawn up into the slot over
+ * the second half of the pull, where it stands as a stiff sheet.
  */
 export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,
@@ -65,6 +67,8 @@ export function createTissueBoxArchetype(
   const fill = quantity<Dimension>("stackHeight");
   const stackTop = sum<Dimension>(wall, fill);
   const tip = sum<Dimension>(height, tipHeight);
+  /** How far the first tissue goes until its lower end leaves the slot. */
+  const pull = difference<Dimension>(height, stackTop);
   // The two boards and the gaps between which the stack lies.
   const room = scaled(2, sum<Dimension>(wall, quantity<Dimension>("stackGap")));
   const gathered = quantity<Dimension>("gatherWidth");
@@ -80,6 +84,32 @@ export function createTissueBoxArchetype(
       { x: scaled(0.5, across), y, z: front },
       { x: scaled(-0.5, across), y, z: front },
     ];
+  };
+  const standing = [
+    [stackTop, fanned, 0],
+    [difference(height, wall), gathered, 0],
+    [height, gathered, 0],
+    [sum(height, scaled(0.5, tipHeight)), fanned, quantity<Dimension>("fanSway")],
+    [tip, quantity<Dimension>("tipWidth"), tipSway],
+  ] as const satisfies readonly (readonly [Bind, Bind, Bind])[];
+  /** The next tissue flat on the stack, its later sections toward the front. */
+  const lying: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeLoft, Dimension> = {
+    type: "loft",
+    outer: standing.map((_, index) => {
+      const z = scaled<Dimension>(
+        0.8 * (index / (standing.length - 1) - 0.5),
+        difference(width, room),
+      );
+      const over = sum<Dimension>(stackTop, tipThickness);
+      const right = scaled<Dimension>(-0.5, fanned);
+      const left = scaled<Dimension>(0.5, fanned);
+      return [
+        { x: right, y: over, z },
+        { x: left, y: over, z },
+        { x: left, y: stackTop, z },
+        { x: right, y: stackTop, z },
+      ];
+    }),
   };
   const panel = (id: string, size: Record<"x" | "y" | "z", Bind>): Part => ({
     id,
@@ -230,25 +260,14 @@ export function createTissueBoxArchetype(
         id: "tissueTip",
         shape: {
           type: "loft",
-          outer: [
-            sheet(stackTop, fanned, 0),
-            sheet(difference(height, wall), gathered, 0),
-            sheet(height, gathered, 0),
-            ...(cloth === undefined
-              ? [
-                  sheet(
-                    sum(height, scaled(0.5, tipHeight)),
-                    fanned,
-                    quantity<Dimension>("fanSway"),
-                  ),
-                  sheet(tip, quantity<Dimension>("tipWidth"), tipSway),
-                ]
-              : []),
-          ],
+          outer: standing
+            .slice(0, cloth === undefined ? standing.length : 3)
+            .map(([y, across, sway]) => sheet(y, across, sway)),
         },
         color: TISSUE,
         surface: "paper",
       },
+      { id: "nextTissue", shape: lying, color: TISSUE, drawn: true },
       ...(cloth === undefined
         ? []
         : [
@@ -318,6 +337,27 @@ export function createTissueBoxArchetype(
             },
           ]),
     ],
+    formings: [
+      {
+        id: "nextRises",
+        part: "nextTissue",
+        by: { of: "tissuePull" },
+        rows: [
+          { at: 0 },
+          { at: scaled(0.5, pull), shape: lying },
+          {
+            at: pull,
+            // Beside the first one, not in it.
+            shape: {
+              type: "loft",
+              outer: standing.map(([y, across, sway]) =>
+                sheet(y, across, sum(sway, tipThickness)),
+              ),
+            },
+          },
+        ],
+      },
+    ],
     joints: [
       {
         id: "tissuePull",
@@ -327,7 +367,7 @@ export function createTissueBoxArchetype(
           offset: { y: height },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: difference(height, stackTop),
+        travel: pull,
         carries: ["tissueTip", ...(cloth === undefined ? [] : ["tissueFan"])],
         rides: null,
       },

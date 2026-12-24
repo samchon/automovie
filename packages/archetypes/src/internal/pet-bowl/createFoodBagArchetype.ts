@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -13,17 +14,21 @@ type Dimension = AutoMovieArchetypePetBowl.Dimension;
 /** Authored density of dry food beside the bag's film. */
 const FOOD: number = 0.45;
 
+/** Authored slope at which dry food still lies, degrees. */
+const REPOSE: number = 35;
+
 const COLORS = { bag: "#c9583a", food: "#7a5230" };
 
 /**
- * An open bag of four stiff walls on a floor, filled to a level with food, which gives
- * way as its `squeeze` was measured.
+ * An open bag of four stiff walls on a floor, filled to a level with food. The food
+ * slides level as the bag tilts, and the channel `filling` pours it out; its weight
+ * stays where it lies at rest. Food whose `squeeze` was measured gives way in place.
  */
 export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
-  const { kind: _kind, location, id, colors, foodDensity = FOOD, squeeze, ...fixed } = params;
+  const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, ...fixed } = params;
   const { bag, food } = { ...COLORS, ...colors };
   const film = { color: bag };
   const width = { dimension: "bagWidth" } as const;
@@ -47,6 +52,38 @@ export function createFoodBagArchetype(
     by: { y: "min" as const, z },
     ...film,
   });
+  const boxes = declareBoxes<Dimension>([
+    {
+      id: "floor",
+      size: [width, wall, depth],
+      on: { part: null },
+      by: { y: "min" },
+      ...film,
+    },
+    side("leftWall", "max"),
+    side("rightWall", "min"),
+    face("frontWall", "max"),
+    face("backWall", "min"),
+    {
+      id: "food",
+      size: [within(width), { dimension: "fill" }, within(depth)],
+      on: { part: "floor", align: { y: "max" } },
+      by: { y: "min" },
+      density: foodDensity,
+      ...(squeeze === undefined ? { opacity: 0 } : { color: food, yields: squeeze }),
+    },
+  ]);
+  const contents =
+    squeeze === undefined
+      ? contentsOf<Dimension>({
+          id: "foodRoom",
+          shape: { type: "box", width: within(width), height: rise, depth: within(depth) },
+          color: food,
+          on: { part: "floor", align: { y: "max" } },
+          share: { operator: "/", left: { dimension: "fill" }, right: rise },
+          repose,
+        })
+      : null;
   return {
     type: "model",
     location,
@@ -76,28 +113,9 @@ export function createFoodBagArchetype(
         },
       ],
     },
-    ...declareBoxes<Dimension>([
-      {
-        id: "floor",
-        size: [width, wall, depth],
-        on: { part: null },
-        by: { y: "min" },
-        ...film,
-      },
-      side("leftWall", "max"),
-      side("rightWall", "min"),
-      face("frontWall", "max"),
-      face("backWall", "min"),
-      {
-        id: "food",
-        size: [within(width), { dimension: "fill" }, within(depth)],
-        on: { part: "floor", align: { y: "max" } },
-        by: { y: "min" },
-        color: food,
-        density: foodDensity,
-        ...(squeeze === undefined ? {} : { yields: squeeze }),
-      },
-    ]),
+    parts: [...boxes.parts, ...(contents?.parts ?? [])],
+    connections: [...boxes.connections, ...(contents?.connections ?? [])],
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "bagGrip",

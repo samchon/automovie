@@ -5,12 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
@@ -21,6 +22,10 @@ import { WALLET_UNITS } from "./WALLET_UNITS";
 type Dimension = AutoMovieArchetypeWallet.Dimension;
 type Affordance = AutoMovieArchetypeWallet.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Where the spine's bow is stated, in shares of half its height: a parabola. */
+const SPINE = [-0.5, 0, 0.5] as const;
 
 /** Nominal length and thickness of an ISO/IEC 7810 ID-1 bank card, metres. */
 const CARD = { length: 0.0856, thickness: 0.00076 } as const;
@@ -64,6 +69,9 @@ const MOUTH = {
  * The spine is as high as the space between the hides. It turns about its lower
  * inner edge and the upper leaf about its upper inner edge, each by half of the
  * opening, so that both hides and the spine end in one plane at 180 degrees.
+ *
+ * The spine's leather bows out by `spineBulge` while the wallet is shut and draws flat as
+ * it opens. The hides and the liners are stiff plates.
  */
 export function createWalletArchetype(
   { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,
@@ -126,6 +134,34 @@ export function createWalletArchetype(
       },
       child: { part: child, align: { z: inner === "min" ? "max" : "min" } },
     }));
+  const halfSpine = difference<Dimension>(leaf, leather);
+  const bevel = quantity<Dimension>("bevel");
+  const spineBulge = quantity<Dimension>("spineBulge");
+  /** The spine with its middle this far out of the plane of its edges. */
+  const spine = (out: Value | null) => {
+    const x = scaled<Dimension>(0.5, leather);
+    const z = scaled<Dimension>(0.5, height);
+    const inner = difference<Dimension>(halfSpine, bevel);
+    const cut = (y: Value, short: boolean, bow: number) =>
+      chamferedSection<Dimension>(
+        "xz",
+        y,
+        short ? difference(x, bevel) : x,
+        short ? difference(z, bevel) : z,
+        bevel,
+        out === null || bow === 0 ? undefined : { x: scaled(-bow, out), other: 0 },
+      );
+    return {
+      type: "loft",
+      outer: [
+        cut(scaled(-1, halfSpine), true, 0),
+        cut(scaled(-1, inner), false, 0),
+        ...SPINE.map((at) => cut(scaled(at, inner), false, 1 - at * at)),
+        cut(inner, false, 0),
+        cut(halfSpine, true, 0),
+      ],
+    } as const;
+  };
   return {
     type: "model",
     location,
@@ -181,16 +217,33 @@ export function createWalletArchetype(
     parts: [
       ...layers(LOWER),
       ...layers(UPPER),
-      bevelledBlock<Dimension>(
-        "spineHide",
-        {
-          x: leather,
-          y: difference<Dimension>(thickness, scaled<Dimension>(2, leather)),
-          z: height,
-        },
-        quantity("bevel"),
-        "#52341e",
-      ),
+      { id: "spineHide", shape: spine(null), color: "#52341e" },
+    ],
+    formings: [
+      {
+        id: "spineDrawn",
+        part: "spineHide",
+        by: { of: "foldHinge" },
+        rows: [
+          {
+            at: 0,
+            shape: spine(spineBulge),
+            sites: [
+              {
+                site: "spine",
+                at: {
+                  part: null,
+                  offset: {
+                    x: scaled(-1, sum(scaled<Dimension>(0.5, quantity("width")), spineBulge)),
+                    y: leaf,
+                  },
+                },
+              },
+            ],
+          },
+          { at: scaled<Dimension>(0.5, quantity("foldTravel")) },
+        ],
+      },
     ],
     connections: [
       placeAt<Dimension>("lowerLeaf", { x: scaled<Dimension>(0.5, leather) }, { z: "max" }, LEVEL),
