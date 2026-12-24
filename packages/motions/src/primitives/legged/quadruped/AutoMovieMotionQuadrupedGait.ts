@@ -45,6 +45,40 @@ export namespace AutoMovieMotionQuadrupedGait {
     }],
   };
 
+  /**
+   * Touchdowns of a walk whose clock is in {@link WALK}, in shares of the stride
+   * after the left forefoot. A fore foot lands the measured share after the hind
+   * foot of its side.
+   *
+   * The two sides are half a stride apart. Catavitello et al. (2018),
+   * doi:10.7554/eLife.38190, find every walk they recorded roughly symmetrical and
+   * measure no second hind foot.
+   *
+   * None of these studies gives the height of its animals at the withers. The
+   * author states it as {@link IWalk.reference}.
+   */
+  export const PHASES: Readonly<Record<keyof typeof WALK, IWalk["phases"]>> = {
+    // Griffin, Main and Farley (2004), doi:10.1242/jeb.01177: 15% of the stride.
+    dog: { leftFore: 0, rightFore: 0.5, leftHind: 1 - 0.15, rightHind: 0.5 - 0.15 },
+    // Catavitello et al. (2018), source data of Figure 2 supplement 2, B: the
+    // forefoot's lag behind the hind foot on the camera's side.
+    // Feliscatus, two cats at 1 m/s, faster than the clock's animals.
+    cat: {
+      leftFore: 0, rightFore: 0.5,
+      leftHind: 1 - 0.1694716984817313, rightHind: 0.5 - 0.1694716984817313,
+    },
+    // Camelusbactrianus, two Bactrian camels.
+    camel: {
+      leftFore: 0, rightFore: 0.5,
+      leftHind: 1 - 0.14293928555816957, rightHind: 0.5 - 0.14293928555816957,
+    },
+    // Bostaurus, two oxen.
+    ox: {
+      leftFore: 0, rightFore: 0.5,
+      leftHind: 1 - 0.22450064886615764, rightHind: 0.5 - 0.22450064886615764,
+    },
+  };
+
   /** Specify the gait shape and phasing independently of the measured clock. */
   export interface IWalk extends Omit<IAutoMovieGaitTable.IGait<AutoMovieQuadrupedLimb>, "change"> {
     /** Metres at the withers of the animal whose clock the rows are. */

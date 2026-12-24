@@ -171,6 +171,24 @@ test("a dog's tempo changes the pose of its legged movement", (): void => {
   assert.notDeepEqual(pose(1).links, pose(0).links);
 });
 
+test("a dog's, a cat's and a camel's fore foot lands its measured share of the stride after the hind foot of its side", (): void => {
+  for (const [kind, lag] of [["dog", 0.15], ["cat", 0.1695], ["camel", 0.1429]] as const) {
+    const planned = footfalls(kind, 0);
+    if (!planned.success) assert.fail(planned.errors[0]!.reason);
+    const { stances } = planned.value;
+    const stride: number = strideTime(kind, 0);
+    for (const side of ["left", "right"] as const) {
+      const hinds = stances.filter(({ effector, start }) => effector === `${side}Hind` && start > 0);
+      const steps: number[] = hinds.flatMap((hind) => {
+        const fore = stances.find(({ effector, start }) => effector === `${side}Fore` && start >= hind.start);
+        return fore === undefined ? [] : [(fore.start - hind.start) / stride];
+      });
+      assert.ok(steps.length > 0, `${kind} ${side}`);
+      for (const share of steps) assert.ok(Math.abs(share - lag) < 1e-4, `${kind} ${side}: ${share}`);
+    }
+  }
+});
+
 test("a camel's walk, with no measured spread, keeps its stride time at any tempo", (): void => {
   const usual: number = strideTime("camel", 0);
   assert.equal(strideTime("camel", 1), usual);
