@@ -37,7 +37,7 @@ Keep artistic choices explicit. Give each parameter a meaning, a unit and a rang
 
 ## Recognize a hidden calculation
 
-Simple arithmetic that assembles the author's choices is allowed. For example, two equal groups of an authored count can request twice that count. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices and all operands are parameters.
+Simple arithmetic that assembles the author's choices is allowed. For example, two equal groups of an authored count can request twice that count. Never replace such arithmetic with a wrapper to satisfy a check of the syntax. Judge an expression by what it decides. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices and all operands are parameters.
 
 When changing the body, support, target or neighbouring action can change the result, declare the relationship and let the compiler read its inputs. Pass a named cue and an authored offset together so timing changes propagate.
 
@@ -56,6 +56,8 @@ The compiler plays every declaration as near as it can and names what is missed 
 Never widen a tolerance or shorten a contact beyond the intended outcome to remove a finding.
 
 ## When a capability is missing
+
+A declaration never calculates for itself what the compiler is to calculate, whether the compiler can do it yet or not. Make no substitute, copy or workaround, not even for a time.
 
 When SDK operations can express the outcome and no primitive states it, add one general primitive that serves every action with the same need. Otherwise state the missing capability to the compiler owner:
 

@@ -4,7 +4,9 @@
 
 Read the [declaration boundary](.agents/skills/action-design/principle.md) before starting. Every public function returns only declaration nodes and references, holds no solver, search, retiming or check, and works for every body without a changed number.
 
-Express a new action as declarations alone, without a change of the compiler. Never ask for a rule for one action or one body part.
+Express a new action as declarations alone, without a change of the compiler. Never ask for a rule for one action or one body part. What the compiler is to calculate is [added to it in general form](.agents/skills/action-design/principle.md#when-a-capability-is-missing), never made here.
+
+This package gives general capability, and finished content stays in productions. In shipped source it imports only `@automovie/interface`.
 
 | Task | Skill |
 | --- | --- |
