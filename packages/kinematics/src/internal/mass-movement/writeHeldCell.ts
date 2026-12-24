@@ -6,6 +6,7 @@ import type { IContactLoad } from "./IContactLoad";
 import type { IHeldForces } from "./IHeldForces";
 import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
+import type { ILevelContact } from "./ILevelContact";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { ILevelNumbers } from "./ILevelNumbers";
 import type { ILevelPolynomials } from "./ILevelPolynomials";
@@ -30,6 +31,9 @@ interface ILoad extends IContactLoad {
 
   /** Whether it gives a moment beside its force. */
   readonly turns: boolean;
+
+  /** Its force where a curve bounds that, before anything is laid on it that nothing gives. */
+  readonly given: Vector | null;
 }
 
 /** A part of the cell that is still to be written, with the loads of each group at both of its ends. */
@@ -48,7 +52,8 @@ interface ISpan {
  *
  * The centre is the solved cubic itself. The loads are straight between both ends of a
  * record, and records are halved until force and moment of all loads together fit the
- * balance at the middle: the moment by what moves the place of the load by the tolerance.
+ * balance at the middle: the moment by what moves the place of the load by the tolerance. So does
+ * the force of each contact that a curve bounds, such as a stated load that changes.
  * All groups are halved together, so a hold has the same force on both of its sides at every
  * second.
  *
@@ -82,10 +87,15 @@ export function writeHeldCell(
   function load({ group, index, piece }: (typeof own)[number], forces: IHeldForces, at: number): readonly ILoad[] {
     const side: IHeldPiece.ISide | null = at === 0 ? piece.sides[0] : at === h ? piece.sides[1] : null;
     const unit: number = groups[group]!.force;
+    const give = (contact: number): Vector | null => {
+      const { load: stated, slid, passed }: ILevelContact = forces.contacts[contact]!;
+      const own = stated || slid.length || passed ? forces.limited.find((one) => one.contact === contact) : undefined;
+      return own ? own.corners.reduce((sum, corner) => V.add(sum, corner), NONE) : null;
+    };
     return [
       ...shareHeldLoad(forces, side, side?.free ? null : cones(group, index, side, at, false), unit, length, tolerance / 100)
-        .map((one, contact) => ({ ...one, relation: forces.contacts[contact]!.relation, turns: V.length(one.moment) > 0 })),
-      ...forces.holds.map(({ hold, place, force, moment }) => ({ relation: hold.relation, force, point: place, moment: moment ?? NONE, turns: moment !== null })),
+        .map((one, contact) => ({ ...one, relation: forces.contacts[contact]!.relation, turns: V.length(one.moment) > 0, given: give(contact) })),
+      ...forces.holds.map(({ hold, place, force, moment }) => ({ relation: hold.relation, force, point: place, moment: moment ?? NONE, turns: moment !== null, given: null })),
     ];
   }
 
@@ -104,7 +114,12 @@ export function writeHeldCell(
       force = V.subtract(force, mean);
       moment = V.subtract(moment, V.add(V.cross(arm, mean), V.scale(V.add(first.moment, last.moment), 1 / 2)));
     }
-    return Math.max(V.length(force) * length, V.length(moment)) / groups[group]!.force;
+    const bent: readonly number[] = begin.flatMap(({ given }, contact) => {
+      const other: Vector | null = end[contact]!.given;
+      const now = whole.limited.find((one) => one.contact === contact);
+      return given && other && now ? [V.distance(now.corners.reduce((sum, corner) => V.add(sum, corner), NONE), V.scale(V.add(given, other), 1 / 2))] : [];
+    });
+    return Math.max(V.length(force) * length, V.length(moment), ...bent.map((one) => one * length)) / groups[group]!.force;
   }
 
   const loadsAt = (at: number): readonly (readonly ILoad[])[] => own.map((one) => load(one, one.read(at), at));

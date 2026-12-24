@@ -198,6 +198,44 @@ export namespace AutoMovieKinematicsMassMovement {
      * Absent, what `at` states holds throughout.
      */
     readonly load?: IAutoMovieStagedCurve;
+
+    /** The times in which it slides, in their order. In all others it holds. Absent, none. */
+    readonly slides?: readonly ISlide[];
+
+    /** What the axle of a round side passes on. Absent, nothing but friction bounds it. */
+    readonly passes?: IPass;
+  }
+
+  /** A time in which a contact slides. */
+  export interface ISlide {
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Coefficient of friction in motion. */
+    readonly friction: number;
+
+    /**
+     * Unit direction in the world in which friction pushes the bodies, against their slip.
+     * It is written over exactly this time.
+     */
+    readonly against: IAutoMovieStagedCurve;
+  }
+
+  /**
+   * The force on the bodies that an axle passes on along the plane, over the phase.
+   *
+   * Without both bounds its strength is unknown. It then passes on what the movement asks of it,
+   * and a warning names the greatest force.
+   */
+  export interface IPass {
+    /** Unit direction in the world. */
+    readonly along: IAutoMovieStagedCurve;
+
+    /** Least force along it, newtons, or `null` where nothing bounds it. */
+    readonly least: IAutoMovieStagedCurve | null;
+
+    /** Greatest force along it, newtons, or `null` where nothing bounds it. */
+    readonly most: IAutoMovieStagedCurve | null;
   }
 
   /** Something that pushes or turns the bodies. */
@@ -328,12 +366,17 @@ export namespace AutoMovieKinematicsMassMovement {
    * point of `at` goes to `attitude * point + place`. Where what bears a mass gives no
    * moment about a point or a line, as under a swing, a free end asks for no rest.
    *
+   * While a contact slides its friction is given, so it slows or carries the mass, and the
+   * acceleration jumps where the slip begins or ends. Behind the last phase every contact holds.
+   * A round side on an axle pushes along its way with no more than that axle passes on.
+   *
    * `untested` names what the balance leaves out: an unknown `inner`, a turn about the
    * upright line that nothing gives, and contacts that move against each other or turn,
    * which are read at single seconds. `missed` is a proof that there is no movement within the
    * bounds. `undecided` means that a search ended without a proof either way, and that its
    * last movement is given. A hold acts only while both of its groups have a phase. A
-   * friction that nobody states counts as one that never slips, which is a warning.
+   * friction that nobody states counts as one that never slips, which is a warning. So is an axle
+   * of unknown strength that has to pass on a force.
    *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the

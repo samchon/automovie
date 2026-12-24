@@ -395,6 +395,63 @@ describe("Movement of a common mass", (): void => {
     assert.ok(Math.abs(place(masses, 0, 1.25) - 0.03) < 1e-6);
   });
 
+  test("a sled is slowed by its friction in motion alone, whatever its weight", (): void => {
+    for (const mass of [0.5, 72, 20000]) {
+      const contact: AutoMovieKinematicsMassMovement.IContact = { ...region(0, 0, 5), slides: [{ interval: { start: 0, end: 1 }, friction: 0.2, against: constant(1, [-1, 0, 0]) }] };
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], end: null, phases: [phase(0, 0, 1, mass, [contact])],
+        start: { ...rest(0, 1), velocity: { x: 2, y: 0, z: 0 } },
+      });
+      for (const second of [0.25, 0.5, 1]) assert.ok(Math.abs(place(masses, 0, second) - (2 * second - 0.981 * second ** 2)) < 5e-3);
+      assert.ok(Math.abs(held(masses[0], 0, 0) / (mass * 9.81) + 0.2) < 5e-3);
+      balance(masses);
+    }
+  });
+
+  /** A contact on an axle along X that passes on up to so many newtons, over one second. */
+  const axle = (most: number | null): AutoMovieKinematicsMassMovement.IContact => {
+    const bound = (value: number): IAutoMovieStagedCurve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(value, 0, 0, 0) });
+    return { ...region(0, 0, 1), passes: { along: constant(1, [1, 0, 0]), least: most === null ? null : bound(-most), most: most === null ? null : bound(most) } };
+  };
+
+  test("a push moves a mass on free wheels as if no ground were there, and one across them is held", (): void => {
+    for (const [push, x] of [[[72, 0, 0], 0.5], [[0, 0, 72], 0]] as const) {
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], end: null, start: rest(0, 1),
+        phases: [{ ...phase(0, 0, 1, 72, [axle(0)]), applied: [{ statement: 1, force: constant(1, push), moment: null, at: constant(1, [0, 1, 0]) }] }],
+      });
+      assert.ok(Math.abs(place(masses, 0, 1) - x) < 5e-3);
+      assert.ok(Math.abs(held(masses[0], 0, 0)) < 0.5);
+    }
+  });
+
+  test("an axle of unknown strength holds, and is named with the force that it was taken to pass on", (): void => {
+    const pushed = (contact: AutoMovieKinematicsMassMovement.IContact, newtons: number) => move({
+      bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0, 1),
+      phases: [{ ...phase(0, 0, 1, 72, [contact]), applied: [{ statement: 1, force: constant(1, [newtons, 0, 0]), moment: null, at: constant(1, [0, 1, 0]) }] }],
+    });
+    const answer = pushed(axle(null), 72);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map(({ kind }) => kind), ["missing"]);
+    assert.ok(Math.abs(Number(answer.warnings?.[0]?.value) - 72) < 1);
+    const quiet = pushed(axle(null), 0);
+    assert.ok(quiet.success && !quiet.warnings?.length);
+    const known = pushed(axle(100), 72);
+    assert.ok(known.success && !known.warnings?.length);
+  });
+
+  test("a force that is stated over time is given at every second", (): void => {
+    const rises = 72 * 9.81 * 0.5;
+    const load: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0.25 * rises, rises, 0, 0) };
+    const left = region(0, -0.2, 0.15);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: null, phases: [phase(0, 0, 1, 72, [{ ...left, at: { ...left.at, force: 0.25 * rises }, load }, region(1, 0.2, 0.15)])],
+    });
+    for (const mass of masses) for (const seconds of [0, span(mass) / 2, span(mass)])
+      assert.ok(Math.abs(held(mass, 0, 1, seconds) - rises * (0.25 + mass.interval.start + seconds)) < 0.01 * 72 * 9.81);
+    balance(masses);
+  });
+
   test("the form with whole forces takes the least squared acceleration", (): void => {
     const { masses } = alone({
       bodies: Int32Array.of(0), wishes: [], start: rest(0, 1), end: rest(0.1, 1), phases: [general(phase(0, 0, 1.5, 72, [region(0, 0, 0.3)]))],

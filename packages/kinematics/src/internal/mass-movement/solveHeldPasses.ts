@@ -76,8 +76,9 @@ export function solveHeldPasses(
       for (const [index, { group, piece, control, cone, parts }] of controls.entries()) {
         if (!cone) continue;
         const wrench: readonly number[] = parts.map((part) => readHeldSum(part, values));
+        const [begin] = groups[group]!.pieces[piece]!.sides;
         // What nothing gives is asked by rows of its own, which speak of the numbers of the pass before.
-        const asked: readonly (readonly number[])[] = control === 0 && groups[group]!.pieces[piece]!.sides[0].inside ? []
+        const asked: readonly (readonly number[])[] = control === 0 && begin.inside && !begin.slips ? []
           : control === 0 || control === degree ? [...cone.equal, ...cone.ends] : cone.equal;
         if (asked.some((direction) => length * Math.abs(direction.reduce((sum, one, row) => sum + one * (wrench[row]! - cone.rest[row]!), 0)) > near + reach)) passed = true;
         const planes: Set<readonly number[]> = laid[index]!;

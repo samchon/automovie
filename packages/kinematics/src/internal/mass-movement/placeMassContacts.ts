@@ -6,10 +6,11 @@ import type { ILevelGroup } from "./ILevelGroup";
 import type { ILevelPolynomials } from "./ILevelPolynomials";
 import type { IMassPiece } from "./IMassPiece";
 import { cutLevelCurve } from "./cutLevelCurve";
+import { readContactForces } from "./readContactForces";
 import { readPolynomial } from "./readPolynomial";
 
 /**
- * Put the contacts of a piece where they are at one of its seconds.
+ * Put the contacts of a piece where they are at one of its seconds, with their forces there.
  *
  * @param at Seconds since its begin.
  * @param habit Whether a contact is only the part that is pressed by habit, if it has one.
@@ -20,6 +21,7 @@ export function placeMassContacts(
   at: number,
   habit: boolean,
 ): readonly ILevelContact[] {
+  const span = { begin, end: begin + length };
   return phases[phase]!.contacts.map((contact): ILevelContact => {
     let corners: readonly Vector[] = (habit && contact.habit) || contact.corners;
     let normal: Vector | null = contact.normal;
@@ -30,9 +32,10 @@ export function placeMassContacts(
       corners = corners.map((corner) => set.enter(Q.rotateVector(attitude, set.leave(corner))));
       normal = normal && turn.enter(Q.rotateVector(attitude, turn.leave(normal)));
     }
-    if (!contact.moves) return { ...contact, corners, normal };
-    const { x, y, z }: ILevelPolynomials = cutLevelCurve(contact.moves, { begin, end: begin + length }, turn);
+    const forces = readContactForces(contact, span, at, turn);
+    if (!contact.moves) return { ...contact, ...forces, corners, normal };
+    const { x, y, z }: ILevelPolynomials = cutLevelCurve(contact.moves, span, turn);
     const way: Vector = { x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) };
-    return { ...contact, normal, corners: corners.map((corner) => V.add(corner, way)) };
+    return { ...contact, ...forces, normal, corners: corners.map((corner) => V.add(corner, way)) };
   });
 }

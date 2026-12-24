@@ -32,7 +32,7 @@ export namespace AutoMovieKinematicsMassSupport {
     readonly moment: IAutoMovieVector3;
 
     /** What bears the bodies, on any planes. */
-    readonly contacts: readonly IAutoMovieResolvedContact[];
+    readonly contacts: readonly IContact[];
 
     /** Greatest error of the reserve and of the borders, metres. */
     readonly tolerance: number;
@@ -41,6 +41,36 @@ export namespace AutoMovieKinematicsMassSupport {
      * Whether the force of each contact is asked. It costs more than the rest.
      */
     readonly loads: boolean;
+  }
+
+  /** A contact with what is known of its force at that moment. */
+  export interface IContact extends IAutoMovieResolvedContact {
+    /** How it slides. Absent, it holds, and friction gives any force up to its limit. */
+    readonly slides?: ISlide;
+
+    /** What the axle of a round side passes on. Absent, nothing but friction bounds it. */
+    readonly passes?: IPass;
+  }
+
+  /** A contact in motion. Its force along the plane is all that friction gives. */
+  export interface ISlide {
+    /** Unit direction in the world, along the plane and against the slip of the bodies. */
+    readonly against: IAutoMovieVector3;
+
+    /** Coefficient of friction in motion. */
+    readonly friction: number;
+  }
+
+  /** The force on the bodies that an axle can pass on along the plane. */
+  export interface IPass {
+    /** Unit direction in the world. */
+    readonly along: IAutoMovieVector3;
+
+    /** Least force along it, newtons. Minus infinity where nothing bounds it. */
+    readonly least: number;
+
+    /** Greatest force along it, newtons. Infinity where nothing bounds it. */
+    readonly most: number;
   }
 
   /** What the contacts do. */
@@ -104,6 +134,10 @@ export namespace AutoMovieKinematicsMassSupport {
    * the shares are those with the least squares. Only where they cannot do contacts
    * push against each other, again with the least squares. So the answer is single
    * and does not depend on the order of the contacts.
+   *
+   * A contact that slides gives friction against its slip in proportion to its push, neither
+   * more nor less. One on a free wheel gives nothing along the way of the wheel but what its
+   * axle passes on.
    *
    * A contact without a known friction is refused as `missing`, because nothing
    * could be said about a push across it. Without any contact it is refused too.

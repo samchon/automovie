@@ -1,9 +1,11 @@
-import type { IAutoMovieResolvedContact, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
 /** A force that contacts have to give, in axes whose y the force does not point against. */
 export interface IBearingQuestion {
   /** What can give it. */
-  readonly contacts: readonly IAutoMovieResolvedContact[];
+  readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
 
   /** Newtons, with a part along y above 0. */
   readonly force: IAutoMovieVector3;

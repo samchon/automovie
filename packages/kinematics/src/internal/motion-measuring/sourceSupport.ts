@@ -10,6 +10,7 @@ import type {
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinematicsMassProof";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { readContactAt } from "../mass-movement/readContactAt";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -93,7 +94,7 @@ export function sourceSupport(
     const support = AutoMovieKinematicsMassSupport.measure({
       mass, gravity, centre, turning: whole.moment, force: NONE, moment: NONE, tolerance: resolution, loads: false,
       acceleration: add(scale(whole.force, 1 / mass), gravity),
-      contacts: contacts.value.map(({ at }) => at),
+      contacts: contacts.value.map((one) => readContactAt(one, { begin: second, end: second }, 0)),
     });
     return support.success ? instantRange(support.value.reserve) : openMeasure(support);
   };

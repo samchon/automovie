@@ -22,7 +22,7 @@ export function cutMassSpans(
     const { start, end } = interval;
     const near: number = ROUNDING * Math.max(1, Math.abs(start), Math.abs(end));
     const curves = [
-      inner, ...contacts.flatMap(({ moves, turns }) => [moves, turns]), ...holds.map(({ at }) => at),
+      inner, ...contacts.flatMap(({ moves, turns, load, slid, passed }) => [moves, turns, load, ...slid.map(({ against }) => against), passed && passed.along, passed && passed.least, passed && passed.most]), ...holds.map(({ at }) => at),
       ...applied.flatMap(({ force, moment, at }) => [force, moment, at ?? null]),
     ];
     const cuts: number[] = [start];

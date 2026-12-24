@@ -1,9 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type {
-  IAutoMovieResolvedContact,
-  IAutoMovieStagingResult,
-  IAutoMovieVector3 as Vector,
-} from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -43,7 +39,7 @@ export function measureMassSupport(
   const { gravity, contacts, tolerance } = props;
   if (!contacts.length)
     return refuseMass(SERVICE, "missing", null, "At least one contact", "Nothing bears the bodies, so nothing can be said about a support.", "Ask about a support only while a contact bears the bodies.");
-  const unknown: IAutoMovieResolvedContact | undefined = contacts.find(({ normal, friction }) => normal && friction === null);
+  const unknown: AutoMovieKinematicsMassSupport.IContact | undefined = contacts.find(({ normal, friction }) => normal && friction === null);
   if (unknown)
     return refuseMass(SERVICE, "missing", unknown.relation, "A coefficient of friction", `Relation ${unknown.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
 
@@ -53,8 +49,10 @@ export function measureMassSupport(
   const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
   // Contacts that pull the bodies down are read square to the force instead of the weight.
   const frame: ILevelFrame = prepareLevelFrame(length > 0 && V.dot(wrench.force, up) <= ROUNDING * length ? V.scale(wrench.force, 1 / length) : up);
-  const turned: readonly IAutoMovieResolvedContact[] = contacts.map((contact) => ({
+  const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => ({
     ...contact, corners: contact.corners.map(frame.enter), normal: contact.normal && frame.enter(contact.normal),
+    ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
+    ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
   }));
   const asked: IContactWrench = { ...wrench, force: frame.enter(wrench.force), moment: frame.enter(wrench.moment), shift: frame.enter(wrench.shift) };
   const centre: Vector = frame.enter(props.centre);
@@ -107,6 +105,6 @@ function touches({ sides }: ILoadRegion, side: number, corner: ILevelPoint, near
   return one !== undefined && one.most - one.x * corner.x - one.z * corner.z <= near;
 }
 
-function listRelations(contacts: readonly IAutoMovieResolvedContact[]): Int32Array {
+function listRelations(contacts: readonly AutoMovieKinematicsMassSupport.IContact[]): Int32Array {
   return Int32Array.from(new Set(contacts.map(({ relation }) => relation)));
 }

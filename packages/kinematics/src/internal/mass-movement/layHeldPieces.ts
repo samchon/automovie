@@ -9,6 +9,7 @@ import type { IMassRepeat } from "./IMassRepeat";
 import { placeMassContacts } from "./placeMassContacts";
 import { referHeldPiece } from "./referHeldPiece";
 import { repeatMassPlace } from "./repeatMassPlace";
+import { turnsToSlide } from "./turnsToSlide";
 
 type Part = Omit<IHeldPiece, "sides">;
 
@@ -50,13 +51,15 @@ export function layHeldPieces(
     const all: readonly number[] = contacts.map((_, contact) => contact);
     const beyond: number = index + (side ? 1 : -1);
     const wraps: boolean = beyond < 0 || beyond === parts.length;
-    if (wraps && !repeats) return { contacts: all, free: false, joined: false, inside: false };
+    if (wraps && !repeats) return { contacts: all, free: false, joined: false, inside: false, slips: false };
     const other: Part = parts[wraps ? (side ? 0 : parts.length - 1) : beyond]!;
-    if (!wraps && other.phase === part.phase) return { contacts: all, free: false, joined: true, inside: true };
+    const [before, after]: readonly [Part, Part] = side ? [part, other] : [other, part];
+    const slips: boolean = !wraps && turnsToSlide(phases[before.phase]!, phases[after.phase]!, side ? part.end : part.begin);
+    if (!wraps && other.phase === part.phase) return { contacts: all, free: false, joined: true, inside: true, slips };
     const { joins } = phases[(side ? other : part).phase]!;
     if (!other.bears) {
       const free: boolean = side === 1 || !joins.length;
-      return { contacts: free ? [] : all, free, joined: false, inside: false };
+      return { contacts: free ? [] : all, free, joined: false, inside: false, slips: false };
     }
     // A repeated movement meets the same places again, though not under the same number.
     const [here, there]: readonly (readonly Vector[])[] = wraps ? (side ? [middles(part, 1), middles(other, 0).map(goOn)] : [middles(part, 0).map(goOn), middles(other, 1)]) : [[], []];
@@ -65,7 +68,7 @@ export function layHeldPieces(
       : phases[other.phase]!.contacts.some(({ relation }) => relation === contacts[contact]!.relation)));
     const joined: boolean = common.length > 0 || part.holds.some(({ number }) => other.holds.some((hold) => hold.number === number));
     const whole: boolean = !joined || joins.some(({ mass }) => (side ? mass < 0 : mass > 0));
-    return { contacts: whole ? all : common, free: false, joined, inside: false };
+    return { contacts: whole ? all : common, free: false, joined, inside: false, slips };
   }
 
   return parts.map((part, index): IHeldPiece => ({ ...part, sides: [lay(index, 0), lay(index, 1)] }));

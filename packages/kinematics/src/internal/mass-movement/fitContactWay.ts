@@ -37,6 +37,8 @@ const WIDTH: number = 7;
  *
  * The attitude is `q(t) q(from)*`, and the place is what that turn about the origin of the
  * world leaves over. So a corner at `x` goes to `attitude * x + place`.
+ *
+ * @param turns Whether the contact turns with the frame, or only shifts with its origin.
  */
 export function fitContactWay(
   producer: string,
@@ -46,6 +48,7 @@ export function fitContactWay(
   { body, bodies, frame }: IRelationSide,
   corners: readonly Vector[],
   tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  turns: boolean = true,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
   const read = (stretch: IAutoMovieMotionInterval, at: number): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> =>
@@ -67,7 +70,8 @@ export function fitContactWay(
       AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval: stretch, in: null, frame });
     if (!bound.success) return bound;
     const length: number = end - stretch.start;
-    const parts: number = countParts(bound.value, length, V.length(origin), far, tolerance);
+    const parts: number = turns ? countParts(bound.value, length, V.length(origin), far, tolerance)
+      : Math.max(1, Math.ceil(length * Math.sqrt(Math.sqrt(bound.value.place[3]! / 384 / tolerance.distance))));
     if (!(parts < Infinity))
       return refuseMass(producer, "unsupported", null, "A bearer whose fourth rate has a bound", `What bears the bodies on ${staging.bodies[body]!.id} turns between ${stretch.start} and ${end} s, and no bound of its rates is known.`, "Name a frame that joints carry.");
 
@@ -79,10 +83,10 @@ export function fitContactWay(
       if (!placed.value.velocity)
         return refuseMass(producer, "missing", null, "The velocity of what bears", `What bears the bodies on ${staging.bodies[body]!.id} has no velocity at ${at} s.`, "Give the movement of every body that places it.");
       const { at: { position, rotation: turned }, velocity: { linear, angular } } = placed.value;
-      const turn: IAutoMovieQuaternion = Q.multiply(turned, back);
+      const turn: IAutoMovieQuaternion = turns ? Q.multiply(turned, back) : Q.identity();
       if (Q.dot(turn, last) < 0) for (const name of ["x", "y", "z", "w"] as const) turn[name] = -turn[name];
       last = turn;
-      const speed: Vector = V.scale(angular, 1 / Rotation.RAD2DEG);
+      const speed: Vector = turns ? V.scale(angular, 1 / Rotation.RAD2DEG) : { x: 0, y: 0, z: 0 };
       const change: IAutoMovieQuaternion = Q.multiply({ x: speed.x / 2, y: speed.y / 2, z: speed.z / 2, w: 0 }, turn);
       const arm: Vector = Q.rotateVector(turn, origin);
       const place: Vector = V.subtract(position, arm);
@@ -108,9 +112,11 @@ export function fitContactWay(
     coefficients: Float64Array.from(rows.filter((_, index) => { const row: number = Math.floor(index / 4) % WIDTH; return row >= first && row < first + width; })),
   });
   const attitude: IAutoMovieStagedCurve = take("attitude", 4, 3);
+  const place: IAutoMovieStagedCurve = take("place", 3, 0);
+  if (!turns && !changesDuring(place, interval)) return { success: true, value: null };
   return { success: true, value: {
     body, interval, holder: -1, coordinates: [], still: new Float64Array(),
-    place: take("place", 3, 0), attitude: changesDuring(attitude, interval) ? attitude : null,
+    place, attitude: turns && changesDuring(attitude, interval) ? attitude : null,
   } };
 }
 

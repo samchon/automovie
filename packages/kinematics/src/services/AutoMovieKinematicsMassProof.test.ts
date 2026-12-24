@@ -403,6 +403,26 @@ describe("Support over an interval", (): void => {
     assert.equal(spin(0.5, 25), -Infinity);
   });
 
+  test("a sled stands on its friction in motion alone, and its reserve goes ahead with the slowing", (): void => {
+    const glide = (slowing: number): number => {
+      const still: AutoMovieKinematicsMassProof.IProps = stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.2), [], 1, plate(100, 0.2));
+      const place: IAutoMovieStagedCurve = curve("place", [[0, 2, -slowing / 2], [0], [0]], 1);
+      return Math.min(...acceptStaged(AutoMovieKinematicsMassProof.prove({ ...still, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)) })).map(({ reserve }) => reserve));
+    };
+    // The load presses ahead of the centre by its height times the friction.
+    assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3);
+    // Nothing slides on at the same speed, and no friction of 0.2 stops it sooner.
+    assert.ok(glide(0) < 0 && glide(0.3 * 9.81) < 0);
+  });
+
+  test("a phase of a few microseconds is settled by its ends, where rounding is all that is left out", (): void => {
+    const links = [{ mass: point(10, { x: 0, y: 0.5, z: 0 }) }, {
+      mass: point(1, { x: 0.3, y: 0, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: { x: 0, y: 0.8, z: 0 } },
+    }];
+    const reserves = acceptStaged(AutoMovieKinematicsMassProof.prove(stand(chain(links, 0.3, 0.8), [[0, 20]], 4e-6)));
+    assert.ok(reserves.length <= 2, `${reserves.length} parts`);
+  });
+
   test("contacts that lean against each other are proved as well", (): void => {
     const links = [{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }, {
       mass: point(1, { x: 0, y: -0.2, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, at: { x: 0, y: 0.8, z: 0 } },
@@ -459,7 +479,8 @@ describe("Support over an interval", (): void => {
   test("an unknown mass or friction is missing and never a yes", (): void => {
     const rig: IAutoMovieRig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
     const light: IAutoMovieRig = { ...rig, links: [{ ...rig.links[0]!, mass: null }] };
-    for (const asked of [stand(light, [], 2), stand(chain([{ mass: point(20, ORIGIN.position) }], 0.3), [], 2)])
+    // Where one side alone states a friction it counts, so neither does here.
+    for (const asked of [stand(light, [], 2), stand(chain([{ mass: point(20, ORIGIN.position) }], 0.3), [], 2, plate(100))])
       assert.deepEqual(refuseStaged(AutoMovieKinematicsMassProof.prove(asked)).map(({ kind }) => kind), ["missing"]);
   });
 });

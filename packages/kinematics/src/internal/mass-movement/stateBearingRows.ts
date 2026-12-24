@@ -1,7 +1,9 @@
 import type { IHeldControl } from "./IHeldControl";
 import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
+import type { ILevelContact } from "./ILevelContact";
 import type { IMassRow } from "./IMassRow";
+import { readContactForces } from "./readContactForces";
 import { stateWrenchRow } from "./stateWrenchRow";
 import { widenMassRows } from "./widenMassRows";
 
@@ -26,8 +28,8 @@ export function stateBearingRows(
   const rows: readonly IMassRow[] = controls.flatMap((one, index): readonly IMassRow[] => {
     const { group, piece, control, cone, upward }: IHeldControl = one;
     const own: IHeldModel.IGroup = groups[group]!;
-    const { phase, sides }: IHeldPiece = own.pieces[piece]!;
-    if (!cone || (control === 0 && sides[0].inside)) return [];
+    const { phase, sides, begin, end }: IHeldPiece = own.pieces[piece]!;
+    if (!cone || (control === 0 && sides[0].inside && !sides[0].slips)) return [];
     const number: number = firsts[group]! + piece;
     const row = (direction: readonly number[], equal: boolean): IMassRow => stateWrenchRow(one, direction, cone.rest, equal, length, number);
     const rows: IMassRow[] = [
@@ -40,7 +42,9 @@ export function stateBearingRows(
     const side: IHeldPiece.ISide | null = control === 0 ? sides[0] : control === degree ? sides[1] : null;
     if (side && side.joined && !side.inside) return rows;
     for (const { piece: which, contact, corners } of own.limited) {
-      const share: number | null = which === piece ? own.level.phases[phase]!.contacts[contact]!.share : null;
+      if (which !== piece) continue;
+      const known: ILevelContact = own.level.phases[phase]!.contacts[contact]!;
+      const { share } = known.load ? readContactForces(known, { begin, end }, (control * (end - begin)) / degree) : known;
       if (share === null) continue;
       rows.push({
         on: [...corners.map((controls) => [controls[control]! + 1, 1 / own.force] as const), ...upward.on.map(([unknown, factor]) => [unknown, -share * factor] as const)],

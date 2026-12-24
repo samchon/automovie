@@ -39,5 +39,8 @@ export namespace IHeldPiece {
 
     /** Whether the same phase goes on beyond it. */
     readonly inside: boolean;
+
+    /** Whether a contact begins or ends to slide there, so that the force jumps. */
+    readonly slips: boolean;
   }
 }

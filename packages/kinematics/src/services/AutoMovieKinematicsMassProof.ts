@@ -93,7 +93,8 @@ export namespace AutoMovieKinematicsMassProof {
    * Where friction also has to hold a turn about the upright, the reserve is stated smaller than it is, by the part that this
    * turn takes of what friction can hold. Contacts that all go one way without a turn are
    * proved as those at rest. Contacts that turn or part from each other are read at the
-   * ends of parts in which the load runs straight, which is told as `samples`. A link
+   * ends of parts in which the load runs straight, which is told as `samples`. So are contacts
+   * whose stated force, slip or axle changes over the phase. A link
    * without a mass and a contact without a friction are refused as `missing`.
    *
    * The cost grows with the pieces of the curves and the corners of the contacts.

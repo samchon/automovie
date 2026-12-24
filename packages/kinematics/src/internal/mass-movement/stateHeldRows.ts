@@ -69,7 +69,7 @@ export function stateHeldRows(model: IHeldModel, tolerance: number): Omit<IMassP
         rows.push(equal([[from + 1, kept], [a0, (kept * h) / 2], [a1, (kept * h) / 2], [to + 1, -1]], -gained, speed));
         if (begin.free) rows.push(equal([[a0, 1]], readPolynomial(falls[axis], 0), fall));
         if (end.free) rows.push(equal([[a1, 1]], readPolynomial(falls[axis], h), fall));
-        if (last && begin.joined && a0 !== last[2 * number + 1]) {
+        if (last && begin.joined && !begin.slips && a0 !== last[2 * number + 1]) {
           const entered: IMassJump = jumpMassState(phases[piece.phase]!, axis);
           rows.push(equal([[a0, 1], [last[2 * number + 1]!, -entered.kept]], entered.acceleration, fall));
         }

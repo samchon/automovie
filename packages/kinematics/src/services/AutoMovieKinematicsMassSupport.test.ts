@@ -41,6 +41,25 @@ describe("What contacts can bear", (): void => {
     assert.ok(Math.abs((stated?.[0]?.force.y ?? 0) - 30) < 1e-6);
   });
 
+  test("a contact that slides gives friction against its slip in proportion to its push, no more and no less", (): void => {
+    const slides = { against: { x: -1, y: 0, z: 0 }, friction: 0.5 };
+    const sled = acceptStaged(measure([{ ...pad(0, 0.5), slides }], { acceleration: { x: -5, y: 0, z: 0 } }));
+    // The load comes to the ground 0.5 metres ahead of the centre, in the middle of the pad.
+    assert.ok(Math.abs((sled.loads?.[0]?.force.x ?? 0) + 50) < 1e-4 && Math.abs((sled.loads?.[0]?.force.y ?? 0) - 100) < 1e-4);
+    assert.ok(Math.abs(sled.reserve - 0.1) < 1e-4);
+    assert.equal(acceptStaged(measure([{ ...pad(0, 0), slides }])).loads, null);
+    assert.ok(acceptStaged(measure([pad(0, 0)])).loads);
+  });
+
+  test("a wheel pushes along its way with no more than its axle passes on", (): void => {
+    const ask = (acceleration: number, most: number) =>
+      acceptStaged(measure([{ ...pad(0, -acceleration / 10), passes: { along: { x: 1, y: 0, z: 0 }, least: -most, most } }], { acceleration: { x: acceleration, y: 0, z: 0 } })).loads;
+    assert.ok(ask(0, 0));
+    assert.equal(ask(1, 9), null);
+    assert.ok(Math.abs((ask(1, 11)?.[0]?.force.x ?? 0) - 10) < 1e-4);
+    assert.ok(ask(1, Infinity));
+  });
+
   test("a mass outside its contacts has a negative reserve and no loads", (): void => {
     const support = acceptStaged(measure([pad(0, 0)], { centre: { x: 0.3, y: 1, z: 0 } }));
     assert.ok(Math.abs(support.reserve + 0.2) < 1e-6);

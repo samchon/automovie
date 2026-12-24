@@ -1,6 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedContact,
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -33,7 +32,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * Every other load is asked of the support itself.
  */
 export function prepareBearingReader(
-  contacts: readonly IAutoMovieResolvedContact[],
+  contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   gravity: Vector,
   tolerance: number,
 ): IBearingReader {
@@ -44,8 +43,8 @@ export function prepareBearingReader(
   const near: number = ROUNDING * Math.max(...places.map(V.length));
   const height: number = places[0]!.y;
   const plain: boolean = fall > 0 && places.every(({ y }) => Math.abs(y - height) <= near) &&
-    contacts.every(({ normal, share, force, most, pull, friction }) =>
-      normal !== null && level.enter(normal).y >= 1 - ROUNDING && share === null && force === null && most === null &&
+    contacts.every(({ normal, share, force, most, pull, friction, slides, passes }) =>
+      normal !== null && !slides && !passes && level.enter(normal).y >= 1 - ROUNDING && share === null && force === null && most === null &&
       (pull ?? 0) === 0 && friction !== null);
   const region: ILoadRegion | null = plain ? boundLoadPlaces(places, near) : null;
   const rough: readonly number[] = contacts.map(({ friction }) => friction ?? 0);

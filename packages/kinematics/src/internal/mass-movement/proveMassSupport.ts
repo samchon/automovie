@@ -8,7 +8,6 @@ import {
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedContact,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -18,6 +17,7 @@ import type {
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassProof } from "../../services/AutoMovieKinematicsMassProof";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingReader } from "./IBearingReader";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassLoadModel } from "./IMassLoadModel";
@@ -29,12 +29,14 @@ import { MASS_PROOF } from "./MASS_PROOF";
 import { boundMassVariation } from "./boundMassVariation";
 import { findCommonWay } from "./findCommonWay";
 import { findMassMargin } from "./findMassMargin";
+import { keepsForces } from "./keepsForces";
 import { listMassParts } from "./listMassParts";
 import { listMovementKnots } from "./listMovementKnots";
 import { modelMassLoad } from "./modelMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { proveMassLoads } from "./proveMassLoads";
+import { readContactAt } from "./readContactAt";
 import { readLinkFrame } from "./readLinkFrame";
 import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
@@ -61,15 +63,16 @@ interface IStretch {
  * its bound is `enough`, when an end alone shows that it is not, or when the bound lies
  * within `tolerance` of the reserve at an end. A load that moves its place by no more than
  * that settles it too, unless its ends hold and the bound does not: friction that is nearly
- * used up loses much more of the reserve to a small turn than the place of the load moves.
+ * used up loses much more of the reserve to a small turn than the place of the load moves. Where
+ * rounding is more than all else that is left out, halving helps no more, and the ends are read.
  *
  * With a `border` a stretch also has to lie on one side of it. One whose ends lie on both
  * sides is halved, one above ends as soon as its bound is, and one below ends when what the
  * reserve can gain from an end does not reach the border.
  *
  * Contacts that all go one way without a turn are taken at rest, and the load is told
- * against them. Contacts that turn or part from each other are read at the ends alone, of
- * stretches in which the load runs straight up to `tolerance`. What such contacts can bear
+ * against them. Contacts that turn or part from each other, or whose stated force, slip or axle
+ * changes, are read at the ends alone, of stretches in which the load runs straight up to `tolerance`. What such contacts can bear
  * between the ends is not bounded.
  */
 export function proveMassSupport(
@@ -90,15 +93,16 @@ export function proveMassSupport(
   if (!listed.success) return listed;
   const parts: readonly IMassPart[] = listed.value;
 
-  const way: IAutoMovieStagedCurve | null | undefined = findCommonWay(contacts);
-  const bearing: IBearingReader = prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance);
+  const way: IAutoMovieStagedCurve | null | undefined = contacts.every((contact) => keepsForces(contact, interval)) ? findCommonWay(contacts) : undefined;
+  const steady: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => readContactAt(contact, { begin: interval.start, end: interval.end }, 0));
+  const bearing: IBearingReader = prepareBearingReader(steady, gravity, tolerance);
   const corners: readonly Vector[] = contacts.flatMap(({ at }) => at.corners);
   const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
   const weight: number = V.length(gravity) * mass;
   // One margin serves the whole phase, since the contacts rest in it.
   let found: IMassMargin | null | undefined;
   const margin = (): IMassMargin | null =>
-    (found === undefined ? (found = findMassMargin(bearing, contacts.map(({ at }) => at), V.scale(gravity, -mass))) : found);
+    (found === undefined ? (found = findMassMargin(bearing, steady, V.scale(gravity, -mass))) : found);
   const look = (stretch: IAutoMovieMotionInterval, second: number): IAutoMovieStagingResult<IMassReading> =>
     readMassParts(parts, prepareBodyPlacing(MASS_PROOF, staging, pieces, stretch, second, true));
 
@@ -112,7 +116,7 @@ export function proveMassSupport(
   const divided = (ends: IEnds): boolean => border !== undefined && Math.min(...ends) < border && Math.max(...ends) >= border;
 
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
-    ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
+    ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map(({ against }) => against), passes?.along, passes?.least, passes?.most]),
   ];
   const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), within ?? interval, cuts);
   for (const [index, end] of knots.slice(1).entries()) {
@@ -127,8 +131,7 @@ export function proveMassSupport(
       const bounds: IAutoMovieStagingResult<readonly IMassVariation[]> = boundMassVariation(staging, pieces, parts, at);
       if (!bounds.success) return bounds;
       const model: IMassLoadModel = modelMassLoad(parts, gravity, applied, at, begin, finish, bounds.value, way ?? null);
-      const { controls, about, force, moment } = model;
-      const shortest: boolean = at.end - at.start <= SHORTEST * (interval.end - interval.start);
+      const { controls, about, force, moment, rounding } = model;
 
       // By how far the errors, and the changes between the ends, can move the place that is pressed.
       const arm: number = Math.max(...corners.map((corner) => V.distance(corner, about)));
@@ -138,6 +141,9 @@ export function proveMassSupport(
         ? Math.max(...controls.map((one, order) => V.distance(one.moment, from(order).moment) + arm * V.distance(one.force, from(order).force))) / left
         : Infinity);
       const [first, last]: readonly [IMassLoad, IMassLoad] = [controls[0]!, controls.at(-1)!];
+      const rounded: number = left > 0 ? (rounding.moment + arm * rounding.force) / left : 0;
+      const shortest: boolean = at.end - at.start <= SHORTEST * (interval.end - interval.start)
+        || (rounded > 0 && rounded >= loss - rounded + leave(() => first));
       if (way === undefined) {
         const straight = (order: number): IMassLoad => {
           const part: number = order / (controls.length - 1);
@@ -198,7 +204,7 @@ export function proveMassSupport(
   return { success: true, value: reserves };
 }
 
-/** Read the reserve over contacts that turn or part from each other, at both ends of a stretch. */
+/** Read the reserve over contacts that turn, part from each other or change their forces, at both ends of a stretch. */
 function sampleMovingContacts(
   contacts: readonly AutoMovieKinematicsMassMovement.IContact[],
   gravity: Vector,
@@ -207,7 +213,9 @@ function sampleMovingContacts(
   { controls, about }: IMassLoadModel,
 ): IAutoMovieStagingResult<IEnds> {
   const readEnd = (last: boolean): IAutoMovieStagingResult<number> => {
-    const placed: readonly IAutoMovieResolvedContact[] = contacts.map(({ at, moves }) => {
+    const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => {
+      const { moves } = contact;
+      const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(contact, { begin: start, end }, last ? end - start : 0);
       const read: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
       if (moves?.place) Cubic.readStagedCurve(moves.place, last ? end : start, last ? "left" : "right", read, undefined, 0);
       if (moves?.attitude) Cubic.readStagedCurve(moves.attitude, last ? end : start, last ? "left" : "right", read, undefined, 3);

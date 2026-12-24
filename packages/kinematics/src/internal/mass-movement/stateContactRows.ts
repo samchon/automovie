@@ -1,6 +1,7 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { IMassRow } from "./IMassRow";
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
@@ -13,13 +14,17 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  * force count for the sum of all corners along the normal. So does a pull: each corner has an
  * unknown part of it, and all parts together are at most the whole.
  *
+ * While it slides the force of each corner along the plane is that of friction in motion. It lies
+ * between the parts of what presses there and of the pull with it, against the slip. What an axle
+ * passes on bounds the sum of all corners along its way.
+ *
  * @param firsts Unknown of the x of each corner's force. Those of y and z follow it.
  * @param parts Unknown of each corner's part of the pull, or `null` where one corner has it.
  * @param unit Unit of force, newtons.
  * @param stated Whether a stated force counts.
  */
 export function stateContactRows(
-  { normal, friction, pull, most, force }: Pick<IAutoMovieResolvedContact, "normal" | "friction" | "pull" | "most" | "force">,
+  { normal, friction, pull, most, force, slides, passes }: Pick<AutoMovieKinematicsMassSupport.IContact, "normal" | "friction" | "pull" | "most" | "force" | "slides" | "passes">,
   firsts: readonly number[],
   parts: readonly number[] | null,
   unit: number,
@@ -31,6 +36,8 @@ export function stateContactRows(
   const all: readonly (readonly [number, number])[] = firsts.flatMap((first) => along(first, normal));
   if (most !== null) rows.push({ on: all, lower: -Infinity, upper: most, unit });
   if (force !== null && stated) rows.push({ on: all, lower: force, upper: force, unit });
+  if (passes && (passes.least > -Infinity || passes.most < Infinity))
+    rows.push({ on: firsts.flatMap((first) => along(first, passes.along)), lower: passes.least, upper: passes.most, unit });
   if (pull === Infinity) return rows;
 
   const held: number = pull ?? 0;
@@ -47,6 +54,16 @@ export function stateContactRows(
         : { on: along(first, way), lower: -Infinity, upper: factor * held, unit });
     };
     bind({ x: -normal.x, y: -normal.y, z: -normal.z }, 1);
+    if (slides) {
+      const { against, friction: moved } = slides;
+      const way: Vector = V.addScaled(against, normal, -moved);
+      rows.push({ on: along(first, V.cross(normal, against)), lower: 0, upper: 0, unit });
+      rows.push({ on: along(first, way), lower: 0, upper: held ? Infinity : 0, unit });
+      if (!held) continue;
+      bind(way, moved);
+      rows.push({ on: along(first, against), lower: 0, upper: Infinity, unit });
+      continue;
+    }
     if (friction === Infinity) continue;
     if (!friction) {
       for (const axis of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }]) rows.push({ on: along(first, leave(axis)), lower: 0, upper: 0, unit });

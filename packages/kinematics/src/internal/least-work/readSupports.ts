@@ -118,7 +118,7 @@ function proveGroup(
   const untested: AutoMovieKinematicsBaseChecking.IUntested[] = [];
   const { id, rig } = staging.bodies[first]!;
   const of: IAutoMovieStagingOpponent = limitOf(id, rig.links[0]!.id, "support", 0, "m");
-  const contacts = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase });
+  const contacts = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase, slips: false });
   if (contacts.success && contacts.value.length === 0) return { violations, holds, untested };
   const reserves = contacts.success
     ? AutoMovieKinematicsMassProof.prove({ staging, schedule, pieces, bodies, phase, applied, tolerance: RESOLUTION * near, enough: -near })

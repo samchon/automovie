@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -12,6 +13,7 @@ import { moveHeldMasses } from "./moveHeldMasses";
 import { readMassGroup } from "./readMassGroup";
 import { settleMassHolds } from "./settleMassHolds";
 import { tellMass } from "./tellMass";
+import { tellUnknownAxles } from "./tellUnknownAxles";
 
 type Movement = AutoMovieKinematicsMassMovement.IMovement;
 
@@ -49,7 +51,8 @@ export function moveCommonMasses(
       const pressed: IMovedMass | null = group.pressed ? moveCommonMass(group, bodies[index]!, tolerance) : null;
       return pressed ? [pressed] : moveHeldMasses([group], [bodies[index]!], tolerance);
     });
-  for (const one of moved) findings.push(...one.findings);
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
+  for (const [index, one] of moved.entries()) findings.push(...one.findings, ...tellUnknownAxles(asked[moving[index]!]!, one.movement, fall));
   return answerWith({ groups: asked.map((group, index): Movement => {
     const own: number = moving.indexOf(index);
     return own < 0 ? stay(group) : complete(group, read[own]!, moved[own]!.movement);

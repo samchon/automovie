@@ -10,11 +10,11 @@ import type { ILevelGroup } from "./ILevelGroup";
 import type { ILevelHold } from "./ILevelHold";
 import type { ILevelPhase } from "./ILevelPhase";
 import type { ILevelWish } from "./ILevelWish";
-import { boundContactLift } from "./boundContactLift";
 import { dropLightSupports } from "./dropLightSupports";
 import { easeMass } from "./easeMass";
 import { enterMassWish } from "./enterMassWish";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { takeContactCurves } from "./takeContactCurves";
 import { tellMass } from "./tellMass";
 
 /** Rounding of a second that comes from a few sums. */
@@ -30,8 +30,8 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  *
  * The place where the whole load presses decides the movement when the contacts of each
  * phase lie on one level and push up from it, or when one point alone bears in every
- * direction, and when nothing holds, pulls, turns or moves along. Everything else needs
- * the whole force and the whole moment.
+ * direction, and when nothing holds, pulls, turns, slides, rolls on an axle or moves along, and
+ * no load changes. Everything else needs the whole force and the whole moment.
  *
  * What is asked against itself is read as near as it can be, and told: a phase without a
  * length is left out, and what joins and pushes in it does so in the next one. A wish outside
@@ -97,8 +97,8 @@ export function readMassGroup(
       const interval = { start: begin, end: cuts[part + 1] ?? end };
       const source: AutoMovieKinematicsMassMovement.IPhase = part ? { ...asked, interval, joins: [], pushes: [] } : { ...asked, interval };
       const middle: number = (interval.start + interval.end) / 2;
-      const contacts: readonly ILevelContact[] = source.contacts.map(({ at, moves }) => ({
-        ...at, corners: at.corners.map(set.enter), habit: at.habit && at.habit.map(set.enter),
+      const contacts: readonly ILevelContact[] = source.contacts.map(({ at, moves, ...forces }) => ({
+        ...at, ...takeContactCurves(forces), corners: at.corners.map(set.enter), habit: at.habit && at.habit.map(set.enter),
         normal: at.normal && turn.enter(at.normal), moves: moves && moves.place, turns: moves && moves.attitude,
       }));
       const joins = (source.joins ?? []).map((join) => ({
@@ -113,18 +113,16 @@ export function readMassGroup(
         ],
       }));
       const resists: ILevelPhase["resists"] = source.carried ? turnResistance(source.carried, turn) : null;
-      const lifts: readonly (readonly [number, number])[] = contacts.map(boundContactLift);
       return {
         source, index, contacts, holds: own, joins, resists, bears: contacts.length + own.length > 0,
-        lift: own.length ? [-Infinity, Infinity] : [lifts.reduce((sum, [least]) => sum + least, 0), lifts.reduce((sum, [, most]) => sum + most, 0)],
         pushed: easeMass(source.mass, resists, turn.enter((source.pushes ?? []).reduce((sum, { impulse }) => V.add(sum, impulse), NONE))),
         kept: 1 - joins.reduce((sum, { mass }) => sum + mass, 0) / source.mass,
       };
     });
   });
 
-  let pressed: boolean = !holds.length && real.length === group.phases.length && phases.every(({ contacts, resists }) => !resists && contacts.every(({ normal, corners, pull, turns }) =>
-    !turns && (normal ? !pull : contacts.length === 1 && corners.length === 1)));
+  let pressed: boolean = !holds.length && real.length === group.phases.length && phases.every(({ contacts, resists }) => !resists && contacts.every(({ normal, corners, pull, turns, load, slid, passed }) =>
+    !turns && !load && !slid.length && !passed && (normal ? !pull : contacts.length === 1 && corners.length === 1)));
   let borne: readonly (readonly ILevelContact[])[] = phases.map(({ contacts }) => contacts);
   if (pressed) {
     const dropped: readonly (readonly ILevelContact[])[] = dropLightSupports(phases, fall, tolerance);

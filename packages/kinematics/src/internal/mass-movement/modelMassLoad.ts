@@ -19,6 +19,9 @@ type Polynomial = Float64Array;
 
 const NAMES = ["x", "y", "z"] as const;
 
+/** Share of a number by which the few sums of its second rate may round it. */
+const ROUNDING: number = 64 * Number.EPSILON;
+
 const WORLD: ILevelFrame = { enter: (vector) => vector, leave: (vector) => vector };
 
 /**
@@ -29,7 +32,8 @@ const WORLD: ILevelFrame = { enter: (vector) => vector, leave: (vector) => vecto
  * axes and `s` its spread along each, less what is applied. Centres and axes are taken as
  * the cubics through their places and rates at both ends. A cubic of that kind misses its
  * curve by at most `h^4 / 384` times the fourth rate, and the second rate by at most
- * `h^2 / 12` times it. So no acceleration has to be read.
+ * `h^2 / 12` times it. So no acceleration has to be read. A second rate is a difference of places
+ * over `h^2`, so their rounding grows as the interval gets shorter. It is part of what is left out.
  *
  * Where all contacts go one way without a turn, the place about which the moment is told
  * goes with them, by `s` from the begin on, which takes `s x f` from the moment. The load is
@@ -63,6 +67,7 @@ export function modelMassLoad(
   let missedForce: number = 0;
   let missedMoment: number = 0;
   let missedCentre: number = 0;
+  let [roundedForce, roundedMoment]: [number, number] = [0, 0];
   for (const [index, { mass: own, spread }] of parts.entries()) {
     const cubic: Polynomial = cubics[index]!;
     const place: Polynomial = cubic.slice(0, 12);
@@ -82,10 +87,17 @@ export function modelMassLoad(
     const pushed: number = (square * places[3]!) / 12;
     const turned: number = (square * square * axes[3]!) / 384;
     const spun: number = (square * axes[3]!) / 12;
+    const wide: number = Math.abs(spread.x) + Math.abs(spread.y) + Math.abs(spread.z);
+    if (length > 0 && moves(begin, finish, 12 * index)) {
+      const [far0, far1] = [begin, finish].map(({ values }) => Math.max(...[0, 1, 2].map((axis) => Math.abs(values[12 * index + axis]!))));
+      const [shaken, spinning]: readonly [number, number] = [(ROUNDING * Math.max(far0!, far1!)) / square, ROUNDING / square];
+      roundedForce += own * shaken;
+      roundedMoment += own * far * shaken + wide * spinning;
+    }
     missedCentre += (own / mass) * placed;
     missedForce += own * pushed;
     missedMoment += own * (placed * (places[1]! + fall) + far * pushed)
-      + (Math.abs(spread.x) + Math.abs(spread.y) + Math.abs(spread.z)) * (turned * (axes[1]! + spun) + spun);
+      + wide * (turned * (axes[1]! + spun) + spun);
   }
 
   for (const { force: push, moment: twist, at } of applied) {
@@ -106,12 +118,21 @@ export function modelMassLoad(
     addCross(moment, shift, force.subarray(0, 12), -1);
     missedMoment += missedForce * Math.max(...controlVectors(shift, length, 3).map(V.length));
   }
+  missedForce += roundedForce;
+  missedMoment += roundedMoment;
   const degree: number = applied.length ? 6 : 4;
   const moments: readonly Vector[] = controlVectors(moment, length, degree);
   return {
-    about: base, force: missedForce, moment: missedMoment,
+    about: base, force: missedForce, moment: missedMoment, rounding: { force: roundedForce, moment: roundedMoment },
     controls: controlVectors(force, length, degree).map((one, index) => ({ force: one, moment: moments[index]! })),
   };
+}
+
+/** Whether a part has moved or moves at an end. One at rest has second rates of 0 without rounding. */
+function moves(begin: IMassReading, finish: IMassReading, from: number): boolean {
+  for (let at: number = from; at < from + 12; ++at)
+    if (begin.values[at] !== finish.values[at] || begin.rates[at] !== 0 || finish.rates[at] !== 0) return true;
+  return false;
 }
 
 /** The four cubics of one part, each through the values and rates of both ends. */

@@ -21,7 +21,8 @@ const READ: readonly number[] = [0, 1 / 3, 2 / 3, 1];
  *
  * It is the mean of the corners that bear, and goes with them, or that of the holds where no
  * contact bears. So contacts that move together stay as they are against it, and what they
- * can give does not change.
+ * can give does not change. Friction in motion turns with the slip, so a contact that slides counts
+ * as moving.
  *
  * @param length Size of the movement, metres.
  */
@@ -57,5 +58,5 @@ export function referHeldPiece(
   const read = ({ x, y, z }: ILevelPolynomials, at: number): Vector => ({ x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) });
   const arms: readonly (readonly Vector[])[] = READ.map((part) => [...corners(part * time), ...ways.map((way) => read(way, part * time))]
     .map((place) => V.subtract(place, read(about, part * time))));
-  return { about, moving: turns || arms.some((own) => own.some((arm, index) => V.distance(arm, arms[0]![index]!) > FIXED * length)) };
+  return { about, moving: turns || contacts.some(({ slid }) => slid.length > 0) || arms.some((own) => own.some((arm, index) => V.distance(arm, arms[0]![index]!) > FIXED * length)) };
 }

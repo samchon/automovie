@@ -14,7 +14,8 @@ const DRIVEN: number = 6;
  * Give every unknown number of a joint movement its place.
  *
  * A number that is the same on both sides of a cut is one unknown: the acceleration where
- * the force goes on and nothing joins, and the forces of a hold and of a limited contact.
+ * the force goes on and nothing joins, and the forces of a hold and of a limited contact. Where a
+ * contact begins or ends to slide all of them jump.
  */
 export function layHeldUnknowns(levels: readonly ILevelGroup[], pieces: readonly (readonly IHeldPiece[])[], size: IMassSize): IHeldModel {
   const [speed, fall]: readonly [number, number] = [size.length / size.time, size.length / (size.time * size.time)];
@@ -33,13 +34,13 @@ export function layHeldUnknowns(levels: readonly ILevelGroup[], pieces: readonly
     for (const [index, piece] of own.entries()) {
       const { contacts, joins } = level.phases[piece.phase]!;
       const last: readonly [number, number, number, number] | null | undefined = pushes[index - 1];
-      const { inside, joined } = piece.sides[0];
-      const goes: boolean = !!last && joined && (inside || !joins.length);
+      const { inside, joined, slips } = piece.sides[0];
+      const goes: boolean = !!last && joined && !slips && (inside || !joins.length);
       const next = (): number => units.push(fall) - 1;
       pushes.push(piece.bears ? [goes ? last![1] : next(), next(), goes ? last![3] : next(), next()] : null);
       for (const [contact, one] of contacts.entries()) {
         if (!isLimitedContact(one)) continue;
-        const before: IHeldModel.IContact | undefined = inside ? limited.find((other) => other.piece === index - 1 && other.contact === contact) : undefined;
+        const before: IHeldModel.IContact | undefined = inside && !slips ? limited.find((other) => other.piece === index - 1 && other.contact === contact) : undefined;
         const lay = (last: readonly (readonly number[])[] | null | undefined, take: () => number): readonly (readonly number[])[] =>
           one.corners.map((_, corner) => Array.from({ length: degree + 1 }, (__, control) => (control === 0 && last ? last[corner]![degree]! : take())));
         limited.push({
@@ -60,7 +61,8 @@ export function layHeldUnknowns(levels: readonly ILevelGroup[], pieces: readonly
       holds[known] = { ...hold, fades: [told[0] || ends[0], told[1] || ends[1]] };
       continue;
     }
-    const before: IHeldModel.IForce | undefined = index ? holds.find((hold) => hold.number === number && hold.cell === piece.cell - 1) : undefined;
+    const jumps: boolean = groups.some(({ pieces: all }) => all.some(({ cell, holds: held, sides: [begin] }) => cell === piece.cell && begin.slips && held.some((one) => one.number === number)));
+    const before: IHeldModel.IForce | undefined = index && !jumps ? holds.find((hold) => hold.number === number && hold.cell === piece.cell - 1) : undefined;
     const lay = (unit: number, last: readonly number[] | null | undefined): readonly number[] =>
       Array.from({ length: degree + 1 }, (_, control) => (control === 0 && last ? last[degree]! : vector(unit)));
     holds.push({
