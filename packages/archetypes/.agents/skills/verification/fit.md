@@ -10,6 +10,6 @@ Record the witness points. Report a pair whose separation bounds straddle the mi
 
 ## Test use
 
-Exercise each advertised use through the full travel of its joints with the intended counterpart. Vary the carrier and the item independently. Verify which combinations clear, cover and hold, and which the model must refuse.
+Exercise each advertised use through the full travel of its joints with the intended counterpart. Vary the carrier and the item independently. Verify which combinations clear, cover and hold, and which the model must report as a fault.
 
 Check the swept solids of crossing parts, including material beyond the contact sites. Verify that the compiler publishes the moving parts, pivot frames and full solid extents and certifies clearance through travel.
