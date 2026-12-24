@@ -5,14 +5,14 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
 /**
  * Pose every lash of one side on the current skin.
  *
- * A shaft is rigid and turns with the triangle under its root.
+ * A shaft is rigid and turns with the triangle under its root. Where a pose
+ * collapses that triangle, the lash has no direction and shrinks to its root.
  *
  * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the placing.
  *
  * @param rows The side's rows.
  * @param positions Current skin positions, metres.
  * @param out Receives the shafts.
- * @throws {Error} If the triangle under a root has collapsed.
  */
 export function sampleHumanLashShafts(
   rows: readonly IHumanLashRow[],
@@ -24,10 +24,7 @@ export function sampleHumanLashShafts(
   let at: number = 0;
   for (const { roots } of rows)
     for (const root of roots) {
-      if (!readHumanLashFrame(positions, root, frame))
-        throw new Error(
-          `The ${root.side} ${root.row} lash ${root.order} has a degenerate posed margin at vertex ${root.corners[0]}`,
-        );
+      if (!readHumanLashFrame(positions, root, frame)) frame.fill(0, 3);
       const { path }: typeof root = root;
       for (let k: number = 0; k < path.length; k += 3)
         for (let axis: number = 0; axis < 3; ++axis)

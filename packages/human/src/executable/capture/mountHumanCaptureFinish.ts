@@ -16,15 +16,16 @@ import type { IHumanDressedMounts } from "./underwear/IHumanDressedMounts";
 /**
  * Mount one person's scalp hair, brows and lashes on a rendered instance.
  *
- * The brows and lashes stay hidden until the first `update`. A refused layer
- * releases the layers before it. The caller still disposes the instance.
+ * The brows and lashes stay hidden until the first `update`. Lashes with faults
+ * are drawn as far as they grow, and standard error names each fault. A layer that
+ * fails releases the layers before it. The caller still disposes the instance.
  *
  * @param prepared Immutable prepared skin of the instance.
  * @param instance Live instance at its prepared rest shape.
  * @param choice Hair, brows and lashes to draw. An absent one draws nothing.
  * @param mounts Makers of the two layers.
  * @param readSource Prepared vertex behind each drawn body vertex.
- * @throws {Error} For a refused look, or lashes that the lids cannot carry.
+ * @throws {Error} For a refused look, or an instance that no longer draws the prepared skin.
  */
 export function mountHumanCaptureFinish(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -54,11 +55,10 @@ export function mountHumanCaptureFinish(
     const lashes: IHumanLashMount = mounts.lashes(prepared, instance, readSource);
     layers.push(lashes);
     const outcome: IHumanLashOutcome = lashes.apply(choice?.lashPair, "card", choice?.skin?.seed);
-    // A capture record keeps only the message, so it names every fault.
     if (!outcome.success)
-      throw new Error(`The dressed lashes were refused: ${outcome.diagnostics.map(
+      console.error(`The lashes are drawn with faults: ${outcome.diagnostics.map(
         (diagnostic: IHumanLashDiagnostic): string => `${diagnostic.path}: ${diagnostic.reason}`,
-      ).join("; ")}.`, { cause: outcome.diagnostics });
+      ).join("; ")}.`);
     return {
       profile: { ...hair.profile, lashes: lashes.profile },
       update(): void {

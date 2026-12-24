@@ -381,6 +381,26 @@ test("posed lashes replay bitwise and move rigidly with the skin", (): void => {
   });
 });
 
+test("a lash whose root a pose collapses shrinks to it, and the others keep their shape", (): void => {
+  const { skin, rest }: IEyes = eyes();
+  const set: IHumanLashSet = prepareHumanEyelashes(skin)(pair(10, 10)).value[0]!;
+  const still: IHumanLashShafts = set.sample(rest);
+  const [a, b, c]: IHumanLashRoot["corners"] = roots(set)[0]!.corners;
+  const posed: number[] = Array.from(rest);
+  for (const vertex of [b, c]) for (let k: number = 0; k < 3; ++k) posed[3 * vertex + k] = rest[3 * a + k]!;
+  const shafts: IHumanLashShafts = set.sample(posed);
+  roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
+    const line: AutoMovieVector3Tuple[] = shaft(set, shafts, lash);
+    if (root.corners.every((vertex: number): boolean => [a, b, c].includes(vertex)))
+      for (const at of line) assert.ok(distance(at, point(rest, a)) <= 1e-12);
+    else if (!root.corners.some((vertex: number): boolean => vertex === b || vertex === c))
+      assert.deepEqual(line, shaft(set, still, lash));
+  });
+  const mesh: IHumanLashMesh = prepareHumanLashMesh(set, "tube");
+  mesh.write(shafts);
+  assert.ok([...mesh.positions, ...mesh.normals].every(Number.isFinite));
+});
+
 test("closing lids carry their own lashes, and a rigid lid turn carries them rigidly", (): void => {
   const fixture: IEyes = eyes();
   const sets: IHumanLashSet[] = prepareHumanEyelashes(fixture.skin)(pair(12, 12)).value;

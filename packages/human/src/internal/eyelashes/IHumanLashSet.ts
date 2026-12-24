@@ -36,14 +36,15 @@ export interface IHumanLashSet {
   vertices: Uint32Array;
 
   /**
-   * Pose the lashes on the current skin of the same generation.
+   * Pose the lashes on the current skin of the same generation. A lash whose
+   * root the pose collapses has no length there.
    *
    * @param positions Current skin positions, three per vertex, metres; only
    *   `vertices` are read.
    * @param out Buffers to fill, allocated when omitted.
    * @returns The filled shafts.
-   * @throws {Error} If the positions belong to another generation, the
-   *   buffers have the wrong size or a posed root is degenerate.
+   * @throws {Error} If the positions belong to another generation or the
+   *   buffers have the wrong size.
    */
   sample(
     positions: ArrayLike<number>,

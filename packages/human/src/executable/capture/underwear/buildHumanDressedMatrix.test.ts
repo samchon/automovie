@@ -14,7 +14,6 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { beforeAll, test } from "vitest";
 
-import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
@@ -25,7 +24,6 @@ import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
-import { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
 import type { IHumanAppearanceChoice } from "../hair/IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
 import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
@@ -474,28 +472,21 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
     };
   return {
     ...layers,
-    // The actual lash layer, which finds no lid margin on the tube.
-    lashes: (...args: Parameters<IHumanDressedMounts["lashes"]>): IHumanLashMount => {
-      const mount: IHumanLashMount = prepareHumanLashMount(...args);
-      return {
-        ...mount,
-        dispose(): void {
-          record.disposed.push("lashes");
-          mount.dispose();
-        },
-      };
-    },
+    lashes: (...args: Parameters<IHumanDressedMounts["lashes"]>): IHumanLashMount => ({
+      ...layers.lashes(...args),
+      apply(): never { throw new Error("another skin"); },
+    }),
   };
 }
 
 test.each([
   ["a garment without a surface", "garment", /Missing garment surface/u, ["lashes", "appearance", "paint"]],
   ["a refused look", "appearance", /refused look/u, ["appearance", "paint"]],
-  ["lids without lash margins", "lashes", /dressed lashes were refused/u, ["lashes", "appearance", "paint"]],
+  ["a lash layer that fails", "lashes", /another skin/u, ["lashes", "appearance", "paint"]],
 ] as const)(
   "%s leaves the figure hidden and releases the dressing in reverse",
   (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
-    // The tube has no lids. Every stage here fails before a garment is measured.
+    // Every stage here fails before a garment is measured.
     const subject: IFigure = figure(bindHumanTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
@@ -507,18 +498,7 @@ test.each([
         shots(subject),
         failing(stage, record, root),
         AUTHOR,
-      ), (error: unknown): boolean => {
-        assert.ok(error instanceof Error);
-        assert.match(error.message, message);
-        // A refusal carries the lash reader's diagnostics, and its message
-        // names them for a record that keeps only the message.
-        if (stage === "lashes") {
-          assert.ok(Array.isArray(error.cause) && error.cause.length !== 0);
-          for (const diagnostic of error.cause as IHumanLashDiagnostic[])
-            assert.ok(error.message.includes(`${diagnostic.path}: ${diagnostic.reason}`));
-        }
-        return true;
-      });
+      ), message);
       assert.equal(root.visible, false);
       assert.deepEqual(record.disposed, disposed);
       assert.deepEqual(record.updates, []);
