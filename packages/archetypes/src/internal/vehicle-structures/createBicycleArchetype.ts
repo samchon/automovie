@@ -217,6 +217,9 @@ export function createBicycleArchetype(
         { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
         { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
       ],
+      // @todo Waits for a coupling whose ratio a staging chooses and that turns one
+      // way only. Then the rear wheel follows the crank in the chosen gear and rolls
+      // on when the rider stops, and this row goes.
       chain: { crank: "crank", driven: "rearSpin", gears: params.gears },
     },
     parts: [

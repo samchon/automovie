@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import { MODEL_MIRROR } from "../../../internal/entity-rigs/MODEL_MIRROR";
 import type { IQuadrupedJointAngles } from "../../../internal/quadruped-anatomy/IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "../../../internal/quadruped-anatomy/IQuadrupedJointRanges";
 import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
@@ -148,6 +149,12 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * own `body.tempo`.
    */
   export type Dimension = "withersHeight" | "mass" | "girth" | "collarWidth";
+
+  /**
+   * Id of the map that changes the left and the right of the animal's rig. Each
+   * limb's id in `LIMBS` is also that of the end that stands on its sole.
+   */
+  export const MIRROR: typeof MODEL_MIRROR = MODEL_MIRROR;
 
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {

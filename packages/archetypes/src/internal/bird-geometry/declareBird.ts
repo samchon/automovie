@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
 
 type Dim = AutoMovieArchetypeBird.Dimension;
@@ -356,7 +357,9 @@ export function declareBird(
     parts,
     connections,
     joints,
-    entity: { effectors },
+    entity: stateLeggedRig<Dim>({
+      entity: { effectors }, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: true,
+    }),
     physics: { mass, material: "skin", acoustic: "soft" },
   };
 }

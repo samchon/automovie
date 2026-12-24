@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { touching } from "../contact-surfaces/touching";
+import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
@@ -161,7 +162,14 @@ export function declareQuadrupedAnimal<Id extends string>(
     connections: variants.flatMap((v) => v.connections),
     joints: variants.flatMap((v) => v.joints),
     sites: touching(variants.flatMap((v) => v.sites)),
-    entity: variants[0]!.entity,
+    entity: stateLeggedRig({
+      entity: variants[0]!.entity,
+      joints: variants[0]!.joints,
+      // A site that only some cohorts have cannot be named for all of them.
+      sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((site) => site.id === id))),
+      feet: AutoMovieArchetypeQuadrupedBody.LIMBS,
+      hangs: true,
+    }),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
 }

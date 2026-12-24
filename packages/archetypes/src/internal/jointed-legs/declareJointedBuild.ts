@@ -10,6 +10,7 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
+import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import type { IJointedBuild } from "./IJointedBuild";
 
 type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;
@@ -239,7 +240,12 @@ export function declareJointedBuild<D extends string, Id extends string>(
     connections,
     // The build names its joints, and the animal's own type says which it has.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
-    entity: { root: build.root, effectors },
+    // Such an animal also walks up walls, so its feet follow its body and not its weight.
+    entity: stateLeggedRig<D>({
+      entity: { root: build.root, effectors }, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: false,
+      turned: build.bodies.flatMap(({ joint, paired }) =>
+        joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
+    }),
   };
 }
 

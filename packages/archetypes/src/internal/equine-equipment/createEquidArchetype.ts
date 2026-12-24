@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelLimit } from "@automovie/interface";
 
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { touching } from "../contact-surfaces/touching";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
+import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
@@ -114,6 +116,8 @@ export function createEquidArchetype(
     limits.earWidth = length;
     limits.earThickness = length;
   }
+  const joints = [...animal.joints, ...forms.flatMap(({ joints }) => joints ?? [])];
+  const sites = forms.flatMap(({ sites }) => sites ?? []);
   return {
     type: "model", id: params.id ?? family, name: family, location: params.location,
     draw: {
@@ -131,10 +135,12 @@ export function createEquidArchetype(
     },
     parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])],
     connections: [...animal.connections, ...forms.flatMap(({ connections }) => connections ?? [])],
-    joints: [...animal.joints, ...forms.flatMap(({ joints }) => joints ?? [])],
-    sites: touching(forms.flatMap(({ sites }) => sites ?? [])),
+    joints,
+    sites: touching(sites),
     lines: forms.flatMap(({ lines }) => lines ?? []),
-    entity: animal.entity,
+    entity: stateLeggedRig({
+      entity: animal.entity, joints, sites, feet: AutoMovieArchetypeQuadrupedBody.LIMBS, hangs: true,
+    }),
     physics: {
       mass: { dimension: "mass" }, material: "skin",
       ...(body.foot === undefined ? {} : { rests: body.foot }),
