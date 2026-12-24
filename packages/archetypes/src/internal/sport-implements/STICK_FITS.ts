@@ -1,6 +1,7 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { STICK_FIH_SOURCE } from "./STICK_FIH_SOURCE";
 
 /** The least length a part of a stick may keep, metres. */
 const LEAST: number = 0.001;
@@ -49,6 +50,12 @@ export const STICK_FITS: Readonly<
       terms: { depth: 1, edge: -1 },
       minimum: 0,
       reason: "The edges are no thicker than the stick.",
+    },
+    {
+      // The gauge follows from the head's sizes, so the ring bounds it here.
+      terms: { gauge: 1 },
+      maximum: 0.051,
+      reason: `The head passes through the ring of ${STICK_FIH_SOURCE}`,
     },
   ],
   lacrosse: [

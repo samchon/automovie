@@ -74,7 +74,6 @@ export const STICK_LIMITS: Readonly<
     head: atMost(0.1, STICK_FIH_SOURCE),
     width: atMost(0.051, STICK_FIH_SOURCE),
     toeLength: authoredLimit("m", "Measured head from heel to toe"),
-    gauge: atMost(0.051, STICK_FIH_SOURCE),
   },
   lacrosse: {
     mass: WEIGHT,

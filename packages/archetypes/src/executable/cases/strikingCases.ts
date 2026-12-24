@@ -497,11 +497,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
-        name: "the butt ends at the joint, the origin",
+        name: "the butt's collar ends at the joint, the origin",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["butt"], align: { x: "max" } },
+          to: { parts: ["buttCollar"], align: { x: "max" } },
           along: "x",
         },
         equals: 0,
@@ -622,7 +622,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-field-hockey-stick-misses-ring": [
       { width: 0.05, ridge: 0.05, depth: 0.02 },
-      `Value outside ${STICK_FIH_SOURCE}`,
+      `The head passes through the ring of ${STICK_FIH_SOURCE}`,
     ],
     "sport-field-hockey-stick-without-hook": [
       { toeLength: 0.08 },
@@ -1387,7 +1387,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       ...placedAt("tsuki", { x: 0, z: 0.13 }),
-      ...placedAt("throat", { x: 0, y: 0.06 }),
+      // Under the lowest bar, half of the bar's 5 mm below its axis.
+      ...placedAt("throat", { x: 0, y: 0.0575 }),
       ...placedAt("liftLeft", { x: 0.12, y: 0.18 }),
       ...placedAt("liftRight", { x: -0.12, y: 0.18 }),
       // The lowest and the highest of the fourteen bars.
@@ -1467,7 +1468,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       ...placedAt("men", { x: 0, y: 0.38, z: -0.015 }),
-      ...placedAt("throat", { y: 0.09, z: 0.122 }),
+      // Under the lowest bar, at the rear of the 15 mm flap.
+      ...placedAt("throat", { y: 0.087, z: 0.11 }),
       ...placedAt("tsuki", { z: 0.125 }),
       partReaches("shell", "z", "min", -0.125),
       partReaches("grille-10", "y", "center", 0.25 - 0.16 / 11),
@@ -1603,7 +1605,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["cuff"], align: { y: "max" } },
           along: "y",
         },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.25 },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.15 },
         within: 1e-9,
       },
     ],

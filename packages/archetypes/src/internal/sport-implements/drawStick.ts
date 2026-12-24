@@ -1,10 +1,14 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
@@ -16,30 +20,46 @@ import { STICK_REFERENCE } from "./STICK_REFERENCE";
 type Dimension = AutoMovieArchetypeStick.Dimension;
 type Stated = Readonly<Partial<Record<Dimension, number>>>;
 
-/**
- * What follows from a stick's other sizes. A size the author may state keeps its
- * law only while the author leaves it open.
- */
+/** What an author may state, and what it is of the stick's other sizes if not. */
+const SHARES: Readonly<
+  Record<
+    AutoMovieArchetypeStick.Kind,
+    Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>
+    >
+  >
+> = {
+  iceHockey: {},
+  fieldHockey: {
+    edge: scaled(0.5, quantity<Dimension>("depth")),
+    ridge: scaled(0.5, quantity<Dimension>("width")),
+  },
+  lacrosse: {},
+  cricketBat: {
+    // The Laws let the handle take at most 52% of the bat's length.
+    head: scaled(0.48, quantity<Dimension>("length")),
+    ridge: scaled(0.15, quantity<Dimension>("width")),
+    crown: scaled(0.5, quantity<Dimension>("width")),
+  },
+};
+
+/** What follows from a stick's other sizes and no author states. */
 const LAWS: Readonly<
   Record<
     AutoMovieArchetypeStick.Kind,
-    (params: Stated) => NonNullable<IAutoMovieModelDraw<Dimension>["laws"]>
+    NonNullable<IAutoMovieModelDraw<Dimension>["laws"]>
   >
 > = {
-  iceHockey: () => ({ lean: difference(quantity<Dimension>("lie"), 90) }),
-  fieldHockey: (params) => ({
-    ...openLaws<Dimension>(params, {
-      edge: scaled(0.5, quantity<Dimension>("depth")),
-      ridge: scaled(0.5, quantity<Dimension>("width")),
-    }),
+  iceHockey: { lean: difference(quantity<Dimension>("lie"), 90) },
+  fieldHockey: {
     // From one side of the face to the far side of the back.
     across: scaled(
       0.5,
       sum(quantity<Dimension>("width"), quantity<Dimension>("ridge")),
     ),
     gauge: { type: "distance", offsets: ["across", "depth"] },
-  }),
-  lacrosse: () => ({
+  },
+  lacrosse: {
     rimReach: sum(
       scaled(0.5, quantity<Dimension>("width")),
       quantity<Dimension>("rim"),
@@ -59,14 +79,8 @@ const LAWS: Readonly<
       },
       right: quantity<Dimension>("rimReach"),
     },
-  }),
-  cricketBat: (params) =>
-    openLaws<Dimension>(params, {
-      // The Laws let the handle take at most 52% of the bat's length.
-      head: scaled(0.48, quantity<Dimension>("length")),
-      ridge: scaled(0.15, quantity<Dimension>("width")),
-      crown: scaled(0.5, quantity<Dimension>("width")),
-    }),
+  },
+  cricketBat: {},
 };
 
 /**
@@ -85,8 +99,19 @@ export function drawStick(
       units: STICK_BUILD_UNITS,
       seed,
       fixed: params,
-      limits: STICK_LIMITS[kind],
-      laws: LAWS[kind](params),
+      limits: {
+        // The bat's `head` is a band of the ice hockey stick too. The draw takes
+        // an author's own as this kind's only where this kind bounds it.
+        ...statedLimits<Dimension>(
+          params,
+          STICK_BUILD_UNITS,
+          Object.fromEntries(
+            Object.keys(SHARES[kind]).map((key) => [key, `The stick has a ${key}.`]),
+          ),
+        ),
+        ...STICK_LIMITS[kind],
+      },
+      laws: { ...openLaws<Dimension>(params, SHARES[kind]), ...LAWS[kind] },
       constraints: STICK_FITS[kind],
       choices: {
         kind: {
