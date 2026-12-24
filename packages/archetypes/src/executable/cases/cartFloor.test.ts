@@ -34,12 +34,17 @@ const FORMS = KINDS.flatMap((kind) => [
   ...MODELS.filter((model) => AutoMovieArchetypeCart.MODELS.figures[kind]?.[model])
     .map((model) => ({ kind, model })),
 ]);
+/** The parts by the ids the cart declares; one of several forms counts once. */
+function namesOf(cart: IAutoMovieModelPublication.IRest): string[] {
+  return [...new Set(cart.parts.map(({ id, name }) => name ?? id))];
+}
+
 /** Where a built part is placed. */
 function placeOf(
   cart: IAutoMovieModelPublication.IRest,
   id: string,
 ): { x: number; y: number; z: number } {
-  const part = cart.parts.find((one) => one.id === id);
+  const part = cart.parts.find(({ name }) => name === id);
   assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
   return part.transform.translation;
 }
@@ -68,9 +73,9 @@ describe("a cart's wheels rest on the floor", (): void => {
         const { min, max } = extent(id, axis);
         return (min + max) / 2;
       };
-      const wheels: string[] = cart.parts
-        .map((part) => part.id)
-        .filter((id) => /^wheel$|wheel-(left|right)$|^castor-/.test(id));
+      const wheels: string[] = namesOf(cart).filter((id) =>
+        /^wheel$|wheel-(left|right)$|^castor-/.test(id),
+      );
       assert.ok(wheels.length > 0, "no wheel is built");
       const off: string[] = wheels.flatMap((id): string[] => {
         const lowest = extent(id, "y").min;
@@ -122,11 +127,9 @@ describe("a cart's wheels rest on the floor", (): void => {
           y: middle(id, "y"),
           z: middle(id, "z"),
         };
-        const spokes: string[] = cart.parts
-          .map((part) => part.id)
-          .filter((one) =>
-            new RegExp(`^${prefix}spoke-${side}-\\d+$`).test(one),
-          );
+        const spokes: string[] = namesOf(cart).filter((one) =>
+          new RegExp(`^${prefix}spoke-${side}-\\d+$`).test(one),
+        );
         if (params.kind === "chariot")
           assert.equal(spokes.length, 6, `${id} spokes`);
         else assert.ok(spokes.length >= 12, `${id} has ${spokes.length} spokes`);
