@@ -65,7 +65,6 @@ export function declareTamper(props: {
         align: { y: { share: 0.75 } },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "precision",
       aperture: scaled(2 * widest, radius),
       length: scaled(0.5 * knob, height),
     },

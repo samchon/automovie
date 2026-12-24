@@ -99,13 +99,11 @@ export function declareLaserPointer(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
         length: scaled(0.5, length),
       },
       {
         id: "emitterAxis",
-        direction: "along",
         at: {
           part: "lens",
           axes: "model",

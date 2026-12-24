@@ -154,7 +154,6 @@ export function declareHighChair(
         at: { part: "seat", align: { y: "max", z: "max" } },
         width: seatWidth,
         depth: seatDepth,
-        back: difference(quantity<Dimension>("height"), seatHeight),
       }),
       ...(tray
         ? [

@@ -105,7 +105,6 @@ export function declareTransitBusCab(
       offset: { x: side * (radius - 0.5 * wheel.rim) },
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
-    grip: "power",
     aperture: wheel.rim,
   });
   return {
@@ -165,7 +164,6 @@ export function declareTransitBusCab(
         at: rim,
         carries: ["steering-rim", "steering-spoke"],
         rides: null,
-        grip: "power",
         aperture: wheel.rim,
         radius,
         travel: cab.lock * cab.ratio,
@@ -198,7 +196,6 @@ export function declareTransitBusCab(
         at: { part: "driver-cushion", align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
-        back: seat.back,
       }),
     ],
   };

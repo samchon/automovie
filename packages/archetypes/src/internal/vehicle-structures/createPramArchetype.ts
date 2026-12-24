@@ -433,7 +433,6 @@ export function createPramArchetype(
         id: "grip",
         symmetry: "round",
         at: { part: "bar", ...UPRIGHT },
-        grip: "power",
         aperture: grip,
         length: barLength,
       },

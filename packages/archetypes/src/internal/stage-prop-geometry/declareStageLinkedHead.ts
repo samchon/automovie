@@ -76,7 +76,6 @@ export function declareStageLinkedHead(): IStageWeaponHead {
     sites: [
       {
         id: "end",
-        direction: "along",
         at: { part: "ornament", align: { y: "max" } },
       },
     ],

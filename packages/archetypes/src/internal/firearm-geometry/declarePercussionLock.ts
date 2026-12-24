@@ -191,7 +191,6 @@ export function declarePercussionLock(
       { id: "nipple", at: top },
       {
         id: "hammer",
-        direction: "normal",
         at: {
           part: "hammer-spur",
           align: { y: "max" },

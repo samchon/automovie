@@ -131,13 +131,11 @@ export function createWhisk(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },
       {
         id: "workingFace",
-        direction: "along",
         at: {
           part: "handle",
           align: { y: "max" },

@@ -124,7 +124,6 @@ export function declareCarSteeringFittings(
           offset: { x: -0.5 * stalk.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "precision",
         aperture: 2 * stalk.radius,
         length: stalk.grip,
       },

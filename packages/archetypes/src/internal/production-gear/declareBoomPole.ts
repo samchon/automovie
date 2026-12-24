@@ -119,13 +119,11 @@ export function declareBoomPole(
           align: { y: "center" as const },
           facing: across,
         },
-        grip: "power" as const,
         aperture: scaled<Dimension>(2, sleeveRadius),
         length: sleeveLength,
       })),
       {
         id: "micCapsule",
-        direction: "along",
         at: {
           part: "capsule",
           axes: "model",

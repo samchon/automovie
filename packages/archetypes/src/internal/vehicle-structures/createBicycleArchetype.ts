@@ -386,9 +386,7 @@ export function createBicycleArchetype(
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleLength,
         width: saddleWidth,
-        astride: true,
         // The rider's feet rest on the two pedals the crank carries.
-        footrests: { left: "leftPedal", right: "rightPedal" },
       }),
       ...(
         [
@@ -404,7 +402,6 @@ export function createBicycleArchetype(
           offset: { x: -0.06 * sign },
           ...UPRIGHT,
         },
-        grip: "power" as const,
         aperture: gripDiameter,
         length: 0.12,
       })),

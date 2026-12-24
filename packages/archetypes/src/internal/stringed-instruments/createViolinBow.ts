@@ -113,7 +113,6 @@ export function createViolinBow(
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
           axes: "model",
         },
-        grip: "precision",
         aperture: 2 * radius,
         length: grip,
       },

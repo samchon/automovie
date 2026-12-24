@@ -275,7 +275,6 @@ export function createDressGloveArchetype(
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
     rides,
-    grip: "precision",
     aperture: scaled(2, stall),
     length: scaled(2, stall),
   });
@@ -304,7 +303,6 @@ export function createDressGloveArchetype(
         offset: { z: depthHalf },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: thickness,
       length: palmHalf,
     },

@@ -393,13 +393,11 @@ export function createPackingTapeDispenser(
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDepth,
         length: handleLength,
       },
       {
         id: "cutterEdge",
-        direction: "along",
         symmetry: "none",
         at: {
           part: "cutter",
@@ -411,7 +409,6 @@ export function createPackingTapeDispenser(
       },
       {
         id: "tapeLead",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "tape",

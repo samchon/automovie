@@ -109,7 +109,6 @@ export function hangKey(key: IKey): IHungKey {
     },
     site: {
       id,
-      direction: "normal",
       at: {
         part: id,
         align: { y: "max" },

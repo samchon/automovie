@@ -390,7 +390,6 @@ export function createCameraStandArchetype(
           offset: { y: scaled(-0.5, overlap) },
           facing: upright,
         },
-        grip: "power",
         aperture: scaled(2, sleeveRadius),
         length: overlap,
       },

@@ -148,11 +148,9 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
       { x: 0, y: 1, z: 0 },
       "out along +Y",
     );
-    assert.equal(face.direction, "along");
     assert.equal(face.symmetry, "round");
     const diameter: number | undefined =
       publication.model.dimensions.gripDiameter;
-    assert.equal(grip.grip, "power");
     assert.ok(
       diameter !== undefined &&
         grip.aperture !== undefined &&

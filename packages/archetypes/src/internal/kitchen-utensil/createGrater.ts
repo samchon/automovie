@@ -238,13 +238,11 @@ export function createGrater(
           offset: { y: arch },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: quantity<Dimension>("handleDiameter"),
         length: scaled(2, difference<Dimension>(reach, scaled(2, handleRadius))),
       },
       {
         id: "grateFace",
-        direction: "normal",
         at: {
           part: "grateFace",
           align: { z: "max" },
@@ -256,7 +254,6 @@ export function createGrater(
       },
       {
         id: "rest",
-        direction: "normal",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

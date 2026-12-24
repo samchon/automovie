@@ -146,7 +146,6 @@ export function createStandingLampArchetype(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: quantity("post"),
         length: {
           between: [
@@ -157,7 +156,6 @@ export function createStandingLampArchetype(
       },
       {
         id: "light",
-        direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },
     ]),

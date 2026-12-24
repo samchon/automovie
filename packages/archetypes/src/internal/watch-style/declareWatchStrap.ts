@@ -37,7 +37,6 @@ export function declareWatchStrap(
   const handle = {
     id: "clasp",
     symmetry: "none",
-    grip: "precision",
   } as const;
   if (!worn)
     return {

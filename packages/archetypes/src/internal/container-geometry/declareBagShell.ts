@@ -124,7 +124,6 @@ function declareFrontOpening(
           offset: { x: wall, z: difference(wall / 2, scaled(0.5, tray)) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: tray,
         length: dim("height"),
       },

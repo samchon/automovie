@@ -286,14 +286,12 @@ export function createHarpArchetype(
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
             },
-            grip: "precision",
             aperture: scaled<Dimension>(2, string.diameter),
             length: { part: string.id },
           }) as const,
       ),
       {
         id: "shoulder",
-        direction: "normal",
         materialPart: "boxTop",
         at: {
           part: null,

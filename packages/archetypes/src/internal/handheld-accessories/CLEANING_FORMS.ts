@@ -7,6 +7,6 @@ export const CLEANING_FORMS: Readonly<
     Readonly<AutoMovieArchetypeCleaning.IForm>
   >
 > = {
-  cloth: { grip: "precision", material: "fabric", color: "#4f86c6" },
-  sponge: { grip: "power", material: "foam", color: "#f2d24b" },
+  cloth: { material: "fabric", color: "#4f86c6" },
+  sponge: { material: "foam", color: "#f2d24b" },
 };

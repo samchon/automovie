@@ -55,7 +55,6 @@ export function declareBaseballBat(
   });
   const held = (
     id: "grip" | "primaryGrip" | "supportGrip",
-    grip: "two-hand" | "power",
     at: Measure,
     length: Measure,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBaseballBat.Affordance>, Dimension> => ({
@@ -67,7 +66,6 @@ export function declareBaseballBat(
       offset: { y: at },
       facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
     },
-    grip,
     aperture: handleDiameter,
     length,
   });
@@ -111,10 +109,9 @@ export function declareBaseballBat(
       },
     ],
     sites: touching([
-      held("grip", "two-hand", half, span),
+      held("grip", half, span),
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "barrel",
           align: { y: "max", z: "max" },
@@ -122,8 +119,8 @@ export function declareBaseballBat(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-      held("primaryGrip", "power", scaled(0.75, span), half),
-      held("supportGrip", "power", scaled(0.25, span), half),
+      held("primaryGrip", scaled(0.75, span), half),
+      held("supportGrip", scaled(0.25, span), half),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };

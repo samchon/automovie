@@ -22,7 +22,6 @@ export function declareTabletopSites<Dimension extends string = never>(
       id: "grip",
       symmetry: "round",
       at: { part, align: { y: "max" } },
-      grip: "precision",
       aperture,
       length: aperture,
     },

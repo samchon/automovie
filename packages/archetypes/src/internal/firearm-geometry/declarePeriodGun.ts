@@ -180,7 +180,6 @@ export function declarePeriodGun<Id extends string>(
           offset: { y: -0.015 },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: 2 * build.wristRadius,
         length: 0.09,
       },
@@ -193,13 +192,11 @@ export function declarePeriodGun<Id extends string>(
           offset: { z: 0.4 * barrel },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: build.foreHold,
         length: 0.12,
       },
       {
         id: "butt",
-        direction: "normal",
         at: {
           part: "stock",
           facing: { out: { x: 0, y: 0, z: -1 } },

@@ -114,7 +114,6 @@ export function createRubberStamp(
           offset: { y: sum(base, scaled(0.65, handle)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
         length: scaled(0.7, handle),
       },

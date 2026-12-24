@@ -55,13 +55,11 @@ export function createClipboardArchetype(
         id: "grip",
         symmetry: "none",
         at: { part: "board", align: { z: "max" } },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
       {
         id: "face",
-        direction: "normal",
         at: { part: "board", align: { y: "max" } },
         width,
         depth: length,

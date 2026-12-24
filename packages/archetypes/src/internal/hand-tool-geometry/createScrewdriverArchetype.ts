@@ -99,7 +99,6 @@ export function createScrewdriverArchetype(
       {
         id: "face",
         holds: { turnY: { type: "open" } },
-        direction: "along",
         symmetry: "round",
         at: { part: "shank", align: { y: "max" } },
       },

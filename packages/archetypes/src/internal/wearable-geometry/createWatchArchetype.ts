@@ -63,19 +63,16 @@ export function createWatchArchetype(
           part: "case",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: width,
       },
       {
         id: "face",
-        direction: "normal",
         at: { part: "case", align: { y: "max" } },
         width,
         depth: caseLength,
       },
       {
         id: "bezel",
-        direction: "normal",
         at: {
           part: "case",
           align: { y: "max", z: "min" },

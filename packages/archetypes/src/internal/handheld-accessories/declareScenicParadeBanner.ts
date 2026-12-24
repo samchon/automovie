@@ -109,7 +109,6 @@ export function declareScenicParadeBanner(
                 along: { x: 0, y: 1, z: 0 },
               },
             },
-            grip: "power",
             aperture: poleDiameter,
             length: bare,
           }) as const,

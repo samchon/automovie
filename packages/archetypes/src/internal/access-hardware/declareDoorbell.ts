@@ -77,7 +77,6 @@ export function declareDoorbell(
     sites: touching([
       {
         id: "mountPlane",
-        direction: "normal",
         at: {
           part: "plate",
           align: { z: "min" },

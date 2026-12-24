@@ -85,7 +85,6 @@ export function declareQuadrupedLead(
         id: "lead",
         materialPart: "lead",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "lead",
           axes: "model",

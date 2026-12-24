@@ -313,11 +313,6 @@ export function declareSeat(
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth,
         width,
-        ...(backed ? { back: quantity<Dimension>("backHeight") } : {}),
-        // The sitter rests each foot on its own half of the footrest.
-        ...(footrest
-          ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
-          : {}),
       }),
       ...(footrest ? FOOTRESTS : []),
       ...(backed ? declareBack(width) : []),
@@ -427,7 +422,6 @@ function declareBack(width: Value): readonly Site[] {
         offset: { y: scaled(-0.5, panel) },
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "power",
       aperture: panel,
       length: width,
     },

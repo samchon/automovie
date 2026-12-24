@@ -119,13 +119,11 @@ export function createTabletArchetype(
           offset: { y: middle },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: height,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: middle, z: face },
@@ -136,7 +134,6 @@ export function createTabletArchetype(
       },
       {
         id: "lens",
-        direction: "normal",
         at: {
           part: null,
           offset: {

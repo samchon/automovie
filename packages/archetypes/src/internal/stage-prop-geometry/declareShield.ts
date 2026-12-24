@@ -221,26 +221,22 @@ export function declareShield(
         axes: "model",
         facing: { out: behind, along },
       },
-      grip: "power",
       aperture: gripDiameter,
       // A fist through the board has the hole's width and no more.
       length: strapped ? gripLength : scaled(2, hole),
     },
     {
       id: "face",
-      direction: "normal",
       at: { ...front, axes: "model", facing },
       width: diameter,
       depth: diameter,
     },
     {
       id: "boss",
-      direction: "normal",
       at: { part: "boss", align: { y: "max" }, axes: "model", facing },
     },
     {
       id: "edge",
-      direction: "normal",
       at: {
         part: rim,
         axes: "model",

@@ -260,7 +260,6 @@ export function createTransitBusArchetype(
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: UP },
             },
-            grip: "power",
             aperture: pole.diameter,
             length: bus.ceiling,
           },
@@ -277,7 +276,6 @@ export function createTransitBusArchetype(
               },
               width: seat.width,
               depth: seat.depth,
-              back: seat.back,
             }),
           ]),
       {

@@ -177,7 +177,6 @@ export function createEarbudCase(
           offset: { y: scaled(0.5, seam) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: caseDepth,
         length: halfWidth,
       },

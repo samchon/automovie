@@ -73,7 +73,6 @@ export function createCardDeck(
     },
     // A packet moves as one; the fan turns its cards singly.
     rides,
-    grip: "precision",
     aperture: cardWidth,
     length: cardLength,
   });
@@ -131,7 +130,6 @@ export function createCardDeck(
       packet("rightHalf", lower, cards - lower, "cut"),
       {
         id: "topCard",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: `card${cards - 1}`,

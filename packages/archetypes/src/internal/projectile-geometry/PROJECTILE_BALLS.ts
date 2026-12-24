@@ -22,14 +22,12 @@ export const PROJECTILE_BALLS: Readonly<
     ...PLAIN,
     name: STAGE_TOKEN_NAMES.ball,
     material: "lead",
-    grip: "precision",
   },
   roundShot: {
     ...PLAIN,
     name: STAGE_TOKEN_NAMES.roundShot,
     material: "iron",
     surface: "steel",
-    grip: "two-hand",
     drag: PROJECTILE_FLIGHT.sphere,
   },
   grenade: {
@@ -38,7 +36,6 @@ export const PROJECTILE_BALLS: Readonly<
     material: "composite",
     surface: "steel",
     acoustic: "metal",
-    grip: "power",
     fuzed: true,
   },
   stone: {
@@ -47,7 +44,6 @@ export const PROJECTILE_BALLS: Readonly<
     material: "stone",
     surface: "stone",
     color: "#8a8580",
-    grip: "power",
     restitution: PROJECTILE_FLIGHT.ground,
   },
 };

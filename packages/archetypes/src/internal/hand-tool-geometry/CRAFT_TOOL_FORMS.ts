@@ -9,7 +9,6 @@ export const CRAFT_TOOL_FORMS: Readonly<
     material: "wood",
     end: "hairs",
     butt: "plain",
-    grip: "precision",
   },
   baton: {
     name: "baton",
@@ -17,7 +16,6 @@ export const CRAFT_TOOL_FORMS: Readonly<
     end: "point",
     stitch: false,
     butt: "plain",
-    grip: "power",
   },
   needle: {
     name: "needle",
@@ -25,7 +23,6 @@ export const CRAFT_TOOL_FORMS: Readonly<
     end: "point",
     stitch: false,
     butt: "eye",
-    grip: "precision",
   },
   knittingNeedle: {
     name: "knitting needle",
@@ -33,13 +30,11 @@ export const CRAFT_TOOL_FORMS: Readonly<
     end: "point",
     stitch: true,
     butt: { material: "wood", held: false },
-    grip: "precision",
   },
   loopTool: {
     name: "loop tool",
     material: "wood",
     end: "loop",
     butt: "plain",
-    grip: "precision",
   },
 };

@@ -152,13 +152,11 @@ export function createSpatula(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleThickness,
         length: handleLength,
       },
       {
         id: "workingFace",
-        direction: "normal",
         at: {
           part: null,
           offset: {

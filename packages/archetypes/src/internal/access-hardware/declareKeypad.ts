@@ -117,14 +117,12 @@ export function declareKeypad(
     sites: touching([
       {
         id: "cardZone",
-        direction: "normal",
         at: { part: "cardReader", align: { z: "max" }, facing: front },
         width: readerWidth,
         depth: keySize,
       },
       {
         id: "mountPlane",
-        direction: "normal",
         at: {
           part: "plate",
           align: { z: "min" },

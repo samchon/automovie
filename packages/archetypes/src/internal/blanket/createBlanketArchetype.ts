@@ -61,7 +61,6 @@ export function createBlanketArchetype(
       },
       facing: up,
     },
-    grip: "precision",
     aperture: mul(build.edge, thickness),
   });
   return {

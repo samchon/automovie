@@ -151,7 +151,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       face.width !== undefined && Math.abs(face.width - head.x.size) <= 1e-12,
       "across the whole face",
     );
-    assert.equal(shaft.grip, "two-hand");
     near(
       shaft.frame.translation,
       { x: 0, y: (head.y.high + 0.9) / 2, z: 0 },

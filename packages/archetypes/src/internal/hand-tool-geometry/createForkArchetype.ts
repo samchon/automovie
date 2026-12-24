@@ -32,7 +32,6 @@ export function createForkArchetype(
   );
   const handle = declareToolHandle(difference(quantity("length"), blade), {
     steel: true,
-    precision: true,
   });
   return {
     type: "model",
@@ -57,7 +56,6 @@ export function createForkArchetype(
       handle.site,
       {
         id: "face",
-        direction: "along",
         at: { part: "tines", align: { y: "max" } },
       },
     ]),

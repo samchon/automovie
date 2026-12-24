@@ -268,12 +268,10 @@ export function declareClamshell<Id extends string>(
         axes: "model",
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      grip: "precision",
       aperture: diameter,
     },
     {
       id: names.face,
-      direction: "normal",
       at: {
         part: "mirror",
         align: { y: "min" },
@@ -291,7 +289,6 @@ export function declareClamshell<Id extends string>(
         axes: "model",
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: quarter,
       length: tabWidth,
     },
@@ -299,7 +296,6 @@ export function declareClamshell<Id extends string>(
       ? [
           {
             id: names.pan,
-            direction: "normal",
             at: { part: "pan", align: { y: "max" } },
             width: insideWidth,
             depth: insideWidth,

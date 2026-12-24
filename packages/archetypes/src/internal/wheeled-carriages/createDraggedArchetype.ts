@@ -191,7 +191,6 @@ function declarePlough(): IForm {
           id: `${side}Handle`,
           symmetry: "round",
           at: { part: null, offset: grip(sign) },
-          grip: "power",
           aperture: handle,
           length: quantity<Dimension>("gripLength"),
         }),

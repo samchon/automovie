@@ -76,7 +76,6 @@ export function declareCartPlatform(axle: string): ICartBody {
           id: "edge",
           symmetry: "round",
           at: { part: "rim", ...UPRIGHT },
-          grip: "power",
           aperture: rail,
           length: width,
         },

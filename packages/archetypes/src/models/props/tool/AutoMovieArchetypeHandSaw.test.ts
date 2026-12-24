@@ -143,7 +143,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
         { x: 1, y: 0, z: 0 },
         `${size} taken from the side`,
       );
-      assert.equal(grip.grip, "power");
     }
   });
 

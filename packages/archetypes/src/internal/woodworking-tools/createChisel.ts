@@ -193,13 +193,11 @@ export function createChisel(
           offset: { y: scaled(0.5, freeHandle) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: freeHandle,
       },
       {
         id: "strikeButt",
-        direction: "normal",
         symmetry: "round",
         at: {
           part: "handle",
@@ -211,7 +209,6 @@ export function createChisel(
       },
       {
         id: "bladeEdge",
-        direction: "along",
         symmetry: "none",
         at: {
           part: "blade",

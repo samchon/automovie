@@ -193,7 +193,6 @@ export function createFryingPanArchetype(
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
       },
-      grip: "power",
       aperture: handleThickness,
       length: scaled(1 - tang, handleLength),
     },
@@ -210,7 +209,6 @@ export function createFryingPanArchetype(
                 along: { x: 1, y: 0, z: 0 },
               },
             },
-            grip: "hook",
             aperture: helperThickness,
             length: helperWidth,
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
@@ -218,7 +216,6 @@ export function createFryingPanArchetype(
       : []),
     {
       id: "cookingSurface",
-      direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
       depth: floorDiameter,

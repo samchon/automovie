@@ -614,7 +614,6 @@ export function createDrumKitArchetype(
       },
       {
         id: "bassDrum",
-        direction: "normal",
         at: {
           part: "bassDrumHead",
           axes: "model",
@@ -632,14 +631,12 @@ export function createDrumKitArchetype(
         ] as const
       ).map(({ id, diameter }) => ({
         id,
-        direction: "normal" as const,
         at: { part: `${id}Head`, align: { y: "max" as const }, facing: UP },
         width: diameter,
         depth: diameter,
       })),
       {
         id: "hiHat",
-        direction: "normal",
         at: bow("hiHat", hiHatDiameter),
         rides: "hiHatRod",
         width: scaled(cymbal.struck, hiHatDiameter),
@@ -653,7 +650,6 @@ export function createDrumKitArchetype(
       })),
       ...hung.map(({ id, tilt }) => ({
         id,
-        direction: "normal" as const,
         at: bow(id, cymbalDiameter),
         rides: tilt,
         width: scaled(cymbal.struck, cymbalDiameter),

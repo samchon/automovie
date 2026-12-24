@@ -86,7 +86,6 @@ export function createPlectrum(
           offset: { y: middle, z: scaled<Dimension>(-0.25, length) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "lateral",
         aperture: thickness,
         length: scaled<Dimension>(0.5, width),
       },

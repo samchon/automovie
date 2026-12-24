@@ -21,8 +21,6 @@ export function declareEquineBareback(
           }),
           depth: d.seatSize,
           width: d.seatWidth,
-          astride: true,
-          mount: "left",
         }),
       ],
     },

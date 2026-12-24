@@ -131,7 +131,6 @@ function declareCornerSeats(): readonly Site[] {
         },
         width: size,
         depth: size,
-        back: { dimension: "backHeight" },
       })),
     );
 }

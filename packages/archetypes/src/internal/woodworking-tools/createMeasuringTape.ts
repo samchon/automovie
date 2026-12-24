@@ -352,7 +352,6 @@ export function createMeasuringTape(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: caseWidth,
         length: caseLength,
       },

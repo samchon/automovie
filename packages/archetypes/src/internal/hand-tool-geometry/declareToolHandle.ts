@@ -24,7 +24,6 @@ export function declareToolHandle(
   length: Arithmetic,
   options: {
     steel?: boolean;
-    precision?: boolean;
     round?: boolean;
     atButt?: boolean;
     density?: number;
@@ -67,7 +66,6 @@ export function declareToolHandle(
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
       },
-      grip: options.precision === true ? "precision" : "power",
       aperture: diameter,
       length: held,
     },

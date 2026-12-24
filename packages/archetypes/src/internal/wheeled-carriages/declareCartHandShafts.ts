@@ -41,7 +41,6 @@ export function declareCartHandShafts(
           ...placeCart(scaled(sign, half), height, hold),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: quantity<Dimension>("shaftDiameter"),
         length: grip,
       })),

@@ -80,13 +80,11 @@ export function createCoinArchetype(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
         length: thickness,
       },
       {
         id: "faceObverse",
-        direction: "normal",
         at: {
           part: "face",
           align: { y: "max" },
@@ -97,7 +95,6 @@ export function createCoinArchetype(
       },
       {
         id: "faceReverse",
-        direction: "normal",
         at: {
           part: "face",
           align: { y: "min" },

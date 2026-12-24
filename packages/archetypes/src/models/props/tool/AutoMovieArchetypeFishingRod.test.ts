@@ -54,13 +54,11 @@ describe("AutoMovieArchetypeFishingRod", (): void => {
       }));
     const length: number = archetypeExtent(reader, "y").high;
     const grip = rod.affordances.find((site) => site.id === "grip")!;
-    assert.equal(grip.grip, "power");
     assert.ok(grip.length !== undefined, "the grip states its run");
     near(grip.frame.translation, { x: 0, y: grip.length / 2, z: 0 }, "the grip's middle above the butt");
     assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(reader, "x").size) <= 1e-12, "the shaft's diameter");
     const tip = rod.affordances.find((site) => site.id === "tip")!;
     near(tip.frame.translation, { x: 0, y: length, z: 0 }, "the tip at the rod's end");
-    assert.equal(tip.direction, "along");
   });
 
   test("holds the cork handle and bends the thinner blank over it, the handle standing still", (): void => {

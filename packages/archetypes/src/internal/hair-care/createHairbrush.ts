@@ -130,7 +130,6 @@ export function createHairbrush(
           offset: { y: scaled(0.5, handleLength) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleThickness,
         length: handleLength,
       },

@@ -167,7 +167,6 @@ export function declareWheelchairWheels(
                 },
               },
               carries: [],
-              grip: "power" as const,
               aperture: quantity<Dimension>("rimTube"),
               radius: rimRadius,
             },

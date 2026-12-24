@@ -236,13 +236,11 @@ export function createMatchbox(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: width,
         length,
       },
       {
         id: "trayPush",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "trayBack",
@@ -264,7 +262,6 @@ export function createMatchbox(
       },
       {
         id: "strikeStrip",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "strikeStrip",

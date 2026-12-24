@@ -311,7 +311,6 @@ export function declareGlove(
       },
       {
         id: "pocket",
-        direction: "normal",
         // In the corner between the web and the fingers.
         at: {
           part: "glove",

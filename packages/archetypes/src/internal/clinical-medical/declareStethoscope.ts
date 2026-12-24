@@ -172,7 +172,6 @@ export function declareStethoscope(
     sites: touching([
       {
         id: "chestpiece",
-        direction: "normal",
         at: {
           part: "diaphragm",
           align: { y: "min" },
@@ -190,12 +189,10 @@ export function declareStethoscope(
           align: { y: "min" },
           offset: { y: scaled(0.55, chestThickness) },
         },
-        grip: "precision",
         aperture: scaled(2, neck),
       },
       ...EARS.map(({ id }) => ({
         id,
-        direction: "along" as const,
         at: {
           part: id,
           align: { z: "min" as const },
@@ -220,7 +217,6 @@ export function declareStethoscope(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: tubeDiameter,
         length: scaled(0.8, stemLength),
       },

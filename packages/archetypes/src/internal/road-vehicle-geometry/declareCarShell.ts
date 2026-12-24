@@ -245,7 +245,6 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
           offset: { y: scaled(0.5, bonnet.lid) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        grip: "hook",
         aperture: bonnet.lid,
         length: l.build.handle.length,
       },

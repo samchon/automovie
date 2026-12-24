@@ -63,7 +63,6 @@ export function createSqueezeTubeArchetype(
           offset: { z: { operator: "*", left: 0.5, right: capLength } },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: capDiameter,
         travel: capTravel,
         carries: ["cap"],
@@ -78,13 +77,11 @@ export function createSqueezeTubeArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
         length: body,
       },
       {
         id: "face",
-        direction: "along",
         at: {
           part: "body",
           align: { y: "max" },

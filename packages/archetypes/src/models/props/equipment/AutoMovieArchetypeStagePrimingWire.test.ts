@@ -132,7 +132,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     const face = publication.model.affordances.find(({ id }) => id === "face");
     assert.ok(grip !== undefined && face !== undefined);
-    assert.equal(grip.grip, "precision");
     near(grip.frame.translation, { x: 0, y: RING / 2, z: 0 }, "the ring's middle");
     near(
       AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, {
@@ -148,6 +147,5 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       "across the ring",
     );
     near(face.frame.translation, { x: 0, y: 10 * INCH, z: 0 }, "the point");
-    assert.equal(face.direction, "along");
   });
 });

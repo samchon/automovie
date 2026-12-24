@@ -371,13 +371,11 @@ export function createGamepadArchetype(
             facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
             axes: "model" as const,
           },
-          grip: "power" as const,
           aperture: gripDiameter,
           length: sum(gripLength, gripRadius),
         },
         {
           id: `${side}Stick` as const,
-          direction: "normal" as const,
           at: {
             part: `${side}Cap`,
             align: { y: "max" as const },
@@ -389,7 +387,6 @@ export function createGamepadArchetype(
         },
         {
           id: `${side}TriggerFace` as const,
-          direction: "normal" as const,
           at: {
             part: `${side}TriggerLever`,
             offset: {
@@ -409,7 +406,6 @@ export function createGamepadArchetype(
       ]),
       {
         id: "dPad",
-        direction: "normal",
         at: {
           part: "body",
           offset: { x: controlSpread, y: sum(bodyHeight, keyHeight), z: padZ },
@@ -420,7 +416,6 @@ export function createGamepadArchetype(
       },
       {
         id: "faceButtons",
-        direction: "normal",
         at: {
           part: "body",
           offset: {

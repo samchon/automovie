@@ -67,7 +67,6 @@ export function createZabutonArchetype(
           offset: { x: edgeX },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thicknessAt<Dimension>("body", edgeX, 0),
         length: mul(0.5, length),
       },

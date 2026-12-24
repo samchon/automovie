@@ -196,7 +196,6 @@ export function declareFlute(
     sites: touching([
       {
         id: "embouchure",
-        direction: "normal",
         at: { part: "lipPlate", align: { y: "max" }, facing: UP },
         width: scaled(lip.hole, diameter),
         depth: scaled(lip.hole, diameter),
@@ -208,7 +207,6 @@ export function declareFlute(
         ] as const
       ).map(({ id, middle, ends: [first, last] }) => ({
         id,
-        direction: "normal" as const,
         at: {
           part: middle,
           axes: "model" as const,

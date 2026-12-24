@@ -215,7 +215,6 @@ export function declareStairs(
         axes: "model",
         facing,
       },
-      grip: "power",
       aperture: railDiameter,
       length: { between: [low, high] },
     });
@@ -225,7 +224,6 @@ export function declareStairs(
       symmetry: "round",
       at: { ...low, facing },
       to: high,
-      grip: "power",
       aperture: railDiameter,
     });
   }

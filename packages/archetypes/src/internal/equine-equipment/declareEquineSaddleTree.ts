@@ -155,9 +155,6 @@ export function declareEquineSaddleTree(
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: pan,
         width,
-        astride: true,
-        mount: "left",
-        footrests: { left: "leftStirrup", right: "rightStirrup" },
       }),
       ...grips.map(
         ([id, z]) =>
@@ -165,7 +162,6 @@ export function declareEquineSaddleTree(
             id,
             symmetry: "none",
             at: placeEquineBack(d.saddleBehind, { y: crest, z }),
-            grip: "power",
             aperture: 2 * gripRadius,
             length: 2 * gripHalf,
           }) as const,

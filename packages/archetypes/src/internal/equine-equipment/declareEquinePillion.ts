@@ -39,8 +39,6 @@ export function declareEquinePillion(
         at: { part: "pillionPad", align: { y: "max", z: "max" } },
         depth,
         width: d.seatWidth,
-        astride: true,
-        mount: "left",
       }),
     ],
   };

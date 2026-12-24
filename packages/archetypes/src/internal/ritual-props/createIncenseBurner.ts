@@ -166,7 +166,6 @@ export function createIncenseBurner(
     sites: touching([
       {
         id: "ashSocket",
-        direction: "along",
         at: { part: "ash", align: { y: "max" } },
         depth: ash,
       },

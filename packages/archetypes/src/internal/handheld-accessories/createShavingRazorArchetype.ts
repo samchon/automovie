@@ -108,13 +108,11 @@ export function createShavingRazorArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
         length: handle,
       },
       {
         id: "face",
-        direction: "normal",
         // At the blades' edges, which stand out of the cartridge.
         at: { part: "head", align: { y: "max" }, offset: { y: bladeRise } },
         width: headWidth,

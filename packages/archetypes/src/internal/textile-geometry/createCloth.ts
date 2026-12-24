@@ -88,7 +88,6 @@ export function createCloth(
         align: { x, y: "max" as const, z },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
       },
-      grip: "precision" as const,
       aperture: thickness,
     }))),
     physics: {
@@ -146,7 +145,6 @@ export function createCloth(
           offset: { y: { operator: "*", left: 0.5, right: clear } },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: staffDiameter,
         length: clear,
       },

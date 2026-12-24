@@ -187,10 +187,6 @@ describe("a horse's tack", (): void => {
       "stirrups",
     );
     assert.ok(at(model, "leftStirrup").y < at(model, "seat").y);
-    assert.deepEqual(model.affordance("seat").footrests, {
-      left: "leftStirrup",
-      right: "rightStirrup",
-    });
     assert.ok(["leftRein", "rightRein"].every((id) => ids(model).includes(id)));
     const trick = horse("trick", 95);
     assert.deepEqual(
@@ -209,8 +205,6 @@ describe("a horse's tack", (): void => {
     assert.ok(seat.frame.translation.x > 0, "near side");
     near(model.direction("seat", "x").z, -1, "tailward line");
     near(model.direction("seat", "y").y, 1, "upright");
-    assert.deepEqual(seat.footrests, { left: "leftStirrup" });
-    assert.equal(seat.astride, undefined);
     assert.ok(!ids(model).includes("rightStirrup"));
     assert.ok(at(model, "leftStirrup").x > 0);
     assert.ok(at(model, "fixedHead").x > 0);

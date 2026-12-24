@@ -184,7 +184,6 @@ export function createBoxArchetype(
                 id: side.id,
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
-                grip: "power",
                 aperture: 2 * bar.radius,
                 length: bar.length,
               }
@@ -197,7 +196,6 @@ export function createBoxArchetype(
                   offset: { y: halfOf(height, 1) },
                   facing,
                 },
-                grip: "two-hand",
                 length: depth,
               };
         },

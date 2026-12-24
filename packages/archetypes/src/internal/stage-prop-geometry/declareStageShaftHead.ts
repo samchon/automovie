@@ -80,19 +80,16 @@ export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
     sites: [
       {
         id: "tip",
-        direction: "along",
         at: { part: null, offset: { y: height } },
       },
       ...(axe
         ? ([
             {
               id: "edge",
-              direction: "normal",
               at: { part: "sideOrnament", station: { edge: 2, at: 0.5 } },
             },
             {
               id: "rear",
-              direction: "normal",
               at: {
                 part: "hook",
                 farthest: { x: -1, y: 0, z: 0 },

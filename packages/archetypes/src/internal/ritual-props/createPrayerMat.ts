@@ -137,7 +137,6 @@ export function createPrayerMat(
     { name, distance }: (typeof zones)[number],
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    direction: "normal",
     symmetry: "none",
     at: {
       part: "mat",
@@ -228,7 +227,6 @@ export function createPrayerMat(
     sites: touching([
       {
         id: "top",
-        direction: "normal",
         symmetry: "none",
         at: { part: "mat", align: { y: "max" } },
         width,

@@ -129,13 +129,11 @@ export function createSandingBlock(
           align: { y: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: blockWidth,
         length: scaled(2, topHalf),
       },
       {
         id: "gritFace",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "sheet",

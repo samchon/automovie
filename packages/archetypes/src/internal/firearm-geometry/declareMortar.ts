@@ -74,13 +74,11 @@ export function declareMortar(
     sites: touching([
       {
         id: "muzzle",
-        direction: "along",
         at: { part: "tube", align: { y: "max" } },
         depth: difference(length, scaled(bottom, dim("bore"))),
       },
       {
         id: "vent",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },

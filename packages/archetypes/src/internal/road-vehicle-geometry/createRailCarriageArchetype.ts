@@ -186,7 +186,6 @@ export function createRailCarriageArchetype(
         },
         width: seat.width,
         depth: seat.depth,
-        back: seat.back,
       }),
       {
         id: "grabRail",
@@ -196,7 +195,6 @@ export function createRailCarriageArchetype(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
         },
-        grip: "power",
         aperture: pole.diameter,
         length: plan.ceiling,
       },

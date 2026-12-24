@@ -108,7 +108,6 @@ export function createMedalArchetype(
           offset: { y: sum<Dimension>(foot, quantity<Dimension>("holdHeight")) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "lateral",
         aperture: scaled<Dimension>(2, outer.z),
       },
       {

@@ -445,7 +445,6 @@ export function createDinghyArchetype(
             },
           },
         },
-        grip: "power",
         aperture: own("sheetDiameter"),
         // A hand takes the rope tail anywhere along its free run.
         length: own("sheetTail"),
@@ -463,7 +462,6 @@ export function createDinghyArchetype(
           offset: { z: scaled(extension.grip - 0.5, own("extension")) },
           ...FORWARD,
         },
-        grip: "power",
         aperture: own("gripDiameter"),
         length: scaled(extension.hold, own("extension")),
       },

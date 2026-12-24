@@ -126,7 +126,6 @@ export function declareCartBench(bench: IBench): ICartBody {
           at: placeCart(0, seat, edge),
           depth,
           width: inner,
-          ...(bench.back ? { back: quantity<Dimension>("backHeight") } : {}),
         }),
         {
           id: "footboard",

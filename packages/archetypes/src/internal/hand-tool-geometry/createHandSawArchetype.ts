@@ -140,13 +140,11 @@ export function createHandSawArchetype(
           part: "handle",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "blade",
           align: { z: "max" },

@@ -201,7 +201,6 @@ export function declareTree(
                       z: { operator: "+", left: radius, right: limb.seatOut },
                     },
                   },
-                  astride: true,
                   width: branchDiameter,
                   depth: limb.seatOut,
                   bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
@@ -240,7 +239,6 @@ export function declareTree(
           ]),
       {
         id: "trunk",
-        direction: "normal",
         at: {
           part: "trunk",
           align: { y: "min", z: "max" },

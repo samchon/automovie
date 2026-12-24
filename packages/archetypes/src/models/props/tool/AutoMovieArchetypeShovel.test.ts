@@ -54,13 +54,11 @@ describe("AutoMovieArchetypeShovel", (): void => {
       assert.ok(diameter !== undefined, `${seed}`);
       const shaft = shovel.affordances.find((site) => site.id === "shaft")!;
       const run = archetypeExtent(reader, "y", ["shaft"]);
-      assert.equal(shaft.grip, "two-hand");
       assert.ok(Math.abs(run.low - archetypeExtent(reader, "y", ["head"]).high) <= 1e-12, `${seed} from the blade's top`);
       assert.ok(Math.abs(run.high - archetypeExtent(reader, "y", ["yoke"]).low) <= 1e-12, `${seed} to the yoke`);
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} round the shaft`);
       const grip = shovel.affordances.find((site) => site.id === "grip")!;
       const bar = archetypeExtent(reader, "y", ["grip"]);
-      assert.equal(grip.grip, "power");
       near(grip.frame.translation, { x: 0, y: (bar.low + bar.high) / 2, z: 0 }, `${seed} on the bar's axis`);
       assert.ok(grip.length !== undefined && Math.abs(grip.length - archetypeExtent(reader, "x", ["grip"]).size) <= 1e-12, `${seed} the bar's whole run along X`);
     }

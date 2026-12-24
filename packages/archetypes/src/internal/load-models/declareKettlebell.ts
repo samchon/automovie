@@ -125,7 +125,6 @@ export function declareKettlebell(
         id: "grip",
         symmetry: "round",
         at: { part: null, offset: { y: height }, reach: { y: under } },
-        grip: "power",
         aperture: handleDiameter,
         length: window,
       },
@@ -144,7 +143,6 @@ export function declareKettlebell(
               offset: { x: { operator: "*", left: side * 0.25, right: window }, y: height },
               reach: { y: under },
             },
-            grip: "power",
             aperture: handleDiameter,
             length: { operator: "*", left: 0.5, right: window },
           },
@@ -165,7 +163,6 @@ export function declareKettlebell(
                 toward: { x: 0, y: -1, z: 0 },
               },
             },
-            grip: "power",
             aperture: handleDiameter,
           },
         ];

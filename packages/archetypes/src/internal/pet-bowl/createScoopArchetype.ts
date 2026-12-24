@@ -157,13 +157,11 @@ export function createScoopArchetype(
           along: "y",
         },
       },
-      grip: "power",
       aperture: handleThickness,
       length: handleLength,
     },
     {
       id: "cup",
-      direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: cupBaseDiameter,
       depth: cupBaseDiameter,

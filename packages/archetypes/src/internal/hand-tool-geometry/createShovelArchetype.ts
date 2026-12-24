@@ -137,7 +137,6 @@ export function createShovelArchetype(
       ...tool.sites,
       {
         id: "step",
-        direction: "normal",
         at: { part: "tread", align: { y: "max" } },
         width,
         depth: tread,
@@ -150,7 +149,6 @@ export function createShovelArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: shaftDiameter,
         length: crossbar,
       },

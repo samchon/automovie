@@ -76,9 +76,6 @@ export namespace AutoMovieArchetypeCord {
     /** Color of the line, as `#rrggbb`; the model's when absent. */
     color?: string;
 
-    /** A fist or the fingertips at either end; the model's when absent. */
-    grip?: "power" | "precision";
-
     /** What was measured of the line's whole cross section; stiff when absent. */
     matter?: IAutoMovieModelLine.IMatter;
   }

@@ -71,7 +71,6 @@ test("takes a plain carton two-handed at the middle of each side wall, palms fac
       type: "direction", state: {}, from: { site: id, axis: "y" },
     }));
     near(out.x, sign, `${id} faces out of its wall`);
-    assert.equal(side.grip, "two-hand");
     near(side.length!, z.size, `${id} spans the wall`);
   }
   assert.equal(box.model.parts.some((part) => part.id.includes("handle")), false);
@@ -82,7 +81,6 @@ test("mounts a round side handle on each wall when asked, held at its bar's midd
   const wall = archetypeExtent(box, "x", ["box"]);
   for (const [id, sign] of SIDES) {
     const side = box.model.affordances.find((site) => site.id === id)!;
-    assert.equal(side.grip, "power");
     const bar = (axis: "x" | "y" | "z") => archetypeExtent(box, axis, [`${id}-handle`]);
     near(side.frame.translation.x, (bar("x").low + bar("x").high) / 2, `${id} at the bar`);
     near(side.frame.translation.y, (bar("y").low + bar("y").high) / 2, `${id} at the bar's height`);

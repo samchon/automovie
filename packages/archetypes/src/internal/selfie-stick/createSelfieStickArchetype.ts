@@ -303,7 +303,6 @@ export function createSelfieStickArchetype(
         id: "grip",
         symmetry: "round",
         at: { part: "gripBody", align: { y: "center" }, facing: UPRIGHT },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },

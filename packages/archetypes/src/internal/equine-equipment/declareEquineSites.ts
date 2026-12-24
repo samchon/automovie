@@ -68,7 +68,6 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
                 along: "y",
               },
             },
-            grip: "power",
             aperture: scaled(2, measureQuadruped(d.body.bones.pastern, d.withersHeight)),
           }) as const,
       ),

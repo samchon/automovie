@@ -236,7 +236,6 @@ export function declareLongGun(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: 2 * build.gripRadius,
         length: build.gripLength,
       },
@@ -249,7 +248,6 @@ export function declareLongGun(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: build.foreEndDiameter,
         length: build.foreEndLength,
       },
@@ -264,7 +262,6 @@ export function declareLongGun(
       },
       {
         id: "muzzle",
-        direction: "along",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
         depth: muzzleLoaded ? difference(barrel, build.plug) : undefined,
       },

@@ -96,7 +96,6 @@ export function createFlatScarf(
             offset: { x: scaled(x, width), z: scaled(z, length) },
             facing: { out, along: { x: out.z, y: 0, z: out.x } },
           },
-          grip: "precision",
           aperture: thickness,
         }),
       ),

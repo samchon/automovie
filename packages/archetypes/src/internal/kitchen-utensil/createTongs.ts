@@ -58,7 +58,6 @@ export function createTongs(
   });
   const tipFace = (side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
     id: side > 0 ? "leftTip" : "rightTip",
-    direction: "normal",
     at: {
       part: side > 0 ? "tipLeft" : "tipRight",
       align: { x: side > 0 ? "min" : "max" },
@@ -192,7 +191,6 @@ export function createTongs(
           offset: { y, z: scaled(0.4, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         // The width across both open arms at 0.4 of their length.
         aperture: sum(scaled(0.4, openWidth), scaled(0.6, armWidth)),
         length: scaled(0.5, length),

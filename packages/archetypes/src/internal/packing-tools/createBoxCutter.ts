@@ -269,13 +269,11 @@ export function createBoxCutter(
           offset: { z: scaled(0.5, freeLength) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: bodyThickness,
         length: freeLength,
       },
       {
         id: "tip",
-        direction: "along",
         symmetry: "none",
         at: {
           part: "blade",

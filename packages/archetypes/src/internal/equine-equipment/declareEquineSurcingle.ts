@@ -124,7 +124,6 @@ export function declareEquineSurcingle(
               axes: "model",
               facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
             },
-            grip: "power",
             aperture: 2 * own.grip,
             length: grip,
           }) as const,
@@ -144,8 +143,6 @@ export function declareEquineSurcingle(
         },
         depth: d.seatSize,
         width,
-        astride: true,
-        mount: "left",
       }),
     ],
   };

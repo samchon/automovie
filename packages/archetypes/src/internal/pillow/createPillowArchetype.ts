@@ -41,7 +41,6 @@ export function createPillowArchetype(
           along: { x: -side, y: 0, z: 1 },
         },
       },
-      grip: "precision",
       aperture: thicknessAt<Dimension>("cushion", x, z),
       length: mul(0.5 - build.corner, add<Dimension>(width, length)),
     };

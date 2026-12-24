@@ -51,13 +51,11 @@ export function declarePracticeBaton(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "power",
         aperture: diameter,
         length: quantity<Dimension>("gripLength"),
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "shaft",
           align: { y: "max", z: "max" },

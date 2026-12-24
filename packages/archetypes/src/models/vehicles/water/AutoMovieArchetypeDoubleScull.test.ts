@@ -38,11 +38,8 @@ describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
         assert.ok(oar.sweep && oar.dip && oar.feather && oar.handle);
       }
     for (const station of ["bow", "stroke"] as const) {
-      const seat = hull.affordances.find(({ id }) => id === `${station}Seat`);
-      assert.deepEqual(seat?.footrests, {
-        left: `${station}LeftFoot`,
-        right: `${station}RightFoot`,
-      });
+      for (const place of ["Seat", "LeftFoot", "RightFoot"])
+        assert.ok(hull.affordances.some(({ id }) => id === `${station}${place}`), `${station}${place}`);
     }
   });
 });

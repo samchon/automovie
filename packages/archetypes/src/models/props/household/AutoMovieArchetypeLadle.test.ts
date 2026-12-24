@@ -97,8 +97,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
       { x: 0, y: 0, z: 1 },
       "opening along +Z",
     );
-    assert.equal(face.direction, "normal");
-    assert.equal(grip.grip, "precision");
     near(
       AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, {
         x: 0,

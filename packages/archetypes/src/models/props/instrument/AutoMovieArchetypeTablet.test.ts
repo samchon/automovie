@@ -36,7 +36,6 @@ describe("AutoMovieArchetypeTablet", (): void => {
       assert.ok(Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - z.high) <= 1e-12, `${model} centred on the front`);
       assert.ok(Math.abs((screen.width ?? 0) - display.width * x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - display.height * y.size) <= 1e-12, `${model} the whole display`);
       const grip = stationerySite(tablet.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs(grip.frame.translation.y - (y.low + y.high) / 2) <= 1e-12, `${model} at the case's middle`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${model} from the back`);
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12 && Math.abs((grip.length ?? 0) - y.size) <= 1e-12, `${model} across the thickness, the whole height`);

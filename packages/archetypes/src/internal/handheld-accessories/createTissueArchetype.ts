@@ -42,12 +42,10 @@ export function createTissueArchetype(
         id: "grip",
         symmetry: "none",
         at: { part: "sheet" },
-        grip: "precision",
         aperture: thickness,
       },
       {
         id: "face",
-        direction: "normal",
         at: { part: "sheet", align: { y: "max" } },
         width,
         depth: length,

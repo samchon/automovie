@@ -20,87 +20,87 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
   // A mini basketball is smaller and lighter than FIBA's size 7.
   "ball-specimen-mini-basketball": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "basketball", grip: "two-hand", sizes: "specimen", diameter: 0.18, mass: 0.3,
+      kind: "basketball", sizes: "specimen", diameter: 0.18, mass: 0.3,
     }, 1),
     promises: stands(0.18, 0.3)!,
   },
   "ball-specimen-mini-basketball-measured-round": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "basketball", grip: "two-hand", sizes: "specimen", circumference: 0.56, mass: 0.3,
+      kind: "basketball", sizes: "specimen", circumference: 0.56, mass: 0.3,
     }, 1),
     promises: stands(0.56 / Math.PI, 0.3)!,
   },
   // IFAB Law 2: 68 to 70 cm round, so 0.22 m across is 69.1 cm.
   "ball-football-by-its-width": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "football", grip: "two-hand", diameter: 0.22, mass: 0.43,
+      kind: "football", diameter: 0.22, mass: 0.43,
     }, 1),
     promises: stands(0.22, 0.43)!,
   },
   "ball-football-wider-than-its-rule": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "football", grip: "two-hand", diameter: 0.23,
+      kind: "football", diameter: 0.23,
     }, 1),
     faults: "circumference 68 to 70 cm",
   },
   // ITF: 6.54 to 6.86 cm across, so 0.21 m round is 6.68 cm.
   "ball-tennis-by-its-girth": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "tennis", grip: "power", circumference: 0.21, mass: 0.058,
+      kind: "tennis", circumference: 0.21, mass: 0.058,
     }, 1),
     promises: stands(0.21 / Math.PI, 0.058)!,
   },
   "ball-golf-narrower-round-than-its-rule": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "golf", grip: "power", circumference: 0.13 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "golf", circumference: 0.13 }, 1),
     faults: "42.67 mm",
   },
   "ball-puck-with-a-girth": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "puck", grip: "power", circumference: 0.24 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "puck", circumference: 0.24 }, 1),
     faults: OTHER_KIND_REASON,
   },
   "ball-specimen-golf-below-the-rule": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "golf", grip: "power", sizes: "specimen", diameter: 0.04115, mass: 0.04593,
+      kind: "golf", sizes: "specimen", diameter: 0.04115, mass: 0.04593,
     }, 1),
     promises: stands(0.04115, 0.04593)!,
   },
   "ball-golf-lighter-than-its-rule-allows": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "golf", grip: "power", mass: 0.045 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "golf", mass: 0.045 }, 1),
     promises: stands(0.04267, 0.045)!,
   },
   "ball-golf-narrower-than-its-rule": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "golf", grip: "power", diameter: 0.0411 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "golf", diameter: 0.0411 }, 1),
     faults: "42.67 mm",
   },
   "ball-bowling-of-10-lb": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "bowling", grip: "two-hand", diameter: 0.217, mass: 4.536,
+      kind: "bowling", diameter: 0.217, mass: 4.536,
     }, 1),
     promises: stands(0.217, 4.536)!,
   },
   "ball-bowling-over-16-lb": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "bowling", grip: "two-hand", mass: 7.5 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "bowling", mass: 7.5 }, 1),
     faults: "16.00 lb",
   },
   "ball-specimen-without-its-mass": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "football", grip: "two-hand", sizes: "specimen", diameter: 0.15,
+      kind: "football", sizes: "specimen", diameter: 0.15,
     }, 1),
     faults: "mass",
   },
   "ball-wall-fills-the-ball": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "tennis", grip: "power", diameter: 0.067, wall: 0.0335,
+      kind: "tennis", diameter: 0.067, wall: 0.0335,
     }, 1),
     faults: "fills the hollow part ball",
   },
   "ball-puck-with-a-wall": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "puck", grip: "power", wall: 0.002 }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "puck", wall: 0.002 }, 1),
     faults: OTHER_KIND_REASON,
   },
   "ball-specimen-youth-rugby": {
     create: () => AutoMovieArchetypeBall.create({
-      kind: "rugby", grip: "two-hand", sizes: "specimen", diameter: 0.17, length: 0.26, mass: 0.34,
+      kind: "rugby", sizes: "specimen", diameter: 0.17, length: 0.26, mass: 0.34,
     }, 1),
     promises: [
       ...stands(0.17, 0.34)!,

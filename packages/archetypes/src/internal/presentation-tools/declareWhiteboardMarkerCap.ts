@@ -59,7 +59,6 @@ export function declareWhiteboardMarkerCap(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
         length: scaled(0.8, capLength),
       },

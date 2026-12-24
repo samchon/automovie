@@ -157,7 +157,6 @@ export function createPeeler(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },

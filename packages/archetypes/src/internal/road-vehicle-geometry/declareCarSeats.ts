@@ -29,10 +29,6 @@ export function declareCarSeats(
       x: l.driver,
       at: l.at.seat,
       width: l.build.seat.width,
-      holds: {
-        footrests: { left: "driverLeftRest", right: "accelerator" },
-        handholds: { right: "rightSteeringGrip" },
-      },
     },
     {
       id: "passengerSeat",
@@ -40,9 +36,6 @@ export function declareCarSeats(
       x: l.passenger,
       at: l.at.seat,
       width: l.build.seat.width,
-      holds: {
-        footrests: { left: "passengerLeftRest", right: "passengerRightRest" },
-      },
     },
     {
       id: "rearSeat",
@@ -50,7 +43,6 @@ export function declareCarSeats(
       x: 0,
       at: l.at.rearSeat,
       width: bench(l),
-      holds: {},
     },
   ] as const;
   const rows = seats.slice(0, l.body.rows === 2 ? 3 : 2);
@@ -104,7 +96,7 @@ export function declareCarSeats(
           }))
         : [],
     sites: [
-      ...rows.map(({ id, name, width, holds }) => (sitting({
+      ...rows.map(({ id, name, width }) => (sitting({
         id,
         at: {
           part: `cushion-${name}`,
@@ -112,8 +104,6 @@ export function declareCarSeats(
         },
         depth: l.build.seat.depth,
         width,
-        back: l.build.seat.backHeight,
-        ...holds,
       }))),
       {
         // The top of the front passenger's backrest.

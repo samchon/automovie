@@ -17,7 +17,6 @@ describe("AutoMovieArchetypeCrutch", (): void => {
     for (const height of [29.8 * INCH, 34 * INCH, 38 * INCH]) {
       const crutch = prepareStationery(AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch, height }));
       const grip = stationerySite(crutch.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs(grip.frame.translation.y - height) <= 1e-12, `${height} grip height`);
       assert.ok(Math.abs((grip.length ?? 0) - 4.25 * INCH) <= 1e-12, `${height} a 4.25 in handle`);
       assert.ok(Math.abs((grip.aperture ?? 0) - 1.5 * INCH) <= 1e-12, `${height} 1.5 in across`);

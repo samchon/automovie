@@ -43,7 +43,6 @@ export function declareClimbingHold(
       {
         id: "grip",
         symmetry: "none",
-        grip: "hook",
         at: {
           part: "ledge",
           align: { y: "max", z: "max" },

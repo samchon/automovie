@@ -44,7 +44,6 @@ describe("AutoMovieArchetypeRadio", (): void => {
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(speaker.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${model} sounding out of the front`);
       assert.ok(Math.abs((speaker.width ?? 0) - x.size) <= 1e-12 && Math.abs((speaker.depth ?? 0) - y.size) <= 1e-12, `${model} the whole front`);
       const grip = stationerySite(radio.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${model} from the back`);
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12 && Math.abs((grip.length ?? 0) - y.size) <= 1e-12, `${model} across the thickness, the whole height`);
     }

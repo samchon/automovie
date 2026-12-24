@@ -148,7 +148,6 @@ export function createSawhorse(
         id: "beamGrip",
         symmetry: "none",
         at: { part: "beam", align: { y: "max" } },
-        grip: "power",
         aperture: width,
         length,
       },

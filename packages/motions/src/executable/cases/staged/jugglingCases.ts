@@ -12,6 +12,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -54,7 +55,7 @@ function twoBalls(): IStagedCase {
     ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
     seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, seen.UP),
-  ], undefined, () => SIDES.map((side) => inHand.placed(placeModel({ declaration: AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", grip: "power", id: ballOf(side) }, 1), at: { x: 0, y: 0, z: 0 } }))));
+  ], undefined, () => SIDES.map((side) => inHand.placed(placeModel({ declaration: AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1), at: { x: 0, y: 0, z: 0 } }))));
 }
 
 /** The ball in the middle of a palm that looks up. */
@@ -81,8 +82,6 @@ function placed(side: AutoMovieHumanSide, second: number, place: handAt.IPlace):
 function ballOf(side: AutoMovieHumanSide): string {
   return side === "left" ? "ballLeft" : "ballRight";
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds until the first throw and in which both balls go once round, and metres from the middle of a ball to its skin. */
 const PREPARES: number = 0.8;

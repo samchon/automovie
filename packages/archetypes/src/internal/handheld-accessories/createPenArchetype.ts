@@ -140,12 +140,10 @@ export function createPenArchetype(
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
       },
       {
         id: "face",
-        direction: "along",
         at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       ...(clicks

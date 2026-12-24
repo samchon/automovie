@@ -88,13 +88,11 @@ export function createCandleArchetype(
           offset: { y: scaled(0.5, length) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
         length: difference(length, scaled(2, wick)),
       },
       {
         id: "light",
-        direction: "along",
         at: { part: "wick", align: { y: "max" } },
       },
     ]),

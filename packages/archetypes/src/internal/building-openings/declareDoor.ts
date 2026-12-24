@@ -278,7 +278,6 @@ export function declareDoor(
       sites.push({
         id: face,
         symmetry: "none",
-        grip: "power",
         at: {
           part: `${face}-grip`,
           axes: "model",
@@ -341,7 +340,6 @@ export function declareDoor(
       sites.push({
         id: face,
         symmetry: "none",
-        grip: "power",
         at: {
           part: `${face}-bar`,
           axes: "model",

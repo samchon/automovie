@@ -73,7 +73,6 @@ export function declareEquineSideSaddle(
           },
           depth: half + spine,
           width: d.seatSize / 2,
-          footrests: { left: "leftStirrup" },
         }),
         {
           id: "fixedHead",

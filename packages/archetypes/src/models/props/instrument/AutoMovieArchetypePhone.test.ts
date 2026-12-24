@@ -48,14 +48,12 @@ describe("AutoMovieArchetypePhone", (): void => {
       const y = archetypeExtent(phone.reader, "y");
       const z = archetypeExtent(phone.reader, "z");
       const grip = stationerySite(phone.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the thickness`);
       const length: number = grip.length ?? 0;
       assert.ok(length > 0 && length < y.size && grip.frame.translation.y - length / 2 >= y.low - 1e-12, `${seed} up the case from the bottom`);
       assert.ok(grip.frame.translation.y < (y.low + y.high) / 2, `${seed} on the lower half`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
       const pinch = stationerySite(phone.model, "pinch");
-      assert.equal(pinch.grip, "lateral");
       assert.ok(Math.abs((pinch.length ?? 0) - x.size) <= 1e-12 && Math.abs((pinch.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the width`);
       assert.ok(pinch.frame.translation.y > y.low && pinch.frame.translation.y < grip.frame.translation.y, `${seed} below the grip's middle`);
     }

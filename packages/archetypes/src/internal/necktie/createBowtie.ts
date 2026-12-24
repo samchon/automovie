@@ -72,7 +72,6 @@ export function createBowtie(
         offset: { x: scaled(sign, halfSpan), y: halfHeight },
         facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "precision",
       aperture: thickness,
       length: halfHeight,
     }) as const;
@@ -178,7 +177,6 @@ export function createBowtie(
           offset: { y: halfHeight, z: thickness },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: knotHeight,
         length: knotSize,
       },

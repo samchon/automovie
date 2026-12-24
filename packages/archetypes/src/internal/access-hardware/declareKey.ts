@@ -74,13 +74,11 @@ export function declareKey(
           offset: { x: scaled(0.2, bowSize) },
           facing: up,
         },
-        grip: "precision",
         aperture: keyThickness,
         length: scaled(0.5, bowSize),
       },
       {
         id: "tip",
-        direction: "along",
         at: {
           part: "blade",
           offset: { x: bladeLength },
@@ -97,7 +95,6 @@ export function declareKey(
           axes: "model",
           facing: up,
         },
-        grip: "precision",
         aperture: keyThickness,
         length: bladeLength,
       },

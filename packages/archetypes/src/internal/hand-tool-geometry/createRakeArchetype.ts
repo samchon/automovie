@@ -178,7 +178,6 @@ export function createRakeArchetype(
     sites: touching([
       {
         id: "face",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: bladed ? 0 : sheet, z: sum(front, reach) },
@@ -193,7 +192,6 @@ export function createRakeArchetype(
           part: "handle",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "two-hand",
         aperture: handleDiameter,
         // The hands' bar is the handle above the head.
         length: {

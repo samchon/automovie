@@ -62,7 +62,6 @@ export function declareWatchCrown(left: boolean): {
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: sign, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: diameter,
       length: reach,
     },

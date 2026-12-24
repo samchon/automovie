@@ -105,7 +105,6 @@ export function createFingerRingArchetype(
             offset: { x: scaled(x, radius), y: scaled(y, radius) },
             facing: { out: { x, y, z: 0 }, along },
           },
-          grip: "precision",
           aperture: wire,
         }),
       ),

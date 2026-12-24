@@ -242,7 +242,6 @@ export function declareNavalGun(
     sites: touching([
       {
         id: "muzzle",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "max" },
@@ -253,7 +252,6 @@ export function declareNavalGun(
       },
       {
         id: "vent",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },

@@ -193,12 +193,10 @@ export function createStylusArchetype(
         at: { part: "button", align: { y: "min", z: "max" } },
         to: { part: "nose", align: { y: "max" } },
         rides: null,
-        grip: "precision",
         aperture: diameter,
       },
       {
         id: "tip",
-        direction: "along",
         at: {
           part: "nose",
           align: { y: "min" },
@@ -208,7 +206,6 @@ export function createStylusArchetype(
       },
       {
         id: "eraserEnd",
-        direction: "along",
         at: {
           part: "eraser",
           align: { y: "min" },

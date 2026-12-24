@@ -164,7 +164,6 @@ export function createSeatbeltTongueArchetype(
           part: "grip",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: gripThickness,
         length: gripHeight,
       },

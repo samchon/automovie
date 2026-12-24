@@ -83,7 +83,6 @@ export function createPaddleFan(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },
@@ -95,13 +94,11 @@ export function createPaddleFan(
           offset: { y: sum(center, bladeRadius) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: handleDiameter,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: center, z: scaled(0.5, thickness) },

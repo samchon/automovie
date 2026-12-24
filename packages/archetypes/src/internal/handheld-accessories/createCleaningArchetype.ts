@@ -76,12 +76,10 @@ export function createCleaningArchetype(
         id: "grip",
         symmetry: "none",
         at: { part: kind },
-        grip: form.grip,
         aperture: thickness,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: kind,
           align: { y: "min" },

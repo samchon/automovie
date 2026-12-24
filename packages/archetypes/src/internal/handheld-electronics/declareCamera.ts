@@ -155,7 +155,6 @@ export function declareCamera(
           align: { y: "center" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: height,
       },
@@ -173,13 +172,11 @@ export function declareCamera(
           offset: { z: scaled(0.25, thickness) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: height,
         length: grip,
       },
       {
         id: "lens",
-        direction: "normal",
         at: {
           part: "lens",
           align: { y: "max" },
@@ -189,7 +186,6 @@ export function declareCamera(
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "body",
           align: { z: "min" },
@@ -203,7 +199,6 @@ export function declareCamera(
         : [
             {
               id: "viewfinder" as const,
-              direction: "normal" as const,
               at: {
                 part: "body",
                 align: { y: "min" as const, z: "min" as const },

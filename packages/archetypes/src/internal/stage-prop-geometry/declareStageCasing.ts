@@ -109,7 +109,6 @@ export function declareStageCasing(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "precision",
         aperture: quantity<Dimension>("base"),
         length: difference(top, lip),
       },

@@ -185,7 +185,6 @@ export function createNecktie(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         // The knot's width at half its height.
         aperture: sum(knot, neck),
         length: knotSize,
@@ -199,7 +198,6 @@ export function createNecktie(
           offset: { y: sum(wide, neck), z: tube },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: neck,
       },
@@ -212,7 +210,6 @@ export function createNecktie(
           offset: { y: sum(wide, neck), z: scaled(-1, tube) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: neck,
       },

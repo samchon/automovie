@@ -95,12 +95,10 @@ export function createGroomingBrushArchetype(
         id: "grip",
         symmetry: "none",
         at: { part: "back", align: { y: "max" } },
-        grip: "power",
         aperture: backThickness,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "bristles",
           align: { y: "min" },

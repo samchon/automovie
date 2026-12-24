@@ -70,7 +70,6 @@ export function declareStagePoleBladeHead(
     sites: [
       {
         id: "tip",
-        direction: "along",
         at: {
           part: "blade",
           station: { edge: sections.length - 1, at: 0.5 },
@@ -80,12 +79,10 @@ export function declareStagePoleBladeHead(
       },
       {
         id: "edge",
-        direction: "normal",
         at: { part: "blade", station: { edge, at: 0.5 } },
       },
       {
         id: "rear",
-        direction: "normal",
         at: {
           part: "blade",
           station: { edge: 2 * (sections.length - 1) - edge, at: 0.5 },
@@ -95,7 +92,6 @@ export function declareStagePoleBladeHead(
         ? ([
             {
               id: "side-edge",
-              direction: "normal",
               at: { part: "sideBlade", station: { edge: 0, at: 0.5 } },
             },
           ] as const)
@@ -104,7 +100,6 @@ export function declareStagePoleBladeHead(
         id: "shaft",
         symmetry: "round",
         at: { part: "shaft", facing: behind },
-        grip: "two-hand",
         aperture: dim("shaftDiameter"),
         length: dim("shaftLength"),
       },
@@ -124,7 +119,6 @@ export function declareStagePoleBladeHead(
               offset: { y: dim(at) },
               facing: behind,
             },
-            grip: "power",
             aperture: dim("shaftDiameter"),
             length: dim("gripLength"),
           }) as const,

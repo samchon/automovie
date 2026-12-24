@@ -88,7 +88,6 @@ export function createChessBoardArchetype(
     sites: touching([
       {
         id: "top",
-        direction: "normal",
         at: { part: "board", align: { y: "max" } },
         materialPart: "board",
         width: side,

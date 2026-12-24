@@ -141,7 +141,6 @@ export function declareRamp(
         id: `${side}Rail`,
         symmetry: "round",
         at: { part: `rail-${side}`, axes: "model", facing },
-        grip: "power",
         aperture: diameter,
         length: { between: [low, high] },
       },
@@ -151,7 +150,6 @@ export function declareRamp(
         symmetry: "round",
         at: { ...low, facing },
         to: high,
-        grip: "power",
         aperture: diameter,
       },
     );

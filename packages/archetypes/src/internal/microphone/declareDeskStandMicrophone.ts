@@ -237,7 +237,6 @@ export function declareDeskStandMicrophone(
     sites: touching([
       {
         id: "rest",
-        direction: "normal",
         at: {
           part: "rubber",
           align: { y: "min" },
@@ -248,7 +247,6 @@ export function declareDeskStandMicrophone(
       },
       {
         id: "head",
-        direction: "along",
         at: {
           part: "grille",
           align: { y: "max" },

@@ -308,8 +308,6 @@ export function declareSculler(
         },
         depth: own("seatDepth"),
         width: own("seatWidth"),
-        workingSeat: true,
-        footrests: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
       }),
       ...sculls.flatMap(
         ({ name, sign }): IAutoMovieModelDeclaration.INode<
@@ -334,7 +332,6 @@ export function declareSculler(
               axes: "model",
               facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
             },
-            grip: "power",
             aperture: grip,
             length: own("gripLength"),
           },

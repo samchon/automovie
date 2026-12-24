@@ -71,13 +71,11 @@ export function createSeedlingPlug(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: scaled(0.5, sum(rootTop, rootBottom)),
         length: rootHeight,
       },
       {
         id: "rootball",
-        direction: "normal",
         symmetry: "round",
         at: { part: "rootball", align: { y: "max" } },
         width: rootTop,

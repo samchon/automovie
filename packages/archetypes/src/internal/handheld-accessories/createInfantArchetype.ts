@@ -111,13 +111,11 @@ export function createInfantArchetype(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        grip: "power",
         aperture: depth,
         length: width,
       },
       {
         id: "nape",
-        direction: "normal",
         at: {
           part: "bundle",
           align: { y: "max", z: "min" },
@@ -127,7 +125,6 @@ export function createInfantArchetype(
       },
       {
         id: "back",
-        direction: "normal",
         at: {
           part: "bundle",
           align: { y: "min", z: "min" },

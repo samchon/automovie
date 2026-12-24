@@ -177,7 +177,6 @@ function declareCoilBasket(
               id: "lid" as const,
               symmetry: "none" as const,
               at: { part: "lid-wall", align: { y: "center" as const } },
-              grip: "two-hand" as const,
               length: width,
             },
           ]

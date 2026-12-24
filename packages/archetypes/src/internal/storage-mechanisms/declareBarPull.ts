@@ -92,7 +92,6 @@ export function declareBarPull<D extends string>(
           along: along === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
         },
       },
-      grip: "power",
       aperture: size.diameter,
       length: size.length,
     },

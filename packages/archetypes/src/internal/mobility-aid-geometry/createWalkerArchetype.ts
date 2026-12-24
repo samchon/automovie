@@ -173,7 +173,6 @@ export function createWalkerArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         rides: `${side}Fold` as const,
-        grip: "power" as const,
         aperture: diameter,
         length: difference<Dimension>(frontZ, backZ),
       })),

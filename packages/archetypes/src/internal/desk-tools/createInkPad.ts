@@ -190,7 +190,6 @@ export function createInkPad(
           offset: { y: sum(tray, scaled(0.5, lid)), z: halfDepth },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: lid,
         length: scaled(0.6, width),
         rides: "lid",

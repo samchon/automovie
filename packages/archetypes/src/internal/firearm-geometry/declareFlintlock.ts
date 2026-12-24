@@ -136,7 +136,6 @@ export function declareFlintlock<Dimension extends string = string>(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: 2 * jaw,
         length: 2 * jaw,
       },

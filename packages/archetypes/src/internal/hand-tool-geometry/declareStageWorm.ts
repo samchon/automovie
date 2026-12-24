@@ -54,7 +54,6 @@ export function declareStageWorm(
       staff,
     ],
     held: staff,
-    face: "along",
     mass: { dimension: "mass" },
     shares: [
       {

@@ -150,7 +150,6 @@ export function createSledgehammerArchetype(
     sites: touching([
       {
         id: "face",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -170,7 +169,6 @@ export function createSledgehammerArchetype(
           part: "handle",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "two-hand",
         aperture: quantity("handleDiameter"),
         // The handle the hands hold, above the head.
         length: {

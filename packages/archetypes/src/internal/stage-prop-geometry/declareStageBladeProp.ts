@@ -195,14 +195,12 @@ export function declareStageBladeProp(
     },
     {
       id: "tip",
-      direction: "along",
       at: { part: "endCap", align: { y: "max" } },
     },
   ];
   if (cuts)
     sites.push({
       id: "edge",
-      direction: "normal",
       at: {
         part: "shaft",
         cast: {

@@ -78,12 +78,10 @@ export function createDrumstick(
           offset: { y: params.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: diameter,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "bead",
           align: { z: "max" },

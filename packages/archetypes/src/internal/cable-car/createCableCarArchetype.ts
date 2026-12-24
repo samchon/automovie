@@ -291,7 +291,6 @@ export function createCableCarArchetype(
     sites: touching([
       {
         id: "floor",
-        direction: "normal",
         at: { part: "deck", align: { y: "max" } },
         width: across,
         depth: difference<Dimension>(inside, scaled(2, seatDepth)),

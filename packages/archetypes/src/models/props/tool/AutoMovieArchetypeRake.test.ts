@@ -123,7 +123,6 @@ describe("AutoMovieArchetypeRake", (): void => {
       const { model: rake, reader } = build({ kind, ...SPEC });
       const shaft = rake.affordances.find(({ id }) => id === "shaft")!;
       const handle = archetypeExtent(reader, "y", ["handle"]);
-      assert.equal(shaft.grip, "two-hand");
       assert.ok(
         shaft.aperture !== undefined &&
           Math.abs(

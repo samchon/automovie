@@ -293,7 +293,6 @@ export function declareSaxophone(
     sites: touching([
       {
         id: "mouthpiece",
-        direction: "along",
         at: {
           part: "mouthpiece",
           axes: "model",
@@ -312,7 +311,6 @@ export function declareSaxophone(
         ] as const
       ).map(({ id, middle, ends: [first, last] }) => ({
         id,
-        direction: "normal" as const,
         at: {
           part: middle,
           axes: "model" as const,
@@ -329,7 +327,6 @@ export function declareSaxophone(
       ...keys.map(({ site }) => site),
       {
         id: "bell",
-        direction: "along",
         at: {
           part: "bell",
           align: { y: "max" },

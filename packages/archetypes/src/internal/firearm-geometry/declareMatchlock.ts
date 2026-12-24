@@ -95,7 +95,6 @@ export function declareMatchlock(
       { id: "pan", at: { part: "pan", align: { y: "max" } } },
       {
         id: "serpentine",
-        direction: "normal",
         at: {
           part: "serpentine",
           align: { x: "min" },
@@ -105,7 +104,6 @@ export function declareMatchlock(
       },
       {
         id: "match",
-        direction: "along",
         at: {
           part: "match",
           align: { y: "max" },

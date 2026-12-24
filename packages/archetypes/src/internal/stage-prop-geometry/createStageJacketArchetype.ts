@@ -459,7 +459,6 @@ export function createStageJacketArchetype(
             axes: "model",
             facing: { out: { x: 0, y: 0, z: sign } },
           },
-          grip: "power",
           aperture: quantity<Dimension>("collarDiameter"),
           length: collarLength,
         }),
@@ -483,7 +482,6 @@ export function createStageJacketArchetype(
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },
-              grip: "precision",
               aperture: wall,
             },
             {
@@ -495,7 +493,6 @@ export function createStageJacketArchetype(
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },
-              grip: "precision",
               aperture: wall,
             },
             {
@@ -521,7 +518,6 @@ export function createStageJacketArchetype(
                 offset: { x: scaled(sign, quantity<Dimension>("shoulderSeam")) },
                 facing: { out: { x: 0, y: 0, z: -1 }, along },
               },
-              grip: "precision",
               aperture: wall,
             },
           ];

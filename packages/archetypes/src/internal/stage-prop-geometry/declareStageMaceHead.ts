@@ -24,12 +24,10 @@ export function declareStageMaceHead(): IStageWeaponHead {
     sites: [
       {
         id: "tip",
-        direction: "along",
         at: { part: "ornament", align: { y: "max" } },
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "ornament",
           align: { z: "max" },

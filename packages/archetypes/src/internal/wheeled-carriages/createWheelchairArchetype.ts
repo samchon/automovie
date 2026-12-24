@@ -203,8 +203,6 @@ export function createWheelchairArchetype(
         materialPart: "seat",
         depth: seatDepth,
         width: seatWidth,
-        back: backHeight,
-        footrests: { left: "leftFootplate", right: "rightFootplate" },
       }),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         // Along the grip, which runs fore and aft.
@@ -216,7 +214,6 @@ export function createWheelchairArchetype(
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: gripDiameter,
         length: quantity<Dimension>("gripLength"),
       })),
@@ -229,7 +226,6 @@ export function createWheelchairArchetype(
           offset: { y: scaled(0.5, armThickness) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: { part: `arm-${side}` },
         length: seatDepth,
       })),

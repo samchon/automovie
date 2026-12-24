@@ -148,7 +148,6 @@ export function declarePistol(
           offset: { z: slide.pinch },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: width,
         travel: slide.rack,
         carries: ["slide", "slide-rear", "slide-fore", "breech-block"],
@@ -194,7 +193,6 @@ export function declarePistol(
       {
         // The barrel stays when the slide is drawn back.
         id: "muzzle",
-        direction: "along",
         at: {
           part: "barrel",
           align: { y: "max" },

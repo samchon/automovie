@@ -170,7 +170,6 @@ export function declareCarCabin(
         id: "gearKnob",
         symmetry: "round",
         at: { part: "gear-knob" },
-        grip: "power",
         aperture: 2 * gear.knob,
       },
       ...(lever
@@ -183,7 +182,6 @@ export function declareCarCabin(
                 axes: "model" as const,
                 facing: { out: UP, along: "y" as const },
               },
-              grip: "power" as const,
               aperture: 2 * parking.sleeve,
               length: parking.grip,
             },

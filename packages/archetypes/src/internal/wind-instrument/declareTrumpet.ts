@@ -265,7 +265,6 @@ export function declareTrumpet(
     sites: touching([
       {
         id: "mouthpiece",
-        direction: "along",
         at: {
           part: "mouthpiece",
           axes: "model",
@@ -281,13 +280,11 @@ export function declareTrumpet(
           align: { y: "center" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: sum(valveDiameter, scaled(2, tubeDiameter)),
         length: valveHeight,
       },
       {
         id: "rightGrip",
-        direction: "normal",
         at: {
           part: "valve2Button",
           align: { y: "max" },

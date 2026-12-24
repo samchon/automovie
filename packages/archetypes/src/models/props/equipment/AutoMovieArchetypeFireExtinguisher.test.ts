@@ -49,7 +49,6 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     const handle = archetypeExtent(reader, "z", ["handle"]);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
-    assert.equal(grip.grip, "power");
     assert.ok(
       Math.abs((grip.length ?? 0) - (valve.low - handle.low)) <= 1e-12,
       "the free run",

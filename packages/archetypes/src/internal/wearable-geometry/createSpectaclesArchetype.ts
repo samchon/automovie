@@ -258,7 +258,6 @@ export function createSpectaclesArchetype(
           offset: { y: halfHeight, z: half },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
       },
       {
@@ -271,7 +270,6 @@ export function createSpectaclesArchetype(
       },
       {
         id: "bridge",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: halfHeight, z: thickness },
@@ -305,7 +303,6 @@ export function createSpectaclesArchetype(
                 along: { x: 0, y: 0, z: -1 },
               },
             },
-            grip: "precision",
             aperture: thickness,
             rides: hinge,
           });
@@ -322,7 +319,6 @@ export function createSpectaclesArchetype(
                   along: { x: 0, y: 1, z: 0 },
                 },
               },
-              grip: "precision",
               aperture: thickness,
             },
             // A hand takes the straight run, a little before its bend.

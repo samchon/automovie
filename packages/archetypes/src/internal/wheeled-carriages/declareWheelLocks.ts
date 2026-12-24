@@ -133,7 +133,6 @@ export function declareWheelLocks(
         axes: "model" as const,
         facing: { out: { x: 0, y: 0, z: -1 }, along: "y" as const },
       },
-      grip: "power" as const,
       aperture: grip,
       length: sleeve,
     })),

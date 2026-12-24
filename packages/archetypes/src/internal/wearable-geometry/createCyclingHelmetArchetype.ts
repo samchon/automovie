@@ -139,7 +139,6 @@ export function createCyclingHelmetArchetype(
                 },
               },
             },
-            grip: "power",
             aperture: thickness,
           }) as const,
       ),

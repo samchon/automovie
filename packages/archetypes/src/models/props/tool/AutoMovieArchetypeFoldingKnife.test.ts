@@ -144,7 +144,6 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     const grip = affordance("grip");
     const below = archetypeExtent(reader, "y", HANDLE).low;
     near(grip.frame.translation, { x: 0, y: below, z: handle / 2 }, "the grip");
-    assert.equal(grip.grip, "power");
     assert.ok(
       grip.length !== undefined && Math.abs(grip.length - handle) <= 1e-12,
       "the handle's whole length",

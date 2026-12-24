@@ -210,7 +210,6 @@ function declareBread(): Form {
           part: "torn",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: height,
         travel: { dimension: "tearTravel" },
         carries: ["torn"],
@@ -222,14 +221,12 @@ function declareBread(): Form {
         id: "grip",
         symmetry: "half",
         at: { part: "half", align: { x: "max" }, facing: from },
-        grip: "power",
         aperture: height,
       },
       {
         id: "hold",
         symmetry: "half",
         at: { part: "half", facing: from },
-        grip: "power",
         aperture: height,
       },
       declareBite("half", { x: "min" }),
@@ -291,7 +288,6 @@ function declareDrumstick(): Form {
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: bone,
         length: { dimension: "knuckleLength" },
       },
@@ -342,12 +338,10 @@ function declareApple(): Form {
           part: "flesh",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
       },
       {
         id: "bite",
-        direction: "normal",
         at: {
           part: "flesh",
           align: { z: "max" },
@@ -365,7 +359,6 @@ function declareBite(
 ): Site {
   return {
     id: "bite",
-    direction: "along",
     at: {
       part,
       align,

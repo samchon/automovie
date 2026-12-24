@@ -56,7 +56,6 @@ export function declareFireRing(
     sites: touching([
       {
         id: "edge",
-        direction: "normal",
         at: {
           part: "plate",
           align: { y: "max" },
@@ -65,7 +64,6 @@ export function declareFireRing(
       },
       {
         id: "fire",
-        direction: "along",
         at: { part: null },
       },
     ]),

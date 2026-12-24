@@ -72,7 +72,6 @@ export function createClayWorkpieceArchetype(
     sign: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    direction: "normal",
     symmetry: "none",
     at: {
       part: null,
@@ -150,7 +149,6 @@ export function createClayWorkpieceArchetype(
     sites: touching([
       {
         id: "baseMount",
-        direction: "normal",
         symmetry: "round",
         at: {
           part: "floor",
@@ -165,7 +163,6 @@ export function createClayWorkpieceArchetype(
       side("outerWallRight", -1),
       {
         id: "innerFloor",
-        direction: "normal",
         symmetry: "round",
         at: { part: "floor", align: { y: "max" } },
         width: { dimension: "floorDiameter" },
@@ -173,7 +170,6 @@ export function createClayWorkpieceArchetype(
       },
       {
         id: "innerRim",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: null,
@@ -183,7 +179,6 @@ export function createClayWorkpieceArchetype(
       },
       {
         id: "rimTop",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: null,

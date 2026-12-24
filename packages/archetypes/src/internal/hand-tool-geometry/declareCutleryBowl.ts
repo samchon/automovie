@@ -47,7 +47,6 @@ export function declareCutleryBowl(): {
     },
     site: {
       id: "face",
-      direction: "normal",
       at: {
         part: "bowl",
         align: { y: "max" },

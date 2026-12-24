@@ -30,9 +30,7 @@ export function createTableKnifeArchetype(
   const blade = quantity<HandToolDrawDimension>("blade");
   const width = quantity<HandToolDrawDimension>("bladeWidth");
   const thickness = quantity<HandToolDrawDimension>("bladeThickness");
-  const handle = declareToolHandle(difference(quantity("length"), blade), {
-    precision: true,
-  });
+  const handle = declareToolHandle(difference(quantity("length"), blade));
   const back: Bind = scaled(-0.5, width);
   /** The wedge across the blade at one height, its edge at `z`. */
   const section = (
@@ -88,7 +86,6 @@ export function createTableKnifeArchetype(
       handle.site,
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "blade",
           align: { y: "center", z: "max" },
@@ -98,7 +95,6 @@ export function createTableKnifeArchetype(
       },
       {
         id: "tip",
-        direction: "normal",
         at: {
           part: "blade",
           align: { y: "max", z: "max" },

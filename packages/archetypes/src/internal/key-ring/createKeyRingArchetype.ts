@@ -198,13 +198,11 @@ export function createKeyRingArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         rides: "key0",
-        grip: "precision",
         aperture: keyThickness,
         length: difference(bowEnd, holeFar),
       },
       {
         id: "keyBlade",
-        direction: "along",
         at: {
           part: "key0Blade",
           offset: { x: bladeLength },

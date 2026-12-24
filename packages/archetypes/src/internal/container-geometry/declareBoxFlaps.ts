@@ -94,7 +94,6 @@ export function declareBoxFlaps(color: string): IBoxFlaps {
         along: { x: along.x, y: 0, z: along.z },
       },
     },
-    grip: "precision",
     aperture: board,
     length: part === "flapFront" || part === "flapBack" ? width : depth,
   });

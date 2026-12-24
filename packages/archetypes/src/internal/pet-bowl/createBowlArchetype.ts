@@ -165,7 +165,6 @@ export function createBowlArchetype(
           along: { x: 1, y: 0, z: 0 },
         },
       },
-      grip: "precision",
       aperture: wallThickness,
       // The whole rim, whose middle lies behind this place on it.
       surface: {
@@ -181,14 +180,12 @@ export function createBowlArchetype(
     },
     {
       id: "inside",
-      direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
       depth: floorDiameter,
     },
     {
       id: "rest",
-      direction: "normal",
       at: {
         part: "foot",
         align: { y: "min" },

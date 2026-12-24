@@ -117,7 +117,6 @@ export function createWornScarf(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: tailDepth,
       },
       {
@@ -145,7 +144,6 @@ export function createWornScarf(
             axes: "model",
             facing: { out: FORWARD, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "precision",
           aperture: knotSize,
           length: knotSize,
         },
@@ -162,7 +160,6 @@ export function createWornScarf(
               axes: "model",
               facing: { out: FORWARD, along: { x: 1, y: 0, z: 0 } },
             },
-            grip: "precision",
             aperture: quantity("gatherDiameter"),
             length: tailWidth,
           },

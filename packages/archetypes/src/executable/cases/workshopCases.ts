@@ -785,7 +785,6 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
           end: "point",
           stitch: false,
           butt: { material: "wood", held: true },
-          grip: "precision",
         },
         length: 0.15,
         radius: 0.0015,

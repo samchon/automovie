@@ -289,7 +289,6 @@ export function createDeskBoomMicArchetype(
     sites: touching([
       {
         id: "deskClamp",
-        direction: "normal",
         at: {
           part: "topJaw",
           align: { y: "min" },
@@ -307,7 +306,6 @@ export function createDeskBoomMicArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
         rides: "lowerPitch",
-        grip: "power",
         aperture: armDiameter,
         length: quantity<Dimension>("gripLength"),
       },
@@ -318,7 +316,6 @@ export function createDeskBoomMicArchetype(
       },
       {
         id: "popFilterFace",
-        direction: "normal",
         at: {
           part: "popFilter",
           align: { y: "max" },

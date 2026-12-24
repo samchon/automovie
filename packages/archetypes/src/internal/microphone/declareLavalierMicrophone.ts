@@ -257,7 +257,6 @@ export function declareLavalierMicrophone(
           offset: { y: low, z: leverOuter },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         // From the lever's back face to the front jaw's front face.
         aperture: {
           operator: "-",

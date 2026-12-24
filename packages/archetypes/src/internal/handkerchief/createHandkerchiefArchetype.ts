@@ -63,7 +63,6 @@ export function createHandkerchiefArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
-      direction: "normal",
       at: { part: null, offset: { y: stack } },
       width: scaled(0.5, across),
       depth: scaled(0.5, deep),
@@ -77,7 +76,6 @@ export function createHandkerchiefArchetype(
             offset: { y: middle, z: scaled(0.5, deep) },
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
           },
-          grip: "precision",
           aperture: stack,
           length: scaled(0.5, across),
         }
@@ -89,7 +87,6 @@ export function createHandkerchiefArchetype(
             offset: { y: stack },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
-          grip: "precision",
           // The cloth is gathered between the fingers, so it lies double.
           aperture: scaled(2, thickness),
         },
@@ -101,14 +98,12 @@ export function createHandkerchiefArchetype(
         offset: { x: scaled(0.5, across), y: middle, z: scaled(0.5, deep) },
         facing: { out: { x: 1, y: 0, z: 1 }, along: { x: 1, y: 0, z: -1 } },
       },
-      grip: "precision",
       aperture: stack,
     },
   ];
   if (folded)
     sites.push({
       id: "pocketFold",
-      direction: "normal",
       at: {
         part: null,
         offset: { y: middle, z: scaled(-0.5, deep) },

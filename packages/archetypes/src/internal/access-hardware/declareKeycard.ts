@@ -45,13 +45,11 @@ export function declareKeycard(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cardThickness,
         length: scaled(0.8, cardHeight),
       },
       {
         id: "tapFace",
-        direction: "normal",
         at: {
           part: "card",
           align: { z: "min" },

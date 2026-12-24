@@ -235,7 +235,6 @@ export function createKayakArchetype(
         at: { part: "seat-pan", align: { y: "max", z: "max" } },
         width: own("seatWidth"),
         depth: own("seatDepth"),
-        footrests: { left: "leftFoot", right: "rightFoot" },
       }),
       ...sides.map(
         ([side]): IAutoMovieModelDeclaration.INode<

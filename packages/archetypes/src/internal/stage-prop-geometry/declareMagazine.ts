@@ -187,7 +187,6 @@ export function declareMagazine(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "power",
         aperture: scaled(2, half.x),
         length: difference(length, plate),
       },

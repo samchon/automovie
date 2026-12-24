@@ -228,7 +228,6 @@ export function createFaceMaskArchetype(
       offset: { x, y: scaled(0.5, sum(lower, upper)), z: scaled(-1, loopReach) },
       facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
-    grip: "precision",
     aperture: 2 * cord,
     length: difference(upper, lower),
   });
@@ -274,7 +273,6 @@ export function createFaceMaskArchetype(
         offset: { z: scaled(0.5, thickness) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: scaled(2, thickness),
       length: scaled(0.5 * bridge, width),
     },
@@ -290,7 +288,6 @@ export function createFaceMaskArchetype(
         },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: thickness,
       length: scaled(chin, width),
     },

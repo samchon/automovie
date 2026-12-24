@@ -58,13 +58,12 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     }
   });
 
-  test("closes a power grip round only the baton and every grip and tip over the shaft's diameter", (): void => {
+  test("closes every grip and tip over the shaft's diameter", (): void => {
     for (const kind of AutoMovieArchetypeCraftTool.KINDS) {
       const { model: tool } = build({ kind });
       const radius: number | undefined = tool.dimensions.radius;
       assert.ok(radius !== undefined, kind);
       const grip = tool.affordances.find(({ id }) => id === "grip")!;
-      assert.equal(grip.grip, kind === "baton" ? "power" : "precision", kind);
       assert.ok(
         grip.aperture !== undefined &&
           Math.abs(grip.aperture - 2 * radius) <= 1e-12,
@@ -192,7 +191,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
   });
 
   test("builds a tool with no name here from its parts and reports a size it leaves out", (): void => {
-    // A steel bodkin: a needle's eye behind a blunt point, held like an awl.
+    // A steel bodkin: a needle's eye behind a blunt point.
     const sizes = {
       length: 0.08, radius: 0.0012, grip: 0.03, mass: 0.002, tipLength: 0.012,
       tipRadius: 0.0006, eye: 0.006,
@@ -200,13 +199,11 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     const form = {
       ...AutoMovieArchetypeCraftTool.FORMS.needle,
       name: "bodkin",
-      grip: "power",
     } as const;
     const { model, reader } = build({ form, ...sizes });
     assert.equal(model.id, "craft-tool");
     assert.equal(model.material, "steel");
     assert.ok(Math.abs(archetypeExtent(reader, "z").high - sizes.length) <= 1e-9);
-    assert.equal(model.affordances.find(({ id }) => id === "grip")!.grip, "power");
     assert.ok(model.affordances.some(({ id }) => id === "eye"));
     const { eye: _eye, ...rest } = sizes;
     assertArchetypeFault(

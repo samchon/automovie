@@ -185,9 +185,6 @@ export namespace AutoMovieArchetypeVessel {
     /** What it is fired or cast of. */
     material: "ceramic" | "glass";
 
-    /** How a hand holds it from beneath. */
-    held: "two-hand" | "precision";
-
     /** The notches a cigarette lies in; a whole rim when absent. */
     notches?: INotches;
   }

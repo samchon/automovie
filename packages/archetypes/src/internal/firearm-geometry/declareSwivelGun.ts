@@ -146,7 +146,6 @@ export function declareSwivelGun(
     sites: touching([
       {
         id: "muzzle",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "max" },
@@ -157,7 +156,6 @@ export function declareSwivelGun(
       },
       {
         id: "vent",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },
@@ -174,7 +172,6 @@ export function declareSwivelGun(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: scaled(2 / 3, outer),
         length: swivel.tiller,
       },

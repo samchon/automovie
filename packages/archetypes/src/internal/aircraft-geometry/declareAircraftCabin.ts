@@ -249,7 +249,6 @@ export function declareAircraftCabin(props: {
           axes: "model",
           facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "hook",
         aperture: handle.height,
         length: handle.length,
       });
@@ -302,7 +301,6 @@ export function declareAircraftCabin(props: {
       at: { part: `${side}-seat`, align: { y: "max", z: "max" } },
       width: seat.width,
       depth: seat.depth,
-      back: seat.back,
     }));
 
     // ---- the yoke
@@ -348,7 +346,6 @@ export function declareAircraftCabin(props: {
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: grip.diameter,
         length: grip.below + grip.above,
       });
@@ -487,7 +484,6 @@ export function declareAircraftCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: knob.diameter,
     });
   }

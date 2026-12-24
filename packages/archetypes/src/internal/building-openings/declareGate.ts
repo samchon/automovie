@@ -239,7 +239,6 @@ export function declareGate(
                 facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
               },
               to: { part: "arm", align: { y: "max" as const } },
-              grip: "power" as const,
               aperture: quantity<Dimension>("arm"),
             },
           ]

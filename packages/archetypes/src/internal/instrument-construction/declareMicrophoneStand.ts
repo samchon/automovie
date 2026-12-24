@@ -167,7 +167,6 @@ export function declareMicrophoneStand(
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: quantity("lower"),
         length: difference(sleeve, hub),
       },

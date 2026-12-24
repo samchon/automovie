@@ -152,7 +152,6 @@ export function createChopsticksArchetype(
           offset: { y: sum<Dimension>(axis, radius), z: hold },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: scaled<Dimension>(pair ? 3 : 1, diameter),
         length: gripLength,
       },

@@ -302,7 +302,6 @@ export function declareHelicopterCabin(props: {
             axes: "model",
             facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          grip: "hook",
           aperture: handle.height,
           length: handle.length,
         });
@@ -358,7 +357,6 @@ export function declareHelicopterCabin(props: {
         at: { part: chair, align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
-        back: seat.back,
       }));
     }
 
@@ -403,7 +401,6 @@ export function declareHelicopterCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      grip: "power",
       aperture: 2 * collective.radius,
       length: collective.grip,
     });
@@ -455,7 +452,6 @@ export function declareHelicopterCabin(props: {
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power",
       aperture: 2 * cyclic.radius,
       length: cyclic.grip,
     });

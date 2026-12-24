@@ -164,7 +164,6 @@ export function declareOar<Id extends string, D extends string>({
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: own("gripDiameter"),
         length: own("gripLength"),
       },

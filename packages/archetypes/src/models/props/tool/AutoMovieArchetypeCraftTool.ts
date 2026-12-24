@@ -95,9 +95,6 @@ export namespace AutoMovieArchetypeCraftTool {
      * knob of the sizes `knob` and `knobLength`.
      */
     butt: "plain" | "eye" | IKnob;
-
-    /** How the hand holds it. */
-    grip: "power" | "precision";
   }
 
   /** A knob round the butt. */

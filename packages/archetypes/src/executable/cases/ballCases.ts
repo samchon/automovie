@@ -106,13 +106,12 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   "ball-basketball-without-mass": {
     create: () => AutoMovieArchetypeBall.create({
       kind: "basketball",
-      grip: "two-hand",
       mass: 0,
     }, 1),
     faults: ": 580 to 620 g",
   },
   "ball-dispatch-basketball": {
-    create: () => AutoMovieArchetypeBall.create({ grip: "two-hand", kind: "basketball" }, 1),
+    create: () => AutoMovieArchetypeBall.create({ kind: "basketball" }, 1),
     promises: [
       {
         name: "the ball rests on the floor and tops at its diameter",
@@ -147,7 +146,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   "ball-oval": {
     create: () =>
       AutoMovieArchetypeBall.create(
-        { grip: "two-hand", kind: "rugby", length: 0.29, diameter: 0.19 },
+        { kind: "rugby", length: 0.29, diameter: 0.19 },
         1,
       ),
     promises: [
@@ -219,7 +218,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       [1, 2, 3].map((seed): [string, IArchetypeCase] => [
         `ball-oval-${kind}-rule-${seed}`,
         {
-          create: () => AutoMovieArchetypeBall.create({ grip: "two-hand", kind }, seed),
+          create: () => AutoMovieArchetypeBall.create({ kind }, seed),
           promises: [
             {
               name: `the ${kind} ball's length is within its rule`,
@@ -295,7 +294,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-spherical": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "football", grip: "two-hand" }, 2),
+    create: () => AutoMovieArchetypeBall.create({ kind: "football" }, 2),
     promises: [
       {
         name: "the ball rests on the ground",

@@ -233,7 +233,6 @@ export function declareWetFloorSign(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "hook",
         aperture: 2 * rod,
         length: bar - 2 * rod,
       },

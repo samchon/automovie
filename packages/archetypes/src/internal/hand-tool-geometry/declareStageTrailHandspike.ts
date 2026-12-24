@@ -61,7 +61,6 @@ export function declareStageTrailHandspike(
       lever,
     ],
     held: lever,
-    face: "normal",
     mass: { dimension: "mass" },
   });
   // The stop's far side lies at its stated height.

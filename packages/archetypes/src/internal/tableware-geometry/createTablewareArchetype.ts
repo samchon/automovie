@@ -141,7 +141,6 @@ export function createTablewareArchetype(
             along: { x: 0, y: 0, z: end.along },
           },
         },
-        grip: "precision" as const,
         aperture: thickness,
       })),
       {

@@ -677,11 +677,6 @@ export function createMotorcycleArchetype(
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth: seatDepth,
         width: seatWidth,
-        // A floorboard is sat behind, with the legs ahead on it.
-        astride: !board,
-        footrests: board
-          ? { left: "leftFloorboard", right: "rightFloorboard" }
-          : { left: "leftFootrest", right: "rightFootrest" },
       }),
       ...(board ? [] : sides.map(({ side, sign, end }) => ({
         id: `${side}Flank` as const,
@@ -703,7 +698,6 @@ export function createMotorcycleArchetype(
           offset: { x: scaled(-0.5 * sign, gripLength) },
           ...UPRIGHT,
         },
-        grip: "power" as const,
         aperture: gripDiameter,
         length: gripLength,
       })),

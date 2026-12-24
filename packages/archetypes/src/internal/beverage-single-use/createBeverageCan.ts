@@ -293,7 +293,6 @@ export function createBeverageCan(
           offset: { y: scaled(0.5, body) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: quantity<Dimension>("diameter"),
         length: difference<Dimension>(body, scaled(2, shoulder)),
         rides: null,
@@ -309,14 +308,12 @@ export function createBeverageCan(
           },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: tabThickness,
         length: tabWidth,
         rides: "pullTab",
       },
       {
         id: "lip",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -330,7 +327,6 @@ export function createBeverageCan(
       },
       {
         id: "lidRim",
-        direction: "normal",
         at: { part: null, offset: { y: height } },
         width: scaled(2, neckRadius),
         depth: scaled(2, neckRadius),

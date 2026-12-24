@@ -158,9 +158,6 @@ export namespace AutoMovieArchetypeProjectile {
     /** Its colour, as `#rrggbb`. */
     color: string;
 
-    /** How a hand takes it. */
-    grip: "precision" | "power" | "two-hand";
-
     /** Whether a fuze stands on it, which asks for `fuzeRadius` and `length`. */
     fuzed: boolean;
 
@@ -413,12 +410,6 @@ export namespace AutoMovieArchetypeProjectile {
      * when absent. State the `headMass` of a head on a shaft that is not ash.
      */
     material?: AutoMovieModelMaterial;
-
-    /**
-     * How a hand takes a ball, a shot, a grenade or a stone; the kind's own when
-     * absent, `two-hand` for a round shot.
-     */
-    grip?: K extends BallKind ? IBall["grip"] : never;
 
     /**
      * Which of an arrow's, a bolt's or a round shot's read objects; picked from

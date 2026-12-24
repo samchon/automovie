@@ -39,7 +39,6 @@ describe("AutoMovieArchetypeRemote", (): void => {
       assert.ok(Math.abs(button.frame.translation.z - z.high) <= 1e-12, `${seed} on the front face`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
       const grip = stationerySite(remote.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the thickness`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
       assert.ok(grip.frame.translation.y < button.frame.translation.y, `${seed} below the button`);

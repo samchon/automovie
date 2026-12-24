@@ -55,11 +55,8 @@ export namespace AutoMovieArchetypeCleaning {
   /** What each kind is built of where its author says nothing. */
   export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = CLEANING_FORMS;
 
-  /** What the thing is made of and how the hand holds it. */
+  /** What the thing is made of. */
   export interface IForm {
-    /** Pinched between thumb and fingers, or closed round by the hand. */
-    grip: "precision" | "power";
-
     /** What it is made of. */
     material: AutoMovieModelMaterial;
 

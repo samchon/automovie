@@ -197,7 +197,6 @@ export function createBarcodeScannerArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDepth,
         length: handleLength,
       },

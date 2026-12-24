@@ -34,7 +34,6 @@ export function hatSeat(
     },
     {
       id: "crownTop",
-      direction: "normal",
       at: {
         part: null,
         offset: { y: height },

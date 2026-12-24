@@ -1,8 +1,5 @@
 /** What a kind of blade is beyond its drawn dimensions, lengths in metres. */
 export interface ICreateSwordShapesShape {
-  /** How many hands the grip takes. */
-  hands: 1 | 2;
-
   /** Whether the back of the blade is sharpened too. */
   double: boolean;
 

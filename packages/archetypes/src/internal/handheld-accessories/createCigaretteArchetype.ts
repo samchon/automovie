@@ -57,12 +57,10 @@ export function createCigaretteArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: { dimension: "diameter" },
       },
       {
         id: "mouth",
-        direction: "along",
         at: {
           part: "filter",
           align: { y: "min" },
@@ -72,7 +70,6 @@ export function createCigaretteArchetype(
       },
       {
         id: "flame",
-        direction: "along",
         at: {
           part: "paper",
           align: { y: "max" },

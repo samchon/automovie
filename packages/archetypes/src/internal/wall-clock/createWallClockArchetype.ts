@@ -172,7 +172,6 @@ export function createWallClockArchetype(
     sites: touching([
       {
         id: "wall",
-        direction: "normal",
         at: {
           part: "dial",
           align: { y: "min" },

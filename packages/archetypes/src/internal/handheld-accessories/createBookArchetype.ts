@@ -102,7 +102,6 @@ export function createBookArchetype(
           align: { x: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: leaf,
       },
       {
@@ -113,13 +112,11 @@ export function createBookArchetype(
           ...spine,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: thickness,
         length,
       },
       {
         id: "face",
-        direction: "normal",
         at: { part: "frontCover", align: { y: "max" } },
         width,
         depth: length,
@@ -132,7 +129,6 @@ export function createBookArchetype(
           align: { x: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         length,
       },
       {
@@ -143,7 +139,6 @@ export function createBookArchetype(
           align: { x: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cover,
         length,
       },

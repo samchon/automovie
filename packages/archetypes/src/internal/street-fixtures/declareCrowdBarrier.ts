@@ -151,7 +151,6 @@ export function declareCrowdBarrier(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: tube,
         length: span,
       },

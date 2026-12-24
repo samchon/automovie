@@ -186,7 +186,6 @@ export function createCargoPodArchetype(
         : ([
             {
               id: "mount",
-              direction: "along",
               at: { part: null },
             },
           ] as const)),

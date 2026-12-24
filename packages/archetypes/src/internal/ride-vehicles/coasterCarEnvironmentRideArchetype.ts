@@ -156,7 +156,6 @@ export function coasterCarEnvironmentRideArchetype(
         at: { part: "seat", align: { y: "max", z: "max" } },
         width: seatWidth,
         depth: seatDepth,
-        back: quantity("backHeight"),
       }),
       {
         // The threshold's outer edge is the floor's own.
@@ -336,7 +335,6 @@ function declareLapBar(
         id: "restraintBar",
         symmetry: "round",
         at: { part: "restraint-bar", axes: "model" },
-        grip: "power",
         aperture: 2 * bar,
         length: quantity("seatWidth"),
       },

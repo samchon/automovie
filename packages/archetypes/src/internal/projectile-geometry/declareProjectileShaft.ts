@@ -120,7 +120,6 @@ export function declareProjectileShaft(
         id: "shaft",
         symmetry: "round",
         at: { part: "shaft", facing: pinched },
-        grip: "precision",
         aperture: diameter,
         length: wood,
       },
@@ -133,7 +132,6 @@ export function declareProjectileShaft(
           offset: { y: pinch },
           facing: pinched,
         },
-        grip: "precision",
         aperture: diameter,
         length: pinch,
       },
@@ -147,7 +145,6 @@ export function declareProjectileShaft(
       },
       {
         id: "tip",
-        direction: "along",
         at: { part: headed ? "head" : "shaft", align: { y: "max" } },
       },
     ]),

@@ -90,7 +90,6 @@ export function declareCareRails(props: {
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        grip: "power",
         aperture: thickness,
         length,
       }),

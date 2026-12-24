@@ -79,7 +79,6 @@ export function declareDumbbell(
         id: "grip",
         symmetry: "round",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
-        grip: "power",
         aperture: diameter,
         length: handle,
       },

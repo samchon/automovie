@@ -62,12 +62,10 @@ describe("AutoMovieArchetypeBroom", (): void => {
       assert.ok(diameter !== undefined, `${seed}`);
       const head: number = archetypeExtent(reader, "y", ["head"]).high;
       const shaft = broom.affordances.find((site) => site.id === "shaft")!;
-      assert.equal(shaft.grip, "two-hand");
       assert.equal(shaft.symmetry, "round");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
       for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = broom.affordances.find((site) => site.id === id)!;
-        assert.equal(grip.grip, "power", id);
         assert.equal(grip.symmetry, "round", id);
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
         near(

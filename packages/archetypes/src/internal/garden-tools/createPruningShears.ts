@@ -137,7 +137,6 @@ export function createPruningShears(
       axes: "model",
       facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
-    grip: "power",
     aperture: handleWidth,
     length: gripLength,
   });

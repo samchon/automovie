@@ -222,7 +222,6 @@ export function createClawClip(
           IAutoMovieModelSite<Affordance>
         > => ({
           id: pinch,
-          direction: "normal",
           at: {
             part: `wing${side}`,
             align: { x: "center", y: outer, z: "center" },

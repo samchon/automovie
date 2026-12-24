@@ -94,7 +94,6 @@ export function declareOxHead(
     sites: [
       {
         id: "poll",
-        direction: "normal",
         at: poll,
         width: scaled(2, headRadius),
       },
@@ -103,14 +102,12 @@ export function declareOxHead(
         : [
             {
               id: "horns",
-              direction: "normal",
               at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
               width: scaled(2 * horns.apart, headRadius),
             } as const,
           ]),
       {
         id: "hind",
-        direction: "normal",
         at: {
           part: "leftHindTibia",
           align: { y: "max" },

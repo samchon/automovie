@@ -200,7 +200,6 @@ export function createCribArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          grip: "power",
           aperture: BAR,
           length,
         }),

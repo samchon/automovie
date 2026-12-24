@@ -86,7 +86,6 @@ export function declareProjectileBall(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: params.grip ?? ball.grip,
         aperture: diameter,
       },
     ]),

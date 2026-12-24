@@ -146,12 +146,11 @@ describe("stage stone and projectile declarations", (): void => {
     assert.deepEqual(bare.model.parts.map(({ id }) => id), ["shaft"]);
   });
 
-  test("shot, grenades, cartridges and stones take the author's own sizes, material and grip", (): void => {
+  test("shot, grenades, cartridges and stones take the author's own sizes and material", (): void => {
     const shot = build(AutoMovieArchetypeStageRoundProp.create({
-      sizes: "specimen", diameter: 0.05, mass: 0.17, material: "stone", grip: "power",
+      sizes: "specimen", diameter: 0.05, mass: 0.17, material: "stone",
     }));
     assert.ok(Math.abs(archetypeExtent(shot.reader, "x").size - 0.05) <= 1e-9);
-    assert.equal(shot.model.affordances.find(({ id }) => id === "body")!.grip, "power");
     const grenade = build(AutoMovieArchetypeStageGrenadeProp.create({
       sizes: "specimen", diameter: 0.057, length: 0.1, mass: 0.35, fuzeRadius: 0.012,
     }));

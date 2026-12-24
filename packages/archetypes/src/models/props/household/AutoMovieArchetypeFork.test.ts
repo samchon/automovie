@@ -85,7 +85,6 @@ describe("AutoMovieArchetypeFork", (): void => {
       assert.ok(Math.abs(archetypeExtent(reader, "z", ["tines"]).size - sheet!) <= 1e-9);
       assert.ok(Math.abs(model.properties!.mass - mass!) <= 1e-9);
       const grip = stationerySite(model, "grip");
-      assert.equal(grip.grip, "precision");
       assert.equal(grip.aperture, gripDiameter);
       assert.ok(Math.abs(stationerySite(model, "face").frame.translation.y - length!) <= 1e-9);
     }

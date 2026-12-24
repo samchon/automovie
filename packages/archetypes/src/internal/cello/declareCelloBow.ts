@@ -128,7 +128,6 @@ export function declareCelloBow(
           part: "frog",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: sum(hairDrop, stickDiameter),
         length: frogLength,
       },
@@ -140,7 +139,6 @@ export function declareCelloBow(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thin,
         length: hairLength,
       },
@@ -164,7 +162,6 @@ export function declareCelloBow(
       ),
       {
         id: "tip",
-        direction: "along",
         at: {
           part: "tipHead",
           align: { x: "max" },

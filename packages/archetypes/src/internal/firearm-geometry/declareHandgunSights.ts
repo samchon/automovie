@@ -48,7 +48,6 @@ export function declareHandgunSights(
     {
       id: "muzzle",
       depth: bore,
-      direction: "along",
       at: {
         part: "barrel",
         align: { y: "max" },

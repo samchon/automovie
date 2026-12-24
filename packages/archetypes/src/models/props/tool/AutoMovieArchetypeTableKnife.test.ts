@@ -180,7 +180,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         face.length !== undefined && Math.abs(face.length - blade) <= 1e-12,
         `${model} the blade's length`,
       );
-      assert.equal(grip.grip, "precision");
     }
   });
 });

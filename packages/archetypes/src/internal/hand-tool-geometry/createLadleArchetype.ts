@@ -27,7 +27,7 @@ export function createLadleArchetype(
   const start = sum<HandToolDrawDimension>(hook, wire);
   const handle = declareToolHandle(
     difference(quantity("length"), quantity("bowl")),
-    { steel: true, precision: true, start },
+    { steel: true, start },
   );
   const bowl = declareCutleryBowl();
   return {

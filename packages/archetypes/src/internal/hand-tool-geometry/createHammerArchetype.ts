@@ -115,7 +115,6 @@ export function createHammerArchetype(
       handle.site,
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "head",
           align: { z: "max" },

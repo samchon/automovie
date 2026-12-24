@@ -95,7 +95,6 @@ export function createLongCaneArchetype(
           part: "handle",
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },

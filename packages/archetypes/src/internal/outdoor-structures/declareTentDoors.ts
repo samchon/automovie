@@ -89,7 +89,6 @@ export function declareTentDoors(
           align: { z: z === 1 ? ("min" as const) : ("max" as const) },
           facing: { out: { x: -x, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision" as const,
         aperture: canvas,
         length: door,
       },

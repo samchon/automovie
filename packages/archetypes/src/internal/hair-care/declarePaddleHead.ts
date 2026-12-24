@@ -107,7 +107,6 @@ export function declarePaddleHead(
     ],
     face: {
       id: "bristleFace",
-      direction: "normal",
       at: {
         part: "cushion",
         offset: { y: sum(top, quantity<Dimension>("bristleRadius")) },

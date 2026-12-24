@@ -74,7 +74,6 @@ export function createGuitarStrap(
     sites: touching([
       {
         id: "shoulder",
-        direction: "normal",
         at: {
           part: "band",
           offset: { y: drop },

@@ -183,7 +183,6 @@ export function createCocktailShaker(
           offset: { y: scaled(0.5, height) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: sum(base, tin),
         length: height,
       },
@@ -199,7 +198,6 @@ export function createCocktailShaker(
       },
       {
         id: "mouth",
-        direction: "along",
         at: { part: "neck", align: { y: "max" } },
       },
     ]),

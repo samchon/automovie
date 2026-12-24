@@ -114,7 +114,6 @@ export function createForestAxeArchetype(
           id,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
           id,
-          direction: "normal",
           at: {
             part: "head",
             align: { y: "max" },
@@ -126,7 +125,6 @@ export function createForestAxeArchetype(
       ),
       {
         id: "tip",
-        direction: "along",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
       {
@@ -134,7 +132,6 @@ export function createForestAxeArchetype(
         symmetry: "round",
         materialPart: "shaft",
         at: held,
-        grip: "two-hand",
         aperture: { part: "shaft" },
         length: handle,
       },
@@ -143,7 +140,6 @@ export function createForestAxeArchetype(
         symmetry: "round",
         materialPart: "shaft",
         at: held,
-        grip: "power",
         aperture: { part: "shaft" },
       },
     ]),

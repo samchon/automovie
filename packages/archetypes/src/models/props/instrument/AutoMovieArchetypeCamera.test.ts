@@ -44,7 +44,6 @@ describe("AutoMovieArchetypeCamera", (): void => {
       const body = archetypeExtent(camera.reader, "x", ["body"]);
       assert.ok(bar.x.high <= body.low + 1e-12, `${model} the bar beside the body at -X`);
       const grip = stationerySite(camera.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - bar.x.size) <= 1e-12 && Math.abs((grip.length ?? 0) - bar.y.size) <= 1e-12, `${model} round the whole bar`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).x + 1) <= 1e-12, `${model} taken from -X`);
       assert.ok(Math.abs(stationerySite(camera.model, "button").frame.translation.y - bar.y.high) <= 1e-12, `${model} the shutter atop the bar`);

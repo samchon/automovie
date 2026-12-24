@@ -61,7 +61,6 @@ describe("AutoMovieArchetypeHammer", (): void => {
           `${peen} strikes with its front`,
         );
         const grip = stationerySite(model, "grip");
-        assert.equal(grip.grip, "power");
         assert.ok(Math.abs(grip.length! - (hammer.gripLength ?? 0.12)) <= 1e-9);
       }
   });

@@ -59,7 +59,7 @@ export function createCord(
     },
     choices: { model: { value: params.model, options: { rope: {}, lace: {} } } },
   };
-  const { name = params.model, color, grip } = {
+  const { name = params.model, color } = {
     ...CORD_LOOKS[params.model],
     ...params,
   };
@@ -104,7 +104,6 @@ export function createCord(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip,
         aperture: diameter,
       },
       {
@@ -116,7 +115,6 @@ export function createCord(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
-        grip,
         aperture: diameter,
       },
     ]),

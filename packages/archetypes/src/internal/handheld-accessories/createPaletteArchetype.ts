@@ -82,7 +82,6 @@ export function createPaletteArchetype(
           offset: { x: hold, y: scaled(-0.5, thickness) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: quantity("holdLength"),
       },

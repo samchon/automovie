@@ -135,15 +135,13 @@ export function declarePolearm(
       id: "shaft",
       symmetry: "round",
       at: { part: "shaft", facing: behind },
-      grip: "two-hand",
       aperture: diameter,
       length,
     },
-    { id: "tip", direction: "along", at: top },
-    { id: "point", direction: "along", at: top },
+    { id: "tip", at: top },
+    { id: "point", at: top },
     {
       id: "butt",
-      direction: "along",
       at: {
         part: "shaft",
         align: { y: "min" },
@@ -161,7 +159,6 @@ export function declarePolearm(
         offset: { y: quantity<Dimension>("gripHeight") },
         facing: behind,
       },
-      grip: "power",
       aperture: diameter,
       length: quantity<Dimension>("gripLength"),
     });

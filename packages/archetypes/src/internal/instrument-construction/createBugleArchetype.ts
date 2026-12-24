@@ -174,7 +174,6 @@ export function createBugleArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
           axes: "model",
         },
-        grip: "power",
         aperture: params.tube,
         length: difference(frontX, lipX),
       },

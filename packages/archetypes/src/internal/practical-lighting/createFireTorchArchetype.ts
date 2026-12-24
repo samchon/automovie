@@ -79,13 +79,11 @@ export function createFireTorchArchetype(
           part: "shaft",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: held,
       },
       {
         id: "light",
-        direction: "along",
         at: { part: "head", align: { y: "max" } },
       },
     ]),

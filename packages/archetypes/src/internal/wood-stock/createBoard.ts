@@ -29,7 +29,6 @@ export function createBoard(
     Dimension
   > => ({
     id: name,
-    direction: "normal",
     at: {
       part: "board",
       align: { x: side === 1 ? "max" : "min" },
@@ -47,7 +46,6 @@ export function createBoard(
   const inward = ({ name, from }: (typeof places)[number]) =>
     ({
       id: name,
-      direction: "normal",
       at: {
         part: "board",
         align: { x: "max", y: "max" },
@@ -108,7 +106,6 @@ export function createBoard(
           align: { z: "max" },
           facing: { out: across, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: { dimension: "length" },
       },

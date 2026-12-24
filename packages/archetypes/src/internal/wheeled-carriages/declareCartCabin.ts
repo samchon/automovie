@@ -226,7 +226,6 @@ export function declareCartCabin(
           at: { part: "seat", align: { y: "max", z: "max" } },
           depth: benchDepth,
           width: bench,
-          back: quantity<Dimension>("backHeight"),
         }),
       ],
     };
@@ -387,7 +386,6 @@ export function declareCartCabin(
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          grip: "power" as const,
           aperture: CART_LINE,
         })),
       ],

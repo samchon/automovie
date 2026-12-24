@@ -130,7 +130,6 @@ export function declareHalter(
           align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: thickness,
       },
       { id: "seat", at: { part: null } },

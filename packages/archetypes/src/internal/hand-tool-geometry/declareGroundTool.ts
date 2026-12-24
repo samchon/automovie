@@ -44,7 +44,6 @@ export function declareGroundTool(
     sites: [
       {
         id: "face",
-        direction: "normal",
         at: {
           ...face,
           facing: { out: { x: 0, y: -1, z: 0 } },
@@ -59,7 +58,6 @@ export function declareGroundTool(
           part: "shaft",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "two-hand",
         aperture: shaftDiameter,
         length: difference(end, foot),
       },

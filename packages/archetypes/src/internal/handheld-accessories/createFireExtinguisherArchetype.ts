@@ -318,7 +318,6 @@ export function createFireExtinguisherArchetype(
           spread: { to: palm, space: "between", index: 1, count: 3 },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: {
           between: [
             { part: "handle", align: { y: "min" } },
@@ -341,7 +340,6 @@ export function createFireExtinguisherArchetype(
         symmetry: "round",
         at: { part: "pinRing", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         rides: "pin",
-        grip: "precision",
         aperture: sum(q("ringDiameter"), q("ringWire")),
         length: sum(q("ringDiameter"), q("ringWire")),
       },

@@ -88,7 +88,6 @@ export function declareBagZip(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: 2 * radius,
         length: quantity<Dimension>("zipPullLength"),
       },

@@ -19,7 +19,7 @@ export function createSpoonArchetype(
 > {
   const handle = declareToolHandle(
     difference(quantity("length"), quantity("bowl")),
-    { steel: true, precision: true },
+    { steel: true },
   );
   const bowl = declareCutleryBowl();
   return {

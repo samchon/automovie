@@ -26,7 +26,6 @@ export function declareEquineLead(
           offset: hand,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { to: halter } },
         },
-        grip: "power",
         aperture: diameter,
         length: d.leadGrip,
         // A handler holds it, so it does not turn with the head.

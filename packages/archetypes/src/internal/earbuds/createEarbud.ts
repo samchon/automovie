@@ -103,7 +103,6 @@ export function createEarbud(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: stemDiameter,
         length: stemLength,
       },
@@ -126,7 +125,6 @@ export function createEarbud(
       },
       {
         id: "touchTap",
-        direction: "normal",
         at: {
           part: null,
           offset: { x: scaled(-medial, head), y: center },

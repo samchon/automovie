@@ -17,7 +17,6 @@ export function sweptGrips(): readonly Site[] {
         offset: { y: quantity<LongImplementDrawDimension>(`${id}Height`) },
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power",
       aperture: quantity<LongImplementDrawDimension>("shaftDiameter"),
     }),
   );

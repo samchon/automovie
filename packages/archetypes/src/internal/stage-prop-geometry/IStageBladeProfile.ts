@@ -6,9 +6,6 @@ export interface IStageBladeProfile {
   /** Colour of the blade. */
   color: string;
 
-  /** How the handle is held. */
-  hold: "power" | "two-hand";
-
   /** Whether the silhouette cuts, and so publishes its striking part. */
   cuts: boolean;
 

@@ -161,7 +161,6 @@ export function createTakeawayCup(
         offset: { y: sum(sleeveBase, scaled(0.5, sleeveHeight)) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power",
       aperture: sum(
         sum<Dimension>(lowerRadius, upperRadius),
         scaled(2, sleeve),
@@ -173,7 +172,6 @@ export function createTakeawayCup(
       : [
           {
             id: "lip",
-            direction: "normal",
             at: {
               part: null,
               offset: { y: height, z: difference(rimRadius, scaled(0.5, wall)) },
@@ -192,7 +190,6 @@ export function createTakeawayCup(
       ? [
           {
             id: "strawTip",
-            direction: "along",
             at: { part: "straw", align: { y: "max" } },
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
         ]

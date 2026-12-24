@@ -68,13 +68,11 @@ export function declareBoardEraser(
           part: "ridge",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: ridgeWidth,
         length: ridgeLength,
       },
       {
         id: "feltFace",
-        direction: "normal",
         at: {
           part: "felt",
           align: { z: "max" },

@@ -265,7 +265,6 @@ export function createHairdryer(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("switchTravel"),
-        grip: "precision",
         carries: ["powerSwitch"],
         rides: null,
       },
@@ -290,20 +289,17 @@ export function createHairdryer(
           offset: { y: scaled(0.5, handleLength), z: back },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDepth,
         length: handleLength,
       },
       {
         id: "nozzle",
-        direction: "along",
         at: { part: "nozzle", align: { y: "max" } },
         width: scaled(2 * form.tipBore, nozzleRadius),
         depth: scaled(2 * form.tipBore, nozzleRadius),
       },
       {
         id: "cordTail",
-        direction: "along",
         at: {
           part: null,
           offset: { z: back },

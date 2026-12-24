@@ -261,7 +261,6 @@ export function createDeckArchetype(
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        grip: "power" as const,
         aperture: toprail,
         length,
       })),

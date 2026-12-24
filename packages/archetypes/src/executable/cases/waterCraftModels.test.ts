@@ -38,10 +38,6 @@ describe("hulls of one published size", (): void => {
         new Set(kayak.affordances.map(({ id }) => id)),
         new Set(["seat", "leftFoot", "rightFoot", "leftFootSlide", "rightFootSlide"]),
       );
-      assert.deepEqual(kayak.affordances.find(({ id }) => id === "seat")!.footrests, {
-        left: "leftFoot",
-        right: "rightFoot",
-      });
       const dinghy = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeDinghy.create(
@@ -141,10 +137,8 @@ describe("a wheelchair", (): void => {
     near(chair.dimensions.width!, 0.595, "width");
     near(chair.dimensions.mass!, 14, "mass");
     near(chair.affordances.find((site) => site.id === "seat")!.width!, 0.41, "seat site");
-    assert.deepEqual(chair.affordances.find((site) => site.id === "seat")!.footrests, {
-      left: "leftFootplate",
-      right: "rightFootplate",
-    });
+    for (const place of ["leftFootplate", "rightFootplate"])
+      assert.ok(chair.affordances.some(({ id }) => id === place), place);
     for (const [id, sign] of [
       ["leftArm", 1],
       ["rightArm", -1],

@@ -154,7 +154,6 @@ export function declareCelloBody(
     sites: touching([
       {
         id: "endpin",
-        direction: "along",
         at: {
           part: "endpin",
           align: { y: "min" },
@@ -169,7 +168,6 @@ export function declareCelloBody(
         ] as const
       ).map(({ id, side }) => ({
         id,
-        direction: "normal" as const,
         at: {
           part: "body",
           offset: { x: scaled(0.5 * side, upperBout), y: share(1 - outline.upper) },
@@ -180,7 +178,6 @@ export function declareCelloBody(
       })),
       {
         id: "chestContact",
-        direction: "normal",
         at: {
           part: "back",
           align: { z: "min" },
@@ -198,13 +195,11 @@ export function declareCelloBody(
           align: { x: "center", y: "center", z: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: scaled(build.neckContact[0], neckWidth),
         length: scaled(build.neckContact[1], neckLength),
       },
       {
         id: "fingerboard",
-        direction: "normal",
         at: {
           part: "fingerboard",
           offset: {
@@ -218,7 +213,6 @@ export function declareCelloBody(
       },
       {
         id: "bridge",
-        direction: "normal",
         at: {
           part: "bridge",
           offset: { y: body.bridgeY, z: bridgeTop },
@@ -236,7 +230,6 @@ export function declareCelloBody(
           axes: "model" as const,
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" as const },
         },
-        grip: "precision" as const,
         aperture: scaled(2, stringRadius),
         length: { part: id },
       })),

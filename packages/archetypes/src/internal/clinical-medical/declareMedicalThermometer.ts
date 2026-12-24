@@ -154,13 +154,11 @@ export function declareMedicalThermometer(
           offset: { x: scaled(-0.2, length) },
           facing: UP,
         },
-        grip: "precision",
         aperture: width,
         length: scaled(0.3, length),
       },
       {
         id: "probeTip",
-        direction: "along",
         at: {
           part: "probe",
           axes: "model",
@@ -170,7 +168,6 @@ export function declareMedicalThermometer(
       },
       {
         id: "face",
-        direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: UP },
         width: screenLength,
         depth: screenWidth,

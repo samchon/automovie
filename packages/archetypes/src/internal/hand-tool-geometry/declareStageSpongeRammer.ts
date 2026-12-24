@@ -69,7 +69,6 @@ export function declareStageSpongeRammer(
       },
     ],
     held: staff,
-    face: "normal",
     mass: { dimension: "mass" },
   });
   const end = { part: "sponge", align: { y: "max" } } as const;
@@ -95,17 +94,16 @@ export function declareStageSpongeRammer(
     ],
     sites: [
       ...(implement.sites ?? []),
-      { id: "tip", direction: "along", at: end },
+      { id: "tip", at: end },
       {
         id: "rammer",
-        direction: "normal",
         at: {
           part: "rammer",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-      { id: "sponge", direction: "normal", at: end },
+      { id: "sponge", at: end },
     ],
   };
 }

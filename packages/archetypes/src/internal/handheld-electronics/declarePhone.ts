@@ -136,7 +136,6 @@ export function declarePhone(
       ...declareDeviceGrips(build.hold),
       {
         id: "face",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: middle, z: face },
@@ -147,7 +146,6 @@ export function declarePhone(
       },
       {
         id: "lens",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: scaled(lens.y, height), z: scaled(-1, face) },
@@ -163,7 +161,6 @@ export function declarePhone(
       },
       {
         id: "earpiece",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: scaled(earpiece.y, height), z: face },
@@ -174,7 +171,6 @@ export function declarePhone(
       },
       {
         id: "microphone",
-        direction: "normal",
         at: {
           part: null,
           offset: { z: face },
@@ -191,7 +187,6 @@ export function declarePhone(
           offset: { y: height },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
@@ -203,7 +198,6 @@ export function declarePhone(
           offset: { x: scaled(selfie.x, width), y: scaled(selfie.y, height) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: scaled(selfie.length, height),
       },

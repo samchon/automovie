@@ -409,23 +409,17 @@ describe("a motorcycle's seating and models", (): void => {
     return [min, max];
   };
 
-  test("seats a scooter rider on a floorboard the body stops behind and a motorcycle rider astride two pegs", (): void => {
+  test("seats a scooter rider on a floorboard the body stops behind and a motorcycle rider over two pegs", (): void => {
     const scooter = build("scooter", 31);
-    assert.equal(scooter.model.affordances.find(({ id }) => id === "seat")!.astride, false);
-    assert.deepEqual(scooter.model.affordances.find(({ id }) => id === "seat")!.footrests, {
-      left: "leftFloorboard",
-      right: "rightFloorboard",
-    });
+    for (const place of ["leftFloorboard", "rightFloorboard"])
+      assert.ok(scooter.model.affordances.some(({ id }) => id === place), place);
     assert.ok(
       span(scooter, "z", "body")[1] <= span(scooter, "z", "floorboard")[0],
       "body over the floorboard",
     );
     const motorcycle = build("motorcycle", 31);
-    assert.equal(motorcycle.model.affordances.find(({ id }) => id === "seat")!.astride, true);
-    assert.deepEqual(motorcycle.model.affordances.find(({ id }) => id === "seat")!.footrests, {
-      left: "leftFootrest",
-      right: "rightFootrest",
-    });
+    for (const place of ["leftFootrest", "rightFootrest"])
+      assert.ok(motorcycle.model.affordances.some(({ id }) => id === place), place);
     for (const side of ["left", "right"])
       assert.ok(
         span(motorcycle, "y", "body")[0] <=

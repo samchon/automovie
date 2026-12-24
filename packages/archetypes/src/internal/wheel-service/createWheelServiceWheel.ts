@@ -158,7 +158,6 @@ export function createWheelServiceWheel(
               along: { x: 0, y: 1, z: 0 },
             },
           },
-          grip: "hook",
           symmetry: "none",
           aperture: scaled(2, shoulder),
           length: quantity("wheelGripLength"),

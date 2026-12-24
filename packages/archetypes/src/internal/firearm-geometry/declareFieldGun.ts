@@ -333,7 +333,6 @@ export function declareFieldGun(
           offset: { z: -FIELD_GUN_SERVICE.lanyard },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: FIELD_GUN_SERVICE.toggle.diameter,
         length: FIELD_GUN_SERVICE.toggle.length,
         travel: FIELD_GUN_SERVICE.wire,
@@ -344,7 +343,6 @@ export function declareFieldGun(
     sites: touching([
       {
         id: "muzzle",
-        direction: "along",
         at: {
           part: "tube",
           offset: { z: FIELD_GUN_TUBE.trunnionToFace },
@@ -355,7 +353,6 @@ export function declareFieldGun(
       {
         // It enters the bore a quarter of its diameter ahead of the bore's bottom and leans to the rear.
         id: "vent",
-        direction: "along",
         // The orifice: where the vent's line leaves the breech.
         at: orifice,
         // The breech wall along the vent, from the bore to the outside.
@@ -363,7 +360,6 @@ export function declareFieldGun(
       },
       {
         id: "primer",
-        direction: "along",
         at: { ...bored, turn: lean, reach: { y: FIELD_GUN_SERVICE.tube } },
       },
       { id: "trail", at: trail, width },
@@ -375,7 +371,6 @@ export function declareFieldGun(
           offset: { z: -0.5 * handspike },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: depth,
         length: handspike,
       },
@@ -412,7 +407,6 @@ export function declareFieldGun(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          grip: "power",
           aperture: FIELD_GUN_CARRIAGE.tyre,
           length: FIELD_GUN_CARRIAGE.tyre,
         }),

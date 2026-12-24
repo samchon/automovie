@@ -30,7 +30,6 @@ export function hatPinch(
     id,
     symmetry: "none",
     at,
-    grip: "precision",
     aperture,
   };
 }

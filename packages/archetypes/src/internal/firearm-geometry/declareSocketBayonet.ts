@@ -124,13 +124,11 @@ export function declareSocketBayonet(
           offset: { y: -0.5 * socket },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: outer,
         length: socket,
       },
       {
         id: "tip",
-        direction: "along",
         at: { part: "blade", align: { y: "max" } },
       },
     ]),

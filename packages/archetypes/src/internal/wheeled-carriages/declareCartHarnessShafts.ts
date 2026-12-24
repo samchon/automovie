@@ -97,7 +97,6 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
               along: { to: placeCart(x, quantity<Dimension>("terretHeight"), coupling) },
             },
           },
-          grip: "power",
           aperture: CART_LINE,
         } as const;
       }),

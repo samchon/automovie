@@ -161,7 +161,6 @@ export function declareSyringe(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: barrelDiameter,
         length: barrelLength,
       },
@@ -174,13 +173,11 @@ export function declareSyringe(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: plate,
         length: flangeDiameter,
       },
       {
         id: "needleTip",
-        direction: "along",
         at: {
           part: "needle",
           axes: "model",
