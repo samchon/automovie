@@ -7,6 +7,7 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { COIN_BUILD } from "./COIN_BUILD";
+import { COIN_COLORS } from "./COIN_COLORS";
 import { COIN_UNITS } from "./COIN_UNITS";
 
 /** A coin lying flat, its struck rim standing a little above both faces. */
@@ -17,10 +18,8 @@ export function createCoinArchetype(
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
-  const { face, relief, edge, rimColor, faceColor } = {
-    ...COIN_BUILD,
-    ...params.build,
-  };
+  const { face, relief, edge } = { ...COIN_BUILD, ...params.build };
+  const colors = { ...COIN_COLORS, ...params.colors };
   const faceRadius = scaled(face / 2, diameter);
   const lip = scaled((1 - edge.inset) / 2, diameter);
   return {
@@ -56,7 +55,7 @@ export function createCoinArchetype(
             { y: thickness, outer: lip, inner: faceRadius },
           ],
         },
-        color: rimColor,
+        color: colors.rim,
       },
       {
         id: "face",
@@ -67,7 +66,7 @@ export function createCoinArchetype(
             { y: scaled(1 - 2 * relief, thickness), outer: faceRadius },
           ],
         },
-        color: faceColor,
+        color: colors.face,
       },
     ],
     connections: [placeAt("face", { y: scaled(relief, thickness) })],

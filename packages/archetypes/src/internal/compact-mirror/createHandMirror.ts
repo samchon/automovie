@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { COMPACT_MIRROR_COLORS } from "./COMPACT_MIRROR_COLORS";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "./HAND_MIRROR_BUILD";
 
@@ -15,11 +16,9 @@ export function createHandMirror(
   params: AutoMovieArchetypeCompactMirror.IHandMirrorParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
-  const { bevel: edge, back, glass: pane, frameColor, glassColor } = {
-    ...HAND_MIRROR_BUILD,
-    ...build,
-  };
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
+  const { bevel: edge, back, glass: pane } = { ...HAND_MIRROR_BUILD, ...build };
+  const colors = { ...COMPACT_MIRROR_COLORS.handMirror, ...chosen };
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const thickness = quantity<Dimension>("thickness");
   const frameWidth = quantity<Dimension>("frameWidth");
@@ -89,7 +88,7 @@ export function createHandMirror(
             { y: thickness, outer: bevelled, inner },
           ],
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
       {
@@ -99,7 +98,7 @@ export function createHandMirror(
           radius: inner,
           height: scaled(back, thickness),
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
       {
@@ -109,7 +108,7 @@ export function createHandMirror(
           radius: inner,
           height: scaled(pane, thickness),
         },
-        color: glassColor,
+        color: colors.glass,
         roughness: 0,
         surface: "glass",
         drawn: true,
@@ -136,7 +135,7 @@ export function createHandMirror(
           },
           end: axis,
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
     ],

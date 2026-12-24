@@ -17,11 +17,13 @@ import { declareHairbrushPin } from "./declareHairbrushPin";
  * @param count The number of rings, two at least.
  * @param bristles The bristles of each ring.
  * @param form How the head is made.
+ * @param colors The brush's colors.
  */
 export function declareRoundHead(
   count: number,
   bristles: number,
   form: AutoMovieArchetypeHairCare.IRoundBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHairCare.RoundColored, string>>,
 ): IHairbrushHead {
   const rings = Array.from(
     { length: count },
@@ -63,7 +65,7 @@ export function declareRoundHead(
           from: axis(handleLength),
           to: axis(sum(handleLength, headLength)),
         },
-        color: form.barrelColor,
+        color: colors.barrel,
         surface: "wood",
       },
       ...rings.map((ring) =>
@@ -71,7 +73,7 @@ export function declareRoundHead(
           ring,
           { part: null, offset: { x: scaled(form.root, barrel) } },
           { part: null, offset: { x: reach } },
-          form.bristleColor,
+          colors.bristle,
         ),
       ),
     ],

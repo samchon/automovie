@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
+import { BOOM_MIC_COLORS } from "../../internal/desk-boom-mic/BOOM_MIC_COLORS";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
 
@@ -79,6 +80,9 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
     /** What the arm is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How an arm is made. */
@@ -97,30 +101,6 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
     /** Bevel of the clamp's jaws, of their thickness. */
     jawBevel: number;
-
-    /** Color of the clamp and of both arms, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Color of the post on the clamp. */
-    postColor: string;
-
-    /** Color of the springs. */
-    springColor: string;
-
-    /** Color of the shock ring. */
-    ringColor: string;
-
-    /** Color of the elastic cords in the ring. */
-    cordColor: string;
-
-    /** Color of the microphone. */
-    microphoneColor: string;
-
-    /** Color of the pop filter. */
-    popFilterColor: string;
-
-    /** Color of the bar that holds the pop filter. */
-    popArmColor: string;
   }
 
   /** The springs of both arms. */
@@ -149,6 +129,31 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
   /** The build of an arm whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = BOOM_MIC_BUILD;
+
+  /**
+   * What of an arm has a color of its own:
+   *
+   * - `body`: the clamp and both arms.
+   * - `post`: the post on the clamp.
+   * - `spring`: the springs.
+   * - `ring`: the shock ring.
+   * - `cord`: the elastic cords in the ring.
+   * - `microphone`: the microphone.
+   * - `popFilter`: the pop filter.
+   * - `popArm`: the bar that holds the pop filter.
+   */
+  export type Colored =
+    | "body"
+    | "post"
+    | "spring"
+    | "ring"
+    | "cord"
+    | "microphone"
+    | "popFilter"
+    | "popArm";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOOM_MIC_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

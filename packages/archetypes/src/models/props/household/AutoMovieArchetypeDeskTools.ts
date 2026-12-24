@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "../../../internal/desk-tools/DESK_TOOLS_COLORS";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
 import { DESK_TOOLS_UNITS } from "../../../internal/desk-tools/DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "../../../internal/desk-tools/FOLDER_COLOR";
@@ -195,15 +196,6 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** How far the cap lifts off the magazine, degrees. */
     opening: number;
-
-    /** Color of the base and the post, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Color of the anvil, the magazine and the staples. */
-    steelColor: string;
-
-    /** Color of the cap. */
-    capColor: string;
   }
 
   /** A strip of staples in its channel. */
@@ -237,15 +229,6 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** The turned handle from its foot to its top. */
     handle: readonly ITurning[];
-
-    /** Color of the rubber die, as `#rrggbb`. */
-    dieColor: string;
-
-    /** Color of the mount. */
-    mountColor: string;
-
-    /** Color of the handle. */
-    handleColor: string;
   }
 
   /** One row of a turned handle. */
@@ -267,12 +250,6 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** How far the lid opens, degrees. */
     opening: number;
-
-    /** Color of the tray and the lid, as `#rrggbb`. */
-    caseColor: string;
-
-    /** Color of the inked felt. */
-    padColor: string;
   }
 
   /** The build of each kind; a folder has only its dimensions and its color. */
@@ -284,6 +261,47 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The builds of tools whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = DESK_TOOLS_BUILDS;
+
+  /**
+   * What of a stapler has a color of its own:
+   *
+   * - `body`: the base and the post.
+   * - `steel`: the anvil, the magazine and the staples.
+   * - `cap`: the cap.
+   */
+  export type StaplerColored = "body" | "steel" | "cap";
+
+  /**
+   * What of a rubber stamp has a color of its own:
+   *
+   * - `die`: the rubber die.
+   * - `mount`: the mount.
+   * - `handle`: the handle.
+   */
+  export type StampColored = "die" | "mount" | "handle";
+
+  /**
+   * What of an ink pad has a color of its own:
+   *
+   * - `case`: the tray and the lid.
+   * - `pad`: the inked felt.
+   */
+  export type InkPadColored = "case" | "pad";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A stapler. */
+    stapler: Readonly<Record<StaplerColored, string>>;
+
+    /** A rubber stamp. */
+    rubberStamp: Readonly<Record<StampColored, string>>;
+
+    /** An ink pad. */
+    inkPad: Readonly<Record<InkPadColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = DESK_TOOLS_COLORS;
 
   /** The color of a folder whose author states none; it is authored. */
   export const COLOR: string = FOLDER_COLOR;
@@ -305,6 +323,9 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** What the stapler is made to, over {@link BUILDS}. */
     build?: Partial<IStaplerBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<StaplerColored, string>>>;
   }
 
   /** The stamp's parameters. */
@@ -315,6 +336,9 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** What the stamp is made to, over {@link BUILDS}. */
     build?: Partial<IStampBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<StampColored, string>>>;
   }
 
   /** The ink pad's parameters. */
@@ -325,6 +349,9 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** What the ink pad is made to, over {@link BUILDS}. */
     build?: Partial<IInkPadBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<InkPadColored, string>>>;
   }
 
   /** The folder's parameters. */

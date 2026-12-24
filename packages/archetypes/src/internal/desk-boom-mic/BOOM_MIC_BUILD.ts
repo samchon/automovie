@@ -7,12 +7,4 @@ export const BOOM_MIC_BUILD: AutoMovieArchetypeDeskBoomMic.IBuild = {
   ring: { radius: 1, tube: 0.08, cord: 0.03 },
   popArm: 0.4,
   jawBevel: 0.15,
-  bodyColor: "#2b2b2e",
-  postColor: "#3a3d42",
-  springColor: "#b9bcc2",
-  ringColor: "#55595f",
-  cordColor: "#c4432f",
-  microphoneColor: "#1c1c1f",
-  popFilterColor: "#15161a",
-  popArmColor: "#55595f",
 };

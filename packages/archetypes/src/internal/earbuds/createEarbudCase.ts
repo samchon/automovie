@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
+import { EARBUDS_COLORS } from "./EARBUDS_COLORS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -32,7 +33,8 @@ export function createEarbudCase(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...EARBUDS_BUILDS.chargingCase, ...params.build };
-  const shell = { color: build.shellColor, surface: "plastic" } as const;
+  const colors = { ...EARBUDS_COLORS.chargingCase, ...params.colors };
+  const shell = { color: colors.shell, surface: "plastic" } as const;
   const caseWidth = quantity("caseWidth");
   const caseHeight = quantity("caseHeight");
   const caseDepth = quantity("caseDepth");
@@ -124,7 +126,7 @@ export function createEarbudCase(
           ]),
           depth: wall,
         },
-        color: build.deckColor,
+        color: colors.deck,
         surface: "plastic",
       },
       {

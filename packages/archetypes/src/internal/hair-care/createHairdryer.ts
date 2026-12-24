@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
+import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
 /**
@@ -18,8 +19,9 @@ export function createHairdryer(
   params: AutoMovieArchetypeHairCare.IDryerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...HAIRDRYER_BUILD, ...build };
+  const colors = { ...HAIR_CARE_COLORS.hairdryer, ...chosen };
   const bodyRadius = scaled(0.5, quantity<Dimension>("bodyDiameter"));
   const bodyLength = quantity<Dimension>("bodyLength");
   const nozzleRadius = scaled(0.5, quantity<Dimension>("nozzleDiameter"));
@@ -140,7 +142,7 @@ export function createHairdryer(
             },
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -160,7 +162,7 @@ export function createHairdryer(
             },
           ],
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -176,7 +178,7 @@ export function createHairdryer(
           },
         },
 
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -187,7 +189,7 @@ export function createHairdryer(
           tube: scaled(form.grilleWire, bodyRadius),
           sides: 6,
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -201,7 +203,7 @@ export function createHairdryer(
             offset: { x: scaled(form.grilleReach, bodyRadius) },
           },
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -213,7 +215,7 @@ export function createHairdryer(
             section(sum<Dimension>(handleLength, scaled(form.root, bodyRadius))),
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -224,7 +226,7 @@ export function createHairdryer(
           height: scaled(form.switchHeight, handleLength),
           depth: scaled(form.switchDepth, handleDepth),
         },
-        color: form.switchColor,
+        color: colors.switch,
         surface: "plastic",
       },
     ],

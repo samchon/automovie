@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BEVERAGE_CAN_COLORS } from "../../../internal/beverage-single-use/BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
 import { BEVERAGE_SINGLE_USE_UNITS } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_UNITS";
@@ -170,9 +171,6 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Diameter of the hole for a straw, of the straw's. */
     strawHole: number;
-
-    /** Colour of the lid, as `#rrggbb`. */
-    color: string;
   }
 
   /** What a can's end is made to. */
@@ -191,18 +189,6 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Degrees the flap has folded down when the tab is lifted whole. */
     fold: number;
-
-    /** Colour of the wall and the floor, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the end and the rivet, as `#rrggbb`. */
-    endColor: string;
-
-    /** Colour of the flap in its opening, as `#rrggbb`. */
-    flapColor: string;
-
-    /** Colour of the tab, as `#rrggbb`. */
-    tabColor: string;
   }
 
   /** A can's opening, in radii of the end. */
@@ -246,6 +232,20 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
   /** The build of a lid and of a can where the author states none. */
   export const BUILD: Readonly<IBuilds> = BEVERAGE_SINGLE_USE_BUILD;
+
+  /**
+   * What of a can has a color of its own:
+   *
+   * - `body`: the wall and the floor.
+   * - `end`: the end and the rivet.
+   * - `flap`: the flap in its opening.
+   * - `tab`: the tab.
+   */
+  export type CanColored = "body" | "end" | "flap" | "tab";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const CAN_COLORS: Readonly<Record<CanColored, string>> =
+    BEVERAGE_CAN_COLORS;
 
   /** One authored layout of each kind; no product was measured for it. */
   export interface IReference {
@@ -353,6 +353,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** What the lid is made to, over {@link BUILD}. */
     build?: Partial<ILidBuild>;
+
+    /** Color of the lid, as `#rrggbb`; the `lid` of {@link COLORS} when absent. */
+    color?: string;
   }
 
   /** What runs out of a can over its rim, by the channel `pouring`, 0 at rest. */
@@ -365,6 +368,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   export interface ICanParams extends Record<CanDimension, number> {
     /** What the can's end is made to, over {@link BUILD}. */
     build?: Partial<ICanBuild>;
+
+    /** What differs from {@link CAN_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CanColored, string>>>;
 
     /** The drink that runs out beside the opening. Absent, nothing pours. */
     stream?: IStream;

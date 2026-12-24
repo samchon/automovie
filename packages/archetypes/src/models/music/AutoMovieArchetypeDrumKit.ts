@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
+import { DRUM_KIT_COLORS } from "../../internal/drum-kit/DRUM_KIT_COLORS";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
@@ -122,6 +123,9 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** What the kit is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a kit is made. */
@@ -155,9 +159,6 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** The throne's seat, in its diameters. */
     seat: ISeat;
-
-    /** Colours. */
-    paint: IPaint;
   }
 
   /** The beater and its axle. */
@@ -350,39 +351,6 @@ export namespace AutoMovieArchetypeDrumKit {
     bevel: number;
   }
 
-  /** Colours of a kit. */
-  export interface IPaint {
-    /** Stands, legs, hoops and the beater's rod. */
-    chrome: string;
-
-    /** Rails, posts and the axle of a pedal. */
-    steel: string;
-
-    /** Felts of the cymbals. */
-    felt: string;
-
-    /** The seat. */
-    seat: string;
-
-    /** The beater's head. */
-    beater: string;
-
-    /** A pedal's plate. */
-    plate: string;
-
-    /** Its heel block. */
-    heel: string;
-
-    /** The drums' shells. */
-    shell: string;
-
-    /** Their skins. */
-    skin: string;
-
-    /** The cymbals. */
-    cymbal: string;
-  }
-
   /** The bass drum's spurs. */
   export interface ISpurs {
     /** Their place behind the batter head, of the drum's depth. */
@@ -394,6 +362,35 @@ export namespace AutoMovieArchetypeDrumKit {
 
   /** The build of a kit whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = DRUM_KIT_BUILD;
+
+  /**
+   * What of a kit has a color of its own:
+   *
+   * - `chrome`: stands, legs, hoops and the beater's rod.
+   * - `steel`: rails, posts and the axle of a pedal.
+   * - `felt`: felts of the cymbals.
+   * - `seat`: the seat.
+   * - `beater`: the beater's head.
+   * - `plate`: a pedal's plate.
+   * - `heel`: a pedal's heel block.
+   * - `shell`: the drums' shells.
+   * - `skin`: the drums' skins.
+   * - `cymbal`: the cymbals.
+   */
+  export type Colored =
+    | "chrome"
+    | "steel"
+    | "felt"
+    | "seat"
+    | "beater"
+    | "plate"
+    | "heel"
+    | "shell"
+    | "skin"
+    | "cymbal";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = DRUM_KIT_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
+import { UMBRELLA_COLORS } from "../../../internal/handheld-accessories/UMBRELLA_COLORS";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
@@ -51,6 +52,19 @@ export namespace AutoMovieArchetypeUmbrella {
 
   /** How an umbrella is built that states nothing else. */
   export const BUILD: Readonly<IBuild> = UMBRELLA_BUILD;
+
+  /**
+   * What of an umbrella has a color of its own:
+   *
+   * - `handle`: the handle.
+   * - `metal`: the shaft, the ferrule, the runner and the stretchers.
+   * - `rib`: the ribs.
+   * - `canopy`: the cloth.
+   */
+  export type Colored = "handle" | "metal" | "rib" | "canopy";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = UMBRELLA_COLORS;
 
   /**
    * The affordance ids:
@@ -104,6 +118,9 @@ export namespace AutoMovieArchetypeUmbrella {
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The model's id, unique in a scene; `umbrella` when absent. */
     id?: string;
   }
@@ -145,18 +162,6 @@ export namespace AutoMovieArchetypeUmbrella {
 
     /** Radius of a stretcher. */
     stretcherRadius: number;
-
-    /** Color of the handle, `#rrggbb`. */
-    handleColor: string;
-
-    /** Color of the shaft, the ferrule, the runner and the stretchers. */
-    metalColor: string;
-
-    /** Color of the ribs. */
-    ribColor: string;
-
-    /** Color of the cloth. */
-    canopyColor: string;
   }
 
   /** A model's read figures, by dimension. */

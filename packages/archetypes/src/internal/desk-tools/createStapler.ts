@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 /**
@@ -22,8 +23,9 @@ export function createStapler(
   params: AutoMovieArchetypeDeskTools.IStaplerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.stapler, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.stapler, ...chosen };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const base = quantity<Dimension>("baseHeight");
@@ -105,7 +107,7 @@ export function createStapler(
       ],
     },
     parts: [
-      strip("base", base, build.bodyColor),
+      strip("base", base, colors.body),
       {
         id: "pedestal",
         shape: {
@@ -114,7 +116,7 @@ export function createStapler(
           height: throat,
           depth: post,
         },
-        color: build.bodyColor,
+        color: colors.body,
         surface: "steel",
       },
       {
@@ -125,7 +127,7 @@ export function createStapler(
           height: anvil,
           depth: scaled(build.anvilDepth, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
       {
@@ -145,7 +147,7 @@ export function createStapler(
           ],
           depth: scaled(magazine.length, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
       {
@@ -157,10 +159,10 @@ export function createStapler(
           height: scaled(build.strip.height, difference<Dimension>(deep, wall)),
           depth: scaled(build.staples, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
-      strip("cap", scaled(1 - magazine.height, arm), build.capColor),
+      strip("cap", scaled(1 - magazine.height, arm), colors.cap),
     ],
     connections: [
       {

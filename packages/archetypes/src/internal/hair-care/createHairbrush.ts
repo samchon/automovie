@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
 import { HAIRBRUSH_ROUND_BUILD } from "./HAIRBRUSH_ROUND_BUILD";
+import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
@@ -25,7 +26,15 @@ export function createHairbrush(
   params: AutoMovieArchetypeHairCare.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, head, location, id, build: _build, ...sizes } = params;
+  const {
+    kind: _kind,
+    head,
+    location,
+    id,
+    build: _build,
+    colors: _colors,
+    ...sizes
+  } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleThickness = quantity<Dimension>("handleThickness");
   const paddle = params.head === "paddle" ? params : null;
@@ -35,13 +44,19 @@ export function createHairbrush(
     ...HAIRBRUSH_ROUND_BUILD,
     ...(params.head === "round" ? params.build : {}),
   };
+  const flat = { ...HAIR_CARE_COLORS.paddle, ...paddle?.colors };
+  const turned = {
+    ...HAIR_CARE_COLORS.round,
+    ...(params.head === "round" ? params.colors : {}),
+  };
   const form =
     params.head === "paddle"
-      ? declarePaddleHead(field, plate)
+      ? declarePaddleHead(field, plate, flat)
       : declareRoundHead(
           params.rings ?? RINGS,
           params.ringBristles ?? ROUND,
           barrel,
+          turned,
         );
   const reasons: Partial<Record<Dimension, string>> = {
     handleLength: "The handle has a positive length.",
@@ -118,7 +133,7 @@ export function createHairbrush(
           to: form.neck,
           start: scaled(0.5, handleThickness),
         },
-        color: (paddle === null ? barrel : plate).handleColor,
+        color: (paddle === null ? turned : flat).handle,
         surface: "plastic",
       },
       ...form.parts,

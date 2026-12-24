@@ -11,10 +11,12 @@ import { declareHairbrushPin } from "./declareHairbrushPin";
  * @param counts The number of bristles in each column across the cushion, from
  *   `-X` to `+X`; the columns share the cushion's width evenly.
  * @param form How the head is made.
+ * @param colors The brush's colors.
  */
 export function declarePaddleHead(
   counts: readonly number[],
   form: AutoMovieArchetypeHairCare.IPaddleBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHairCare.PaddleColored, string>>,
 ): IHairbrushHead {
   const columns = counts.map((count, index) => ({
     id: `bristle${index + 1}`,
@@ -61,7 +63,7 @@ export function declarePaddleHead(
           ],
           depth: headThickness,
         },
-        color: form.headColor,
+        color: colors.head,
         surface: "plastic",
       },
       {
@@ -74,7 +76,7 @@ export function declarePaddleHead(
             z: scaled(form.cushion / 2, headLength),
           },
         },
-        color: form.cushionColor,
+        color: colors.cushion,
         surface: "rubber",
       },
       ...columns.map((column) =>
@@ -82,7 +84,7 @@ export function declarePaddleHead(
           column.id,
           { part: null },
           { part: null, offset: { y: top } },
-          form.bristleColor,
+          colors.bristle,
         ),
       ),
     ],

@@ -14,6 +14,7 @@ import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
+import { SIDE_DRUM_COLORS } from "./SIDE_DRUM_COLORS";
 
 /**
  * A side drum standing on its lower hoop: a hollow shell, a skin and a hoop at
@@ -25,10 +26,11 @@ export function createSideDrumArchetype(
   params: AutoMovieArchetypeSideDrum.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSideDrum.Affordance, Dimension> {
-  const { shell, skin, hoop, rods, snares, paint } = {
+  const { shell, skin, hoop, rods, snares } = {
     ...SIDE_DRUM_BUILD,
     ...params.build,
   };
+  const colors = { ...SIDE_DRUM_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const foot = scaled<Dimension>(hoop.proud, depth);
@@ -38,7 +40,7 @@ export function createSideDrumArchetype(
     { x: 0, y: foot, z: 0 },
     false,
     { shell, skin, hoop },
-    paint,
+    colors,
   );
   // A rod goes through the rims of both hoops, half way between two of them
   // beside the sling, and through its lug, which stands in the shell's wall.
@@ -59,7 +61,7 @@ export function createSideDrumArchetype(
             parts: [
               {
                 id: `rod${index + 1}`,
-                color: paint.chrome,
+                color: colors.chrome,
                 shape: {
                   type: "strut" as const,
                   radius: scaled<Dimension>(rods.thick / 2, diameter),
@@ -75,7 +77,7 @@ export function createSideDrumArchetype(
                 difference(rim, wall),
                 scaled(rods.lug.high, depth),
                 scaled(rods.lug.wide, diameter),
-                paint.chrome,
+                colors.chrome,
               ),
             ],
             connection: {
@@ -102,7 +104,7 @@ export function createSideDrumArchetype(
           radius,
           { x: scaled(-snares.long / 2, diameter), y, z },
           { x: scaled(snares.long / 2, diameter), y, z },
-          paint.snares,
+          colors.snares,
           false,
         );
       });

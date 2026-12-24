@@ -22,8 +22,4 @@ export const UMBRELLA_BUILD: Readonly<AutoMovieArchetypeUmbrella.IBuild> = {
   stretcherAt: 0.3,
   stretcher: 0.35,
   stretcherRadius: 0.0015,
-  handleColor: "#3a2a1e",
-  metalColor: "#2c2f33",
-  ribColor: "#1f2a44",
-  canopyColor: "#1f2a44",
 };

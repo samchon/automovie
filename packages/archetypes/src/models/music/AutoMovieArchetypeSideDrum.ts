@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
+import { SIDE_DRUM_COLORS } from "../../internal/instrument-construction/SIDE_DRUM_COLORS";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
@@ -58,6 +59,9 @@ export namespace AutoMovieArchetypeSideDrum {
 
     /** The build; each part left out is {@link BUILD}'s. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** The build of a drum, as shares of its diameter or its depth. */
@@ -76,24 +80,6 @@ export namespace AutoMovieArchetypeSideDrum {
 
     /** The strands across the lower skin; none for a tenor drum. */
     snares: ISnares | null;
-
-    /** The colours. */
-    paint: IPaint;
-  }
-
-  /** The colours of a drum. */
-  export interface IPaint {
-    /** Of its hoops, its rods and their lugs. */
-    chrome: string;
-
-    /** Of its shell. */
-    shell: string;
-
-    /** Of its skins. */
-    skin: string;
-
-    /** Of the strands under it. */
-    snares: string;
   }
 
   /** The rods from hoop to hoop, evenly round the drum. */
@@ -144,4 +130,17 @@ export namespace AutoMovieArchetypeSideDrum {
 
   /** The authored build of a drum whose author states none. */
   export const BUILD: IBuild = SIDE_DRUM_BUILD;
+
+  /**
+   * What of a drum has a color of its own:
+   *
+   * - `chrome`: the hoops, the rods and their lugs.
+   * - `shell`: the shell.
+   * - `skin`: the skins.
+   * - `snares`: the strands under it.
+   */
+  export type Colored = "chrome" | "shell" | "skin" | "snares";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = SIDE_DRUM_COLORS;
 }

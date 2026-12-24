@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 /**
@@ -17,8 +18,9 @@ export function createRubberStamp(
   params: AutoMovieArchetypeDeskTools.IStampParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.rubberStamp, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.rubberStamp, ...chosen };
   const width = quantity<Dimension>("faceWidth");
   const depth = quantity<Dimension>("faceDepth");
   const base = quantity<Dimension>("baseHeight");
@@ -67,7 +69,7 @@ export function createRubberStamp(
       {
         id: "die",
         shape: { type: "box", width, height: scaled(build.die, base), depth },
-        color: build.dieColor,
+        color: colors.die,
         surface: "rubber",
       },
       {
@@ -78,7 +80,7 @@ export function createRubberStamp(
           height: scaled(1 - build.die, base),
           depth,
         },
-        color: build.mountColor,
+        color: colors.mount,
         surface: "wood",
       },
       {
@@ -90,7 +92,7 @@ export function createRubberStamp(
             outer: scaled(row.radius, radius),
           })),
         },
-        color: build.handleColor,
+        color: colors.handle,
         surface: "wood",
       },
     ],

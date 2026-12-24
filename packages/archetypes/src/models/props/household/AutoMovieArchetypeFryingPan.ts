@@ -7,6 +7,7 @@ import type {
 
 import { FRYING_PAN_BANDS } from "../../../internal/frying-pan/FRYING_PAN_BANDS";
 import { FRYING_PAN_BUILD } from "../../../internal/frying-pan/FRYING_PAN_BUILD";
+import { FRYING_PAN_COLORS } from "../../../internal/frying-pan/FRYING_PAN_COLORS";
 import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
 import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
 import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
@@ -132,9 +133,12 @@ export namespace AutoMovieArchetypeFryingPan {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Where the pan's handles are fixed, and its colors. */
+  /** Where the pan's handles are fixed. */
   export interface IBuild {
     /** The share of the long handle that its metal tang takes. */
     tang: number;
@@ -165,17 +169,20 @@ export namespace AutoMovieArchetypeFryingPan {
      * handle is told; absent, no hand is compared.
      */
     hold?: number;
-
-    /** Color of the floor and the wall, as `#rrggbb`. */
-    panColor: string;
-
-    /** Color of the long handle. */
-    handleColor: string;
-
-    /** Color of the bracket, the tang and the helper loop. */
-    fittingColor: string;
   }
 
-  /** The stock places and colors: all of it is authored. */
+  /** The stock places: all of them are authored. */
   export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
+
+  /**
+   * What of a pan has a color of its own:
+   *
+   * - `pan`: the floor and the wall.
+   * - `handle`: the long handle.
+   * - `fitting`: the bracket, the tang and the helper loop.
+   */
+  export type Colored = "pan" | "handle" | "fitting";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = FRYING_PAN_COLORS;
 }

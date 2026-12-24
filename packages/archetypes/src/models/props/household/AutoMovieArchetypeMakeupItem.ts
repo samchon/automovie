@@ -272,6 +272,14 @@ export namespace AutoMovieArchetypeMakeupItem {
     build?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>;
 
     /**
+     * What differs from the clamshell of
+     * {@link AutoMovieArchetypeCompactMirror.COLORS}, as `#rrggbb`.
+     */
+    colors?: Readonly<
+      Partial<Record<AutoMovieArchetypeCompactMirror.ClamshellColored, string>>
+    >;
+
+    /**
      * Linear colour of the powder that covers the pan. The channel `worn` then bares the
      * pan again, from 0 to 1. The pan is bare when absent.
      */

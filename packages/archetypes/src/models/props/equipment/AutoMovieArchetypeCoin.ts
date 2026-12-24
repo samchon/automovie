@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
+import { COIN_COLORS } from "../../../internal/coin/COIN_COLORS";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 
@@ -44,12 +45,6 @@ export namespace AutoMovieArchetypeCoin {
 
     /** The bevel round both edges. */
     edge: IEdge;
-
-    /** Colour of the rim, as `#rrggbb`. */
-    rimColor: string;
-
-    /** Colour of the faces, as `#rrggbb`. */
-    faceColor: string;
   }
 
   /** The bevel of a rim. */
@@ -64,6 +59,17 @@ export namespace AutoMovieArchetypeCoin {
   /** The build of a coin whose author states none; all of it is authored. */
   export const BUILD: Readonly<IBuild> = COIN_BUILD;
 
+  /**
+   * What of a coin has a color of its own:
+   *
+   * - `rim`: the rim.
+   * - `face`: the faces.
+   */
+  export type Colored = "rim" | "face";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = COIN_COLORS;
+
   /** Source location, optional scene ID, every dimension and the build. */
   export interface IParams extends Record<Dimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -71,6 +77,9 @@ export namespace AutoMovieArchetypeCoin {
 
     /** How the coin is struck, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every dimension. */

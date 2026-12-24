@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
+import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
 import { createEarbud } from "../../../internal/earbuds/createEarbud";
 import { createEarbudCase } from "../../../internal/earbuds/createEarbudCase";
@@ -99,6 +100,9 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** What the bud is made to, over {@link BUILDS}. */
     build?: Partial<IBudBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BudColored, string>>>;
   }
 
   /** A charging case's parameters. */
@@ -114,6 +118,9 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** What the case is made to, over {@link BUILDS}. */
     build?: Partial<ICaseBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CaseColored, string>>>;
   }
 
   /** How a bud is made, in shares of its head's and its tip's radius. */
@@ -123,12 +130,6 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The soft ear tip. */
     tip: ITip;
-
-    /** Color of the head and the stem, as `#rrggbb`. */
-    shellColor: string;
-
-    /** Color of the ear tip. */
-    tipColor: string;
   }
 
   /** An ear tip. */
@@ -153,12 +154,6 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The bevelled corners, of the depth. */
     corner: number;
-
-    /** Color of the case and its lid, as `#rrggbb`. */
-    shellColor: string;
-
-    /** Color of the plate with the two pockets. */
-    deckColor: string;
   }
 
   /** The build of each kind. */
@@ -169,6 +164,34 @@ export namespace AutoMovieArchetypeEarbuds {
 
   /** The builds whose author states none; all of it is authored. */
   export const BUILDS: Readonly<IBuilds> = EARBUDS_BUILDS;
+
+  /**
+   * What of a bud has a color of its own:
+   *
+   * - `shell`: the head and the stem.
+   * - `tip`: the ear tip.
+   */
+  export type BudColored = "shell" | "tip";
+
+  /**
+   * What of a charging case has a color of its own:
+   *
+   * - `shell`: the case and its lid.
+   * - `deck`: the plate with the two pockets.
+   */
+  export type CaseColored = "shell" | "deck";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A bud. */
+    earbud: Readonly<Record<BudColored, string>>;
+
+    /** A charging case. */
+    chargingCase: Readonly<Record<CaseColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = EARBUDS_COLORS;
 
   /** Parameters of either kind. */
   export type IParams = IEarbudParams | ICaseParams;
@@ -189,11 +212,11 @@ export namespace AutoMovieArchetypeEarbuds {
   export const REFERENCE: {
     readonly earbud: Omit<
       IEarbudParams,
-      "kind" | "location" | "id" | "side" | "build"
+      "kind" | "location" | "id" | "side" | "build" | "colors"
     >;
     readonly chargingCase: Omit<
       ICaseParams,
-      "kind" | "location" | "id" | "build"
+      "kind" | "location" | "id" | "build" | "colors"
     >;
   } = {
     earbud: {

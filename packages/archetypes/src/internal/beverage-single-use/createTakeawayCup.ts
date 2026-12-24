@@ -47,6 +47,7 @@ export function createTakeawayCup(
         rim: height,
         straw: straw !== undefined,
         build: made,
+        color: painted.lid,
       })
     : { parts: [], connections: [], sites: [], constraints: [] };
   const drawn: Partial<Record<Dimension, number>> = { ...fixed };

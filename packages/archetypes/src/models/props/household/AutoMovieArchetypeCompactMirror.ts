@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { CLAMSHELL_BUILD } from "../../../internal/compact-mirror/CLAMSHELL_BUILD";
+import { COMPACT_MIRROR_COLORS } from "../../../internal/compact-mirror/COMPACT_MIRROR_COLORS";
 import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
 import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_BUILD";
@@ -136,15 +137,6 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** The hinge's three knuckles. */
     knuckle: IKnuckle;
-
-    /** Colour of the case, as `#rrggbb`. */
-    caseColor: string;
-
-    /** Colour of the pan, as `#rrggbb`. */
-    panColor: string;
-
-    /** Colour of the mirror, as `#rrggbb`. */
-    glassColor: string;
   }
 
   /** One knuckle, in shares of the case's radius unless stated. */
@@ -171,12 +163,6 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** Thickness of the glass. */
     glass: number;
-
-    /** Colour of the frame, the back and the handle, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mirror, as `#rrggbb`. */
-    glassColor: string;
   }
 
   /** The builds of mirrors whose author states none; all of it is authored. */
@@ -184,6 +170,35 @@ export namespace AutoMovieArchetypeCompactMirror {
     clamshellCompact: IClamshellBuild;
     handMirror: IHandMirrorBuild;
   }> = { clamshellCompact: CLAMSHELL_BUILD, handMirror: HAND_MIRROR_BUILD };
+
+  /**
+   * What of a pocket compact has a color of its own:
+   *
+   * - `case`: the case.
+   * - `pan`: the pan.
+   * - `glass`: the mirror.
+   */
+  export type ClamshellColored = "case" | "pan" | "glass";
+
+  /**
+   * What of a hand mirror has a color of its own:
+   *
+   * - `frame`: the frame, the back and the handle.
+   * - `glass`: the mirror.
+   */
+  export type HandMirrorColored = "frame" | "glass";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A pocket compact. */
+    clamshellCompact: Readonly<Record<ClamshellColored, string>>;
+
+    /** A hand mirror. */
+    handMirror: Readonly<Record<HandMirrorColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = COMPACT_MIRROR_COLORS;
 
   /** Either kind's parameters. */
   export type IParams = ICompactParams | IHandMirrorParams;
@@ -195,6 +210,9 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** What the compact is made to, over {@link BUILDS}. */
     build?: Partial<IClamshellBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<ClamshellColored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -213,6 +231,9 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** What the mirror is made to, over {@link BUILDS}. */
     build?: Partial<IHandMirrorBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<HandMirrorColored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

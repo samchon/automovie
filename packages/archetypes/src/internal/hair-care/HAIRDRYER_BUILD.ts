@@ -24,7 +24,4 @@ export const HAIRDRYER_BUILD: AutoMovieArchetypeHairCare.IDryerBuild = {
   switchWidth: 0.5,
   switchHeight: 0.15,
   switchDepth: 0.12,
-  color: "#2f3742",
-  dark: "#15181d",
-  switchColor: "#d8d8da",
 };

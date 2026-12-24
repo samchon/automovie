@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 /**
@@ -21,8 +22,9 @@ export function createInkPad(
   params: AutoMovieArchetypeDeskTools.IInkPadParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.inkPad, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.inkPad, ...chosen };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const tray = quantity<Dimension>("trayHeight");
@@ -59,7 +61,7 @@ export function createInkPad(
       ],
       depth: height,
     },
-    color: build.caseColor,
+    color: colors.case,
     surface: "plastic",
   });
   return {
@@ -115,7 +117,7 @@ export function createInkPad(
       {
         id: "trayFloor",
         shape: { type: "box", width, height: floor, depth },
-        color: build.caseColor,
+        color: colors.case,
         surface: "plastic",
       },
       rim("trayRim", difference(tray, floor)),
@@ -127,14 +129,14 @@ export function createInkPad(
           height: difference(face, floor),
           depth: reach,
         },
-        color: build.padColor,
+        color: colors.pad,
         surface: "felt",
       },
       rim("lidRim", lip),
       {
         id: "lidTop",
         shape: { type: "box", width, height: difference(lid, lip), depth },
-        color: build.caseColor,
+        color: colors.case,
         surface: "plastic",
       },
     ],

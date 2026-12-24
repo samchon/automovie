@@ -16,7 +16,7 @@ export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, powder, build, ...fixed } = params;
+  const { kind: _kind, location, id, powder, build, colors, ...fixed } = params;
   const shell = declareClamshell<Affordance>(
     {
       hinge: "lid",
@@ -26,6 +26,7 @@ export function createMakeupCompact(
       pan: "pan",
     },
     build,
+    colors,
   );
   const coat =
     powder === undefined

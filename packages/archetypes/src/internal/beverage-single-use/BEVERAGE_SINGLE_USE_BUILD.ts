@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/con
 export const BEVERAGE_SINGLE_USE_BUILD: AutoMovieArchetypeBeverageSingleUse.IBuilds =
   {
     lid: {
-      color: "#2d2a28",
       skirt: 0.4,
       spout: 0.4,
       spoutInset: 1.2,
@@ -13,10 +12,6 @@ export const BEVERAGE_SINGLE_USE_BUILD: AutoMovieArchetypeBeverageSingleUse.IBui
       strawHole: 1.1,
     },
     can: {
-      bodyColor: "#b9bcc2",
-      endColor: "#cfd2d6",
-      flapColor: "#c3c6cb",
-      tabColor: "#d4d7db",
       mouth: { centre: 0.52, across: 0.42, along: 0.34, flap: 0.97 },
       rivet: { radius: 0.12, height: 1.5, plate: 0.16, hole: 0.17 },
       finger: 0.3,

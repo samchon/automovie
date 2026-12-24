@@ -13,6 +13,7 @@ import { touching } from "../contact-surfaces/touching";
 import { neverBack } from "../rig-ties/neverBack";
 import { pushedBy } from "../rig-ties/pushedBy";
 import { streamOf } from "../vessel-contents/streamOf";
+import { BEVERAGE_CAN_COLORS } from "./BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
@@ -26,8 +27,10 @@ export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, stream, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, stream, ...fixed } =
+    params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
+  const colors = { ...BEVERAGE_CAN_COLORS, ...chosen };
   const { mouth, rivet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
   const edge: number = mouth.centre - mouth.along;
@@ -58,7 +61,7 @@ export function createBeverageCan(
     {
       id: "bottom",
       shape: { type: "cylinder", radius: lidRadius, height: wall },
-      color: made.bodyColor,
+      color: colors.body,
       surface: "aluminium",
     },
     {
@@ -77,7 +80,7 @@ export function createBeverageCan(
           { y: height, outer: neckRadius, inner: lidRadius },
         ],
       },
-      color: made.bodyColor,
+      color: colors.body,
       surface: "aluminium",
     },
     {
@@ -95,7 +98,7 @@ export function createBeverageCan(
         ],
         depth: wall,
       },
-      color: made.endColor,
+      color: colors.end,
       surface: "aluminium",
     },
     {
@@ -110,7 +113,7 @@ export function createBeverageCan(
         ),
         depth: scaled(0.5, wall),
       },
-      color: made.flapColor,
+      color: colors.flap,
       surface: "aluminium",
     },
     {
@@ -120,7 +123,7 @@ export function createBeverageCan(
         radius: scaled(rivet.radius, tabWidth),
         height: scaled(rivet.height, tabThickness),
       },
-      color: made.endColor,
+      color: colors.end,
       surface: "aluminium",
     },
     {
@@ -133,7 +136,7 @@ export function createBeverageCan(
           inner: scaled(rivet.radius, tabWidth),
         })),
       },
-      color: made.tabColor,
+      color: colors.tab,
       surface: "aluminium",
     },
     {
@@ -160,7 +163,7 @@ export function createBeverageCan(
         ],
         depth: tabThickness,
       },
-      color: made.tabColor,
+      color: colors.tab,
       surface: "aluminium",
     },
   ];

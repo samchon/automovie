@@ -21,13 +21,14 @@ export function declareTakeawayLid(props: {
   rim: IAutoMovieModelDeclaration.IBind<number, Dimension>;
   straw: boolean;
   build: AutoMovieArchetypeBeverageSingleUse.ILidBuild;
+  color: string;
 }): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   sites: Node<IAutoMovieModelSite<Affordance>>[];
   constraints: IAutoMovieModelConstraint<Dimension>[];
 } {
-  const { rim, straw, build } = props;
+  const { rim, straw, build, color } = props;
   const rimRadius = scaled(0.5, quantity<Dimension>("rimDiameter"));
   const wall = quantity<Dimension>("wallThickness");
   const lidHeight = quantity<Dimension>("lidHeight");
@@ -45,7 +46,7 @@ export function declareTakeawayLid(props: {
       segments,
     },
   ];
-  const skin = { color: build.color, surface: "plastic" } as const;
+  const skin = { color, surface: "plastic" } as const;
   return {
     parts: [
       {

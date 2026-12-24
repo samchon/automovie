@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
+import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
 
 /** The lid of a takeaway cup by itself, its skirt standing at `Y` zero. */
@@ -18,7 +19,7 @@ export function createTakeawayLid(
   AutoMovieArchetypeBeverageSingleUse.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, color, ...fixed } = params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.lid, ...build };
   const skirt = scaled<Dimension>(made.skirt, quantity<Dimension>("lidHeight"));
   const straw: boolean = params.strawDiameter !== undefined;
@@ -26,6 +27,7 @@ export function createTakeawayLid(
     rim: skirt,
     straw,
     build: made,
+    color: color ?? TAKEAWAY_CUP_COLORS.lid,
   });
   return {
     type: "model",

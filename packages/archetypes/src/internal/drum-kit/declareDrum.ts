@@ -21,7 +21,7 @@ import { roundPart } from "../device-parts/roundPart";
  * @param laid Whether its axis lies along `+Z`, struck from the rear, instead
  *   of standing up, struck from above.
  * @param form Its shell, skins and hoops.
- * @param paint The colours of its shell, its skins and its hoops.
+ * @param colors The colors of its shell, its skins and its hoops.
  * @returns Its parts and their places.
  */
 export function declareDrum<D extends string>(
@@ -30,7 +30,7 @@ export function declareDrum<D extends string>(
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
   { shell, skin, hoop }: AutoMovieArchetypeDrumKit.IDrum,
-  paint: Pick<AutoMovieArchetypeDrumKit.IPaint, "chrome" | "shell" | "skin">,
+  colors: Readonly<Record<"chrome" | "shell" | "skin", string>>,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -52,7 +52,7 @@ export function declareDrum<D extends string>(
       part,
       scaled(hoop.wide / 2, size.diameter),
       share(hoop.height),
-      paint.chrome,
+      colors.chrome,
       radius,
     );
   return {
@@ -61,11 +61,11 @@ export function declareDrum<D extends string>(
         id,
         radius,
         share(1 - 2 * skin),
-        paint.shell,
+        colors.shell,
         scaled(0.5 - shell, size.diameter),
       ),
-      roundPart(near, radius, share(skin), paint.skin),
-      roundPart(far, radius, share(skin), paint.skin),
+      roundPart(near, radius, share(skin), colors.skin),
+      roundPart(far, radius, share(skin), colors.skin),
       hooped(nearHoop),
       hooped(farHoop),
     ],
