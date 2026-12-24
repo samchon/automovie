@@ -13,6 +13,6 @@ The scaffold ships [Workflow](workflow.md) and [Repair](repair.md) to production
 | [Conventions](convention.md) | Name, place, declare or document code of a package or public SDK, or change a public operation |
 | [Implementation](implementation.md) | Write or change logic, input checks or algorithms, or replace an old form |
 | [Foreign source](foreign-source.md) | Study, copy, port or refer to an outside work |
-| [Tools and configuration](tooling.md) | Choose a tool, write a script or harness, or change a tsconfig |
+| [Tools and configuration](tooling.md) | Choose a tool, write a script or harness, or change a tsconfig or a runtime dependency |
 | [Repair](repair.md) | Change existing behavior |
 | [Testing](testing/SKILL.md) | Write or run tests and checks |
