@@ -20,6 +20,7 @@ export const DEFAULT_HUMANOID_SUM_LIMITS: readonly IHumanJointSumLimit[] = [
       { bone: "chest", axis: "twist", weight: 1 },
       { bone: "upperChest", axis: "twist", weight: 1 },
     ],
-    bounds: [{ at: 0, min: -45, max: 45 }],
+    least: -45,
+    most: 45,
   },
 ];

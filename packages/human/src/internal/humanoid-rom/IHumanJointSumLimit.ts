@@ -9,11 +9,11 @@ export interface IHumanJointSumLimit {
   /** The angles whose sum is bounded. */
   of: IHumanJointSumLimit.ITerm[];
 
-  /** The angles at whose sum the bounds are read. Absent, that sum is zero. */
-  by?: IHumanJointSumLimit.ITerm[];
+  /** Least sum, degrees. */
+  least: number;
 
-  /** The bounds at rising values of `by`, linear between two and held beyond both ends. */
-  bounds: IHumanJointSumLimit.IBound[];
+  /** Greatest sum, degrees. */
+  most: number;
 }
 export namespace IHumanJointSumLimit {
   /** One angle of a sum. */
@@ -26,17 +26,5 @@ export namespace IHumanJointSumLimit {
 
     /** Its factor. */
     weight: number;
-  }
-
-  /** The bounds at one value of `by`, degrees. */
-  export interface IBound {
-    /** The sum of `by`. */
-    at: number;
-
-    /** Least sum of `of`. */
-    min: number;
-
-    /** Greatest sum of `of`. */
-    max: number;
   }
 }

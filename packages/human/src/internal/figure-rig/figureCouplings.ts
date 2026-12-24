@@ -19,18 +19,15 @@ export function figureCouplings(
     return turn ? [turn.coupling] : [];
   });
   const sums: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_SUM_LIMITS.map((
-    { of, by, bounds },
+    { of, least, most },
     index,
   ): IAutoMovieRigCoupling => {
-    const [bound] = bounds;
-    if (by !== undefined || bounds.length !== 1 || bound === undefined)
-      throw new Error("A rig holds no sum whose bounds follow another sum.");
     const terms = of.filter(({ bone }) => ids.has(bone));
     return {
       type: "sum",
       id: `sum.${index}`,
       terms: terms.map(({ bone, axis, weight }) => ({ coordinate: { of: bone, axis }, factor: weight })),
-      range: { least: bound.min, most: bound.max },
+      range: { least, most },
     };
   });
   return [...sums, ...turns];

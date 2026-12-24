@@ -4,12 +4,14 @@ import {
   AutoMovieGeometryRigRoomOperations as RigRoom,
 } from "@automovie/geometry";
 import type {
+  AutoMovieStagingUnit,
   IAutoMovieGeometryError,
   IAutoMovieResolvedCoordinate,
   IAutoMovieRigCoordinate,
   IAutoMovieRigPose,
 } from "@automovie/interface";
 
+import { ROW_MISS } from "../figure-rig/ROW_MISS";
 import { humanResultFailure } from "../result/humanResultFailure";
 import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
 
@@ -84,7 +86,7 @@ export function prepareAdmitHumanSkinPose(
         );
         continue;
       }
-      const { reason, coordinate, value, taken, least, most } = fault;
+      const { reason, coordinate, value, taken, least, most, unit } = fault;
       const name: string = coordinate.axis ? `${coordinate.of}.${coordinate.axis}` : coordinate.of;
       if (reason === "name")
         warn(
@@ -93,8 +95,7 @@ export function prepareAdmitHumanSkinPose(
           value,
           "a joint or a channel of this skin",
         );
-      // A solved pose is only as exact as this.
-      else if (Math.abs(value - taken!) > EXACT)
+      else if (Math.abs(value - taken!) > exactness(unit!))
         warn(
           `The value ${value} of "${name}" is past its limit${reason === "shared" ? " with the other values of this pose" : ""}. It is drawn at ${taken}.`,
           "$input.values",
@@ -114,7 +115,7 @@ export function prepareAdmitHumanSkinPose(
           Math.min(most, Math.max(least, RigRoom.followerOf(rig, coupling, one, settled)!.value));
         const drivers: readonly number[] = RigRoom.leadersOf(coupling, one)
           .filter((leader) => settled[leader] !== rig.coordinates[leader]!.rest);
-        if (drivers.length > 0 && Math.abs(asked - settled[one]!) > EXACT)
+        if (drivers.length > 0 && Math.abs(asked - settled[one]!) > exactness(rig.coordinates[one]!.unit))
           warn(
             `"${nameOf(rig.coordinates[one]!)}" is stated itself. It is drawn at ${settled[one]}, and what else moves it does not count there: ${drivers.map((leader) => `"${nameOf(rig.coordinates[leader]!)}"`).join(", ")}.`,
             "$input.values",
@@ -131,5 +132,10 @@ function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {
   return axis ? `${of}.${axis}` : of;
 }
 
-/** Far below what can be seen of an angle in degrees, a way in metres or a share. */
-const EXACT: number = 1e-6;
+/**
+ * How far a value may pass its limit without a word: an angle by the 0.001 radians to which a pose
+ * is solved, a way in metres or a share by what rounding leaves.
+ */
+function exactness(unit: AutoMovieStagingUnit): number {
+  return unit === "deg" ? ROW_MISS : 1e-6;
+}

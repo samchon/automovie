@@ -25,8 +25,9 @@ export interface IHumanTwistSegment {
    * Each helper's place from the segment's start, 0, to its tip, 1, rising. Any number.
    *
    * Left out, the twist is even over the whole length: one helper stands at each end, and the skin
-   * between them turns by its share of the way. A blend of dual quaternions is a rigid turn, so the
-   * limb keeps its thickness between them, however far apart the two are turned.
+   * between them turns by its share of the way. A blend of dual quaternions is a rigid turn the
+   * shorter way round, so the limb keeps its thickness between them while the two are turned apart
+   * by less than half a turn.
    */
   readonly fractions?: readonly number[];
 }

@@ -2,10 +2,12 @@
 (https://github.com/NVlabs/SOMA-X, revision
 01ab5b5c0876058bd27d34b1607d74b2e55e0cf4).
 
-  File: internal/skin-rig/HUMAN_SOMA_JOINTS
+  Files: internal/body-anatomy/posture/HUMAN_POSTURE_A and
+  HUMAN_POSTURE_A_HAND, and internal/hand/hand-proportions/HUMAN_HAND_KNUCKLES
   From: assets/SOMA_template_rig.usda
-  Changes: only the rest places of the joints are taken, in metres, this
-  package's axes and its joint names.
+  Changes: only the rest places of some joints are read. The lean of the legs
+  and the bends of the fingers are restated as angles, and the arch of the
+  knuckles and the base of the thumb as proportions of the hand.
 
   File: internal/body-rig/HUMAN_TWIST_SEGMENTS
   From: assets/SOMA_procedural_transforms.json

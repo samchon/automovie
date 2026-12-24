@@ -39,11 +39,13 @@ test("a value past its limit is told with the value that is drawn", (): void => 
   assert.match(warnings[0]!.reason, /leftLowerLeg\.flexion.*drawn at 90/u);
 });
 
-test("a value past its limit by less than can be seen brings no warning", (): void => {
+test("an angle past its limit by less than 0.001 radians brings no warning, a share by 0.001 does", (): void => {
   const warningsAt = (flexion: number): number =>
     admit(poseOf({ leftLowerLeg: { flexion } })).warnings.length;
-  assert.equal(warningsAt(90 + 5e-7), 0);
-  assert.equal(warningsAt(90 + 2e-6), 1);
+  assert.equal(warningsAt(90.057), 0);
+  assert.equal(warningsAt(90.058), 1);
+  assert.equal(admit(poseOf({ jawOpen: 1 + 5e-7 })).warnings.length, 0);
+  assert.equal(admit(poseOf({ jawOpen: 1.001 })).warnings.length, 1);
 });
 
 test("what the skin does not have and the earlier of two values are told", (): void => {
