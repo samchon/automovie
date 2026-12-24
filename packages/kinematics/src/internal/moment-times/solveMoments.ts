@@ -6,6 +6,7 @@ import type { IMomentSolution } from "./IMomentSolution";
 import { answerTimes } from "./answerTimes";
 import { beginPlan } from "./beginPlan";
 import { callOff } from "./callOff";
+import { hasPassed } from "./hasPassed";
 import { nextCut } from "./nextCut";
 import { passEvent } from "./passEvent";
 import { solveCurves } from "./solveCurves";
@@ -25,7 +26,7 @@ export function solveMoments(
   props: AutoMovieKinematicsMomentTimes.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> {
   const events: { readonly moment: number; readonly second: number }[] = props.events
-    .flatMap(({ moment, second }) => second === null ? [] : [{ moment, second }])
+    .flatMap(({ moment, second }) => second === null || hasPassed(props.past, moment) ? [] : [{ moment, second }])
     .sort((a, b): number => a.second === b.second ? a.moment - b.moment : a.second - b.second);
   let plan: IMomentPlan = beginPlan(props);
   let come: number = 0;

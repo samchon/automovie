@@ -15,26 +15,28 @@ import { hurriedRows } from "./hurriedRows";
  */
 export function answerTimes(
   { durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
-  { inner }: IMomentPlan,
-  { seconds, rows, late, given }: IMomentSolution,
+  { inner, passed }: IMomentPlan,
+  { seconds, rows, late, given, wishes }: IMomentSolution,
 ): AutoMovieKinematicsMomentTimes.ITimes {
   const missed: IAutoMovieResolvedSchedule.IMiss[] = [];
   const unmet: Set<number> = new Set(given.map(({ duration }): number => duration).filter((duration: number): boolean => duration >= 0));
   for (const { duration, from, to, layer, wish } of rows) {
-    if (layer !== 1 && !late.has(duration)) continue;
-    const { most }: IAutoMovieResolvedDuration = durations[duration];
+    const { least, most }: IAutoMovieResolvedDuration = durations[duration];
     const lasts: number = seconds[to] - seconds[from];
+    const isShort: boolean = passed.has(duration) && lasts < least - tolerance;
+    if (isShort || ((late.has(duration) || passed.has(duration)) && lasts > most + tolerance)) unmet.add(duration);
+    if (layer !== 1 && !late.has(duration)) continue;
     const by: number = lasts - (layer === 1 ? wish : most);
     if (Math.abs(by) > tolerance) missed.push({ duration, by });
-    if (late.has(duration) && lasts > most + tolerance) unmet.add(duration);
   }
   // A limit that another bound excludes is no hardest effort. It is exceeded, and that is told.
-  const left: ReadonlySet<number> = new Set([...late, ...given.map(({ duration }): number => duration)]);
+  const left: ReadonlySet<number> = new Set([...late, ...unmet]);
   return {
     seconds: seconds.map((second: number, moment: number): number =>
       inner.has(moment) && second > seconds[1] + tolerance ? Number.NaN : second),
     missed,
     hurried: hurriedRows(rows.filter(({ duration }: IMomentRow): boolean => !left.has(duration)), seconds, tolerance),
     unmet: Int32Array.from(unmet).sort((a: number, b: number): number => a - b),
+    curved: Array.from(wishes, ([duration, wanted]): AutoMovieKinematicsMomentTimes.IWanted => ({ duration, seconds: wanted })),
   };
 }

@@ -25,6 +25,9 @@ export interface IMomentPlan {
   /** Numbers of durations that would bring a moment before one that already came. */
   readonly late: ReadonlySet<number>;
 
+  /** Numbers of durations that the caller hands over as passed. They are measured and ask nothing. */
+  readonly passed: ReadonlySet<number>;
+
   /** Moments inside a statement that ended before them. The staging may end before them too. */
   readonly inner: ReadonlySet<number>;
 

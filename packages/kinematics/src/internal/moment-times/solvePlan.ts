@@ -64,7 +64,7 @@ export function solvePlan(
   let slack: number = (tolerance * SLACK_SHARE) / never.filter((gone: boolean): boolean => !gone).length;
   for (;;) {
     const network: IMomentNetwork = {
-      rows: loosenRows(held.filter(({ duration }: IMomentRow): boolean => !late.has(duration)), given, tolerance),
+      rows: loosenRows(held.filter(({ duration }: IMomentRow): boolean => !late.has(duration) && !plan.passed.has(duration)), given, tolerance),
       seconds: plan.seconds,
       never,
       floor,

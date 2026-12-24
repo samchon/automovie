@@ -16,6 +16,7 @@ Moments are numbers, and bounds, wishes, stated seconds, shares, shifts, events 
 | Wishes | WLO+ by Khatib, Morris, Morris and Venable, IJCAI 2003: find the least greatest miss, freeze what cannot do better, repeat. A miss counts in proportion to its wish |
 | Parts that are solved alone | blocks of the network, NetworkX 3.4.2 `_biconnected_dfs` |
 | Events and calls | own rule. The plan without them is solved first, then each is taken in the order of its seconds, keeps all seconds before it and plans the rest again |
+| What has passed | own rule. Its seconds are fixed, what was called off before is called off again, and a duration between two passed moments is measured and leaves the network (`passBegin.ts`) |
 | Wishes that follow a curve | own rule, a fixed point. The durations are first laid one behind the other in the order of their moments, each curve read where its duration then begins, so that one solve is enough where nothing presses them. Otherwise the seconds at which the curves are read are searched, each step along the slope that the tries so far show |
 | Bounds that exclude each other | own rule. One of each ring is left out, by its kind and then by its place in the list, and becomes a wish that is met before all others |
 | Moments at a share | own rule. The longest ways between them become needs of the times around them, borne in proportion to those times |

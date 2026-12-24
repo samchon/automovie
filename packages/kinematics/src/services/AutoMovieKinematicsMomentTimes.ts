@@ -39,6 +39,24 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** Statements that a moment calls off, so that they press on nothing after it. */
     readonly cuts: readonly ICut[];
+
+    /** What has passed in an earlier plan. Absent or `null`, nothing has. */
+    readonly past?: IPast | null;
+  }
+
+  /** Seconds that are played already, so that nothing plans them again. */
+  export interface IPast {
+    /** The second up to which everything has passed. */
+    readonly second: number;
+
+    /**
+     * The second of each moment. One behind `second`, and one that is not a number, has
+     * not passed and is planned.
+     */
+    readonly seconds: Float64Array;
+
+    /** What the earlier answer lists as `curved`, for durations that have begun. */
+    readonly curved: readonly IWanted[];
   }
 
   /** One statement that may be called off. */
@@ -91,6 +109,9 @@ export namespace AutoMovieKinematicsMomentTimes {
      * holds within the tolerance.
      */
     readonly unmet: Int32Array;
+
+    /** The seconds that curves wanted, each read where its duration begins. */
+    readonly curved: readonly IWanted[];
   }
 
   /**
@@ -117,6 +138,11 @@ export namespace AutoMovieKinematicsMomentTimes {
    *
    * A moment that waits for one that never comes never comes either. What it would have ended
    * lasts to the end of the staging.
+   *
+   * What has passed stands to the last bit, whatever a bound asks of it. A duration that lies
+   * in it is only measured: it is listed as missed or unmet when it is, and has no finding,
+   * since the plan that gave these seconds has told it. An event and a moment that calls
+   * something off count as taken when their moments have passed.
    *
    * What the poses decide is read once for each call, so the caller asks again when
    * it has changed.
