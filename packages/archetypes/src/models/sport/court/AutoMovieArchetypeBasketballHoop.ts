@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *
    * The backboard faces +Z at the goal plane and the rim projects toward the
    * court, a net hanging under it. Mount the board on a wall in the scene, or ask
-   * for its `pole`. The net is drawn and slows no ball yet.
+   * for its `pole`. The net hangs still and lets the ball fall through.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.

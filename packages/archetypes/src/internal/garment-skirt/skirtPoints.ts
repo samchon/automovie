@@ -8,8 +8,9 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * the figures of `skirtTop`, and those of a dart are found only while its intake is
  * positive.
  *
- * @todo Waits for the engine to find a curve from one direction without a `guess`, which
- *   now decides the shape of both curves.
+ * One direction does not fix a curve. So each of the two states the `guess` from which it
+ * is found, and that place along the chord decides its shape.
+ *
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
  * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,

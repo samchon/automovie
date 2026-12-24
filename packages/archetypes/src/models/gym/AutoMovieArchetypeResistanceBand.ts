@@ -106,7 +106,8 @@ export namespace AutoMovieArchetypeResistanceBand {
 
     /**
      * Newtons that draw the band to twice its length, as makers state them. The
-     * compiled model reports it; the band itself does not pull yet.
+     * compiled model reports it, and a staging that draws the band states the
+     * pull of the hands.
      */
     pull?: number;
 

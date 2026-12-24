@@ -211,8 +211,8 @@ function declareTopOpening(
     ],
     joints: [
       {
-        // @todo No joint can hold another. Once one can, a shut zip or latch
-        // keeps the lid at rest while the bag hangs from the handle on it.
+        // The lid stays at rest while the bag hangs from the handle on it: only
+        // a staging that opens the zip or the latch turns it.
         id: "lid",
         kind: "hinge",
         at: {
