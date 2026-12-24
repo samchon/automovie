@@ -205,6 +205,35 @@ describe("The rig of a person", (): void => {
     for (const [id, point] of body!) assert.deepEqual(point, whole!.get(id));
   });
 
+  test("both eyes look to one side together, down as they bend, and from the measured centres", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(humanoid.success);
+    const looks = (pose: Parameters<typeof framesOf>[1]): readonly IAutoMovieVector3[] => {
+      const frames = framesOf(rig, pose);
+      return ["leftEye", "rightEye"].map((eye) => Q.rotateVector(frames.get(eye)!.rotation, { x: 0, y: 0, z: 1 }));
+    };
+    const both = (values: Readonly<Record<string, number>>) => ({ leftEye: values, rightEye: values });
+    for (const sight of looks({})) assert.ok(nclose(V.distance(sight, { x: 0, y: 0, z: 1 }), 0, 1e-12));
+    for (const sight of looks(both({ twist: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0.5, y: 0, z: Math.sqrt(0.75) }), 0, 1e-12));
+    for (const sight of looks(both({ flexion: 30 }))) assert.ok(nclose(V.distance(sight, { x: 0, y: -0.5, z: Math.sqrt(0.75) }), 0, 1e-12));
+    for (const eye of ["leftEye", "rightEye"]) {
+      const [x, y, z] = humanoid.value.joints.find(({ bone }) => bone === eye)!.position;
+      const [hx, hy, hz] = humanoid.value.joints.find(({ bone }) => bone === "hips")!.position;
+      assert.ok(nclose(V.distance(rest.get(eye)!.position, { x: x - hx, y: y - hy, z: z - hz }), 0, 1e-9));
+    }
+  });
+
+  test("the face moves by weights, of which none turns an eye a second time", (): void => {
+    const ids: readonly string[] = rig.channels!.map(({ id }) => id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ["jawOpen", "eyeBlinkLeft", "mouthSmileRight", "browInnerUpLeft"]) assert.ok(ids.includes(id), id);
+    assert.ok(ids.every((id) => !id.startsWith("eyeLook")));
+    const images: ReadonlyMap<string, string> = new Map(rig.symmetries![0]!.parts.map(({ from, to }) => [from, to]));
+    assert.equal(images.get("eyeBlinkLeft"), "eyeBlinkRight");
+    assert.equal(images.get("eyeBlinkRight"), "eyeBlinkLeft");
+    assert.equal(images.get("jawOpen"), undefined);
+  });
+
   test("a keypoint picture draws every point that it has and no other", (): void => {
     for (const { points, layers } of rig.landmarks!) {
       const drawn: ReadonlySet<string> = new Set(layers.flat().flatMap((shape) => shape.type === "disc" ? [shape.at] : [shape.from, shape.to]));
@@ -244,19 +273,20 @@ describe("The rig of a person", (): void => {
       assert.ok(result.success);
       return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
     };
-    const [body, whole, skin, shoulder, elbow, hip, shares, legs, single] = named(person);
+    const [body, whole, skin, shoulder, elbow, hip, jaw, shares, legs, single] = named(person);
     assert.deepEqual(body, ["warning", "coco18"]);
     assert.deepEqual(whole, ["warning", "coco-wholebody"]);
     assert.deepEqual(skin, ["warning", "skin"]);
     assert.deepEqual(shoulder, ["warning", "leftUpperArm, rightUpperArm"]);
     assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
     assert.deepEqual(hip, ["warning", "leftUpperLeg, rightUpperLeg"]);
+    assert.deepEqual(jaw, ["warning", "jawOpen, jawLeft, jawRight, jawForward"]);
     assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
     assert.deepEqual(legs, ["warning", ["left", "right"].flatMap((side) =>
       ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ")]);
     assert.match(JSON.stringify(single), /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
     // Nobody measured a strength without a weight, so none is assumed either.
-    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, elbow, hip, shares]);
+    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, elbow, hip, jaw, shares]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
   });

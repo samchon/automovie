@@ -17,7 +17,7 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",
-      "The figure has no measured eyes, so its head has neither the point between them nor an end that looks. " +
+      "The figure has no measured eyes, so its head has neither the point between them, nor an end that looks, nor eyes that turn. " +
       "Its keypoint pictures place the eyes by the proportions of one other head.",
     )]),
     warning(
@@ -44,6 +44,10 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
     warning(
       "leftUpperLeg, rightUpperLeg", "a border of a hip over flexion and side lift together",
       "The skin bounds the whole swing of a hip. The rig bounds each of its axes alone, so it lets a thigh that is bent and lifted aside swing further.",
+    ),
+    warning(
+      "jawOpen, jawLeft, jawRight, jawForward", "the hinge of the jaw and its range on this person",
+      "The jaw moves as weights of the drawn face alone. The rig has no part for it, so nothing that touches the mouth or the chin knows that they have moved.",
     ),
     ...(shares?.length ? [warning(
       shares.map(({ id }) => id).join(", "), "a measured division of the turns of trunk and head",
