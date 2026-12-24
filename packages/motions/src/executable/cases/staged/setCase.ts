@@ -22,7 +22,8 @@ import { onSides } from "./onSides";
  * Every metre is counted from where the same part was at the begin.
  */
 export function setCase(name: string, { positions, contacts, balanced, fingers = {}, beside, also }: setCase.ISet): IStagedCase {
-  const [first, ...others] = positions.map(({ arrives, arms: [swing, elbow] }): handCase.IStroke => ({ arrives, hands: onSides({ fingers, at: armAt(swing, elbow) }) }));
+  const [first, ...others] = positions.map(({ arrives, arms: [swing, elbow], hands, meets }): handCase.IStroke =>
+    ({ arrives, hands: { ...onSides({ fingers, at: armAt(swing, elbow) }), ...hands }, meets }));
   return handCase(name, {
     back: null, strokes: [first!, ...others], also, beside,
     stands: () => [AutoMovieMotionPassage.course({
@@ -84,6 +85,12 @@ export namespace setCase {
 
     /** Degrees at the shoulder and at the elbow, as `armAt` counts them. */
     readonly arms: readonly [swing: number, elbow: number];
+
+    /** Hands that go elsewhere than `arms` says. */
+    readonly hands?: handCase.IStroke["hands"];
+
+    /** Sites of the person that come to a frame, such as a palm to a thigh. */
+    readonly meets?: handCase.IStroke["meets"];
   }
 
   /** Seconds of standing before the first position sets out. */

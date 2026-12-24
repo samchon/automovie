@@ -2,7 +2,10 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
+import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
@@ -21,17 +24,15 @@ import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
 import { still } from "./still";
+import { tilted } from "./tilted";
 
 /**
- * Squats, raised knees and stretches of the side and of the neck.
+ * Squats, raised knees, stretches of a thigh, the side, a shoulder and the neck, and the pose of a tree.
  *
  * All metres, degrees and seconds are chosen.
- *
- * @todo Stretches in which a hand holds a foot or an elbow, and the sole that stands on the other
- *   thigh, wait for sites on the skin.
  */
 export function drillCases(): readonly IStagedCase[] {
-  return [squat(), ...SIDES.flatMap((side) => [kneeRaise(side), sideStretch(side), neckStretch(side)])];
+  return [squat(), ...SIDES.flatMap((side) => [kneeRaise(side), quadStretch(side), sideStretch(side), shoulderStretch(side), neckStretch(side), treePose(side)])];
 }
 
 /** The hips go back and down until the thighs are level, with straight arms ahead against their weight. */
@@ -96,6 +97,83 @@ function kneeRaise(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
+/** The heel is drawn to the buttock, and the fingers of the same side hook over the instep. */
+function quadStretch(side: AutoMovieHumanSide): IStagedCase {
+  const over: number = side === "left" ? -0.08 : 0.08;
+  const [pad, instep] = [onPart("a", `${side}MiddlePad`), onPart("a", `${side}FootTop`)];
+  return onOneLeg(`drill-quadStretch-${side}`, side, {
+    hips: { x: over, z: 0.03 }, chest: { x: over, z: -0.03 }, arms: [0, 5], feet: [footRaised(side, { y: 0.97, z: -0.43 })],
+    hands: { [side]: { fingers: HOOKED } }, meets: [[`${side}MiddlePad`, facing(instep), tilted(50)]],
+  }, {
+    also: [
+      legSeen.bent(side, "set/held", 115, 140),
+      promised("the heel is at the buttock", here(), at("set/held"), { type: "distance", from: onPart("a", `${side}Heel`), to: onPart("a", "seat") }, { most: 0.25 }),
+      promised("the hand keeps the foot", here(), during(at("set/held"), at("set/leaves")), { type: "distance", from: pad, to: instep }, { most: 0.03 }),
+    ],
+  });
+}
+
+/**
+ * The sole stands on the inside of the other thigh, and both hands are over the head.
+ *
+ * The knee folds by 140 degrees, so the sole comes to the thigh a little above the other knee.
+ */
+function treePose(side: AutoMovieHumanSide): IStagedCase {
+  const out: number = side === "left" ? 1 : -1;
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const hip = onPart("a", `${side}UpperLeg`);
+  return onOneLeg(`drill-treePose-${side}`, side, {
+    hips: { x: -0.08 * out }, arms: [0, 5], hands: onSides({ fingers: FINGERS.flat, at: { out: 0.1, up: 0.76, ahead: 0.03, fingers: UP, palm: { x: -1, y: 0, z: 0 } } }),
+  }, {
+    stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
+    also: [
+      promised("the knee opens to its side", here(), at("set/held"), { type: "distance", from: held(hip, STAGE_START), to: onPart("a", `${side}LowerLeg`), along: { x: out, y: 0, z: 0 } }, { least: 0.1 }),
+      ...SIDES.map((hand) => promised(`the ${hand} hand is over the head`, here(), at("set/held"), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${hand}Palm`), along: UP }, { least: 0.15 })),
+    ],
+  });
+}
+
+/** One foot leaves the ground for a pose that is held for two seconds, and comes back to its place. */
+function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPosition, "name" | "arrives">, { stands, also }: {
+  /** What the foot stands on meanwhile. Absent, the pose places it. */
+  readonly stands?: Pick<setCase.ISet["contacts"][number], "a" | "b" | "hold">;
+  readonly also: setCase.ISet["also"];
+}): IStagedCase {
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const hangs = { hips: { x: side === "left" ? -0.08 : 0.08 }, arms: [0, 5] } as const;
+  return setCase(name, {
+    positions: [
+      { ...hangs, name: "loaded", arrives: 0.4 }, { ...pose, name: "held", arrives: 1 }, { ...pose, name: "leaves", arrives: 2 },
+      { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, hips: {}, arms: [0, 5] },
+    ],
+    contacts: [
+      ...PARTS.flatMap((part) => [
+        footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null }), footing(`${side}${part}`, {}, { from: "begin", to: "loaded", sets: null }),
+        footing(`${side}${part}`, {}, { from: "stood", to: null, sets: stands === undefined ? null : "leaves" }),
+      ]),
+      ...(stands === undefined ? [] : [{ ...stands, from: "held", to: "leaves", sets: "loaded" }]),
+    ],
+    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    also,
+  });
+}
+
+/** The straight arm lies across the chest, and the other palm draws it there by the elbow. */
+function shoulderStretch(side: AutoMovieHumanSide): IStagedCase {
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  return handCase(`drill-shoulderStretch-${side}`, {
+    back: 1,
+    strokes: [{
+      arrives: 1, lasts: 2, meets: [[`${other}Palm`, facing(onPart("a", `${side}Elbow`)), tilted(45)]],
+      hands: { [side]: { fingers: FINGERS.flat, at: { out: -0.31, up: 0.18, ahead: 0.36, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: { x: 0, y: -1, z: 0 } } }, [other]: { fingers: FINGERS.eased } },
+    }],
+    also: ["stroke0", "left0"].flatMap((moment) => [
+      promised(`the arm is straight at ${moment}`, here(), at(`gesture/${moment}`), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerArm`, axis: "flexion" } }, { most: 20 }),
+      promised(`the hand is on the other side at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "chest"), to: onPart("a", `${side}Palm`), along: { x: side === "left" ? -1 : 1, y: 0, z: 0 } }, { least: 0.1 }),
+    ]),
+  });
+}
+
 /** One arm goes over the head, and the trunk bends away from it over feet that stay. */
 function sideStretch(side: AutoMovieHumanSide): IStagedCase {
   const [reach, hold, back] = [1, 2, 1];
@@ -130,3 +208,6 @@ function neckStretch(side: AutoMovieHumanSide): IStagedCase {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const PARTS = ["Heel", "ToePads"] as const;
 const UP = { x: 0, y: 1, z: 0 };
+
+/** Fingers that hook over a foot behind the body. */
+const HOOKED = { Thumb: [10, 15, 10], Index: [60, 50, 20], Middle: [60, 50, 20], Ring: [60, 50, 20], Little: [60, 50, 20] } as const;

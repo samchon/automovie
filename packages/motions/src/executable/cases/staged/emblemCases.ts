@@ -4,6 +4,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
@@ -23,6 +24,8 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { swung } from "./swung";
+import { tilted } from "./tilted";
+import { touchCase } from "./touchCase";
 
 /**
  * Signs of the hand that stand for a word, letters spelled with the fingers, and a wall that is
@@ -31,7 +34,7 @@ import { swung } from "./swung";
  * All places, degrees and seconds are chosen.
  */
 export function emblemCases(): readonly IStagedCase[] {
-  return [...signs(), ...pulses(), ...joined(), ...cuts(), fingerGun(1), fingerGun(2), spelling(), ...walls()];
+  return [...signs(), ...pulses(), ...joined(), ...pads(), ...cuts(), fingerGun(1), fingerGun(2), spelling(), ...walls()];
 }
 
 function signs(): readonly IStagedCase[] {
@@ -101,6 +104,42 @@ function joined(): readonly IStagedCase[] {
         hands: { left: { fingers: FINGERS.flat, at: { out: 0.01, up: 0.09, ahead: 0.26, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: -1, z: 0 } } }, right: { fingers: FINGERS.flat } },
       }],
     }),
+  ];
+}
+
+/** Signs in which a digit lies on another one of its hand: a small heart, crossed fingers, and money. */
+function pads(): readonly IStagedCase[] {
+  const { Thumb, Middle, Ring, Little } = FINGERS.one;
+  const crossing: fingerBends.IFingers = { Thumb, Index: [0, 0, 0, -6], Ring, Little };
+  // The pad of the middle finger lies on the back of the index, so both look the same way.
+  const behind = (side: AutoMovieHumanSide) => shifted(onPart("a", `${side}IndexPad`), { y: -0.014 });
+  const hidden = (name: string, side: AutoMovieHumanSide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
+    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: crossing } }], wears: SMILE,
+  });
+  const rubs = Array.from({ length: 8 }, (_, index): handCase.IStroke => ({
+    arrives: index === 0 ? 0.4 : 0.14, meets: [["rightThumbPad", facing(onPart("a", index % 2 === 0 ? "rightIndexPad" : "rightMiddlePad")), tilted(60)]],
+    hands: { right: {
+      fingers: { Index: [45, 50, 30], Middle: [47, 52, 30], Ring: [70, 80, 50], Little: [70, 80, 50] },
+      at: { out: 0.16, up: -0.01, ahead: 0.25, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } },
+    } },
+  }));
+  return [
+    handCase("gesture-heart-fingerHeart", {
+      wears: { ...SMILE, "head.abduction": 6 }, strokes: [{
+        arrives: 0.4, lasts: 1.4, meets: [["rightThumbPad", facing(onPart("a", "rightIndexPad")), tilted(60)]],
+        hands: { right: { fingers: { Index: [30, 45, 30], Middle, Ring, Little }, at: { from: "head", out: 0.14, up: 0, ahead: 0.17, fingers: { x: -0.2, y: 1, z: 0.1 }, palm: { x: -0.1, y: 0, z: 1 } } } },
+      }],
+    }),
+    handCase("gesture-cross-fingers-hopeful", {
+      wears: FACES.hopeful, strokes: [{
+        arrives: 0.4, lasts: 1.5, meets: [["rightMiddlePad", behind("right"), tilted(40)]],
+        hands: { right: { fingers: crossing, at: { out: 0.2, up: 0.12, ahead: 0.22, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } } } },
+      }],
+    }),
+    // Out of sight, on the loins or higher up at the side.
+    hidden("behindBack", "left", "lowerBack"), hidden("kidney", "right", "rightKidney"),
+    // The thumb goes from one finger to the next and back, four times.
+    handCase("gesture-money-rub", { strokes: [rubs[0]!, ...rubs.slice(1)], wears: FACES.sly }),
   ];
 }
 

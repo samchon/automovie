@@ -44,6 +44,9 @@ export const FACES = {
   sheepish: { ...pair({ mouthSmile: 0.35, mouthPress: 0.35 }), browInnerUp: 0.35 },
   kiss: { ...pair({ eyeBlink: 0.9 }), mouthPucker: 0.7 },
 
+  /** Hoping against hope: the lids squeezed, the lip bitten. */
+  hopeful: { ...pair({ eyeBlink: 0.95, eyeSquint: 0.5 }), browInnerUp: 0.5, lipBiteLower: 0.5 },
+
   /** A breath blown on cold hands. */
   blowing: { mouthFunnel: 0.5, mouthPucker: 0.3, cheekPuff: 0.3 },
 } as const satisfies Record<string, playRows.IShown>;

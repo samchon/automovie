@@ -10,6 +10,7 @@ import { gazeCases } from "./gazeCases";
 import { greetingCases } from "./greetingCases";
 import { headGestureCases } from "./headGestureCases";
 import { jumpCases } from "./jumpCases";
+import { kneelCases } from "./kneelCases";
 import { lineWalkCases } from "./lineWalkCases";
 import { oculomotorCases } from "./oculomotorCases";
 import { oneLegCases } from "./oneLegCases";
@@ -28,6 +29,6 @@ export function listStagedCases(): readonly IStagedCase[] {
     ...reachCases(), ...lineWalkCases(), ...jumpCases(), ...gazeCases(), ...oculomotorCases(), ...headGestureCases(), ...facialCases(), ...oralHabitCases(),
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
     ...restlessCases(), ...selfTouchCases(), ...emoteCases(), ...walkingStyleCases(),
-    ...drillCases(), ...oneLegCases(), ...plyometricCases(),
+    ...drillCases(), ...oneLegCases(), ...plyometricCases(), ...kneelCases(),
   ];
 }

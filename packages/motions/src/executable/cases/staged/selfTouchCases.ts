@@ -36,7 +36,19 @@ import { touchCase } from "./touchCase";
 export function selfTouchCases(): readonly IStagedCase[] {
   return [
     ...hushes(), ...listens(), ...taps(), kiss("chefs-kiss", "right", { out: 0.35, up: 0.1, ahead: 0.3 }), kiss("chefs-kiss-high", "left", { out: 0.3, up: 0.3, ahead: 0.2 }),
-    ...strokes(), ...faces(), ...aches(), ...blessings(),
+    ...strokes(), ...tips(), ...faces(), ...aches(), ...blessings(),
+  ];
+}
+
+/** A fingertip lies on the brow, pushes glasses up the nose or scratches the head. */
+function tips(): readonly IStagedCase[] {
+  const on = (site: string, up: number): Pick<handCase.IStroke, "hands" | "meets"> =>
+    ({ hands: { right: { fingers: FINGERS.one } }, meets: [["rightIndexTip", facing(beside(site, { x: 0, y: 0, z: up })), tilted(55)]] });
+  const strokes = (name: string, site: string, slide: number, count: number): IStagedCase =>
+    handCase(`gesture-${name}`, { back: 0.35, strokes: swung(on(site, 0), on(site, -slide), { arrives: 0.35, count, cycle: 0.45, rests: 0.35 }) });
+  return [
+    touchCase("gesture-touch-face", { touches: [{ arrives: 0.35, lasts: 0.35, ends: [["rightIndexTip", "forehead", 55]], fingers: { right: FINGERS.one } }], back: 0.35 }),
+    strokes("push-glasses", "noseBridge", 0.012, 1), strokes("scratch-head", "rightTemple", 0.03, 2),
   ];
 }
 
