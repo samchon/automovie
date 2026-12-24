@@ -9,6 +9,8 @@ import { describe, test } from "vitest";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
+import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
+import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
 import { humanHeadLandmarksOf } from "../head-landmarks/humanHeadLandmarksOf";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
@@ -85,8 +87,16 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
     });
     near(eyes.left.centre[2], (intercanthalWidth + left.palpebralFissureLength) / 2, "left");
     near(eyes.right.centre[2], -(intercanthalWidth + 1.06 * right.palpebralFissureLength) / 2, "right");
+    const large: IHumanSkeletonLaw.IHead = place({
+      face: { ...head.face, eyeGlobe: { left: { axialLength: 26 }, right: { axialLength: 26 } } },
+    });
+    const deep = ({ centre, front }: IHumanSkeletonLaw.IEye): number => front[0] - centre[0];
+    for (const side of ["left", "right"] as const) {
+      near(deep(large.eyes[side]), humanEyeGlobeDerive(resolveHumanEyeGlobe({ axialLength: 26 })).apex, "own globe");
+      assert.deepEqual(large.eyes[side].front, joints.eyes[side].front);
+      near(deep(eyes[side]), humanEyeGlobeDerive(resolveHumanEyeGlobe(head.face.eyeGlobe?.[side])).apex, "globe");
+    }
     for (const { centre, front } of [eyes.left, eyes.right]) {
-      near(front[0] - centre[0], 12, "globe");
       assert.equal(front[1], centre[1]);
       assert.equal(front[2], centre[2]);
     }

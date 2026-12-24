@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
+import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
+import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
@@ -61,12 +63,6 @@ const JAW_FORWARD: number = 13;
  *   a full opening the centre stands 32.4 mm below and 0.2 mm behind the condyle.
  */
 const JAW_CENTRE: readonly [forward: number, up: number] = [-0.2, -32.4];
-
-/**
- * The globe's radius, mm (Bekerman, Gottlieb and Vaiman 2014, J. Ophthalmol.
- * 503645: 24 mm across in adults of either sex).
- */
-const GLOBE_RADIUS: number = 12;
 
 /**
  * The globe's front ahead of the outer orbital rim, women then men, mm at the mean
@@ -132,8 +128,10 @@ export function humanHeadJointsOf(
     const height: number = tragion[1] + canthus[1];
     const lateral: number = (side === "left" ? 1 : -1) * (head.interpupillaryDistance ??
       head.face.intercanthalWidth + head.face.eyePair[side].palpebralFissureLength) / 2;
+    // The front is the cornea's, which stands out of the globe.
+    const { apex } = humanEyeGlobeDerive(resolveHumanEyeGlobe(head.face.eyeGlobe?.[side]));
     return {
-      centre: [front - GLOBE_RADIUS, height, lateral],
+      centre: [front - apex, height, lateral],
       front: [front, height, lateral],
     };
   }
