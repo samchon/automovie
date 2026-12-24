@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { HANDKERCHIEF_UNITS } from "./HANDKERCHIEF_UNITS";
 
 type Dimension = AutoMovieArchetypeHandkerchief.Dimension;
@@ -48,7 +49,7 @@ export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state, sideLength, ...fixed } = params;
+  const { location, id, state, sideLength, sheet, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
@@ -58,7 +59,7 @@ export function createHandkerchiefArchetype(
   const deep = folded ? scaled(0.5, length) : length;
   const stack = folded ? scaled(LAYERS.length, thickness) : thickness;
   const middle = scaled(0.5, stack);
-  const cloth = folded ? declareFolds() : declarePanel();
+  const cloth = folded ? declareFolds() : declarePanel(sheet);
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
@@ -176,9 +177,11 @@ interface ICloth {
 
 /**
  * The opened square as the one part called `panel`, whose frame the law that
- * drapes a textile reads.
+ * drapes a textile reads. A measured cloth is limp and nothing holds it.
  */
-function declarePanel(): ICloth {
+function declarePanel(
+  sheet: AutoMovieArchetypeHandkerchief.IParams["sheet"],
+): ICloth {
   return {
     parts: [
       {
@@ -191,6 +194,7 @@ function declarePanel(): ICloth {
         },
         color: LINEN,
         surface: "fabric",
+        ...sheetOf(sheet, "z", ["grip"]),
       },
     ],
     connections: [

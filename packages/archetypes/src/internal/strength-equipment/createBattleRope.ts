@@ -144,10 +144,11 @@ export function createBattleRope(
         rides: turns.twist,
       },
     ]),
-    // A half is one straight cord, which is only shown as slack.
+    // Without its matter a half is one straight cord, which is only shown as slack.
     lines: sides.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `rope-${name}`, color: ROPE, radius,
       length: difference(quantity<Dimension>("half"), hand),
+      ...(params.matter === undefined ? {} : { matter: params.matter }),
       from: { part: null, offset: { x: scaled(side, round), y: height } },
       to: { part: `handle-${name}`, align: { y: "min" } },
     })),

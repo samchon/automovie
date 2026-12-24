@@ -18,8 +18,11 @@ import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipme
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
 import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
@@ -192,6 +195,42 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     parts: ["panel"],
     along: "x",
     held: ["leftSeam", "rightSeam"],
+  },
+  "blanket": {
+    create: (sheet) =>
+      AutoMovieArchetypeBlanket.create({
+        location: { file: FILE, line: 206, column: 7 },
+        ...AutoMovieArchetypeBlanket.REFERENCE.throw,
+        kind: "throw",
+        sheet,
+      }),
+    parts: ["panel"],
+    along: "z",
+    held: ["topEdgeCenter"],
+  },
+  "opened handkerchief": {
+    create: (sheet) =>
+      AutoMovieArchetypeHandkerchief.create({
+        location: { file: FILE, line: 218, column: 7 },
+        ...AutoMovieArchetypeHandkerchief.REFERENCE,
+        state: "draped",
+        sheet,
+      }),
+    parts: ["panel"],
+    along: "z",
+    held: ["grip"],
+  },
+  "tissue out of its box": {
+    create: (sheet) =>
+      AutoMovieArchetypeTissueBox.create({
+        location: { file: FILE, line: 230, column: 7 },
+        kind: "cube",
+        ...AutoMovieArchetypeTissueBox.REFERENCE.cube,
+        sheet,
+      }),
+    parts: ["tissueFan"],
+    along: "y",
+    held: ["tissueRoot"],
   },
   "standard's banner": {
     create: (sheet) =>

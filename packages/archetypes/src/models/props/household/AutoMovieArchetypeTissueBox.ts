@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { TISSUE_BOX_UNITS } from "../../../internal/tissue-box/TISSUE_BOX_UNITS";
@@ -52,6 +53,8 @@ export namespace AutoMovieArchetypeTissueBox {
    *   box.
    * - `pullTip`: the tip of the standing tissue, a precision pinch from above.
    * - `tissuePull`: the standing tissue's slide up out of the slot.
+   * - `tissueRoot`: the line where the slot holds a limp tissue; present only with
+   *   {@link IShared.sheet}.
    */
   export type Affordance =
     | "base"
@@ -59,7 +62,8 @@ export namespace AutoMovieArchetypeTissueBox {
     | "gripRight"
     | "slot"
     | "pullTip"
-    | "tissuePull";
+    | "tissuePull"
+    | "tissueRoot";
 
   /** The measurements both kinds have, metres except `mass` in kilograms. */
   export type SharedDimension =
@@ -166,6 +170,13 @@ export namespace AutoMovieArchetypeTissueBox {
 
     /** Scene object ID, defaulting to `tissueBox`. */
     id?: string;
+
+    /**
+     * What was measured of the tissue, its warp upward. With it the part above the
+     * slot is a limp sheet `fanWidth` wide that falls over; without it, the tissue
+     * stands stiff in the form that `fanSway`, `tipWidth` and `tipSway` give.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** A rectangular carton's parameters. */

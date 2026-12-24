@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { TISSUE_BOX_UNITS } from "./TISSUE_BOX_UNITS";
 
 type Dimension = AutoMovieArchetypeTissueBox.Dimension;
@@ -44,13 +45,14 @@ const LAWS = {
  * A dispenser carton with an oval slot, a stack of tissues inside and the top
  * one standing gathered in the slot.
  *
- * The drawn tissue is one stiff sheet. The next one does not follow it.
+ * A measured tissue is limp above the slot, which holds it gathered; else it is
+ * one stiff sheet. The next one does not follow it.
  */
 export function createTissueBoxArchetype(
   params: AutoMovieArchetypeTissueBox.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, ...fixed } = params;
+  const { kind, location, id, sheet: cloth, ...fixed } = params;
   const length = quantity<Dimension>(kind === "cube" ? "side" : "length");
   const width = quantity<Dimension>(kind === "cube" ? "side" : "width");
   const height = quantity<Dimension>("height");
@@ -235,17 +237,38 @@ export function createTissueBoxArchetype(
             sheet(stackTop, fanned, 0),
             sheet(difference(height, wall), gathered, 0),
             sheet(height, gathered, 0),
-            sheet(
-              sum(height, scaled(0.5, tipHeight)),
-              fanned,
-              quantity<Dimension>("fanSway"),
-            ),
-            sheet(tip, quantity<Dimension>("tipWidth"), tipSway),
+            ...(cloth === undefined
+              ? [
+                  sheet(
+                    sum(height, scaled(0.5, tipHeight)),
+                    fanned,
+                    quantity<Dimension>("fanSway"),
+                  ),
+                  sheet(tip, quantity<Dimension>("tipWidth"), tipSway),
+                ]
+              : []),
           ],
         },
         color: TISSUE,
         surface: "paper",
       },
+      ...(cloth === undefined
+        ? []
+        : [
+            {
+              // The free part, flat before it falls over the slot's edge.
+              id: "tissueFan",
+              shape: {
+                type: "box" as const,
+                width: fanned,
+                height: tipHeight,
+                depth: tipThickness,
+              },
+              color: TISSUE,
+              surface: "paper" as const,
+              ...sheetOf(cloth, "y", ["tissueRoot"]),
+            },
+          ]),
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -289,6 +312,14 @@ export function createTissueBoxArchetype(
         parent: { part: "floor", align: { y: "max" } },
         child: { part: "tissueStack", align: { y: "min" } },
       },
+      ...(cloth === undefined
+        ? []
+        : [
+            {
+              parent: { part: null, offset: { y: height } },
+              child: { part: "tissueFan", align: { y: "min" as const } },
+            },
+          ]),
     ],
     joints: [
       {
@@ -300,7 +331,7 @@ export function createTissueBoxArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: difference(height, stackTop),
-        carries: ["tissueTip"],
+        carries: ["tissueTip", ...(cloth === undefined ? [] : ["tissueFan"])],
         rides: null,
       },
     ],
@@ -334,14 +365,31 @@ export function createTissueBoxArchetype(
         kind: "handle",
         symmetry: "half",
         at: {
-          part: null,
-          offset: { y: tip, z: tipSway },
+          ...(cloth === undefined
+            ? { part: null, offset: { y: tip, z: tipSway } }
+            : { part: "tissueFan", align: { y: "max" as const } }),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
         aperture: tipThickness,
         rides: "tissuePull",
       },
+      ...(cloth === undefined
+        ? []
+        : [
+            {
+              id: "tissueRoot" as const,
+              kind: "surface" as const,
+              at: {
+                part: "tissueFan",
+                align: { y: "min" as const },
+                facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+              },
+              width: fanned,
+              depth: tipThickness,
+              rides: "tissuePull" as const,
+            },
+          ]),
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

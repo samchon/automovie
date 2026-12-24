@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeBlanket } from "../../models/props/household/Aut
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { BLANKET_BUILD } from "./BLANKET_BUILD";
 import { BLANKET_COLORS } from "./BLANKET_COLORS";
 import { drawBlanket } from "./drawBlanket";
@@ -18,7 +19,10 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** Both directions along an axis. */
 const SIDES = [1, -1] as const;
 
-/** A textile panel lying flat, its top edge toward `-Z`. */
+/**
+ * A textile panel lying flat, its top edge toward `-Z`. A measured cloth is limp
+ * and nothing holds it.
+ */
 export function createBlanketArchetype(
   params: AutoMovieArchetypeBlanket.IParams,
   seed?: number,
@@ -96,6 +100,7 @@ export function createBlanketArchetype(
         },
         massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
         color: params.color ?? BLANKET_COLORS[params.kind],
+        ...sheetOf(params.sheet, "z", ["topEdgeCenter"]),
       },
     ],
     connections: [

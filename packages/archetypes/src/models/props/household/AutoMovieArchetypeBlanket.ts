@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -88,6 +89,14 @@ export namespace AutoMovieArchetypeBlanket {
      * `foldCenter`.
      */
     fold?: number;
+
+    /**
+     * What was measured of the textile, its warp along the length. With it the
+     * blanket is a limp sheet that hangs, folds and lies on what is below it;
+     * without it, a stiff panel. A filled one that is thicker than its bends are
+     * wide stays stiff, and a warning says so.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The roundness of its edges, over {@link BUILD}. */
     build?: Partial<IBuild>;

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
@@ -99,6 +100,12 @@ export namespace AutoMovieArchetypeBattleRope {
 
     /** Diameter of a handle. */
     handleDiameter: number;
+
+    /**
+     * What was measured of the rope. With it each half is a limp cord that lies on
+     * the floor and carries the waves of its handle; without it, a straight one.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
 
     /** Flat sRGB swatch of the rope; black when absent. */
     color?: string;

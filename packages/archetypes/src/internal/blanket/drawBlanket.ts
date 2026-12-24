@@ -33,6 +33,7 @@ export function drawBlanket(
     id: _id,
     build: _build,
     color: _color,
+    sheet: _sheet,
     kind,
     ...fixed
   } = params;

@@ -15,7 +15,8 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
    * sit at local Y zero and the panel faces +Z. Use leftGrip on the negative-X
    * pole and rightGrip on the positive-X pole as separate carrier sites on the
    * same motion prop. The panel is fast to each pole along its seam; where the
-   * author measured its cloth it hangs limp between them. The face site marks
+   * author measured its cloth it hangs limp between them, and `poleGap` brings the
+   * two poles nearer to each other. The face site marks
    * the panel center and spans the panel's front, read with model `+Y` up.
    *
    * @param params The set measurements, installed mass and source.

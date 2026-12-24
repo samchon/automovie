@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { HANDKERCHIEF_UNITS } from "../../../internal/handkerchief/HANDKERCHIEF_UNITS";
@@ -109,5 +110,12 @@ export namespace AutoMovieArchetypeHandkerchief {
 
     /** Folded in eighths, or opened flat for the engine to drape. */
     state: "folded" | "draped";
+
+    /**
+     * What was measured of the cloth, its warp along `Z`. With it a `draped` one is
+     * a limp sheet that hangs from what holds it; without it, a stiff panel. The
+     * folded packet stays stiff.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 }
