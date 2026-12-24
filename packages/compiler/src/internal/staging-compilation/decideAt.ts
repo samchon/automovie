@@ -48,8 +48,9 @@ export function decideAt(props: {
   const known: IAutoMovieResolvedStaging = {
     ...timed.staging,
     statements: timed.staging.statements.map((one, number) => {
-      const read: IAutoMovieResolvedStatement = staging.statements[number]!;
-      return read.statement.type === "instant" && isDecided("event", read.from) ? read : one;
+      // Behind the declared statements stand those that touches have added.
+      const read: IAutoMovieResolvedStatement | undefined = staging.statements[number];
+      return read?.statement.type === "instant" && isDecided("event", read.from) ? read : one;
     }),
   };
 

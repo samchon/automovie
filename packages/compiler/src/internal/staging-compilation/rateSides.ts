@@ -14,6 +14,7 @@ import { activeAt } from "./activeAt";
 import { countsOnSide } from "./countsOnSide";
 import { readPose } from "./readPose";
 import { solveSecond } from "./solveSecond";
+import { statementInterval } from "./statementInterval";
 import { strikeBodies } from "./strikeBodies";
 
 /**
@@ -28,7 +29,9 @@ import { strikeBodies } from "./strikeBodies";
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
  * that was played already.
  *
- * Nothing is asked again where one side has no statement of its own.
+ * Nothing is asked again where one side has no statement of its own. Two bodies that stick together
+ * where they happen to touch are such a case with a jump all the same: they come with the speeds of
+ * their movement, and only what holds behind the touch is asked for one speed.
  */
 export function rateSides(
   timed: ITimed,
@@ -60,7 +63,8 @@ export function rateSides(
   const [left, right] = (["left", "right"] as const).map((side) => active.filter((one) => countsOnSide(timed, one, second, side)));
   const struck: ReadonlySet<number> = strikeBodies(timed, second);
   const differ: boolean = left!.some((one) => !right!.includes(one)) && right!.some((one) => !left!.includes(one));
-  if (struck.size === 0 || !differ) return { success: true, value: before === knot.pose ? knot : { ...knot, before } };
+  const isMet: boolean = (timed.touches ?? []).some(({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second);
+  if (struck.size === 0 || (!differ && !isMet)) return { success: true, value: before === knot.pose ? knot : { ...knot, before } };
 
   const rate = (near: IAutoMovieResolvedPose, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
@@ -68,7 +72,9 @@ export function rateSides(
     });
     return one.success ? { success: true, value: takeRates(near, one.value.pose, struck) } : one;
   };
-  const arrives: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(before, "left");
+  const arrives: IAutoMovieStagingResult<IAutoMovieResolvedPose> = differ
+    ? rate(before, "left")
+    : { success: true, value: takeRates(knot.pose, below.value, struck) };
   if (!arrives.success) return arrives;
   const leaves: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(knot.pose, "right");
   if (!leaves.success) return leaves;

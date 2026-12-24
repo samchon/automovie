@@ -31,7 +31,7 @@ export function pushOfStrike(
   statement: number,
 ): IAutoMovieStagingResult<IPushed | null, IPushed | null> {
   const { staging, schedule: { seconds } } = timed;
-  const strike: IStrike | undefined = strikesOf(timed, statement).find(({ kind }) => kind !== "end");
+  const strike: IStrike | undefined = strikesOf(timed, statement).find(({ kind }) => kind !== "end" && kind !== "touch");
   if (strike === undefined || strike.b.body === -1 || !strike.answers[1]) return { success: true, value: null };
   const { b: { body }, second } = strike;
   if (staging.bodies[body]!.fixed) return { success: true, value: null };

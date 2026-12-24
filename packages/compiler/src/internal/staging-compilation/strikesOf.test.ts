@@ -2,6 +2,7 @@ import type { IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement } from "@a
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
@@ -34,9 +35,20 @@ describe("The impacts that a staging declares", (): void => {
     assert.deepEqual(strikes({ type: "solid", moves: "none" })[0]!.answers, [false, false]);
   });
 
-  test("two that stick leave together, and what follows is told", (): void => {
+  test("two that stick leave together", (): void => {
     const [strike] = strikes({ type: "stick" });
-    assert.deepEqual([strike!.holds.length, strike!.findings.map(({ kind }) => kind)], [6, ["uncalculated"]]);
+    assert.deepEqual([strike!.kind, strike!.holds.length, strike!.findings.map(({ kind }) => kind)], ["goal", 6, []]);
+  });
+
+  test("a touch that was found strikes by the law that lets both touch", (): void => {
+    const on = (body: number) => ({ type: "fixed" as const, body, link: 0, site: -1, transform: TRIAL_ORIGIN });
+    const found = playBlow({ law: { type: "solid", rebound: 0.5, friction: 0, moves: "a" } }, (timed) => {
+      const meeting: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "meeting");
+      return strikesAt({ ...timed, touches: [{ meeting, relation: -1, second: 1.5, a: on(0), b: on(1) }] }).get(1.5)!;
+    });
+    assert.deepEqual(found.map(({ kind, a, b, answers, holds, response }) => [kind, a.body, b.body, answers, holds, response.restitution]), [
+      ["touch", 0, 1, [true, false], [], 0.5],
+    ]);
   });
 
   test("a relation is one at each edge that has a speed", (): void => {

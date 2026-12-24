@@ -71,6 +71,9 @@ interface IPlayedSteps extends IPlayed {
 
   /** Every request of loose things with its runs in this leg. */
   readonly loose: readonly ILooseLeg[];
+
+  /** The distances that the last look has heard. */
+  readonly distances: ILook["distances"];
 }
 
 /**
@@ -307,6 +310,7 @@ export function playSteps(
     value: {
       type: "played", timed: begun, movement: { ...movement, rests: listRests(begun.staging, timed.staging) }, tracks: timed.tracks,
       checked: look.checked, held, rounds, assumed, done, loose: legsOfRuns(timed, movement.runs, leg.value),
+      distances: look.distances,
     },
   };
 }

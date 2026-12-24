@@ -16,8 +16,11 @@ export interface IStrike {
   /** The second. */
   readonly second: number;
 
-  /** `goal` for an end that arrives, `begin` and `end` for the edges of a relation. */
-  readonly kind: "goal" | "begin" | "end";
+  /**
+   * `goal` for an end that arrives, `begin` and `end` for the edges of a relation, `touch` for two
+   * bodies that met without a statement of when.
+   */
+  readonly kind: "goal" | "begin" | "end" | "touch";
 
   /** The frame that strikes. Its place is the point of the touch. */
   readonly a: IAutoMovieResolvedFrameFixed;
@@ -25,7 +28,7 @@ export interface IStrike {
   /** What is struck. */
   readonly b: IStrike.IStruck;
 
-  /** The frame in which a goal wants `a`, or `null` for a relation. */
+  /** The frame in which a goal wants `a`, else `null`. */
   readonly target: IAutoMovieResolvedFrame | null;
 
   /** Whether the statement turns `a`, so that its outward axis is the normal of the touch. */

@@ -1,6 +1,7 @@
 import type { AutoMovieKinematicsMomentTimes } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IFoundTouch } from "./IFoundTouch";
 
 /**
  * What the rounds before have found.
@@ -27,4 +28,7 @@ export interface IPassState {
    * change with the seconds.
    */
   readonly counts: ReadonlyMap<string, number>;
+
+  /** Touches of bodies that no statement foresaw, in order of time. Absent, none was found. */
+  readonly touches?: readonly IFoundTouch[];
 }

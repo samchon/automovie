@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -9,15 +9,14 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
 import type { IImpactBody } from "./IImpactBody";
 import type { IMassState } from "./IMassState";
-import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
 import type { IPushed } from "./IPushed";
 import type { IStop } from "./IStop";
 import type { IStrike } from "./IStrike";
 import type { ITimed } from "./ITimed";
 import { answerWith } from "./answerWith";
+import { arrivesAt } from "./arrivesAt";
 import { findingsOf } from "./findingsOf";
-import { frameMotion } from "./frameMotion";
 import { massAt } from "./massAt";
 import { placeFinding } from "./placeFinding";
 import { pushOfStrike } from "./pushOfStrike";
@@ -80,7 +79,7 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
   const turnings: ReadonlyMap<number, IAutoMovieVector3> = new Map(
     [...wanted].flatMap(([{ b: { body } }, { angular }]) => (angular === null ? [] : [[body, angular] as const])),
   );
-  const near: readonly IStrike[] = strikes.filter(meets);
+  const near: readonly IStrike[] = strikes.filter((strike) => arrivesAt(timed, pieces, strike));
   if (near.length > 0) {
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore();
     if (!pose.success) return { ...pose, value: { met, gains, turnings } };
@@ -108,24 +107,6 @@ export function impactsAt(timed: ITimed, pieces: readonly IAutoMovieResolvedPiec
   for (const [{ statement, b: { body } }, { push, at }] of wanted)
     gains.push({ statement, body, second, coordinates: new Int32Array(0), at, impulse: push, moment: { x: 0, y: 0, z: 0 } });
   return answerWith({ met, gains, turnings }, findings);
-
-  /** Whether the end of a goal is where it is wanted, in the directions that the goal holds at a number. */
-  function meets({ statement, a, target }: IStrike): boolean {
-    const { statement: goal } = staging.statements[statement]!;
-    if (target === null || goal.type !== "goal" || goal.aim.type !== "frame") return true;
-    const { hold = {}, tolerance: own } = goal.aim;
-    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [target, a], second, "left");
-    if (!read.success) return false;
-    const [there, end] = read.value as [IMoving, IMoving];
-    const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-      AutoMovieGeometryQuaternion.inverse(there.at.rotation), AutoMovieGeometryVector3.subtract(end.at.position, there.at.position),
-    );
-    return (["x", "y", "z"] as const).every((name) => {
-      const direction = hold[name];
-      const value: unknown = direction === undefined ? 0 : direction.type === "held" ? direction.value : null;
-      return typeof value !== "number" || Math.abs(way[name] - value) <= (own?.distance ?? tolerance.distance);
-    });
-  }
 
   /** The state just before. A body that begins there has only that behind it. */
   function readBefore(): IAutoMovieStagingResult<IAutoMovieResolvedPose> {

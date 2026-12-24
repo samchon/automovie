@@ -18,6 +18,7 @@ import type { IPlayedLegs } from "./IPlayedLegs";
 import type { ITimed } from "./ITimed";
 import { bodiesOfRequest } from "./bodiesOfRequest";
 import { carryState } from "./carryState";
+import { carryTouches } from "./carryTouches";
 import { coursesOfLegs } from "./coursesOfLegs";
 import { decideAt } from "./decideAt";
 import { distinctFindings } from "./distinctFindings";
@@ -34,6 +35,7 @@ import { openLeg } from "./openLeg";
 import { passMoments } from "./passMoments";
 import { placeTold } from "./placeTold";
 import { stopLoose } from "./stopLoose";
+import { withoutTouches } from "./withoutTouches";
 
 /** What one leg leaves to the next one. */
 interface IBefore {
@@ -101,7 +103,12 @@ export function playLegs(props: {
     const state: IPassState =
       last === null
         ? { durations: [], limits: new Map(), wanted: [], counts: new Map() }
-        : carryState({ from: last.staging, to: staging, state: last.state, passed: leg.passed, begin: keys.indexOf(leg.by!) });
+        : {
+            ...carryState({
+              from: last.staging, to: staging, state: withoutTouches(last.state, last.staging), passed: leg.passed, begin: keys.indexOf(leg.by!),
+            }),
+            touches: carryTouches({ touches: last.state.touches ?? [], from: last.staging, to: staging, second: leg.second }),
+          };
 
     const opened: Map<string | null, IBegunLeg> = new Map();
     const open: ILegAsked["open"] = ({ world, timed, requests, before: played }) => {

@@ -17,6 +17,7 @@ import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRateRun } from "./IRateRun";
 import type { IRollingPlan } from "./IRollingPlan";
+import type { ITouch } from "./ITouch";
 
 /** A staging whose moments have their seconds, with what follows from these alone. */
 export interface ITimed {
@@ -85,6 +86,9 @@ export interface ITimed {
    * Their end is turned and asked for the speed that this needs. Absent, none.
    */
   readonly struck?: ReadonlySet<number>;
+
+  /** Touches that no statement foresaw, as far as earlier rounds have shown them. Absent, none. */
+  readonly touches?: readonly ITouch[];
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];

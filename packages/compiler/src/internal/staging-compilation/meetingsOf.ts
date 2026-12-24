@@ -12,6 +12,9 @@ interface IPart {
 
 /** A stated law as one link sees it. */
 interface IMeeting {
+  /** Number of the statement. */
+  readonly statement: number;
+
   readonly law: AutoMovieResolvedNumbers<IAutoMovieStagingMeetingLaw>;
 
   /** Whether the link is on the second side of the statement. */
@@ -39,8 +42,8 @@ export function meetingsOf(timed: Pick<ITimed, "staging" | "holders" | "schedule
         .flatMap(({ body, link }) => (link === null ? staging.bodies[body]!.rig.links.map((_, own) => ({ body, link: own })) : [{ body, link }])),
     );
     const isOn = (side: number): boolean => sides[side]!.some(({ body, link }) => body === part.body && link === part.link);
-    if (isOn(0)) found.push({ law: statement.law, isSecond: false, others: sides[1]! });
-    else if (isOn(1)) found.push({ law: statement.law, isSecond: true, others: sides[0]! });
+    if (isOn(0)) found.push({ statement: number, law: statement.law, isSecond: false, others: sides[1]! });
+    else if (isOn(1)) found.push({ statement: number, law: statement.law, isSecond: true, others: sides[0]! });
   }
   return found.reverse();
 }

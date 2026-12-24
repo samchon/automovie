@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieRigMaterial,
   IAutoMovieStagingGoal,
+  IAutoMovieStagingMeetingLaw,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
@@ -13,9 +14,9 @@ import type { ITimed } from "./ITimed";
 import { DIRECTIONS } from "./DIRECTIONS";
 import { findingsOf } from "./findingsOf";
 import { holdOf } from "./holdOf";
+import { isRunAt } from "./isRunAt";
 import { meetingsOf } from "./meetingsOf";
 import { rigidFrame } from "./rigidFrame";
-import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -23,25 +24,33 @@ import { statementInterval } from "./statementInterval";
  *
  * A goal is one where it brings a link to another one and a law of the pair lets them touch. A target
  * in the world that belongs to no body strikes the one link that the law names beside the end. A
- * relation is one at each edge that has a speed.
+ * relation is one at each edge that has a speed. A touch that a movement has shown belongs to the
+ * relation that holds both together from then on, or to the law that lets them touch.
  *
  * What a run of loose things moves by itself is not among them, because that run meets it.
  */
 export function strikesOf(
-  timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests">,
+  timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">,
   statement: number,
 ): readonly IStrike[] {
-  const { staging, schedule: { seconds }, requests } = timed;
+  const { staging, schedule: { seconds } } = timed;
   const { statement: declared, frames } = staging.statements[statement]!;
   const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
   const found: readonly IStrike[] =
     declared.type === "goal" ? (start === end ? arrivalOf(declared, start) : [])
-    : declared.type === "relation" ? edgesOf(declared) : [];
-  return found.filter(({ a, b, second }) => ![a, b].some(({ body }) => runs(body, second)));
+    : declared.type === "relation" ? [...edgesOf(declared), ...touchesOf()]
+    : declared.type === "meeting" ? touchesOf() : [];
+  return found.filter(({ a, b, second }) => ![a, b].some(({ body }) => isRunAt(timed, body, second)));
 
-  function runs(body: number, second: number): boolean {
-    return requests.some(({ members }) =>
-      members.some(({ part, from, to }) => part.body === body && part.loose === null && seconds[from]! <= second && second <= seconds[to]!));
+  function touchesOf(): readonly IStrike[] {
+    return (timed.touches ?? []).flatMap(({ meeting, relation, second, a, b }): readonly IStrike[] => {
+      const { statement: met } = staging.statements[meeting]!;
+      if (statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting") return [];
+      return [{
+        statement, second: relation === -1 ? second : start, kind: "touch", a, b: { body: b.body, link: b.link, frame: b }, target: null,
+        isTurned: true, ...answerTo(met.law, "a", a, { body: b.body, link: b.link, frame: b }), parts: 0, stiff: [],
+      }];
+    });
   }
 
   function arrivalOf({ aim }: AutoMovieResolvedNumbers<IAutoMovieStagingGoal>, second: number): readonly IStrike[] {
@@ -57,23 +66,30 @@ export function strikesOf(
     if (met === undefined) return [];
     const { law, isSecond } = met;
     if (law.type === "pass" || law.type === "clear") return [];
-    const { friction, rebound, moves } = law.type === "solid" ? law : { friction: undefined, rebound: 0, moves: undefined };
-    const own: "a" | "b" = isSecond ? "b" : "a";
-    const answers: IStrike["answers"] = [moves === undefined || moves === own, moves === undefined || (moves !== "none" && moves !== own)];
-    const { response, findings } = answerOf(a, b, friction, rebound);
     return [{
       statement, second, kind: "goal", a, b, target: frames[0]!,
       isTurned: hold.turnX?.type !== "open" && hold.turnZ?.type !== "open",
-      response, answers, holds: law.type === "stick" ? DIRECTIONS : [], parts: 0, stiff: [],
-      findings: law.type !== "stick" ? findings : [...findings, stagingFinding({
-        kind: "uncalculated",
-        segments: [],
-        value: "stick",
-        expected: "A relation that begins where both touch",
-        reason: `Both sides leave the touch at ${second} s with one speed, but nothing holds them together after it.`,
-        fix: "State a relation between them from that moment on.",
-      })],
+      ...answerTo(law, isSecond ? "b" : "a", a, b), parts: 0, stiff: [],
     }];
+  }
+
+  /**
+   * What a law lets a touch do.
+   *
+   * @param own The side of the law on which `a` stands.
+   */
+  function answerTo(
+    law: AutoMovieResolvedNumbers<IAutoMovieStagingMeetingLaw>,
+    own: "a" | "b",
+    a: IPart,
+    b: IPart,
+  ): Pick<IStrike, "response" | "findings" | "answers" | "holds"> {
+    const { friction, rebound, moves } = law.type === "solid" ? law : { friction: undefined, rebound: 0, moves: undefined };
+    return {
+      ...answerOf(a, b, friction, rebound),
+      answers: [moves === undefined || moves === own, moves === undefined || (moves !== "none" && moves !== own)],
+      holds: law.type === "stick" ? DIRECTIONS : [],
+    };
   }
 
   /** What the end meets: the link that carries its target, or the only one that a law names. */

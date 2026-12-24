@@ -45,6 +45,7 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
     holders: holders.value, steps: steps.value, requests: [],
     // Every second is known here, so no contact is looked for.
     open: [], rolling: { layers: [], written: [], led: [] }, tracks: timed.tracks, hurried: [], told: [],
+    ...(timed.touches === undefined ? {} : { touches: timed.touches }),
   };
   return { success: true, value: { ...still, rolling: leadsOfRolling(still) } };
 }

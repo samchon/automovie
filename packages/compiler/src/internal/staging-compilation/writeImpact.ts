@@ -59,7 +59,7 @@ interface IWritten {
  * @param normals A normal for each strike whose statement leaves it open, or `null`.
  */
 export function writeImpact(
-  timed: Pick<ITimed, "passes" | "staging" | "schedule" | "opened">,
+  timed: Pick<ITimed, "passes" | "staging" | "schedule" | "opened" | "touches">,
   pieces: readonly IAutoMovieResolvedPieces[],
   pose: IAutoMovieResolvedPose,
   strikes: readonly IStrike[],
@@ -71,6 +71,8 @@ export function writeImpact(
     if (type !== "relation" || strikes.some((one) => one.statement === statement)) return [];
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     if (!(start <= second && second < end)) return [];
+    // What a touch joins from now on was not joined before.
+    if (start === second && timed.touches?.some(({ relation }) => relation === statement)) return [];
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);

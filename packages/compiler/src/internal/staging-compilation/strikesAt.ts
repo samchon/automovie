@@ -8,7 +8,7 @@ import { strikesOf } from "./strikesOf";
  * Two statements that bring the same links together at one second declare one impact, that of the
  * stronger one.
  */
-export function strikesAt(timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests">): ReadonlyMap<number, readonly IStrike[]> {
+export function strikesAt(timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">): ReadonlyMap<number, readonly IStrike[]> {
   const { statements } = timed.staging;
   const rankOf = ({ statement }: IStrike): number => statements[statement]!.rank ?? Infinity;
   const pairOf = ({ a, b }: IStrike): string => [`${a.body}/${a.link}`, `${b.body}/${b.link}`].sort().join(" ");
