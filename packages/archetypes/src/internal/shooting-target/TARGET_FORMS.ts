@@ -10,6 +10,8 @@ const board = (radius: number): number => radius / 0.17;
  *   https://cits.wa.gov.au/sport-and-recreation/sports-dimensions-guide/darts: a
  *   bull 12.7 mm and an outer bull 31.8 mm across, the treble and the double ring 8
  *   mm wide and 107 and 170 mm from the middle, the 20 black and at the top
+ * @reference Darts UK, Dartboard layout, https://dartsuk.co.uk/dartboard-layout/: the
+ *   order of the numbers. How tall and thick they are is authored
  * @reference World Archery, Rulebook, Book 3, Target Archery, the 122 cm face: five
  *   colors of 12.2 cm from gold through red, blue and black to white
  */
@@ -29,6 +31,11 @@ export const TARGET_FORMS: Readonly<
       { to: 1, colors: ["red", "green"] },
     ],
     surround: true,
+    numbers: {
+      order: [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5],
+      height: 0.06,
+      wire: 0.006,
+    },
     stand: null,
     material: "composite",
   },
@@ -44,6 +51,7 @@ export const TARGET_FORMS: Readonly<
       { to: 1, colors: ["white"] },
     ],
     surround: false,
+    numbers: null,
     stand: { apart: 0.7, thick: 0.05, back: 0.6, ledge: 0.04 },
     material: "foam",
   },

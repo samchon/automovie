@@ -16,11 +16,13 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { TARGET_COLORS } from "./TARGET_COLORS";
+import { WIRE_DIGITS } from "./WIRE_DIGITS";
 
 /**
  * A target that looks along `+Z`, its back at `z = 0`: a body, and on it the
  * scoring face as one layer of rings. A ring of two colors is cut into sectors
- * that take them in turn, one in the middle of the top.
+ * that take them in turn, one in the middle of the top. Numbers of bent wire lie on
+ * the surround, each upright as seen from the middle.
  */
 export function declareTarget(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -28,7 +30,7 @@ export function declareTarget(
   form: AutoMovieArchetypeTarget.IForm,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTarget.Affordance, Dimension> {
   const colors = { ...TARGET_COLORS, ...params.colors };
-  const { rings, sectors, stand } = form;
+  const { rings, sectors, numbers, stand } = form;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -84,6 +86,61 @@ export function declareTarget(
     });
   });
   if (form.surround) whole("surround", half, colors.surround, face);
+  if (numbers !== null) {
+    const tall = scaled<Dimension>(numbers.height, width);
+    const wire = scaled<Dimension>(0.5 * numbers.wire, width);
+    const out = scaled<Dimension>(-0.5, sum(face, half));
+    numbers.order.forEach((number, turn) => {
+      const digits = Array.from(String(number));
+      digits.forEach((digit, index) => {
+        const id = `number${number}digit${index + 1}`;
+        parts.push({
+          id,
+          color: colors.numbers,
+          shape: {
+            type: "path",
+            radius: wire,
+            round: true,
+            points: WIRE_DIGITS[digit]!.map((station) =>
+              "at" in station
+                ? {
+                    x: scaled<Dimension>(station.at[0], tall),
+                    y: scaled<Dimension>(station.at[1], tall),
+                    z: 0,
+                  }
+                : {
+                    center: {
+                      x: scaled<Dimension>(station.center[0], tall),
+                      y: scaled<Dimension>(station.center[1], tall),
+                    },
+                    radii: {
+                      x: scaled<Dimension>(station.radii[0], tall),
+                      y: scaled<Dimension>(station.radii[1], tall),
+                    },
+                    from: station.from,
+                    to: station.to,
+                  },
+            ),
+          },
+        });
+        connections.push({
+          parent: {
+            part: null,
+            offset: { y: middle, z: sum(sum(depth, layer), wire) },
+            turn: { z: (-360 * turn) / numbers.order.length },
+          },
+          child: {
+            part: id,
+            // A sign takes 0.8 of its height across.
+            offset: {
+              x: scaled<Dimension>(0.8 * ((digits.length - 1) / 2 - index), tall),
+              y: out,
+            },
+          },
+        });
+      });
+    });
+  }
   if (stand !== null) {
     const thick = scaled<Dimension>(0.5 * stand.thick, width);
     const foot = scaled<Dimension>(-1, thick);

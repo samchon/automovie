@@ -106,6 +106,9 @@ export namespace AutoMovieArchetypeTarget {
     /** Whether the layer goes on past the last ring to the edge of a round body. */
     surround: boolean;
 
+    /** The numbers on the surround, or `null` where it has none. */
+    numbers: INumbers | null;
+
     /** The legs it stands on, or `null` where it hangs on a wall. */
     stand: IStand | null;
 
@@ -123,6 +126,18 @@ export namespace AutoMovieArchetypeTarget {
      * The innermost is a disc of its first.
      */
     colors: readonly [Colored] | readonly [Colored, Colored];
+  }
+
+  /** Numbers of bent wire round the scoring face. */
+  export interface INumbers {
+    /** Whole numbers, each once, from the top clockwise as the thrower sees them. */
+    order: readonly number[];
+
+    /** How tall a number is, of the target's width. */
+    height: number;
+
+    /** Diameter of the wire, of the target's width. */
+    wire: number;
   }
 
   /** Two legs behind the target, one that props them and a ledge it stands on. */
@@ -147,6 +162,7 @@ export namespace AutoMovieArchetypeTarget {
   export type Colored =
     | "body"
     | "surround"
+    | "numbers"
     | "dark"
     | "light"
     | "red"

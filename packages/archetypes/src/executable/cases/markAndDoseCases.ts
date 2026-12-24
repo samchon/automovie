@@ -55,6 +55,11 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("ring5dark-0", "x", "center", 0),
       partReaches("ring5dark-0", "y", "max", 1.73 + 0.162, 0.001),
       partReaches("body", "z", "min", 0),
+      // The twenty at the top and the three at the bottom, between face and edge.
+      partReaches("number20digit1", "y", "max", 1.73 + 0.19775 + 0.0149, 0.001),
+      partReaches("number3digit1", "y", "min", 1.73 - 0.19775 - 0.0149, 0.001),
+      // The six to the thrower's right.
+      partReaches("number6digit1", "x", "max", 0.19775 + 0.0149, 0.001),
     ],
   },
   "target-archery": {

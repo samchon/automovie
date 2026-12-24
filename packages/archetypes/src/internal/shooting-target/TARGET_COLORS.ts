@@ -2,6 +2,7 @@
 export const TARGET_COLORS = {
   body: "#8d7a5a",
   surround: "#17181a",
+  numbers: "#d5d8dc",
   dark: "#1d1d1d",
   light: "#e9dcb8",
   red: "#c4302b",
