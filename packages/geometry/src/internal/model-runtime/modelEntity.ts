@@ -5,8 +5,10 @@ import type {
   IAutoMovieLinkBody,
   IAutoMovieModelAnchor,
   IAutoMovieModelProducts,
+  IAutoMovieModelRig,
   IAutoMoviePhysicalShape,
   IAutoMovieRigSite,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -19,22 +21,28 @@ import { multiply } from "../rotation/quaternion";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
+import type { INestedRig } from "./INestedRig";
 import type { ModelIssues } from "./ModelIssues";
 import { NoFloorContact } from "./NoFloorContact";
 import { invertFrame } from "./invertFrame";
+import { joinStatedRigs } from "./joinStatedRigs";
 import type { modelJoints } from "./modelJoints";
 import { modelMotionJoint } from "./modelMotionJoint";
 import { modelPartName } from "./modelPartName";
+import { nestStatedRig } from "./nestStatedRig";
 import type { placeModel } from "./placeModel";
 
 /**
  * Use the same rest frames and component moments for motion, contact and drawing. A link,
  * an effector or a site that cannot be read is told, and the entity is made of the rest.
+ *
+ * @param nested What the models that stand in this one state for their rigs.
  */
 export function modelEntity(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
   assembly: ReturnType<typeof modelJoints>, moments: IModelRecord["moments"],
   solids: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]>, restitution: number | null, issues: ModelIssues,
+  nested: readonly INestedRig[] = [],
 ): Pick<IAutoMovieEntity, "sites"> & {
   entity: IAutoMovieEntity | null;
   statedRig: IAutoMovieModelProducts.IStatedRig | null;
@@ -94,7 +102,14 @@ export function modelEntity(
     const slot = slotOf(site);
     if (slot) entity.slots.push(slot);
   }
-  const statedRig: IAutoMovieModelProducts.IStatedRig | null = stateRig();
+  const statedRig: IAutoMovieModelProducts.IStatedRig | null = joinStatedRigs([
+    ...nested.map((one) => {
+      const link: string = one.owner ?? root;
+      return nestStatedRig(one, link, rigid(compose(local.get(link)!, one.frame)),
+        rigid(compose(local.get(root)!, one.frame)));
+    }),
+    ...(input.rig || input.entity?.rig ? [stateRig({ ...input.entity?.rig, ...input.rig })] : []),
+  ]);
   if (!requested) return { sites, entity: null, statedRig };
   const parents = new Map(bones.map(({ bone, parent }) => [bone, parent]));
   const names: Set<string> = new Set();
@@ -205,10 +220,14 @@ export function modelEntity(
     return compose(local.get(link)!, layout.anchor(at));
   }
 
-  function stateRig(): IAutoMovieModelProducts.IStatedRig | null {
-    if (!input.entity?.rig) return null;
-    const { sites: declared, ...others } = input.entity.rig;
+  /** What the model states itself, each member by its own `rig` before that of its entity. */
+  function stateRig(
+    { sites: declared, ...others }: IAutoMovieModelRig,
+  ): IAutoMovieModelProducts.IStatedRig {
     if (!declared) return others;
+    const path: readonly string[] = input.rig?.sites
+      ? ["rig", "sites"]
+      : ["entity", "rig", "sites"];
     const placed: IAutoMovieRigSite[] = [];
     const known: Set<string> = new Set();
     for (const [i, { at, ...site }] of declared.entries()) {
@@ -216,7 +235,7 @@ export function modelEntity(
         issues.tell(
           "model.entity",
           "duplicate",
-          ["entity", "rig", "sites", i, "id"],
+          [...path, i, "id"],
           "Two stated sites have this name.",
           site.id,
         );
@@ -235,15 +254,15 @@ export function modelEntity(
           },
         });
       } catch (error) {
-        issues.collect(error, "model.entity", [
-          "entity",
-          "rig",
-          "sites",
-          i,
-          "at",
-        ]);
+        issues.collect(error, "model.entity", [...path, i, "at"]);
       }
     }
     return { ...others, sites: placed };
   }
+}
+
+function rigid(
+  { translation, rotation }: IAutoMovieTransform,
+): IAutoMovieRigidTransform {
+  return { position: translation, rotation };
 }

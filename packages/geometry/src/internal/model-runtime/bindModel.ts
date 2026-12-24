@@ -11,10 +11,13 @@ import type {
   IAutoMovieModelEntity,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
+  IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelOutput,
   IAutoMovieModelPhysics,
   IAutoMovieModelRelation,
   IAutoMovieModelRepeat,
+  IAutoMovieModelRig,
   IAutoMovieModelSite,
   IAutoMovieModelVehicle,
   IAutoMovieTransform,
@@ -33,7 +36,9 @@ import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_ENTITY_FIELD } from "../model-fields/MODEL_ENTITY_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
+import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
 import { MODEL_REPEAT_FIELD } from "../model-fields/MODEL_REPEAT_FIELD";
@@ -79,6 +84,9 @@ export function bindModel(
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
   const entity = member.field("entity")?.value;
+  const rig = member.field("rig")?.value;
+  const lights = member.field("lights")?.value;
+  const outputs = member.field("outputs")?.value;
   const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
@@ -132,6 +140,8 @@ export function bindModel(
       MODEL_LINE_FIELD,
       member.field("lines")?.value,
     ),
+    ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
+    ...(outputs && { outputs: list<IAutoMovieModelOutput>("outputs", MODEL_OUTPUT_FIELD, outputs) }),
   };
   const weighed: IAutoMovieModelPhysics | null = physics && active(physics, ["physics"])
     ? bindPhysics(physics)
@@ -152,6 +162,7 @@ export function bindModel(
     physics: weighed,
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
     ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity", MODEL_ENTITY_FIELD) } : {}),
+    ...(rig && active(rig, ["rig"]) ? { rig: bind<IAutoMovieModelRig>(rig, "rig", { record: "plain" }) } : {}),
     ...(gear && active(gear, ["runningGear"]) ? { runningGear: bind<IAutoMovieModelVehicle>(gear, "runningGear", MODEL_VEHICLE_FIELD) } : {}),
     ...(mount && { mount }),
     ...(correction ? { correction } : {}),

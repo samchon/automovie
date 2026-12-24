@@ -6,7 +6,9 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelElement,
   IAutoMovieModelFriction,
+  IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelOutput,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelShape,
@@ -34,6 +36,7 @@ import { length as norm, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
+import type { INestedRig } from "./INestedRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
@@ -51,6 +54,7 @@ import { modelMaterial } from "./modelMaterial";
 import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
+import { placeLight } from "./placeLight";
 import { placeModel } from "./placeModel";
 import { siteAperture } from "./siteAperture";
 import { unweighedParts } from "./unweighedParts";
@@ -113,6 +117,17 @@ export function assembleModel(
   const names = new Set(
     [...input.joints, ...input.sites].map((entry) => entry.id),
   );
+  const lightIds: Set<string> = new Set();
+  const lights: IAutoMovieModel.ILight[] = [];
+  const outputs: IAutoMovieModelOutput[] = [];
+  /** The first light of each name. */
+  const lamps: readonly IAutoMovieModelLight[] = (input.lights ?? []).filter((light) => {
+    const first: boolean = !lightIds.has(light.id);
+    lightIds.add(light.id);
+    if (!first)
+      issues.tell("model.light", "duplicate", [...layout.path(light), "id"], "Two lights have this name.", light.id);
+    return first;
+  });
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
     const { element, frame, nested, bend } = placement;
@@ -135,6 +150,9 @@ export function assembleModel(
             frictions,
             yields,
             physical: !!physics,
+            lightIds,
+            lights,
+            outputs,
           },
           issues,
           layout.partPath(name),
@@ -208,7 +226,7 @@ export function assembleModel(
   /** The pieces of one source path, all of them and by feature. */
   type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
   const byPath: IPathTree<string, Source> = { next: new Map() };
-  if (input.sites.length || input.lines.length) {
+  if (input.sites.length || input.lines.length || input.lights?.length) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
@@ -223,7 +241,32 @@ export function assembleModel(
   for (const joint of assembly.joints) names.add(joint.id);
   const { joints, affordances, owners, frames, left } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
-  for (const mount of mounts) mount(assembly, contacts);
+  const nested: INestedRig[] = mounts.flatMap((mount) => mount(assembly, contacts) ?? []);
+  for (const lamp of lamps) issues.attempt("model.light", [...layout.path(lamp), "at"], () => {
+    const at: IAutoMovieTransform = layout.anchor(lamp.at);
+    const carrier = support(lamp.at.part, at.translation);
+    const link: string | undefined = carrier
+      ? (owners.get(carrier.part.id) ?? owners.get(carrier.element.id))
+      : undefined;
+    lights.push({
+      link: link ?? null,
+      light: placeLight(lamp, link === undefined ? at : compose(invertFrame(frames.get(link)!), at)),
+    });
+  });
+  for (const output of input.outputs ?? []) {
+    const { to } = output;
+    const missing = (field: string, name: string): void =>
+      issues.tell("model.output", "reference", [...layout.path(output), "to", field], `The model has no ${field} of this name.`, name);
+    if (to.type === "light" && !lightIds.has(to.light)) missing("light", to.light);
+    else if (to.type === "material" && !materials.some(({ id }) => id === to.material))
+      missing("material", to.material);
+    else if (to.type === "scale") {
+      const scaled = pieces.filter(({ element, part }) => element.id === to.part || part.id === to.part);
+      if (!scaled.length) missing("part", to.part);
+      for (const { part } of scaled)
+        outputs.push({ ...output, to: { ...to, part: part.id } });
+    } else outputs.push(output);
+  }
   /** Names of joints and sites already read. Placement has told a second one. */
   const seen: Set<string> = new Set(input.joints.map(({ id }) => id));
   for (const site of input.sites) {
@@ -495,7 +538,7 @@ export function assembleModel(
     restitution = Math.max(0, Math.min(1, impact));
   }
   const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["entity"], () =>
-    modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues)) ?? { entity: null, sites: [], statedRig: null };
+    modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues, nested)) ?? { entity: null, sites: [], statedRig: null };
   const model: IAutoMovieCompiledModel = {
     id: input.id,
     name: input.name,
@@ -567,6 +610,8 @@ export function assembleModel(
     ...(entity && { entity }),
     affordances,
     asset: null,
+    ...(lights.length && { lights }),
+    ...(outputs.length && { outputs }),
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
@@ -592,6 +637,8 @@ export function assembleModel(
       solids,
       moments,
       unweighed,
+      ...(lights.length && { lights }),
+      ...(outputs.length && { outputs }),
       ...mechanism,
       ...contact,
     }),

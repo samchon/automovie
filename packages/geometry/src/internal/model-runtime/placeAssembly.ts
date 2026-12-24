@@ -2,11 +2,14 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieImage,
   IAutoMovieMaterial,
+  IAutoMovieModel,
   IAutoMovieModelFriction,
+  IAutoMovieModelOutput,
   IAutoMovieModelProducts,
   IAutoMovieModelSubstance,
   IAutoMovieModelYield,
   IAutoMoviePhysicalShape,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
@@ -16,6 +19,7 @@ import { rotateVector } from "../rotation/quaternion";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelPlacement } from "./IModelPlacement";
 import type { IModelRecord } from "./IModelRecord";
+import type { INestedRig } from "./INestedRig";
 import type { ModelIssues } from "./ModelIssues";
 import { addSubstance } from "./addSubstance";
 import { invertFrame } from "./invertFrame";
@@ -34,12 +38,13 @@ export function placeAssembly(
     surfaces: Map<string, string>; substances: Map<string, IAutoMovieModelSubstance>;
     frictions: Map<string, readonly IAutoMovieModelFriction[]>;
     yields: Map<string, IAutoMovieModelYield>; physical: boolean;
+    lightIds: Set<string>; lights: IAutoMovieModel.ILight[]; outputs: IAutoMovieModelOutput[];
   },
   issues: ModelIssues, path: readonly (string | number)[],
 ): (
   rig: ReturnType<typeof modelJoints>,
   contacts: IAutoMovieModelProducts.IContact[],
-) => void {
+) => INestedRig | null {
   const parent = element.id;
   const material = nestedMaterials(parent, child, output);
   const ids = new Map<string, string>();
@@ -105,7 +110,33 @@ export function placeAssembly(
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
     frame: compose(frame, feature.frame), cells: physical ? feature.cells : [],
   });
-  return (rig, contacts): void => {
+  // Names that only the rig has. A loose part may have that of the part it is drawn as.
+  const members: Map<string, string> = new Map([...ids, ...names]);
+  const stated = child.statedRig;
+  for (const { id } of stated
+    ? [stated.couplings, stated.shares, stated.channels, stated.symmetries, stated.habits,
+      stated.loose, stated.relations, stated.sites, stated.ends].flatMap((list): readonly { readonly id: string }[] => list ?? [])
+    : [])
+    if (!members.has(id)) members.set(id, allocate(output.names, id));
+  const base = child.model.entity?.rig.bones.find((bone) => bone.parent === null);
+  const root: string = base?.bone ?? "root";
+  const stands: IAutoMovieTransform = base ? compose(frame, base.rest) : frame;
+  const lamps: Map<string, string> = new Map(
+    (child.scene.lights ?? []).map(({ light }) => [light.id, allocate(output.lightIds, light.id)]),
+  );
+  for (const { channel, factor, to } of child.scene.outputs ?? [])
+    issues.attempt("model.output", path, () => {
+      const add = (to: IAutoMovieModelOutput["to"]): number =>
+        output.outputs.push({ channel: members.get(channel) ?? channel, factor, to });
+      if (to.type === "material")
+        add({ ...to, material: material(to.material)! });
+      else if (to.type === "light")
+        add({ ...to, light: lamps.get(to.light) ?? to.light });
+      else if (to.type === "scale")
+        for (const part of partId(to.part)) add({ ...to, part });
+      else add(to);
+    });
+  return (rig, contacts): INestedRig | null => {
     const owner = rig.owners.get(parent);
     const local = owner && invertFrame(rig.frames.get(owner)!);
     if (owner) {
@@ -169,6 +200,17 @@ export function placeAssembly(
       if (id) for (const part of partId(contact.part)) contacts.push({ id, part,
         point: point(contact.point), normal: rotateVector(frame.rotation, contact.normal) });
     }
+    for (const { link, light } of child.scene.lights ?? []) {
+      const id: string = lamps.get(light.id)!;
+      const joint: string | undefined = link === null || link === root
+        ? undefined
+        : contactId(link);
+      const at: IAutoMovieTransform = link === root ? stands : frame;
+      output.lights.push(joint === undefined
+        ? { link: owner ?? null, light: { ...light, id, transform: compose(local ? compose(local, at) : at, light.transform) } }
+        : { link: joint, light: { ...light, id } });
+    }
+    return stated ? { stated, names: members, root, frame: stands, owner } : null;
   };
 
   function allocate(used: Set<string>, name: string): string {

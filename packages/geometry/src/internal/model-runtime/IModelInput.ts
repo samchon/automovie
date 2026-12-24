@@ -10,11 +10,14 @@ import type {
   IAutoMovieModelEntity,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
+  IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelOutput,
   IAutoMovieModelPhysics,
   IAutoMovieModelReader,
   IAutoMovieModelRelation,
   IAutoMovieModelRepeat,
+  IAutoMovieModelRig,
   IAutoMovieModelSite,
   IAutoMovieModelVehicle,
   IAutoMovieTransform,
@@ -31,7 +34,8 @@ export interface IModelInput extends IModelDraw {
   readonly partIndices?: readonly number[];
   /** Declaration ordinals of the entries kept in each list that lost some. */
   readonly indices?: Readonly<Partial<Record<
-    "bends" | "connections" | "fragments" | "joints" | "lines" | "relations" | "repeats" | "sites", readonly number[]
+    "bends" | "connections" | "fragments" | "joints" | "lights" | "lines" | "outputs" | "relations" | "repeats" | "sites",
+    readonly number[]
   >>>;
   /** Parts that could not be read, with the finding that says why. */
   readonly left?: readonly { readonly part: string; readonly cause?: Finding }[];
@@ -54,6 +58,9 @@ export interface IModelInput extends IModelDraw {
   readonly mount?: IAutoMovieTransform;
   readonly origin?: IAutoMovieModelAnchor;
   readonly entity?: IAutoMovieModelEntity;
+  readonly rig?: IAutoMovieModelRig;
+  readonly lights?: readonly IAutoMovieModelLight[];
+  readonly outputs?: readonly IAutoMovieModelOutput[];
   readonly runningGear?: IAutoMovieModelVehicle;
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
 }

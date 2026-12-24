@@ -1076,6 +1076,37 @@ test("a stated site stands on the link that carries its part, and on the root el
   assert.deepEqual(lost.errors[0]!.segments, ["entity", "rig", "sites", 1, "at"]);
 });
 
+test("a light rides the joint of its part and shines along its anchor, also in a nested model", (): void => {
+  const lit: IModelInput = { ...panel,
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 } }, carries: ["leaf"], travel: 90 }],
+    lights: [{ id: "bulb", type: "point", color: { r: 1, g: 1, b: 1, a: null, hex: null }, intensity: 5, range: 0,
+      at: { part: "leaf", align: { x: "max" } } }],
+    outputs: [{ channel: "glow", factor: 2, to: { type: "light", light: "bulb", property: "emission" } }],
+    rig: { channels: [{ id: "glow", unit: "1", range: null, rest: 0 }],
+      couplings: [{ type: "loop", id: "tie", a: "hinge", b: "root", hold: {} }] } };
+  const child = compile(lit);
+  const [row] = child.scene.lights!;
+  assert.equal(row!.link, "hinge");
+  // The leaf ends at 2 m, which is 1.75 m from the hinge.
+  const { translation, rotation } = row!.light.transform;
+  assert.ok(Math.hypot(translation.x - 1.75, translation.y, translation.z) < 1e-12);
+  const way = rotateVector(rotation, { x: 0, y: 0, z: -1 });
+  assert.ok(Math.hypot(way.x, way.y - 1, way.z) < 1e-12);
+  const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    connections: [{ parent: { part: null, offset: { x: 3 } }, child: { part: "unit" } }] });
+  const id = (name: string): string => JSON.stringify(["unit", name]);
+  assert.equal(parent.scene.lights![0]!.link, id("hinge"));
+  assert.deepEqual(parent.scene.outputs, [{ channel: id("glow"), factor: 2, to: { type: "light", light: id("bulb"), property: "emission" } }]);
+  const rig = modelProduct(parent, { type: "statedRig" }) as IAutoMovieModelProducts["statedRig"];
+  assert.deepEqual(rig!.channels!.map((channel) => channel.id), [id("glow")]);
+  assert.deepEqual(rig!.couplings, [{ type: "loop", id: id("tie"), a: id("hinge"), b: "root", hold: {} }]);
+  const lost = modelAttempt("model.assembly", () => compile({ ...lit, lights: [] }));
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors.map((error) => error.segments), [["outputs", 0, "to", "light"]]);
+});
+
 test("a model of parts makes no whole rig of its own", (): void => {
   assert.throws(() => modelProduct(compile(panel), { type: "rig" } as Parameters<typeof modelProduct>[1]), /No evidence for rig/);
 });

@@ -13,7 +13,9 @@ import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
+import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
@@ -54,7 +56,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   const paths: Map<object, Path> = new Map();
   for (
     const field of
-    ["bends", "connections", "fragments", "joints", "lines", "sites"] as const
+    ["bends", "connections", "fragments", "joints", "lights", "lines", "outputs", "sites"] as const
   )
     for (const [i, node] of (input[field] ?? []).entries())
       paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
@@ -185,6 +187,8 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       joints,
       physics,
       lines: externals(input.lines, MODEL_LINE_FIELD),
+      ...(input.lights && { lights: externals(input.lights, MODEL_LIGHT_FIELD) }),
+      ...(input.outputs && { outputs: externals(input.outputs, MODEL_OUTPUT_FIELD) }),
       ...(origin && { origin }),
     },
     frame(node, resolve) {
