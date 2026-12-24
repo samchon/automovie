@@ -25,6 +25,7 @@ import { holdFindings } from "./holdFindings";
 import { layKeys } from "./layKeys";
 import { layRates } from "./layRates";
 import { lessAdded } from "./lessAdded";
+import { nameSecond } from "./nameSecond";
 import { overwriteCurve } from "./overwriteCurve";
 import { placeFinding } from "./placeFinding";
 import { placeStarts } from "./placeStarts";
@@ -214,7 +215,7 @@ function layOnce(
         stops.set(freedom, stop.value);
       }
       const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
-        `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}${part}`,
+        `${staging.staging.id}/${staging.bodies[body]!.id}/${nameSecond(timed, begin)}/${coordinates[0] ?? "root"}${part}`,
         {
           from: { bodies: [now] },
           over: null,

@@ -13,6 +13,7 @@ import { lengthOfWay } from "./lengthOfWay";
 import { lessAdded } from "./lessAdded";
 import { listArrivals } from "./listArrivals";
 import { mixRates } from "./mixRates";
+import { nameSecond } from "./nameSecond";
 import { productAtEnd } from "./productAtEnd";
 import { rateAlong } from "./rateAlong";
 import { ratedPose } from "./ratedPose";
@@ -70,9 +71,10 @@ export function fitRates(
   const near: IAutoMovieStagingResult<IAutoMovieResolvedPose> = ratedPose(timed, movement, target, arrivals, product.value);
   if (!near.success) return near;
 
+  const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/rates`;
   const solve = (at: ITimed, bound: IRateBound | null): IAutoMovieStagingResult<ISolvedKnot> =>
     solveSecond(at, {
-      unit: `${staging.staging.id}/${second}/rates`,
+      unit,
       second,
       pieces,
       open: target.open,

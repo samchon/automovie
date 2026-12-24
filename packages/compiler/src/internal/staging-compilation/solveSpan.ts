@@ -15,6 +15,7 @@ import { holdLocks } from "./holdLocks";
 import { isEdge } from "./isEdge";
 import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
+import { nameSecond } from "./nameSecond";
 import { placeMasses } from "./placeMasses";
 import { rateSides } from "./rateSides";
 import { playMovement } from "./playMovement";
@@ -72,9 +73,9 @@ export function solveSpan(
     const { pieces } = movement;
     const solids: ReturnType<typeof solidsAt> = solidsAt(timed, pieces, below.gaps ?? []);
     const knots: ISolvedKnot[] = [];
-    const add = (second: number, knot: ISolvedKnot): IAutoMovieStagingResult<ISolvedKnot> => {
+    const add = (unit: string, knot: ISolvedKnot): IAutoMovieStagingResult<ISolvedKnot> => {
       const rated: IAutoMovieStagingResult<ISolvedKnot> = rateSides(timed, {
-        unit: `${staging.staging.id}/${second}`, pieces, open: span.unknowns, solved: firsts ?? [...before, ...knots],
+        unit, pieces, open: span.unknowns, solved: firsts ?? [...before, ...knots],
         ...(layer === "raised" ? { moved: below.moved } : {}),
       }, knot);
       if (rated.success) knots.push(rated.value);
@@ -86,6 +87,7 @@ export function solveSpan(
         knots.push(stands);
         continue;
       }
+      const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}`;
       const masses: ReturnType<typeof placeMasses> = placeMasses(timed, movement, second);
       if (!masses.success) return masses;
       const target: IPosedTarget | undefined = targets.find((one) => one.second === second);
@@ -107,14 +109,14 @@ export function solveSpan(
           target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
         );
         if (isAnswered && fits.value && isSamePose(staging, target.knot.pose, there.value)) {
-          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(second, { ...target.knot, pose: there.value });
+          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, { ...target.knot, pose: there.value });
           if (!taken.success) return taken;
           continue;
         }
         near = nearAgain(target, there.value);
       }
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-        unit: `${staging.staging.id}/${second}`,
+        unit,
         second,
         pieces,
         open: span.unknowns,
@@ -126,7 +128,7 @@ export function solveSpan(
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
-      const added: IAutoMovieStagingResult<ISolvedKnot> = add(second, knot.value);
+      const added: IAutoMovieStagingResult<ISolvedKnot> = add(unit, knot.value);
       if (!added.success) return added;
     }
     return { success: true, value: knots };

@@ -8,6 +8,7 @@ import type {
 
 import type { IAskedFrame } from "./IAskedFrame";
 import type { ITimed } from "./ITimed";
+import { nameSecond } from "./nameSecond";
 
 /**
  * State wanted frames as goals of one second, in a staging of their own.
@@ -46,7 +47,7 @@ export function askFrames(timed: ITimed, second: number, asked: readonly IAskedF
       }),
     ],
   };
-  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(`${staging.staging.id}/${second}/${part}`, { staging: wished });
+  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(`${staging.staging.id}/${nameSecond(timed, second)}/${part}`, { staging: wished });
   if (!reads.success) return reads;
   return {
     success: true,

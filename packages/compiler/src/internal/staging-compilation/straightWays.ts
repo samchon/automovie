@@ -18,6 +18,7 @@ import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
 import { askFrames } from "./askFrames";
 import { directionsBetween } from "./directionsBetween";
 import { findingsOf } from "./findingsOf";
+import { nameSecond } from "./nameSecond";
 import { placeFinding } from "./placeFinding";
 import { readPose } from "./readPose";
 import { seeFrame } from "./seeFrame";
@@ -164,7 +165,7 @@ export function straightWays(
       return null;
     }
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished.value, {
-      unit: `${staging.staging.id}/${second}/${part}`,
+      unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
       second,
       pieces: drawn.pieces,
       open: openAt(movers, second),

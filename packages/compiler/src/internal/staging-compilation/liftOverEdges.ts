@@ -18,6 +18,7 @@ import { decidingSeconds } from "./decidingSeconds";
 import { findEdgeLifts } from "./findEdgeLifts";
 import { findingsOf } from "./findingsOf";
 import { joinSpan } from "./joinSpan";
+import { nameSecond } from "./nameSecond";
 import { openForLift } from "./openForLift";
 import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
@@ -122,7 +123,7 @@ export function liftOverEdges(
     );
     if (open.length === 0) return { success: true, value: { second, pose: near.value, asked: [], parts: [], unsteady: [] } };
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished.value.timed, {
-      unit: `${staging.staging.id}/${second}/lift`,
+      unit: `${staging.staging.id}/${nameSecond(timed, second)}/lift`,
       second,
       pieces,
       open,

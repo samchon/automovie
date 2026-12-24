@@ -10,6 +10,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { listKeys } from "./listKeys";
 import { locateStatement } from "./locateStatement";
+import { nameSecond } from "./nameSecond";
 import { sharePace } from "./sharePace";
 import { sumAdded } from "./sumAdded";
 import { unitOf } from "./unitOf";
@@ -105,7 +106,7 @@ export function layKeys(
       if (rate !== null) rates[coordinate] = rate;
     }
   const lay = (paced: typeof pace, part: string): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> => passes.layBase(
-    `${unitOf(staging, props.statement)}/${start}/${props.coordinates.join()}${part}${props.part}`,
+    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule }, start)}/${props.coordinates.join()}${part}${props.part}`,
     {
       staging: {
         ...staging,

@@ -13,6 +13,7 @@ import type { IStated } from "./IStated";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { basesAt } from "./basesAt";
+import { nameSecond } from "./nameSecond";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { solveSecond } from "./solveSecond";
@@ -55,6 +56,7 @@ export function poseTarget(
 ): IAutoMovieStagingResult<IPosedTarget | null> {
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
+  const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/target`;
   const stated: IStated = statedBy(staging, basesAt(staging, schedule.seconds, second));
   const known: IStated = statedUntil(timed, second);
   const isLaid = (one: IPosedTarget, body: number, coordinate: number): boolean =>
@@ -75,7 +77,7 @@ export function poseTarget(
     const near: ReturnType<typeof nearTarget> = nearTarget(timed, pieces, { ...target, open: unknowns }, stated, known, solved);
     if (!near.success) return near;
     const found: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-      unit: `${staging.staging.id}/${second}/target`,
+      unit,
       second,
       pieces,
       open: unknowns,
@@ -110,7 +112,7 @@ export function poseTarget(
   });
   if (over !== null) {
     const summed: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-      unit: `${staging.staging.id}/${second}/target/over`,
+      unit: `${unit}/over`,
       second,
       pieces,
       open: asked,
