@@ -108,7 +108,7 @@ export function installEnvironment(
     AutoMovieEnvironmentFindingKind, "content", IAutoMovieCompilerEnvironment.IDraw | null>({
     name: "environment.terrain", keying: "content",
     execute(_, { input }) {
-      return environmentAttempt("environment.terrain", () => terrainDrawing(input));
+      return environmentAttempt("environment.terrain", (tell) => terrainDrawing(input, tell));
     },
   });
   const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMoviePassageObstacle.IBlock | null,

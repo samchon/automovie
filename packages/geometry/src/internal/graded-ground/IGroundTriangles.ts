@@ -8,4 +8,7 @@ export interface IGroundTriangles {
    * `z`, its long side first: six numbers each.
    */
   readonly corners: readonly number[];
+
+  /** Metres by which a triangle may miss the ground at most, where that is more than its tolerance, else `null`. */
+  readonly miss: number | null;
 }

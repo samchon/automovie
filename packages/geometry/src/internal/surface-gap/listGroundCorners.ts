@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { missGeometry } from "../geometry-result/missGeometry";
+import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
+import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
 
 /** Share of the greatest coordinate within which a corner lies on the rim: rounding with six digits to spare. */
@@ -42,9 +44,12 @@ interface IGroundCorners {
 export function listGroundCorners(
   { rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry, tell: (finding: IAutoMovieGeometryError) => void,
 ): IGroundCorners | null {
-  const drawn: IAutoMovieTessellation | null = tessellateSurface({ id: "ground", kind: "ground", polygon: lay(boundary), holes: holes.map(lay), height: rule });
-  if (drawn === null) return null;
-  const { positions, indices } = drawn;
+  const drawing: IGroundDrawing | undefined = rule.kind === "graded" ? prepareGroundTriangles(rule) : undefined;
+  const drawn = tessellateSurface({ id: "ground", kind: "ground", polygon: lay(boundary), holes: holes.map(lay), height: rule }, drawing);
+  if (!drawn.success) for (const error of drawn.errors)
+    tell({ ...error, path: error.path.replace("$input.height", "$input.ground.rule").replace("$input.polygon", "$input.ground.boundary") });
+  if (drawn.value === null) return null;
+  const { positions, indices }: IAutoMovieTessellation = drawn.value;
   const corners: number[] = [];
   let area: number = 0;
   for (let at: number = 0; at < indices.length; at += 3) {
@@ -132,7 +137,7 @@ export function listGroundCorners(
   }
   /** Greatest height between the rule and the triangles, metres. */
   function riseOf(height: IAutoMovieHeightRule): number {
-    if (height.kind === "graded") return height.tolerance;
+    if (height.kind === "graded") return drawing?.triangles.miss ?? height.tolerance;
     if (height.kind !== "heightfield") return 0;
     const { columns, rows, samples } = height;
     let rise: number = 0;

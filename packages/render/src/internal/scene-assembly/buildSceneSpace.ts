@@ -24,8 +24,8 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
 export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
   group.name = SPACE_GROUP_NAME;
-  const tessellations: (IAutoMovieTessellation | null)[] =
-    AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space);
+  const tessellations: readonly (IAutoMovieTessellation | null)[] =
+    AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space).map(({ value }) => value);
   space.surfaces.forEach((surface: IAutoMovieSurface, i: number): void => {
     // A footprint that encloses no area tessellates to nothing and draws no
     // mesh.

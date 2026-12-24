@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHeightRule,
+  IAutoMovieResult,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTessellation,
@@ -18,16 +20,25 @@ import { tessellateSurface } from "./tessellateSurface";
  * rules are grouped by canonical value for this
  * call only.
  *
- * @returns One mesh per surface in order, `null` where its footprint encloses
- *   no area.
- * @throws {Error} If a graded rule's tolerance takes too many triangles.
+ * @returns One answer per surface in order, with its mesh as far as it has one.
+ *   The paths of its findings begin at the space.
  */
 export function tessellateSpace(
   space: IAutoMovieSpace,
-): (IAutoMovieTessellation | null)[] {
+): IAutoMovieResult<IAutoMovieTessellation, IAutoMovieGeometryError, IAutoMovieTessellation | null>[] {
   const drawings: Map<string, IGroundDrawing> = new Map();
   return space.surfaces.map(
-    (surface: IAutoMovieSurface): IAutoMovieTessellation | null => {
+    (surface: IAutoMovieSurface, at: number): ReturnType<typeof tessellateSurface> => {
+      const drawn: ReturnType<typeof tessellateSurface> = draw(surface);
+      return drawn.success ? drawn : {
+        ...drawn,
+        errors: drawn.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError =>
+          ({ ...error, path: `$input.surfaces[${at}]${error.path.slice("$input".length)}` })),
+      };
+    },
+  );
+
+  function draw(surface: IAutoMovieSurface): ReturnType<typeof tessellateSurface> {
       if (surface.height.kind !== "graded") return tessellateSurface(surface);
       const rule: IAutoMovieHeightRule.IGraded = surface.height;
       const key: string = canonicalize(rule);
@@ -37,6 +48,5 @@ export function tessellateSpace(
         drawings.set(key, drawing);
       }
       return tessellateSurface(surface, drawing);
-    },
-  );
+  }
 }

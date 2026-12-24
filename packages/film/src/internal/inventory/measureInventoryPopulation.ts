@@ -58,7 +58,7 @@ export function measureInventoryPopulation(
     let groundTriangles: number = 0;
     let groundVertices: number = 0;
     let groundDraws: number = 0;
-    for (const mesh of AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)) {
+    for (const { value: mesh } of AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)) {
       if (mesh === null) continue;
       ++groundDraws;
       groundTriangles += mesh.indices.length / 3;

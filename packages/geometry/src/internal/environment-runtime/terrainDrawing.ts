@@ -4,13 +4,22 @@ import { materialSound } from "../physical-material/materialSound";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
 import { identity } from "../rigid-transforms/transform/identity";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentMaterial } from "./environmentMaterial";
 
+/**
+ * Draw a terrain. Where its tolerance takes more triangles than there is room for it is
+ * as fine as it got, and that is told.
+ */
 export function terrainDrawing(
-  { placement, origin, rule, faces, finish }: IEnvironmentState.ITerrain,
+  { placement, origin, rule, faces, finish }: IEnvironmentState.ITerrain, tell: (fault: EnvironmentFault) => void = () => {},
 ): IAutoMovieCompilerEnvironment.IDraw {
   const { ground, triangles } = prepareGroundTriangles(rule);
+  if (triangles.miss !== null)
+    tell(new EnvironmentFault(["rule", "tolerance"],
+      `The drawn terrain may miss its ground by ${triangles.miss} m, more than its tolerance of ${rule.tolerance} m, because finer triangles find no room`,
+      undefined, `Give a tolerance of ${triangles.miss} m, or a smaller or smoother terrain.`, triangles.miss));
   const meshes = tessellateGround(ground, triangles, faces.map(({ pieces, finish }) => ({ pieces, drawn: !!finish })));
   const model: IAutoMovieModel = { id: placement, name: placement, origin: "generated", asset: null,
     body: null, skeleton: null, parts: [], materials: [], acoustic: materialSound(finish.material) };

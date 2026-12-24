@@ -217,14 +217,24 @@ describe("tessellateGround", (): void => {
     assert.equal(mesh!.positions.length, 12);
   });
 
-  test("refuses a tolerance that takes too many triangles", (): void => {
-    assert.throws(
-      (): IGroundTriangles =>
-        divideGround(
-          prepareGradedGround({ ...rule, beds: [], tolerance: 1e-9 }),
-          10_000,
-        ),
-      /takes more than 20000 triangles/,
-    );
+  test("draws the ground as fine as there is room for and tells by how much it misses", (): void => {
+    const tight: IGradedGround = prepareGradedGround({ ...rule, beds: [], tolerance: 1e-9 });
+    const few: IGroundTriangles = divideGround(tight, 1_000);
+    const more: IGroundTriangles = divideGround(tight, 10_000);
+    assert.equal(triangles.miss, null);
+    assert.ok(few.miss !== null && more.miss !== null);
+    assert.ok(few.corners.length <= 6 * 2_002 && more.corners.length > few.corners.length);
+    // Ten times as many triangles are about a tenth of the size, and a bend misses by the square of their sides.
+    assert.ok(more.miss < few.miss / 3, `${more.miss} m after ${few.miss} m`);
+    const [mesh] = tessellateGround(tight, few, []);
+    // The mesh stays whole, and no point of it lies further from the rule than was told.
+    let area: number = 0;
+    eachTriangle(mesh!, (corners): void => {
+      const [a, b, c] = corners as [number[], number[], number[]];
+      area += Math.abs((b[0]! - a[0]!) * (c[2]! - a[2]!) - (b[2]! - a[2]!) * (c[0]! - a[0]!)) / 2;
+      const [px, py, pz]: number[] = [0, 1, 2].map((k: number): number => (a[k]! + b[k]! + c[k]!) / 3);
+      assert.ok(Math.abs(tight.at(px!, pz!).value - py!) <= few.miss! + 1e-12);
+    });
+    assert.ok(Math.abs(area - rule.extent.width * rule.extent.depth) < 1e-6);
   });
 });
