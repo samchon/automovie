@@ -4,23 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
-import { STAGE_BAYONET_SIZES } from "../stage-prop-geometry/STAGE_BAYONET_SIZES";
-import { STAGE_BAYONET_MASS } from "../stage-prop-geometry/STAGE_BAYONET_MASS";
 
 /**
  * A socket bayonet for a musket whose barrel has a given radius: the blade up
  * from its shoulder at the origin, and the socket one crank behind it, bored a
- * gap wider than the barrel.
+ * gap wider than the barrel. The socket's upper wall is slotted from its lower
+ * end for the stud on the barrel.
  */
 export function declareSocketBayonet(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   barrelRadius: number,
+  build: Readonly<AutoMovieArchetypeStageBayonet.IBuild>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
 > {
-  const { blade, socket, crank, width, wall, gap } = STAGE_BAYONET_SIZES;
+  const { blade, socket, crank, width, wall, gap, slot, slotEnd } = build;
   const bore: number = barrelRadius + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
@@ -47,14 +47,30 @@ export function declareSocketBayonet(
             shape: { type: "box", width: wall, height: socket, depth: outer },
           }) as const,
       ),
-      ...(["upper", "lower"] as const).map(
-        (side) =>
-          ({
-            id: `socket-${side}`,
-            color: steel,
-            shape: { type: "box", width: outer, height: socket, depth: wall },
-          }) as const,
-      ),
+      {
+        id: "socket-upper",
+        color: steel,
+        // Open at its lower end, where the stud comes in, and closed above.
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: -0.5 * outer, y: -socket },
+            { x: -0.5 * slot, y: -socket },
+            { x: -0.5 * slot, y: -slotEnd },
+            { x: 0.5 * slot, y: -slotEnd },
+            { x: 0.5 * slot, y: -socket },
+            { x: 0.5 * outer, y: -socket },
+            { x: 0.5 * outer, y: 0 },
+            { x: -0.5 * outer, y: 0 },
+          ],
+          depth: wall,
+        },
+      },
+      {
+        id: "socket-lower",
+        color: steel,
+        shape: { type: "box", width: outer, height: socket, depth: wall },
+      },
       {
         id: "crank",
         color: steel,
@@ -120,6 +136,6 @@ export function declareSocketBayonet(
         at: { part: "blade", align: { y: "max" } },
       },
     ],
-    physics: { mass: STAGE_BAYONET_MASS, material: "foam" },
+    physics: { mass: build.mass, material: "foam" },
   };
 }

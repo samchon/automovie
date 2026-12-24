@@ -13,6 +13,10 @@ export interface ILongGunJoinery {
     AutoMovieArchetypeLongGun.Dimension
   >;
 
-  /** A muzzle-loader's muzzle takes the cartridge and the ramrod. */
-  muzzle: "socket" | "surface";
+  /**
+   * What the receiver is: open over a bolt and its magazine, closed round a
+   * breech block with a port on the right, or solid behind a muzzle-loader,
+   * whose muzzle takes the cartridge and the ramrod.
+   */
+  receiver: "bolt" | "block" | "solid";
 }

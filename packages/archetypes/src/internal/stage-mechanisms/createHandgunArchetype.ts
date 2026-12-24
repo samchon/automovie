@@ -1,11 +1,14 @@
 import type {
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 import { declareFlintlockPistol } from "../firearm-geometry/declareFlintlockPistol";
 import { declarePistol } from "../firearm-geometry/declarePistol";
@@ -64,10 +67,31 @@ export function createHandgunArchetype(
     mass: authoredLimit("kg", "Author-supplied flintlock pistol mass"),
     ball: authoredLimit("m", "Author-supplied flintlock pistol ball diameter"),
   };
-  const rejectSights =
+  const rejectSights: Pick<IAutoMovieModelOption<Dimension>, "choices"> =
     params.sights !== undefined
       ? { choices: { sights: { value: params.sights, options: {} } } }
       : {};
+  // Another pistol than a read one states all its sizes, and has no maker's sights.
+  const own = (
+    model: IAutoMovieModelChoice<Dimension>,
+    ...more: readonly Dimension[]
+  ): NonNullable<IAutoMovieModelOption<Dimension>["choices"]> => ({
+    sizes: specimenChoice<Dimension>(params.sizes, {}, HANDGUN_UNITS, undefined, {
+      choices: { model },
+      fixes: [
+        "length",
+        "height",
+        "width",
+        "sightRadius",
+        "triggerReach",
+        "triggerTravel",
+        "gripDepth",
+        "mass",
+        ...more,
+      ],
+    }),
+    ...(params.sizes === "specimen" ? rejectSights.choices : {}),
+  });
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "handgun",
@@ -79,146 +103,139 @@ export function createHandgunArchetype(
         value: params.frame,
         options: {
           fullSize: {
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  g17: {
-                    figures: fullSize.g17,
-                    limits: glockLimits,
-                    choices: {
-                      sights: {
-                        value: params.sights,
-                        options: {
-                          polymer: { figures: g17.polymer },
-                          steel: { figures: g17.steel },
-                          gns: { figures: g17.gns },
-                        },
+            choices: own({
+              value: params.model,
+              options: {
+                g17: {
+                  figures: fullSize.g17,
+                  limits: glockLimits,
+                  choices: {
+                    sights: {
+                      value: params.sights,
+                      options: {
+                        polymer: { figures: g17.polymer },
+                        steel: { figures: g17.steel },
+                        gns: { figures: g17.gns },
                       },
                     },
                   },
-                  p320m17: {
-                    figures: fullSize.p320m17,
-                    limits: sigLimits,
-                    ...rejectSights,
-                  },
+                },
+                p320m17: {
+                  figures: fullSize.p320m17,
+                  limits: sigLimits,
+                  ...rejectSights,
                 },
               },
-            },
+            }),
           },
           compact: {
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  g19: {
-                    figures: compact.g19,
-                    limits: glockLimits,
-                    choices: {
-                      sights: {
-                        value: params.sights,
-                        options: {
-                          polymer: { figures: g19.polymer },
-                          steel: { figures: g19.steel },
-                          gns: { figures: g19.gns },
-                        },
+            choices: own({
+              value: params.model,
+              options: {
+                g19: {
+                  figures: compact.g19,
+                  limits: glockLimits,
+                  choices: {
+                    sights: {
+                      value: params.sights,
+                      options: {
+                        polymer: { figures: g19.polymer },
+                        steel: { figures: g19.steel },
+                        gns: { figures: g19.gns },
                       },
                     },
                   },
-                  p320m18: {
-                    figures: compact.p320m18,
-                    limits: sigLimits,
-                    ...rejectSights,
-                  },
+                },
+                p320m18: {
+                  figures: compact.p320m18,
+                  limits: sigLimits,
+                  ...rejectSights,
                 },
               },
-            },
+            }),
           },
           revolver: {
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  saa75: {
-                    figures: revolver.saa75,
-                    limits: {
-                      triggerTravel: authoredLimit(
-                        "m",
-                        "Author-supplied revolver trigger travel",
-                      ),
-                      gripDepth: authoredLimit(
-                        "m",
-                        "Author-supplied revolver grip depth",
-                      ),
-                    },
-                    ...rejectSights,
+            choices: own({
+              value: params.model,
+              options: {
+                saa75: {
+                  figures: revolver.saa75,
+                  limits: {
+                    triggerTravel: authoredLimit(
+                      "m",
+                      "Author-supplied revolver trigger travel",
+                    ),
+                    gripDepth: authoredLimit(
+                      "m",
+                      "Author-supplied revolver grip depth",
+                    ),
                   },
-                  vaquero5104: {
-                    figures: revolver.vaquero5104,
-                    limits: {
-                      height: authoredLimit(
-                        "m",
-                        "Author-supplied revolver height",
-                      ),
-                      width: authoredLimit("m", "Author-supplied revolver width"),
-                      triggerReach: authoredLimit(
-                        "m",
-                        "Author-supplied revolver trigger reach",
-                      ),
-                      triggerTravel: authoredLimit(
-                        "m",
-                        "Author-supplied revolver trigger travel",
-                      ),
-                      gripDepth: authoredLimit(
-                        "m",
-                        "Author-supplied revolver grip depth",
-                      ),
-                    },
-                    laws: {
-                      sightRadius: {
-                        operator: "+",
-                        left: { dimension: "barrel" },
-                        right: HANDGUN_ACTIONS_SIZES.cylinder,
-                      },
-                    },
-                    ...rejectSights,
+                  ...rejectSights,
+                },
+                vaquero5104: {
+                  figures: revolver.vaquero5104,
+                  limits: {
+                    height: authoredLimit(
+                      "m",
+                      "Author-supplied revolver height",
+                    ),
+                    width: authoredLimit("m", "Author-supplied revolver width"),
+                    triggerReach: authoredLimit(
+                      "m",
+                      "Author-supplied revolver trigger reach",
+                    ),
+                    triggerTravel: authoredLimit(
+                      "m",
+                      "Author-supplied revolver trigger travel",
+                    ),
+                    gripDepth: authoredLimit(
+                      "m",
+                      "Author-supplied revolver grip depth",
+                    ),
                   },
+                  laws: {
+                    sightRadius: {
+                      operator: "+",
+                      left: { dimension: "barrel" },
+                      right:
+                        params.build?.cylinder ?? HANDGUN_ACTIONS_SIZES.cylinder,
+                    },
+                  },
+                  ...rejectSights,
                 },
               },
-            },
+            }, "barrel"),
           },
           flintlock: {
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  lightDragoon: {
-                    figures: flintlock.lightDragoon,
-                    limits: flintlockLimits,
-                    laws: {
-                      sightRadius: {
-                        operator: "*",
-                        left: { dimension: "barrel" },
-                        right: 1,
-                      },
+            choices: own({
+              value: params.model,
+              options: {
+                lightDragoon: {
+                  figures: flintlock.lightDragoon,
+                  limits: flintlockLimits,
+                  laws: {
+                    sightRadius: {
+                      operator: "*",
+                      left: { dimension: "barrel" },
+                      right: 1,
                     },
-                    ...rejectSights,
                   },
-                  seaService: {
-                    figures: flintlock.seaService,
-                    limits: flintlockLimits,
-                    laws: {
-                      sightRadius: {
-                        operator: "*",
-                        left: { dimension: "barrel" },
-                        right: 1,
-                      },
+                  ...rejectSights,
+                },
+                seaService: {
+                  figures: flintlock.seaService,
+                  limits: flintlockLimits,
+                  laws: {
+                    sightRadius: {
+                      operator: "*",
+                      left: { dimension: "barrel" },
+                      right: 1,
                     },
-                    ...rejectSights,
                   },
+                  ...rejectSights,
                 },
               },
-            },
+            }, "barrel", "ball"),
           },
         },
       },
@@ -227,9 +244,17 @@ export function createHandgunArchetype(
 
   const rounds: number =
     params.loaded === true ? HANDGUN_AMMUNITION[params.frame] : 0;
+  const build = { ...HANDGUN_ACTIONS_SIZES, ...params.build };
   return params.frame === "revolver"
-    ? declareRevolver(params.location, rounds, params.id, draw)
+    ? declareRevolver(params.location, rounds, build, params.id, draw)
     : params.frame === "flintlock"
-      ? declareFlintlockPistol(params.location, rounds, params.id, draw)
-      : declarePistol(params.location, params.frame, rounds, params.id, draw);
+      ? declareFlintlockPistol(params.location, rounds, build, params.id, draw)
+      : declarePistol(
+          params.location,
+          params.frame,
+          rounds,
+          build,
+          params.id,
+          draw,
+        );
 }

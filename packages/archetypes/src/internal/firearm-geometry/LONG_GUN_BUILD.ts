@@ -5,9 +5,13 @@ import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
 /** Authored measures of a long gun's build where its author gives none, metres. */
 export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
   barrelRadius: LONG_GUN_BARREL_RADIUS,
+  windage: 0.0015,
+  plug: 0.015,
   stockWidth: 0.04,
   stockHeight: 0.11,
   stockDrop: 0.035,
+  stockNeck: 0.02,
+  stockDensity: 0.5,
   handRoom: 0.175,
   wristRadius: 0.015,
   wristEnd: 0.08,
@@ -21,4 +25,5 @@ export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
   triggerDrop: 0.05,
   foreEndDiameter: LONG_GUN_FORE_END,
   foreEndLength: 0.2,
+  foreEndDensity: 0.3,
 };

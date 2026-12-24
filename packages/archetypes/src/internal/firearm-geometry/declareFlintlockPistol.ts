@@ -5,11 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { placeAt } from "../device-parts/placeAt";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
+import { declareBoredTube } from "./declareBoredTube";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+import { placeAlongGun } from "./placeAlongGun";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
 type Quantity =
@@ -25,10 +30,10 @@ type Quantity =
 export function declareFlintlockPistol(
   location: IAutoMovieCompilerLocation,
   rounds: number,
+  e: AutoMovieArchetypeHandgun.IBuild,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const e: typeof HANDGUN_ACTIONS_SIZES = HANDGUN_ACTIONS_SIZES;
   const wood: string = "#6b4a2f";
   const length: Quantity = { dimension: "length" };
   const barrel: Quantity = { dimension: "barrel" };
@@ -38,16 +43,20 @@ export function declareFlintlockPistol(
     right: e.bore,
   };
   const breech: Quantity = { operator: "-", left: length, right: barrel };
-  const stock: Quantity = {
-    operator: "+",
-    left: breech,
-    right: { operator: "*", left: barrel, right: e.fore },
-  };
+  const width: Quantity = { dimension: "width" };
+  const half: Quantity = scaled(0.5, width);
+  const ball: Quantity = { dimension: "ball" };
+  // The ball runs down the bore with its windage.
+  const calibre: Quantity = sum(ball, e.windage);
+  const outer: Quantity = sum(scaled(0.5, calibre), e.wall);
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     wood,
+    e,
   );
-  const lock = declareFlintlock<Dimension>();
+  const lock = declareFlintlock<Dimension>(e.lock);
+  // Where the bore has its full width.
+  const bottom: Quantity = sum(breech, sum(e.plug, scaled(0.25, calibre)));
   return {
     type: "model",
     location,
@@ -60,41 +69,52 @@ export function declareFlintlockPistol(
         id: "stock",
         color: wood,
         density: e.density,
-        shape: {
-          type: "box",
-          width: { dimension: "width" },
-          height: e.stock,
-          depth: stock,
-        },
+        shape: { type: "box", width, height: e.stock, depth: breech },
       },
       {
-        id: "barrel",
-        color: "#2c2f33",
+        // The barrel lies in a channel of the fore-stock.
+        id: "fore-stock",
+        color: wood,
+        density: e.density,
         shape: {
-          type: "strut",
-          radius: e.barrel,
-          from: { part: null, offset: { y: bore, z: breech } },
-          to: { part: null, offset: { y: bore, z: length } },
+          type: "extrusion",
+          outer: [
+            { x: scaled(-1, half), y: 0 },
+            { x: scaled(-1, half), y: -e.stock },
+            { x: half, y: -e.stock },
+            { x: half, y: 0 },
+            { x: outer, y: 0 },
+            { x: outer, y: scaled(-1, outer) },
+            { x: scaled(-1, outer), y: scaled(-1, outer) },
+            { x: scaled(-1, outer), y: 0 },
+          ],
+          depth: scaled(e.fore, barrel),
         },
       },
-      {
-        // The ball on its charge at the breech.
-        id: "rounds",
-        mass: rounds,
-        opacity: 0,
-        shape: {
-          type: "strut",
-          radius: 0.5 * e.barrel,
-          from: { part: null, offset: { y: bore, z: breech } },
-          to: {
-            part: null,
-            offset: {
-              y: bore,
-              z: { operator: "+", left: breech, right: 2 * e.barrel },
+      declareBoredTube<Dimension>(
+        "barrel",
+        "#2c2f33",
+        outer,
+        calibre,
+        e.plug,
+        barrel,
+      ),
+      ...(rounds === 0
+        ? []
+        : [
+            {
+              // The ball on its charge at the bore's bottom.
+              id: "rounds",
+              color: "#55595f",
+              mass: rounds,
+              shape: {
+                type: "strut" as const,
+                radius: scaled<Dimension>(0.5, ball),
+                from: { part: null, offset: { y: bore, z: bottom } },
+                to: { part: null, offset: { y: bore, z: sum(bottom, ball) } },
+              },
             },
-          },
-        },
-      },
+          ]),
       ...lock.parts,
     ],
     connections: [
@@ -103,13 +123,15 @@ export function declareFlintlockPistol(
         parent: { part: null, offset: { y: bore } },
         child: { part: "stock", align: { y: "max", z: "min" } },
       },
+      placeAt<Dimension>("fore-stock", { y: bore, z: breech }, { z: "min" }),
+      placeAlongGun<Dimension>("barrel", bore, breech),
       ...lock.connections,
     ],
     joints: [...hold.joints, ...lock.joints],
     sites: [
       ...hold.sites,
       ...lock.sites,
-      ...declareHandgunSights({ dimension: "sightRadius" }, 0, "socket"),
+      ...declareHandgunSights({ dimension: "sightRadius" }, 0, outer, difference(barrel, e.plug)),
     ],
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },

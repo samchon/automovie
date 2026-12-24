@@ -14,6 +14,7 @@ import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
 import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
+import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
@@ -208,7 +209,15 @@ export function createLongGunArchetype(
   const { kind } = params;
   const barrel: Quantity = { dimension: "barrel" };
   const length: Quantity = { dimension: "length" };
-  const front: number = LONG_GUN_LOCK_SIZES.rod.pipe;
+  const lock: ILongGunLockSizes = {
+    flint: { ...LONG_GUN_LOCK_SIZES.flint, ...params.lock?.flint },
+    rod: { ...LONG_GUN_LOCK_SIZES.rod, ...params.lock?.rod },
+    stud: { ...LONG_GUN_LOCK_SIZES.stud, ...params.lock?.stud },
+    bolt: { ...LONG_GUN_LOCK_SIZES.bolt, ...params.lock?.bolt },
+    lever: { ...LONG_GUN_LOCK_SIZES.lever, ...params.lock?.lever },
+    breech: { ...LONG_GUN_LOCK_SIZES.breech, ...params.lock?.breech },
+  };
+  const front: number = lock.rod.pipe;
   const step: Quantity = {
     operator: "/",
     left: { operator: "-", left: barrel, right: front },
@@ -230,14 +239,15 @@ export function createLongGunArchetype(
   return declareLongGun(
     kind,
     { ...LONG_GUN_BUILD, ...params.build },
+    lock,
     hold,
     kind === "musket"
-      ? declareMusketAction(step)
+      ? declareMusketAction(step, lock)
       : kind === "rifle"
-        ? declareBoltAction()
+        ? declareBoltAction(lock.bolt)
         : kind === "leverAction"
-          ? declareLeverAction()
-          : declareSlidingAction(kind),
+          ? declareLeverAction(lock)
+          : declareSlidingAction(kind, lock.breech),
     params.location,
     params.id,
     draw,

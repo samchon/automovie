@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { LONG_GUN_LOCK_SIZES } from "../stage-mechanisms/LONG_GUN_LOCK_SIZES";
+import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import { declareBreechBlock } from "./declareBreechBlock";
 
 type Dimension = AutoMovieArchetypeLongGun.Dimension;
 type Quantity =
@@ -12,13 +13,17 @@ type Quantity =
 
 /**
  * A lever action's lever under the grip, which swings down and forward, and the
- * hammer at the breech, which follows it back to full cock.
+ * hammer at the breech, which follows it back to full cock as the breech block
+ * does to open the port.
  */
-export function declareLeverAction(): IFirearmMechanism<
+export function declareLeverAction({
+  lever,
+  breech: block,
+}: ILongGunLockSizes): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   Dimension
 > {
-  const { lever } = LONG_GUN_LOCK_SIZES;
+  const drawn = declareBreechBlock(block, "lever");
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const pull: Quantity = { dimension: "lengthOfPull" };
@@ -58,6 +63,7 @@ export function declareLeverAction(): IFirearmMechanism<
           },
         },
       },
+      ...drawn.parts,
     ],
     connections: [],
     joints: [
@@ -75,6 +81,8 @@ export function declareLeverAction(): IFirearmMechanism<
         rides: null,
       },
       {
+        // @todo The hammer falls again with the closing lever. The compiler has
+        // no joint that holds another; one then keeps it until the trigger moves.
         id: "hammer",
         kind: "hinge",
         at: {
@@ -88,6 +96,7 @@ export function declareLeverAction(): IFirearmMechanism<
         rides: null,
         follows: { type: "stroke", id: "lever" },
       },
+      ...drawn.joints,
     ],
     sites: [],
   };

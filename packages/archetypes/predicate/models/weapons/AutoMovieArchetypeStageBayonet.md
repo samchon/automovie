@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A foam socket bayonet is declared as a blade, a crank and four walls round an open square socket. The locking slot that would hold it on a stud is not modelled, so nothing in `firearm-geometry/declareSocketBayonet.ts` keeps it on the barrel but the motion that carries it. A slot declared on the socket's wall replaces that.
+A foam socket bayonet is declared as a blade, a crank and four walls round an open square socket. The upper wall is slotted for the stud on the musket's barrel, which keeps the fixed bayonet from turning. Sliding it on and off belongs to a motion.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The socket is bored for the barrel its author names, the family's musket when none is named, plus half a millimetre all round. The walls stand on the crank's rear end by connections, and blade, crank and mass are authored figures. No parameter reaches the blade, the crank, the socket's length, its wall or the mass in `stage-prop-geometry/STAGE_BAYONET_SIZES.ts`; each becomes an input with a default.
+The socket is bored for the barrel its author names, the family's musket when none is named, plus a gap all round. The walls stand on the crank's rear end by connections. Blade, crank, socket, slot and mass are authored stock values, and each can be given.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests slide it over two muskets of different barrels with half a millimetre to spare, and place the socket's mouth at the crank's rear and the handle at its middle. A named case puts the tip a blade length above the shoulder. These tests have not run since the source changed.
+Tests slide it over two muskets of different barrels with half a millimetre to spare, take the musket's stud into the slot, and place the socket's mouth at the crank's rear and the handle at its middle. Named cases put the tip a blade length above the shoulder and find the slot of a longer bayonet open behind the stud and closed before it. These tests have not run since the source changed.
 
 - satisfied: false

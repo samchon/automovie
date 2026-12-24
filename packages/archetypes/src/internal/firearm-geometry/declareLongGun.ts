@@ -2,13 +2,24 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
+import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import { LONG_GUN_CALIBRES } from "./LONG_GUN_CALIBRES";
 import { LONG_GUN_JOINERY } from "./LONG_GUN_JOINERY";
+import { declareBoredTube } from "./declareBoredTube";
+import { declareLongGunForeEnd } from "./declareLongGunForeEnd";
+import { declareLongGunReceiver } from "./declareLongGunReceiver";
+import { declareOpenBarrel } from "./declareOpenBarrel";
+import { placeAlongGun } from "./placeAlongGun";
 
 type Dimension = AutoMovieArchetypeLongGun.Dimension;
 type Quantity =
@@ -18,11 +29,12 @@ type Quantity =
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
- * `y = 0`: the stock, the neck that joins it to the receiver, the receiver over
- * the trigger, the barrel and the fore-end round it. The trigger's face is the
- * length of pull ahead of the butt.
+ * `y = 0`: the stock, which tapers from the butt up to the neck that joins it to
+ * the receiver, the receiver over the trigger, the bored barrel and the fore-end
+ * round it. The trigger's face is the length of pull ahead of the butt.
  *
  * @param build The measures of its build, authored and not read at a source.
+ * @param lock The measures of its mechanisms, authored as well.
  * @param hold The fore-end's middle along the gun, where the supporting hand
  *   takes it.
  * @param action The kind's own mechanism.
@@ -30,6 +42,7 @@ type Quantity =
 export function declareLongGun(
   kind: AutoMovieArchetypeLongGun.Kind,
   build: AutoMovieArchetypeLongGun.IBuild,
+  lock: ILongGunLockSizes,
   hold: Quantity,
   action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension>,
   location: IAutoMovieCompilerLocation,
@@ -51,14 +64,20 @@ export function declareLongGun(
     left: pull,
     right: build.wristEnd,
   };
-  const receiver: Quantity = {
-    operator: "+",
-    left: { operator: "-", left: breech, right: pull },
-    right: build.receiverBack,
-  };
-  const half: number = 0.5 * build.foreEndLength;
-  const foreBack: Quantity = { operator: "-", left: hold, right: half };
-  const foreFront: Quantity = { operator: "+", left: hold, right: half };
+  const back: Quantity = difference(pull, build.receiverBack);
+  const receiver = declareLongGunReceiver(
+    joinery.receiver,
+    build,
+    lock,
+    back,
+    difference(breech, back),
+    steel,
+  );
+  const foreEnd = declareLongGunForeEnd(
+    build,
+    difference(hold, 0.5 * build.foreEndLength),
+    kind === "musket" ? lock.rod : undefined,
+  );
   const grip: Quantity = { operator: "-", left: pull, right: build.gripBack };
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   const muzzle = {
@@ -67,6 +86,30 @@ export function declareLongGun(
     axes: "model",
   } as const;
   const up = { out: { x: 0, y: 1, z: 0 } } as const;
+  const port: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<AutoMovieArchetypeLongGun.Affordance>,
+    Dimension
+  >[] =
+    joinery.receiver === "block"
+      ? [
+          {
+            // A spent case leaves here once the breech block is back.
+            id: "ejection",
+            kind: "socket",
+            at: {
+              part: null,
+              offset: {
+                x: -0.5 * build.receiverWidth,
+                z: difference(breech, 0.5 * lock.breech.port),
+              },
+              facing: {
+                out: { x: -1, y: 0, z: 0 },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+          },
+        ]
+      : [];
   return {
     type: "model",
     location,
@@ -77,13 +120,27 @@ export function declareLongGun(
       {
         id: "stock",
         color: steel,
-        // Authored, against the other parts: a light stock beside steel.
-        density: 0.5,
+        density: build.stockDensity,
+        // From the butt's middle at its own origin to the neck on the barrel's line.
         shape: {
-          type: "box",
-          width: build.stockWidth,
-          height: build.stockHeight,
-          depth: neck,
+          type: "loft",
+          outer: [
+            chamferedSection<Dimension>(
+              "xy",
+              0,
+              0.5 * build.stockWidth,
+              0.5 * build.stockHeight,
+              0.12 * build.stockWidth,
+            ),
+            chamferedSection<Dimension>(
+              "xy",
+              neck,
+              build.stockNeck,
+              build.stockNeck,
+              0.5 * build.stockNeck,
+              { x: 0, other: build.stockDrop },
+            ),
+          ],
         },
       },
       {
@@ -96,38 +153,24 @@ export function declareLongGun(
           to: { part: null, offset: { z: wristEnd } },
         },
       },
-      {
-        id: "receiver",
-        color: steel,
-        shape: {
-          type: "box",
-          width: build.receiverWidth,
-          height: build.receiverHeight,
-          depth: receiver,
-        },
-      },
-      {
-        id: "barrel",
-        color: steel,
-        shape: {
-          type: "strut",
-          radius: build.barrelRadius,
-          from: { part: null, offset: { z: breech } },
-          to: { part: null, offset: { z: length } },
-        },
-      },
-      {
-        id: "fore-end",
-        color: "#55595f",
-        // Authored, against the other parts: a hollow handguard beside steel.
-        density: 0.3,
-        shape: {
-          type: "strut",
-          radius: 0.5 * build.foreEndDiameter,
-          from: { part: null, offset: { z: foreBack } },
-          to: { part: null, offset: { z: foreFront } },
-        },
-      },
+      ...receiver.parts,
+      kind === "musket"
+        ? declareBoredTube<Dimension>(
+            "barrel",
+            steel,
+            build.barrelRadius,
+            build.calibre ?? sum({ dimension: "ball" }, build.windage),
+            build.plug,
+            barrel,
+          )
+        : declareOpenBarrel<Dimension>(
+            "barrel",
+            steel,
+            build.barrelRadius,
+            0.5 * (build.calibre ?? LONG_GUN_CALIBRES[kind]),
+            barrel,
+          ),
+      foreEnd.part,
       {
         id: "grip",
         color: steel,
@@ -151,13 +194,16 @@ export function declareLongGun(
     connections: [
       {
         parent: { part: null, offset: { y: -build.stockDrop } },
-        child: { part: "stock", align: { z: "min" } },
+        child: { part: "stock" },
       },
+      placeAlongGun<Dimension>("barrel", 0, breech),
       {
         // The receiver ends where the barrel starts.
         parent: { ...rear, turn: {} },
         child: { part: "receiver", align: { z: "max" } },
       },
+      ...receiver.connections,
+      foreEnd.connection,
       {
         parent: { part: null, offset: { y: -build.triggerDrop, z: pull } },
         child: { part: "trigger", align: { z: "max" } },
@@ -199,6 +245,7 @@ export function declareLongGun(
         symmetry: "none",
         at: {
           part: "fore-end",
+          align: { x: "center", y: "center", z: "center" },
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
@@ -211,7 +258,6 @@ export function declareLongGun(
         kind: "surface",
         at: {
           part: "stock",
-          align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         width: build.stockWidth,
@@ -219,9 +265,10 @@ export function declareLongGun(
       },
       {
         id: "muzzle",
-        kind: joinery.muzzle,
+        kind: kind === "musket" ? "socket" : "surface",
         direction: "along",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
+        depth: kind === "musket" ? difference(barrel, build.plug) : undefined,
       },
       {
         id: "sight",
@@ -233,6 +280,7 @@ export function declareLongGun(
         kind: "surface",
         at: { ...muzzle, offset: { y: sightHeight }, facing: up },
       },
+      ...port,
       ...action.sites,
     ],
     physics: {

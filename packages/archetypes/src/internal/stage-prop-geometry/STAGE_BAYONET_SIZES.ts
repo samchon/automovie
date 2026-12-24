@@ -1,20 +1,18 @@
-/** Authored sizes of a Land Pattern socket bayonet, metres. */
-export const STAGE_BAYONET_SIZES = {
-  /** From the shoulder to the tip. */
+import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { STAGE_BAYONET_MASS } from "./STAGE_BAYONET_MASS";
+
+/**
+ * Authored sizes of a Land Pattern socket bayonet, metres, and its mass. The
+ * slot takes the stud of `AutoMovieArchetypeLongGun.LOCK`.
+ */
+export const STAGE_BAYONET_SIZES: Readonly<AutoMovieArchetypeStageBayonet.IBuild> = {
   blade: 0.43,
-
-  /** The socket tube's length. */
   socket: 0.1,
-
-  /** Between the socket's axis and the blade's. */
   crank: 0.02,
-
-  /** The blade's width at the shoulder. */
   width: 0.022,
-
-  /** The socket tube's wall. */
   wall: 0.0015,
-
-  /** Between the barrel and the socket's bore. */
   gap: 0.0005,
-} as const;
+  slot: 0.006,
+  slotEnd: 0.026,
+  mass: STAGE_BAYONET_MASS,
+};

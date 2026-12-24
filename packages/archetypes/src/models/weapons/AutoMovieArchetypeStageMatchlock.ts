@@ -3,7 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { StagePeriodGunConstructionContact } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
+import type { IMatchlockSizes } from "../../internal/firearm-geometry/IMatchlockSizes";
+import { MATCHLOCK_SIZES } from "../../internal/firearm-geometry/MATCHLOCK_SIZES";
+import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
+import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_PROFILE";
+import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStageMatchlockArchetype } from "../../internal/stage-prop-geometry/createStageMatchlockArchetype";
 
@@ -16,9 +21,11 @@ export namespace AutoMovieArchetypeStageMatchlock {
    * serpentine, the S-shaped arm that lowers the glowing match into the pan, on
    * the right of the breech. The `serpentine` is the thumb's place on the arm
    * and the `match` the cord's burning end over the `pan`. The trigger pulls and
-   * the serpentine turns back from the pan; the prop holds no charge.
+   * the serpentine turns back from the pan with the match and its cord. The
+   * barrel is bored down to its breech plug; the prop holds no charge.
    *
-   * @param params The optional scene id.
+   * @param params Another gun's sizes, build or lock; a recorded gun's when
+   *   absent.
    * @returns The inert model and its contact frames, metres.
    */
   export function create(
@@ -61,15 +68,42 @@ export namespace AutoMovieArchetypeStageMatchlock {
    */
   export type Affordance = StagePeriodGunConstructionContact | Lock;
 
-  /** The read overall and barrel lengths and the mass. */
+  /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
-  /** The scene id. */
+  /** The sizes a record of one matchlock gives. */
+  export type ISizes = IStagePeriodGunSizes;
+
+  /** How a matchlock is built where no record says, authored. */
+  export type IBuild = IStagePeriodGunBuild;
+
+  /** The sizes of its lock, authored. */
+  export type ILock = IMatchlockSizes;
+
+  /** The recorded gun's sizes, its mass authored. */
+  export const SIZES: Readonly<ISizes> = STAGE_MATCHLOCK_PROFILE.sizes;
+
+  /** The build where the author gives none. */
+  export const BUILD: Readonly<IBuild> = STAGE_MATCHLOCK_PROFILE.build;
+
+  /** The lock's sizes where the author gives none. */
+  export const LOCK: Readonly<ILock> = MATCHLOCK_SIZES;
+
+  /** The gun's sizes, its build and its lock, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageMatchlock` when absent. */
     id?: string;
+
+    /** Another gun's sizes, whole; `SIZES` when absent. */
+    sizes?: Readonly<ISizes>;
+
+    /** Measures of the build that differ from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** Sizes of the lock that differ from `LOCK`. */
+    lock?: Readonly<Partial<ILock>>;
   }
 }

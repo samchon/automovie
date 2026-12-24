@@ -1,21 +1,19 @@
+import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 
-/**
- * Authored places, sizes and angles of the long guns' mechanisms.
- *
- * - `rod`: the ramrod's radius, its line below the barrel's, the front pipe's
- *   middle behind the muzzle, a pipe's half length and its radius, metres.
- * - `bolt`: the handle's reach, the stroke back, the bolt's radius and the
- *   handle's, the bolt's body behind its stroke, the handle's place ahead of
- *   the bolt's tail and the magazine's opening above the barrel's line,
- *   metres, and the lift, degrees.
- * - `lever`: the lever's swing and the hammer's fall, degrees; the loop's
- *   length, its pivot below the barrel's line and ahead of the trigger, its
- *   end's drop, the lever's and the hammer's radius, the hammer's pivot above
- *   the line and behind the breech, and its spur's rise and lean, metres.
- */
+/** Authored places, sizes and angles of the long guns' mechanisms. */
 export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
-  rod: { radius: 0.0055, below: 0.022, pipe: 0.1, ring: 0.01, band: 0.008 },
+  flint: FIREARM_FLINTLOCK,
+  rod: {
+    radius: 0.0055,
+    below: 0.022,
+    pipe: 0.1,
+    ring: 0.01,
+    band: 0.008,
+    play: 0.0006,
+    drop: 0.0095,
+  },
+  stud: { back: 0.03, width: 0.005, height: 0.005, length: 0.006 },
   bolt: {
     reach: 0.06,
     stroke: 0.09,
@@ -25,6 +23,8 @@ export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
     body: 0.03,
     knob: 0.02,
     well: 0.02,
+    stack: 0.014,
+    floor: 0.03,
   },
   lever: {
     swing: 60,
@@ -39,4 +39,5 @@ export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
     spur: 0.05,
     lean: 0.01,
   },
+  breech: { radius: 0.0105, port: 0.07, body: 0.03 },
 };

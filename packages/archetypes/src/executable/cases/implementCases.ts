@@ -47,6 +47,13 @@ function apart(
   };
 }
 
+/** A mangonel by its measured drawing. */
+const mangonel = () =>
+  AutoMovieArchetypeSiegeEngine.create({
+    location: { file: "src/executable/cases/implementCases.ts", line: 50, column: 3 },
+    ...FIREARM_SIEGE_INPUTS.siege.mangonel,
+  });
+
 /** A small trebuchet whose pouch hangs on a long sling, of an author's own sizes. */
 const slungTrebuchet = (
   change: Partial<AutoMovieArchetypeSiegeEngine.IParams> = {},
@@ -594,6 +601,94 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "implement-long-gun-pumped-shotgun": {
+    create: () =>
+      AutoMovieArchetypeLongGun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 606, column: 7 },
+        kind: "shotgun", sizes: "specimen",
+        length: 1.1, barrel: 0.6, lengthOfPull: 0.35, travel: 0.08,
+        sightHeight: 0.018, mass: 3.2,
+        build: { calibre: 0.0157 },
+      }),
+    state: { pump: 0.08 },
+    promises: [
+      // The barrel starts at 0.5 m, and the pump's whole stroke clears the port.
+      partReaches("breech-block", "z", "max", 0.43),
+      {
+        name: "a cartridge goes through the port to the barrel's line",
+        read: {
+          type: "crossings",
+          from: { site: "ejection", offset: { y: 0.05 } },
+          to: { site: "ejection", offset: { y: -0.03 } },
+        },
+        most: 0,
+      },
+      {
+        name: "a rod runs down the barrel to the drawn block",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.66 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-long-gun-open-bolt": {
+    create: () =>
+      AutoMovieArchetypeLongGun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 640, column: 7 },
+        kind: "rifle", sizes: "specimen",
+        length: 1.05, barrel: 0.56, lengthOfPull: 0.34, sightHeight: 0.02,
+        mass: 3.4,
+        lock: { bolt: { stroke: 0.085 } },
+      }),
+    state: { bolt: 70, boltSlide: 0.085 },
+    promises: [
+      partReaches("bolt", "z", "max", 0.405),
+      {
+        name: "a round goes down into the open magazine",
+        read: {
+          type: "crossings",
+          from: { site: "magazine", offset: { y: 0.05 } },
+          to: { site: "magazine", offset: { y: -0.045 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-long-gun-musket-bore": {
+    create: () =>
+      AutoMovieArchetypeLongGun.create(
+        {
+          location: { file: "src/executable/cases/implementCases.ts", line: 668, column: 7 },
+          ...FIREARM_SIEGE_INPUTS.longGun.musket,
+        },
+        1,
+      ),
+    promises: [
+      {
+        name: "the ramrod's line down the bore is clear to the breech plug",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.5 } },
+        },
+        most: 0,
+      },
+      {
+        name: "the plug stops it",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { parts: ["barrel"], align: { y: "center", z: "min" } },
+        },
+        least: 1,
+      },
+    ],
+  },
   "implement-handgun-fullsize": {
     create: () =>
       AutoMovieArchetypeHandgun.create(
@@ -630,6 +725,140 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
+      },
+    ],
+  },
+  "implement-handgun-loaded-pistol": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 638, column: 7 },
+        ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
+        sights: "steel",
+        loaded: true,
+      }),
+    state: { slide: 0.04, magazineDrop: 0.111 },
+    promises: [
+      // The well is empty, and the magazine's top at its mouth.
+      partReaches("magazine", "y", "max", 0),
+      partReaches("rounds", "y", "max", -0.001),
+      partReaches("grip", "y", "min", 0),
+      partReaches("grip", "z", "max", 0.052),
+      partReaches("breech-block", "z", "max", 0.025),
+      {
+        name: "a rod passes through the barrel to the drawn slide's block",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.156 } },
+        },
+        most: 0,
+      },
+      {
+        name: "a case leaves through the ejection port",
+        read: {
+          type: "crossings",
+          from: { site: "ejection", offset: { y: 0.05 } },
+          to: { site: "ejection", offset: { y: -0.012 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-handgun-own-pistol": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 672, column: 7 },
+        frame: "compact", sizes: "specimen",
+        length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
+        triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
+        build: { grip: 0.026, calibre: 0.0078, well: 0.003 },
+      }),
+    promises: [
+      partReaches("slide", "z", "max", 0.14),
+      partReaches("slide", "y", "max", 0.115),
+      partReaches("magazine", "x", "max", 0.01),
+      ...placedAt("muzzle", { x: 0, y: 0.1, z: 0.14 }),
+    ],
+  },
+
+  "implement-handgun-model-beside-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 688, column: 7 },
+        frame: "compact", sizes: "specimen", model: "g19",
+        length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
+        triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
+      }),
+    refused: true,
+  },
+
+  "implement-handgun-sights-beside-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 700, column: 7 },
+        frame: "compact", sizes: "specimen", sights: "steel",
+        length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
+        triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
+      }),
+    refused: true,
+  },
+
+  "implement-handgun-own-revolver": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 712, column: 7 },
+        frame: "revolver", sizes: "specimen",
+        length: 0.26, height: 0.135, width: 0.042, sightRadius: 0.155,
+        triggerReach: 0.07, triggerTravel: 0.01, gripDepth: 0.048, mass: 1.02,
+        barrel: 0.12,
+        build: { cylinder: 0.038 },
+      }),
+    state: { gate: 90 },
+    promises: [
+      partReaches("barrel", "z", "max", 0.245),
+      partReaches("cylinder", "z", "max", 0.125),
+      partReaches("front-sight", "y", "max", 0.135),
+      {
+        name: "a rod passes down the barrel through the top chamber",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.157 } },
+        },
+        most: 0,
+      },
+      {
+        name: "a round goes through the open gate's trough into its chamber",
+        read: {
+          type: "crossings",
+          from: { site: "chamber2", offset: { y: 0.08 } },
+          to: { site: "chamber2", offset: { y: -0.037 } },
+        },
+        most: 0,
+      },
+    ],
+  },
+
+  "implement-handgun-loaded-flintlock": {
+    create: () =>
+      AutoMovieArchetypeHandgun.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 750, column: 7 },
+        ...FIREARM_SIEGE_INPUTS.handgun.flintlock,
+        loaded: true,
+      }),
+    promises: [
+      // The ball lies at the bottom of the 9 in barrel behind a 12 mm plug.
+      partReaches("rounds", "z", "min", 0.397 - 9 * 0.0254 + 0.012 + 0.25 * 0.0141),
+      partReaches("rounds", "x", "max", 0.00675),
+      {
+        name: "the bore is open down to the ball",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.198 } },
+        },
+        most: 0,
       },
     ],
   },
@@ -736,17 +965,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-siege-engine-mangonel": {
-    create: () =>
-      AutoMovieArchetypeSiegeEngine.create({
-        location: { file: "src/executable/cases/implementCases.ts", line: 780, column: 7 },
-        ...FIREARM_SIEGE_INPUTS.siege.mangonel,
-      }),
+    create: () => mangonel(),
     promises: [
       ...placedAt("arm", { x: 0, y: 12 * 0.3048, z: 0 }),
       ...placedAt("pouch", { x: 0, y: 12 * 0.3048 + 0.2, z: (96 / 7) * 0.3048 }),
       partReaches("arm", "z", "min", (-16 / 7) * 0.3048),
-      travelPromise("arm"),
     ],
+  },
+  "implement-siege-engine-mangonel-thrown": {
+    create: () => mangonel(),
+    state: travelEndState("arm"),
+    promises: [travelPromise("arm")],
   },
   "implement-siege-engine-own-sling": {
     create: () => slungTrebuchet(),
@@ -759,7 +988,6 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("arm", { x: 0, y: 2.6, z: 0 }),
       ...placedAt("sling", { x: 0, y: 2.6, z: 4.4 }),
       ...placedAt("pouch", { x: 0, y: 2.67, z: 7.9 }),
-      travelPromise("pin"),
       {
         name: "the box weighs its counterweight",
         read: { type: "mass", parts: ["counterweight"] },
@@ -773,6 +1001,11 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "implement-siege-engine-pin-drawn": {
+    create: () => slungTrebuchet(),
+    state: travelEndState("pin"),
+    promises: [travelPromise("pin")],
   },
   "implement-siege-engine-sling-back": {
     create: () => slungTrebuchet(),
@@ -1067,6 +1300,39 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { cock: 90 },
     refused: "Coordinate outside travel on cock",
   },
+  "implement-stage-matchlock-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeStageMatchlock.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 1305, column: 7 },
+        sizes: { overall: 1.4, barrel: 1, depth: 0.13, width: 0.06, mass: 4 },
+        build: { radius: 0.015, bore: 0.018, triggerDrop: 0.038 },
+        lock: { panAhead: 0.025, cock: 50 },
+      }),
+    state: { cock: 50 },
+    promises: [
+      ...placedAt("muzzle", { x: 0, y: 0, z: 1.4 }),
+      ...placedAt("pan", { x: -0.02, y: 0.009, z: 0.425 }),
+      {
+        name: "a rod's line down the bore is clear to the breech plug",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.96 } },
+        },
+        most: 0,
+      },
+      {
+        name: "the drawn serpentine keeps its cord off the wrist",
+        read: {
+          type: "distance",
+          from: { parts: ["cord"], align: { x: "max" } },
+          to: { parts: ["wrist"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0.002,
+      },
+    ],
+  },
   "implement-stage-percussion-rifle": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
@@ -1160,6 +1426,72 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     state: { cock: 90 },
     refused: "Coordinate outside travel on cock",
+  },
+  "implement-stage-percussion-rifle-own-loaded": {
+    create: () =>
+      AutoMovieArchetypeStagePercussionRifle.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 1430, column: 7 },
+        sizes: { overall: 1.25, barrel: 0.84, depth: 0.125, width: 0.05, mass: 4.2 },
+        build: { radius: 0.0145, bore: 0.0147 },
+        cap: true,
+      }),
+    state: travelEndState({ ramrod: "travel" }),
+    promises: [
+      travelPromise("ramrod"),
+      ...placedAt("muzzle", { x: 0, y: 0, z: 1.25 }),
+      // The pipe's front end lies 20 mm behind the muzzle.
+      partReaches("ramrod", "z", "min", 1.23),
+      {
+        name: "a rod's line down the bore is clear to the breech plug",
+        read: {
+          type: "crossings",
+          from: { site: "muzzle", offset: { y: 0.05 } },
+          to: { site: "muzzle", offset: { y: -0.8 } },
+        },
+        most: 0,
+      },
+      {
+        name: "the cap's crown stands between the nipple and the fallen hammer",
+        read: {
+          type: "distance",
+          from: { site: "nipple" },
+          to: { parts: ["cap"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.0008,
+        within: 1e-9,
+      },
+    ],
+  },
+  "implement-stage-bayonet-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeStageBayonet.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 1468, column: 7 },
+        barrelRadius: 0.012,
+        build: { blade: 0.5, socket: 0.08, crank: 0.03, mass: 0.2 },
+      }),
+    promises: [
+      ...placedAt("tip", { x: 0, y: 0.5, z: 0 }),
+      ...placedAt("socket", { x: 0, y: 0, z: -0.03 }),
+      {
+        name: "the slot is open for the stud toward the socket's lower end",
+        read: {
+          type: "crossings",
+          from: { at: { y: -0.05, z: -0.06 } },
+          to: { at: { y: -0.05, z: -0.03 } },
+        },
+        most: 0,
+      },
+      {
+        name: "the slot is closed in front of the stud",
+        read: {
+          type: "crossings",
+          from: { at: { y: -0.01, z: -0.06 } },
+          to: { at: { y: -0.01, z: -0.03 } },
+        },
+        least: 1,
+      },
+    ],
   },
   "implement-stage-bayonet": {
     create: () =>

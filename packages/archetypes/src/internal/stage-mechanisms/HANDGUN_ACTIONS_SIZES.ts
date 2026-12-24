@@ -1,45 +1,42 @@
-/**
- * Authored places and sizes of a handgun's action.
- *
- * - `bore`: the barrel's line below the handgun's top, metres.
- * - `spur`: the hammer spur's distance from its pivot, metres, which turns
- *   Colt's read travel at the spur into the hammer's angle.
- * - `chamber`: the chambers' centres off the cylinder's axis, metres;
- *   `cylinder`: the cylinder's length, metres.
- * - `gate`: the loading gate's swing, degrees; Colt's manual says only that it
- *   swings out to the right.
- * - `stock`: a flintlock pistol's fore-stock's depth below the barrel's line,
- *   metres, and `fore`: the share of the barrel it runs under from the
- *   breech.
- * - `grip`: the grip's width, metres, and `density`: the grip's and the stock's
- *   density against the steel's, a ratio.
- * - `frame`: a revolver frame's height, `barrel`: the barrel's radius,
- *   `hammer`: the hammer's radius and `tip`: its spur behind the backstrap,
- *   metres.
- * - `door`: the loading gate's thickness, height and length, metres.
- * - `trigger`: the trigger's width, height and depth and its face below the
- *   grip's top, metres.
- * - `slide`: a self-loading pistol's slide's height and its reach behind the
- *   backstrap, and where the hand pinches it and the rear sight stands, ahead
- *   of its rear end, metres.
- * - `sight`: the sights above the barrel's line, metres.
- */
-export const HANDGUN_ACTIONS_SIZES = {
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
+import { HANDGUN_RACK } from "./HANDGUN_RACK";
+
+/** Authored places and sizes of a handgun's build. */
+export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> = {
   bore: 0.015,
-  spur: 0.045,
-  chamber: 0.012,
+  barrel: 0.0075,
+  grip: 0.03,
+  density: 0.5,
+  trigger: { width: 0.008, height: 0.02, depth: 0.006, drop: 0.02 },
+  calibre: 0.009,
+  well: 0.004,
+  sheet: 0.001,
+  rail: { height: 0.012, short: 0.03 },
+  slide: {
+    height: 0.028,
+    behind: 0.02,
+    pinch: 0.03,
+    sight: 0.01,
+    face: 0.085,
+    port: 0.024,
+    rack: HANDGUN_RACK,
+  },
+  revolverBore: 0.0115,
+  chambers: 0.012,
+  chamber: 0.0136,
   cylinder: 0.04,
+  frame: 0.03,
+  strap: { width: 0.014, lap: 0.01 },
+  spur: 0.045,
+  hammer: 0.004,
+  tip: 0.015,
+  door: { thickness: 0.004, height: 0.0128, length: 0.015 },
   gate: 90,
   stock: 0.03,
   fore: 0.5,
-  grip: 0.03,
-  density: 0.5,
-  frame: 0.03,
-  barrel: 0.0075,
-  hammer: 0.004,
-  tip: 0.015,
-  door: { thickness: 0.004, height: 0.012, length: 0.015 },
-  trigger: { width: 0.008, height: 0.02, depth: 0.006, drop: 0.02 },
-  slide: { height: 0.028, behind: 0.02, pinch: 0.03, sight: 0.01 },
-  sight: 0.0075,
-} as const;
+  wall: 0.004,
+  windage: 0.0006,
+  plug: 0.012,
+  lock: FIREARM_FLINTLOCK,
+};

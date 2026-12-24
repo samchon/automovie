@@ -1,58 +1,101 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import type { IPercussionLockSizes } from "./IPercussionLockSizes";
+import { declareOpenBarrel } from "./declareOpenBarrel";
+
+type Dimension = StagePeriodGunConstructionDimension;
 
 /**
- * Authored turn of the hammer from its rest on the nipple back to full cock,
- * degrees.
- */
-const FULL_COCK: number = 50;
-
-/** Authored radius of the hammer's spur, metres. */
-const SPUR: number = 0.003;
-
-/**
- * A percussion lock on the right of the breech, toward `-X`: the nipple a cap
- * sits on and the side hammer, which rests with its nose on the nipple and is
- * drawn back by the thumb on its spur.
+ * A percussion lock on the right of the breech, toward `-X`, and the ramrod
+ * under the barrel: the nipple a cap sits on and the side hammer, which rests
+ * with its nose on it and is drawn back by the thumb on its spur. The rod draws
+ * forward until its tail leaves the pipe.
  *
  * @param breech The breech's place along the gun.
+ * @param rod The ramrod's length, from the muzzle back, and its line below the
+ *   barrel's.
+ * @param cap Whether a cap sits on the nipple.
  */
 export function declarePercussionLock(
   breech: number,
-): IFirearmMechanism<
-  AutoMovieArchetypeStagePercussionRifle.Lock,
-  StagePeriodGunConstructionDimension
-> {
+  sizes: Readonly<IPercussionLockSizes>,
+  rod: Readonly<{ length: number; below: number }>,
+  cap: boolean,
+): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
   const steel: string = "#55595f";
   const pivot = {
     part: null,
-    offset: { x: -0.014, y: -0.012, z: breech - 0.03 },
+    offset: {
+      x: -sizes.side,
+      y: -sizes.pivotDrop,
+      z: breech - sizes.pivotBack,
+    },
   } as const;
   const head = {
     part: null,
-    offset: { x: -0.014, y: 0.036, z: breech - 0.012 },
+    offset: { x: -sizes.side, y: sizes.head, z: breech - sizes.headBack },
   } as const;
+  const muzzle = {
+    part: "barrel",
+    align: { y: "max" },
+    axes: "model",
+    facing: { out: { x: 0, y: 0, z: 1 } },
+  } as const;
+  const top = { part: "nipple", align: { y: "max" } } as const;
+  // A cap's closed end stands over the nipple, and the hammer rests on it.
+  const crown: number = cap ? 2 * sizes.cap : 0;
+  const bore: number = sizes.nipple + 0.5 * sizes.cap;
+  const caps: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[] = cap
+    ? [
+        {
+          id: "cap",
+          color: "#b87333",
+          shape: {
+            type: "tube",
+            stations: [
+              { y: -0.5 * sizes.nippleHeight, outer: bore + sizes.cap, inner: bore },
+              { y: 0, outer: bore + sizes.cap, inner: bore },
+              { y: sizes.cap, outer: bore + sizes.cap },
+              { y: crown, outer: bore + sizes.cap },
+            ],
+          },
+        },
+      ]
+    : [];
   return {
     parts: [
       {
         id: "nipple",
         color: steel,
-        shape: { type: "cylinder", radius: 0.003, height: 0.012 },
+        shape: {
+          type: "cylinder",
+          radius: sizes.nipple,
+          height: sizes.nippleHeight,
+        },
       },
+      ...caps,
       {
         id: "hammer",
         color: steel,
-        shape: { type: "strut", radius: 0.004, from: pivot, to: head },
+        shape: { type: "strut", radius: sizes.hammer, from: pivot, to: head },
       },
       {
         id: "hammer-nose",
         color: steel,
         shape: {
           type: "strut",
-          radius: 0.004,
+          radius: sizes.hammer,
           from: head,
-          to: { part: "nipple", align: { y: "max" } },
+          to: { ...top, offset: { y: crown } },
         },
       },
       {
@@ -60,43 +103,87 @@ export function declarePercussionLock(
         color: steel,
         shape: {
           type: "strut",
-          radius: SPUR,
+          radius: sizes.spur,
           from: head,
           to: {
             part: null,
-            offset: { x: -0.014, y: 0.044, z: breech - 0.03 },
+            offset: {
+              x: -sizes.side,
+              y: sizes.head + sizes.spurRise,
+              z: breech - sizes.headBack - sizes.spurBack,
+            },
           },
         },
       },
+      {
+        id: "ramrod",
+        color: steel,
+        shape: {
+          type: "strut",
+          radius: sizes.rod,
+          from: { ...muzzle, offset: { y: -rod.below, z: -rod.length } },
+          to: { ...muzzle, offset: { y: -rod.below } },
+        },
+      },
+      declareOpenBarrel<Dimension>(
+        "pipe",
+        steel,
+        sizes.rod + sizes.play + sizes.pipe,
+        sizes.rod + sizes.play,
+        sizes.pipeLength,
+      ),
     ],
     connections: [
       {
         parent: {
           part: null,
-          offset: { x: -0.012, y: 0.004, z: breech + 0.01 },
+          offset: {
+            x: -sizes.nippleSide,
+            y: sizes.nippleFoot,
+            z: breech + sizes.nippleAhead,
+          },
         },
         child: { part: "nipple", align: { y: "min" } },
+      },
+      ...(cap ? [{ parent: top, child: { part: "cap" } }] : []),
+      {
+        parent: {
+          ...muzzle,
+          offset: { y: -rod.below, z: -sizes.pipeBack - sizes.pipeLength },
+        },
+        child: { part: "pipe" },
       },
     ],
     joints: [
       {
+        // @todo The trigger moves nothing. The compiler has no joint that holds
+        // another; one then keeps the drawn hammer until the trigger moves.
         id: "cock",
         kind: "hinge",
         at: {
           ...pivot,
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: FULL_COCK,
+        travel: sizes.cock,
         carries: ["hammer", "hammer-nose", "hammer-spur"],
+        rides: null,
+      },
+      {
+        id: "ramrod",
+        kind: "slider",
+        at: {
+          part: "ramrod",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: rod.length - sizes.pipeBack,
+        carries: ["ramrod"],
         rides: null,
       },
     ],
     sites: [
-      {
-        id: "nipple",
-        kind: "socket",
-        at: { part: "nipple", align: { y: "max" } },
-      },
+      { id: "nipple", kind: "socket", at: top },
       {
         id: "hammer",
         kind: "surface",
@@ -105,7 +192,7 @@ export function declarePercussionLock(
           part: "hammer-spur",
           align: { y: "max" },
           axes: "model",
-          offset: { y: SPUR },
+          offset: { y: sizes.spur },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

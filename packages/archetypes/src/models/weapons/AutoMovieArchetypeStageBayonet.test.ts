@@ -61,6 +61,35 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
   }
 });
 
+test("takes the musket's stud into its slot with the socket's front end at the muzzle", (): void => {
+  const musket = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeLongGun.create({
+        location: LOCATION,
+        ...FIREARM_SIEGE_INPUTS.longGun.musket,
+        model: "shortLand",
+      }),
+    ),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(musket, { tables: ["extent"], sites: [] }),
+  );
+  const { slot, slotEnd, socket, gap, wall } =
+    AutoMovieArchetypeStageBayonet.BUILD;
+  const muzzle: number = musket.model.affordances.find(
+    (site) => site.id === "bayonet",
+  )!.frame.translation.z;
+  const along = archetypeExtent(reader, "z", ["stud"]);
+  assert.ok(archetypeExtent(reader, "x", ["stud"]).size < slot);
+  assert.ok(muzzle - along.high > slotEnd);
+  assert.ok(muzzle - along.low < socket);
+  // It stands on the barrel and up through the socket's wall.
+  const barrel = archetypeExtent(reader, "y", ["barrel"]);
+  const up = archetypeExtent(reader, "y", ["stud"]);
+  assert.ok(Math.abs(up.low - barrel.high) <= 1e-9);
+  assert.ok(up.size > gap + wall);
+});
+
 test("opens the socket at the crank's rear end, hung from the crank's top, and holds it at its middle", (): void => {
   const bayonet = requireArchetypeFixture(
     compiler.model.compile(

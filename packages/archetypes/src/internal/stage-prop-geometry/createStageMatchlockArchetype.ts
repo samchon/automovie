@@ -1,21 +1,27 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { MATCHLOCK_SIZES } from "../firearm-geometry/MATCHLOCK_SIZES";
 import { declareMatchlock } from "../firearm-geometry/declareMatchlock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
 import { STAGE_MATCHLOCK_PROFILE } from "./STAGE_MATCHLOCK_PROFILE";
 
-/** Declare an inert matchlock silhouette for the screen. */
+/** Declare an inert matchlock for the screen. */
 export function createStageMatchlockArchetype(
   params: AutoMovieArchetypeStageMatchlock.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageMatchlock.Affordance,
   AutoMovieArchetypeStageMatchlock.Dimension
 > {
-  const { overall, barrel } = STAGE_MATCHLOCK_PROFILE;
+  const sizes = params.sizes ?? STAGE_MATCHLOCK_PROFILE.sizes;
   return declarePeriodGun(
-    STAGE_MATCHLOCK_PROFILE,
-    declareMatchlock(overall - barrel),
+    STAGE_MATCHLOCK_PROFILE.name,
+    sizes,
+    { ...STAGE_MATCHLOCK_PROFILE.build, ...params.build },
+    declareMatchlock(sizes.overall - sizes.barrel, {
+      ...MATCHLOCK_SIZES,
+      ...params.lock,
+    }),
     params.location,
     params.id ?? "stageMatchlock",
   );

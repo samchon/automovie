@@ -7,12 +7,14 @@ import type {
 
 import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
+import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
 import { HANDGUN_FRAMES } from "../../internal/stage-mechanisms/HANDGUN_FRAMES";
 import { HANDGUN_NAMES } from "../../internal/stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../../internal/stage-mechanisms/HANDGUN_RACK";
 import { HANDGUN_SIGHTS } from "../../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../../internal/stage-mechanisms/HANDGUN_UNITS";
+import type { IFirearmFlintlock } from "../../internal/stage-mechanisms/IFirearmFlintlock";
 import { createHandgunArchetype } from "../../internal/stage-mechanisms/createHandgunArchetype";
 
 /** Self-loading pistols, revolvers and flintlock pistols. */
@@ -69,6 +71,100 @@ export namespace AutoMovieArchetypeHandgun {
   export const AMMUNITION: Readonly<Record<Frame, number>> =
     HANDGUN_AMMUNITION;
 
+  /**
+   * The build's measures where the author gives none: all of it is authored. No
+   * source was read for them, and guns differ in each.
+   */
+  export const BUILD: Readonly<IBuild> = HANDGUN_ACTIONS_SIZES;
+
+  /** How a handgun is built beside its dimensions, metres unless stated. */
+  export interface IBuild {
+    /** The barrel's line below the gun's top. */
+    bore: number;
+
+    /** A pistol's or a revolver's barrel's outside radius. */
+    barrel: number;
+
+    /** The grip's width. */
+    grip: number;
+
+    /** The density of grip, stock and a pistol's frame against the steel's, a ratio. */
+    density: number;
+
+    /** The trigger's size, and its middle below the grip's top. */
+    trigger: { width: number; height: number; depth: number; drop: number };
+
+    /** A pistol's bore. */
+    calibre: number;
+
+    /** The grip's wall round a pistol's magazine. */
+    well: number;
+
+    /** The magazine's sheet. */
+    sheet: number;
+
+    /** The height of a pistol's frame ahead of the grip, and how far behind the muzzle it ends. */
+    rail: { height: number; short: number };
+
+    /**
+     * A pistol's slide: its height and its reach behind the backstrap; where the
+     * hand pinches it, where the rear sight stands and where the breech closes,
+     * all ahead of its rear end; the ejection port's length ahead of the breech
+     * and how far the slide draws back.
+     */
+    slide: {
+      height: number;
+      behind: number;
+      pinch: number;
+      sight: number;
+      face: number;
+      port: number;
+      rack: number;
+    };
+
+    /** A revolver's bore and its chambers' diameter. */
+    revolverBore: number;
+    chambers: number;
+
+    /** The chambers' middles off the cylinder's axis, and the cylinder's length. */
+    chamber: number;
+    cylinder: number;
+
+    /** The height of a revolver's frame. */
+    frame: number;
+
+    /** A revolver's top strap's width and its lap over the barrel. */
+    strap: { width: number; lap: number };
+
+    /**
+     * The hammer spur's distance from its pivot, which turns the read travel at
+     * the spur into the hammer's angle, the hammer's radius and the spur's reach
+     * behind the backstrap.
+     */
+    spur: number;
+    hammer: number;
+    tip: number;
+
+    /** The loading gate's size and its swing, degrees. */
+    door: { thickness: number; height: number; length: number };
+    gate: number;
+
+    /**
+     * A flintlock's stock below the barrel's line, and the share of the barrel it
+     * runs under from the breech.
+     */
+    stock: number;
+    fore: number;
+
+    /** A flintlock's barrel's wall, the bore's width over its ball's, and its breech plug. */
+    wall: number;
+    windage: number;
+    plug: number;
+
+    /** A flintlock's lock. */
+    lock: Readonly<IFirearmFlintlock>;
+  }
+
   /** Authored distance the slide is drawn back, metres. */
   export const RACK: number = HANDGUN_RACK;
 
@@ -82,6 +178,9 @@ export namespace AutoMovieArchetypeHandgun {
    *   the slide.
    * - `muzzle`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
+   * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well.
+   * - `ejection`: the port in the slide's right wall over the breech, a socket
+   *   facing `-X`, where a spent case leaves once the slide is back.
    * - `hammer`: a revolver's hammer, a hinge at the bore's height whose travel
    *   cocks it back to full cock.
    * - `cylinder`: a revolver's cylinder, a knob turning about its axis that
@@ -109,6 +208,8 @@ export namespace AutoMovieArchetypeHandgun {
     | "frontSight"
     | "muzzle"
     | "magazine"
+    | "magazineDrop"
+    | "ejection"
     | "hammer"
     | "cylinder"
     | "gate"
@@ -265,6 +366,16 @@ export namespace AutoMovieArchetypeHandgun {
      * absent.
      */
     loaded?: boolean;
+
+    /**
+     * `published` takes the read guns' figures and `specimen` the author's own,
+     * every one of which it then requires, with no model and no maker's sights;
+     * `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Measures of the build that differ from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
 
     /** The model's id, unique in a scene; `handgun` when absent. */
     id?: string;
