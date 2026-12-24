@@ -2,6 +2,7 @@ import { GALLERY_MOTION_EXAMPLES } from "./data/GALLERY_MOTION_EXAMPLES";
 import { SCENES_ASSISTANCE } from "./data/SCENES_ASSISTANCE";
 import { SCENES_ACTING } from "./data/SCENES_ACTING";
 import { SCENES_BLADES } from "./data/SCENES_BLADES";
+import { SCENES_BODIES } from "./data/SCENES_BODIES";
 import { SCENES_BOUTS } from "./data/SCENES_BOUTS";
 import { SCENES_COMBAT } from "./data/SCENES_COMBAT";
 import { SCENES_COMPOSITION } from "./data/SCENES_COMPOSITION";
@@ -69,6 +70,7 @@ export const SCENES: readonly IScene[] = [
   SCENE_WHEEL_SERVICE,
   ...GALLERY_MOTION_EXAMPLES,
   ...SCENES_ACTING,
+  ...SCENES_BODIES,
   ...SCENES_ENTITY,
   ...SCENES_PLANNED,
 ];

@@ -1,8 +1,4 @@
-import {
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanTumblingCourse as Course,
-  type AutoMovieMotionHumanFloor,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanExerciseKey,
@@ -17,9 +13,9 @@ import { chestCatch } from "./chestCatch";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
-import { SceneFloor } from "./SceneFloor";
 import { preparePlacedObject } from "./preparePlacedObject";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { StageBuild } from "./StageBuild";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -41,12 +37,6 @@ const STANDING_GET_UP: {
     { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
   ],
 };
-
-/** The vault hall's handspring, over its box and onto its mat. */
-const VAULT = Course.handspringVault({
-  box: { type: "site", entity: "box", site: "surface" },
-  mat: { type: "site", entity: "mat", site: "surface" },
-});
 
 /** The keeper's mark on the goal line of the five-a-side pitch. */
 const KEEPER: sceneFrame.IMark = { x: 0, z: 11, yaw: 180 };
@@ -141,9 +131,6 @@ const THIGH_CONTROL: IAutoMovieMotionHumanThighTrap = {
   lower: { seconds: 0.24, posture: THIGH_UPRIGHT },
   settle: { seconds: 0.24, posture: THIGH_UPRIGHT },
 };
-
-/** World-space centre and dimensions of the Swim Strokes pool, in metres. */
-const SWIM_POOL: Readonly<IPoolLane> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
 
 const FIVE_A_SIDE_ABOUT: SceneBuild.IAbout = {
   id: "five-a-side",
@@ -429,131 +416,35 @@ export const SCENES_FIELD: readonly IScene[] = [
     ]);
     },
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "vault-hall",
       title: "Vault hall",
-      summary:
-        "One gymnast tumbles a floor line; the other vaults the box twice onto a mat.",
+      summary: "One gymnast tumbles a floor line; the other vaults the box twice onto a mat.",
       setting: "sport",
       roles: { eun: "gymnast", flo: "gymnast" },
-      needs: [],
       view: "side",
     },
-    "vault-hall",
     [
-      person("eun", "f1", -3, -3.5, 90, [
-        act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...Course.cartwheel({ lead: "right" }), blend: 0.15 }),
-        act("tumble", { ...Course.roundOff({ lead: "right" }), blend: 0.15 }),
-        act("stand", { hold: 0.3 }),
-        act("tumble", { ...Course.frontHandspring({ lead: "right" }), blend: 0.15 }),
-        act("handstand", {
-          hold: 0.5,
-          ...SceneFloor.HANDSTAND,
-        }),
-        act("cheer", SCENE_GESTURES.cheer),
-      ]),
-      person("flo", "f2", -1.5, 1, 90, [
-        act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("tumble", { ...VAULT, blend: 0.15 }),
-        act("jog", { to: to(-0.3, 2.2) }),
-        act("jog", { to: to(-1.5, 1), face: 90 }),
-        act("tumble", { ...VAULT, blend: 0.15 }),
-        act("raiseHand", SCENE_GESTURES.raiseHand),
-      ]),
-    ],
-    [
-      { ...object("box", "createPlyoBox", "wood", 0, 1, 90, 0, { height: 0.6, width: 0.7, depth: 0.55, mass: 19 }), fixed: true },
-      { ...object("mat", "createExerciseMat", "gym", 1.4, 1, 90), fixed: true },
+      ...StageBuild.shows("eun", "f-small", { x: -2.5, z: -3.5 }, ["gesture-raise-classroom", "tumbling-one-after-another", "tumbling-front-handspring-right", "gymnastics-handstand", "gesture-cheer-bouncing"]),
+      ...StageBuild.shows("flo", "f-average", { x: 2.5, z: -3.5 }, ["gesture-raise-classroom", "tumbling-handspring-vault", "tumbling-handspring-vault", "gesture-raise-classroom"]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "swim-strokes",
       title: "Swim strokes",
-      summary:
-        "Five swimmers switch between breaststroke, backstroke, crawl, treading water and floating.",
+      summary: "Five swimmers switch between breaststroke, butterfly, crawl, treading water and floating.",
       setting: "sport",
-      roles: {
-        hed: "swimmer",
-        ivo: "swimmer",
-        jul: "swimmer",
-        kip: "swimmer",
-        lum: "swimmer",
-      },
-      needs: [],
+      roles: { hed: "swimmer", ivo: "swimmer", jul: "swimmer", kip: "swimmer", lum: "swimmer" },
     },
-    "swim-strokes",
-    [
-      person("hed", "f1", -1.2, -4.5, 0, [
-        act("breaststroke", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
-        act("backstroke", { count: 3, water: SWIM_POOL.water }),
-      ]),
-      person("ivo", "m1", 0, 4.5, 0, [
-        act("backstroke", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
-        act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
-      ]),
-      // A surface stroke ends immersed, so treading and floating, which
-      // start immersed, follow it directly.
-      person("jul", "f2", 1.2, -4.5, 0, [
-        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
-        act("floating", { cycles: 3, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
-        act("breaststroke", { count: 2, water: SWIM_POOL.water }),
-      ]),
-      person("kip", "m2", 2.4, -4.5, 0, [
-        act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 2, water: SWIM_POOL.water }),
-        act("backstroke", { count: 3, water: SWIM_POOL.water }),
-      ]),
-      person("lum", "f1", 3.6, -4.5, 0, [
-        act("frontCrawl", { count: 2, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 3, water: SWIM_POOL.water }),
-        act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
-        act("treadWater", { cycles: 5, water: SWIM_POOL.water }),
-      ]),
-    ],
-    [
-      object(
-        "water",
-        "createPoolWater",
-        undefined,
-        SWIM_POOL.x,
-        SWIM_POOL.z,
-        0,
-        SWIM_POOL.water,
-        {
-          width: 3 * SWIM_POOL.edgeWidth,
-          length: SWIM_POOL.length,
-        },
-      ),
-      ...([-1, 1] as const).flatMap(
-        (end: -1 | 1): ReturnType<typeof object>[] =>
-          [-1, 0, 1].map(
-            (segment: number): ReturnType<typeof object> =>
-              object(
-                `deck-${end < 0 ? "south" : "north"}-${segment + 2}`,
-                "createPoolEdge",
-                "deckEdge",
-                SWIM_POOL.x + segment * SWIM_POOL.edgeWidth,
-                SWIM_POOL.z + (end * SWIM_POOL.length) / 2,
-                end < 0 ? 0 : 180,
-                SWIM_POOL.water + SWIM_POOL.freeboard,
-                {
-                  width: SWIM_POOL.edgeWidth,
-                  freeboard: SWIM_POOL.freeboard,
-                  deck: 1,
-                  ledge: 0.1,
-                  mass: 3050,
-                },
-              ),
-          ),
-      ),
-    ],
+    ([
+      ["hed", "f-average", ["swim-immersed-breaststroke", "swim-treadWater", "swim-butterfly"]],
+      ["ivo", "m-tall", ["swim-butterfly", "swim-treadWater", "swim-frontCrawl"]],
+      ["jul", "f-short", ["swim-immersed-breaststroke", "swim-floating", "swim-treadWater"]],
+      ["kip", "m-average", ["swim-frontCrawl", "swim-treadWater", "swim-butterfly"]],
+      ["lum", "f-tall-light", ["swim-frontCrawl", "swim-floating", "swim-frontCrawl"]],
+    ] as const).flatMap(([player, person, names], lane) => StageBuild.shows(player, person, { x: 2.4 * (lane - 2), z: -4.5 }, names)),
   ),
 ];
 
@@ -567,11 +458,3 @@ interface ISwingWindow {
   followSeconds: number;
 }
 
-interface IPoolLane {
-  x: number;
-  z: number;
-  water: number;
-  length: number;
-  edgeWidth: number;
-  freeboard: number;
-}

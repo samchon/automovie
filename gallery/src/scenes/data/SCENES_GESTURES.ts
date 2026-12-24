@@ -1,15 +1,13 @@
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
-import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
-import { preparePlacedObject } from "./preparePlacedObject";
 import { prepareTabletop } from "./prepareTabletop";
+import { StageBuild } from "./StageBuild";
 
-const { act, counter, mutual, object, person, scene, seat, staged, to, world }: typeof SceneBuild =
+const { act, counter, mutual, object, person, scene, staged, to, world }: typeof SceneBuild =
   SceneBuild;
 
 /** The portrait's subject at both exposure cues. */
@@ -21,213 +19,31 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
-  scene(
+  StageBuild.scene(
     {
       id: "talking-hands",
       title: "Talking hands",
-      summary:
-        "Three friends across a room talk only in hand signs, from pleading to a wave to come over.",
+      summary: "Three friends across a room talk only in hand signs, from pleading to a wave to come over.",
       setting: "everyday",
       roles: { amy: "friend", bob: "friend", cat: "friend" },
-      needs: [],
     },
-    "talking-hands",
     [
-      person("amy", "f1", 0, 0, 30, [
-        act("prayer", SCENE_GESTURES.prayer),
-        act("crossFingers", SCENE_GESTURES.crossFingers),
-        act("blownKiss", { side: "right", approach: 0.35, hold: 0.4 }),
-        act("blownKissSend", {
-          side: "right",
-          approach: 0.35,
-          hold: 0.4,
-          withdraw: 0.35,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "mouth" },
-            axes: "heading",
-            z: { shares: { forearm: 1.1 } },
-          },
-        }),
-        act("raiseHand", SCENE_GESTURES.raiseHand),
-        act("gestureThumbsUp", SCENE_GESTURES.sign),
-        act("gestureOkSign", SCENE_GESTURES.sign),
-        act("beckon", SCENE_GESTURES.beckon),
-      ]),
-      person("bob", "m1", 1.2, 0.4, 270, [
-        act("gestureThumbsDown", SCENE_GESTURES.sign),
-        act("enumerate", { ...SCENE_GESTURES.enumerate, count: 5, move: 0.2, rest: 0.3 }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.8,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: { type: "site", site: "forehead" },
-            },
-          ],
-        }),
-        act("shrug", SCENE_GESTURES.shrug),
-        act("gestureOkSign", SCENE_GESTURES.sign),
-        act("gestureVictorySign", SCENE_GESTURES.victorySign),
-      ]),
-      person("cat", "m2", 0.4, 1.2, 200, [
-        act("fistPump", SCENE_GESTURES.shakenFist),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.8,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: { type: "site", site: "earRight" },
-            },
-            {
-              side: "left",
-              surface: "palm",
-              target: { type: "site", site: "earLeft" },
-            },
-          ],
-        }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.8,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: { type: "site", site: "mouth" },
-            },
-          ],
-        }),
-        // Hush: a fingertip held on the lips.
-        act("gesture", HUSH),
-        act("stopPalm", SCENE_GESTURES.stopPalm),
-      ]),
+      ...StageBuild.shows("amy", "f-average", { yaw: 30 }, ["gesture-plead-beg", "gesture-cross-fingers-hopeful", "touch-blown-kiss", "gesture-raise-classroom", "gesture-thumbs-up", "gesture-ok-sign", "gesture-beckon-headJerk"]),
+      ...StageBuild.shows("bob", "m-average", { x: 1.8, z: 0.6, yaw: 270 }, ["gesture-thumbs-down", "co-speech-enumerate-extend-index-first", "co-speech-metaphoric-weigh", "gesture-ok-sign", "gesture-victory-chest-out"]),
+      ...StageBuild.shows("cat", "m-tall", { x: 0.6, z: 1.8, yaw: 200 }, ["gesture-fist-pump", "hand-face-cover-mouth", "gesture-time-out", "gesture-stop-palm"]),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "powder-room",
       title: "Powder room",
-      summary:
-        "Two guests freshen up side by side: lipstick and cream, a nose blown and eyes rubbed.",
+      summary: "Two guests freshen up side by side: lipstick and cream, a nose blown and eyes rubbed.",
       setting: "everyday",
       roles: { dot: "guest", eli: "guest" },
-      needs: [],
     },
-    "powder-room",
     [
-      person("dot", "f2", -0.5, 0, 0, [
-        act("applyLipstick", {
-          approach: 0.45,
-          hold: 0.4,
-          recover: 0.45,
-          hand: "right",
-          subject: "dot",
-          strokes: 1,
-          strokeSeconds: 0.6,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "mouth" },
-            axes: "heading",
-            x: { shares: { handBreadth: 0.35 } },
-          },
-        }),
-        act("gesture", SCENE_GESTURES.touchFace),
-        act("look", {
-          target: { type: "site", entity: "eli", site: "face" },
-          cue: "seen",
-          rise: 0.3,
-          hold: 0.6,
-          fall: 0.3,
-        }),
-        act("shakeHead", SCENE_GESTURES.shakeHead),
-        act("applyCream", {
-          approach: 0.45,
-          hold: 0.4,
-          recover: 0.45,
-          subject: "dot",
-          strokes: 2,
-          strokeSeconds: 0.8,
-          left: {
-            type: "proportional",
-            of: { type: "site", site: "cheekLeft" },
-            axes: "heading",
-            y: { shares: { handBreadth: 0.35 } },
-          },
-          right: {
-            type: "proportional",
-            of: { type: "site", site: "cheekRight" },
-            axes: "heading",
-            y: { shares: { handBreadth: 0.35 } },
-          },
-        }),
-        act("checkWatch", SCENE_GESTURES.watch),
-      ]),
-      person("eli", "m1", 0.5, 0, 0, [
-        act("blowNose", {
-          approach: 0.45,
-          hold: 0.6,
-          recover: 0.45,
-          hand: "right",
-          subject: "eli",
-          head: 15,
-        }),
-        act("rubEyes", {
-          approach: 0.45,
-          hold: 0.3,
-          recover: 0.45,
-          hand: "right",
-          strokes: 2,
-          strokeSeconds: 0.7,
-        }),
-        act("touch", {
-          approach: 0.4,
-          hold: 0.8,
-          withdraw: 0.4,
-          hands: [
-            {
-              side: "left",
-              surface: "indexTip",
-              shape: "point",
-              target: { type: "site", site: "nape" },
-              repeat: {
-                count: 2,
-                stroke: {
-                  type: "between",
-                  from: {
-                    effector: { type: "hand", side: "left", surface: "indexTip" },
-                    target: { type: "site", site: "nape" },
-                  },
-                  to: {
-                    effector: { type: "hand", side: "left", surface: "indexTip" },
-                    target: {
-                      type: "proportional",
-                      of: { type: "site", site: "nape" },
-                      axes: "heading",
-                      x: { shares: { handBreadth: 0.3 } },
-                    },
-                  },
-                },
-              },
-            },
-          ],
-        }),
-        act("look", {
-          target: { type: "site", entity: "dot", site: "face" },
-          cue: "seen",
-          rise: 0.3,
-          hold: 0.6,
-          fall: 0.3,
-        }),
-        act("shrug", SCENE_GESTURES.shrug),
-        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 6 } }),
-      ]),
+      ...StageBuild.shows("dot", "f-tall-light", { x: -0.6 }, ["face-apply-lipstick", "head-gesture-shake-left", "face-apply-cream", "face-check-watch"]),
+      ...StageBuild.shows("eli", "m-average", { x: 0.6 }, ["face-blow-nose", "face-rub-eyes", "face-rub-other-eye", "gesture-wave-friendly"]),
     ],
   ),
   staged(
@@ -433,50 +249,15 @@ export const SCENES_GESTURES: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "toasts",
       title: "Toasts",
-      summary:
-        "Four friends standing in a circle raise their fists as glasses: two clink first, then all four meet at one point.",
+      summary: "Four friends standing in a circle raise their fists as glasses: two clink first, then all four meet at one point.",
       setting: "everyday",
-      roles: { ora: "host", pia: "guest", raf: "friend", sia: "friend" },
-      needs: [],
+      roles: { ora: "host" },
     },
-    "toasts",
-    [
-      person("ora", "f1", 0, -0.45, 0, [act("stand", { hold: 0.5 })]),
-      person("pia", "m1", 0, 0.45, 180, [act("stand", { hold: 0.5 })]),
-      person("raf", "m2", -0.45, 0, 90, [act("stand", { hold: 0.5 })]),
-      person("sia", "f2", 0.45, 0, 270, [act("stand", { hold: 0.5 })]),
-    ],
-    [],
-    [
-      mutual({
-        name: "toast",
-        cast: { host: "ora", guest: "pia" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          width: 0.07,
-          at: world(0, 1.25, 0),
-          sides: { host: "right", guest: "right" },
-        },
-      }),
-      mutual({
-        name: "toastOfFour",
-        cast: { host: "ora", guest: "pia", third: "raf", fourth: "sia" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          sides: { host: "right", guest: "right", third: "right", fourth: "right" },
-          first: { width: 0.07, at: world(0, 1.25, 0) },
-          second: { width: 0.07, at: world(0, 1.25, 0) },
-        },
-      }),
-    ],
+    StageBuild.shows("ora", "f-average", {}, ["social-toast-mimed", "social-toast-of-four-at"]),
   ),
   SceneBuild.lazyScene(
     {
@@ -559,78 +340,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
       );
     },
   ),
-  SceneBuild.lazyScene(
+  StageBuild.scene(
     {
       id: "arm-wrestle",
       title: "Arm wrestle",
-      summary:
-        "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
+      summary: "A challenger rubs his hands and squares his shoulders, then sits down to the champion, who wins.",
       setting: "everyday",
-      roles: { tad: "challenger", uri: "champion" },
-      needs: [],
+      roles: { tad: "challenger" },
     },
-    (compiler, about) => {
-      const table: IPlaygroundComposition.IObject = {
-        ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }),
-        fixed: true,
-      };
-      /** The receiving plane shared by both elbows. */
-      const armTable: IAutoMovieVector3 = preparePlacedObject(table, compiler).at()("top").position;
-      return scene(
-        about,
-        "arm-wrestle",
-        [
-          person("tad", "m1", 0, -0.45, 0, [
-            act("rubHands", SCENE_GESTURES.rubHands),
-            act("fistPump", SCENE_GESTURES.shakenFist),
-            act("squareShoulders", SCENE_GESTURES.squareShoulders),
-            act("everydaySit", {
-              seat: seat("chairT"),
-              descent: 0.5,
-              forward: 0.5,
-              settle: 0.5,
-              hold: 1,
-            }),
-          ]),
-          person("uri", "m2", 0, 0.45, 180, [
-            act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
-            act("chinLift", SCENE_GESTURES.chinLift),
-            act("beckon", SCENE_GESTURES.beckon),
-            act("everydaySit", {
-              seat: seat("chairU"),
-              descent: 0.5,
-              forward: 0.5,
-              settle: 0.5,
-              hold: 1,
-            }),
-          ]),
-        ],
-        [
-          table,
-          { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
-          { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
-        ],
-        [
-          mutual({
-            name: "armWrestle",
-            cast: { one: "tad", other: "uri" },
-            params: {
-              side: "right",
-              table: armTable,
-              surface: { prop: "table", point: "top" },
-              winner: "other",
-              pin: 30,
-              sway: 6,
-              reversals: [
-                { second: 0.75, toward: "one" },
-                { second: 1.75, toward: "other" },
-                { second: 2.5, toward: "one" },
-              ],
-              timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
-            },
-          }),
-        ],
-      );
-    },
+    StageBuild.shows("tad", "m-average", {}, ["gesture-rub-hands-anticipation", "gesture-square-shoulders", "social-arm-wrestle-other-wins"]),
   ),
 ];

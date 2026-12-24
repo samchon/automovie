@@ -14,7 +14,6 @@ import { requireSceneResult } from "./requireSceneResult";
 export const checkSledEffort: readonly checkSceneTakes.IReader[] = [
   { scene: "stuck-sled", takes: [0, 2], read: press },
   { scene: "trailing-sled", takes: [0, 2], read: drag },
-  { scene: "sled-and-carry", takes: [0, 2], read: workout },
   { scene: "heavy-push", takes: [0, 2], read: heavyHaul },
 ];
 
@@ -136,21 +135,4 @@ function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
     Math.abs((hinge(opened)["hinge"] ?? 0) - 20) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
     "the native hinge reaches the authored opening",
   );
-}
-
-function workout({ performance }: checkSceneTakes.IPlayed): void {
-  const roll = readPerformance.instant(performance, "heavy-sled", "roll");
-  const release = readPerformance.instant(performance, "heavy-sled", "release");
-  assert(release > roll, "both hands keep hold during the push");
-  const action = readPerformance.actions(performance, "yul", false).find(({ program }) => program === "pushPull");
-  assert(action);
-  const middle = (roll + release) / 2;
-  handPair(performance, action, middle, "grip");
-  const sled = readPerformance.prop(performance, "sled");
-  const load = readPerformance.prop(performance, "sled-load");
-  const deck = readPerformance.site(performance, "sled", "deck");
-  assert(sled(release).position.z - sled(roll).position.z > 1.5, "the loaded sled moves down the lane");
-  for (const time of [roll, middle, release, performance.interval.end])
-    assert(AutoMovieGeometryVector3.distance(load(time).position, requireSceneResult(deck(time)).position) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
-  assert.deepEqual(sled(performance.interval.end), sled(release), "the sled stays where it was released");
 }

@@ -4,6 +4,7 @@ import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
+import { StageBuild } from "./StageBuild";
 
 const { act, at, person, site }: typeof SceneBuild = SceneBuild;
 const { against, answer, clinch, hit }: typeof SceneFight = SceneFight;
@@ -60,57 +61,6 @@ const SPARRING: SceneBuild.Composition = {
   mutuals: [],
 };
 
-const DOJO: SceneBuild.Composition = {
-  version: 3,
-  seed: "dojo",
-  performers: [
-    {
-      subject: "sensei",
-      body: "m2",
-      x: 0,
-      z: 2.2,
-      yaw: 180,
-      proficiency: "elite",
-      actions: lesson(),
-    },
-    {
-      subject: "student",
-      body: "f1",
-      x: -0.9,
-      z: 0,
-      yaw: 0,
-      proficiency: "amateur",
-      actions: lesson(),
-    },
-    {
-      subject: "beginner",
-      body: "m1",
-      x: 0.9,
-      z: 0,
-      yaw: 0,
-      proficiency: "novice",
-      actions: lesson(),
-    },
-  ],
-  mutuals: [],
-};
-
-/**
- * One class as the teacher and each student run it together: the bow in,
- * the horse stance, three straight punches, the tai chi push and the bow
- * out. The push runs at 2.1 times its natural rate, which keeps it slow
- * (about six seconds) and lets the class end with the bow.
- */
-function lesson(): SceneBuild.Action[] {
-  return [
-    act("bow", SCENE_GESTURES.bow),
-    act("martialArt", { kind: "horseStance", hold: 1 }),
-    act("martialArt", { kind: "chokuZuki", count: 3 }),
-    act("martialArt", { kind: "taiChiPush", manner: { pace: 2.1 } }),
-    act("bow", SCENE_GESTURES.bow),
-  ];
-}
-
 /** The combat scenes master's vocabulary plays. */
 export const SCENES_COMBAT: readonly IScene[] = [
   {
@@ -129,20 +79,15 @@ export const SCENES_COMBAT: readonly IScene[] = [
     needs: [],
     featured: 2,
   },
-  {
-    id: "dojo",
-    title: "Dojo",
-    summary:
-      "A teacher and two students bow in, hold a horse stance, punch, push and bow out.",
-    setting: "combat",
-    cast: [
-      { subject: "sensei", role: "teacher" },
-      { subject: "student", role: "student" },
-      { subject: "beginner", role: "beginner" },
-    ],
-    composition: DOJO,
-    takes: SceneTakes.of(DOJO, "elite"),
-    camera: { view: "three-quarter" },
-    needs: [],
-  },
+  StageBuild.scene(
+    {
+      id: "dojo",
+      title: "Dojo",
+      summary: "A teacher and two students bow in, hold a horse stance, punch, push and bow out.",
+      setting: "combat",
+      roles: { sensei: "teacher", student: "student", beginner: "beginner" },
+    },
+    ([["sensei", "m-muscular", { z: 2.4, yaw: 180 }], ["student", "f-average", { x: -1 }], ["beginner", "m-short", { x: 1 }]] as const).flatMap(([player, person, at]) =>
+      StageBuild.shows(player, person, at, ["gesture-bow-polite", "martial-horse-stance", "martial-choku-zuki", "martial-tai-chi-push", "gesture-bow-polite"])),
+  ),
 ];

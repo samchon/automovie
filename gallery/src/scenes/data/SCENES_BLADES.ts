@@ -1,56 +1,21 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanSword,
-} from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { ScenePistol } from "./ScenePistol";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { StageBuild } from "./StageBuild";
 
 const {
   act,
-  carrier,
-  drawn,
   person,
-  scene,
-  seated,
-  sheathe,
   staged,
 }: typeof SceneBuild = SceneBuild;
 
 /** The range-counter shooter's mark downrange: a point at chest height ten metres ahead, world. */
 const DOWNRANGE: IAutoMovieMotionFrameTarget = SceneBuild.world(0, 1.4, 10);
-
-/** A blade held in the right hand. */
-function wielded(blade: string): { blade: string; side: AutoMovieHumanSide } {
-  return { blade, side: "right" };
-}
-
-/** A cut at nobody along a named line with a blade in the right hand. */
-function drillCut(
-  blade: string,
-  from: IAutoMovieMotionHumanSword.Line,
-  handle?: string,
-): SceneBuildTypes.ActionParams<"fencingCut"> {
-  return { ...wielded(blade), from, ...(handle === undefined ? {} : { handle }) };
-}
-
-/** A blow at nobody with the bare left fist, along a named line. */
-function drillFist(from: IAutoMovieMotionHumanSword.Line): SceneBuildTypes.ActionParams<"fencingCut"> {
-  return { side: "left", from };
-}
-
-/** A step of a drill, the left foot in front. */
-function drillStep(
-  direction: "forward" | "back" | "right",
-): SceneBuildTypes.ActionParams<"stageBladeFootwork"> {
-  return { direction, lead: "left" };
-}
 
 /** Where a shooter stands on the range, metres ahead of the origin. */
 const RANGE_STAND: number = 0.12;
@@ -77,215 +42,43 @@ function presentParams(
   };
 }
 
-/** Single handgun shot downrange with recoil rise and recovery. */
-const FIRE_DOWNRANGE: SceneBuildTypes.ActionParams<"fire"> = {
-  gun: "gun",
-  hand: "right",
-  goal: ScenePistol.sight("aim", DOWNRANGE),
-  recoil: ScenePistol.sight("recoil", DOWNRANGE),
-  press: 0.1,
-  rise: 0.07,
-  recover: 0.25,
-};
-
 /** The combat scenes of the lexicon's blade, sword, melee and firearm-handling rows: two drills and a handgun drawn, reloaded and put back. */
 export const SCENES_BLADES: readonly IScene[] = [
-  SceneBuild.lazyScene(
+  StageBuild.scene(
     {
       id: "sword-drill",
       title: "Sword drill",
-      summary:
-        "Two fencers draw arming swords from their scabbards, drill cuts, thrusts and guards side by side, and sheathe them.",
+      summary: "Two fencers draw their swords, drill cuts, thrusts, guards and parries side by side, and sheathe them.",
       setting: "combat",
       roles: { ari: "fencer", ben: "fencer" },
-      needs: [],
     },
-    (compiler, about) => scene(
-      about,
-      "sword-drill",
-      [
-        person("ari", "m1", -0.8, 0, 0, [
-          ...drawn("swordA", "scabbardA"),
-          act("fencingCut", drillCut("swordA", "belowBackhand")),
-          act("strikeCut", wielded("swordA")),
-          act("fencingCut", drillCut("swordA", "forehand")),
-          act("thrust", wielded("swordA")),
-          act("thrust", wielded("swordA")),
-          act("fencingCut", drillCut("swordA", "backhand")),
-          act("stageBladeFootwork", drillStep("right")),
-          act("fencingGuard", { ...wielded("swordA"), guard: "shoulder", raise: 0.35, hold: 0.25 }),
-          act("strikeCut", wielded("swordA")),
-          act("fencingCut", drillCut("swordA", "backhand")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingGuard", { ...wielded("swordA"), guard: "low", raise: 0.35, hold: 0.25 }),
-          sheathe("swordA", "scabbardA"),
-        ]),
-        person("ben", "f1", 0.8, 0, 0, [
-          ...drawn("swordB", "scabbardB"),
-          act("fencingGuard", { ...wielded("swordB"), guard: "middle", hold: 0.5 }),
-          act("parry", wielded("swordB")),
-          act("thrust", wielded("swordB")),
-          act("fencingCut", drillCut("swordB", "above")),
-          act("parry", wielded("swordB")),
-          act("thrust", wielded("swordB")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingGuard", { ...wielded("swordB"), guard: "shoulder", raise: 0.35, hold: 0.25 }),
-          act("strikeCut", wielded("swordB")),
-          act("stageBladeFootwork", drillStep("forward")),
-          act("parry", wielded("swordB")),
-          act("thrust", wielded("swordB")),
-          act("fencingCut", drillCut("swordB", "forehand")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingGuard", { ...wielded("swordB"), guard: "low", raise: 0.35, hold: 0.25 }),
-          sheathe("swordB", "scabbardB"),
-        ]),
-      ],
-      [
-        carrier("scabbardA", "scabbard", "ari", "right", 15, 0.065, {
-          blade: "knight", thickness: 0.02, wall: 0.004, throat: 0.05, throatLip: 0.006, mass: 0.45,
-        }, compiler),
-        seated("swordA", "armingSword", "scabbardA", "knight"),
-        carrier("scabbardB", "scabbard", "ben", "right", 15, 0.065, {
-          blade: "poitiers", thickness: 0.02, wall: 0.004, throat: 0.05, throatLip: 0.006, mass: 0.45,
-        }, compiler),
-        seated("swordB", "armingSword", "scabbardB", "poitiers"),
-      ],
-    ),
+    [
+      ...StageBuild.shows("ari", "m-average", { x: -1.4 }, ["handling-draw-from-carrier", "blade-guard-middle-right", "blade-cut-aboveForehand-right", "blade-thrust-right", "blade-footwork-right", "blade-guard-low-then-high", "handling-put-down-aperture"]),
+      ...StageBuild.shows("ben", "f-average", { x: 1.4 }, ["handling-draw-from-carrier", "blade-guard-shoulder-right", "blade-parry-highOutside-right", "blade-cut-above-right", "blade-thrust-with-a-step", "blade-guard-low-right", "handling-put-down-aperture"]),
+    ],
   ),
-  SceneBuild.lazyScene(
+  StageBuild.scene(
     {
       id: "knife-drill",
       title: "Knife drill",
-      summary:
-        "Two trainees draw blades from their sheaths, drill slashes and stabs while advancing, traversing and retreating, and sheathe them.",
+      summary: "Two trainees drill slashes and stabs while advancing, traversing and retreating.",
       setting: "combat",
       roles: { cal: "trainee", dee: "trainee" },
-      needs: [],
     },
-    (compiler, about) => scene(
-      about,
-      "knife-drill",
-      [
-        person("cal", "m2", -0.8, 0, 0, [
-          ...drawn("knife", "sheathC"),
-          act("enGarde", { ...wielded("knife"), raise: 0.35, hold: 0.25 }),
-          act("fencingCut", drillCut("knife", "forehand")),
-          act("fencingCut", drillCut("knife", "backhand")),
-          act("thrust", wielded("knife")),
-          act("stageBladeFootwork", drillStep("forward")),
-          act("fencingCut", drillCut("knife", "forehand")),
-          act("thrust", wielded("knife")),
-          act("stageBladeFootwork", drillStep("right")),
-          act("fencingCut", drillCut("knife", "backhand")),
-          act("thrust", wielded("knife")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingCut", drillCut("knife", "forehand")),
-          act("fencingCut", drillCut("knife", "backhand")),
-          act("thrust", wielded("knife")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingCut", drillCut("knife", "forehand")),
-          act("thrust", wielded("knife")),
-          act("stageBladeFootwork", drillStep("forward")),
-          act("fencingCut", drillCut("knife", "backhand")),
-          act("thrust", wielded("knife")),
-          act("fencingCut", drillCut("knife", "forehand")),
-          act("enGarde", { ...wielded("knife"), hold: 0.5 }),
-          sheathe("knife", "sheathC"),
-        ]),
-        person("dee", "f2", 0.8, 0, 0, [
-          ...drawn("dagger", "sheathD", "reverseGrip"),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("stageBladeFootwork", drillStep("forward")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("stageBladeFootwork", drillStep("right")),
-          act("fencingCut", drillFist("above")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("stageBladeFootwork", drillStep("back")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("stageBladeFootwork", drillStep("forward")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("above")),
-          act("fencingCut", drillCut("dagger", "above", "reverseGrip")),
-          act("fencingCut", drillFist("forehand")),
-          sheathe("dagger", "sheathD"),
-        ]),
-      ],
-      [
-        carrier("sheathC", "sheath", "cal", "right", 0, 0.085, {
-          blade: "knife", length: 0.34, width: 0.045, thickness: 0.016, wall: 0.004, throat: 0.04, throatLip: 0.006, mass: 0.1,
-        }, compiler),
-        {
-          ...seated("knife", "knife", "sheathC"),
-          params: { bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
-        },
-        carrier("sheathD", "sheath", "dee", "right", 0, 0.085, {
-          blade: "dagger", length: 0.34, width: 0.045, thickness: 0.016, wall: 0.004, throat: 0.04, throatLip: 0.006, mass: 0.1,
-        }, compiler),
-        {
-          ...seated("dagger", "dagger", "sheathD"),
-          params: { bladeLength: 0.33, bladeWidth: 0.022, hiltLength: 0.145, balance: 0.015, mass: 0.35 },
-        },
-      ],
-    ),
+    [
+      ...StageBuild.shows("cal", "m-average", { x: -1.4 }, ["blade-en-garde", "blade-knifeSlash", "blade-knifeBackslash", "blade-footwork-forward", "blade-knifeStab", "blade-footwork-right", "blade-knifeSlash", "blade-footwork-back"]),
+      ...StageBuild.shows("dee", "f-average", { x: 1.4 }, ["blade-stabOverhand", "blade-footwork-forward", "blade-knifeStab", "blade-footwork-right", "blade-stabOverhand", "blade-footwork-back"]),
+    ],
   ),
-  staged(
+  StageBuild.scene(
     {
       id: "range-counter",
       title: "Range drill",
-      summary:
-        "A shooter takes a handgun from the counter, fires four pairs downrange and lays it down.",
+      summary: "A shooter draws a handgun, fires downrange from two ready positions and holsters it.",
       setting: "combat",
       roles: { eve: "shooter" },
-      needs: [],
     },
-    "range-counter",
-    { eve: "m2" },
-    ({ eve }, compiler) => {
-      const objects = rangeCounter(eve.measure, compiler);
-      const { x, y, z } = objects[1]!;
-      return { objects, performers: [
-      person("eve", eve.body, 0, RANGE_STAND, 0, [
-        act("draw", { prop: "gun", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("present", presentParams("lowReady")),
-        act("present", presentParams("aim")),
-        act("fire", FIRE_DOWNRANGE),
-        act("fire", FIRE_DOWNRANGE),
-        act("present", presentParams("highReady", 1)),
-        act("present", presentParams("aim")),
-        act("fire", FIRE_DOWNRANGE),
-        act("fire", FIRE_DOWNRANGE),
-        act("fire", FIRE_DOWNRANGE),
-        act("fire", FIRE_DOWNRANGE),
-        act("present", presentParams("lowReady")),
-        act("present", presentParams("aim")),
-        act("fire", FIRE_DOWNRANGE),
-        act("fire", FIRE_DOWNRANGE),
-        act("holster", {
-          type: "world",
-          prop: "gun",
-          hand: "right",
-          // Back to where it lay.
-          to: { x, y: y!, z },
-          carry: 0.45,
-          releaseSeconds: 0.2,
-          release: 0.35,
-          setback: 0.05,
-          retreat: 0.05,
-        }),
-      ]),
-    ] };
-    },
+    StageBuild.shows("eve", "f-average", {}, ["firearm-draw", "firearm-present-lowReady", "firearm-present-aim", "firearm-fire-round", "firearm-fire-round", "firearm-present-highReady", "firearm-present-aim", "firearm-fire-round", "firearm-holster"]),
   ),
   staged(
     {

@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanRun,
-  IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,9 +37,9 @@ import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
-import { TAKE_OFF } from "./TAKE_OFF";
 import { preparePlacedObject } from "./preparePlacedObject";
 import { sceneFrame } from "./sceneFrame";
+import { StageBuild } from "./StageBuild";
 
 const {
   act,
@@ -195,41 +194,6 @@ function parting(
     act("walk", { to: end, via: [aside.exit] }),
   ]);
 }
-
-/** The pool's water height above its floor, metres: chest-deep. */
-const WATER: number = 1.1;
-
-/** The pool's water a wader walks through, with a current against them. */
-const WADE: IAutoMovieMotionHumanStepMediumWater = {
-  type: "water",
-  depth: WATER,
-  current: { x: 0, y: 0, z: -0.3 },
-};
-
-/**
- * The diving pool, world metres: its centre, three 2.5 m lanes across and
- * 10 m long, the water standing 1.35 m over the stage floor, the pool edge's
- * one depth (FR 2.3's least where starting platforms stand), and the deck
- * lip the edge's 0.3 m above it.
- */
-const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, water: 1.35, freeboard: 0.3 };
-
-/**
- * The starting platform the diver dives from: its top level and 0.7 m over
- * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
- * Its backstroke grip hangs inside the rule's 0.3 to 0.6 m over the water.
- */
-const DIVE_EDGE = { deck: 1, ledge: 0.1, mass: 3050 };
-const DIVE_BLOCK: Readonly<Record<string, number>> = {
-  ...DIVE_EDGE,
-  width: DIVE_POOL.lane,
-  freeboard: DIVE_POOL.freeboard,
-  grip: 0.03,
-  handRoom: 0.07,
-  platformHeight: 0.7,
-  gripHeight: 0.355,
-  slope: 0,
-};
 
 /**
  * A knight's armour, each piece fitted to the knight and worn on the part it
@@ -895,236 +859,46 @@ export const SCENES_PLANNED: readonly IScene[] = [
     },
   ),
   SCENE_SHOVE_AND_TOPPLE,
-  scene(
+  StageBuild.scene(
     {
       id: "swimming",
       title: "Swimming in water",
-      summary:
-        "Two swimmers wade out against the current into chest-deep water and swim breaststroke, and a third treads water and floats.",
+      summary: "Two swimmers go by turns under the surface and over it, and a third treads water and floats.",
       setting: "sport",
       roles: { ula: "swimmer", vic: "swimmer", wes: "swimmer" },
-      needs: [],
     },
-    "swimming",
     [
-      person("ula", "f1", -1, -4, 0, [
-        act("mediumWalk", { to: to(-1, -1), medium: [WADE] }),
-        act("breaststroke", { count: 4, water: WATER }),
-        act("floating", { cycles: 2, water: WATER }),
-      ]),
-      person("vic", "m1", 0.6, 0, 0, [
-        // Start on the surface. Later in-place strokes inherit immersion.
-        act("swim", { kind: "treadWater", count: 2, water: WATER }),
-        act("floating", { cycles: 3, water: WATER }),
-        act("treadWater", { cycles: 1, water: WATER }),
-      ]),
-      person("wes", "m2", 2.2, -4.5, 0, [
-        act("mediumWalk", { to: to(2.2, -1.5), medium: [WADE] }),
-        act("breaststroke", { count: 5, water: WATER }),
-      ]),
-    ],
-    [
-      object("water", "createPoolWater", undefined, 0.6, 1, 0, WATER, {
-        width: 6,
-        length: 14,
-      }),
+      ...StageBuild.shows("ula", "f-average", { x: -2.4, z: -4 }, ["swim-immersed-breaststroke", "swim-floating"]),
+      ...StageBuild.shows("vic", "m-average", {}, ["swim-treadWater", "swim-floating", "swim-treadWater"]),
+      ...StageBuild.shows("wes", "m-tall", { x: 2.4, z: -4.5 }, ["swim-frontCrawl", "swim-immersed-breaststroke"]),
     ],
   ),
   heavyHaul(),
-  SceneBuild.lazyScene(
+  StageBuild.scene(
     {
       id: "diving",
       title: "Diving and twisting",
-      summary:
-        "One diver drills a twisting back salto and a tour en l'air on the poolside floor; the other dives from a starting platform into the pool.",
+      summary: "One diver drills a back salto and a twisting one on the poolside floor; the other dives from a platform.",
       setting: "sport",
       roles: { tia: "diver", ugo: "diver" },
-      needs: [],
       view: "side",
     },
-    (compiler, about) => {
-      const block: IPlaygroundComposition.IObject = object(
-        "block",
-        "createPoolEdge",
-        "startingPlatform",
-        DIVE_POOL.x,
-        DIVE_POOL.z - DIVE_POOL.length / 2,
-        0,
-        DIVE_POOL.water + DIVE_POOL.freeboard,
-        DIVE_BLOCK,
-      );
-      const diveTop: IAutoMovieVector3 = preparePlacedObject(block, compiler).at()("platform").position;
-      return scene(
-        about,
-        "diving",
-        [
-          // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
-          // rises are the scene's choice, a layout's and a dancer's jump.
-          person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
-            act("stand", { hold: 0.6 }),
-            act("salto", {
-              apex: 0.78,
-              push: 0.5,
-              depth: 90,
-              somersaults: -1,
-              twists: 1,
-              shape: "straight",
-            }),
-            act("land", { recover: TAKE_OFF.recover }),
-            act("stand", { hold: 0.8 }),
-            act("salto", {
-              apex: 0.5,
-              push: 0.5,
-              depth: 90,
-              somersaults: 0,
-              twists: 2,
-              shape: "straight",
-            }),
-            act("land", { recover: TAKE_OFF.recover }),
-          ]),
-          // On the starting platform's top, diving 2.5 m out. The rise, entry
-          // shape, line-up and stop are the dive test's.
-          {
-            ...person(
-              "tia",
-              "f1",
-              diveTop.x,
-              diveTop.z,
-              0,
-              [
-                act("stand", { hold: 1.2 }),
-                act("dive", {
-                  support: { kind: "prop", subject: "block", point: "platform" },
-                  water: DIVE_POOL.water,
-                  to: {
-                    type: "world",
-                    transform: {
-                      position: {
-                        x: diveTop.x,
-                        y: DIVE_POOL.water,
-                        z: diveTop.z + 2.5,
-                      },
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
-                  },
-                  apex: 0.6,
-                  push: TAKE_OFF.push,
-                  shape: {
-                    pitch: 180,
-                    joints: {
-                      leftUpperArm: [180, 0, 0],
-                      rightUpperArm: [180, 0, 0],
-                    },
-                  },
-                  lineup: 0.15,
-                  stop: 0.9,
-                }),
-              ],
-            ),
-            y: diveTop.y,
-          },
-        ],
-        [
-          object(
-            "water",
-            "createPoolWater",
-            undefined,
-            DIVE_POOL.x,
-            DIVE_POOL.z,
-            0,
-            DIVE_POOL.water,
-            { width: 3 * DIVE_POOL.lane, length: DIVE_POOL.length },
-          ),
-          ...([-1, 1] as const).flatMap(
-            (end: -1 | 1): ReturnType<typeof object>[] =>
-              [-1, 0, 1].map(
-                (lane: number): ReturnType<typeof object> =>
-                  end < 0 && lane === 0 ? block : object(
-                    `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
-                    "createPoolEdge",
-                    "deckEdge",
-                    DIVE_POOL.x + lane * DIVE_POOL.lane,
-                    DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
-                    end < 0 ? 0 : 180,
-                    DIVE_POOL.water + DIVE_POOL.freeboard,
-                    { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
-                  ),
-              ),
-          ),
-        ],
-      );
-    },
-    ["ugo", "tia"],
+    [
+      ...StageBuild.shows("ugo", "m-lean-muscular", { x: -4 }, ["gymnastics-salto-back", "aerial-salto-twist"]),
+      ...StageBuild.shows("tia", "f-lean-muscular", {}, ["gymnastics-platform-dive"]),
+    ],
   ),
-  scene(
+  StageBuild.scene(
     {
       id: "parkour",
       title: "Parkour",
-      summary:
-        "Two runners drill a low vault, a ledge scramble, a floor recovery and a ladder climb.",
+      summary: "Two runners drill a low vault, a ledge scramble, a floor recovery and a ladder climb.",
       setting: "sport",
       roles: { ren: "runner", sol: "runner" },
-      needs: [],
     },
-    "parkour",
     [
-      person("ren", "m1", -1.5, 0, 0, [
-        act("parkourVault", {
-          kind: "vault",
-          over: { prop: "vault", point: "top" },
-          hand: "right",
-          palmDepth: 0.5,
-          footDepth: 0.5,
-          spread: 0.75,
-          clearance: 1.2,
-          landing: "entered",
-          timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1, recovery: 1 },
-        }),
-        act("walk", { to: to(-1.5, 2.34), face: 0 }),
-        act("scramble", {
-          knee: "right",
-          on: { kind: "prop", subject: "ledge", point: "front" },
-          durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
-          lift: 0.12,
-          insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
-        }),
-      ]),
-      person("sol", "m2", 1.5, -1.5, 0, [
-        act("lieDown", { kind: "prone", kneel: 0.6, stage: 0.6, hold: 0.4, from: "standing" }),
-        act("getUp", {
-          lead: "right",
-          route: [
-            { stage: "quadruped", seconds: 0.7, posture: { trunk: { pitch: 85 }, both: { hip: 85, knee: 95 } } },
-            { stage: "squat", seconds: 0.8, posture: { trunk: { pitch: 25 }, both: { hip: 105, knee: 110 } } },
-            { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
-          ],
-        }),
-        act("walk", { to: to(1.5, 2.25), face: 0 }),
-        act("climbLadder", {
-          ladder: "rails",
-          rungs: 1,
-          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
-          lead: "right",
-          facing: 35,
-          grips: "rails",
-          seconds: 8,
-        }),
-      ]),
-    ],
-    [
-      { ...object("vault", "createTable", "coffee", -1.5, 0.72, 0, 0, { height: 0.425, mass: 14 }), fixed: true },
-      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180, 0, { height: 0.425, mass: 14 }), fixed: true },
-      {
-        ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {
-          rungs: 5,
-          spacing: 0.3,
-          width: 0.41,
-          rungDiameter: 0.03,
-          mass: 1.5,
-        }),
-        fixed: true,
-      },
-      { ...object("backstop", "createWall", "full", 1.5, 3, 0, 0, { height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250 }), fixed: true },
+      ...StageBuild.shows("ren", "m-average", { x: -2.5 }, ["sport-step-vault", "climb-scramble-ledge"]),
+      ...StageBuild.shows("sol", "f-lean-muscular", { x: 2.5 }, ["floor-get-up", "climb-ladder-up"]),
     ],
   ),
   scene(
@@ -1611,15 +1385,6 @@ function dinner(): IScene {
     ],
   );
   });
-}
-
-interface IRowingBasin {
-  x: number;
-  z: number;
-  lane: number;
-  length: number;
-  water: number;
-  freeboard: number;
 }
 
 interface ITrafficEntry {
