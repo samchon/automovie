@@ -1,6 +1,6 @@
 # Recovery
 
-`@automovie/recovery` turns external observations into editable model inputs. It reconstructs models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives Human parameters from confirmed photo marks and optional portrait estimates.
+`@automovie/recovery` turns external observations into editable model inputs. It reconstructs models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives lengths of any subject and parameters of Human or another model from confirmed photo marks and portraits. [Choose a way](README.md#choose-a-way) tells which operation serves which input.
 
 | Task | Skill |
 | --- | --- |
