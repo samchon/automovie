@@ -69,6 +69,6 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | Dimension
+    "location" | "id" | "colors" | Dimension
   >;
 }

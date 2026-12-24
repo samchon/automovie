@@ -6,7 +6,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartChest } from "./declareCartChest";
@@ -56,7 +55,7 @@ function declareFramePole(): ICartForm {
           align: { z: "max" },
           offset: { z: quantity<Dimension>("poleLength") },
         },
-        color: CART_COLORS.wood,
+        color: "wood",
         density: MATERIAL_DENSITIES.ash,
       },
     ]),

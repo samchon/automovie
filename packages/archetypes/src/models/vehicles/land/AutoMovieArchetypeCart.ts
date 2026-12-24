@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeCart {
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
    * ahead of the rear axle, carrying the pole. Each road wheel
-   * spins on a `knob`. The runningGear product gives a drawn kind's running gear.
+   * spins on a `knob`.
    *
    * Each drawn kind is a name for the parts it has. A carrier without a name here, such
    * as a handcart or a wagonette, is `own` and states those parts itself.
@@ -309,12 +309,30 @@ export namespace AutoMovieArchetypeCart {
   export const BOARD: number = CART_BOARD;
 
   /**
-   * The paints and materials of the drawn carriers' parts, by name: iron, bare
-   * wood, the body's paint, the cloth, and the coach's darker paint.
+   * What an author may color, each kind having some of them:
+   *
+   * - `metal`, `wood`, `paint`, `cloth`: a drawn kind's iron, bare wood, painted body
+   *   and cushions; `coachPaint` a wagon body's or carriage's darker paint, and `glass`
+   *   a carriage's windows.
+   * - `steel`, `rubber`: a pushed kind's tubes and its tyres and grips.
+   * - `wire`, `handle`: a trolley's basket and push bar.
+   * - `tray`: a wheelbarrow's.
    */
-  export const COLORS: Readonly<
-    Record<"metal" | "wood" | "paint" | "cloth" | "coachPaint", string>
-  > = CART_COLORS;
+  export type Colored =
+    | "metal"
+    | "wood"
+    | "paint"
+    | "cloth"
+    | "coachPaint"
+    | "glass"
+    | "steel"
+    | "wire"
+    | "rubber"
+    | "handle"
+    | "tray";
+
+  /** The authored color of each. */
+  export const COLORS: Readonly<Record<Colored, string>> = CART_COLORS;
 
   /**
    * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
@@ -786,6 +804,9 @@ export namespace AutoMovieArchetypeCart {
 
     /** The model's id, unique in a scene; `cart` when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

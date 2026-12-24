@@ -68,7 +68,10 @@ export namespace AutoMovieArchetypeDragged {
    * - Of a plough: `shareLength` and `shareDepth`, how long and thick its share
    *   is; `mouldboardLength` and `mouldboardHeight`; `beamRise`, the height at
    *   which the beam and the handles meet the standard; `beamDiameter` and
-   *   `handleDiameter`.
+   *   `handleDiameter`; `standardWidth`, the side of that square standard;
+   *   `mouldboardSheet` and `mouldboardBehind`, how thick the mouldboard is and how far
+   *   behind the share's middle it stands; `gripLength`, the hand's place at a handle's
+   *   end.
    * - Of a harrow: `barWidth` and `barHeight`, the section of its frame's bars,
    *   and `tineDiameter`.
    * - Of a sledge: `runnerWidth` and `runnerHeight`, and `bedThickness`.
@@ -85,6 +88,9 @@ export namespace AutoMovieArchetypeDragged {
     | SledgeDimension
     | "mass";
 
+  /** What an author may color: the iron and the wood. */
+  export type Colored = "metal" | "wood";
+
   /** What a plough is built of, metres. */
   export type PloughDimension =
     | "shareLength"
@@ -93,7 +99,11 @@ export namespace AutoMovieArchetypeDragged {
     | "mouldboardHeight"
     | "beamRise"
     | "beamDiameter"
-    | "handleDiameter";
+    | "handleDiameter"
+    | "standardWidth"
+    | "mouldboardSheet"
+    | "mouldboardBehind"
+    | "gripLength";
 
   /** What a harrow is built of, metres. */
   export type HarrowDimension = "barWidth" | "barHeight" | "tineDiameter";
@@ -127,6 +137,9 @@ export namespace AutoMovieArchetypeDragged {
   export type IParams = {
     location?: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** Colors in place of the authored ones. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     mass: number;
     length: number;
     width: number;

@@ -6,7 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_LINE } from "./CART_LINE";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
@@ -34,7 +33,7 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
   const radius = scaled(0.5, quantity<Dimension>("shaftDiameter"));
   const tip = sum(tree, quantity<Dimension>("shaftLength"));
   const coupling = difference(tip, quantity<Dimension>("saddleBehind"));
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.ash };
   return {
     parts: [
       ...declareCartShafts({
@@ -60,7 +59,7 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
           // From the middle of the bar up to the single tree's middle.
           from: { part: "bar" },
           to: { part: "single-tree" },
-          color: CART_COLORS.metal,
+          color: "metal",
           density: MATERIAL_DENSITIES.wroughtIron,
         },
         {

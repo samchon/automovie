@@ -6,7 +6,6 @@ import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import type { ICartWheelPair } from "./ICartWheelPair";
@@ -21,7 +20,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
   const hubLength = quantity<Dimension>("hubLength");
   const axle = scaled<Dimension>(0.5, quantity("axleDiameter"));
   const across = sum<Dimension>(track, hubLength);
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.ash };
   const wheels = CART_SIDES.map(({ side, sign }) =>
     declareSpokedWheel<Dimension>({
       id: `${prefix}wheel-${side}`,
@@ -40,12 +39,12 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
       },
       finish: {
         tyre: {
-          color: CART_COLORS.metal,
+          color: "metal",
           density: MATERIAL_DENSITIES.wroughtIron,
           ...(surface === undefined ? {} : { surface }),
         },
         rim: wood,
-        spoke: { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.ash },
+        spoke: { color: "paint", density: MATERIAL_DENSITIES.ash },
       },
     }),
   );
@@ -57,7 +56,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
           radius: axle,
           from: placeCart(scaled(-0.5, across), radius, z),
           to: placeCart(scaled(0.5, across), radius, z),
-          color: CART_COLORS.metal,
+          color: "metal",
           density: MATERIAL_DENSITIES.wroughtIron,
         },
       ]),

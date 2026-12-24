@@ -33,7 +33,7 @@ export function declareWheelLocks(
     quantity<Dimension>("seatHeight"),
     quantity<Dimension>("lockRise"),
   );
-  const metal = { color: "#c9ced3", density: MATERIAL_DENSITIES.steel };
+  const metal = { color: "lever", density: MATERIAL_DENSITIES.steel };
   const at = (sign: number, y: Value) => ({
     part: null,
     offset: { x: scaled(sign, places.tyre), y, z: station },
@@ -58,9 +58,9 @@ export function declareWheelLocks(
       WHEELCHAIR_SIDES.flatMap(({ side, sign }) => [
         {
           id: `lock-bracket-${side}`,
-          color: "#55595f",
+          color: "frame",
           density: MATERIAL_DENSITIES.steel,
-          radius: scaled(0.25, quantity<Dimension>("frameTube")),
+          radius: scaled(0.5, quantity<Dimension>("lockBracket")),
           from: {
             ...pivot(sign),
             offset: {
@@ -73,7 +73,7 @@ export function declareWheelLocks(
         {
           id: `lock-lever-${side}`,
           ...metal,
-          radius: scaled(0.3, grip),
+          radius: scaled(0.5, quantity<Dimension>("lockLever")),
           from: { ...pivot(sign), offset: { y: scaled(-1, reach) } },
           to: at(sign, top),
         },
@@ -96,7 +96,7 @@ export function declareWheelLocks(
         },
         {
           id: `lock-grip-${side}`,
-          color: "#22262b",
+          color: "rubber",
           density: MATERIAL_DENSITIES.rubber,
           surface: "rubber" as const,
           radius: scaled(0.5, grip),

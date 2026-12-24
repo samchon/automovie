@@ -7,7 +7,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sitting } from "../contact-surfaces/sitting";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";
@@ -32,8 +31,8 @@ export function declareCartChest(axle: string): ICartBody {
   const half: ICartTerms = { chestLength: 0.5, board: 1 };
   const width = scaled(2, measureCartTerms(half));
   const depth = measureCartTerms({ chestWidth: 1, board: 2 });
-  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak };
+  const paint = { color: "paint", density: MATERIAL_DENSITIES.pine };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.oak };
   const boxes = declareBoxes<Dimension>([
     {
       id: "frame",

@@ -13,7 +13,6 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_LINE } from "./CART_LINE";
 import { CART_SIDES } from "./CART_SIDES";
 import { CART_CABIN_CONSTRAINTS } from "./CART_CABIN_CONSTRAINTS";
@@ -29,11 +28,11 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 type Value = Bind<number>;
 
 const PAINT = {
-  color: CART_COLORS.coachPaint,
+  color: "coachPaint",
   density: MATERIAL_DENSITIES.pine,
 } as const;
 const IRON = {
-  color: CART_COLORS.metal,
+  color: "metal",
   density: MATERIAL_DENSITIES.wroughtIron,
 } as const;
 
@@ -199,7 +198,7 @@ export function declareCartCabin(
           offset: { z: benchGap },
         },
         by: { y: "min", z: "min" },
-        color: CART_COLORS.cloth,
+        color: "cloth",
         density: MATERIAL_DENSITIES.foamRubber,
       },
     ]);
@@ -257,7 +256,7 @@ export function declareCartCabin(
             height: difference(difference(doorHeight, stile), sill),
             depth: quantity<Dimension>("pane"),
           },
-          color: "#c8d6da",
+          color: "glass",
           opacity: 0.3,
           surface: "glass" as const,
           density: MATERIAL_DENSITIES.glass,

@@ -7,7 +7,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_FRONT_CONSTRAINTS } from "./CART_FRONT_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";
 import type { ICartBuild } from "./ICartBuild";
@@ -80,7 +79,7 @@ export function rollCartOnTwoAxles(
             ],
             on: placeCart(0, under, wheelbase),
             by: { y: "max", z: "max" },
-            color: CART_COLORS.wood,
+            color: "wood",
             density: MATERIAL_DENSITIES.oak,
           },
         ]),

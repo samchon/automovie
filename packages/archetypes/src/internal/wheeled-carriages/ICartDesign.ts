@@ -6,15 +6,17 @@ import type {
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartBuild } from "./ICartBuild";
 import type { ICartFigures } from "./ICartFigures";
-import type { ICartWay } from "./ICartWay";
 
 /** Everything a carrier's declaration takes besides its author's values. */
-export interface ICartDesign extends ICartWay {
+export interface ICartDesign {
   /** The option of the draw that this carrier is, kept in its provenance. */
   kind: string;
 
   /** The model's name. */
   name: string;
+
+  /** What it sounds of when it is struck. */
+  acoustic: "metal" | "wood";
 
   /** What its tyres are made of and rest on, where a source says. */
   rests: AutoMovieArchetypeCart.IRestsEntry;

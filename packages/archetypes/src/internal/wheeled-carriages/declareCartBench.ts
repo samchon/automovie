@@ -10,7 +10,6 @@ import { sitting } from "../contact-surfaces/sitting";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareFoldingHood } from "../vehicle-structures/declareFoldingHood";
-import { CART_COLORS } from "./CART_COLORS";
 import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";
 import { measureCartTerms } from "./measureCartTerms";
@@ -56,8 +55,8 @@ export function declareCartBench(bench: IBench): ICartBody {
   const edge = quantity<Dimension>("seatAhead");
   const depth = quantity<Dimension>("benchDepth");
   const cushion = quantity<Dimension>("cushion");
-  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
-  const cloth = { color: CART_COLORS.cloth, density: MATERIAL_DENSITIES.foamRubber };
+  const paint = { color: "paint", density: MATERIAL_DENSITIES.pine };
+  const cloth = { color: "cloth", density: MATERIAL_DENSITIES.foamRubber };
   // It turns about a line over the seat's rear edge and folds down behind it.
   const cover = declareFoldingHood<Dimension>(
     bench.hood,
@@ -66,7 +65,7 @@ export function declareCartBench(bench: IBench): ICartBody {
       facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
     sum(width, quantity<Dimension>("hoodRoom")),
-    CART_COLORS.metal,
+    "metal",
   );
   const { parts, connections } = declareBoxes<Dimension>([
     {

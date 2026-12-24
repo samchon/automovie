@@ -7,7 +7,6 @@ import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
@@ -35,7 +34,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
     reach: { z: length },
   });
   const hitch = quantity<Dimension>("poleHitch");
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.ash };
   return [
     declareCartWheels({
       track: gear.track,
@@ -83,7 +82,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           radius: scaled(0.5, hound),
           from: along(scaled(-1, sum(pole, scaled(2, hound))), hitch),
           to: along(sum(pole, scaled(2, hound)), hitch),
-          color: CART_COLORS.metal,
+          color: "metal",
           density: MATERIAL_DENSITIES.wroughtIron,
         },
       ]),

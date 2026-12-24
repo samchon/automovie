@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_ACOUSTICS } from "./CART_ACOUSTICS";
 import { CART_LIMITS } from "./CART_LIMITS";
 import { CART_NAMES } from "./CART_NAMES";
 import { CART_REFERENCE } from "./CART_REFERENCE";
 import { CART_RESTS } from "./CART_RESTS";
-import { CART_WAYS } from "./CART_WAYS";
 import type { ICartBuild } from "./ICartBuild";
 import type { ICartDesign } from "./ICartDesign";
 import { catalogueCart } from "./catalogueCart";
@@ -23,7 +23,7 @@ export function designCart(
   return {
     kind,
     name: CART_NAMES[kind],
-    ...CART_WAYS[kind],
+    acoustic: CART_ACOUSTICS[kind],
     rests: CART_RESTS[kind],
     build,
     limits: CART_LIMITS[kind],

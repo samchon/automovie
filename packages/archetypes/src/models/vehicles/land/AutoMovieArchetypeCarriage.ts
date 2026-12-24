@@ -95,6 +95,7 @@ export namespace AutoMovieArchetypeCarriage {
     | "location"
     | "measurements"
     | "id"
+    | "colors"
     | "spokes"
     | Dimension
   > {

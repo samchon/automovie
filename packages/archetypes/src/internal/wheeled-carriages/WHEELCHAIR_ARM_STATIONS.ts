@@ -1,5 +1,5 @@
-/** Where an armrest's two posts stand, as authored shares of the seat's depth. */
+/** An armrest's two posts, and the size that says how far along the seat each one stands. */
 export const WHEELCHAIR_ARM_STATIONS = [
-  { name: "rear", share: 0.15 },
-  { name: "front", share: 0.6 },
+  { name: "rear", along: "armRear" },
+  { name: "front", along: "armFront" },
 ] as const;

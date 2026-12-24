@@ -88,10 +88,10 @@ function declareTrolley(free: boolean): ICartForm {
   const floor = difference(rim, depth);
   const bar = difference(grip, front);
 
-  const steel = { color: "#8a8d91", density: MATERIAL_DENSITIES.steel };
+  const steel = { color: "steel", density: MATERIAL_DENSITIES.steel };
   // Round wires both ways fill this share of a panel as thick as one of them.
   const mesh = {
-    color: "#b9bcc0",
+    color: "wire",
     opacity: 0,
     density: scaled(
       (MATERIAL_DENSITIES.steel * Math.PI) / 2,
@@ -153,7 +153,7 @@ function declareTrolley(free: boolean): ICartForm {
       swivel: end > 0 || free ? swivel : null,
       roll,
       finish: {
-        tread: { color: "#22262b", density: MATERIAL_DENSITIES.rubber },
+        tread: { color: "rubber", density: MATERIAL_DENSITIES.rubber },
         fork: steel,
       },
     })),
@@ -218,7 +218,7 @@ function declareTrolley(free: boolean): ICartForm {
           radius: grip,
           from: placeCart(scaled(-0.5, handleSpacing), handleHeight, bar),
           to: placeCart(scaled(0.5, handleSpacing), handleHeight, bar),
-          color: "#c0392b",
+          color: "handle",
           density: MATERIAL_DENSITIES.steel,
         },
       ]),

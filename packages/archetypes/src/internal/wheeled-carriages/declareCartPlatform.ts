@@ -5,7 +5,6 @@ import { scaled } from "../authored-measures/scaled";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartBody } from "./ICartBody";
 
@@ -24,8 +23,8 @@ export function declareCartPlatform(axle: string): ICartBody {
   const thick = quantity<Dimension>("siding");
   const rail = quantity<Dimension>("railDiameter");
   // Leather over bent wood.
-  const siding = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.leather };
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  const siding = { color: "paint", density: MATERIAL_DENSITIES.leather };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.ash };
   const { parts, connections } = declareBoxes<Dimension>([
     {
       id: "floor",

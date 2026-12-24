@@ -57,6 +57,7 @@ export namespace AutoMovieArchetypeChariot {
     AutoMovieArchetypeCart.IParams,
     | "location"
     | "id"
+    | "colors"
     | "spokes"
     | Dimension
   > {

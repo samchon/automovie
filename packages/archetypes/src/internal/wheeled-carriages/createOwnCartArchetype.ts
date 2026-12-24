@@ -28,7 +28,6 @@ export function createOwnCartArchetype(
     {
       kind: params.kind,
       name: params.name ?? "carrier",
-      towed: true,
       acoustic: "wood",
       rests: {
         ...(rests === undefined ? {} : { rests }),

@@ -65,6 +65,6 @@ export namespace AutoMovieArchetypeWagon {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "spokes" | Dimension
+    "location" | "id" | "colors" | "spokes" | Dimension
   >;
 }

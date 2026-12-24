@@ -6,7 +6,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { reachCartPole } from "./reachCartPole";
@@ -31,7 +30,7 @@ export function declareCartPole(tip: ICartGear.Measure): ICartForm {
           quantity<AutoMovieArchetypeCart.Dimension>("poleLength"),
           tip,
         ),
-        color: CART_COLORS.wood,
+        color: "wood",
         density: MATERIAL_DENSITIES.ash,
       },
     ]),

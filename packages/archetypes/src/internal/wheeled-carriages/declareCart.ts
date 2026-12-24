@@ -3,9 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
-import { CART_TOWED } from "../towing-geometry/CART_TOWED";
+import { CART_COLORS } from "./CART_COLORS";
 import { CART_UNITS } from "./CART_UNITS";
 import type { ICartDesign } from "./ICartDesign";
+import { paintSlots } from "./paintSlots";
 
 /**
  * A carrier joined from the forms it is made of.
@@ -41,8 +42,10 @@ export function declareCart(
       },
       reference,
     ),
-    ...(design.towed ? { runningGear: CART_TOWED } : {}),
-    parts: forms.flatMap((form) => form.parts),
+    parts: paintSlots(
+      forms.flatMap((form) => form.parts),
+      { ...CART_COLORS, ...params.colors },
+    ),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
     sites: touching(forms.flatMap((form) => form.sites ?? [])),

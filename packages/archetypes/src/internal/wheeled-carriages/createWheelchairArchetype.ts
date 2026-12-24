@@ -14,15 +14,16 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
+import { WHEELCHAIR_COLORS } from "./WHEELCHAIR_COLORS";
 import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
-import { WHEELCHAIR_VEHICLE } from "./WHEELCHAIR_VEHICLE";
 import { declareArmMounts } from "./declareArmMounts";
 import { declareWheelLocks } from "./declareWheelLocks";
 import { declareWheelchairFrame } from "./declareWheelchairFrame";
 import { declareWheelchairWheels } from "./declareWheelchairWheels";
 import { drawWheelchair } from "./drawWheelchair";
 import { measureWheelchair } from "./measureWheelchair";
+import { paintSlots } from "./paintSlots";
 import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
@@ -30,13 +31,13 @@ type Affordance = AutoMovieArchetypeWheelchair.Affordance;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 const CLOTH = {
-  color: "#2f3a48",
+  color: "cloth",
   density: MATERIAL_DENSITIES.foamRubber,
 } as const;
 
 /**
- * A chair on two spoked rear wheels and two casters that turn to follow it, with
- * handrims when self-propelled.
+ * A chair on two spoked rear wheels and two casters that turn to follow it, with the
+ * handrims, locks and loose armrests that its author gives it.
  *
  * Along the way of the chair every wheel rolls on its radius and each caster turns
  * its wheel behind the pin. A lock whose shoe bears on its tyre holds that wheel
@@ -46,7 +47,7 @@ export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const rims: boolean = WHEELCHAIR_RIMS[params.kind];
+  const rims: boolean = params.handrims ?? WHEELCHAIR_RIMS[params.kind];
   const mounted: boolean = params.removableArmrests === true;
   const at = measureWheelchair(rims);
   const seatWidth = quantity<Dimension>("seatWidth");
@@ -87,7 +88,7 @@ export function createWheelchairArchetype(
           },
         },
         by: { x: inner, z: "max" },
-        color: "#22262b",
+        color: "plastic",
         density: MATERIAL_DENSITIES.polypropylene,
       }),
     ),
@@ -107,18 +108,18 @@ export function createWheelchairArchetype(
       roll,
       finish: {
         tread: {
-          color: "#22262b",
+          color: "rubber",
           density: MATERIAL_DENSITIES.rubber,
           surface: "rubber",
         },
-        fork: { color: "#55595f", density: MATERIAL_DENSITIES.aluminium },
+        fork: { color: "frame", density: MATERIAL_DENSITIES.aluminium },
       },
     })),
   );
   const wheels = declareWheelchairWheels(
     at,
     rims,
-    params.wheelSpokes ?? 24,
+    { wheel: params.wheelSpokes ?? 24, rim: params.rimStays ?? 6 },
     params.wheelLocks === true,
   );
   const fittings: readonly IWheelchairFittings[] = [
@@ -130,9 +131,8 @@ export function createWheelchairArchetype(
     location: params.location,
     id: params.id ?? "wheelchair",
     name: rims ? "wheelchair" : "transport wheelchair",
-    draw: drawWheelchair(params, seed),
-    runningGear: WHEELCHAIR_VEHICLE,
-    parts: [
+    draw: drawWheelchair(params, rims, seed),
+    parts: paintSlots([
       ...parts,
       {
         id: "seat",
@@ -151,7 +151,7 @@ export function createWheelchairArchetype(
       ...wheels.parts,
       ...casters.parts,
       ...fittings.flatMap((fitting) => fitting.parts),
-    ],
+    ], { ...WHEELCHAIR_COLORS, ...params.colors }),
     repeats: wheels.repeats,
     connections: [
       ...connections,

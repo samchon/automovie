@@ -40,7 +40,7 @@ export function declareWheelchairFrame(
   // The upper rails run under the seat, their middle this far below its slope.
   const below: Bind<number> = sum(quantity<Dimension>("seatThickness"), tube);
   const steel = {
-    color: "#55595f",
+    color: "frame",
     density: MATERIAL_DENSITIES.steel,
     hollow: quantity<Dimension>("frameWall"),
   };
@@ -110,7 +110,7 @@ export function declareWheelchairFrame(
           },
           // A sleeve over the cane's bent end.
           ...steel,
-          color: "#22262b",
+          color: "rubber",
           surface: "rubber",
         },
         {
@@ -145,7 +145,7 @@ export function declareWheelchairFrame(
             at.wheel,
             0,
           ),
-          color: "#8a8d91",
+          color: "axle",
           density: MATERIAL_DENSITIES.steel,
         },
         {
@@ -161,13 +161,17 @@ export function declareWheelchairFrame(
           radius: scaled(0.5, quantity<Dimension>("armThickness")),
           from: point(scaled(sign, at.halfSeat), arm, 0),
           to: point(scaled(sign, at.halfSeat), arm, seatDepth),
-          color: "#22262b",
+          color: "rubber",
           density: MATERIAL_DENSITIES.foamRubber,
         },
         ...(mounted
           ? []
-          : WHEELCHAIR_ARM_STATIONS.map(({ name, share }): Bind<IBarRow> => {
-              const z = scaled(share, seatDepth);
+          : WHEELCHAIR_ARM_STATIONS.map(({ name, along }): Bind<IBarRow> => {
+              const z: Bind<number> = {
+                operator: "*",
+                left: quantity<Dimension>(along),
+                right: seatDepth,
+              };
               return {
                 // Fixed to the upper rail, up beside the seat to the armrest.
                 id: `arm-post-${side}-${name}`,

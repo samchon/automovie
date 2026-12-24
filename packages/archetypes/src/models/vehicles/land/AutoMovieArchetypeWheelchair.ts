@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * The kinds:
    *
    * - `selfPropelled`: a self-propelled chair on 24-inch rear wheels with
-   *   handrims.
+   *   handrims, unless `handrims` takes them off.
    * - `transport`: a transport chair on 14-inch rear wheels, pushed by an
    *   attendant.
    */
@@ -83,8 +83,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * - `leftFootplate`, `rightFootplate`: the footplates.
    * - `leftSpin`, `rightSpin`: each rear wheel's roll about its axle, a positive
    *   travel rolling it forward.
-   * - `leftRim`, `rightRim`: a self-propelled chair's handrims, riding their
-   *   wheels; a transport chair has none.
+   * - `leftRim`, `rightRim`: the handrims, riding their wheels, where the chair has them.
    * - `leftCasterSwivel`, `rightCasterSwivel`: each front caster's turn about its
    *   upright pin, half a turn either way; at rest it trails the chair going
    *   forward.
@@ -158,14 +157,19 @@ export namespace AutoMovieArchetypeWheelchair {
    *   far its axle trails its pin, the room over it for the fork's crown, and a fork
    *   leg's thickness; `casterSetback` how far the pin stands behind the seat's
    *   front edge.
-   * - `rimDiameter`, `rimTube`, `rimGap`: a self-propelled chair's handrims, the
-   *   hoop, its tube and the clear way from the wheel.
+   * - `armRear`, `armFront`: how far along the seat's depth an armrest's two posts stand,
+   *   as shares of it.
+   * - `rimDiameter`, `rimTube`, `rimGap`, `rimStay`: a handrim's hoop, its tube, the clear
+   *   way from the wheel and the thickness of the stays that hold it.
    * - `lockReach`, `lockThrow`, `lockShoe`, `lockRise`, `lockGrip`,
    *   `lockGripLength`, with `wheelLocks`: from a lever's pivot to its shoe, the way
    *   the shoe goes to the tyre, the shoe's diameter, the lever's top above the
-   *   seat's edge, and its sleeve.
-   * - `postDiameter`, `postDepth`, `socketWall`, with `removableArmrests`: a post,
-   *   how deep it stands in its socket, and the socket's wall.
+   *   seat's edge, and its sleeve. `lockLever`, `lockBracket`: the thickness of the lever
+   *   and of the bar that carries it.
+   * - `postDiameter`, `postDepth`, `postFit`, `postCollar`, `postLift`, `socketWall`,
+   *   `socketFloor`, with `removableArmrests`: a post, how deep it stands in its socket,
+   *   the room round it there, its collar's height, how far over the socket it is lifted,
+   *   and the socket's wall and floor.
    */
   export type Dimension =
     | "seatWidth"
@@ -204,18 +208,35 @@ export namespace AutoMovieArchetypeWheelchair {
     | "casterRise"
     | "casterLeg"
     | "casterSetback"
+    | "armRear"
+    | "armFront"
     | "rimDiameter"
     | "rimTube"
     | "rimGap"
+    | "rimStay"
     | "lockReach"
     | "lockThrow"
     | "lockShoe"
     | "lockRise"
     | "lockGrip"
     | "lockGripLength"
+    | "lockBracket"
+    | "lockLever"
     | "postDiameter"
     | "postDepth"
-    | "socketWall";
+    | "postFit"
+    | "postCollar"
+    | "postLift"
+    | "socketWall"
+    | "socketFloor";
+
+  /**
+   * What an author may color: the upholstery's `cloth`, the `frame` with its forks and
+   * sockets, the wheels' and handrims' `alloy`, the bright `lever` of a lock with an
+   * armrest's posts, the `axle`, the `rubber` of tyres, grips and pads, and the footplates'
+   * `plastic`.
+   */
+  export type Colored = "cloth" | "frame" | "alloy" | "lever" | "axle" | "rubber" | "plastic";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -349,6 +370,24 @@ export namespace AutoMovieArchetypeWheelchair {
      * @default 24
      */
     wheelSpokes?: number;
+
+    /**
+     * Whether each rear wheel has a handrim. Absent: a self-propelled chair has them and a
+     * transport chair has none.
+     */
+    handrims?: boolean;
+
+    /**
+     * How many stays hold a handrim to its wheel.
+     *
+     * @type uint32
+     * @minimum 1
+     * @default 6
+     */
+    rimStays?: number;
+
+    /** Colors in place of the authored ones. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Adds a wheel-lock lever ahead of each rear wheel. Absent: none. */
     wheelLocks?: boolean;

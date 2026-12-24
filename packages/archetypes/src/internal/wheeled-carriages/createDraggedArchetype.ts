@@ -16,10 +16,12 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
+import { DRAGGED_COLORS } from "./DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
+import { DRAGGED_LIMITS } from "./DRAGGED_LIMITS";
 import { DRAGGED_REFERENCE } from "./DRAGGED_REFERENCE";
 import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
+import { paintSlots } from "./paintSlots";
 
 type Dimension = AutoMovieArchetypeDragged.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -55,19 +57,13 @@ const HEIGHT = quantity<Dimension>("height");
 const BED_LENGTH = quantity<Dimension>("bedLength");
 
 const IRON = {
-  color: CART_COLORS.metal,
+  color: "metal",
   density: MATERIAL_DENSITIES.wroughtIron,
 } as const;
 const WOOD = {
-  color: CART_COLORS.wood,
+  color: "wood",
   density: MATERIAL_DENSITIES.oak,
 } as const;
-
-/** Authored side of a plough's square standard, metres. */
-const STANDARD: number = 0.05;
-
-/** Authored thickness of a mouldboard and how far behind the share it stands, metres. */
-const MOULDBOARD = { sheet: 0.03, behind: 0.05 } as const;
 
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
@@ -77,14 +73,6 @@ export function createDraggedArchetype(
   Dimension
 > {
   const { id, kind, location } = params;
-  const span = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "m",
-    source: "Measured implement dimension.",
-  } as const;
   const form: IForm = declareForm(params);
   return {
     type: "model",
@@ -96,34 +84,13 @@ export function createDraggedArchetype(
         family: "dragged",
         units: DRAGGED_UNITS,
         fixed: params,
-        limits: {
-          length: span,
-          width: span,
-          mass: { ...span, unit: "kg", source: "Measured implement mass." },
-        },
+        limits: DRAGGED_LIMITS[kind],
         constraints: DRAGGED_CONSTRAINTS[kind],
-        choices: {
-          kind: {
-            value: kind,
-            options: {
-              plough: {
-                limits: { height: span, handleSpread: span, handleHeight: span },
-              },
-              harrow: { limits: { height: span } },
-              log: {},
-              sledge: {
-                limits: {
-                  height: span,
-                  bedLength: { ...span, maximum: "length" },
-                },
-              },
-            },
-          },
-        },
+        choices: { kind: { value: kind, options: { [kind]: {} } } },
       },
       DRAGGED_REFERENCE[kind],
     ),
-    parts: form.parts,
+    parts: paintSlots(form.parts, { ...DRAGGED_COLORS, ...params.colors }),
     repeats: form.repeats,
     connections: form.connections,
     sites: touching([
@@ -136,9 +103,6 @@ export function createDraggedArchetype(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
-
-/** Authored length of the hand's place at a handle's end, metres. */
-const GRIP: number = 0.12;
 
 function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
   switch (params.kind) {
@@ -162,6 +126,7 @@ function declarePlough(): IForm {
   const shareLength = quantity<Dimension>("shareLength");
   const shareDepth = quantity<Dimension>("shareDepth");
   const handle = quantity<Dimension>("handleDiameter");
+  const standard = quantity<Dimension>("standardWidth");
   const grip = (sign: number) => ({
     x: scaled(sign / 2, quantity<Dimension>("handleSpread")),
     y: quantity<Dimension>("handleHeight"),
@@ -177,7 +142,7 @@ function declarePlough(): IForm {
     },
     {
       id: "standard",
-      size: [STANDARD, difference(rise, shareDepth), STANDARD],
+      size: [standard, difference(rise, shareDepth), standard],
       on: { part: "share", align: { y: "max" } },
       by: { y: "min" },
       ...IRON,
@@ -185,14 +150,14 @@ function declarePlough(): IForm {
     {
       id: "mouldboard",
       size: [
-        MOULDBOARD.sheet,
+        quantity("mouldboardSheet"),
         quantity("mouldboardHeight"),
         quantity("mouldboardLength"),
       ],
       on: {
         part: "share",
         align: { x: "min", y: "max" },
-        offset: { z: -MOULDBOARD.behind },
+        offset: { z: scaled(-1, quantity<Dimension>("mouldboardBehind")) },
       },
       by: { y: "min" },
       ...IRON,
@@ -214,7 +179,7 @@ function declarePlough(): IForm {
         ...SIDES.map(({ side, sign }) => ({
           id: `handle-${side}`,
           radius: scaled<Dimension>(0.5, handle),
-          from: { part: null, offset: { x: (sign * STANDARD) / 2, y: rise } },
+          from: { part: null, offset: { x: scaled<Dimension>(sign / 2, standard), y: rise } },
           to: { part: null, offset: grip(sign) },
           ...WOOD,
         })),
@@ -228,7 +193,7 @@ function declarePlough(): IForm {
           at: { part: null, offset: grip(sign) },
           grip: "power",
           aperture: handle,
-          length: GRIP,
+          length: quantity<Dimension>("gripLength"),
         }),
       ),
       {

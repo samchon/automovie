@@ -82,11 +82,11 @@ function declareWheelbarrow(): ICartForm {
   const spread = scaled(0.5, quantity<Dimension>("frameWidth"));
 
   const steel = {
-    color: "#8a8d91",
+    color: "steel",
     density: MATERIAL_DENSITIES.steel,
     hollow: quantity<Dimension>("frameWall"),
   };
-  const painted = { color: "#4f7f5a", density: MATERIAL_DENSITIES.steel };
+  const painted = { color: "tray", density: MATERIAL_DENSITIES.steel };
   const seat = difference(wheel, quantity<Dimension>("tyreDepth"));
   const rim = quantity<Dimension>("rimWidth");
   const ring = (
@@ -138,7 +138,7 @@ function declareWheelbarrow(): ICartForm {
       },
       {
         id: "wheel",
-        color: "#22262b",
+        color: "rubber",
         density: MATERIAL_DENSITIES.rubber,
         surface: "rubber",
         shape: {
@@ -153,7 +153,7 @@ function declareWheelbarrow(): ICartForm {
       {
         // A pressed disc between the tyre and the axle it turns on.
         id: "wheelRim",
-        color: "#8a8d91",
+        color: "steel",
         density: MATERIAL_DENSITIES.aluminium,
         shape: {
           type: "tube",
@@ -170,7 +170,7 @@ function declareWheelbarrow(): ICartForm {
           radius: rail,
           from: placeCart(scaled(-1, beside), wheel, axle),
           to: placeCart(beside, wheel, axle),
-          color: "#8a8d91",
+          color: "steel",
           density: MATERIAL_DENSITIES.steel,
         },
         ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
@@ -196,7 +196,7 @@ function declareWheelbarrow(): ICartForm {
               radius: grip,
               from: placeCart(hand, handleHeight, back),
               to: placeCart(hand, handleHeight, sum(back, gripLength)),
-              color: "#22262b",
+              color: "rubber",
               density: MATERIAL_DENSITIES.rubber,
             },
             {

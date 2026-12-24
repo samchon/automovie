@@ -3,7 +3,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import type { ICartForm } from "./ICartForm";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
@@ -20,7 +19,7 @@ export function declareCartPintle(): ICartForm {
         radius: scaled(0.5, quantity<Dimension>("pintleDiameter")),
         from: placeCart(0, height, measureCartTerms({ frameRear: -1 })),
         to: placeCart(0, height, measureCartTerms({ frameRear: -1, pintleLength: -1 })),
-        color: CART_COLORS.metal,
+        color: "metal",
         density: MATERIAL_DENSITIES.wroughtIron,
       },
     ]),

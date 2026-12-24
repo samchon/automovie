@@ -12,7 +12,6 @@ import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_RANGES } from "./WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
 import { WHEELCHAIR_REFERENCE } from "./WHEELCHAIR_REFERENCE";
-import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Row = IAutoMovieModelConstraint<Dimension>;
@@ -79,6 +78,11 @@ const CHAIR: readonly Row[] = [
     minimum: 0.1,
     reason: "The casters stand under the front of the seat.",
   },
+  {
+    terms: { armFront: 1, armRear: -1 },
+    minimum: 0.01,
+    reason: "An armrest's two posts stand one behind the other.",
+  },
 ];
 
 /** A rear wheel's tyre and hub, and the handrim outside it, stand beside the seat. */
@@ -118,19 +122,33 @@ const LOCKS: Row = {
   reason: "The lock's shoe reaches the tyre before its lever lies level.",
 };
 
-/** A wheelchair's draw: one row of the maker's sheet, or the author's own chair. */
+/**
+ * A wheelchair's draw: one row of the maker's sheet, or the author's own chair.
+ *
+ * @param rims Whether each rear wheel has a handrim.
+ */
 export function drawWheelchair(
   params: AutoMovieArchetypeWheelchair.IParams,
+  rims: boolean,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const rims: boolean = WHEELCHAIR_RIMS[params.kind];
   return withReference<Dimension>(
     {
       family: "wheelchair",
       units: WHEELCHAIR_RECIPE_UNITS,
       seed,
       fixed: params,
-      limits: { seatTilt: LEAN },
+      limits: {
+        seatTilt: LEAN,
+        armFront: {
+          required: true,
+          minimum: 0,
+          maximum: 1,
+          open: "minimum",
+          unit: "",
+          source: "An armrest's front post stands along the seat.",
+        },
+      },
       constraints: [
         ...CHAIR,
         ...beside(rims),

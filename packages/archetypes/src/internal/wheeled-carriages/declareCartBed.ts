@@ -4,7 +4,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { CART_COLORS } from "./CART_COLORS";
 import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";
 import { addCartTerms } from "./addCartTerms";
@@ -31,8 +30,8 @@ export function declareCartBed(middle: ICartTerms | null): ICartBody {
   const foot = measureCartTerms(UNDER);
   // The end boards close over both side boards.
   const across = scaled(2, measureCartTerms(half));
-  const paint = { color: CART_COLORS.coachPaint, density: MATERIAL_DENSITIES.pine };
-  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak };
+  const paint = { color: "coachPaint", density: MATERIAL_DENSITIES.pine };
+  const wood = { color: "wood", density: MATERIAL_DENSITIES.oak };
   return {
     form: {
       ...declareBoxes<Dimension>([

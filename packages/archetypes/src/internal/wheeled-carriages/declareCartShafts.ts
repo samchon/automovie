@@ -9,7 +9,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartGear } from "./ICartGear";
 import { placeCart } from "./placeCart";
@@ -39,7 +38,7 @@ export function declareCartShafts(
   const { half, height, from, to, floor } = shafts;
   const bar = {
     radius: scaled(0.5, quantity<Dimension>("shaftDiameter")),
-    color: CART_COLORS.wood,
+    color: "wood",
     density: MATERIAL_DENSITIES.ash,
   };
   return declareBars<Dimension>(

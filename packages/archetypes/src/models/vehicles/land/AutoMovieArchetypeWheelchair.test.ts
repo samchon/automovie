@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { readRunningGear } from "../../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeWheelchair } from "./AutoMovieArchetypeWheelchair";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -34,25 +33,16 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
     }
   });
 
-  test("reports a differential running gear on the two rear wheel spins", (): void => {
+  test("turns its two rear wheels about one axle and gives the self-propelled one handrims", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 32, column: 30 },  kind: "selfPropelled" }, 1)),
     );
     const chair = publication.model;
-    const sheet = readRunningGear(compiler, publication);
-    const radius: number = chair.dimensions.wheelDiameter! / 2;
-    assert.equal(sheet.type, "differential");
-    assert.ok(
-      Math.abs(
-        sheet.rear +
-          chair.affordances.find(({ id }) => id === "leftSpin")!.frame
-            .translation.z,
-      ) <= 1e-12,
-    );
-    assert.deepEqual(sheet.wheels, [
-      { spin: "leftSpin", radius },
-      { spin: "rightSpin", radius },
-    ]);
+    for (const id of ["leftSpin", "rightSpin"]) {
+      const { y, z } = chair.affordances.find((site) => site.id === id)!.frame.translation;
+      assert.ok(Math.abs(y - chair.dimensions.wheelDiameter! / 2) <= 1e-12, id);
+      assert.ok(Math.abs(z) <= 1e-12, id);
+    }
     assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
     const rim = chair.affordances.find(({ id }) => id === "leftRim");
     assert.equal(rim?.radius, 0.26);
@@ -60,6 +50,17 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 49, column: 30 },  kind: "transport" }, 1)),
     ).model;
     assert.ok(!transport.affordances.some(({ id }) => id === "leftRim"));
+  });
+
+  test("leaves the handrims and the colors to its author", (): void => {
+    const chair = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 60, column: 30 }, kind: "selfPropelled", handrims: false, colors: { frame: "#aa0000" } }, 1)),
+    ).model;
+    assert.ok(!chair.affordances.some(({ id }) => id === "leftRim"));
+    const declared = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", colors: { frame: "#aa0000" } }, 1);
+    const colors: Set<unknown> = new Set(declared.parts.map((part) => "color" in part && part.color));
+    assert.ok(colors.has("#aa0000"));
+    for (const color of colors) assert.match(String(color), /^#[0-9a-f]{6}$/);
   });
 
   test("its axles turn freely, except the wheels a lock can hold", (): void => {
