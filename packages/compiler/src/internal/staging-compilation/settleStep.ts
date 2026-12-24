@@ -79,6 +79,7 @@ export function settleStep(
   targets: readonly IPosedTarget[],
   stretch: (violations: readonly IAutoMovieResolvedViolation[]) => IRetiming,
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
+  let played: number = 0;
   const settled: IAutoMovieStagingResult<
     { readonly type: "best"; readonly round: IStepRound; readonly ended: readonly IRound.IEnded[] } | IRetimed
   > = runRounds<ILists, IStepRound>({ lists: { masses: [], spans: [], grown: 0 }, play, tell: declared.passes.tell });
@@ -99,7 +100,7 @@ export function settleStep(
   function play(best: IStepRound | null, lists: ILists): IAutoMovieStagingResult<IStepRound | IRetimed> {
     const { timed, release } = holdFindings(declared);
     const read: IMovement = best?.corrected.movement ?? start;
-    const moved: ReturnType<typeof moveMasses> = moveMasses(timed, start, read.pieces, step, targets, lists.masses);
+    const moved: ReturnType<typeof moveMasses> = moveMasses(timed, start, read.pieces, step, targets, lists.masses, `/${played++}`);
     if (!moved.success) return moved;
     const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(timed, moved.value.movement, step, targets, {
       growths: SPAN_GROWTHS - lists.grown,

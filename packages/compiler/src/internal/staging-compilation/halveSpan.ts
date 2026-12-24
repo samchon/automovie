@@ -1,8 +1,8 @@
 import type { IAutoMovieResolvedViolation, IAutoMovieStagingReportRound } from "@automovie/interface";
-import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { IHalved } from "./IHalved";
 import type { ISpanWork } from "./ISpanWork";
+import { isEdge } from "./isEdge";
 import { isUnborne } from "./isUnborne";
 import { needsTime } from "./needsTime";
 
@@ -154,11 +154,6 @@ function isMended({ knots }: ISpanWork, violation: IAutoMovieResolvedViolation, 
         ),
     );
   return !(isOfMass || violation.statement >= 0) || !gap.every(isMissed);
-}
-
-/** Whether an answer speaks of a border of what bears a mass. */
-function isEdge({ statement, part }: AutoMovieKinematicsPoseSolve.IAnswer): boolean {
-  return statement === -1 && part === "edge";
 }
 
 /** What two misses have in common when a later check has found the same one again. */

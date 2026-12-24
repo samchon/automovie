@@ -18,6 +18,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { near } from "../test/trial/near";
 import { turnBy } from "../test/trial/turnBy";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
@@ -30,6 +31,7 @@ import { placeMasses } from "./placeMasses";
 import { readDeclaration } from "./readDeclaration";
 import { registerPasses } from "./registerPasses";
 import { setTimes } from "./setTimes";
+import { weighTargets } from "./weighTargets";
 
 /** Number of the post among the bodies of its staging. */
 const POST: number = 1;
@@ -47,6 +49,31 @@ describe("What a solve hears of a common mass", (): void => {
       }
       const askedOf = ({ places }: typeof carried): number => places.filter(({ centre }) => centre.some((value) => value !== null)).length;
       assert.deepEqual([askedOf(carried), askedOf(kept)], [0, 1]);
+    }
+  });
+
+  test("a pose that is not solved yet hears the borders of a mass at rest while its contacts stay", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const) {
+      const [place, ...others] = weigh(standing(height, mass, false), 0.5);
+      assert.equal(others.length, 0);
+      assert.deepEqual(place!.centre, [null, null, null]);
+      // The sole reaches 0.1 m to each side of the root, whatever stands on it.
+      assert.equal(place!.edges.length, 4);
+      for (const { normal, most } of place!.edges) {
+        near(Math.max(Math.abs(normal.x), Math.abs(normal.z)), 1, 1e-6, "direction");
+        near(most, 0.1, TRIAL_SETTING.tolerance.distance, "border");
+      }
+    }
+  });
+
+  test("where the contacts change it hears the place of the mass that was moved first", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const) {
+      const places = weigh(standing(height, mass, false, true), 0.5);
+      const asked = places.filter(({ centre }) => centre.some((value) => value !== null));
+      assert.equal(asked.length, 1);
+      near(asked[0]!.centre[0]!, 0, 0.1, "over the sole along X");
+      near(asked[0]!.centre[2]!, 0, 0.1, "over the sole along Z");
+      assert.ok(places.some(({ edges }) => edges.length > 0));
     }
   });
 });
@@ -73,8 +100,12 @@ function createPostRig(height: number, mass: number): IAutoMovieRig {
   };
 }
 
-/** The post stands for a second, its root carried by its mass or kept by a base. */
-function standing(height: number, mass: number, isKept: boolean): IAutoMovieStaging {
+/**
+ * The post stands for a second, its root carried by its mass or kept by a base.
+ *
+ * @param isTaken Whether a second relation takes the contact over in the middle.
+ */
+function standing(height: number, mass: number, isKept: boolean, isTaken: boolean = false): IAutoMovieStaging {
   return {
     ...TRIAL_SETTING, id: "standing", end: atMoment("end"),
     bodies: [
@@ -82,8 +113,13 @@ function standing(height: number, mass: number, isKept: boolean): IAutoMovieStag
       placeBody("post", createPostRig(height, mass), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
     ],
     statements: [
-      momentAt("begin", 0), momentAt("end", 1),
-      meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+      momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
+      ...(isTaken
+        ? [
+            meetAt("stands", spanOf(atMoment("begin"), atMoment("middle")), onBody("ground", "floor"), onBody("post", "sole")),
+            meetAt("goes-on", spanOf(atMoment("middle")), onBody("ground", "floor"), onBody("post", "sole")),
+          ]
+        : [meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole"))]),
       ...(isKept ? [keepRoot("post")] : []),
     ],
   };
@@ -94,9 +130,26 @@ function inspect(staging: IAutoMovieStaging): {
   readonly isLed: boolean;
   readonly places: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
 } {
+  return onFirstWay(staging, (timed, first, step) => {
+    const isLed: boolean = findLed(timed).some(({ body }) => body === POST);
+    // A mass on a known way is moved only when it is asked for.
+    const asked = isLed ? [] : [{ body: POST, interval: { start: 0, end: 1 }, isLed: false }];
+    const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], asked, ""));
+    assert.ok(movement.masses.length > 0);
+    return { isLed, places: valueOf(placeMasses(timed, movement, 0.5)) };
+  });
+}
+
+/** What the pose of a target hears before any solve. */
+function weigh(staging: IAutoMovieStaging, second: number): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] {
+  return onFirstWay(staging, (timed, first, step) => valueOf(weighTargets(timed, first, step, [second])).get(second)!);
+}
+
+/** Work on the first way of the post, in the step that moves it. */
+function onFirstWay<Value>(staging: IAutoMovieStaging, work: (timed: ITimed, first: IMovement, step: number) => Value): Value {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
-  const found = read(db, (context) => {
+  const found: Value = read(db, (context) => {
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const ways = valueOf(layWays({ passes, ...declared }));
@@ -104,12 +157,7 @@ function inspect(staging: IAutoMovieStaging): {
     // The ground may have a step of its own before it.
     const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
     const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
-    const isLed: boolean = findLed(timed).some(({ body }) => body === POST);
-    // A mass on a known way is moved only when it is asked for.
-    const asked = isLed ? [] : [{ body: POST, interval: { start: 0, end: 1 }, isLed: false }];
-    const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], asked));
-    assert.ok(movement.masses.length > 0);
-    return { isLed, places: valueOf(placeMasses(timed, movement, 0.5)) };
+    return work(timed, first, step);
   });
   db.close();
   return found;

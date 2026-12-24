@@ -15,6 +15,7 @@ import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
+import { weighTargets } from "./weighTargets";
 
 /** The movement through the targets of one step. */
 interface ILed {
@@ -37,6 +38,9 @@ interface ILed {
  * one to the next. An inner point is led first, so an outer one finds its way there. Speeds
  * at the targets come last, because they are measured against the ways without them.
  *
+ * Each pose hears from the first solve on what bears its body, so none is found that would tip over
+ * and has to be found again.
+ *
  * Without such a target the movement stays as it is.
  *
  * @param start The movement with everything that earlier steps have finished.
@@ -45,6 +49,8 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   const found: readonly ITarget[] = findTargets(timed, step);
   if (found.length === 0) return { success: true, value: { movement: start, targets: [], plans: [], assumed: [] } };
   const ranks: readonly number[] = rankTargets(timed.reads, found);
+  const weighed: ReturnType<typeof weighTargets> = weighTargets(timed, start, step, found.map(({ second }) => second));
+  if (!weighed.success) return weighed;
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -65,7 +71,9 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
     for (const [index, target] of found.entries()) {
       if (ranks[index] !== pass) continue;
-      const one: ReturnType<typeof poseTarget> = poseTarget(timed, movement, target, targets, solved);
+      const one: ReturnType<typeof poseTarget> = poseTarget(
+        timed, movement, target, targets, solved, weighed.value.get(target.second) ?? [],
+      );
       if (!one.success) return one;
       if (one.value === null) continue;
       posed.push(one.value);

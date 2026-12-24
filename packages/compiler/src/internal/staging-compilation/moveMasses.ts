@@ -14,12 +14,12 @@ import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
+import { askLed } from "./askLed";
 import { beginMass } from "./beginMass";
 import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
 import { findingsOf } from "./findingsOf";
 import { joinHold } from "./joinHold";
-import { ledInStep } from "./ledInStep";
 import { overlapInTime } from "./overlapInTime";
 import { overwriteCurve } from "./overwriteCurve";
 import { playMovement } from "./playMovement";
@@ -66,6 +66,7 @@ interface IMassed {
  * @param pieces The movement from which contacts, joints and turning are read.
  * @param targets The poses through which the movement was led.
  * @param tipped Bodies on a known way that their contacts do not bear.
+ * @param part What the names of the answers end with. Each call of one step has its own.
  */
 export function moveMasses(
   timed: ITimed,
@@ -74,13 +75,14 @@ export function moveMasses(
   step: number,
   targets: readonly IPosedTarget[],
   tipped: readonly IMassAsked[],
+  part: string,
 ): IAutoMovieStagingResult<IMassed> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   const asked: readonly IMassAsked[] = [
-    ...ledInStep(timed, step).map(({ body, interval: { start }, until }) => ({ body, interval: { start, end: until }, isLed: true })),
-    ...tipped,
-  ].filter(({ interval: { start, end } }) => start < end);
+    ...askLed(timed, step),
+    ...tipped.filter(({ interval: { start, end } }) => start < end),
+  ];
   if (asked.length === 0) return { success: true, value: { movement, held: [] } };
   const found: ReturnType<typeof findMassGroups> = findMassGroups(timed, pieces, step, asked);
   if (!found.success) return found;
@@ -129,7 +131,7 @@ export function moveMasses(
     }
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join("+");
     const moved: ReturnType<typeof passes.moveMass> = passes.moveMass(
-      `${staging.staging.id}/${names}/${first.phases[0]!.phase}`,
+      `${staging.staging.id}/${names}/${first.phases[0]!.phase}${part}`,
       { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
     );
     findingsOf(moved).forEach(told.passes.tell);

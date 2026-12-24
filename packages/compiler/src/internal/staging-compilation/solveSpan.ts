@@ -1,10 +1,17 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import type { ITimed } from "./ITimed";
+import { fitsMasses } from "./fitsMasses";
+import { isEdge } from "./isEdge";
 import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
 import { placeMasses } from "./placeMasses";
@@ -23,9 +30,10 @@ import { statementInterval } from "./statementInterval";
  * a further one changes none that is solved. While the movement below is the same, only those
  * that are new are solved.
  *
- * A pose that a wish has already got is no second question. Where the movement goes through
- * it, it is taken as it is, and where a base leads elsewhere the solve begins at it. It knew
- * nothing of a mass that was moved behind it, so where one has a place it is asked again.
+ * A pose that a wish has already got is no second question. Where the movement goes through it and
+ * the masses that were moved behind it are borne in it and at their places, it is taken as it is.
+ * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
+ * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
@@ -59,33 +67,38 @@ export function solveSpan(
       const masses: ReturnType<typeof placeMasses> = placeMasses(timed, movement, second);
       if (!masses.success) return masses;
       const target: IPosedTarget | undefined = targets.find((one) => one.second === second);
-      if (target !== undefined && masses.value.length === 0) {
+      let near: IAutoMovieResolvedPose | null = null;
+      if (target !== undefined) {
+        const side: AutoMovieCompilerSide = second === schedule.seconds[1] ? "left" : "right";
         const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-          passes,
-          staging,
-          pieces,
-          bodies: target.knot.pose.bodies.map(({ body }) => body),
-          second,
-          side: second === schedule.seconds[1] ? "left" : "right",
+          passes, staging, pieces, bodies: target.knot.pose.bodies.map(({ body }) => body), second, side,
         });
         if (!there.success) return there;
+        const isHeard: boolean =
+          masses.value.every(({ edges }) => edges.length === 0) ||
+          target.knot.parts.some(({ answers }) => answers.some(isEdge));
+        const fits: IAutoMovieStagingResult<boolean> = isHeard
+          ? fitsMasses(timed, there.value, masses.value)
+          : { success: true, value: false };
+        if (!fits.success) return fits;
         const isAnswered: boolean = span.statements.every((statement) =>
           target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
         );
-        if (isAnswered && isSamePose(staging, target.knot.pose, there.value)) {
+        if (isAnswered && fits.value && isSamePose(staging, target.knot.pose, there.value)) {
           knots.push({ ...target.knot, pose: there.value });
           continue;
         }
+        near = nearAgain(target, there.value);
       }
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit: `${staging.staging.id}/${second}`,
         second,
         pieces,
         open: span.unknowns,
-        stated: () => true,
+        stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? knots,
         masses: masses.value,
-        ...(target === undefined ? {} : { guess: target.knot.pose }),
+        ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
       knots.push(knot.value);
@@ -121,4 +134,22 @@ export function solveSpan(
     const { start, end } = statementInterval(staging, schedule.seconds, statement);
     return start <= second && second <= end;
   }
+}
+
+/** The movement with what the target gave a value put back to where that solve counted from. */
+function nearAgain({ laid, near }: IPosedTarget, there: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+  return {
+    bodies: there.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+      const first: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find(({ body }) => body === one.body);
+      if (first === undefined) return one;
+      const values: Float64Array = one.values.slice();
+      for (const { body, coordinates } of laid)
+        if (body === one.body) for (const coordinate of coordinates) values[coordinate] = first.values[coordinate]!;
+      return { ...one, values };
+    }),
+  };
+}
+
+function isLaid({ laid }: IPosedTarget, body: number, freedom: "root" | number): boolean {
+  return laid.some((one) => one.body === body && freedom !== "root" && one.coordinates.includes(freedom));
 }

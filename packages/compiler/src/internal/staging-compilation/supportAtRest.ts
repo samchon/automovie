@@ -1,0 +1,69 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieKinematicsMassSupport, AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+
+import type { IMassGroup } from "./IMassGroup";
+import type { IMassState } from "./IMassState";
+import type { ITimed } from "./ITimed";
+import { SUPPORT_RANK } from "./SUPPORT_RANK";
+import { massOver } from "./massOver";
+
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/**
+ * Tell the borders within which the contacts of a group bear it at rest, or `null` for none.
+ *
+ * A pose whose mass was not moved yet has no acceleration to be judged by. A mass that rests
+ * asks the least of its contacts, and its borders do not depend on its height. What it carries
+ * on a known way weighs with it.
+ *
+ * Contacts whose borders cannot be told give none. The movement of the mass reads the same
+ * contacts and tells what is wrong with them.
+ *
+ * @param pieces The movement from which the contacts are read.
+ */
+export function supportAtRest(
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  { phase, bodies: own, contacts, burdens }: IMassGroup.IPhase,
+  second: number,
+): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.IMassPlace | null> {
+  const { passes, staging, schedule } = timed;
+  const { gravity, tolerance } = staging.staging;
+  if (contacts.length === 0 || AutoMovieGeometryVector3.length(gravity) === 0) return { success: true, value: null };
+  const bodies: readonly number[] = [...new Set([...own, ...burdens.flatMap((burden) => burden.bodies)])].sort((a, b) => a - b);
+  const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
+    second, second === schedule.seconds[0] ? "right" : "left",
+  );
+  if (!state.success) return state;
+  const { mass, centre } = state.value;
+  if (mass <= 0) return { success: true, value: null };
+  const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
+    staging, schedule, pieces, bodies: Int32Array.from(own), phase, second,
+  });
+  if (!bearing.success) return bearing;
+  const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport({
+    mass,
+    gravity,
+    centre,
+    acceleration: NONE,
+    turning: NONE,
+    force: NONE,
+    moment: NONE,
+    // Between the group and what it carries nothing bears it.
+    contacts: bearing.value.map(({ at }) => at).filter(({ relation }) => contacts.some(({ at }) => at.relation === relation)),
+    tolerance: tolerance.distance,
+    loads: false,
+  });
+  if (!support.success || support.value.edges.length === 0) return { success: true, value: null };
+  return {
+    success: true,
+    value: {
+      bodies: Int32Array.from(bodies),
+      centre: [null, null, null],
+      velocity: null,
+      edges: support.value.edges,
+      rank: SUPPORT_RANK,
+    },
+  };
+}

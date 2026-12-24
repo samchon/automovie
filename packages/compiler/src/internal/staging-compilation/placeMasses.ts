@@ -28,11 +28,15 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * body, and a joint that nothing asks for keeps the mass on its way.
  *
  * Where one phase follows another both are read, because one pose serves both.
+ *
+ * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
+ *   their places too, because no root has taken the way of its mass yet.
  */
 export function placeMasses(
   timed: ITimed,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   second: number,
+  isRootOpen: boolean = false,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -45,7 +49,7 @@ export function placeMasses(
     const { value: centre, rate: velocity } = readMass(record, record.centre, second);
     const isCarried: boolean = led.some(({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval));
     // Of two records that meet, the later one tells the place.
-    if (!isCarried && !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((body) => bodies.includes(body))))
+    if ((isRootOpen || !isCarried) && !now.some((one) => one.interval.start > record.interval.start && one.bodies.some((body) => bodies.includes(body))))
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts({ staging, schedule, pieces, bodies, phase, second });

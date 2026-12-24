@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
@@ -19,6 +20,9 @@ import { solveSecond } from "./solveSecond";
 import { statedBy } from "./statedBy";
 import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
+
+/** A solved pose with what its departure was counted from. */
+type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
 
 /**
  * Solve the pose of one target, or answer `null` when nothing of it is open.
@@ -36,6 +40,7 @@ import { wishesAt } from "./wishesAt";
  * @param posed Those targets.
  * @param solved Every pose that is known, with those of the same pass, for what a statement
  *   reads at another second.
+ * @param masses What the contacts bear at this second, and where the masses have to be.
  */
 export function poseTarget(
   timed: ITimed,
@@ -43,6 +48,7 @@ export function poseTarget(
   target: ITarget,
   posed: readonly IPosedTarget[],
   solved: readonly ISolvedKnot[],
+  masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
 ): IAutoMovieStagingResult<IPosedTarget | null> {
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
@@ -62,10 +68,10 @@ export function poseTarget(
   const solve = (
     unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
     missed: ISolvedKnot | null,
-  ): IAutoMovieStagingResult<ISolvedKnot> => {
+  ): IAutoMovieStagingResult<ICounted> => {
     const near: ReturnType<typeof nearTarget> = nearTarget(timed, pieces, { ...target, open: unknowns }, stated, known);
     if (!near.success) return near;
-    return solveSecond(timed, {
+    const found: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       unit: `${staging.staging.id}/${second}/target`,
       second,
       pieces,
@@ -74,22 +80,25 @@ export function poseTarget(
       solved,
       needed: statements,
       near: near.value,
+      masses,
       ...(missed === null ? {} : { guess: missed.pose }),
     });
+    return found.success ? { success: true, value: { knot: found.value, near: near.value, stated: known } } : found;
   };
-  let knot: IAutoMovieStagingResult<ISolvedKnot> = solve(free, null);
-  if (!knot.success) return knot;
+  let answer: IAutoMovieStagingResult<ICounted> = solve(free, null);
+  if (!answer.success) return answer;
   const isWhole: boolean = free.every(({ coordinates }, index) => coordinates.length === open[index]!.coordinates.length);
   let asked: readonly IAutoMovieResolvedPart.IUnknown[] = free;
-  if (!isWhole && isMissed(knot.value, statements)) {
+  if (!isWhole && isMissed(answer.value.knot, statements)) {
     asked = open;
-    knot = solve(open, knot.value);
-    if (!knot.success) return knot;
+    answer = solve(open, answer.value.knot);
+    if (!answer.success) return answer;
   }
+  let { value: last }: { readonly value: ICounted } = answer;
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
   const over: IAutoMovieResolvedPose | null = overTarget({
     added,
-    knot: knot.value,
+    knot: last.knot,
     open: asked,
     carried: (body, freedom) =>
       freedom === "root" ||
@@ -97,7 +106,7 @@ export function poseTarget(
       (known(body, freedom) && wishedValue(wishes, schedule.seconds, second, body, freedom) === null),
   });
   if (over !== null) {
-    knot = solveSecond(timed, {
+    const summed: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       unit: `${staging.staging.id}/${second}/target/over`,
       second,
       pieces,
@@ -106,11 +115,13 @@ export function poseTarget(
       solved,
       needed: statements,
       near: over,
+      masses,
     });
-    if (!knot.success) return knot;
+    if (!summed.success) return summed;
+    last = { knot: summed.value, near: over, stated: () => true };
   }
 
-  const laid: readonly IAutoMovieResolvedPart.IUnknown[] = knot.value.asked
+  const laid: readonly IAutoMovieResolvedPart.IUnknown[] = last.knot.asked
     .filter((part) => part.statements.some((statement) => statements.includes(statement)))
     .flatMap((part) => part.unknowns)
     .map(({ body, root, coordinates }) => ({
@@ -119,7 +130,7 @@ export function poseTarget(
       coordinates: coordinates.filter((coordinate) => !stated(body, coordinate)),
     }))
     .filter(({ root, coordinates }) => root || coordinates.length > 0);
-  return { success: true, value: laid.length === 0 ? null : { ...target, knot: knot.value, laid } };
+  return { success: true, value: laid.length === 0 ? null : { ...target, ...last, laid } };
 }
 
 function isMissed({ parts }: ISolvedKnot, statements: readonly number[]): boolean {
