@@ -295,6 +295,19 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(admit(0.4, 0.5).value?.rig.materials?.map(({ pairs }) => pairs?.[0]?.friction), [0.4, 0.5]);
   });
 
+  test("the friction of a slide is a number of its own", (): void => {
+    const admit = (own: number, one: number, other: number) => AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...drawRig([-1]),
+        materials: [{ id: "steel", friction: 0.7, sliding: own, pairs: [{ with: "ice", sliding: one }] }, { id: "ice", pairs: [{ with: "steel", sliding: other }] }],
+      },
+    });
+    assert.ok(admit(0.5, 0.02, 0.02).success);
+    assert.deepEqual(refuseStaged(admit(-0.5, 0.02, 0.02)).map(({ kind, segments }) => [kind, segments]), [["range", ["materials", 0, "sliding"]]]);
+    assert.deepEqual(refuseStaged(admit(0.5, -1, 0.02)).map(({ segments }) => segments)[0], ["materials", 0, "pairs", 0, "sliding"]);
+    assert.deepEqual(refuseStaged(admit(0.5, 0.02, 0.03)).map(({ kind, segments }) => [kind, segments]), [["conflict", ["materials", 1, "pairs", 0, "sliding"]]]);
+  });
+
   test("the spectrum of a scrape falls or is even", (): void => {
     const admit = (scraping: number) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...drawRig([-1]), materials: [{ id: "slate", scraping }] } });
     assert.ok(admit(-1.4).success && admit(0).success);

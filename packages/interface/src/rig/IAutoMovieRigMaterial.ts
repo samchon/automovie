@@ -15,12 +15,21 @@ export interface IAutoMovieRigMaterial {
   readonly id: string;
 
   /**
-   * Coefficient of friction. A pair without a row in `pairs` has the mean of
-   * both. It may exceed 1, as between rubber and stone.
+   * Coefficient of friction of a touch that holds. A pair without a row in `pairs`
+   * has the mean of both. It may exceed 1, as between rubber and stone.
    *
    * @minimum 0
    */
   readonly friction?: number;
+
+  /**
+   * Coefficient of friction of a touch that slides. A pair without a row in `pairs`
+   * has the mean of both, where a side without this number gives its `friction`.
+   * Absent on both sides, `friction` counts for both cases.
+   *
+   * @minimum 0
+   */
+  readonly sliding?: number;
 
   /**
    * Share of the closing speed with which it parts again. A pair without a row in
@@ -154,11 +163,19 @@ export namespace IAutoMovieRigMaterial {
     readonly with: string;
 
     /**
-     * Coefficient of friction.
+     * Coefficient of friction of a touch that holds.
      *
      * @minimum 0
      */
     readonly friction?: number;
+
+    /**
+     * Coefficient of friction of a touch that slides. Absent, the `friction` of this row
+     * counts for both cases. In a row without either, the numbers of the materials do.
+     *
+     * @minimum 0
+     */
+    readonly sliding?: number;
 
     /**
      * Share of the closing speed with which they part.
