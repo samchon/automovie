@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -14,6 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
@@ -31,7 +31,7 @@ compiler.close();
 assert.ok(rig.success && humanoid.success);
 const { skeleton } = humanoid.value;
 const { sites } = rig.value;
-const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, AutoMovieHumanoidJointAxes, AutoMovieHumanoidRestFrame);
 const touch = prepareHumanCaptureTouch(M_AVERAGE.params);
 
 /** A site on the shared skeleton, which knows nothing of the staging. */

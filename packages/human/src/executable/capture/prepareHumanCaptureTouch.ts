@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion as Q,
 } from "@automovie/geometry";
@@ -21,6 +20,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
+import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
@@ -66,7 +66,7 @@ export function prepareHumanCaptureTouch(
       if (bone === undefined || !given.has(child)) return [];
       const name: AutoMovieHumanoidBone = bone.bone as AutoMovieHumanoidBone;
       const read = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation(
-        bone.axes ?? AutoMovieGeometryHumanoidJointAxes[name] ?? AutoMovieGeometryDefaultJointAxes,
+        bone.axes ?? AutoMovieHumanoidJointAxes[name] ?? AutoMovieGeometryDefaultJointAxes,
         AutoMovieHumanoidRestFrame[name],
         { bone: bone.bone, constraint: bone.constraint },
       );

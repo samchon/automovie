@@ -1,4 +1,4 @@
-import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryFilmToleranceOperations as Tolerance,
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryText } from "@automovie/geometry";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
@@ -25,6 +25,10 @@ import { HUMAN_MOUTH_PRIOR_UPPER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIO
 import { HUMAN_MOUTH_CLOSED } from "../../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PITCH } from "../../head/mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "../../head/mouth/HUMAN_MOUTH_SAMPLES";
+import { DEFAULT_HUMANOID_FOLLOWS } from "../../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { DEFAULT_HUMANOID_SUM_LIMITS } from "../../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
+import { DEFAULT_HUMANOID_TURNS } from "../../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { HUMAN_EAR_FORM } from "../../profile-loft/face/HUMAN_EAR_FORM";
 import { HUMAN_ANKLE_REACH } from "../../profile-loft/limb/HUMAN_ANKLE_REACH";
@@ -176,10 +180,10 @@ export function prepareHumanSkinTableDigests(): (
     return (bodyRigDigests ??= [
       HUMAN_SOMA_JOINTS,
       HUMAN_TWIST_SEGMENTS,
-      AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM,
-      AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_SUM_LIMITS,
-      AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_FOLLOWS,
-      AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_TURNS,
+      DEFAULT_HUMANOID_ROM,
+      DEFAULT_HUMANOID_SUM_LIMITS,
+      DEFAULT_HUMANOID_FOLLOWS,
+      DEFAULT_HUMANOID_TURNS,
     ].map(digestSkinArgument));
   }
 }
