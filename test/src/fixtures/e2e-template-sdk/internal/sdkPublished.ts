@@ -40,8 +40,12 @@ export function sdkPublished(): sdkPublished.IPublished {
     }
   return { models, refused, unexampled };
 }
+
+/** What {@link sdkPublished} gives. */
 export declare namespace sdkPublished {
+  /** The models that could be built, and the producers whose models could not. */
   export interface IPublished {
+    /** Models that were built. */
     readonly models: readonly IModel[];
 
     /** Models whose own published example was refused, and why. */
@@ -51,6 +55,7 @@ export declare namespace sdkPublished {
     readonly unexampled: readonly string[];
   }
 
+  /** One model that was built. */
   export interface IModel {
     /** Its family, such as `animals`. */
     readonly family: string;

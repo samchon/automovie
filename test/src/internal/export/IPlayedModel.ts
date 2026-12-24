@@ -19,6 +19,7 @@ export interface IPlayedModel {
   read(seconds: number): IPlayedModel.IFrame;
 }
 
+/** What {@link IPlayedModel.read} gives. */
 export namespace IPlayedModel {
   /** One pose. A field is absent when nothing of its kind moves. */
   export interface IFrame {

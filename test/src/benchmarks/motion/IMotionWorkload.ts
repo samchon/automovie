@@ -31,6 +31,7 @@ export interface IMotionWorkload<Source = unknown> {
   compare?(base: IMotionRow, head: IMotionRow): readonly string[];
 }
 
+/** What a workload reads, is given and reports. */
 export declare namespace IMotionWorkload {
   /** One block of arguments: the values each argument takes, by its name. */
   export type IInputs = Readonly<Record<string, readonly string[]>>;

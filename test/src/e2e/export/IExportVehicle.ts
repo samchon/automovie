@@ -21,6 +21,7 @@ export interface IExportVehicle {
   deliver(format: "glb" | "gltf"): ReturnType<typeof deliverPlayed>;
 }
 
+/** The parts of {@link IExportVehicle}. */
 export declare namespace IExportVehicle {
   /** One wheel that rolls on the ground. */
   export interface IWheel {

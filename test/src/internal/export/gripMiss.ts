@@ -29,6 +29,8 @@ export function gripMiss(
     point(thing, part, at),
   );
 }
+
+/** What {@link gripMiss} takes. */
 export declare namespace gripMiss {
   /** Which hand holds what. */
   export interface IGrip {

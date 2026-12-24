@@ -13,6 +13,7 @@ export interface IFilmOcclusionReport {
   readonly corners: readonly IFilmOcclusionReport.ICorner[];
 }
 
+/** The measured cases of {@link IFilmOcclusionReport}. */
 export namespace IFilmOcclusionReport {
   /** One view of a bare plane. */
   export interface IPlane {

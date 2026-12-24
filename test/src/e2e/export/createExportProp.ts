@@ -35,6 +35,8 @@ export function createExportProp(
     }),
   };
 }
+
+/** What {@link createExportProp} gives. */
 export declare namespace createExportProp {
   /** A prop without joints that moves as the body of the same id does. */
   export interface IExportProp {
