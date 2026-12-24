@@ -20,7 +20,7 @@ import { planRoute } from "../route-plan/planRoute";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
-import type { EnvironmentFault } from "./EnvironmentFault";
+import { EnvironmentFault } from "./EnvironmentFault";
 import { environmentAttempt } from "./environmentAttempt";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFinding } from "./environmentFinding";
@@ -84,28 +84,28 @@ export function installEnvironment(
   });
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
     { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", IAutoMovieEnvironmentWalkable | null>({
     name: "environment.walkable", keying: "content",
     execute(_, { input }) {
-      return environmentAttempt("environment.walkable", () => walkableRegions(input, input.spaceId, input.agent));
+      return environmentAttempt("environment.walkable", (tell) => walkableRegions(input, input.spaceId, input.agent, tell));
     },
   });
   const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", IAutoMovieSetPieceSupport[] | null>({
     name: "environment.supportReport", keying: "content",
     execute(_, { input }) {
-      return environmentAttempt("environment.supportReport", () => environmentReport(input));
+      return environmentAttempt("environment.supportReport", (tell) => environmentReport(input, tell));
     },
   });
   const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieOpeningClearance[],
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", IAutoMovieOpeningClearance[] | null>({
     name: "environment.clearances", keying: "content",
     execute(_, { input }) {
       return environmentAttempt("environment.clearances", () => openingClearances(input));
     },
   });
   const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", IAutoMovieCompilerEnvironment.IDraw | null>({
     name: "environment.terrain", keying: "content",
     execute(_, { input }) {
       return environmentAttempt("environment.terrain", () => terrainDrawing(input));
@@ -128,7 +128,7 @@ export function installEnvironment(
   });
   // A refused plan is a value here, since its error names a placement and no authored line.
   const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
-    AutoMovieEnvironmentFindingKind, "content">({
+    AutoMovieEnvironmentFindingKind, "content", ReturnType<typeof planRoute> | null>({
     name: "environment.route", keying: "content",
     execute(context, { input }) {
       const { scene: _, ...asked } = input;
@@ -154,8 +154,8 @@ export function installEnvironment(
         const errors: Told[] = [];
         for (const input of state.terrain) {
           const draw = request.run({}, (context) => terrain(context, { type: "content", input }));
-          if (draw.success) drawings.set(input.placement, draw.value);
-          else errors.push(...draw.errors);
+          if (draw.value !== null) drawings.set(input.placement, draw.value);
+          if (!draw.success) errors.push(...draw.errors);
         }
         // A ground that cannot be drawn is told, and everything else is drawn.
         const value = structuredClone(state.layout.placements.flatMap(({ id }) => drawings.get(id) ?? []));
@@ -166,10 +166,10 @@ export function installEnvironment(
           input: { layout, patches, drawings, terrain, mounts, props } }))),
       clearances: (key) => ask(key, ({ state }) =>
         request.run({}, (context) => sweeps(context, { type: "content", input: state.sweeps }))),
-      lights: (key) => read(key, (state) => {
+      lights: (key) => read(key, (state, _, tell) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
         if (images.some((image) => !sameImage(image, images[0]!)))
-          throw new RangeError("Unfiltered image lighting is ambiguous");
+          tell(new EnvironmentFault([], "Several sets light the scene by different images, so the first one is taken. Select one set."));
         return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
       }),
       lightSets: (key) => read(key, (state) => state.sets),
@@ -178,9 +178,9 @@ export function installEnvironment(
         movable: state.collisions.filter((s) => !s.anchored),
       })),
       collisionWithin: ({ environment, bound }) => read(environment, (_, view) => view.query(bound)),
-      ground: ({ environment, ...point }) => read(environment, (state) => {
+      ground: ({ environment, ...point }) => read(environment, (state, _, tell) => {
         layer(state, point.spaceId);
-        return environmentGround(state.patches, new Set([point.spaceId]))(point);
+        return environmentGround(state.patches, new Set([point.spaceId]))(point, tell);
       }),
       supports: ({ environment, spaceId, kind }) => read(environment, (state) => {
         layer(state, spaceId);
@@ -209,8 +209,9 @@ export function installEnvironment(
           return { spaceId, agent, patches: state.patches.filter((p) => p.support.spaceId === spaceId),
             portals: state.portals.filter((p) => p.spaceId === spaceId) };
         });
-        if (!selected.success) return selected;
-        return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
+        const input = selected.value;
+        if (input === null) return unanswered(selected);
+        return request.run({}, (context) => navigation(context, { type: "content", input }));
       }),
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
       route({ environment, at = 0, states = [], ...asked }) {
@@ -233,7 +234,8 @@ export function installEnvironment(
         // The scene holds the second already, so equal scenes share one plan.
         const scene = environmentScene(state, at, moved);
         const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
-        const answer = plan.success ? plan.value : plan;
+        // The planner tells what is wrong in its own answer, so a plan without one gave nothing.
+        const answer = plan.success ? plan.value : { ...plan, value: null };
         return errors.length ? beside<IAutoMovieRoutePlan.IRoute, Told | IAutoMovieRouteError>(
           { success: false, value: null, errors }, answer) : answer;
       },
@@ -248,7 +250,7 @@ export function installEnvironment(
         return track;
       }),
       prepare: ({ environment, ...input }) => ask(environment, ({ state }): Result<IAutoMovieEnvironmentReader> =>
-        environmentAttempt("environment.prepare", () => environmentReader(state, input))),
+        environmentAttempt("environment.prepare", (tell) => environmentReader(state, input, tell))),
     };
 
     function compile(
@@ -327,8 +329,11 @@ export function installEnvironment(
         "Unknown environment occurrence.", "Use this compiler's retained environment.")] };
     }
 
-    function read<Value>(key: Key, operation: (state: IEnvironmentState, view: IRetained) => Value): Result<Value> {
-      return ask(key, (view) => environmentAttempt("environment.read", () => structuredClone(operation(view.state, view))));
+    function read<Value>(
+      key: Key, operation: (state: IEnvironmentState, view: IRetained, tell: (fault: EnvironmentFault) => void) => Value,
+    ): Result<Value> {
+      return ask(key, (view) => environmentAttempt("environment.read", (tell) =>
+        structuredClone(operation(view.state, view, tell))));
     }
 
     /** Answer about an environment, with what is wrong in it before what the question met. */

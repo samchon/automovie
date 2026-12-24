@@ -3,14 +3,20 @@ import type { IAutoMovieEnvironmentWalkable, IAutoMovieVector3 } from "@automovi
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 // RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
 // Detour/Source/DetourNavMesh.cpp:304-356,391-426 and Recast/Source/RecastMesh.cpp:522-539.
 // Split partial common edges at both ends before walking the remaining perimeter.
 // The SDK has no implicit climb allowance. Adjacent storeys never join this way.
-export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
+// What keeps two floors apart or a floor out of every group is told, and the rest is grouped.
+export function walkableGroups(
+  patches: readonly IEnvironmentState.IPatch[],
+  tell: (fault: EnvironmentFault) => void = (fault) => { throw fault; },
+) {
   type V = IAutoMovieVector3;
   type Seam = IAutoMovieEnvironmentWalkable.ISeam;
   const eps = placeWeldDistance(patches.flatMap(({ support }) => support.boundary));
@@ -18,12 +24,12 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
     const { support } = patch;
     const boundary = [...support.boundary];
     if (area(boundary) < 0) boundary.reverse();
-    const edges = boundary.map((p, i) => {
+    // A corner that is stated twice bounds nothing.
+    const edges = boundary.flatMap((p, i) => {
       const q = boundary[(i + 1) % boundary.length]!;
-      const length = Math.hypot(q.x - p.x, q.z - p.z);
-      if (length <= 0) throw new RangeError("Collapsed navigation edge");
-      return { p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
-        cuts: [] as { lo: number; hi: number }[] };
+      const length = hypotBinary64(q.x - p.x, q.z - p.z);
+      return length <= 0 ? [] : [{ p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
+        cuts: [] as { lo: number; hi: number }[] }];
     });
     const contains = prepareSurfaceContainsPoint(boundary);
     const holes = support.holes.map((h) => prepareSurfaceContainsPoint(h, false));
@@ -52,8 +58,10 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
       if (hi - lo <= eps) continue;
       const points = [at(first, lo), at(first, hi)];
       if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps)) continue;
-      if ([a, b].some((floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded"))
-        throw new RangeError("Nonlinear seam needs a common height rule");
+      if ([a, b].some((floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded")) {
+        tell(new EnvironmentFault([], `The seam of ${a.patch.support.surfaceId} and ${b.patch.support.surfaceId} needs a common height rule, so nobody walks across it`));
+        continue;
+      }
       first.cuts.push({ lo, hi });
       second.cuts.push({ lo: u - hi, hi: u - lo });
       a.seams.push({ surfaces: [a.patch.support.surfaceId, b.patch.support.surfaceId], points });
@@ -71,14 +79,15 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
     const seams = members.flatMap((m) => m.seams);
     const holes = members.flatMap((m) => m.patch.support.holes.map((h) => [...h]));
     const edges: { p: V; q: V }[] = [];
+    const wrong = (reason: string): void => tell(new EnvironmentFault([], `${seed.patch.support.surfaceId}: ${reason}`));
     for (const member of members) {
       assigned.add(member.index);
       for (const edge of member.edges) {
         let start = 0;
         for (const { lo, hi } of edge.cuts.sort((a, b) => a.lo - b.lo)) {
-          if (lo < start - eps) throw new RangeError("Ambiguous navigation seam");
+          if (lo < start - eps) wrong("Several floors join one stretch of the edge");
           if (lo - start > eps) edges.push({ p: at(edge, start), q: at(edge, lo) });
-          start = hi;
+          start = Math.max(start, hi);
         }
         if (edge.length - start > eps) edges.push({ p: at(edge, start), q: edge.q });
       }
@@ -88,20 +97,31 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
     for (const start of remaining) {
       let edge = start;
       const loop: V[] = [];
-      do {
+      let closed: boolean = false;
+      for (;;) {
         loop.push(edge.p);
         remaining.delete(edge);
-        if (same(edge.q, start.p)) break;
+        closed = same(edge.q, start.p);
+        if (closed) break;
         const next = edges.find((candidate) => remaining.has(candidate) && same(candidate.p, edge.q));
-        if (!next) throw new RangeError("Open navigation perimeter");
+        if (!next) break;
         edge = next;
-      } while (true);
-      if (area(loop) < 0) holes.push(loop);
-      else if (boundary) throw new RangeError("Disconnected navigation perimeter");
-      else boundary = loop;
+      }
+      if (!closed) wrong("A stretch without a closed way round is left out of the floor");
+      else if (area(loop) < 0) holes.push(loop);
+      else {
+        if (boundary) wrong("Of the pieces that lie apart, the largest alone is walked on");
+        if (!boundary || area(loop) > area(boundary)) boundary = loop;
+      }
     }
-    if (!boundary) throw new RangeError("Missing navigation perimeter");
-    return [{ rows, seams, boundary, holes, height }];
+    const outer = boundary;
+    if (!outer) {
+      wrong("No closed way leads round the floor, so nobody walks on it");
+      return [];
+    }
+    // A hole of a piece that is left out goes with it.
+    const within = prepareSurfaceContainsPoint(outer);
+    return [{ rows, seams, boundary: outer, holes: holes.filter((ring) => ring.some(within)), height }];
 
     function height(x: number, z: number): number {
       if (members.length === 1) return seed.ground.height(x, z);
@@ -122,6 +142,6 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
     return measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
   }
   function same(a: V, b: V): boolean {
-    return Math.hypot(a.x - b.x, a.z - b.z) <= eps;
+    return hypotBinary64(a.x - b.x, a.z - b.z) <= eps;
   }
 }

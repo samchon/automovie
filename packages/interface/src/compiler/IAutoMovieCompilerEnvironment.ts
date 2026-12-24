@@ -74,7 +74,12 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentAnchor, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentAnchor | null>;
 
-  /** O3DE TerrainSystemTest.cpp:362–414. A valid uncovered point returns null. */
+  /**
+   * The ground under one point. O3DE TerrainSystemTest.cpp:362–414.
+   *
+   * A valid uncovered point returns null. Where several surfaces at one height
+   * differ in material or sound, the first declared one answers beside a finding.
+   */
   ground(
     request: IAutoMovieCompilerEnvironment.IGround,
   ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentGround | null>;
@@ -84,7 +89,12 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.ISupports,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
 
-  /** One eroded layer and its clear portals. RecastFilter.cpp:176–201. */
+  /**
+   * One eroded layer and its clear portals. RecastFilter.cpp:176–201.
+   *
+   * A floor on which the way of the agent cannot be found is left out with a
+   * finding, and the other floors of the layer are given.
+   */
   walkable(
     request: IAutoMovieCompilerEnvironment.IWalkable,
   ): IAutoMovieResult<IAutoMovieEnvironmentWalkable, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentWalkable | null>;
@@ -137,7 +147,11 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentTrack | null>;
 
-  /** All emitters and image lighting before filtering. Null when neither exists. */
+  /**
+   * All emitters and image lighting before filtering. Null when neither exists.
+   *
+   * Where the sets state different images, the first one lights beside a finding.
+   */
   lights(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<

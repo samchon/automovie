@@ -329,7 +329,13 @@ test("a later literal anchor places a block while layer samples distinguish hole
   assert.ok(rim?.success && rim.value?.height === 1.25);
   assert.equal(land.value.risePerX, 0.25);
   assert.equal(walkableRegions(state, spaceId, { height: 1, radius: 3 }).regions.length, 0);
-  assert.throws(() => environmentReader(state, { spaces: [], anchors: [["a", "b", "amenities", "spot"]] }));
+  const absent: IAutoMovieEnvironmentReader.IRequest = { spaces: [spaceId, spaceId, "nowhere"], anchors: [["a", "b", "amenities", "spot"]] };
+  assert.throws(() => environmentReader(state, absent));
+  const told: (readonly (string | number)[])[] = [];
+  const open = environmentReader(state, absent, (fault) => { told.push(fault.segments); });
+  assert.deepEqual(told, [["spaces", 2], ["anchors", 0]]);
+  assert.deepEqual(open.anchors, []);
+  assert.deepEqual(open.read({ spaceId, x: 1.25, z: 3 }), land);
 });
 
 test("coincident floor seams stay traversable while only the inset wall admits the portal", (): void => {
@@ -380,6 +386,24 @@ test("the last tile of a four-floor loop joins both of its adjacent edges", () =
   assert.equal(regions[0]!.holes.length, 0);
 });
 
+test("a floor whose way round cannot be read leaves the others walkable", () => {
+  const spaceId = "hall";
+  const floor = (id: string, x: number, corners: readonly (readonly [number, number])[]) => environmentPatch("site", spaceId,
+    { id, kind: "floor", polygon: corners.map(([dx, z]) => ({ x: x + dx, y: 0, z })), height: { kind: "constant", value: 0 } },
+    environmentFrame(), true);
+  const square = floor("square", 0, [[0, 0], [2, 0], [2, 0], [2, 2], [0, 2]]);
+  // The alcove is narrower than the agent, so the inset of its end turns round.
+  const alcove = floor("alcove", 5, [[0, 0], [2, 0], [2, 0.9], [3, 0.9], [3, 1.1], [2, 1.1], [2, 2], [0, 2]]);
+  const told: string[] = [];
+  const { regions } = walkableRegions({ patches: [alcove, square], portals: [] }, spaceId, { radius: 0.25, height: -1 },
+    (fault) => { told.push(fault.message); });
+  assert.deepEqual(regions.map((region) => region.id), ["site/square"]);
+  assert.equal(regions[0]!.boundary.length, 4);
+  assert.equal(told.length, 2);
+  assert.match(told[0]!, /height below zero/);
+  assert.match(told[1]!, /site\/alcove/);
+});
+
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
@@ -391,6 +415,10 @@ test("surface finishes override material classes and disagreeing equal owners ar
   assert.equal(environmentGround([wood], spaces)(point)?.acoustic, "wood");
   assert.equal(environmentGround([rug], spaces)(point)?.acoustic, "soft");
   assert.throws(() => environmentGround([wood, rug], spaces)(point), /Ambiguous/);
+  const told: string[] = [];
+  const first = environmentGround([wood, rug], spaces)(point, (fault) => { told.push(fault.message); });
+  assert.equal(first?.acoustic, "wood");
+  assert.match(told.join(), /house\/wood, house\/rug/);
 });
 
 test("a finish laid at the height of its floor covers it, whatever frame placed either", (): void => {

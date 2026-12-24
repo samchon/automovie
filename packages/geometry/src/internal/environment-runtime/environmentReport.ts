@@ -10,11 +10,20 @@ import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { cross, dot, subtract } from "../vectors/vector3";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { EnvironmentFault } from "./EnvironmentFault";
 import { collisionIndex } from "./collisionIndex";
 import { supportProbes } from "./supportProbes";
 
+/**
+ * Report what bears each placed thing.
+ *
+ * @param tell Hears of a part whose faces are not there to be read, which then bears
+ *   nothing. Without it the first one throws.
+ */
 export function environmentReport(state: Pick<IEnvironmentState, "patches" | "layout" | "mounts" | "props" |
-  "terrain" | "drawings">): IAutoMovieSetPieceSupport[] {
+  "terrain" | "drawings">,
+  tell: (fault: EnvironmentFault) => void = (fault) => { throw fault; },
+): IAutoMovieSetPieceSupport[] {
   type V = IAutoMovieVector3;
   type Face = [V, V, V];
   const eps = placeWeldDistance(state.layout.placements.flatMap(({ bounds }) => bounds ? [bounds.min, bounds.max] : []));
@@ -92,8 +101,11 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     const known = meshes.get(scene.parts);
     if (known) return known;
     const faces: Face[] = [];
-    for (const { geometry, transform } of scene.parts) {
-      if (geometry.type !== "mesh" && geometry.type !== "primitive") throw new RangeError("Unrealized bearing geometry");
+    for (const { id, geometry, transform } of scene.parts) {
+      if (geometry.type !== "mesh" && geometry.type !== "primitive") {
+        tell(new EnvironmentFault([], `Unrealized bearing geometry of ${id} in ${scene.id}, which bears nothing here`));
+        continue;
+      }
       const mesh = geometry.type === "mesh" ? geometry.mesh : tessellate(geometry.shape);
       const pose = transform ?? identity();
       const point = preparePoint({ position: pose.translation, rotation: pose.rotation });

@@ -9,13 +9,22 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
-// O3DE TerrainSystem.cpp:583-613. Select the supporting patch before
-// reporting its finish. A lattice seam has a derivative on each side.
+/**
+ * Prepare the ground under a point of the given layers.
+ *
+ * Select the supporting patch before reporting its finish. A lattice seam has a
+ * derivative on each side. Where several patches at one height state different
+ * finishes, the first declared one is answered and `tell` hears of it, or it throws
+ * where nobody listens.
+ *
+ * @reference O3DE `TerrainSystem.cpp:583-613`.
+ */
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,
-): (point: IAutoMovieEnvironmentGround.IPoint) => IAutoMovieEnvironmentGround | null {
+): (point: IAutoMovieEnvironmentGround.IPoint, tell?: (fault: EnvironmentFault) => void) => IAutoMovieEnvironmentGround | null {
   const grades = new Map<IAutoMovieHeightRule.IGraded, ReturnType<typeof prepareGradedGround>>();
   const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((patch) => {
     if (patch.rule.kind === "graded" && !grades.has(patch.rule))
@@ -26,7 +35,7 @@ export function environmentGround(
       ground: patch.rule.kind === "graded" ? undefined : prepareGroundRule(patch.rule),
     };
   });
-  return (point: IAutoMovieEnvironmentGround.IPoint): IAutoMovieEnvironmentGround | null => {
+  return (point, tell = (fault) => { throw fault; }): IAutoMovieEnvironmentGround | null => {
     const { spaceId, surfaceId, x, z } = point;
     if (!spaces.has(spaceId))
       throw new RangeError("Select a prepared space and a finite world point");
@@ -63,7 +72,7 @@ export function environmentGround(
     const differs = (key: "material" | "acoustic"): boolean => owners.some(({ support }) =>
       support[key] !== owners[0]!.support[key] && canonicalize(support[key]) !== canonicalize(owners[0]!.support[key]));
     if (differs("material") || differs("acoustic"))
-      throw new RangeError("Ambiguous ground finish");
+      tell(new EnvironmentFault([], `Ambiguous ground finish of ${owners.map(({ support }) => support.surfaceId).join(", ")}, so the first one is taken`));
     const { support } = owners[0]!;
     const facets: IAutoMovieEnvironmentGround.IFacet[] = [];
     for (const hit of owners) {
