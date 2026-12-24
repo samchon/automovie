@@ -28,6 +28,10 @@ export interface IAutoMovieResolvedChoice {
    */
   readonly when: readonly (IAutoMovieResolvedStatement | null)[];
 
-  /** The statements of each group, in the order of the groups. */
+  /**
+   * The statements of each group, in the order of the groups. The numbers of the
+   * statements and moments that a group adds go on behind the lists of the staging, and
+   * they do so for each group alike. So one number means something else in each group.
+   */
   readonly groups: readonly (readonly IAutoMovieResolvedStatement[])[];
 }

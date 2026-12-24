@@ -11,6 +11,12 @@ import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantRefere
  * reference inside the group finds an id of the group first and then one outside.
  * A reference from outside puts the id of the group and a slash before it, such
  * as `first/end`. An id itself has no slash.
+ *
+ * A group, a pass of a cycle and a group of a choice are one scope each. A
+ * leading `../` leaves the scope in which the reference stands before the search
+ * begins, and each further one leaves another. So `../end` is the `end` outside,
+ * although the group has one of its own. It holds for every id that a statement
+ * names. More of them than there are scopes are refused.
  */
 export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
   /** The variant. */

@@ -15,11 +15,16 @@ export interface IAutoMovieResolvedBody {
   readonly fixed: boolean;
 
   /**
-   * How it begins. `null` when a statement places it from its first moment on.
+   * How it begins. `null` when a statement places it from its first moment on, and for
+   * a body that never begins.
    */
   readonly start: IAutoMovieResolvedBody.IStart | null;
 
-  /** Number of the moment at which it begins to exist. */
+  /**
+   * Number of the moment at which it begins to exist. A body that only a change in a group
+   * of a choice begins has 1, the end of the staging, for both ends while nobody has taken
+   * that group.
+   */
   readonly from: number;
 
   /** Number of the moment at which it ceases to exist. */

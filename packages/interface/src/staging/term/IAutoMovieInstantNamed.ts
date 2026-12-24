@@ -3,7 +3,10 @@ export interface IAutoMovieInstantNamed {
   /** The variant. */
   readonly type: "instant";
 
-  /** Id of an instant statement. */
+  /**
+   * Id of an instant statement, found as `IAutoMovieStagingGroup` tells. A leading
+   * `../` looks for it outside of the nearest scope around the reference.
+   */
   readonly id: string;
 
   /** Seconds after it, negative for before. Absent, 0. */
