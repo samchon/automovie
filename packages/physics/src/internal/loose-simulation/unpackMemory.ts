@@ -39,7 +39,7 @@ export function unpackMemory(
   one: ILooseCase,
   states: readonly AutoMoviePhysicsLooseSimulation.IState[],
 ): IBegun {
-  const { report, matters, masses, rigids: bodies, joints, groups, coordinates, props: { interval: { start: second } } } = one;
+  const { report, matters, masses, rigids: bodies, joints, groups, holds, coordinates, props: { bodies: bodiesOf, interval: { start: second } } } = one;
   const asked: readonly IAsked[] = [
     ...matters.map(({ part, count }) => ({ part, places: 3 * count, speeds: 3 * count })),
     ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
@@ -168,8 +168,15 @@ export function unpackMemory(
     }
   }
   const turns: Float64Array = new Float64Array(coordinates);
-  for (const { first, freedoms } of joints)
-    turns.set(freedoms.map(({ rest }) => rest), first);
+  for (const { first, freedoms, off } of joints)
+    turns.set(off?.values ?? freedoms.map(({ rest }) => rest), first);
+  /** Leave open the loops that opened before. */
+  function open(state: ILooseState): ILooseState {
+    for (const [hold, { loop }] of holds.entries())
+      if (loop && given.some((own) => own?.opened?.includes(loop.coupling) && own.part.body === bodiesOf[loop.index].body))
+        state.parted[hold] = 1;
+    return state;
+  }
 
   const memories: readonly Float64Array[] = given.map((own, number) => {
     const memory: Float64Array = own?.memory ?? new Float64Array(0);
@@ -185,7 +192,7 @@ export function unpackMemory(
           createState(one, { places, speeds, rigids, turns }, second, one.rest),
           memories,
         );
-    if (state) return { state, begins: false };
+    if (state) return { state: open(state), begins: false };
     report.tell(
       "conflict",
       [known, memories.length],
@@ -197,16 +204,18 @@ export function unpackMemory(
     );
   }
   const read: readonly (readonly number[])[] = joints.map(
-    (joint) => readHinge(one, joint, rigids, turns, second, "right").reading.values,
+    (joint) => joint.off?.values ?? readHinge(one, joint, rigids, turns, second, "right").reading.values,
   );
   for (const [joint, { first }] of joints.entries())
     turns.set(read[joint], first);
   return {
-    state: createState(
-      one,
-      { places, speeds, rigids, turns },
-      second,
-      readStartBases(one, shapes, second),
+    state: open(
+      createState(
+        one,
+        { places, speeds, rigids, turns },
+        second,
+        readStartBases(one, shapes, second),
+      ),
     ),
     begins: true,
   };

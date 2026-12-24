@@ -5,6 +5,7 @@ import { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { turnVector } from "../influence/turnVector";
+import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHit } from "./ILooseHit";
@@ -13,6 +14,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStrike } from "./ILooseStrike";
 import type { ILooseSystem } from "./ILooseSystem";
 import { RISES } from "./RISES";
+import { isBorne } from "./isBorne";
 import { readEnd } from "./readEnd";
 import { readHinge } from "./readHinge";
 import { readMomenta } from "./readMomenta";
@@ -43,9 +45,13 @@ const AXES: readonly (readonly [number, number, number])[] = [
  * A link that moves inside a rigid body goes on moving there as it did. In the impact it is a link of
  * that body without a mass, whose speed is its own, because the mass of the body counts as a whole.
  *
+ * An impact is over within the time that counts as nothing. So what it hands through a joint or a hold is at least
+ * that push over this time, and one that does not bear it parts behind the impact.
+ *
  * @param state The state in which they meet.
  * @param hits What touches then.
- * @returns The state afterwards, what led things and rigid bodies received by anything but a joint, and the impacts.
+ * @returns The state afterwards, what led things and rigid bodies received by anything but a joint, the impacts, and
+ *   the numbers of the holds and joints that part.
  */
 export function strikeRigids(
   one: ILooseCase,
@@ -53,8 +59,8 @@ export function strikeRigids(
   state: ILooseState,
   hits: readonly ILooseHit[],
   second: number,
-): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[] } {
-  const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, props: { gravity } } = one;
+): { readonly state: ILooseState; readonly pushes: readonly ILooseLoad[]; readonly strikes: readonly ILooseStrike[]; readonly parted: readonly number[]; readonly dropped: readonly number[] } {
+  const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, time, props: { gravity } } = one;
   const degrees: number = Math3.degrees(1);
   const weight: number = Math.sqrt(
     gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
@@ -151,7 +157,7 @@ export function strikeRigids(
   }
 
   /** Conditions between a carrier and what it holds, with their rows as a turn and a way. */
-  const joins: { readonly join: AutoMoviePhysicsImpact.IJoin; readonly carrier: ICarrier }[] = [];
+  const joins: { readonly join: AutoMoviePhysicsImpact.IJoin; readonly carrier: ICarrier; readonly holder: IHolder | null }[] = [];
   function tie(
     statement: number,
     carrier: ICarrier,
@@ -159,9 +165,11 @@ export function strikeRigids(
     place: ArrayLike<number>,
     rows: readonly (readonly number[])[],
     speeds: readonly number[] = [],
+    holder: IHolder | null = null,
   ): void {
     joins.push({
       carrier,
+      holder,
       join: {
         statement,
         a: sideOf(...carrier),
@@ -172,7 +180,8 @@ export function strikeRigids(
       },
     });
   }
-  for (const joint of joints) {
+  for (const [number, joint] of joints.entries()) {
+    if (joint.off) continue;
     const { base, link, reading: { closed } } = readHinge(
       one,
       joint,
@@ -184,10 +193,12 @@ export function strikeRigids(
     tie(-1, [joint.parent, joint.mover, joint.shift], sideOf(joint.child, -1, -1), link, closed.map((
       row,
     ) =>
-      [...turnVector(base, { x: row[3], y: row[4], z: row[5] }, 1), ...turnVector(base, { x: row[0], y: row[1], z: row[2] }, 1)]));
+      [...turnVector(base, { x: row[3], y: row[4], z: row[5] }, 1), ...turnVector(base, { x: row[0], y: row[1], z: row[2] }, 1)]), [], { type: "joint", number, breaks: joint.breaks });
   }
+  /** How many of them are joints. */
+  const hinged: number = joins.length;
   for (
-    const [hold, { statement, a, b, over, directions, turns, rows }] of
+    const [hold, { statement, a, b, over, directions, turns, rows, breaks }] of
     holds.entries()
   ) {
     // The length of a way is a bound. An end that is made of others joins more than two bodies, so like an end on
@@ -232,6 +243,7 @@ export function strikeRigids(
         ...whole.map(() => 0),
         ...kept.map(({ rate }) => (first === a ? rate : -rate)),
       ],
+      { type: "hold", number: hold, breaks },
     );
   }
   const glued: readonly ILooseHit[] = hits.filter(
@@ -294,24 +306,27 @@ export function strikeRigids(
   const impulses: readonly (readonly [number, number, number])[] = resolved.touches.map(
     ({ impulse: { x, y, z } }) => [x, y, z],
   );
+  /** What a condition does to its carrier: a moment at its place, then a force, newton seconds. */
+  function pushOf(index: number): readonly number[] {
+    const { rows } = joins[index].join;
+    return [0, 1, 2, 3, 4, 5].map((k) =>
+      resolved.joins[index].reduce(
+        (sum, value, row) => sum - value * rows[6 * row + k],
+        0,
+      ),
+    );
+  }
   const pushes: readonly ILooseLoad[] = [
     ...met.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
       const [x, y, z] = impulses[index];
       return shareLoad(one, meet, { force: [-x, -y, -z], point });
     }),
     // Joints come first among them.
-    ...joins.slice(joints.length).flatMap((
-      { join: { statement, b, rows, point }, carrier: [rigid, mover] },
+    ...joins.slice(hinged).flatMap((
+      { join: { statement, b, point }, carrier: [rigid, mover] },
       index,
     ): readonly ILooseLoad[] => {
-      const push: Float64Array = resolved.joins[joints.length + index];
-      const [u, v, w, x, y, z]: readonly number[] = [0, 1, 2, 3, 4, 5].map((
-        k,
-      ) => push.reduce((
-        sum,
-        value,
-        row,
-      ) => sum - value * rows[6 * row + k], 0));
+      const [u, v, w, x, y, z]: readonly number[] = pushOf(hinged + index);
       const place: readonly [number, number, number] = [point.x, point.y, point.z];
       return [
         { statement, mover, rigid, force: [x, y, z], moment: [u, v, w], point: place },
@@ -320,8 +335,21 @@ export function strikeRigids(
     }),
   ];
   const momenta: Float64Array = readMomenta(rigids, after, second);
+  const broken: readonly IHolder[] = joins.flatMap(({ holder }, index) => {
+    if (!holder || (holder.type === "hold" && state.parted[holder.number] > 0))
+      return [];
+    const load: readonly number[] = pushOf(index).map((value) => value / time);
+    return isBorne(holder.breaks, load.slice(3), load) ? [] : [holder];
+  });
+  const [dropped, parted]: readonly (readonly number[])[] = (["joint", "hold"] as const).map((type) =>
+    broken.filter((one) => one.type === type).map(({ number }) => number),
+  );
+  const gone: Uint8Array = state.parted.slice();
+  for (const hold of parted) gone[hold] = 1;
   return {
     pushes,
+    parted,
+    dropped,
     strikes: [
       ...met.map((hit, index) => ({ hit, impulse: impulses[index] })),
       // The rows of what sticks are the axes of the world, and its pull acts against them on the carrier.
@@ -330,8 +358,15 @@ export function strikeRigids(
         return { hit, impulse: [-x, -y, -z] as const };
       }),
     ].flatMap(({ hit: { meet, place, normal, strikes }, impulse }) => (strikes ? [{ meet, place, normal, approach: approachAt(meet, place), impulse }] : [])),
-    state: { ...state, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
+    state: { ...state, parted: gone, rigids: after, rigidsBefore: after, momenta, momentaBefore: momenta, turnsBefore: state.turns, step: 0, calm: 0 },
   };
+}
+
+/** A joint or a hold that an impact may part. */
+interface IHolder {
+  readonly type: "joint" | "hold";
+  readonly number: number;
+  readonly breaks: ILooseBreaks | null;
 }
 
 /** Speed of a place that a rigid body carries, from its state about its centre of mass. */

@@ -34,6 +34,7 @@ import { frameAgainst } from "./frameAgainst";
 import { moveShape } from "./moveShape";
 import { placeSolid } from "./placeSolid";
 import { readBeginFrames } from "./readBeginFrames";
+import { readBreaks } from "./readBreaks";
 import { readFreedoms } from "./readFreedoms";
 import { readSeat } from "./readSeat";
 import { seatLaws } from "./seatLaws";
@@ -320,7 +321,7 @@ export function prepareRigids(
       ];
       for (const link of own) {
         const { id, parent, joint: number } = links[link];
-        const { frame, motion } = rig.joints![number];
+        const { frame, motion, breaks } = rig.joints![number];
         const child: number = listed.length;
         const members: readonly IMember[] = gather(child, link);
         const whole = weigh(members);
@@ -381,6 +382,8 @@ export function prepareRigids(
           first: coordinates,
           freedoms,
           lever: leverOf(whole.mass, filled.shape[0]),
+          breaks: readBreaks(breaks),
+          off: null,
         });
         coordinates += freedoms.length;
       }

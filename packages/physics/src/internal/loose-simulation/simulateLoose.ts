@@ -17,8 +17,10 @@ import { collectEvents } from "./collectEvents";
 import { collectLoads } from "./collectLoads";
 import { joinGrowth } from "./joinGrowth";
 import { layLines } from "./layLines";
+import { loseJoints } from "./loseJoints";
 import { packMemory } from "./packMemory";
 import { prepareLoose } from "./prepareLoose";
+import { readLost } from "./readLost";
 import { readMeshes } from "./readMeshes";
 import { runLoose } from "./runLoose";
 import { settleLoose } from "./settleLoose";
@@ -31,10 +33,16 @@ export function simulateLoose(
   given: AutoMoviePhysicsLooseSimulation.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.ISimulated, AutoMoviePhysicsLooseSimulation.ISimulated> {
   const report: IFindingReport = createFindingReport(LOOSE);
-  const whole: ILooseCase = prepareLoose(
+  const prepared: ILooseCase = prepareLoose(
     report,
     given,
     readMeshes(given.start),
+  );
+  // What came off before has no joint that could hold it.
+  const whole: ILooseCase = loseJoints(
+    prepared,
+    readLost(prepared, given.start),
+    prepared.props.interval.start,
   );
   const { props: { bodies, interval, start, most }, matters, carried } = whole;
   const undamped: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [...matters, ...carried].flatMap(

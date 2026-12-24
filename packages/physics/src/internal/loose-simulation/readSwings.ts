@@ -4,7 +4,8 @@ import { readHinge } from "./readHinge";
 import { readSpeed } from "./readSpeed";
 
 /**
- * Read how fast each coordinate of the loose joints changes, radians and metres per second.
+ * Read how fast each coordinate of the loose joints changes, radians and metres per second. Those of a joint that
+ * came off stand.
  *
  * @param states Thirteen numbers for each rigid body.
  * @param turns The coordinates at this second.
@@ -18,6 +19,7 @@ export function readSwings(
 ): Float64Array {
   const out: Float64Array = new Float64Array(turns.length);
   for (const joint of one.joints) {
+    if (joint.off) continue;
     const { base, link, reading: { shares } } = readHinge(
       one,
       joint,

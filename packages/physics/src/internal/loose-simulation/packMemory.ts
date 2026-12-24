@@ -41,7 +41,8 @@ export function packMemory(
   const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, joints: hinges, relations } = one;
   const shape: Float64Array = readBase(one, state.bases, second);
   const count: number = solids.length;
-  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(
+  // A loop of a rig has no statement. Its state tells it by the number of its coupling.
+  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 && statement >= 0 ? [statement] : [])).concat(
     state.gone,
   );
   const joined: number = gives.length + HELD * holds.length;
@@ -92,7 +93,7 @@ export function packMemory(
   });
   const degrees: number = Math3.degrees(1);
   return [...lines, ...groups.map((
-    { part, first, count: own, joint, joints, coordinate, coordinates },
+    { index, part, first, count: own, joint, joints, coordinate, coordinates },
   ): AutoMoviePhysicsLooseSimulation.IState => {
     const roots: readonly Float64Array[] = Array.from({ length: own }, (_, k) =>
       writeRoot(bodies[first + k].shape, second, state.rigids.subarray(STATE * (first + k), STATE * (first + k + 1)), 1));
@@ -110,7 +111,11 @@ export function packMemory(
       b,
     ) => a - b);
     const spots: readonly ILooseSpot[] = state.spots.filter(({ a }) => owns(a));
+    const parted = hinges.slice(joint, joint + joints).flatMap(({ child, freedoms, off }) => (off ? [{ link: bodies[child].link, values: Float64Array.from(off.values, (value, k) => (freedoms[k].turns ? degrees * value : value)) }] : []));
+    const opened: readonly number[] = holds.flatMap(({ loop }, hold) => (loop?.index === index && state.parted[hold] > 0 ? [loop.coupling] : []));
     return {
+      ...(parted.length > 0 ? { parted } : {}),
+      ...(opened.length > 0 ? { opened } : {}),
       part, rest: null,
       places: Float64Array.from(roots.flatMap((root) => [...root.subarray(0, 7)])),
       speeds: Float64Array.from(roots.flatMap((root) => [...root.subarray(7)].map((

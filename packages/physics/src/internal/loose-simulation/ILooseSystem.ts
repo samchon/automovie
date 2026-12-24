@@ -11,7 +11,7 @@ export interface ILooseSystem {
   /** Node of each rigid body: three numbers of a way and three of a turn. */
   readonly rigids: readonly number[];
 
-  /** Node of each joint, six numbers wide. Those that its freedoms leave over are 0. */
+  /** Node of each joint, six numbers wide, or -1 for one that came off. Those that its freedoms leave over are 0. */
   readonly joints: readonly number[];
 
   /** Node of each relation between coordinates. */

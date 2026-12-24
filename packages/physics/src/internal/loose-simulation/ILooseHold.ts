@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
+import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseRow } from "./ILooseRow";
 
@@ -33,6 +34,9 @@ export interface ILooseHold {
   /** What else is held or bounded. Those of a place need axes at the second end, those of a turn at both. An end of points has them by its site. */
   readonly rows: readonly ILooseRow[];
 
-  /** Newtons at which it lets go, or `null`. */
-  readonly breaks: number | null;
+  /** What it bears before it lets go, or `null`. */
+  readonly breaks: ILooseBreaks | null;
+
+  /** The loop of a rig that it closes: the place of the body in the list of bodies, and the number of the coupling. */
+  readonly loop?: { readonly index: number; readonly coupling: number };
 }

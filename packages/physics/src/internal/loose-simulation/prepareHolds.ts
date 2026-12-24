@@ -261,7 +261,7 @@ export function prepareHolds(
       directions,
       turns,
       rows: kept,
-      breaks,
+      breaks: breaks === null ? null : { force: breaks, moment: Infinity },
       during,
     };
     if (hold.directions.length > 0 || hold.turns || kept.length > 0)
@@ -296,7 +296,7 @@ export function prepareHolds(
       directions: new Float64Array(0),
       turns: false,
       rows: [{ axis: 0, least: null, most: length }],
-      breaks,
+      breaks: breaks === null ? null : { force: breaks, moment: Infinity },
       during,
     });
   }

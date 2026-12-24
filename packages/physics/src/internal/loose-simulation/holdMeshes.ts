@@ -5,6 +5,7 @@ import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
 import { gripEnd } from "./gripEnd";
+import { isBorne } from "./isBorne";
 import { loadEnd } from "./loadEnd";
 import { moveRows } from "./moveRows";
 import { multiplyTurns } from "./multiplyTurns";
@@ -46,8 +47,8 @@ export function holdMeshes(
   for (const hold of numbers) {
     const { statement, a, b, over, directions, turns, rows, breaks } = one.holds[hold];
     /** What brings both together where nothing before counts is no lasting pull. */
-    function part(pull: number): void {
-      if (breaks !== null && calm >= 0 && pull > breaks) parted.push(hold);
+    function part(force: readonly number[], moment: readonly number[]): void {
+      if (calm >= 0 && !isBorne(breaks, force, moment)) parted.push(hold);
     }
     if (over) {
       const { stops, miss } = readStrand(
@@ -63,7 +64,7 @@ export function holdMeshes(
         grips: gripEnd(one, nodes, end, 1, place, places, states, second).grips,
       }));
       const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give }]);
-      part(pull);
+      part([pull, 0, 0], [0, 0, 0]);
       for (const { end, place, way: [x, y, z] } of stops)
         loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second));
       continue;
@@ -132,7 +133,7 @@ export function holdMeshes(
     const force: readonly number[] = [0, 1, 2, 3, 4, 5].map((axis) =>
       conditions.reduce((sum, { way }, row) => sum + pulls[row] * way[axis], 0),
     );
-    part(Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2));
+    part(force, force.slice(3));
     for (const [end, sign] of [[a, -1], [b, 1]] as const)
       loads.push(...loadEnd(one, end, {
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * force[3], sign * force[4], sign * force[5]],

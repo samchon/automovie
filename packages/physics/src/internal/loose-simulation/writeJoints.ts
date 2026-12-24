@@ -22,7 +22,8 @@ import { stiffenArm } from "./stiffenArm";
  * coordinates. A bound pushes as a surface does. A coupling is a condition whose pull acts on each of
  * its coordinates by the slope, unless the rig says that it bears its follower.
  *
- * A coordinate that is latched or locked keeps its value as by a friction without a limit.
+ * A coordinate that is latched or locked keeps its value as by a friction without a limit. Those of a joint that
+ * came off keep theirs, and nothing pushes them.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param turns The coordinates one round before. They are read anew.
@@ -47,7 +48,8 @@ export function writeJoints(
   const { joints, lengths, holds, poses, relations } = one;
   const values: Float64Array = turns.slice();
   const grips: Float64Array = from.grips.slice();
-  const coordinates: ICoordinate[] = [];
+  const coordinates: Map<number, ICoordinate> = new Map();
+  const loads: Float64Array = new Float64Array(HELD * joints.length);
   let depth: number = 0;
 
   /** Let a pull act on some coordinates against the growth of their sum. */
@@ -60,7 +62,7 @@ export function writeJoints(
   ): void {
     function movesOf(all: readonly ITerm[]): Parameters<typeof addMoves>[1] {
       return all.flatMap(({ number, slope }) =>
-        readGrips(coordinates[number].hinge.ends, coordinates[number].way).map(
+        readGrips(coordinates.get(number)!.hinge.ends, coordinates.get(number)!.way).map(
           (move) => ({
             ...move,
             numbers: move.numbers.map((value) => value * slope),
@@ -76,21 +78,24 @@ export function writeJoints(
       condition,
       movesOf(pushed),
     );
-    for (const { number, slope } of pushed)
-      carry(coordinates[number].hinge, coordinates[number].way, pull * slope);
+    for (const { number, slope } of pushed) {
+      const { hinge, way } = coordinates.get(number)!;
+      carry(hinge, way, pull * slope);
+    }
   }
   /** The child is pulled along the negative direction, so its carrier gets the positive one. */
   function carry(
-    { force }: IHinge,
+    { load }: IHinge,
     way: readonly number[],
     pull: number,
   ): void {
-    for (let axis: number = 0; axis < 3; ++axis)
-      force[axis] += pull * way[axis];
+    for (let axis: number = 0; axis < HELD; ++axis)
+      load[axis] += pull * way[axis];
   }
 
   for (const [number, joint] of joints.entries()) {
-    const { child, parent, first, freedoms, lever } = joint;
+    const { child, parent, first, freedoms, lever, off } = joint;
+    if (off) continue;
     const { base, link, reading } = readHinge(
       one,
       joint,
@@ -116,7 +121,10 @@ export function writeJoints(
             },
           ]),
     );
-    const hinge: IHinge = { ends, force: [0, 0, 0] };
+    const hinge: IHinge = {
+      ends,
+      load: loads.subarray(HELD * number, HELD * (number + 1)),
+    };
     function turn(own: readonly number[]): readonly number[] {
       return [
         ...turnVector(base, { x: own[0], y: own[1], z: own[2] }, 1),
@@ -153,17 +161,20 @@ export function writeJoints(
     }
     for (const { node: own, share, arm } of ends)
       if (arm)
-      stiffenArm(system, own, arm, hinge.force.map((
-      value,
-    ) => -share * value));
+        stiffenArm(
+          system,
+          own,
+          arm,
+          [0, 1, 2].map((axis) => -share * hinge.load[axis]),
+        );
     for (const [k, freedom] of freedoms.entries())
-      coordinates.push({ hinge, way: turn(reading.shares[k]), gives: freedom.turns ? from.give / (lever * lever) : from.give, reach: freedom.turns ? lever : 1 });
+      coordinates.set(first + k, { hinge, way: turn(reading.shares[k]), gives: freedom.turns ? from.give / (lever * lever) : from.give, reach: freedom.turns ? lever : 1 });
   }
 
-  for (const { first, freedoms } of joints)
-    for (const [k, freedom] of freedoms.entries()) {
+  for (const { first, freedoms, off } of joints)
+    for (const [k, freedom] of (off ? [] : freedoms).entries()) {
       const at: number = first + k;
-      const { gives, reach: far } = coordinates[at];
+      const { gives, reach: far } = coordinates.get(at)!;
       const value: number = values[at];
       let pull: number = freedom.stiffness * (value -
         freedom.rest) +
@@ -231,7 +242,7 @@ export function writeJoints(
       addBlock(system, node, node, [1], 1);
       continue;
     }
-    const { gives, reach: far } = coordinates[terms[0].number];
+    const { gives, reach: far } = coordinates.get(terms[0].number)!;
     press(
       terms,
       pull,
@@ -253,7 +264,7 @@ export function writeJoints(
         listBounds(pose, poseNow[number], steps[number])
       ) {
         const unit: number = pose.units[coordinate];
-        const { gives, reach: far } = coordinates[pose.numbers[coordinate]];
+        const { gives, reach: far } = coordinates.get(pose.numbers[coordinate])!;
         press(
           termsOf(number, unit, slopes),
           (unit * past) / gives,
@@ -262,7 +273,7 @@ export function writeJoints(
         );
         depth = Math.max(depth, unit * past * far);
       }
-  return { turns: values, grips, depth };
+  return { turns: values, grips, loads, depth };
 }
 
 /** What the joints of a round did. */
@@ -273,6 +284,9 @@ interface IJoints {
   /** Where the friction of each coordinate holds from now on. */
   readonly grips: Float64Array;
 
+  /** Force and moment on the carrier of each joint at the place of its child, six numbers, newtons and newton metres. */
+  readonly loads: Float64Array;
+
   /** Greatest way past a bound, metres at the lever of its joint. */
   readonly depth: number;
 }
@@ -282,8 +296,8 @@ interface IHinge {
   /** The bodies on both of its sides, as far as they are moved here. */
   readonly ends: readonly ILooseGrip[];
 
-  /** Newtons on what carries it. */
-  readonly force: [number, number, number];
+  /** Force and moment on what carries it, six numbers. */
+  readonly load: Float64Array;
 }
 
 /** One loose coordinate as it stands in this round. */

@@ -12,18 +12,24 @@ import type { ILooseMesh } from "./ILooseMesh";
 import type { IPartMesh } from "./IPartMesh";
 import { blendPoints } from "./blendPoints";
 import { createMesh } from "./createMesh";
+import { fillDensity } from "./fillDensity";
 import { prepareSheet } from "./prepareSheet";
 import { prepareVolume } from "./prepareVolume";
+import { spreadPoints } from "./spreadPoints";
 import { weighMatter } from "./weighMatter";
 
 /** Share of the tolerance around the surface of a volume at which it is met, since its points have no size. */
 const SKIN: number = 1 / 10;
 
+/** Share of the tolerance by which points of a cord that lie in one place are set apart. Nobody sees less. */
+const APART: number = 1 / 10;
+
 /**
  * List the loose parts that are made of points.
  *
- * A cord with a piece without a mass, and a sheet or a volume without any mass at all, keep their rest shape and go
- * with the root of their body.
+ * Matter without a density counts as water. Neighbours of a cord that lie in one place are set apart by less than
+ * the tolerance. Only what has no extent at all, such as a sheet without an area, has nothing that could move by itself.
+ * It keeps its rest shape and goes with the root of its body.
  *
  * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
  */
@@ -58,11 +64,17 @@ export function listMatters(
         );
         continue;
       }
-      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = keepLoss(
+      const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
         report,
         body,
-        found,
+        keepLoss(report, body, found),
       );
+      const rest: Float64Array = dense.type === "cord"
+        ? spreadPoints(dense.rest, dense.closed, APART * tolerance.distance)
+        : dense.rest;
+      if (rest !== dense.rest)
+        report.tell("range", [body, part], "points of a cord that lie apart", `Neighbouring points of loose part "${dense.id}" of body ${body} lie in one place. They are set apart by up to ${APART * tolerance.distance} metres along it.`, "Leave out points that lie in one place.");
+      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = { ...dense, rest };
       const whole: ILooseMesh = createMesh(declared);
       const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ??
         whole;
@@ -91,7 +103,7 @@ export function listMatters(
           weight,
         ) => weight >= 0 && weight < Infinity);
         if (!heavy)
-          report.tell("range", [body, part], "cells with an extent and a density above 0", `Loose part "${declared.id}" of body ${body} has no mass that can be moved. It keeps its rest shape, goes with the root of its body and touches nothing.`, "State a density above 0, and keep the points of its cells apart.");
+          report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
         (heavy ? moved : carried).push(own);
         continue;
       }
@@ -104,9 +116,9 @@ export function listMatters(
         report.tell(
           "range",
           [body, part, flat],
-          "pieces with a length and a density above 0",
-          `Piece ${flat} of loose part "${declared.id}" of body ${body} has no mass at rest. The part keeps its rest shape, goes with the root of its body and touches nothing.`,
-          "Leave the piece out, or keep its points apart.",
+          "a cord with a length",
+          `Loose part "${declared.id}" of body ${body} has no length that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`,
+          "State two points that lie apart, and a radius above 0.",
         );
         carried.push(matter);
         continue;

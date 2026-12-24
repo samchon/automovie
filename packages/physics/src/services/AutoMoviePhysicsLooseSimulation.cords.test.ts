@@ -566,10 +566,12 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
     near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
 
-    // Two points in one place have no mass between them, so the part keeps its shape.
+    // Two points in one place are set apart by less than the tolerance, and the cord falls as any other.
     const flat: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, 0, 0], [0.1, 0, 0]];
-    const { loose: [[block]] } = told({ bodies: [body(flat, [0])] }, ["range"], "a piece without a length");
-    assert.deepEqual([...block.places], [...Float32Array.from(flat.flat())]);
+    const dropped = last(told({ bodies: [body(flat, [])], start: lay(flat) }, ["range"], "a piece without a length"));
+    for (const point of [0, 1, 2]) near(dropped[3 * point + 1], -(G * 0.25 * 0.25) / 2, 0.001, `height of point ${point}`);
+    const light = last(told({ bodies: [body(low, [], { density: 0 })], start: lay(low) }, ["range"], "no density"));
+    near(light[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls as if it were of water");
     const stranger = lay(low) as readonly AutoMoviePhysicsLooseSimulation.IState[];
     told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, ["reference"], "a state of nothing");
   });

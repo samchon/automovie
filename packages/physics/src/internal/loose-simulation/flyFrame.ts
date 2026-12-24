@@ -48,7 +48,7 @@ export function flyFrame(
   if (
     rigids.length === 0 ||
     masses.length > 0 ||
-    joints.length > 0 ||
+    joints.some(({ off }) => off === null) ||
     rigids.some((
     { watch },
   ) => watch) ||
@@ -164,6 +164,7 @@ export function flyFrame(
     way: 0,
     depth: 0,
     parted: [],
+    dropped: [],
     snapped: [],
     loosened: [],
     freed: [],

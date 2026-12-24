@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedPartedPieces,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -20,7 +21,7 @@ const SHARE: number = 1 / 10;
  * Store free roots and the coordinates of loose joints as cubics.
  *
  * What a body has beside them is told by nothing here. So its place is `null` when something
- * leads it, and so is each coordinate that is not loose.
+ * leads it, and so is each coordinate that is not loose. A link that came off is told in the world from then on.
  *
  * @returns The curves of each body in the order of the request.
  */
@@ -54,6 +55,11 @@ export function storeRigids(
     },
   );
   const seconds: readonly number[] = samples.map(({ second }) => second);
+  /** Number of the last state of a second, or of the first one of all. */
+  function lastOf(second: number): number {
+    const next: number = seconds.findIndex((own) => own > second);
+    return Math.max(0, (next < 0 ? seconds.length : next) - 1);
+  }
   function gather(
     kind: IAutoMovieStagedCurve["kind"],
     width: 1 | 3 | 4,
@@ -69,11 +75,14 @@ export function storeRigids(
     return { kind, width, times, coefficients };
   }
 
+  /** @param from Number of the first state that counts. */
   function storeRoot(
     rigid: number,
-  ): Pick<IAutoMovieResolvedPieces, "place" | "attitude"> {
+    from: number = 0,
+  ): Pick<IAutoMovieResolvedPartedPieces, "place" | "attitude"> {
     const rows: Float64Array[] = [];
-    for (const { second, side, rigids: states } of samples) {
+    const timesOf: number[] = seconds.slice(from);
+    for (const { second, side, rigids: states } of samples.slice(from)) {
       const root: Float64Array = writeRoot(
         rigids[rigid].shape,
         side === "left" && parts(second)
@@ -110,7 +119,13 @@ export function storeRigids(
         ),
       );
     }
-    const { times, pieces } = fitRows(seconds, rows, (found, row) => {
+    if (rows.length === 1) {
+      // What comes off at the very end still has its place and its speed there.
+      const [row] = rows;
+      timesOf.push(timesOf[0] + 1);
+      rows.push(row.map((value, k) => (k < 7 ? value + row[k + 7] : value)));
+    }
+    const { times, pieces } = fitRows(timesOf, rows, (found, row) => {
       if (
         Math.sqrt((found[0] - row[0]) ** 2 + (found[1] - row[1]) ** 2 + (found[2] - row[2]) ** 2) > SHARE * distance
       )
@@ -155,7 +170,12 @@ export function storeRigids(
         coordinates[coordinate] = gather("scalar", 1, times, pieces, 0);
       }
     }
+    const parted: readonly IAutoMovieResolvedPartedPieces[] = joints.flatMap(({ child, off }) =>
+      (off && rigids[child].index === index && samples.length > 0
+        ? [{ link: rigids[child].link, ...storeRoot(child, lastOf(off.second)) }]
+        : []));
     return {
+      ...(parted.length > 0 ? { parted } : {}),
       body,
       interval,
       holder: -1,

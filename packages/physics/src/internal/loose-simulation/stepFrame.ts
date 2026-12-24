@@ -12,6 +12,7 @@ import type { ILooseWatch } from "./ILooseWatch";
 import { ROUNDS } from "./ROUNDS";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
+import { dropJoints } from "./dropJoints";
 import { findStrike } from "./findStrike";
 import { halveStep } from "./halveStep";
 import { joinGrowth } from "./joinGrowth";
@@ -72,8 +73,8 @@ const SPARE: number = 1 / 8;
  * Sheets and volumes are moved behind each step by {@link sweepMeshes}, which tells by itself how far it missed.
  * Where they sink in by more than the tolerance the steps are halved, because no spring stands for what is firm there.
  *
- * What an edge goes through and what is drawn too far comes apart behind the step in which it does. The
- * next one goes on with the meshes that are left.
+ * What an edge goes through, what is drawn too far and a joint that bears no more comes apart behind the step in
+ * which it does. The next one goes on with the meshes and the joints that are left.
  *
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
  *   whenever the energy of motion has passed its greatest value, and nothing rebounds or comes apart.
@@ -196,8 +197,19 @@ export function stepFrame(
       }
       if (strikes) {
         states.push(sampleState(one, step.state, step.second, "left"));
-        step =
-          { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
+        const struck = strikeRigids(
+          one,
+          span.system,
+          step.state,
+          step.hits,
+          step.second,
+        );
+        step = {
+          ...step,
+          ...struck,
+          parted: [...step.parted, ...struck.parted],
+          dropped: [...new Set([...step.dropped, ...struck.dropped])],
+        };
       }
       const [touches, laps] = [
         step.touches.filter(({ pair: { item } }) => item >= 0),
@@ -251,13 +263,24 @@ export function stepFrame(
         states =
           states.map((sample) => ({ ...sample, places: blendPoints(own, sample.places), speeds: blendPoints(own, sample.speeds) }));
       }
-      if (cut?.severed || step.parted.length > 0 || step.snapped.length > 0) {
+      const drops: boolean = !settles && step.dropped.length > 0;
+      if (drops) {
+        // The coordinates stop here, while the places go on.
+        states.push(sampleState(one, state, step.second, "left"));
+        ({ one, state } = dropJoints(one, state, step.dropped, step.second));
+      }
+      if (
+        cut?.severed ||
+        drops ||
+        step.parted.length > 0 ||
+        step.snapped.length > 0
+      ) {
         span = prepareSpan(one, span.start, span.end, state);
         state = { ...state, step: 0 };
       }
       begin = step.second;
       if (begin === stop) ++turn;
-      if (begin !== stop || strikes || rebound || turn % stride === 0)
+      if (begin !== stop || strikes || rebound || drops || turn % stride === 0)
         states.push(sampleState(one, state, begin, "left"));
     }
     if (!kept) {
@@ -319,7 +342,9 @@ export function stepFrame(
       cases,
       cuts,
       growth,
-      one: growth ? { ...one, report: whole.report } : whole,
+      one: growth || one.joints !== whole.joints
+        ? { ...one, report: whole.report }
+        : whole,
       span,
       depth: Math.max(depth, sinks) + lies,
       state: { ...state, level: spare ? level - 1 : level, give },

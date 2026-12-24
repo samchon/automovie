@@ -8,6 +8,7 @@ import type { ILooseRule } from "./ILooseRule";
 import { collectLaps } from "./collectLaps";
 import { leavesOf } from "./leavesOf";
 import { readEnd } from "./readEnd";
+import { readRigidFrame } from "./readRigidFrame";
 
 /**
  * List what happened, and the pairs that met without a statement.
@@ -32,7 +33,16 @@ export function collectEvents(
     const [{ mover, rigid, shift, points }]: readonly ILooseEnd[] = leavesOf(
       end,
     );
-    if (points.length > 0) return matters[owners[points[0]]].part;
+    return points.length > 0
+      ? matters[owners[points[0]]].part
+      : carrierOf(rigid, mover, shift);
+  }
+  /** The link that a rigid body or something that leads stands for. */
+  function carrierOf(
+    rigid: number,
+    mover: number,
+    shift: number,
+  ): AutoMoviePhysicsLooseSimulation.IPart {
     return rigid >= 0
       ? {
           body: rigids[rigid].body,
@@ -111,7 +121,7 @@ export function collectEvents(
     new Map(frames.map((frame) => [frame.steps, frame.cases]))
   )
     for (
-      const [at, { second, length, touches, hits, strikes, parted, snapped, loosened, freed, state }] of
+      const [at, { second, length, touches, hits, strikes, parted, dropped, snapped, loosened, freed, state }] of
       steps.entries()
     ) {
       for (
@@ -190,6 +200,19 @@ export function collectEvents(
           kind: "parted",
           a: side(own, a),
           b: side(own, b),
+          point: { x, y, z },
+          ...none,
+        });
+      }
+      for (const joint of dropped) {
+        const { child, parent, mover, shift } = one.joints[joint];
+        const [x, y, z] = readRigidFrame(one, state.rigids, child, second, -1, "left");
+        events.push({
+          second,
+          statement: -1,
+          kind: "parted",
+          a: carrierOf(child, -1, -1),
+          b: carrierOf(parent, mover, shift),
           point: { x, y, z },
           ...none,
         });

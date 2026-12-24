@@ -15,6 +15,7 @@ import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
 import { findCarrier } from "./findCarrier";
+import { readBreaks } from "./readBreaks";
 
 /** The fields of a hold in the order of its six numbers. */
 const NAMES: readonly (keyof IAutoMovieDirections)[] = [
@@ -38,10 +39,13 @@ export function prepareLoops(
   movers: ILooseMover[],
   seatOf: (body: number, link: number) => ILooseSeat | null,
 ): readonly ILooseHold[] {
-  return props.bodies.flatMap(({ body, rig }) => rig.couplings.flatMap((
+  return props.bodies.flatMap(({ body, rig }, index) => rig.couplings.flatMap((
     coupling,
+    number,
   ): readonly ILooseHold[] => {
     if (coupling.type !== "loop") return [];
+    // Both lists have one order, and what a loop bears stands in the declared one alone.
+    const declared = rig.rig.couplings?.[number];
     if (
       seatOf(body, coupling.a.link)?.rigid === seatOf(body, coupling.b.link)?.rigid
     )
@@ -65,7 +69,8 @@ export function prepareLoops(
       return [{ axis: axis as ILooseRow["axis"], least: stand(least), most: stand(most) }];
     });
     return [{
-      statement: -1, during: { start: -Infinity, end: Infinity }, a: readEnd(coupling.b), b: readEnd(coupling.a), directions: new Float64Array(0), turns: false, rows, breaks: null,
+      statement: -1, during: { start: -Infinity, end: Infinity }, a: readEnd(coupling.b), b: readEnd(coupling.a), directions: new Float64Array(0), turns: false, rows,
+      breaks: readBreaks(declared?.type === "loop" ? declared.breaks : undefined), loop: { index, coupling: number },
     }];
   }));
 }

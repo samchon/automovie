@@ -99,7 +99,8 @@ export function prepareSystem(
     for (const one of own) join(one, node);
     return node;
   });
-  const joints: readonly number[] = hinges.map(({ child, parent }) => {
+  const joints: readonly number[] = hinges.map(({ child, parent, off }) => {
+    if (off) return -1;
     const node: number = add(HELD, true);
     join(rigids[child], node);
     if (parent < 0) return node;

@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsInfluenceMeasuring } from "../../services/AutoMovi
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseLoad } from "./ILooseLoad";
+import { findRoot } from "./findRoot";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 
@@ -12,7 +13,7 @@ import { readRigidFrame } from "./readRigidFrame";
  *
  * Its loose links belong to it. So what one of them gets from outside is told at that link, and what
  * their joints hand on inside of the body is not told: who asks for the balance of the body counts
- * the mass of all its links.
+ * the mass of all its links. A link that came off belongs to it no more, and neither does what hangs on it.
  *
  * It is the momentum that the steps and the impacts of the frame hand over, divided by its
  * time. So a push of a thousandth of a second is not lost, and the sum over time is that of
@@ -40,6 +41,8 @@ export function collectLoads(
         part: number,
       ): void {
         if (rigid < 0 && mover < 0) return;
+        // While the step was made what comes off at its end still belonged to it.
+        if (rigid >= 0 && findRoot(one, rigid, own - length / 2) >= 0) return;
         const { body, link }: { readonly body: number; readonly link: number } = rigid < 0
           ? movers[mover]
           : rigids[rigid];

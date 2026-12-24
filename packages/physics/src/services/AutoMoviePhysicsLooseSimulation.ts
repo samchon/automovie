@@ -412,6 +412,26 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * goes on from no other request.
      */
     readonly memory: Float64Array;
+
+    /**
+     * Links of a loose part of joints that came off, for good. They go on as bodies of their own with what
+     * hangs on them, and their place and attitude stand in `places` as before. Absent, none did.
+     */
+    readonly parted?: readonly IPartedLink[];
+
+    /**
+     * Numbers of the couplings of the rig that were loops and opened, for good. Absent, none did.
+     */
+    readonly opened?: readonly number[];
+  }
+
+  /** A link that came off its joint. */
+  export interface IPartedLink {
+    /** Number of the link. */
+    readonly link: number;
+
+    /** The last value of each coordinate of its joint, degrees or metres. What is coupled to them goes on to read it. */
+    readonly values: Float64Array;
   }
 
   /** The movement that was found. */
@@ -429,8 +449,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
 
     /**
-     * Impacts, holds that let go, and parts that were cut or torn, in order of time. Of a cut the first place at
-     * which it opens is one, and of a cord each tear.
+     * Impacts, holds that let go, links that came off, and parts that were cut or torn, in order of time. Of a cut
+     * the first place at which it opens is one, and of a cord each tear.
      */
     readonly events: readonly IEvent[];
 
@@ -464,10 +484,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What happened. */
     readonly kind: "impact" | "parted";
 
-    /** One side. */
+    /** One side. Of a joint it is the link that came off. */
     readonly a: IPart;
 
-    /** The other side, which is `a` for a part that came apart, or `null` for a tie among the laws, whose statement names it. */
+    /**
+     * The other side, which is `a` for a part that came apart and what carried the link for a joint, or `null`
+     * for a tie among the laws, whose statement names it.
+     */
     readonly b: IPart | null;
 
     /** Where, metres in the world. For such a tie it is the centre of mass of `a`. */
@@ -521,9 +544,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * Something is always played, and everything that is wrong with it stands in the findings.
    *
-   * Cords, free bodies and loose joints are moved so far. The rest is `uncalculated`: a sheet and
-   * a volume go with the root of their body in their rest shape, and a cut leaves them whole. A free body without a state at the begin stands at the origin of the world, also
-   * when everything else settles first.
+   * Cords, sheets, volumes, free bodies and loose joints move together. A part without any extent goes with the
+   * root of its body. A free body without a state at the begin stands at the origin of the world, also when
+   * everything else settles first.
+   *
+   * A joint, a loop or a hold that bears no more than a stated force or moment parts for good where it gets more. An
+   * impact counts as lasting the time that `tolerance` admits. A link that comes off goes on with its place and its
+   * speeds and carries what hangs on it.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
    * the nearest places that are, without giving it any speed. Where a point moves by more than the

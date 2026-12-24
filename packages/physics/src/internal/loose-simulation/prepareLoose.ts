@@ -302,7 +302,7 @@ function keepChanges(
     if (change.type !== "shape") {
       const still: readonly ILooseMatter[] = carried.filter((matter) => named.includes(matter));
       if (still.length > 0)
-        report.tell("uncalculated", statement, "parts that are moved here", `Change ${statement} cuts ${still.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which only goes with the root of its body here. It stays whole.`, "Nothing in the declaration has to change.", [statement]);
+        report.tell("range", statement, "parts with an extent", `Change ${statement} cuts ${still.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which has no extent that could part. It stays whole.`, "Keep the points of the part apart.", [statement]);
       if (change.type === "cut" && !isLine(change)) {
         report.tell("range", [statement, change.path.length, change.seconds.length], "two places or more with rising seconds", `The line of cut ${statement} has no way that can be followed in time. Nothing is cut.`, "State three numbers for each place of the line and a later second for each next one.", [statement]);
         return [];

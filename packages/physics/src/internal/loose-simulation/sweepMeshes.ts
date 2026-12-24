@@ -20,6 +20,7 @@ import { bounceMeshes } from "./bounceMeshes";
 import { dampPoints } from "./dampPoints";
 import { driveMeshes } from "./driveMeshes";
 import { holdMeshes } from "./holdMeshes";
+import { isBorne } from "./isBorne";
 import { inertsOf } from "./inertsOf";
 import { limitMoves } from "./limitMoves";
 import { listClose } from "./listClose";
@@ -328,11 +329,7 @@ export function sweepMeshes(
       force,
       point: placeOf(point),
     });
-    if (
-      breaks !== null &&
-      before.calm >= 0 &&
-      Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2) > breaks
-    )
+    if (before.calm >= 0 && !isBorne(breaks, force, [0, 0, 0]))
       parted.push(hold);
   }
   const gone: Uint8Array = state.parted.slice();

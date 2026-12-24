@@ -19,6 +19,7 @@ import { ROUNDS } from "./ROUNDS";
 import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
+import { isBorne } from "./isBorne";
 import { isPoint } from "./isPoint";
 import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
@@ -66,7 +67,8 @@ import { writeWeights } from "./writeWeights";
  * first of them takes the rest of the speed, and only the second looks back on a speed that it left.
  *
  * A push of one second is the force that gives all of it within the step. It so spreads at once over
- * everything that is joined, and the steps behind it look back over no speed before it.
+ * everything that is joined, and the steps behind it look back over no speed before it. What joins two sides
+ * then bears the push over the time that counts as nothing, however long the step is.
  *
  * Each round costs what the order of elimination and the pairs tell before it is made. One that
  * costs more than what is left is not begun.
@@ -197,6 +199,8 @@ export function stepLoose(
   let holding: readonly ILooseLoad[] = [];
   let turns: Float64Array = from.turns;
   let grips: Float64Array = from.grips;
+  /** Six numbers for each joint. */
+  let borne: Float64Array = new Float64Array(0);
   /** Radians by which each piece has turned about itself in this step. */
   const twisted: Float64Array = new Float64Array(gives.length);
   let attitudes: Float64Array = from.attitudes;
@@ -273,7 +277,7 @@ export function stepLoose(
       pulls,
       latched,
     );
-    ({ turns, grips } = joined);
+    ({ turns, grips, loads: borne } = joined);
     holding = [...kept.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
     touches =
@@ -391,21 +395,33 @@ export function stepLoose(
     Math.max(depth, sinks(rule, own));
   depth = Math.max(depth, woven.depth);
 
+  /** Share of a load in this step that acts at least, since a push of one second lasts no longer than what counts as nothing. */
+  const lasting: number = kicked ? length / one.time : 1;
   const parted: readonly number[] = holds.flatMap((
     { breaks, directions, turns: whole, rows },
     hold,
   ) => {
     if (system.holds[hold] < 0 || breaks === null) return [];
     const [ways, first]: [number, number] = [directions.length / 3, directions.length / 3 + (whole ? 3 : 0)];
-    let square: number = 0;
-    // The numbers of a place count, and not those of a turn.
-    for (let row: number = 0; row < first + rows.length; ++row)
-      if (
-      row < ways || (row >= first && rows[row - first].axis < 3)
-    )
-      square += pulls[gives.length + HELD * hold + row] ** 2;
-    return Math.sqrt(square) > breaks ? [hold] : [];
+    // Its directions are square to each other, so the sum of the squares is that of the force.
+    let [force, moment]: [number, number] = [0, 0];
+    for (let row: number = 0; row < first + rows.length; ++row) {
+      const square: number = (lasting * pulls[gives.length + HELD * hold + row]) ** 2;
+      if (row < ways || (row >= first && rows[row - first].axis < 3))
+        force += square;
+      else moment += square;
+    }
+    return isBorne(breaks, [Math.sqrt(force), 0, 0], [Math.sqrt(moment), 0, 0])
+      ? []
+      : [hold];
   });
+  // What brings a joint together behind a jump of the speeds is no lasting load.
+  const dropped: readonly number[] = from.calm < 0
+    ? []
+    : one.joints.flatMap(({ breaks, off }, joint) => {
+        const load: Float64Array = borne.slice(HELD * joint, HELD * (joint + 1)).map((value) => lasting * value);
+        return off || isBorne(breaks, load, load.subarray(3)) ? [] : [joint];
+      });
   const snapped: { readonly statement: number; readonly rigid: number }[] = [];
   for (const [rigid, outside] of span.outside.entries())
     for (const { type, statement, over } of outside?.limits ?? []) {
@@ -493,7 +509,7 @@ export function stepLoose(
     const item: number = Math.floor(slot / solids.length);
     return item < strung || item >= masses.length;
   }
-  const changed: boolean = switched || woven.changed || parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
+  const changed: boolean = switched || woven.changed || parted.length > 0 || dropped.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0) && isStrung(slot));
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = woven.turns ||
@@ -555,12 +571,12 @@ export function stepLoose(
       point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],
     })),
   ];
-  const lasting: Float64Array = lengths.slice();
+  const yielded: Float64Array = lengths.slice();
   const long: Float64Array = measurePieces(pieces, places);
   for (const { start, pieces: own, cord } of cords) {
     if (cord.yields === undefined) continue;
     for (let piece: number = start; piece < start + own; ++piece)
-      lasting[piece] *=
+      yielded[piece] *=
         Math.max(1, long[piece] / lengths[piece] / (1 + cord.yields));
   }
   const gone: Uint8Array = from.parted.slice();
@@ -579,6 +595,7 @@ export function stepLoose(
     error,
     depth,
     parted,
+    dropped,
     snapped,
     loosened,
     freed,
@@ -590,7 +607,7 @@ export function stepLoose(
       ...from,
       places,
       speeds,
-      lengths: lasting,
+      lengths: yielded,
       attitudes,
       attitudesBefore: from.attitudes,
       pulls,
