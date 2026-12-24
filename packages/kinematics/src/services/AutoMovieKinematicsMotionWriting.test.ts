@@ -262,6 +262,25 @@ describe("The written motion", (): void => {
     acceptStaged(jumping(0, 0.01, [], 0));
   });
 
+  test("a movement that is stated for a part of the time starts and ends at rest, or an event says why not", (): void => {
+    const moving = (piece: readonly number[], second: number | null): IAutoMovieStagingResult<IAutoMovieStagedMotion> => {
+      const related: relateBodies.IRelated = relateBodies({
+        end: 2, bodies: [{ rig: GROUND_RIG }], relations: [], changes: second === null ? [] : [{ id: "swaps", second, bodies: [0] }],
+      });
+      const [own] = standBodies(related, [still]);
+      return write(related, [{ ...own!, place: curveOf("place", [0.5, 1.5], [[piece, [0, 0, 0, 0], [0, 0, 0, 0]]]) }]);
+    };
+    acceptStaged(moving([0, 0, 3, -2], null));
+    // The first movement begins with 1 m/s and ends at rest, the second one does the reverse.
+    for (const [piece, second] of [[[0, 1, -0.5, 0], 0.5], [[0, 0, 0.5, 0], 1.5]] as const) {
+      const [found, ...more] = refuseStaged(moving(piece, null));
+      assert.equal(more.length, 0);
+      assert.equal(found?.kind, "conflict");
+      assert.equal((found?.value as readonly number[])[0], second);
+      acceptStaged(moving(piece, second));
+    }
+  });
+
   test("a box that falls strikes at its own second and not at that of a picture", (): void => {
     const g: number = 9.81;
     const second: number = Math.sqrt((2 * 1.25) / g);
