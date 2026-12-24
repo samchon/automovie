@@ -5,9 +5,11 @@ import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILoosePair } from "./ILoosePair";
+import type { ILooseRule } from "./ILooseRule";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseTouch } from "./ILooseTouch";
+import { RISES } from "./RISES";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { addGrips } from "./addGrips";
@@ -16,8 +18,12 @@ import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
+import { readDampingRatio } from "./readDampingRatio";
 import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
+
+/** A cord does not rebound from what is firm, so nothing of its speed is left there. */
+const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDampingRatio(0) };
 
 /**
  * Write what solids do to the points and pieces of cords, and these to rigid bodies.
@@ -26,12 +32,13 @@ import { readSpeed } from "./readSpeed";
  * points, so a piece that lies flat adds nothing and one over an edge is held there. The
  * push has no jump between the two cases. What overlapped at the begin of the request pushes
  * nothing, because it would throw both apart. What gives way takes something of the energy with
- * which a cord goes in.
+ * which a cord goes in, and what is firm takes all of it.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
  * @param readings Distance of each pair at the present places.
+ * @param length Seconds of the step.
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param reach Seconds that turn a way from `old` into a speed.
  * @param held Places where something that sticks came in touch in this step, by slot. They
@@ -39,7 +46,7 @@ import { readSpeed } from "./readSpeed";
  * @param sunk What still overlaps without a push, by slot. It is written.
  */
 export function writeTouches(
-  { pieces, masses, lengths, carriers, cords, solids }: ILooseCase,
+  { props: { gravity }, pieces, masses, lengths, carriers, cords, solids, distance: tolerance }: ILooseCase,
   system: ILooseSystem,
   pairs: readonly ILoosePair[],
   places: Float64Array,
@@ -47,11 +54,13 @@ export function writeTouches(
   from: ILooseState,
   frames: readonly (readonly [Float64Array, Float64Array])[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
+  length: number,
   old: Float64Array,
   reach: number,
   held: Map<number, [number, number, number]>,
   sunk: Map<number, number>,
 ): readonly ILooseTouch[] {
+  const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const depths: Map<number, number> = new Map();
   const inside: Map<number, number> = new Map();
   for (const [index, { item, solid, points, cord }] of pairs.entries()) {
@@ -96,6 +105,15 @@ export function writeTouches(
     const sticks: boolean = mark === 3 || (rule.kind === "sticks" && depth > 0);
     if (depth <= 0 && !sticks) continue;
 
+    // With which speed both meet, where the step begins. Of what sticks every direction counts.
+    const [u, v]: readonly (readonly number[])[] = [
+      [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.speeds[3 * point + axis], 0)), readSpeed(before, at),
+    ];
+    const meets: number = weight * length + (sticks
+      ? Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2)
+      : up.reduce((sum, value, axis) => sum + value * (v[axis] - u[axis]), 0));
+    const strikes: boolean = mark === 0 && !middle && !isSoft(rule) && meets > 0 && meets * meets > 2 * weight * RISES * tolerance;
+
     const give: number = rule.give ?? from.give;
     const force: [number, number, number] = [0, 0, 0];
     const stiffness: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -107,7 +125,9 @@ export function writeTouches(
       const stuck: [number, number, number] | undefined = mark === 3
         ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]] : held.get(slot);
       const spot: [number, number, number] = [places[3 * item], places[3 * item + 1], places[3 * item + 2]];
-      const kept: [number, number, number] = stuck ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
+      // It is caught on the surface, however far the step had gone on behind it.
+      const [ox, oy, oz]: readonly number[] = spot.map((value, axis) => value + Math.max(0, depth) * up[axis] - after[axis]);
+      const kept: [number, number, number] = stuck ?? turnInto(after, 0, ox, oy, oz);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const spring = pushSpring([spot[0] - x, spot[1] - y, spot[2] - z], give, Infinity);
@@ -123,7 +143,7 @@ export function writeTouches(
       const speed: readonly number[] = readSpeed(after, at);
       const rate: number = [0, 1, 2].reduce((sum, axis) =>
         sum - up[axis] * (points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]), 0);
-      const late: number = isSoft(rule) ? readRunOut(rule, pressed.first, depth, points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0), pressed.force / depth) : 0;
+      const late: number = middle ? 0 : readRunOut(isSoft(rule) ? rule : FIRM, pressed.first, depth, points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0), pressed.force / depth);
       const { press: push, climb } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
       below = pressed.first;
       if (rule.layers.length > 0) depth = from.give * push;
@@ -170,7 +190,7 @@ export function writeTouches(
           addBlock(system, system.points[point], system.points[column], stiffness, shares[k] * shares[other]);
       }
     touches.push({
-      pair, depth, anchor,
+      pair, depth, anchor, strikes,
       load: { statement: rule.statement, mover: carriers[solid], force: [-force[0], -force[1], -force[2]], point: at },
     });
   }

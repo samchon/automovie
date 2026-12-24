@@ -12,6 +12,9 @@ export interface ILooseTouch {
   /** Where it holds to the solid from now on, in the axes of its link. */
   readonly anchor: readonly [number, number, number];
 
+  /** Whether both meet in this step with a speed that something firm ends at once. */
+  readonly strikes: boolean;
+
   /** What the solid receives. */
   readonly load: ILooseLoad;
 }

@@ -12,9 +12,10 @@ What is written moves cords, free rigid bodies and loose joints. Sheets, volumes
 
 For what is written the methods are:
 
-- Steps by the backward formula of second order for unequal steps: Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, III.5. The ratio of two steps stays at 2, below the bound 2.41 of Grigorieff 1983.
+- Steps by the backward formula of second order for unequal steps: Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, III.5. The ratio of two steps stays at 2, below the bound 2.41 of Grigorieff 1983. A step in which a cord strikes something firm, and the two behind it, are of first order after Moreau 1988, because a look back over the jump would throw the cord back. Their error is told by two halves, section II.4 of the first book.
 - Places and pulls in one sparse system after Deul, Kugelstadt, Weiler and Bender 2018, eliminated in the order of Tinney and Walker 1967. What keeps light points between heavy ones stable is the geometric stiffness of Tournier, Nesme, Gilles and Faure 2015.
 - The bend of a straight rod by Bergou and others 2008, section 4.2.
+- What is firm takes all speed of a cord by a damper that only pushes, with the ratio of Schwager and Pöschel 2007.
 - Friction as a spring that slips, Cundall and Strack 1979. Distances come from `AutoMoviePhysicsClearanceReading`.
 - Drag by the formula of Sucker and Brauer in `pushRod`. The mass of the fluid that moves along by Lamb 1932, article 68.
 - Rest by the greatest energy of motion, Barnes 1999.
@@ -30,6 +31,6 @@ Constants: at most 24 rounds, because trials that settled needed at most 22. Ste
 
 `AutoMoviePhysicsLooseSimulation.rigids.test.ts` does the same for free bodies and loose joints.
 
-Not satisfied, for three reasons. None of these tests was run. Of the source nothing was run either: earlier trials outside the repository showed that the method holds a cord on a post up to the capstan bound and falls with an error of second order, and they were of other code in a plane. And in `AutoMoviePhysicsLooseSimulation.test.ts` the sheet that is cut cannot pass before its part is written. Repair: write it, run all three files and set this clause by the result.
+Not satisfied, for two reasons. The last run, of 2026-12-24 at commit `3e4935ceaa`, passed 38 of these 45 tests. Five failures came from the source, two from the tests, and what was changed for them was never run. The slip of a cord on a post and its rest there are not explained with certainty. And in `AutoMoviePhysicsLooseSimulation.test.ts` the sheet that is cut cannot pass before its part is written. Repair: write it, run all three files and set this clause by the result.
 
 - satisfied: false

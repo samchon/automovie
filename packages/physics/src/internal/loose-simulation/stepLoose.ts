@@ -71,11 +71,18 @@ const CALM: number = 5;
  * Everything that leads is read at the end of the step, so nothing is predicted. The step
  * looks back over two places and two speeds. After a jump it looks back over one.
  *
+ * Where a cord meets something firm its speed jumps within the step. A look back over two places
+ * would carry the speed before on and throw the cord back by up to two thirds of its way in the
+ * step. So this step is made anew with a look back over one, and so are the two behind it: the
+ * first of them takes the rest of the speed, and only the second looks back on a speed that it left.
+ *
  * @param opens Whether solids that would strike each other push nothing yet, which finds the
  *   state in which they meet.
  * @returns The step, or the greatest change that was left in metres when it did not settle.
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.5: the backward formula of second order for unequal steps, and its error.
+ * @reference Moreau, Unilateral contact and dry friction in finite freedom dynamics, 1988: a step of
+ *   first order takes the speed of an inelastic impact within the step, without looking for its second.
  * @reference Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
  *   greatest ratio.
  */
@@ -166,7 +173,7 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
-    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, old, reach, held, left);
+    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, old, reach, held, left);
     const met = readMeets(one, meets, places, states, end, from.spots);
     if (!met.success) return met;
     nears = met.value;
@@ -204,6 +211,13 @@ export function stepLoose(
     grown = next > change ? grown + 1 : 0;
     change = next;
     follow();
+  }
+
+  const work: number = round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length);
+  const jumps: boolean = touches.some(({ strikes }) => strikes);
+  if (jumps && ratio > 0) {
+    const again = stepLoose(one, span, { ...from, step: 0 }, second, end, opens);
+    return again.success && typeof again.value !== "number" ? { success: true, value: { ...again.value, work: again.value.work + work } } : again;
   }
 
   const led: readonly boolean[] = points.map((node) => node < 0);
@@ -246,8 +260,8 @@ export function stepLoose(
     const [x, y, z]: [number, number, number] = sums.get(key) ?? [0, 0, 0];
     return Math.sqrt(x * x + y * y + z * z);
   }
-  // What stops a point in the step that catches it is no lasting pull.
-  for (const { pair: { cord, solid, rule, slot }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null && from.marks[slot] === 3) gather(cord * solids.length + solid, force);
+  // What stops a point in the step that catches it, and in the next one, is no lasting pull.
+  for (const { pair: { cord, solid, rule, slot }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null && from.marks[slot] === 3 && from.calm >= 0) gather(cord * solids.length + solid, force);
   const loosened = [...sums.keys()].flatMap((key) => {
     const [cord, solid]: [number, number] = [Math.floor(key / solids.length), key % solids.length];
     const { rule } = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.pair;
@@ -270,9 +284,9 @@ export function stepLoose(
   const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
   // A step that looks back over one place has no jump behind it, only a lower order.
-  const calm: number = changed ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
+  const calm: number = jumps ? -1 : changed || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
-  const caught: boolean = marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
+  const caught: boolean = jumps || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
@@ -310,7 +324,7 @@ export function stepLoose(
     value: {
       second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, loosened, freed,
       way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
-      work: round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length),
+      work,
       state: {
         ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone,
         before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,

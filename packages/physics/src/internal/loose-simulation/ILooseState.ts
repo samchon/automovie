@@ -84,7 +84,7 @@ export interface ILooseState {
   /** Seconds of the last step, or 0 when nothing before counts any more. */
   step: number;
 
-  /** Steps since a touch began or ended, up to five. */
+  /** Steps since a touch began or ended, up to five. -1 behind a step in which a speed jumped. */
   calm: number;
 
   /** How often a sixtieth of a second is halved. */

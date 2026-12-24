@@ -12,6 +12,7 @@ import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
+import { RISES } from "./RISES";
 import { addGrips } from "./addGrips";
 import { easePress } from "./easePress";
 import { isPoint } from "./isPoint";
@@ -26,9 +27,6 @@ import { writeRoll } from "./writeRoll";
 
 /** Number of the one point at which something that passes is held back. */
 const INSIDE: number = -2;
-
-/** Share of the tolerance that a rebound has to rise, or that a blow has to go in, so that it is seen. */
-const RISES: number = 1 / 10;
 
 /** A point at which both press each other, before the speeds count. */
 interface IBorne {

@@ -294,6 +294,8 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const turned = simulate({
       bodies: [crate(0, mass, half), crate(1, other, half)], contacts: [glue], gravity: zero,
       start: [at(0, [0, aside, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [0.2 + gap, 0, 0])], interval: { start: 0, end: 0.2 },
+      // A step of length h tells the speed of a turn w to within (w h)^2 / 3 of it, so this asks for shorter ones.
+      tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
     }).end;
     const share: number = (mass * other) / (mass + other);
     const spin: number = (-share * speed * aside) / (momentsOf(mass, half)[2] + momentsOf(other, half)[2] + share * (0.2 * 0.2 + aside * aside));

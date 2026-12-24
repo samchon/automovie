@@ -290,7 +290,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const count: number = 10;
     const hangs = body(row(count, 0.5, [0, 0, 0], [0, -1, 0]), [0]);
     const [carried] = simulate({ bodies: [{ ...hangs, pieces: { ...hangs.pieces!, ...move([0, 0, 0], [2, 0, 0]) } }], interval: { start: 0, end: 0.1 } }).loose;
-    assert.deepEqual(carried.map(({ link, places }) => [link, places.length]), [[0, 2 * 3 * (count + 1)]], "one cubic");
+    // It hangs still in the axes of the link that carries it, however fast that one goes.
+    assert.deepEqual(carried.map(({ link, places }) => [link, places.length]), [[0, 3 * (count + 1)]], "one state");
     for (const [k, value] of carried[0].places.entries())
       near(value, k % 3 === 1 ? -0.05 * (Math.floor(k / 3) % (count + 1)) : 0, 0.001, `number ${k} in the link`);
 
@@ -299,6 +300,20 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const states: number = falls.reduce((sum, { places }) => sum + places.length / 3 / (count + 1), 0);
     assert.ok(states < 30, `a parabola over 30 frames takes ${states} states`);
     assert.ok(falls.every(({ link, error }) => link === -1 && error <= 1e-4));
+  });
+
+  test("a cord that falls on something firm does not rise again", (): void => {
+    const points = row(10, 0.4, [0, 0.05, 0]);
+    // It meets the plate after 97 milliseconds with nearly one metre per second.
+    const { loose: [blocks] } = simulate({ bodies: [body(points, [])], led: [plate(material)], contacts: [rubs(0.5)], start: lay(points), interval: { start: 0, end: 0.4 } });
+    let [lowest, risen]: [number, number] = [Infinity, 0];
+    for (const { places } of blocks)
+      for (let k: number = 1; k < places.length; k += 3) {
+        lowest = Math.min(lowest, places[k]);
+        risen = Math.max(risen, places[k] - lowest);
+      }
+    near(lowest, 0.004, 1e-4, "where it lies");
+    assert.ok(risen < 2e-4, `it rises again by ${risen} metres`);
   });
 
   test("a pair does what is stated", (): void => {
