@@ -48,8 +48,6 @@ export type * from "./IAutoMovieRenderOwnerCost";
 export type * from "./IAutoMovieRenderReassembly";
 export type * from "./IAutoMovieRenderReport";
 export type * from "./IAutoMovieRenderSubject";
-export type * from "./IAutoMovieRenderSubjectOfCompiledShot";
-export type * from "./IAutoMovieRenderSubjectOfShot";
 export type * from "./IAutoMovieRenderTarget";
 export type * from "./IAutoMovieRenderTargetAsset";
 export type * from "./IAutoMovieRenderTargetDrift";

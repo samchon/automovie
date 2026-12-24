@@ -14,7 +14,6 @@ import { inspectFilm } from "../inspection/inspectFilm";
 import { keypoints } from "../inspection/keypoints";
 import { occlusion } from "../inspection/occlusion";
 import { pinhole } from "../inspection/pinhole";
-import { measureRenderInventory } from "../inventory/measureRenderInventory";
 import { resolveShotLighting } from "../lighting/resolveShotLighting";
 import type { IShotReader } from "../reader/IShotReader";
 import { ProductionReader } from "../reader/ProductionReader";
@@ -61,7 +60,6 @@ export function installFilm(
       display,
       lighting: resolveShotLighting,
       buildup: prepareBuildup,
-      inventory: measureRenderInventory,
       attention: measureStagedAttention,
       sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
         if (production instanceof ProductionReader) return production.sound();

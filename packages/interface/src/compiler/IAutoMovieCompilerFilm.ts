@@ -24,7 +24,6 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
-  IAutoMovieMeasureRenderInventory,
   IAutoMovieMixFilmSound,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
@@ -36,7 +35,6 @@ import type {
   IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
-  IAutoMovieRenderInventory,
   IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
@@ -75,14 +73,6 @@ export interface IAutoMovieCompilerFilm {
   attention(
     input: IAutoMovieCompilerFilm.IAttention,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Attribute frame costs to the displayed subject and its rendering passes.
-   * Preserve a partial inventory when uncertainty prevents a complete bound.
-   */
-  inventory(
-    input: IAutoMovieMeasureRenderInventory.IProps,
-  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, IAutoMovieRenderInventory | null>;
 
   readonly clock: IAutoMovieFilmFrameClock;
 
