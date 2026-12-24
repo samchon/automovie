@@ -1245,8 +1245,21 @@ test("a coat declared before its carrier shares the bind and has no independent 
   assert.deepEqual(coat.transform, identity());
   assert.deepEqual(Object.keys(solids), ["bar"]);
   assert.deepEqual(Object.keys(model.masses), ["bar"]);
-  for (const bad of [{ stands: true }, { origin: { part: "bar" } }])
-    assert.ok(!modelAttempt("model.assembly", () => compile({ ...input, ...bad })).success);
+  // A model that is moved takes its coat along.
+  const drawn: readonly number[] = Array.from(coat.geometry.mesh.positions);
+  const before = carrier.transform!.translation;
+  // It stands on the ground already, and its bar lies more than a metre from its origin.
+  for (const [moved, far] of [[{ stands: true }, 0], [{ origin: { part: "bar" } }, 1]] as const) {
+    const [skin, bar] = compile({ ...input, ...moved }).model.parts;
+    assert.ok(skin?.geometry.type === "mesh" && bar?.transform);
+    assert.deepEqual(skin.geometry.mesh.partSkin?.binds, [bar.transform]);
+    const { x, y, z } = bar.transform.translation;
+    assert.ok(Math.hypot(x - before.x, y - before.y, z - before.z) >= far);
+    const way: readonly number[] = [x - before.x, y - before.y, z - before.z];
+    assert.equal(skin.geometry.mesh.positions.length, drawn.length);
+    for (const [k, value] of Array.from(skin.geometry.mesh.positions).entries())
+      assert.ok(Math.abs(value - drawn[k]! - way[k % 3]!) <= 1e-12, `number ${k} is ${value}`);
+  }
   assert.throws(() => compile({ ...input, joints: [
     { id: "elbow", kind: "hinge", at: { part: "bar" }, travel: 60, carries: ["coat"] },
   ] }), /coat/);

@@ -708,14 +708,20 @@ describe("AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges", (): vo
     assert.ok(close(convex(box, measured, { x: 0.495, y: 0.5, z: 0 }), 0.005, 1e-9), "near the edge");
 
     // 2.
-    const rims: IAutoMovieMeasureFeatureEdges.IResult = measure(
-      AutoMovieGeometryPrimitiveMeshingOperations.tessellate({
-        type: "cylinder",
-        radius: 0.3,
-        height: 1,
-      }),
-    );
-    assert.equal(rims.edges.length, 32, "rim count");
+    const cylinder: IAutoMovieTessellation = AutoMovieGeometryPrimitiveMeshingOperations.tessellate({
+      type: "cylinder",
+      radius: 0.3,
+      height: 1,
+    });
+    const rims: IAutoMovieMeasureFeatureEdges.IResult = measure(cylinder);
+    // A closed rim has as many edges as corners, and the size of the cylinder says how many these are.
+    const corners: Set<string> = new Set();
+    for (let i: number = 0; i < cylinder.positions.length; i += 3) {
+      const [x, y, z]: number[] = [0, 1, 2].map((k: number): number => Math.round(1e9 * cylinder.positions[i + k]!));
+      if (Math.hypot(x!, z!) > 1e8) corners.add(`${x},${y},${z}`);
+    }
+    assert.ok(corners.size >= 32, "rim corners");
+    assert.equal(rims.edges.length, corners.size, "rim count");
     assert.ok(rims.edges.every(
         (e: Edge): boolean =>
           e.convex &&

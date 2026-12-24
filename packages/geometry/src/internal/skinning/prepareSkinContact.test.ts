@@ -17,7 +17,8 @@ const mesh: IAutoMovieMesh = {
     joints: ["hips", "spine"],
     boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
     weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
-    strain: { maximum: 2, radii: [0.2, 0.2] },
+    // The blend of the two bones shrinks what it turns to 0.71 of its length, which this limit does not allow.
+    strain: { maximum: 1.2, radii: [0.2, 0.2] },
   },
 };
 const joint = (bone: "hips" | "spine", parent: "hips" | null, y: number): IAutoMovieSkeleton["bones"][number] =>

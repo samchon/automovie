@@ -70,10 +70,15 @@ describe("tessellateSurface", (): void => {
     assert.ok(!line.success && line.value === null);
     assert.deepEqual(line.errors.map(({ path }) => path), ["$input.polygon"]);
     const beside = tessellateSurface({ ...flat, height: {
-      kind: "heightfield", originX: 10, originZ: 10, spacingX: 1, spacingZ: 1, columns: 2, rows: 2, samples: [0, 0, 0, 0],
+      kind: "heightfield", originX: 10, originZ: 10, spacingX: 1, spacingZ: 1, columns: 2, rows: 2, samples: [5, 1, 2, 3],
     } });
-    assert.ok(!beside.success && beside.value === null);
-    assert.deepEqual(beside.errors.map(({ path }) => path), ["$input.height"]);
+    // Beside its samples a heightfield goes on at the height of its border.
+    assert.ok(beside.success);
+    const { positions } = beside.value;
+    assert.ok(Array.from(positions).every((value: number, i: number): boolean => i % 3 !== 1 || value === 5));
+    for (const [x, z] of [[0, 0], [2, 0], [2, 1], [0, 1]] as const)
+      assert.ok(Array.from({ length: positions.length / 3 }, (_: unknown, i: number): number => i)
+        .some((i: number): boolean => positions[3 * i] === x && positions[3 * i + 2] === z), `corner ${x}, ${z}`);
     const both = tessellateSpace({ id: "yard", surfaces: [flat, degenerate], walkable: [] });
     assert.deepEqual(both.map(({ success }) => success), [true, false]);
     assert.ok(!both[1]!.success);
