@@ -7,15 +7,14 @@ import { BED_CRIB } from "./BED_CRIB";
 import { BED_CRIB_TOP } from "./BED_CRIB_TOP";
 import { BED_GOBED } from "./BED_GOBED";
 import { BED_HEIGHT } from "./BED_HEIGHT";
-import { BED_ISOFLEX } from "./BED_ISOFLEX";
-import { BED_MATTRESS } from "./BED_MATTRESS";
 import { BED_MYDAL } from "./BED_MYDAL";
 import { BED_PRIME } from "./BED_PRIME";
 import { BED_SIDERAIL } from "./BED_SIDERAIL";
 import { BED_SIZES } from "./BED_SIZES";
 
 /**
- * The band of each free dimension of createBed, by kind.
+ * The band of each published free dimension of createBed, by kind. A size no
+ * source gives is the author's to state and has no band.
  */
 export const BED_BANDS: Readonly<
   Record<
@@ -33,14 +32,6 @@ export const BED_BANDS: Readonly<
       36 * AutoMovieArchetypeUnits.INCH,
       BED_HEIGHT,
     ),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      50,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   double: {
     width: AutoMovieArchetypeBand.metres(1.35, 1.35, BED_SIZES),
@@ -50,24 +41,8 @@ export const BED_BANDS: Readonly<
       36 * AutoMovieArchetypeUnits.INCH,
       BED_HEIGHT,
     ),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      45,
-      75,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   mattress: {
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      10,
-      30,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   hospital: {
     width: AutoMovieArchetypeBand.metres(
@@ -87,15 +62,7 @@ export const BED_BANDS: Readonly<
       0.737,
       `${BED_GOBED}: the litter top's range`,
     ),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.15, BED_ISOFLEX, true),
     rail: AutoMovieArchetypeBand.metres(0.22, 0.22, BED_SIDERAIL),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      150,
-      250,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   gurney: {
     width: AutoMovieArchetypeBand.metres(
@@ -124,13 +91,6 @@ export const BED_BANDS: Readonly<
       `${BED_PRIME}: the height range`,
     ),
     thickness: AutoMovieArchetypeBand.metres(0.14, 0.14, BED_PRIME),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      80,
-      120,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   crib: {
     width: AutoMovieArchetypeBand.metres(
@@ -158,13 +118,6 @@ export const BED_BANDS: Readonly<
       6 * AutoMovieArchetypeUnits.INCH,
       `${BED_CRIB}: the mattress's greatest thickness, which the model takes`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      35,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   bunk: {
     width: AutoMovieArchetypeBand.metres(0.9, 0.9, `${BED_MYDAL}: the mattress`),
@@ -174,18 +127,5 @@ export const BED_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(1.57, 1.57, BED_MYDAL),
     gap: AutoMovieArchetypeBand.metres(0.91, 0.91, BED_MYDAL),
     clearance: AutoMovieArchetypeBand.metres(0.2, 0.2, BED_MYDAL),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.19,
-      `${BED_MYDAL}: the mattress at most 19 cm; the least is authored`,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      70,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
 };

@@ -1,13 +1,12 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_UNITS } from "./BED_UNITS";
@@ -15,7 +14,18 @@ import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
 
 type Option = IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension>;
 
-const OPTIONS = furnitureOptions(BED_BANDS);
+/** The sizes of each kind that no source gives, which the author states. */
+const STATED: Readonly<
+  Record<AutoMovieArchetypeBed.Kind, readonly AutoMovieArchetypeBed.Dimension[]>
+> = {
+  single: ["thickness", "mass"],
+  double: ["thickness", "mass"],
+  mattress: ["thickness", "mass"],
+  hospital: ["thickness", "mass"],
+  gurney: ["mass"],
+  crib: ["mass"],
+  bunk: ["thickness", "mass"],
+};
 
 /**
  * The dimensions of the bed family, published or a specimen's, and a loose
@@ -33,9 +43,9 @@ export function drawBed(
 ): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
   const option = (
     of: AutoMovieArchetypeBed.Kind,
-    bands: ReturnType<typeof publishedBands> = publishedBands(of),
+    bands: (typeof BED_BANDS)[AutoMovieArchetypeBed.Kind] = BED_BANDS[of],
   ): Option => ({
-    limits: OPTIONS[of].limits,
+    limits: statedLimits(of),
     choices: {
       sizes: specimenChoice<AutoMovieArchetypeBed.Dimension>(
         params.sizes,
@@ -55,11 +65,11 @@ export function drawBed(
   // of ordinary beds is for a seed alone.
   const chosen = params.height !== undefined && params.sizes !== "specimen";
   const platform = (of: "single" | "double"): Option => {
-    const { height: ordinary, ...others } = publishedBands(of);
+    const { height: ordinary, ...others } = BED_BANDS[of];
     return {
       ...option(of, chosen ? others : { height: ordinary, ...others }),
       limits: {
-        ...OPTIONS[of].limits,
+        ...statedLimits(of),
         footHeight: {
           unit: BED_UNITS.footHeight,
           minimum: build.handRoom,
@@ -137,13 +147,26 @@ export function drawBed(
   };
 }
 
-/** The published sizes of a kind; an estimate is the author's to state. */
-function publishedBands(
+/** The positive sizes a kind requires of its author. */
+function statedLimits(
   of: AutoMovieArchetypeBed.Kind,
-): Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>> {
+): Partial<
+  Record<
+    AutoMovieArchetypeBed.Dimension,
+    IAutoMovieModelLimit<AutoMovieArchetypeBed.Dimension>
+  >
+> {
   return Object.fromEntries(
-    Object.entries(BED_BANDS[of]).filter(
-      ([, band]) => !("provisional" in band && band.provisional),
-    ),
+    STATED[of].map((name) => [
+      name,
+      {
+        required: true,
+        unit: BED_UNITS[name],
+        minimum: 0,
+        open: "minimum",
+        maximum: null,
+        source: `Positive authored ${of} ${name} in ${BED_UNITS[name]}`,
+      } satisfies IAutoMovieModelLimit<AutoMovieArchetypeBed.Dimension>,
+    ]),
   );
 }

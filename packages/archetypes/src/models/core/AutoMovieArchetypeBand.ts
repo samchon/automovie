@@ -4,19 +4,8 @@ import type {
   IAutoMovieModelFigures,
 } from "@automovie/interface";
 
-import { createArchetypeBand } from "../../internal/seeded-parameters/createArchetypeBand";
-
 /** States a family's finite measurement bands with their units and sources. */
 export namespace AutoMovieArchetypeBand {
-  /**
-   * Source label of a mass that no source gives.
-   *
-   * Pass `true` for `provisional` with it: a furniture family then requires the
-   * mass from its author and never draws it.
-   */
-  export const TYPICAL_MASS: string =
-    "Authored typical product mass";
-
   /**
    * State an inclusive band of finite measurements.
    *
@@ -24,8 +13,6 @@ export namespace AutoMovieArchetypeBand {
    * @param minimum Lower endpoint in `unit`.
    * @param maximum Upper endpoint in `unit`. Equal endpoints fix a value.
    * @param source Reference or measurement supporting the interval.
-   * @param provisional Pass `true` to record an estimate or a secondary source.
-   *   The marker is omitted otherwise.
    * @returns The band record, ready for an applicable dimension.
    */
   export function of(
@@ -33,9 +20,8 @@ export namespace AutoMovieArchetypeBand {
     minimum: number,
     maximum: number,
     source: string,
-    provisional?: boolean,
   ): IAutoMovieModelBand {
-    return createArchetypeBand(unit, minimum, maximum, source, provisional);
+    return { minimum, maximum, unit, source };
   }
 
   /**
@@ -44,16 +30,14 @@ export namespace AutoMovieArchetypeBand {
    * @param minimum Lower endpoint in metres.
    * @param maximum Upper endpoint in metres.
    * @param source Reference or measurement supporting the interval.
-   * @param provisional Pass `true` to mark an estimate or secondary source.
    * @returns The corresponding metre band.
    */
   export function metres(
     minimum: number,
     maximum: number,
     source: string,
-    provisional?: boolean,
   ): IAutoMovieModelBand {
-    return createArchetypeBand("m", minimum, maximum, source, provisional);
+    return of("m", minimum, maximum, source);
   }
 
   /**

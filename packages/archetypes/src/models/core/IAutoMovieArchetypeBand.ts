@@ -18,9 +18,6 @@ export interface IAutoMovieArchetypeBand {
   /** Shared measurement unit of both endpoints. */
   unit: AutoMovieArchetypeBandUnit;
 
-  /** Measurement, reference or estimate used to set the interval. */
+  /** Measurement or reference used to set the interval. */
   source: string;
-
-  /** True when the interval is estimated or relies on a secondary source. */
-  provisional?: boolean;
 }

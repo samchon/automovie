@@ -11,7 +11,7 @@ import { inspectArchetypeFault } from "./inspectArchetypeFault";
  * Every banded dimension a selecting family takes in silence beyond its kind's
  * band, does not draw, or finds at fault without naming it: each kind's every
  * banded dimension is asked at twice its band's maximum, or at its declared limit
- * boundary when the declaration replaces a provisional band with an authored limit.
+ * boundary when the declaration takes an authored limit in place of the band.
  *
  * @param bands The selector's bands, by kind.
  * @param create The selector, building one kind with one dimension.

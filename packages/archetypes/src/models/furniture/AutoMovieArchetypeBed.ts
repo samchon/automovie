@@ -519,8 +519,8 @@ export namespace AutoMovieArchetypeBed {
   export const BUILD: Readonly<IBuild> = BED_BUILD;
 
   /**
-   * Band dimensions by saved kind. The loose-mattress catalogue owns its width
-   * and length.
+   * Published dimensions by kind. The loose-mattress catalogue owns its width
+   * and length, and the author states every size that has no band here.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>

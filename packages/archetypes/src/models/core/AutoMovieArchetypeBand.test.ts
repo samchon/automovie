@@ -54,11 +54,10 @@ test("a band keeps the unit its author names", () => {
   });
 });
 
-test("the compiler reports reversed and provisional measurements", () => {
+test("the compiler reports reversed measurements", () => {
   for (const band of [
     AutoMovieArchetypeBand.of("m", 2, 1, "reversed"),
     AutoMovieArchetypeBand.metres(2, 1, "reversed"),
-    AutoMovieArchetypeBand.metres(1, 2, "unsupported estimate", true),
   ]) {
     const result = publish(band);
     const faults = requireDrawnFaults(result);
