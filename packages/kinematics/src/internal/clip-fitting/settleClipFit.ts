@@ -39,6 +39,6 @@ export function settleClipFit(
     });
     tolerance = { ...tolerance, time: TIME };
   }
-  const { map, origins } = settleClipMap(props.map, links, clip, props.rig, tolerance, tell);
+  const { map, origins } = settleClipMap(props.map, links, clip, props.rig, props.body, tolerance, tell);
   return { props: { ...props, clip, links, tolerance, map }, origins };
 }

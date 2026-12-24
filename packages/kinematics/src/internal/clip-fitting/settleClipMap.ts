@@ -4,11 +4,11 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import type { ClipFindingReport } from "./ClipFindingReport";
 import type { IClipOrigins } from "./IClipOrigins";
 import type { clipFinding } from "./clipFinding";
-import { findRigCoordinates } from "./findRigCoordinates";
 import { findRigEnd } from "./findRigEnd";
 import { listClipChain } from "./listClipChain";
 import { settleClipContact } from "./settleClipContact";
 import { settleClipTurn } from "./settleClipTurn";
+import { settleRigValues } from "./settleRigValues";
 
 type Told = Parameters<typeof clipFinding>[1];
 type Segments = Told["segments"];
@@ -23,6 +23,7 @@ const CHANNEL_ERROR: number = 0.001;
  * reported by the fit as left out, like all that never had one.
  *
  * @param links The links of the recording, a parent before its children.
+ * @param body The body that has the rig.
  * @returns The map, whose names all exist, with the numbers that its entries had.
  */
 export function settleClipMap(
@@ -30,6 +31,7 @@ export function settleClipMap(
   links: readonly AutoMovieKinematicsClipFitting.ILink[],
   clip: IAutoMovieClip,
   rig: IAutoMovieResolvedRig,
+  body: string,
   tolerance: IAutoMovieTolerance,
   tell: ClipFindingReport,
 ): { readonly map: IAutoMovieClipMap; readonly origins: IClipOrigins } {
@@ -132,13 +134,7 @@ export function settleClipMap(
   });
 
   const { place } = map;
-  const values = place.values?.filter(({ of, axis, value }, index) => {
-    const found: ReturnType<typeof findRigCoordinates> = findRigCoordinates(rig, { of, axis });
-    const segments: Segments = ["map", "place", "values", index];
-    if (!found) return add("reference", segments, axis === undefined ? of : `${of}.${axis}`, "One coordinate or a share of the rig", "The rig has no such coordinate, or the joint has several and no axis is named. The value is left out.", "Name a joint with its axis, a share or a channel.");
-    if (!found.shares) return add("unsupported", segments, of, "A share whose parts are stated", `The parts of ${of} follow from comfort, which a fit does not read. The value is left out.`, "State the value of each joint.");
-    return typeof value === "number" || add("unsupported", [...segments, "value"], null, "A plain number", "The compared pose is read before any other number, so its rest value counts.", "State the value itself.");
-  });
+  const values = place.values && settleRigValues(rig, body, place.values, tell);
   const { carrier: _, ...rest } = map;
   return {
     map: {

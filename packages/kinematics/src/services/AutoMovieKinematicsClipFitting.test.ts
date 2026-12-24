@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieRigJointMotion,
   IAutoMovieStagingBase,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRelation,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -719,6 +720,45 @@ describe("A recorded chain on a chain", (): void => {
     const doubled = fit({ links, clip: { ...clip, tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation" ? { ...track, values: track.values.map((value) => 2 * value) } : track)) } });
     assert.ok(doubled.success && (doubled.warnings?.length ?? 0) > 0);
     assert.equal(doubled.value.statements.length, ordered.value.statements.length);
+  });
+
+  test("the compared pose divides a share as a staging does and reads a number that follows from the rig", (): void => {
+    const hinge = (least: number, most: number, below?: number): IAutoMovieRigJointMotion => ({
+      type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range: { least, most }, rest: 0, ...(below !== undefined && { comfort: { type: "square", below, above: below } }) }],
+    });
+    const parts = (shares: readonly [number, number] | null): IAutoMovieRig["shares"] =>
+      [{ id: "both", parts: ["part-0", "part-1"].map((of, index) => ({ coordinate: { of }, ...(shares && { share: shares[index]! }) })) }];
+    const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 1));
+    // Nothing of the recording bends the joints, so they keep the compared pose.
+    const bent = (motion: (joint: number) => IAutoMovieRigJointMotion, shares: readonly [number, number] | null, value: IAutoMovieStagingNumber) => {
+      const rig: IAutoMovieResolvedRig = admit({ ...createChain([0.5, 0.5], motion), shares: parts(shares)! });
+      const map: IAutoMovieClipMap = mapOf([0.5, 0.5], {});
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip, links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE, map: { ...map, place: { ...map.place, values: [{ of: "both", value }] } },
+      });
+      const named = (of: string): number => Number(result.value?.start.values?.find((one) => one.of === of)?.value ?? 0);
+      const told = [...(result.success ? [] : result.errors), ...(result.warnings ?? [])].filter(({ segments }) => segments[1] === "place").map(({ kind, segments }) => [kind, segments]);
+      return { parts: [named("part-0"), named("part-1")], told };
+    };
+    const near = (found: ReturnType<typeof bent>, first: number, second: number): void => {
+      assert.ok(Math.abs(found.parts[0]! - first) < 1e-9 && Math.abs(found.parts[1]! - second) < 1e-9);
+      assert.deepEqual(found.told, []);
+    };
+    const wide = (): IAutoMovieRigJointMotion => hinge(-90, 90);
+    near(bent(wide, null, 40), 20, 20);
+    near(bent(wide, [0.25, 0.75], 40), 10, 30);
+    // The first part meets its range at 10, and the other one takes up the rest.
+    near(bent((joint) => (joint ? wide() : hinge(-10, 10)), [0.5, 0.5], 40), 10, 30);
+    // Of two costs 1 a^2 and 3 b^2 with a + b = 40 the least sum has a = 3 b.
+    near(bent((joint) => hinge(-90, 90, joint ? 3 : 1), null, 40), 30, 10);
+    // From -180 to 180 a share of 0.6 is 36.
+    near(bent(wide, null, { type: "range", coordinate: { body: "chain", of: "both" }, share: 0.6 }), 18, 18);
+    // Both joints are 0.5 m apart.
+    const frame = (name: string) => ({ type: "body" as const, body: "chain", frame: name });
+    near(bent(wide, null, { type: "length", from: frame("part-0"), to: frame("part-1"), share: 40 }), 10, 10);
+    near(bent(wide, null, { type: "drawn", law: "normal", mean: 12, deviation: 3, per: "body" }), 6, 6);
+    assert.deepEqual(bent((joint) => (joint ? wide() : hinge(-90, 90, 1)), null, 40), { parts: [20, 20], told: [["missing", ["map", "place", "values", 0]]] });
+    assert.deepEqual(bent(wide, null, { type: "pendulum", as: "time", length: 1, share: 1 }), { parts: [0, 0], told: [["unsupported", ["map", "place", "values", 0, "value"]]] });
   });
 
   test("a ring among the links is opened at its last one, and a recording without links stands still", (): void => {
