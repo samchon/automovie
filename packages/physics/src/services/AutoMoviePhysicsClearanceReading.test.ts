@@ -198,6 +198,35 @@ describe("The distance of solids at one pose", (): void => {
     assert.ok(back.normal.y > 0);
   });
 
+  test("a capsule over waves of ground has the distance of a dense sampling", (): void => {
+    const [radius, half, cell]: readonly [number, number, number] = [0.1, 0.4, 0.1];
+    const wave = (x: number): number => 0.3 * Math.sin(Math.PI * x);
+    const ripples = ground(0, {
+      kind: "heightfield", originX: -2, originZ: -2, spacingX: cell, spacingZ: 4, columns: 41, rows: 2,
+      samples: Array.from({ length: 82 }, (_, index) => wave(cell * (index % 41) - 2)),
+    });
+    // The heights between two samples lie on a straight line. Everything stays the same along z, so the nearest place is in the plane of the capsule.
+    const height = (x: number): number => {
+      const from: number = Math.min(39, Math.floor((x + 2) / cell + 1e-9));
+      const share: number = (x + 2) / cell - from;
+      return (1 - share) * wave(cell * from - 2) + share * wave(cell * (from + 1) - 2);
+    };
+    for (const [x, y, lean] of [[1.25, 0.5, 80], [1.2, 0.6, 30], [1.35, 0.35, 100], [-1.3, 0.8, 90]] as const) {
+      const turn: number = (lean * Math.PI) / 180;
+      const reading = read("apart", [rod(radius, half)], [ripples], at(x, y, 1, { x: 0, y: 0, z: Math.sin(turn / 2), w: Math.cos(turn / 2) }));
+      let sampled: number = Infinity;
+      for (let along: number = -200; along <= 200; ++along) {
+        const [px, py]: [number, number] = [x - (half * along * Math.sin(turn)) / 200, y + (half * along * Math.cos(turn)) / 200];
+        for (let step: number = 0; step <= 800; ++step) {
+          const gx: number = -2 + step / 200;
+          sampled = Math.min(sampled, Math.hypot(px - gx, py - height(gx)));
+        }
+      }
+      // Two samples of each side are at most 0.005 metres from the nearest places, so their distance is longer by far less than a millimetre.
+      close(reading.distance, sampled - radius, 0.001);
+    }
+  });
+
   test("a ground goes on below as far as anything lies", (): void => {
     const heights = ground(0, grid(() => 0));
     // In the hole and beside the outer wall, then within the ground, where the wall of the hole is nearest.

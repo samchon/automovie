@@ -245,6 +245,55 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
   });
 
+  test("a ball in a lift that speeds up presses with its weight and with what speeds it up", (): void => {
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 0.05, transform: { position: zero, rotation: still } };
+    const [mass, inertia]: [number, number] = [0.3, 0.4 * 0.3 * 0.05 * 0.05];
+    for (const rise of [2, -3]) {
+      // The floor goes by a t² / 2.
+      const place: IAutoMovieStagedCurve = { ...curve("place", [0, 0, 0]), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, rise / 2, 0, 0, 0, 0, 0) };
+      const found = simulate({
+        bodies: [free(0, mass, [inertia, inertia, inertia], [ball])], led: [{ ...plate(), move: { place, attitude: curve("attitude", about(0)) } }],
+        contacts: [answers(0.5)], start: [at(0, [0, 0.05, 0])],
+      });
+      near(last(found)[1], 0.05 + (rise * 0.25) / 2, 0.001, "height of the ball");
+      const { force } = found.loads.find(({ body }) => body === 9)!;
+      near(force.coefficients[force.coefficients.length - 8], -mass * (G + rise), 0.01 * mass * G, "push on the floor");
+    }
+  });
+
+  test("a body at rest on the wall of a turning drum presses outward without any weight", (): void => {
+    const [radius, spin, half]: [number, number, number] = [10, 1, 0.1];
+    // The attitude about z by its series, in pieces that are too short to tell it from the turn.
+    const count: number = 40;
+    const times: Float64Array = Float64Array.from({ length: count + 1 }, (_, k) => k / count);
+    const rate: number = spin / 2;
+    const attitude: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times,
+      coefficients: Float64Array.from([...times.subarray(0, count)].flatMap((second) => {
+        const [sine, cosine]: [number, number] = [Math.sin(rate * second), Math.cos(rate * second)];
+        return [
+          0, 0, 0, 0, 0, 0, 0, 0,
+          sine, rate * cosine, -(rate ** 2 * sine) / 2, -(rate * rate * rate * cosine) / 6,
+          cosine, -rate * sine, -(rate ** 2 * cosine) / 2, (rate * rate * rate * sine) / 6,
+        ];
+      })),
+    };
+    const wall: IAutoMovieRigSolid = {
+      kind: "box", id: "wall", material: "stone", halfExtents: { x: 1, y: 0.5, z: 1 }, transform: { position: { x: 0, y: -radius - half - 0.5, z: 0 }, rotation: still },
+    };
+    const found = simulate({
+      bodies: [crate(0, 2, [half, half, half])], led: [{ ...plate(), solid: wall, move: { place: curve("place", [0, 0, 0]), attitude } }], contacts: [answers(0.5)],
+      gravity: zero, start: [at(0, [0, -radius, 0], 0, [spin * radius, 0, 0, 0, 0, (spin * 180) / Math.PI])], interval: { start: 0, end: 1 },
+    });
+    const [x, y] = last(found);
+    near(Math.hypot(x, y), radius, 0.001, "distance from the axis");
+    const { force } = found.loads.find(({ body }) => body === 9)!;
+    const [right, up]: readonly number[] = [12, 8].map((back) => force.coefficients[force.coefficients.length - back]);
+    // Two kilograms at 10 m/s².
+    near((right * x + up * y) / radius, 2 * spin ** 2 * radius, 0.2, "push outward");
+    near((right * y - up * x) / radius, 0, 0.2, "push along the wall");
+  });
+
   test("a ball rebounds by the share that is stated", (): void => {
     const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 0.05, transform: { position: zero, rotation: still } };
     const inertia: number = 0.4 * 0.3 * 0.05 * 0.05;

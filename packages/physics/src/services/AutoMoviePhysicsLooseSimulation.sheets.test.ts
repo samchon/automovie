@@ -165,4 +165,27 @@ describe("Sheets and volumes that are moved", (): void => {
     const top: number = [0, 1, 2, 3].reduce((sum, corner) => sum + end[0].places[3 * (4 * layers + corner) + 1] / 4, 0);
     near(top, high - (density * GRAVITY * high ** 2) / (2 * stiffness), 0.001, "height of the top");
   });
+
+  test.each([0, 0.3, 0.5])("matter that is pulled along one line draws in across it by its stated share %s", (contraction): void => {
+    // One tetrahedron strains evenly. No force acts on its two free points, so no stress but that along the
+    // edge between the two held ones is left, whatever its shape is.
+    const long: number = 1.1;
+    const { end } = simulate({
+      bodies: [body(0, {
+        type: "volume", id: "block", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0.5, 1, 0, 0.5, 0, 1), tetrahedra: Uint32Array.of(0, 1, 2, 3),
+        density: 10, stiffness: 10_000, contraction, material: "linen", damping: 0.95,
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1), at: Float64Array.of(0, 0, 0, long, 0, 0) }],
+      })],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    // The stress across, m s + (m / o) (l s² - 1 - o) l s with o = 1 - 2 n, is zero there. For a small pull it is s = 1 - n (l - 1).
+    const open: number = 1 - 2 * contraction;
+    const wide: number = Math.sqrt((1 + open - open / long) / long);
+    const { places } = end[0];
+    // The block may turn about the line of its pull.
+    for (const point of [2, 3]) {
+      near(places[3 * point], 0.5 * long, 0.001, "place along the pull");
+      near(Math.hypot(places[3 * point + 1], places[3 * point + 2]), wide, 0.001, "distance from the line of the pull");
+    }
+  });
 });
