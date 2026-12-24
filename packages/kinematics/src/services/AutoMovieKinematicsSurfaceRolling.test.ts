@@ -13,6 +13,7 @@ import { drawCart } from "../internal/test/drawCart";
 import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsSurfaceRolling } from "./AutoMovieKinematicsSurfaceRolling";
 
@@ -20,6 +21,10 @@ describe("A round surface that rolls", (): void => {
   const DEGREE: number = 180 / Math.PI;
   /** Of `playStated`, metres. */
   const DISTANCE: number = 0.001;
+  /** Greatest error of what is added up over time, metres: at a knot of a curve, which is each end of a movement, it is the only one. */
+  const SUMMED: number = DISTANCE / 4;
+  /** Between two knots a curve may miss what was added up by as much again. */
+  const WRITTEN: number = 2 * SUMMED;
   const { fromAxisAngleVector, multiply, rotateVector } = AutoMovieGeometryQuaternion;
   const about = (axis: IAutoMovieVector3, radians: number): IAutoMovieQuaternion => fromAxisAngleVector(AutoMovieGeometryVector3.scale(axis, radians));
   const near = (value: number, wanted: number, error: number, name: string = ""): void => assert.ok(Math.abs(value - wanted) <= error, `${name}: ${value} in place of ${wanted}`);
@@ -93,6 +98,17 @@ describe("A round surface that rolls", (): void => {
         };
         return {
           answer,
+          /** Where each tread is in the movement with its rolling, and how far it has slipped there. */
+          follow: (at: readonly number[], tread: string = treads[0]!) => {
+            const rolling: readonly IAutoMovieResolvedPieces[] = corrections.reduce<readonly IAutoMovieResolvedPieces[]>((sum, one) =>
+              acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: sum, corrections: [one], demand: null, tolerance: { distance: 1e-12, angle: 1e-12, time: 1e-12 } })), pieces);
+            return acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
+              staging, seconds: schedule.seconds, pieces: rolling, statement: numberOf(tread), at: Float64Array.from(at), side: "left",
+            })).map((there) => {
+              assert.ok(there);
+              return there;
+            });
+          },
           turnOf: (of: string, second: number, side: "left" | "right" = "left"): number =>
             at(({ coordinates: curves }) => curves[coordinates.findIndex((one) => one.of === of)]!, 1, second, side)[0]!,
           placeAt: (second: number): IAutoMovieVector3 => {
@@ -114,7 +130,8 @@ describe("A round surface that rolls", (): void => {
   const ball = (radius: number, kind: "sphere" | "box" = "sphere"): IAutoMovieRig => alone(drawWheel({ kind, radius, rolls: false }));
 
   test("a wheel that is led turns by its way over its radius, with whole turns", (): void => {
-    for (const [radius, way] of [[0.3, 0.6 * Math.PI], [0.01, 2], [3, 2]] as const)
+    // The turn grows evenly, so neither a sum nor a cubic loses any of it. A micrometre for each metre is allowed.
+    for (const [radius, way] of [[0.3, 0.6 * Math.PI], [0.25, 2], [0.01, 2], [3, 2]] as const)
       for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
         const driven = drive({ rig: drawWheel({ kind, radius }), place: [[0, way / 2], radius, 0], first });
         const { body, flat, coordinates, driven: isDriven, steers, tumbles } = driven.read("tread");
@@ -122,15 +139,23 @@ describe("A round surface that rolls", (): void => {
         const rolled = driven.roll(driven.lead());
         assert.ok(rolled.answer.success);
         // It goes along +X, so the turn about +Z is negative.
-        for (const second of [0.5, 1, 2]) near(rolled.turnOf("hub", second), (-(way * second) / 2 / radius) * DEGREE, (DISTANCE / 2 / radius) * DEGREE, `${kind} ${radius}`);
+        const seconds: readonly number[] = [0.5, 1, 2];
+        rolled.follow(seconds).forEach(({ at, slip }, index) => {
+          const gone: number = (way * seconds[index]!) / 2;
+          near(rolled.turnOf("hub", seconds[index]!), (-gone / radius) * DEGREE, (1e-6 * way * DEGREE) / radius, `${kind} ${radius}`);
+          assert.ok(apart(at.position, { x: gone, y: radius, z: 0 }) < 1e-9);
+          assert.ok(twisted(at.rotation, multiply(about({ x: 0, y: 0, z: 1 }, -gone / radius), LAID)) < 1e-6 / radius);
+          assert.ok(Math.hypot(...slip) < 1e-9, `${kind} ${radius}`);
+        });
       }
   });
 
   test("a turn follows a way that speeds up, stops and goes back", (): void => {
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius: 0.25 }), place: [[0, 1.5, -0.75, -0.1], 0.25, 0] });
     const rolled = driven.roll(driven.lead());
-    for (let second: number = 0.1; second <= 2; second += 0.1)
-      near(rolled.turnOf("hub", second), (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, (DISTANCE / 2 / 0.25) * DEGREE);
+    // The turn is a cubic itself, so the sum and the curve give it whole.
+    for (const second of Array.from({ length: 20 }, (_, index) => (index + 1) / 10))
+      near(rolled.turnOf("hub", second), (-(1.5 * second - 0.75 * second ** 2 - 0.1 * second ** 3) / 0.25) * DEGREE, 1e-6);
   });
 
   test("a wheel on a curved way turns by the way along its heading and slips across it", (): void => {
@@ -139,15 +164,26 @@ describe("A round surface that rolls", (): void => {
     const speed = ([, first, second, third]: readonly number[], at: number): number => first! + 2 * second! * at + 3 * third! * at * at;
     // The attitude (0, t / 4, 0, 1) heads by 2 atan(t / 4) about +Y.
     const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [across!, radius, along!], attitude: [0, [0, 0.25], 0, 1] });
-    let sum: number = 0;
+    const sums: number[] = [0, 0, 0];
     const steps: number = 2000;
     for (let index: number = 0; index <= steps; ++index) {
       const at: number = (2 * index) / steps;
       const weight: number = ((index === 0 || index === steps ? 1 : index % 2 === 1 ? 4 : 2) * 2) / steps / 3;
       const heading: number = 2 * Math.atan(at / 4);
-      sum += weight * (speed(across!, at) * Math.cos(heading) - speed(along!, at) * Math.sin(heading));
+      const [x, z] = [speed(across!, at), speed(along!, at)];
+      const sideways: number = x * Math.sin(heading) + z * Math.cos(heading);
+      sums[0]! += weight * (x * Math.cos(heading) - z * Math.sin(heading));
+      sums[1]! += weight * sideways * Math.sin(heading);
+      sums[2]! += weight * sideways * Math.cos(heading);
     }
-    near(driven.roll(driven.lead()).turnOf("hub", 2), (-sum / radius) * DEGREE, (DISTANCE / 2 / radius) * DEGREE);
+    const rolled = driven.roll(driven.lead());
+    near(rolled.turnOf("hub", 2), (-sums[0]! / radius) * DEGREE, (SUMMED / radius) * DEGREE);
+    // The slip is read back from the curve that was written. On the way the curve misses the turn by
+    // `WRITTEN` at most, which the heading, that turns by less than one radian, brings into the slip, and
+    // reading it adds a sum of its own.
+    const [{ slip }] = rolled.follow([2]) as [ReturnType<typeof rolled.follow>[number]];
+    for (const axis of [0, 1] as const) near(slip[axis], sums[axis + 1]!, SUMMED + WRITTEN + SUMMED);
+    assert.ok(Math.hypot(...slip) > 0.1);
   });
 
   test("a ball turns about the axis along the ground square to its way, and keeps the turns of each part", (): void => {
@@ -158,9 +194,16 @@ describe("A round surface that rolls", (): void => {
     const rolled = straight.roll(straight.lead({ turns: true }));
     // It turns over almost four times, so both signs of its quaternion are passed.
     for (const second of [0.4, 1, 2]) {
-      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0.8, y: 0, z: -0.6 }, (2.5 * second) / radius)) < DISTANCE / radius, `${second}`);
-      assert.ok(apart(rolled.placeAt(second), { x: 1.5 * second, y: radius, z: 2 * second }) < DISTANCE);
+      // Four numbers that turn evenly are no cubic, so between its knots the curve has an error of its own.
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0.8, y: 0, z: -0.6 }, (2.5 * second) / radius)) < (second === 2 ? SUMMED : WRITTEN) / radius, `${second}`);
+      assert.ok(apart(rolled.placeAt(second), { x: 1.5 * second, y: radius, z: 2 * second }) < 1e-9);
     }
+    // The slip is read back from that curve, and reading it adds a sum of its own.
+    for (const { slip } of rolled.follow([1, 2])) assert.ok(Math.hypot(...slip) < WRITTEN + SUMMED);
+    // A site beside the middle turns the ball no other way.
+    const moved = drive({ rig: alone(drawWheel({ kind: "sphere", radius, rolls: false, offset: { x: 0.05, y: -0.1, z: 0.08 } })), place: [[0, 1.5], radius, [0, 2]] });
+    const beside = moved.roll(moved.lead({ turns: true }));
+    for (const second of [0.6, 2]) assert.ok(twisted(beside.attitudeAt(second), rolled.attitudeAt(second)) < 1e-9);
 
     // A quarter turn along +X and then one along +Z are not those of the straight way between both ends.
     const quarter: number = (radius * Math.PI) / 2;
@@ -169,7 +212,7 @@ describe("A round surface that rolls", (): void => {
       coefficients: Float64Array.of(0, quarter, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0, quarter, 0, 0, 0, radius, 0, 0, 0, 0, quarter, 0, 0),
     };
     const bent = drive({ rig: ball(radius), place: corner });
-    assert.ok(twisted(bent.roll(bent.lead({ turns: true })).attitudeAt(2), multiply(about({ x: 1, y: 0, z: 0 }, Math.PI / 2), about({ x: 0, y: 0, z: 1 }, -Math.PI / 2))) < DISTANCE / radius);
+    assert.ok(twisted(bent.roll(bent.lead({ turns: true })).attitudeAt(2), multiply(about({ x: 1, y: 0, z: 0 }, Math.PI / 2), about({ x: 0, y: 0, z: 1 }, -Math.PI / 2))) < SUMMED / radius);
   });
 
   test("a body whose turns are held does not roll", (): void => {
@@ -186,8 +229,11 @@ describe("A round surface that rolls", (): void => {
     const rolled = driven.roll(driven.lead({ turns: true }));
     [0.25, 0.5, 1, 2].forEach((second, index) => {
       const turn: number = [45, 90, 180, 360][index]! / DEGREE;
-      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 0, z: 1 }, -turn)) < (2 * DISTANCE) / half, `${second}`);
+      // An edge comes down between two seconds at which anything is known to change, which costs the sum more.
+      assert.ok(twisted(rolled.attitudeAt(second), about({ x: 0, y: 0, z: 1 }, -turn)) < (DISTANCE + (second === 2 ? 0 : SUMMED)) / half, `${second}`);
     });
+    // Read back from the curve: its error at the farthest corner, and that of the reading.
+    for (const { slip } of rolled.follow([1, 2])) assert.ok(Math.hypot(...slip) < (DISTANCE + SUMMED) * Math.SQRT2 + SUMMED);
   });
 
   test("a wheel whose turn is stated leads its body", (): void => {
@@ -309,7 +355,11 @@ describe("A round surface that rolls", (): void => {
     for (const kind of ["cylinder", "sphere"] as const) for (const first of [false, true]) {
       const driven = drive({ rig: drawWheel({ kind, radius: 0.3 }), place: [[0, 1.2], 0.3, [0, 0, 0.1]], values: { hub: [0, (-0.6 / 0.3) * DEGREE] }, first });
       const { staging, schedule, motion, numberOf } = driven;
+      // The one that may turn makes up for what its hub lacks, evenly, and keeps what lies across.
+      const mended = driven.roll(driven.lead());
       for (const second of [0.7, 2]) {
+        near(mended.turnOf("hub", second), ((-1.2 * second) / 0.3) * DEGREE, 1e-6);
+        near(Math.hypot(...mended.follow([second])[0]!.slip), 0.1 * second ** 2, 1e-6);
         const [given] = acceptStaged(driven.follow([second]));
         assert.ok(given);
         assert.equal(given.statement, numberOf("tread"));
