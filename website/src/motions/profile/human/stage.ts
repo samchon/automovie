@@ -163,7 +163,7 @@ export function humanPlan(
             object.subject.type === "dressing")
           continue;
         const joints = compiler.model.product(object.subject, { type: "joints" });
-        if (joints.success && joints.value.some((joint) => joint.kind === "slider" || joint.kind === "hinge"))
+        if (joints.value?.some((joint) => joint.kind === "slider" || joint.kind === "hinge"))
           articulated.push(object.id);
       }
       return { film, source, roots: [], props: objects, articulated };

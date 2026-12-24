@@ -25,30 +25,29 @@ export namespace SceneArchetype {
   }
 
   /**
-   * Require the model of a placed object.
-   *
+   * The model of a placed object, as far as its producer and the compiler can build it.
    *
    * @param object The placed object.
    * @param measure The wearer's body measure, which a costume piece fitted to
    *   its wearer (`IPlaygroundComposition.IWornFitted`) is built to, its
    *   subject its model id; read only for such a piece.
    * @returns The model its producer builds.
-   * @throws The construction findings when the producer cannot build the model.
+   * @throws The construction findings when nothing of the model can be drawn.
    */
   export function model(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
     compiler?: AutoMovieCompiler,
   ): Model {
-    return ArchetypeRegistry.requireValue(prepare(object, measure, compiler));
+    return ArchetypeRegistry.drawable(prepare(object, measure, compiler));
   }
 
-  /** Prepare the placed model or return its construction findings. */
+  /** Prepare the placed model and hand on its construction findings. */
   export function prepare(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
     compiler?: AutoMovieCompiler,
-  ): IAutoMovieResult<Model, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
     if (producer === undefined) return ArchetypeRegistry.missingProducer(object.producer, object.subject);

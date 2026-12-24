@@ -22,7 +22,7 @@ export function savedTrousers(
   const compiler = new AutoMovieCompiler();
   try {
     const tape = compiler.model.product(PlaygroundBodies.source(body, wearer), { type: "tailorMeasurements" });
-    return tape.success ? sewnTrousers(subject, wearer, tape.value) : null;
+    return tape.value === null ? null : sewnTrousers(subject, wearer, tape.value);
   } finally {
     compiler.close();
   }

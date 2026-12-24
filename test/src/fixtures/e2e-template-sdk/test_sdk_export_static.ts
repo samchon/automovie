@@ -44,7 +44,7 @@ export async function test_sdk_export_static(): Promise<void> {
     ],
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product({
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product({
     type: "supplied-model",
     id: "box",
     location: { file: "test_sdk_export_static.ts", line: 26, column: 3 },

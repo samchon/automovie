@@ -259,12 +259,12 @@ export namespace PlaygroundPerformance {
         warnings.push(...(bind.warnings ?? []), ...(rig.warnings ?? []));
         if (!bind.success) errors.push(...bind.errors);
         if (!rig.success) errors.push(...rig.errors);
-        if (bind.success && rig.success) figure.bones = playgroundFigureBones(bind.value, rig.value);
+        if (bind.value !== null && rig.value !== null) figure.bones = playgroundFigureBones(bind.value, rig.value);
         if (fitted.has(figure.subject)) {
           const measure = compiler.model.product(human, { type: "measure" });
           warnings.push(...(measure.warnings ?? []));
           if (!measure.success) errors.push(...measure.errors);
-          else figure.measure = measure.value;
+          if (measure.value !== null) figure.measure = measure.value;
         }
       }
     }

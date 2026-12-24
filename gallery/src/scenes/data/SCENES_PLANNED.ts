@@ -1291,13 +1291,13 @@ function heavyHaul(): IScene {
       kind: "hinged", ...doorParams, id: "door",
       location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
     });
-    const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
+    const publication = ArchetypeRegistry.drawable(compiler.model.compile({
       ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
     }));
-    const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
+    const joints = ArchetypeRegistry.drawable(compiler.model.product(publication, { type: "joints" }));
     const hinge = joints.find(({ id }) => id === "hinge");
     if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
-    const resistance = ArchetypeRegistry.requireValue(compiler.model.product(publication, {
+    const resistance = ArchetypeRegistry.drawable(compiler.model.product(publication, {
       type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
       force: doorParams.force, site: "pull",
     }));

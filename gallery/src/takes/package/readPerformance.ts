@@ -25,6 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
@@ -280,10 +281,9 @@ export namespace readPerformance {
     body: string,
     id: string = body,
   ): IAutoMovieBodyMeasure {
-    const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "measure" });
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.reason).join("\n"));
-    return result.value;
+    return ArchetypeRegistry.drawable(
+      compiler.model.product(PlaygroundBodies.source(body, id), { type: "measure" }),
+    );
   }
 
   /** Read a body's bone-local physical solids through the compiler model service. */
@@ -292,10 +292,9 @@ export namespace readPerformance {
     body: string,
     id: string = body,
   ) {
-    const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "solids" });
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.reason).join("\n"));
-    return result.value;
+    return ArchetypeRegistry.drawable(
+      compiler.model.product(PlaygroundBodies.source(body, id), { type: "solids" }),
+    );
   }
 
   /** Read a body's canonical humanoid skeleton through the compiler model service. */
@@ -304,10 +303,9 @@ export namespace readPerformance {
     body: string,
     id: string = body,
   ) {
-    const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "humanoid" });
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.reason).join("\n"));
-    return result.value.skeleton;
+    return ArchetypeRegistry.drawable(
+      compiler.model.product(PlaygroundBodies.source(body, id), { type: "humanoid" }),
+    ).skeleton;
   }
 
   /** Read a named humanoid material site in its carrying bone's rest frame via the compiler model service. */
@@ -317,13 +315,10 @@ export namespace readPerformance {
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
     id: string = body,
   ) {
-    const result = compiler.model.product(PlaygroundBodies.source(body, id), {
+    return ArchetypeRegistry.drawable(compiler.model.product(PlaygroundBodies.source(body, id), {
       type: "humanoidSite",
       site: siteName,
-    });
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.reason).join("\n"));
-    return result.value;
+    }));
   }
 
   /** Project a body's compiler-measured heel, ball and toe sites onto any resolved bones (live or decoded). */
@@ -359,16 +354,13 @@ export namespace readPerformance {
     body: string,
     id: string = body,
   ): IAutoMovieResolvedBones {
-    const source = PlaygroundBodies.source(body, id);
-    const humanoid = compiler.model.product(source, { type: "humanoid" });
-    if (!humanoid.success)
-      throw new Error(humanoid.errors.map((error) => error.reason).join("\n"));
-    const rig = compiler.motion.query.prepareRig({ skeleton: humanoid.value.skeleton });
+    const bind = skeleton(compiler, body, id);
+    const rig = compiler.motion.query.prepareRig({ skeleton: bind });
     if (!rig.success)
       throw new Error(rig.errors.map((error) => error.reason).join("\n"));
     const rest = rig.value.read({
       pose: {
-        skeleton: humanoid.value.skeleton.id,
+        skeleton: bind.id,
         root: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },

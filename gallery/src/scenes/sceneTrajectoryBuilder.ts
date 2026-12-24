@@ -6,7 +6,8 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { SceneArchetype } from "./package/SceneArchetype";
 
 /**
- * Resolve the trajectory expression paired with the live constructor.
+ * Resolve the trajectory expression paired with the live constructor. What is wrong with a
+ * model that can still be drawn is told where the object is placed.
  *
  * @param object The placed object that states a trajectory.
  * @returns The expression that drives its model, the findings of a model that cannot be
@@ -15,15 +16,16 @@ import { SceneArchetype } from "./package/SceneArchetype";
 export function sceneTrajectoryBuilder(
   object: IPlaygroundComposition.IObject,
 ): IAutoMovieResult<string, IAutoMovieError, null> {
-  const model: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> =
-    PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject);
-  if (!model.success) return model;
-  const expression: string | undefined = ArchetypeRegistry.findTrajectoryExpression(model.value);
+  const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject);
+  const model: SceneArchetype.Model | null = built.value;
+  if (model === null)
+    return { success: false, value: null, errors: built.success ? [] : built.errors, warnings: built.warnings ?? [] };
+  const expression: string | undefined = ArchetypeRegistry.findTrajectoryExpression(model);
   if (expression === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "trajectory.producer", object.producer,
       `"${object.producer}" does not supply a vehicle trajectory.`,
       "Use a stock model with a trajectory driver.",
     );
-  return { ...model, value: expression };
+  return { success: true, value: expression, warnings: built.warnings ?? [] };
 }

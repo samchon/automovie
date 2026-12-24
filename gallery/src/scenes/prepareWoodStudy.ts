@@ -3,8 +3,10 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieError,
   IAutoMovieInstanceSetDesign,
   IAutoMovieModel,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -39,19 +41,19 @@ export function prepareWoodStudy(
   let heightAt: (x: number, z: number) => number;
   const instanceSets: IAutoMovieInstanceSetDesign[] = [];
   const models: Map<string, IAutoMovieModel> = new Map();
+  const errors: IAutoMovieError[] = [];
+  function read<Value>(result: IAutoMovieResult<Value, IAutoMovieError, Value | null>): Value {
+    if (result.success) return result.value;
+    if (result.value === null) throw new Error(JSON.stringify(result.errors));
+    errors.push(...result.errors);
+    return result.value;
+  }
   let plants: prepareWoodStudy.IObject[];
   let rocks: prepareWoodStudy.IObject[];
   try {
-    const compiled = session.environment.compile(declaration);
-    if (!compiled.success) throw new Error(JSON.stringify(compiled.errors));
+    const compiled = read(session.environment.compile(declaration));
     const spaceId: string = `${study.id}/terrain`;
-    const readerResult = session.environment.prepare({
-      environment: compiled.value,
-      anchors: [],
-      spaces: [spaceId],
-    });
-    if (!readerResult.success) throw new Error(JSON.stringify(readerResult.errors));
-    const reader = readerResult.value;
+    const reader = read(session.environment.prepare({ environment: compiled, anchors: [], spaces: [spaceId] }));
     heightAt = (x: number, z: number): number => {
       const sample = reader.read({ spaceId, x, z });
       if (!sample.success) throw new Error(JSON.stringify(sample.errors));
@@ -59,15 +61,11 @@ export function prepareWoodStudy(
         throw new Error(`Wood study "${study.id}" has no ground at (${x}, ${z}).`);
       return sample.value.height;
     };
-    const setsResult = session.environment.instances(compiled.value);
-    if (!setsResult.success) throw new Error(JSON.stringify(setsResult.errors));
-    for (const set of setsResult.value) {
+    for (const set of read(session.environment.instances(compiled))) {
       for (const proto of set.prototypes) {
         const modelId: string = proto.model.model.id;
         if (models.has(modelId)) continue;
-        const sceneModel = session.model.product(proto.model, { type: "scene" });
-        if (!sceneModel.success) throw new Error(JSON.stringify(sceneModel.errors));
-        models.set(modelId, sceneModel.value);
+        models.set(modelId, read(session.model.product(proto.model, { type: "scene" })));
       }
       const firstModel: string = set.prototypes[0]?.model.model.id ?? set.path.join("/");
       instanceSets.push({
@@ -107,17 +105,17 @@ export function prepareWoodStudy(
     plants = study.plants.map(
       (plant: IWoodStudy.IPlant): prepareWoodStudy.IObject => ({
         id: plant.id,
-        model: ArchetypeRegistry.build(
+        model: read(ArchetypeRegistry.prepare(
           plant.producer,
           plant.mass === undefined ? { id: plant.id } : { id: plant.id, mass: plant.mass },
           plant.seed,
           session,
-        ),
+        )),
         transform: place(plant, { x: 0, y: 1, z: 0 }, 0),
       }),
     );
     rocks = study.rocks.map((rock: IWoodStudy.IRock): prepareWoodStudy.IObject => {
-      const model: SceneArchetype.Model = ArchetypeRegistry.build(
+      const model: SceneArchetype.Model = read(ArchetypeRegistry.prepare(
         "createRock",
         {
           id: rock.id,
@@ -128,7 +126,7 @@ export function prepareWoodStudy(
         },
         rock.seed,
         session,
-      );
+      ));
       const height: number = model.affordance("top").frame.translation.y;
       return {
         id: rock.id,
@@ -141,6 +139,7 @@ export function prepareWoodStudy(
   }
 
   return {
+    errors,
     instanceSets,
     models,
     heightAt,
@@ -162,6 +161,9 @@ export function prepareWoodStudy(
 export namespace prepareWoodStudy {
   /** A wood study with every place resolved, world metres. */
   export interface IPlaced {
+    /** What is wrong with the ground and the models; empty when nothing is. */
+    errors: readonly IAutoMovieError[];
+
     /** The planted trees. */
     instanceSets: readonly IAutoMovieInstanceSetDesign[];
 

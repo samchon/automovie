@@ -33,7 +33,7 @@ export function createExportVehicle(
   const gear = compiler.model.product(declaration, { type: "runningGear" });
   if (!gear.success) assert.fail(JSON.stringify(gear.errors));
   const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
-  assert.ok("wheels" in chassis, `${declaration.id} has no wheels.`);
+  assert.ok(chassis !== null && "wheels" in chassis, `${declaration.id} has no wheels.`);
   const { wheels } = chassis;
   const speed: number = Math.min(...wheels.map(({ radius }): number => radius)) * Math.PI / 2;
   const drive: playEntity.IPlayed = playEntity(compiler, declaration, AutoMovieMotionVehicle.drive({

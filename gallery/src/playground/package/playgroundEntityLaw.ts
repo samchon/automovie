@@ -121,9 +121,7 @@ export function playgroundEntityLaw(
       const session = compiler ?? new AutoMovieCompiler();
       const rest = (() => {
         try {
-          const result = session.model.product(model.declaration, { type: "restLinks" });
-          if (!result.success || result.value === null) return null;
-          return result.value;
+          return session.model.product(model.declaration, { type: "restLinks" }).value;
         } finally {
           if (owned) session.close();
         }

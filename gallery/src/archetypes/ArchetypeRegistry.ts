@@ -205,8 +205,18 @@ export namespace ArchetypeRegistry {
     seed?: number,
     compiler?: AutoMovieCompiler,
   ): Model {
+    return drawable(prepare(id, params, seed, compiler));
+  }
+
+  /** Build as {@link build} does and hand on what is wrong with the model. */
+  export function prepare(
+    id: string,
+    params: Record<string, unknown>,
+    seed?: number,
+    compiler?: AutoMovieCompiler,
+  ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const found: IFactory | undefined = get(id);
-    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed, compiler));
+    return found === undefined ? missingProducer(id) : construct(found, params, seed, compiler);
   }
 
   /**
@@ -249,13 +259,13 @@ export namespace ArchetypeRegistry {
     return `${error.archetype} ${error.axis}: ${error.reason}. ${error.fix}`;
   }
 
-  /** Read the model from its installed producer, retaining any refusal details. */
+  /** Read the model from its installed producer, retaining what is wrong with it. */
   export function construct(
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
     compiler?: AutoMovieCompiler,
-  ): IAutoMovieResult<Model, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, Model | null> {
     const declared = declareFrom(producer, params, seed);
     if (!declared.success) return declared;
     return prepareGalleryModel(declared.value, compiler);
@@ -307,9 +317,27 @@ export namespace ArchetypeRegistry {
   export function requireValue<Value, Fallback>(
     result: IAutoMovieResult<Value, IAutoMovieError, Fallback>,
   ): Value {
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.domain === "archetype" ? describeError(error) : error.reason).join("\n"));
+    if (!result.success) throw refused(result.errors);
     return result.value;
+  }
+
+  /**
+   * Take what the compiler could make of a model or a body for staging and checks.
+   *
+   * What is wrong with it is told by the take, which compiles the same declaration.
+   *
+   * @throws {Error} The findings, when nothing of it can be drawn.
+   */
+  export function drawable<Value>(
+    result: IAutoMovieResult<Value, IAutoMovieError, Value | null>,
+  ): Value {
+    if (result.success) return result.value;
+    if (result.value === null) throw refused(result.errors);
+    return result.value;
+  }
+
+  function refused(errors: readonly IAutoMovieError[]): Error {
+    return new Error(errors.map((error) => error.domain === "archetype" ? describeError(error) : error.reason).join("\n"));
   }
 
   export type TrajectoryCapability = "vehicle" | "legged" | "rigid" | "rowing";

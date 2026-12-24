@@ -45,7 +45,7 @@ export const SCENE_TROUSER_SQUAT: IScene = staged(
       ]),
     ],
     garments: [
-      sewnTrousers("trousers", "wearer", ArchetypeRegistry.requireValue(
+      sewnTrousers("trousers", "wearer", ArchetypeRegistry.drawable(
         compiler.model.product(PlaygroundBodies.source(body, "wearer"), { type: "tailorMeasurements" }),
       )),
     ],

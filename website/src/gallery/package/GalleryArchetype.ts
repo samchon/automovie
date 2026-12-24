@@ -59,8 +59,9 @@ export namespace GalleryArchetype {
       ...(key === "" ? {} : { [key]: request.variant }),
     };
     const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined);
-    if (!prepared.success) return prepared;
-    const rest = prepared.value;
+    const rest: GalleryCatalogue.Model | null = prepared.value;
+    const errors: IAutoMovieError[] = prepared.success ? [] : [...prepared.errors];
+    if (rest === null) return { success: false, value: null, errors, warnings: prepared.warnings ?? [] };
 
     // Only the joints the archetype has are moved, so a state kept from
     // another subject asks for nothing. A follower is set by its leader.
@@ -75,8 +76,9 @@ export namespace GalleryArchetype {
           axes.map(({ key }: IGalleryView.IAxis): number => request.state[key] ?? 0),
         ]),
     );
-    const posed = Object.keys(state).length === 0 ? prepared : ArchetypeRegistry.pose(rest, state);
-    const archetype: GalleryCatalogue.Model = posed.success ? posed.value : rest;
+    const posed = Object.keys(state).length === 0 ? null : ArchetypeRegistry.pose(rest, state);
+    if (posed !== null && !posed.success) errors.push(...posed.errors);
+    const archetype: GalleryCatalogue.Model = posed?.value ?? rest;
 
     // Each dimension is listed from the archetype's own record of where it came
     // from: a drawn one with the band it was drawn in, a picked model's figure
@@ -131,10 +133,10 @@ export namespace GalleryArchetype {
         joints: [...joints],
       },
     };
-    const warnings = [...(prepared.warnings ?? []), ...(posed === prepared ? [] : posed.warnings ?? [])];
-    return posed.success
+    const warnings = [...(prepared.warnings ?? []), ...(posed?.warnings ?? [])];
+    return errors.length === 0
       ? { success: true, value, warnings }
-      : { success: false, value, errors: posed.errors, warnings };
+      : { success: false, value, errors, warnings };
   }
 
   /**

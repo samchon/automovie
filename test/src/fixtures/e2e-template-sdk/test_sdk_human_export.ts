@@ -107,7 +107,7 @@ export async function test_sdk_human_export(): Promise<void> {
   };
   const eyes = ["leftEye", "rightEye"] as const;
   const projection = (human: IAutoMovieHumanInput): IAutoMovieHumanPoseProjection => {
-    const result: IAutoMovieResult<IAutoMovieHumanPoseProjection, IAutoMovieCompilerFinding, null> =
+    const result: IAutoMovieResult<IAutoMovieHumanPoseProjection, IAutoMovieCompilerFinding, IAutoMovieHumanPoseProjection | null> =
       compiler.model.product(human, { type: "kinematics", pose: {}, joints: eyes });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     return result.value;
@@ -122,7 +122,11 @@ export async function test_sdk_human_export(): Promise<void> {
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
     assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
   }
-  const person: IAutoMovieResult<IAutoMovieModelProducts.IHumanoid, IAutoMovieCompilerFinding, null> =
+  const person: IAutoMovieResult<
+    IAutoMovieModelProducts.IHumanoid,
+    IAutoMovieCompilerFinding,
+    IAutoMovieModelProducts.IHumanoid | null
+  > =
     compiler.model.product(edited, { type: "humanoid" });
   if (!person.success) assert.fail(JSON.stringify(person.errors));
   assert.ok(person.value.skeleton);
@@ -206,7 +210,7 @@ export async function test_sdk_human_export(): Promise<void> {
       }),
     ),
   };
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product({
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product({
     type: "supplied-model",
     id: subject,
     location: { file: "test_sdk_human_export.ts", line: 184, column: 3 },

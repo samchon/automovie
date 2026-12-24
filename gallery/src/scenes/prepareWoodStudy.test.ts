@@ -30,6 +30,10 @@ describe.each([WOOD_STUDY, GROVE])("prepareWoodStudy of $id", (study: IWoodStudy
   const placed: prepareWoodStudy.IPlaced = prepareWoodStudy(study);
   const trunks: readonly ITrunk[] = readTrunks(placed);
 
+  test("finds nothing wrong with the study", (): void => {
+    assert.deepEqual(placed.errors, []);
+  });
+
   test("builds twice to equal data", (): void => {
     const again: prepareWoodStudy.IPlaced = prepareWoodStudy(study);
     assert.deepEqual(read(again), read(placed));

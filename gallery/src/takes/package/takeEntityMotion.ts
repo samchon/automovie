@@ -94,8 +94,8 @@ export function takeEntityMotion(
     for (const [subject, object] of placed) {
       const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), subject);
       warnings.push(...(built.warnings ?? []));
-      if (built.success) admitted.set(subject, { object, model: built.value });
-      else errors.push(...built.errors);
+      if (!built.success) errors.push(...built.errors);
+      if (built.value !== null) admitted.set(subject, { object, model: built.value });
     }
     objects = [...admitted.values()].map(({ object }) => object);
     const objectIndices = new Map(objects.map(({ subject }, index) => [subject, index]));
@@ -200,10 +200,11 @@ export function takeEntityMotion(
       if (law.name !== "AutoMovieMotionSail.prepareWake") {
         const water = playgroundWaterLaw(law, pool.object, end, undefined, undefined, pool.model, session);
         warnings.push(...(water.warnings ?? []));
-        if (water.success) {
+        if (!water.success) errors.push(...water.errors);
+        if (water.value !== null) {
           waterReaders.push({ subject: law.subject, read: water.value, name: law.name });
           displayed.add(law.subject);
-        } else errors.push(...water.errors);
+        }
         continue;
       }
       const member = entityFor(law.params.hull, `${path}.params.hull`);
@@ -232,12 +233,13 @@ export function takeEntityMotion(
       }
       const water = playgroundWaterLaw(law, pool.object, end, { length, heading: hull.yaw }, undefined, pool.model, session);
       warnings.push(...(water.warnings ?? []));
-      if (water.success) {
+      if (!water.success) errors.push(...water.errors);
+      if (water.value !== null) {
         waterReaders.push({
           subject: law.subject, read: water.value, name: law.name, hull: objectIndices.get(hull.subject)!,
         });
         displayed.add(law.subject);
-      } else errors.push(...water.errors);
+      }
     }
   } finally {
     if (owned) session.close();

@@ -918,7 +918,7 @@ export namespace SceneBuild {
               subject,
               {
                 body,
-                measure: ArchetypeRegistry.requireValue(
+                measure: ArchetypeRegistry.drawable(
                   compiler.model.product(PlaygroundBodies.source(body, subject), { type: "measure" }),
                 ),
               },

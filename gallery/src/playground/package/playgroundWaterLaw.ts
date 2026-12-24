@@ -26,7 +26,7 @@ export function playgroundWaterLaw(
   preparedOcean?: IAutoMovieMotionMoved.ISurface,
   preparedModel?: SceneArchetype.Model,
   compiler?: AutoMovieCompiler,
-): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, null> {
+): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, playgroundWaterLaw.Reader | null> {
   if (object.yaw !== 0 || object.rotation !== undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "water.footprint", object.producer,
@@ -36,12 +36,20 @@ export function playgroundWaterLaw(
   const owned = compiler === undefined;
   const session = compiler ?? new AutoMovieCompiler();
   try {
-    const model = preparedModel === undefined
-      ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), object.subject)
-      : { success: true as const, value: preparedModel, warnings: [] };
-    if (!model.success) return model;
-    const { width, length } = model.value.dimensions;
-    if (width === undefined || length === undefined || !playgroundWaterLaw.hasSurface(model.value))
+    if (preparedModel === undefined) {
+      const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), object.subject);
+      const errors: IAutoMovieError[] = built.success ? [] : [...built.errors];
+      const warnings: IAutoMovieError[] = [...(built.warnings ?? [])];
+      if (built.value === null) return { success: false, value: null, errors, warnings };
+      const water = playgroundWaterLaw(law, object, end, hull, preparedOcean, built.value, session);
+      warnings.push(...(water.warnings ?? []));
+      if (!water.success) errors.push(...water.errors);
+      return water.success && errors.length === 0
+        ? { ...water, warnings }
+        : { success: false, value: water.value, errors, warnings };
+    }
+    const { width, length } = preparedModel.dimensions;
+    if (width === undefined || length === undefined || !playgroundWaterLaw.hasSurface(preparedModel))
       return PlaygroundConstraintRefusal.unavailable(
         object.subject, "water.footprint", object.producer,
         "The model has no water surface with a measured footprint.",
@@ -66,7 +74,7 @@ export function playgroundWaterLaw(
       }),
       object.subject,
     );
-    const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(pool.warnings ?? [])];
+    const warnings: IAutoMovieError[] = [...(pool.warnings ?? [])];
     if (!pool.success) return { ...pool, warnings };
     const { domain, rest } = pool.value;
     const { indices, uvs } = rest.mesh;

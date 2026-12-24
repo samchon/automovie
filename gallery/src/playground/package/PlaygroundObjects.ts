@@ -100,21 +100,19 @@ export namespace PlaygroundObjects {
         if (fitting === undefined && SceneArchetype.fits(object)) continue;
         const built = fitting === undefined
           ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), object.subject)
-          : { success: true as const, value: fitting.model };
-        if (!built.success) {
-          errors.push(...built.errors);
-          warnings.push(...(built.warnings ?? []));
-          continue;
-        }
-        if ("warnings" in built) warnings.push(...(built.warnings ?? []));
-        if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(built.value))
+          : { success: true as const, value: fitting.model, warnings: [] };
+        warnings.push(...(built.warnings ?? []));
+        if (!built.success) errors.push(...built.errors);
+        const rest: SceneArchetype.Model | null = built.value;
+        if (rest === null) continue;
+        if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(rest))
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "water.footprint", object.producer,
             "The ocean has no visible water surface.",
             "Supply a water surface with width and length.",
           ));
-        models.set(object.subject, built.value);
-        staged.push({ object, fitting, rest: built.value });
+        models.set(object.subject, rest);
+        staged.push({ object, fitting, rest });
       }
       const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
       const visiting = new Set<string>();
@@ -297,10 +295,11 @@ export namespace PlaygroundObjects {
         }
         const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, compiler), subject);
         warnings.push(...(built.warnings ?? []));
-        if (!built.success) {
-          errors.push(...built.errors);
+        if (built.value === null) {
+          if (!built.success) errors.push(...built.errors);
           return undefined;
         }
+        // Whoever places the object tells what is wrong with its model.
         rest = built.value;
       }
       const named = (rest.affordances ?? []).filter(
@@ -380,26 +379,23 @@ export namespace PlaygroundObjects {
         }
         const measured = session.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
         warnings.push(...(measured.warnings ?? []));
-        if (!measured.success) {
-          errors.push(...measured.errors);
-          continue;
-        }
+        if (!measured.success) errors.push(...measured.errors);
+        const body: IAutoMovieBodyMeasure | null = measured.value;
+        if (body === null) continue;
         const bone = fittedBone(object, object.worn);
         const layer: string = `${subject}:${bone.value}`;
-        const surface: IAutoMovieBodyMeasure = surfaces.get(layer) ?? measured.value;
+        const surface: IAutoMovieBodyMeasure = surfaces.get(layer) ?? body;
         const built = PlaygroundConstraintRefusal.located(
           SceneArchetype.prepare(object, surface, session), object.subject,
         );
         warnings.push(...(built.warnings ?? []));
-        if (!built.success) {
-          errors.push(...built.errors);
-          continue;
-        }
+        if (!built.success) errors.push(...built.errors);
+        const model: SceneArchetype.Model | null = built.value;
+        if (model === null) continue;
         if (!bone.success) {
           errors.push(...bone.errors);
           continue;
         }
-        const model: SceneArchetype.Model = built.value;
         const { height } = model.dimensions;
         surfaces.set(layer, wornSurface(surface, model.dimensions));
         fitted.set(object.subject, {
