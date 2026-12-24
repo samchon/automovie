@@ -1,8 +1,20 @@
 # Sources
 
-Adopt an asset under [source rules](conditioning.md#sources) and take it in under [Conditioning](conditioning.md). A collection that is not listed below is as eligible as a listed one.
+Adopt an existing asset when it meets the required appearance and controls, and take it in under [Conditioning](conditioning.md).
 
-## Collections
+## Choosing a source
+
+A collection that is not listed below is as eligible as a listed one. Before adoption, open the item's own page and check:
+
+- its form, scale and controls against the use;
+- its own terms, which can differ from the collection's, and the credit they require;
+- whether those terms allow the file in a public repository.
+
+## Motion clips
+
+Choose a clip by the rig that plays it. Its joints must map to the target's joints, and its rest pose, units and frame times must be known. When no clip fits the rig, declare the motion.
+
+## Channels
 
 <!-- @reference Every linked page was opened on 2026-12-23. The dimensions unit was compared with the published entry of one Poly Haven texture. -->
 

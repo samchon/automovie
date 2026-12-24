@@ -14,7 +14,7 @@ Locate marks and masks in stable skin coordinates relative to named landmarks. A
 
 ## Hair roots
 
-Anchor scalp hair, brows and lashes to their respective surfaces. Place lashes on the lid margins. Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Transport brow and lash growth with the deformed frame.
+Anchor scalp hair, brows and lashes to their respective surfaces. Place lashes on the lid margins. Carry scalp hair as a [rigid attachment](../../../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md#attachments) of the head. Transport brow and lash growth with the deformed frame.
 
 Test scalp and brow roots on every head chart.
 

@@ -8,7 +8,7 @@ Preserve the volumes and arrangement that identify the subject in the staged vie
 
 Keep the parts that [form tiers](crafting/construction.md#form-tiers) keep at any projected size. Declare on the model the affordances an interaction uses.
 
-Apply the form tiers' resolution limits to optional visual detail.
+Apply the form tiers' limits to optional visual detail, at the [image scale](resolution.md) of the shot.
 
 ## Size
 

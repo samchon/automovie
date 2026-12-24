@@ -18,19 +18,9 @@ Choose the simplest representation that preserves each part's required dimension
 
 Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
 
-## Parts
-
-Name parts by how the object is assembled and moves, with each moving group on its physical pivot. Define each shared connection once and have both parts consume it.
+## Generating definition
 
 Give each part one generating definition. Evaluate placements, attachments, weights, UVs and measurements on it before display tessellation.
-
-### Surface correspondence
-
-<!-- @reference AutoMovieExport.IShapePart and the [glTF winding rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes). -->
-
-Map duplicates at UV or normal splits to the same physical vertex, so they share its motion and count its mass once.
-
-Carry source coordinates and winding through cuts, reflection and reindexing. Recheck attachments after a topology change, because equal vertex counts and coincident positions cannot identify the surviving face.
 
 ## Dimensions
 
