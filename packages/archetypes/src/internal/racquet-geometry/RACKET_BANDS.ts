@@ -6,12 +6,7 @@ import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/Auto
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
 
 /**
- * Manufacturer mass for the padel model.
- */
-const RACKET_HEAD_SOURCE: string = "HEAD Gravity Motion 2027, 360 g (https://www.head.com/en_US/product/gravity-motion-2027-224027)";
-
-/**
- * Butterfly's blade sizes.
+ * Butterfly's blade and its handles.
  */
 const RACKET_BUTTERFLY_SOURCE: string = "Butterfly Timo Boll ALC, a 157 x 150 mm blade, a 100 x 22 to 24 mm handle, 84 to 86 g (https://www.butterflyonline.com/butterfly-blade-specifications, https://tabletennisstore.us/products/butterfly-timo-boll-alc-offensive-table-tennis-blade)";
 
@@ -20,7 +15,7 @@ const RACKET_BUTTERFLY_SOURCE: string = "Butterfly Timo Boll ALC, a 157 x 150 mm
  */
 const RACKET_BABOLAT_SOURCE: string = "Babolat Pure Drive Gen11, 685 mm long, a 645 cm2 head, 300 g +/- 7 unstrung (https://www.babolat.com/us/pure-drive-gen11-unstrung/100-101552.html)";
 
-/** The band of each dimension a maker publishes, by kind. */
+/** The range of each dimension that a maker or a rule gives one, by kind. */
 export const RACKET_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRacket.Kind,
@@ -32,12 +27,6 @@ export const RACKET_BANDS: Readonly<
       0.685,
       0.737,
       `${RACKET_BABOLAT_SOURCE}, to ${RACKET_ITF_SOURCE}: at most 73.7 cm long`,
-    ),
-    headArea: AutoMovieArchetypeBand.of(
-      "m2",
-      0.0645,
-      0.0645,
-      RACKET_BABOLAT_SOURCE,
     ),
     ruleWidth: AutoMovieArchetypeBand.metres(
       0.292,
@@ -76,33 +65,11 @@ export const RACKET_BANDS: Readonly<
   },
   squash: {},
   tableTennis: {
-    length: AutoMovieArchetypeBand.metres(
-      0.257,
-      0.257,
-      `${RACKET_BUTTERFLY_SOURCE}: the blade's 157 mm and the handle's 100 mm`,
-    ),
-    headWidth: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.15,
-      RACKET_BUTTERFLY_SOURCE,
-    ),
-    headLength: AutoMovieArchetypeBand.metres(
-      0.157,
-      0.157,
-      RACKET_BUTTERFLY_SOURCE,
-    ),
-    handleLength: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.1,
-      RACKET_BUTTERFLY_SOURCE,
-    ),
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.022,
       0.024,
       RACKET_BUTTERFLY_SOURCE,
     ),
   },
-  padel: {
-    mass: AutoMovieArchetypeBand.of("kg", 0.36, 0.36, RACKET_HEAD_SOURCE),
-  },
+  padel: {},
 };

@@ -12,18 +12,20 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
 
 /**
  * A top on four legs, its net across the middle between two posts, each on an
  * arm clamped to the top's underside.
  */
 export function declareTableTennisTable(
-  params: Pick<AutoMovieArchetypeTableTennisTable.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeTableTennisTable.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableTennisTable.Affordance,
   Dimension
 > {
+  const colors = { ...RACQUET_COLORS.tableTennisTable, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -63,13 +65,13 @@ export function declareTableTennisTable(
     parts: [
       {
         id: "top",
-        color: "#1d4f8f",
+        color: colors.top,
         shape: { type: "box", width, height: top, depth: length },
       },
       {
         // An undrawn sheet that stops the ball and weighs behind the netting.
         id: "net",
-        color: "#24303c",
+        color: colors.net,
         opacity: 0,
         density: netDensity,
         shape: {
@@ -81,7 +83,7 @@ export function declareTableTennisTable(
       },
       {
         id: "netMesh",
-        color: "#24303c",
+        color: colors.net,
         shape: squareNet<Dimension>({
           corners: [
             { x: scaled(-1, reach), y: 0 },
@@ -95,7 +97,7 @@ export function declareTableTennisTable(
       },
       {
         id: "netBand",
-        color: "#f2f2f2",
+        color: colors.band,
         density: netDensity,
         shape: {
           type: "box",
@@ -109,7 +111,7 @@ export function declareTableTennisTable(
         return [
           {
             id: `post-${name}`,
-            color: "#2b2b2b",
+            color: colors.stand,
             shape: {
               type: "strut",
               radius: post,
@@ -122,7 +124,7 @@ export function declareTableTennisTable(
           },
           {
             id: `clamp-${name}`,
-            color: "#2b2b2b",
+            color: colors.stand,
             shape: {
               type: "box",
               width: difference(sum(clamp, overhang), scaled(2, post)),
@@ -135,7 +137,7 @@ export function declareTableTennisTable(
       ...legs.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#2b2b2b",
+          color: colors.stand,
           shape: { type: "box", width: leg, height: underside, depth: leg },
         }),
       ),

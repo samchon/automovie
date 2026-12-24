@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
 
 /**
  * Number of samples around each oval, with stations on both axes.
@@ -48,12 +49,10 @@ interface IRacketTraits {
   /** Facets around the handle. */
   readonly flats: number;
 
-  /** The strings, the front rubber or the core. */
-  readonly color: string;
+  /** What the ball sounds on. */
   readonly acoustic: "plastic" | "wood";
 }
 
-const FRAME = "#364451";
 const SEGMENTS: number = TENNIS_RACKET_HEAD_RIM_STATIONS;
 
 /**
@@ -71,6 +70,7 @@ export function declareRacket(
   traits: IRacketTraits,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { build, throat } = traits;
+  const colors = { ...RACQUET_COLORS.racket, ...params.colors };
   const headWidth = quantity<Dimension>("headWidth");
   const headLength = quantity<Dimension>("headLength");
   const handleLength = quantity<Dimension>("handleLength");
@@ -141,7 +141,7 @@ export function declareRacket(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "handle",
-      color: "#2c2f33",
+      color: colors.handle,
       shape: {
         type: "tube",
         stations: [
@@ -163,7 +163,7 @@ export function declareRacket(
   if (throat === "shaft")
     parts.push({
       id: "throat",
-      color: "#8a8d91",
+      color: colors.throat,
       shape: {
         type: "strut",
         radius: neckRadius,
@@ -185,7 +185,7 @@ export function declareRacket(
       parts.push(
         {
           id: "head",
-          color: FRAME,
+          color: colors.frame,
           shape: {
             type: "extrusion",
             outer: body,
@@ -195,7 +195,7 @@ export function declareRacket(
         },
         {
           id: "strings",
-          color: traits.color,
+          color: colors.strings,
           shape: {
             type: "net",
             width: gauge,
@@ -218,7 +218,7 @@ export function declareRacket(
       const wood = difference(thickness, scaled(2, rubber));
       parts.push({
         id: "head",
-        color: "#c9a06a",
+        color: colors.blade,
         shape: {
           type: "extrusion",
           outer: [
@@ -230,8 +230,8 @@ export function declareRacket(
         },
       });
       for (const [id, side, color] of [
-        ["frontRubber", 0.5, traits.color],
-        ["backRubber", -0.5, "#1c1c1e"],
+        ["frontRubber", 0.5, colors.frontRubber],
+        ["backRubber", -0.5, colors.backRubber],
       ] as const) {
         parts.push({
           id,
@@ -265,7 +265,7 @@ export function declareRacket(
             ]);
       parts.push({
         id: "head",
-        color: traits.color,
+        color: colors.core,
         shape: {
           type: "extrusion",
           outer: body,

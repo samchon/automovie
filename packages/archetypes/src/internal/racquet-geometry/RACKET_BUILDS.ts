@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeRacket.Dimension;
 
@@ -25,9 +26,6 @@ interface IBuild {
   /** Facets around the handle. */
   readonly flats: number;
 
-  /** The strings, the front rubber or the core. */
-  readonly color: string;
-
   /** What the ball sounds on. */
   readonly acoustic: "plastic" | "wood";
 }
@@ -49,7 +47,6 @@ export const RACKET_BUILDS: Readonly<
     reference: { stringGauge: 0.0013 },
     laws: {},
     flats: 8,
-    color: "#c9ccd1",
     acoustic: "plastic",
   },
   blade: {
@@ -59,9 +56,12 @@ export const RACKET_BUILDS: Readonly<
       shoulderAngle: "The blade leaves its oval for the handle.",
     },
     reference: { shoulderAngle: 35 },
-    laws: { rubberThickness: scaled(1 / 3, quantity<Dimension>("thickness")) },
+    laws: {
+      // A blade runs into its handle, so the two make the whole bat.
+      length: sum(quantity<Dimension>("headLength"), quantity<Dimension>("handleLength")),
+      rubberThickness: scaled(1 / 3, quantity<Dimension>("thickness")),
+    },
     flats: 24,
-    color: "#b22222",
     acoustic: "wood",
   },
   core: {
@@ -73,7 +73,6 @@ export const RACKET_BUILDS: Readonly<
     reference: { holeDiameter: 0.011, holePitch: 0.022 },
     laws: {},
     flats: 24,
-    color: "#383f4e",
     acoustic: "plastic",
   },
 };

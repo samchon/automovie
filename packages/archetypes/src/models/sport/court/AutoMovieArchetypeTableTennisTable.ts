@@ -95,6 +95,12 @@ export namespace AutoMovieArchetypeTableTennisTable {
   export interface IParams extends Partial<Record<Shape, number>> {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "top" | "net" | "band" | "stand",
+      string
+    >>>;
+
     /** The table's whole mass, kilograms. */
     mass: number;
 

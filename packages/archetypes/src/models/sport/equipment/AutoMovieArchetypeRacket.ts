@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
+import { RACKET_MODELS } from "../../../internal/racquet-geometry/RACKET_MODELS";
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
@@ -52,7 +53,8 @@ export namespace AutoMovieArchetypeRacket {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the butt to the head's top.
+   * - `length`: from the butt to the head's top; a bat's is its head and its handle
+   *   when absent.
    * - `headWidth`, `headLength`: the head across and along. The compiler finds a
    *   published tennis racket's from its `headArea`, so state them for a specimen
    *   and for the other kinds.
@@ -101,6 +103,12 @@ export namespace AutoMovieArchetypeRacket {
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "handle" | "throat" | "frame" | "strings" | "blade" | "frontRubber" | "backRubber" | "core",
+      string
+    >>>;
     thickness: number;
     handleLength: number;
     /** The sport it is made for; none when absent. */
@@ -168,7 +176,12 @@ export namespace AutoMovieArchetypeRacket {
     Record<Dimension, AutoMovieModelUnit>
   > = RACKET_UNITS;
 
-  /** The band of each dimension a maker publishes, by kind. */
+  /** The figures of the one product read of each kind. */
+  export const MODELS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = RACKET_MODELS;
+
+  /** The range of each dimension that a maker or a rule gives one, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = RACKET_BANDS;

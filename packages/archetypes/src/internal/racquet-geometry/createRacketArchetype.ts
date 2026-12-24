@@ -12,6 +12,7 @@ import { roundSize } from "../authored-measures/roundSize";
 import { withReference } from "../authored-measures/withReference";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_BUILDS } from "./RACKET_BUILDS";
+import { RACKET_MODELS } from "./RACKET_MODELS";
 import { RACKET_REFERENCE } from "./RACKET_REFERENCE";
 import { RACKET_RULES } from "./RACKET_RULES";
 import { RACKET_SPORTS } from "./RACKET_SPORTS";
@@ -21,6 +22,7 @@ import { declareRacket } from "./declareRacket";
 
 type Dimension = AutoMovieArchetypeRacket.Dimension;
 type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+type Figures = Readonly<Partial<Record<Dimension, number>>>;
 type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
 /** Declare a racket or a bat, by its sport or by its build. */
@@ -40,10 +42,12 @@ export function createRacketArchetype(
   const mains = params.mains ?? sport?.mains ?? 16;
   const crosses = params.crosses ?? sport?.crosses ?? 19;
   const holeRings = params.holeRings ?? 3;
-  const published: Bands =
-    kind === undefined || params.model === "specimen" ? {} : RACKET_BANDS[kind];
+  const [published, figures]: readonly [Bands, Figures] =
+    kind === undefined || params.model === "specimen"
+      ? [{}, {}]
+      : [RACKET_BANDS[kind], RACKET_MODELS[kind]];
   // A maker who publishes the head's area leaves its two axes to follow from it.
-  const byArea = published.headArea !== undefined;
+  const byArea = figures.headArea !== undefined;
   const { gripDiameter: _, gripCircumference: __, ...bands } = published;
   const grip = roundSize<Dimension>(
     "gripDiameter",
@@ -142,6 +146,7 @@ export function createRacketArchetype(
           parts: foreignSizes<Dimension>(RACKET_UNITS, [
             ...(Object.keys(limits) as Dimension[]),
             ...(Object.keys(bands) as Dimension[]),
+            ...(Object.keys(figures) as Dimension[]),
             "gripDiameter",
             "gripCircumference",
           ]),
@@ -155,6 +160,7 @@ export function createRacketArchetype(
         ...joined?.reference,
         ...built.reference,
         ...(kind === undefined ? {} : RACKET_REFERENCE[kind]),
+        ...figures,
       },
     ),
     params,
@@ -166,7 +172,6 @@ export function createRacketArchetype(
       crosses,
       holeRings,
       flats: built.flats,
-      color: built.color,
       acoustic: built.acoustic,
     },
   );

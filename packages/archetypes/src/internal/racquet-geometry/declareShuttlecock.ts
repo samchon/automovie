@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
 
 /** BWF Law 2.2.1's count of feathers fixed in the shuttlecock's base. */
 const SHUTTLECOCK_FEATHERS: number = 16;
@@ -19,7 +20,7 @@ const SHUTTLECOCK_FEATHERS: number = 16;
  * from its flat top, each a quill that carries a vane over its outer length.
  */
 export function declareShuttlecock(
-  params: Pick<AutoMovieArchetypeShuttlecock.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeShuttlecock.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeShuttlecock.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShuttlecock.Affordance,
@@ -28,6 +29,7 @@ export function declareShuttlecock(
   type Dimension = AutoMovieArchetypeShuttlecock.Dimension;
   type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
   type Width = ReturnType<typeof quantity<Dimension>>;
+  const colors = { ...RACQUET_COLORS.shuttlecock, ...params.colors };
   const corkDiameter = quantity<Dimension>("corkDiameter");
   const corkHeight = quantity<Dimension>("corkHeight");
   const featherLength = quantity<Dimension>("featherLength");
@@ -103,7 +105,7 @@ export function declareShuttlecock(
     parts: [
       {
         id: "cork",
-        color: "#ead9b8",
+        color: colors.cork,
         shape: {
           type: "tube",
           stations: [
@@ -115,7 +117,7 @@ export function declareShuttlecock(
       {
         // It tapers from its root to the thickness of the vane at the tip.
         id: "quill",
-        color: "#e9e2d0",
+        color: colors.quill,
         shape: {
           type: "convex",
           points: [
@@ -126,7 +128,7 @@ export function declareShuttlecock(
       },
       {
         id: "vane",
-        color: "#f4f1e9",
+        color: colors.vane,
         shape: {
           type: "convex",
           points: [

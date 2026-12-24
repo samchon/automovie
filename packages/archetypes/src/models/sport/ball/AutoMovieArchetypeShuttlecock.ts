@@ -14,6 +14,9 @@ export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"cork" | "quill" | "vane", string>>>;
     rootWidth: number;
     vaneThickness: number;
     vaneTipWidth: number;
