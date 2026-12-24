@@ -48,7 +48,10 @@ export namespace AutoMovieArchetypeChessBoard {
 
   /** Record of square size, uniform border, slab thickness and mass. */
   export interface IBoard {
-    /** Square side in metres, FIDE section 3.3 (50 to 60 mm). */
+    /**
+     * Square side in metres. A tournament board has 0.05 to 0.06 (FIDE Standards
+     * of Chess Equipment, section 3.3, through February 2026).
+     */
     square: number;
 
     /** Border on each side in metres. */

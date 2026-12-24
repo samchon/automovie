@@ -175,10 +175,18 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 0.175),
     ],
   },
+  "handheld-chess-board-of-garden-squares": {
+    create: () => ownBoard({ square: 0.3 }),
+    promises: [
+      RESTING,
+      spans("eight squares and two borders are 2.46 m wide", "x", 2.46),
+      stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 1.05),
+    ],
+  },
   ...faultyCases(ownBoard, {
-    "handheld-chess-board-of-large-squares-faulty": [
-      { square: 0.07 },
-      "Value outside FIDE Standards of Chess Equipment, section 3.3, through February 2026.",
+    "handheld-chess-board-without-squares-faulty": [
+      { square: 0 },
+      "Value outside The squares have a size.",
     ],
     "handheld-chess-board-without-a-border-faulty": [
       { border: 0 },

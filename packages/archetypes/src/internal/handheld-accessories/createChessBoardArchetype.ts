@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -62,10 +63,10 @@ export function createChessBoardArchetype(
         side: { operator: "+", left: { operator: "*", left: 8, right: { dimension: "square" } }, right: { operator: "*", left: 2, right: { dimension: "border" } } },
       },
       limits: {
-        square: { required: true, minimum: 0.05, maximum: 0.06, unit: "m", source: "FIDE Standards of Chess Equipment, section 3.3, through February 2026." },
-        border: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured border of this specimen." },
-        thickness: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured thickness of this specimen." },
-        mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of this specimen." },
+        square: authoredLimit("m", "The squares have a size."),
+        border: authoredLimit("m", "Measured border of this specimen."),
+        thickness: authoredLimit("m", "Measured thickness of this specimen."),
+        mass: authoredLimit("kg", "Measured mass of this specimen."),
       },
       units: { square: "m", side: "m", border: "m", thickness: "m", mass: "kg" },
     },
