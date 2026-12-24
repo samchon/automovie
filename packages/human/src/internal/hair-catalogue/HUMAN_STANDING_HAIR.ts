@@ -29,6 +29,8 @@ export const HUMAN_STANDING_HAIR = {
         ["top", [0, 70], [[0, 82, 20]], { side: "one", rise: 68, hold: 0.8, gather: 0.25 }],
         ["top side", [55, 48], [[58, 60, 16]], { length: 0.7, rise: 68, hold: 0.8, gather: 0.25 }],
         ["crown", [180, 60], [[180, 40, 14]], { side: "one", length: 0.7, rise: 68, hold: 0.8, gather: 0.25 }],
+        ["ridge", [84, 42], [[94, 39, 30]], { length: 0.5, rise: 80, hold: 0.8, gather: 0.1 }],
+        ["ridge back", [148, 44], [[153, 40, 30]], { length: 0.5, rise: 80, hold: 0.8, gather: 0.1 }],
         ["sides", [90, 14], [[97, -15, 5]], { length: 0.32, rise: 35, gather: 0.1 }],
         ["side front", [66, 26], [[76, 4, 5]], { length: 0.32, rise: 35, gather: 0.1 }],
         ["back", [165, 15], [[170, -20, 5]], { length: 0.416, rise: 35, gather: 0.1 }],

@@ -12,6 +12,7 @@ export const HUMAN_THIN_HAIR = {
         ["top", [10, 72], [[6, 45, 8]], { side: "one", width: 9, gather: 0.3, weight: 0.7 }],
         ["top side", [60, 55], [[52, 30, 8]], { width: 9, gather: 0.3, weight: 0.7 }],
         ["side", [90, 20], [[96, -12, 8]], { width: 9, gather: 0.3, weight: 0.7 }],
+        ["sideburn", [80, -6], [[84, -18, 4]], { length: 0.35, width: 9, gather: 0.3, weight: 0.7 }],
         ["crown", [180, 58], [[180, 20, 8]], { side: "one", width: 9, gather: 0.3, weight: 0.7 }],
         ["back", [150, 10], [[158, -25, 8]], { width: 9, gather: 0.3, weight: 0.7 }],
         ["nape", [165, -28], [[170, -48, 4.8]], { width: 9, gather: 0.3, weight: 0.7 }],
