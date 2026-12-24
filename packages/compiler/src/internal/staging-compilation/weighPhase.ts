@@ -10,20 +10,27 @@ import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
+import type { IStop } from "./IStop";
 import type { ITimed } from "./ITimed";
 import { bendsOf } from "./bendsOf";
 import { fitTurning } from "./fitTurning";
 import { forceOfBurden } from "./forceOfBurden";
+import { holdLocks } from "./holdLocks";
 import { joinsBetween } from "./joinsBetween";
 import { massOver } from "./massOver";
+import { pushesOfStop } from "./pushesOfStop";
 import { reachHeights } from "./reachHeights";
 import { secondsWithin } from "./secondsWithin";
+import { stopsOfLocks } from "./stopsOfLocks";
 
 /**
  * Write everything that acts on the common mass of a group in one of its phases.
  *
  * The turning of the parts is that of the movement so far, and only its rate enters the
  * balance. So nobody shifts a load for it later.
+ *
+ * Where a lock stops a coordinate at once, what bears the bodies takes up their momentum with a
+ * push. A root that the mass itself leads needs none, because it takes that momentum over.
  *
  * @param pieces The movement with the first ways, or the corrected one when it is asked again.
  * @param index Number of the phase in the group.
@@ -71,6 +78,17 @@ export function weighPhase(
   const joins: ReturnType<typeof joinsBetween> =
     index === 0 ? { success: true, value: [] } : joinsBetween(timed, pieces, group.phases[index - 1]!, own);
   if (!joins.success) return joins;
+  // The state at the begin of a group is that behind a stop.
+  const stops: IAutoMovieStagingResult<readonly IStop[]> =
+    index === 0 || group.isLed
+      ? { success: true, value: [] }
+      : stopsOfLocks(
+          timed,
+          pieces,
+          holdLocks(timed, pieces, new Map()).filter((one) => one.interval.start === interval.start && bodies.includes(one.body)),
+        );
+  if (!stops.success) return stops;
+  const pushes: readonly AutoMovieKinematicsMassMovement.IPush[] = stops.value.flatMap(pushesOfStop);
   return {
     success: true,
     value: {
@@ -82,6 +100,7 @@ export function weighPhase(
       inner: inner.value,
       ...(heights.value === null ? {} : { heights: heights.value }),
       ...(joins.value.length === 0 ? {} : { joins: joins.value }),
+      ...(pushes.length === 0 ? {} : { pushes }),
     },
   };
 }
