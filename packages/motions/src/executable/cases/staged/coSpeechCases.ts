@@ -9,6 +9,7 @@ import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 
@@ -71,8 +72,8 @@ type IBeat = readonly [raised: handCase.IHand, struck: handCase.IHand];
 /** Two beats: raised, struck, raised and struck. The last one stands a little. */
 function beaten(sides: readonly AutoMovieHumanSide[], [raised, struck]: IBeat, meets: handCase.IStroke["meets"] = []): handCase.IShown["strokes"] {
   return [
-    { arrives: 0.4, hands: both(sides, raised), meets }, { arrives: 0.15, hands: both(sides, struck), meets },
-    { arrives: 0.3, hands: both(sides, raised), meets }, { arrives: 0.15, lasts: 0.2, hands: both(sides, struck), meets },
+    { arrives: 0.4, hands: onSides(raised, sides), meets }, { arrives: 0.15, hands: onSides(struck, sides), meets },
+    { arrives: 0.3, hands: onSides(raised, sides), meets }, { arrives: 0.15, lasts: 0.2, hands: onSides(struck, sides), meets },
   ];
 }
 
@@ -148,8 +149,8 @@ function thoughts(): readonly IStagedCase[] {
     }),
     handCase("co-speech-metaphoric-gather", {
       strokes: [
-        { arrives: 0.5, hands: both(SIDES, { fingers: FINGERS.five, at: { out: 0.31, up: -0.03, ahead: 0.25, fingers: { x: 0.3, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0.2 } } }) },
-        { arrives: 0.5, lasts: 0.5, hands: both(SIDES, { fingers: FINGERS.cupped, at: { out: 0.07, up: -0.05, ahead: 0.27, fingers: { x: 0, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0 } } }) },
+        { arrives: 0.5, hands: onSides({ fingers: FINGERS.five, at: { out: 0.31, up: -0.03, ahead: 0.25, fingers: { x: 0.3, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0.2 } } }) },
+        { arrives: 0.5, lasts: 0.5, hands: onSides({ fingers: FINGERS.cupped, at: { out: 0.07, up: -0.05, ahead: 0.27, fingers: { x: 0, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0 } } }) },
       ],
     }),
     handCase("co-speech-metaphoric-steps", { strokes: steps(3, -0.04, 0.12, 0.3, 0.25, "left") }),
@@ -157,7 +158,7 @@ function thoughts(): readonly IStagedCase[] {
     // The trunk leans to the listener and carries the hands along.
     handCase("co-speech-open-palm-appeal", {
       wears: { "chest.flexion": 8, browInnerUp: 0.4 },
-      strokes: [{ arrives: 0.5, lasts: 0.8, hands: both(SIDES, { fingers: FINGERS.five, at: { out: 0.22, up: -0.09, ahead: 0.3, fingers: { x: 0.15, y: 0.1, z: 1 }, palm: { x: -0.15, y: 1, z: 0 } } }) }],
+      strokes: [{ arrives: 0.5, lasts: 0.8, hands: onSides({ fingers: FINGERS.five, at: { out: 0.22, up: -0.09, ahead: 0.3, fingers: { x: 0.15, y: 0.1, z: 1 }, palm: { x: -0.15, y: 1, z: 0 } } }) }],
     }),
     // The hand flicks down and out, and the head turns away from it.
     ...([["once", "right", 1, 0.45, 10], ["twice", "left", 2, 0.35, -15]] as const).map(([manner, side, count, cycle, twist]) => {
@@ -223,7 +224,7 @@ function framing(): readonly IStagedCase[] {
 function asking(): readonly IStagedCase[] {
   const place: handAt.IPlace = { out: 0.2, up: 0.2, ahead: 0.18, fingers: UP, palm: AHEAD };
   const quoted = (arrives: number, bent: boolean): handCase.IStroke =>
-    ({ arrives, hands: both(SIDES, { at: place, fingers: bent ? { ...FINGERS.two, Index: [40, 75, 40, 6], Middle: [40, 75, 40, -6] } : FINGERS.two }) });
+    ({ arrives, hands: onSides({ at: place, fingers: bent ? { ...FINGERS.two, Index: [40, 75, 40, 6], Middle: [40, 75, 40, -6] } : FINGERS.two }) });
   return [
     handCase("co-speech-air-quotes", { strokes: [quoted(0.4, false), quoted(0.18, true), quoted(0.18, false), quoted(0.18, true), { ...quoted(0.18, false), lasts: 0.15 }] }),
     handCase("co-speech-pause-palm", { strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.eased, at: { out: 0.14, up: 0, ahead: 0.3, fingers: { x: -0.1, y: 1, z: 0.4 }, palm: { x: 0, y: -0.3, z: 1 } } } } }] }),
@@ -233,20 +234,13 @@ function asking(): readonly IStagedCase[] {
 
 /** Both palms look at each other, some metres apart. */
 function apart(metres: number, fingers: fingerBends.IFingers, up: number = -0.05): handCase.IStroke["hands"] {
-  return both(SIDES, { fingers, at: { out: metres / 2, up, ahead: 0.29, fingers: { x: 0, y: 0.25, z: 1 }, palm: INWARD } });
-}
-
-/** The same hand on each of these sides. */
-function both(sides: readonly AutoMovieHumanSide[], hand: handCase.IHand): handCase.IStroke["hands"] {
-  return Object.fromEntries(sides.map((side) => [side, hand]));
+  return onSides({ fingers, at: { out: metres / 2, up, ahead: 0.29, fingers: { x: 0, y: 0.25, z: 1 }, palm: INWARD } });
 }
 
 /** The index closes the ring with the thumb. */
 function ringed(side: AutoMovieHumanSide): handCase.IStroke["meets"] {
   return [[`${side}IndexTip`, onPart("a", `${side}ThumbTip`)]];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const UP = { x: 0, y: 1, z: 0 };
 const DOWN = { x: 0, y: -1, z: 0 };

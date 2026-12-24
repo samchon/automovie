@@ -11,15 +11,18 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
+import { FACES } from "./FACES";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
+import { onSides } from "./onSides";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
+import { swung } from "./swung";
 
 /**
  * Signs of the hand that stand for a word, letters spelled with the fingers, and a wall that is
@@ -57,12 +60,10 @@ function signs(): readonly IStagedCase[] {
 
 /** Signs that move while they stand, from one place to another and back. */
 function pulses(): readonly IStagedCase[] {
-  const pulsed = (name: string, sides: readonly AutoMovieHumanSide[], fingers: fingerBends.IFingers, [near, far]: readonly [handAt.IPlace, handAt.IPlace], count: number, cycle: number, hold: number, wears: playRows.IShown): IStagedCase => {
-    const stroke = (place: handAt.IPlace, arrives: number, lasts: number = 0): handCase.IStroke => ({ arrives, lasts, hands: Object.fromEntries(sides.map((side) => [side, { fingers, at: place }])) });
-    return handCase(`gesture-${name}`, {
-      wears, strokes: [stroke(near, 0.4), ...Array.from({ length: count }, (_, index) => [stroke(far, cycle / 2), stroke(near, cycle / 2, index === count - 1 ? hold : 0)]).flat()],
+  const pulsed = (name: string, sides: readonly AutoMovieHumanSide[], fingers: fingerBends.IFingers, [near, far]: readonly [handAt.IPlace, handAt.IPlace], count: number, cycle: number, rests: number, wears: playRows.IShown): IStagedCase =>
+    handCase(`gesture-${name}`, {
+      wears, strokes: swung({ hands: onSides({ fingers, at: near }, sides) }, { hands: onSides({ fingers, at: far }, sides) }, { arrives: 0.4, count, cycle, rests }),
     });
-  };
   const horns: readonly [handAt.IPlace, handAt.IPlace] = [
     { out: 0.22, up: 0.25, ahead: 0.18, fingers: { x: 0, y: 1, z: -0.1 }, palm: AHEAD }, { out: 0.22, up: 0.18, ahead: 0.23, fingers: { x: 0, y: 1, z: 0.5 }, palm: { x: 0, y: -0.4, z: 1 } },
   ];
@@ -199,6 +200,4 @@ const TWENTY = { type: "bounded", least: -20, most: 20 } as const;
 
 /** The two fingers of a heart that touch nothing. */
 const ARCHED: fingerBends.IFingers = { Ring: [40, 42, 20], Little: [40, 42, 20] };
-
-const SMILE: playRows.IShown = pair({ mouthSmile: 0.56, cheekSquint: 0.49, eyeSquint: 0.34 });
-const GRIN: playRows.IShown = { ...pair({ mouthSmile: 0.86, mouthUpperUp: 0.24, cheekSquint: 0.76, eyeSquint: 0.52 }), jawOpen: 0.27 };
+const { smile: SMILE, grin: GRIN } = FACES;

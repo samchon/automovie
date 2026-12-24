@@ -20,7 +20,7 @@ import { standingCase } from "./standingCase";
  *
  * A hand that no stroke names is promised to stay where it hangs.
  */
-export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [] }: handCase.IShown): IStagedCase {
+export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [], stands }: handCase.IShown): IStagedCase {
   const [{ arrives }] = strokes;
   const shown: number = strokes.reduce((sum, stroke) => sum + stroke.arrives + (stroke.lasts ?? 0), 0);
   const used: readonly AutoMovieHumanSide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
@@ -49,7 +49,7 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
     ...SIDES.filter((side) => !used.includes(side)).map((side) =>
       promised(`the ${side} hand stays`, here(), at("gesture/stroke0"), { type: "distance", from: held(palmOf(side), STAGE_START), to: palmOf(side) }, { most: 0.05 })),
     ...also,
-  ]);
+  ], stands);
 }
 export namespace handCase {
   /** What a person shows with the hands. */
@@ -72,6 +72,9 @@ export namespace handCase {
 
     /** Further acts and promises. */
     readonly also?: readonly IAutoMovieStagingStatement[];
+
+    /** What bears the person. Both feet stay where they are when it is absent. */
+    readonly stands?: () => readonly IAutoMovieStagingStatement[];
   }
 
   /** One stroke. */

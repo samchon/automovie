@@ -39,6 +39,9 @@ export const FINGERS = {
   cupped: { Thumb: [10, 15, 15], Index: [20, 30, 20, 8], Middle: [22, 32, 20], Ring: [22, 32, 20, -5], Little: [20, 30, 20, -10] },
   rounded: { Thumb: [20, 25, 25], Index: [35, 50, 30], Middle: [35, 50, 30], Ring: [35, 50, 30], Little: [35, 50, 30] },
 
+  /** Two hands that lace their fingers over each other's back. */
+  clasped: { Thumb: [20, 15, 10], Index: [60, 45, 20, 8], Middle: [60, 45, 20, 8], Ring: [60, 45, 20, 8], Little: [60, 45, 20, 8] },
+
   /** The thumb and the index a finger's breadth apart. */
   pinched: { Thumb: [20, 25, 25], Index: [40, 50, 30], Middle: [75, 85, 45], Ring: [80, 90, 50], Little: [80, 90, 50] },
 } as const satisfies Record<string, fingerBends.IFingers>;
