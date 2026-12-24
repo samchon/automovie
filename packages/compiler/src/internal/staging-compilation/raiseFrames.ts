@@ -1,83 +1,86 @@
 import type {
-  IAutoMovieStagingHeld,
-  IAutoMovieStagingReportRound,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
 
-import type { ICorrected } from "./ICorrected";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IMovement } from "./IMovement";
-import type { ISolvedKnot } from "./ISolvedKnot";
-import type { ISpanWork } from "./ISpanWork";
 import type { ITimed } from "./ITimed";
-import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
-import { checkMovement } from "./checkMovement";
-import { collectHeld } from "./collectHeld";
-import { correctSpans } from "./correctSpans";
+import { basesAt } from "./basesAt";
 import { findingsOf } from "./findingsOf";
-import { holdFindings } from "./holdFindings";
-import { isRateLimit } from "./isRateLimit";
-import { overlapInTime } from "./overlapInTime";
-import { placeFinding } from "./placeFinding";
+import { locateFindings } from "./locateFindings";
+import { movedAt } from "./movedAt";
+import { openForRaise } from "./openForRaise";
 import { playMovement } from "./playMovement";
-import { stagingFinding } from "./stagingFinding";
+import { secondsWithin } from "./secondsWithin";
 import { tellAt } from "./tellAt";
 import { wantedFrames } from "./wantedFrames";
-import { worsenedMisses } from "./worsenedMisses";
+import { weighUnknowns } from "./weighUnknowns";
 
 /**
  * Lead the frames of a step to where additions want them, over a movement that has settled.
  *
  * An addition ranks behind every wish and behind the way of the mass. So everything else is settled
- * without it, and the same corrections run once more with it as the one new condition. What they
- * find is a layer of its own, and neither the mass nor a round of the step ever reads it. So once
- * behind the rounds gives what once in each of them would.
+ * without it, and what it changes is laid over that as a layer of its own, which neither the mass nor
+ * a round of the step ever reads.
  *
- * Where a wish or a limit of the rig is missed by more than before, nothing of the additions is laid
- * in that time, and that is told at them. More time answers no addition, so a limit of speed that is
- * passed is left to the report.
- *
- * It ends, because each look behind the corrections takes at least one of their spans away.
+ * It is sampled: the pose is found once where the additions bend and once between each two of these
+ * seconds, and nothing is searched again. What is held stays where it is, and what this leaves of an
+ * addition is played and told.
  *
  * @param step Number of the step. An addition belongs to the one that works on a body which may move
  *   for it. In a later one its frame is asked for again from the movement as it is then.
  */
 export function raiseFrames(
-  declared: ITimed,
-  settled: Pick<ICorrected, "movement" | "look">,
+  timed: ITimed,
+  movement: IMovement,
   step: number,
-): IRaised {
-  const { staging, reads, steps, passes } = declared;
-  const { movement, look: before } = settled;
-  const nothing: IRaised = { movement, look: before, held: [], rounds: [] };
-  const own: ReadonlySet<number> = new Set(
-    steps[step]!.stretches.map(({ body }) => body),
-  );
+): IMovement {
+  const { staging, reads, schedule: { seconds }, passes } = timed;
+  const { stretches } = timed.steps[step]!;
+  const own: ReadonlySet<number> = new Set(stretches.map(({ body }) => body));
   const asked: IMovement["added"]["frames"] = movement.added.frames.filter(
     ({ addition }) =>
       reads.statements[addition]!.may.some(({ body }) => own.has(body)),
   );
-  if (asked.length === 0) return nothing;
-  const tell = (failed: IAutoMovieStagingResult<unknown, unknown>): void =>
-    findingsOf(failed).forEach(
-      tellAt(passes, ["bodies", steps[step]!.stretches[0]!.body]),
-    );
+  if (asked.length === 0) return movement;
+  const tell = (answer: IAutoMovieStagingResult<unknown, unknown>): void =>
+    findingsOf(answer).forEach(tellAt(passes, ["bodies", stretches[0]!.body]));
 
   // What an earlier step has raised is no part of the place from which an addition counts.
   const below: IAutoMovieStagingResult<IMovement> =
     movement.raised.length === 0
       ? { success: true, value: movement }
-      : playMovement(declared, { ...movement, raised: [] });
+      : playMovement(timed, { ...movement, raised: [] });
   if (!below.success) {
     tell(below);
-    return nothing;
+    return movement;
   }
-  const frames: readonly IMovedFrame[] = wantedFrames(declared, {
-    pieces: below.value.pieces,
+  const { pieces } = below.value;
+  const frames: readonly IMovedFrame[] = wantedFrames(timed, {
+    pieces,
     added: { ...movement.added, frames: asked },
   });
-  if (frames.length === 0) return nothing;
+  if (frames.length === 0) return movement;
+
+  const groups: readonly IGroup[] = groupFrames(frames);
+  const raised: IAutoMovieStagingResult<
+    readonly IAutoMovieResolvedPieces[],
+    readonly IAutoMovieResolvedPieces[]
+  > = locateFindings(
+    staging,
+    staging.statements,
+    AutoMovieKinematicsMotionAddition.raise({
+      staging,
+      seconds,
+      pieces,
+      parts: groups.map(partOf),
+      held: groups.flatMap(({ opened }) => opened.held),
+    }),
+  );
+  findingsOf(raised).forEach((finding) => passes.tell(finding));
   const start: IMovement = {
     ...movement,
     moved: [
@@ -85,123 +88,93 @@ export function raiseFrames(
       ...frames,
     ],
   };
+  const layers: readonly IAutoMovieResolvedPieces[] = raised.value ?? [];
+  if (layers.length === 0) return start;
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+    ...start,
+    raised: [...start.raised, ...layers],
+  });
+  if (played.success) return played.value;
+  tell(played);
+  return start;
 
-  const { timed, release } = holdFindings(declared);
-  const raised: IAutoMovieStagingResult<ICorrected> = correctSpans(
-    timed,
-    start,
-    step,
-    [],
-    { growths: SPAN_GROWTHS, known: [], settled: before },
-  );
-  if (!raised.success) {
-    tell(raised);
-    return { ...nothing, movement: start };
-  }
-  let { movement: played, look, works } = raised.value;
-  const dropped: ISpanWork[] = [];
-  while (works.length > 0) {
-    const broken: readonly AutoMovieKinematicsBaseChecking.IMiss[] = worsenedMisses(before.checked.answers, look.checked.answers).filter(
-      isStronger,
-    );
-    if (broken.length === 0) break;
-    const near: readonly ISpanWork[] = works.filter(({ span }) =>
-      broken.some(
-        ({ interval, bodies }) => overlapInTime(interval, span.interval) && span.unknowns.some((
-          { body },
-        ) => bodies.includes(body)),
-      ),
-    );
-    const gone: readonly ISpanWork[] = near.length > 0 ? near : works;
-    works = works.filter((work) => !gone.includes(work));
-    dropped.push(...gone);
-    const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start,
-      ...(played.made === undefined ? {} : { made: played.made }),
-      raised: [
-        ...start.raised,
-        ...works.flatMap(({ corrections }) => corrections),
-      ],
-    });
-    const looked: ReturnType<typeof checkMovement> = next.success
-      ? checkMovement(timed, next.value, step, look, next.value.moved)
-      : next;
-    if (!next.success || !looked.success) {
-      tell(looked);
-      tellDropped([...dropped, ...works]);
-      return { ...nothing, movement: start };
-    }
-    played = next.value;
-    look = looked.value;
-  }
-  if (works.length > 0) release();
-  tellDropped(dropped);
-  return {
-    movement: played,
-    look,
-    held: collectHeld(works.flatMap(({ knots }) => knots.map(onlyAdditions))),
-    rounds: raised.value.rounds,
-  };
-
-  /** Whether something is missed that comes before an addition and that a smaller one would keep. */
-  function isStronger(miss: AutoMovieKinematicsBaseChecking.IMiss): boolean {
-    return miss.statement >= 0
-      ? staging.statements[miss.statement]!.statement.type !== "addition"
-      : !isRateLimit(miss);
-  }
-
-  /** What the wishes answered there was said by the solves of the settled movement. */
-  function onlyAdditions(knot: ISolvedKnot): ISolvedKnot {
-    return {
-      ...knot,
-      parts: knot.parts.map((part) => ({
-        ...part,
-        answers: part.answers.filter(
-          ({ statement }) => statement >= 0 && staging.statements[statement]!.statement.type === "addition",
-        ),
-      })),
-    };
-  }
-
-  function tellDropped(spans: readonly ISpanWork[]): void {
-    for (const { span } of spans)
-      for (
-        const { statement, target, interval } of
-        frames.flatMap((
-        { targets },
-      ) => targets)
-      ) {
-        if (
-          !span.statements.includes(statement) ||
-          !overlapInTime(interval, span.interval)
-        )
-          continue;
-        const { start: from, end: to } = {
-          start: Math.max(interval.start, span.interval.start),
-          end: Math.min(interval.end, span.interval.end),
-        };
-        passes.tell(
-          placeFinding(staging, statement, stagingFinding({
-            kind: "conflict",
-            severity: "warning",
-            segments: ["on", target],
-            value: null,
-            expected: "An addition that leaves room for every wish and every limit",
-            reason: `From ${Number(from.toPrecision(6))} s to ${Number(to.toPrecision(6))} s the bodies cannot follow this addition without missing what comes before it. Nothing of it is played there.`,
-            fix: "Make the addition smaller, or let more joints move for its frame.",
-          })),
+  /** Put the frames that share a body together, since its pose serves all of them. */
+  function groupFrames(all: readonly IMovedFrame[]): readonly IGroup[] {
+    const found: IGroup[] = [];
+    for (const frame of all) {
+      let group: IGroup | null = openGroup([frame]);
+      while (group !== null) {
+        const now: IGroup = group;
+        const other: number = found.findIndex(({ opened }) =>
+          opened.part.unknowns.some(({ body }) =>
+            now.opened.part.unknowns.some((one) => one.body === body),
+          ),
         );
+        if (other === -1) {
+          found.push(now);
+          break;
+        }
+        group = openGroup([...found.splice(other, 1)[0]!.frames, ...now.frames]);
       }
+    }
+    return found;
+  }
+
+  /** Find what may move for some frames, or `null` where no body of the step exists in their time. */
+  function openGroup(group: readonly IMovedFrame[]): IGroup | null {
+    const additions: ReadonlySet<number> = new Set(
+      group.flatMap(({ targets }) => targets.map(({ statement }) => statement)),
+    );
+    const bodies: ReadonlySet<number> = new Set(
+      [...additions].flatMap((one) => reads.statements[one]!.may.map(({ body }) => body)),
+    );
+    const lives = stretches.filter(({ body }) => bodies.has(body));
+    const interval: IAutoMovieMotionInterval = {
+      start: Math.max(
+        Math.min(...group.map((one) => one.interval.start)),
+        Math.min(...lives.map(({ from }) => seconds[from]!)),
+      ),
+      end: Math.min(
+        Math.max(...group.map((one) => one.interval.end)),
+        Math.max(...lives.map(({ to }) => seconds[to]!)),
+      ),
+    };
+    return interval.end < interval.start
+      ? null
+      : { frames: group, interval, opened: openForRaise(timed, pieces, additions, own, interval) };
+  }
+
+  function partOf(
+    { frames: group, interval, opened: { part } }: IGroup,
+  ): AutoMovieKinematicsMotionAddition.IRaisedPart {
+    const bends: readonly number[] = secondsWithin(
+      interval,
+      group.flatMap((one) => one.seconds),
+    );
+    return {
+      interval,
+      part,
+      costs: weighUnknowns({
+        staging,
+        part,
+        stated: () => true,
+        bases: basesAt(staging, seconds, (interval.start + interval.end) / 2),
+      }).costs,
+      keys: bends.flatMap((second, index) => (index === 0 ? [second] : [(bends[index - 1]! + second) / 2, second])),
+      moved: (second, side) => movedAt(group, second, side),
+    };
   }
 }
 
-/** The movement of a step with its frames where additions want them. */
-interface IRaised extends Pick<ICorrected, "movement" | "look"> {
-  /** What stood against the additions. */
-  readonly held: readonly IAutoMovieStagingHeld[];
+/** Frames that are led together. */
+interface IGroup {
+  readonly frames: readonly IMovedFrame[];
 
-  /** Work that stopped at its number of rounds. */
-  readonly rounds: readonly IAutoMovieStagingReportRound[];
+  /** Their time, as far as the step works on their bodies. */
+  readonly interval: IAutoMovieMotionInterval;
+
+  /** What may move for them. */
+  readonly opened: ReturnType<typeof openForRaise>;
 }
 
 function sharesTarget(a: IMovedFrame, b: IMovedFrame): boolean {

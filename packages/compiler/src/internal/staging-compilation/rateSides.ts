@@ -7,7 +7,6 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
@@ -43,7 +42,6 @@ export function rateSides(
     readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
     /** Seconds that were solved before and that a statement may read. */
     readonly solved: readonly ISolvedKnot[];
-    readonly moved?: readonly IMovedFrame[];
   },
   knot: ISolvedKnot,
 ): IAutoMovieStagingResult<ISolvedKnot> {

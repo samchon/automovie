@@ -3,7 +3,6 @@ import type {
   IAutoMovieResolvedSpan,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ICorrected } from "./ICorrected";
 import type { ILook } from "./ILook";
@@ -19,7 +18,6 @@ import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
-import { spansOfRaised } from "./spansOfRaised";
 import { tellAt } from "./tellAt";
 
 /**
@@ -44,42 +42,29 @@ export function correctSpans(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known, settled }: IFrom,
+  { growths, known }: IFrom,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
-  const layer: "corrections" | "raised" = settled === undefined
-    ? "corrections"
-    : "raised";
-  const moved: IMovement["moved"] = settled === undefined ? [] : start.moved;
   const larger: IAutoMovieResolvedSpan[] = [];
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
-  let last: ILook | null = settled ?? null;
+  let last: ILook | null = null;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
       movement,
       step,
       last,
-      moved,
     );
     if (!looked.success) return looked;
     const look: ILook = looked.value;
     last = look;
     const { checked } = look;
-    const found: AutoMovieKinematicsBaseChecking.IChecked =
-      settled === undefined
-        ? checked
-        : {
-            ...checked,
-            spans: spansOfRaised(checked, settled.checked.answers, moved, works),
-          };
     const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(
       timed,
       step,
-      found,
+      checked,
       holdLocks(timed, movement.pieces),
-      moved,
     );
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
@@ -121,10 +106,12 @@ export function correctSpans(
     const from: IMovement = movement.made === undefined
       ? start
       : { ...start, made: movement.made };
-    // What frames ask for beside a finished movement is not among what is compared.
-    const shared: ReturnType<typeof sharedSolves> = settled === undefined
-      ? sharedSolves(timed, start, plan.works, found)
-      : () => null;
+    const shared: ReturnType<typeof sharedSolves> = sharedSolves(
+      timed,
+      start,
+      plan.works,
+      checked,
+    );
     for (const [index, work] of plan.works.entries()) {
       if (works.includes(work)) continue;
       const taken: ISpanWork | null = shared(index, next);
@@ -134,8 +121,8 @@ export function correctSpans(
       }
       const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
         ...from,
-        [layer]: [
-          ...start[layer],
+        corrections: [
+          ...start.corrections,
           ...correctionsOf(next.filter((one) => one !== work)),
         ],
       });
@@ -145,14 +132,13 @@ export function correctSpans(
         below.value,
         { ...work, copied: false },
         targets,
-        layer,
       );
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }
     const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...from,
-      [layer]: [...start[layer], ...correctionsOf(next)],
+      corrections: [...start.corrections, ...correctionsOf(next)],
     });
     if (!played.success) return stop(played, next[0]!);
     works = next;
@@ -167,13 +153,6 @@ interface IFrom {
 
   /** Larger spans that earlier rounds of the step have found. */
   readonly known: readonly IAutoMovieResolvedSpan[];
-
-  /**
-   * The look at the settled movement, where the frames in `moved` are led to where additions want them.
-   * Then the differences go to `raised`, and only what is worse than there asks for a solve. Absent,
-   * they are the corrections of the step, and no addition on a frame is asked for.
-   */
-  readonly settled?: ILook;
 }
 
 function correctionsOf(

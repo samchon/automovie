@@ -47,22 +47,19 @@ import { statementInterval } from "./statementInterval";
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
- * @param layer Where its differences are laid. In `raised` the frames that additions move are asked
- *   for beside everything else.
  */
 export function solveSpan(
   timed: ITimed,
   below: IMovement,
   work: ISpanWork,
   targets: readonly IPosedTarget[],
-  layer: "corrections" | "raised" = "corrections",
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const isSame: boolean =
     work.under !== null &&
-    work.under.length === below[layer].length &&
-    work.under.every((one, index) => one === below[layer][index]);
+    work.under.length === below.corrections.length &&
+    work.under.every((one, index) => one === below.corrections[index]);
   const known: readonly ISolvedKnot[] = isSame ? work.knots : [];
   const solve = (
     seconds: readonly number[],
@@ -88,7 +85,6 @@ export function solveSpan(
           pieces,
           open: span.unknowns,
           solved: firsts ?? [...before, ...knots],
-          ...(layer === "raised" ? { moved: below.moved } : {}),
         },
         knot,
       );
@@ -162,7 +158,6 @@ export function solveSpan(
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
-        ...(layer === "raised" ? { moved: below.moved } : {}),
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
       if (!knot.success) return knot;
@@ -183,7 +178,7 @@ export function solveSpan(
   ): IAutoMovieStagingResult<IMovement> =>
     playMovement(timed, {
       ...below,
-      [layer]: [...below[layer], ...all.corrections],
+      corrections: [...below.corrections, ...all.corrections],
     });
   const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
   if (!first.success) return first;
@@ -204,7 +199,7 @@ export function solveSpan(
   }
   return {
     success: true,
-    value: { ...work, ...joined, knots, under: below[layer] },
+    value: { ...work, ...joined, knots, under: below.corrections },
   };
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */

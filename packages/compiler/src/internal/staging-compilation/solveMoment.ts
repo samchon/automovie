@@ -72,9 +72,8 @@ export function solveMoment(
         part.statements.includes(statement),
       ),
       tracks: props.tracks,
-      moved: (props.moved ?? []).filter(({ statement }) =>
-        part.statements.includes(statement),
-      ),
+      // An addition on a frame is laid over the finished movement, so no pose asks for it.
+      moved: [],
       solids: props.solids === null
         ? null
         : solidsOf(props.solids.solids, props.solids.first, new Set(bodies)),
@@ -136,8 +135,6 @@ interface IMomentRequest {
   /** Where each round side is after its way until then. */
   readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
-  /** Where additions want frames, for each addition that is among the statements of a part. */
-  readonly moved?: AutoMovieKinematicsPoseSolve.IProps["moved"];
   /** What has to be kept apart there, or `null` for nothing. */
   readonly solids: IPoseSolids | null;
   /** Bounds of the rates, where some are asked. */

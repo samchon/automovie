@@ -79,24 +79,17 @@ export function settleStep(
     return { success: true, value: settled.value };
   const { round, ended } = settled.value;
   round.release();
-  const raised: ReturnType<typeof raiseFrames> = raiseFrames(
-    declared,
-    round.corrected,
-    step,
-  );
   return {
     success: true,
     value: {
       ...round.corrected,
-      movement: raised.movement,
-      look: raised.look,
+      movement: raiseFrames(declared, round.corrected.movement, step),
       type: "settled",
-      held: [...round.held, ...raised.held],
+      held: round.held,
       rounds: [
         ...round.corrected.rounds,
         ...round.rounds,
         ...ended.flatMap((one) => stopped(declared, one, round)),
-        ...raised.rounds,
       ],
     },
   };

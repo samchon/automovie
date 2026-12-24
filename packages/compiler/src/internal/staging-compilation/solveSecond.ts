@@ -9,7 +9,6 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { ILocked } from "./ILocked";
-import type { IMovedFrame } from "./IMovedFrame";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
@@ -20,7 +19,6 @@ import { countsOnSide } from "./countsOnSide";
 import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
-import { movedAt } from "./movedAt";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
 import { rolledAt } from "./rolledAt";
@@ -60,8 +58,6 @@ export function solveSecond(
     readonly guess?: IAutoMovieResolvedPose;
     readonly masses?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
     readonly rates?: IRateBound;
-    /** Frames that are led to where additions want them. Without them no addition on a frame is asked for. */
-    readonly moved?: readonly IMovedFrame[];
     /** Tells which solids are kept apart in the movement. Absent, it is asked for this second alone. */
     readonly solids?: ReturnType<typeof solidsAt>;
     /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
@@ -99,21 +95,14 @@ export function solveSecond(
 
   const side: AutoMovieCompilerSide = rated ??
     (second === seconds[1] ? "left" : "right");
-  const moved: ReturnType<typeof movedAt> = movedAt(
-    props.moved ?? [],
-    second,
-    side,
-  );
   const { staging, active } = openOwnMoment({
     staging: timed.staging,
     reads,
     seconds,
     second,
-    active: Int32Array.from(new Set([...activeAt(timed.staging, seconds, second), ...moved.map((
-      { statement },
-    ) => statement)]))
-      .filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated))
-      .sort(),
+    active: Int32Array.from(
+      activeAt(timed.staging, seconds, second),
+    ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated)),
   });
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   for (const moment of keptMoments(timed, active)) {
@@ -184,7 +173,6 @@ export function solveSecond(
       ways: waysAt(timed.ways, second, side),
       rolled: rolledAt({ staging, schedule }, pieces, second, side),
       masses: props.masses ?? [],
-      moved,
       solids: (props.solids ?? solidsAt(timed, pieces, []))(second, side, open),
       ...(props.rates === undefined ? {} : { rates: props.rates }),
       stated: props.stated,
