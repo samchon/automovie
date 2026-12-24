@@ -2,18 +2,20 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-The function has no body yet, so its call path holds the common refusal alone. The names of the staging decide the numbers.
+`resolve` calls `resolveStatement` in `src/internal/staging-reading/`, which lists the names of the staging and reads the statement by the same functions as the reading of a whole staging. The staging and its rigs decide the numbers, and a name is only compared with other names.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#named-method
 
-Missing: nothing beyond the reading of a staging, whose lookups it uses.
+It is a lookup of names in the scope of the top level, by the functions of the reading of a staging. A moment that an offset, a share or a called off statement has made is found again by its origin. It has no constant or limit of its own.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsStatementResolving.test.ts` reads each plain statement of three unlike stagings once more and compares it with the first reading, then asks for an unknown name. The tests cannot pass before the body exists.
+`AutoMovieKinematicsStatementResolving.test.ts` reads each condition of a staging with a loose body and of one with a driven chain once more and compares it with the first reading, and asks for an unknown name. Both tests passed in a plain Node process on 2026-12-24, before the full form of the reading was written. A third test reads a point of a cord at the end of a statement that was called off. It is written and was not run.
+
+A statement that makes moments of its own is refused, because the staging that was read has no place for them. An unknown name is refused, because nothing says what it means. What `AutoMovieKinematicsStagingReading` leaves open is open here too. Repair: run the file, and correct what fails.
 
 - satisfied: false

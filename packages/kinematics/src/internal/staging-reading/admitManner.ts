@@ -1,0 +1,40 @@
+import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
+import type { ReadingPath } from "./ReadingPath";
+import { addFinding } from "./addFinding";
+import { isInForce } from "./isInForce";
+
+/**
+ * Take the one manner that gives something to a statement.
+ *
+ * It has to count at the begin of the statement, and the bounds have to tell that, because no
+ * second is known here.
+ *
+ * @param what What the manners give, for the report.
+ * @returns `null` when none gives it, or with the fault in the report.
+ */
+export function admitManner(
+  reading: IReading,
+  entry: IReadingEntry,
+  segments: ReadingPath,
+  what: string,
+  manners: readonly IReadingEntry[],
+): IReadingEntry | null {
+  const [manner] = manners;
+  if (manner === undefined) return null;
+  if (manners.length > 1) {
+    addFinding(reading.report, {
+      kind: "ambiguous", segments, value: what, expected: "One manner that gives it",
+      reason: `The manners ${manners.map(({ node }): string => `"${node.id}"`).join(" and ")} can all give ${what} to "${entry.node.id}".`,
+      fix: "Let each manner name its statements, or bound their times so that one ends before the other begins.",
+    });
+    return null;
+  }
+  if (manner === entry || isInForce(reading, manner, entry) === true) return manner;
+  addFinding(reading.report, {
+    kind: "ambiguous", segments: [...manner.segments, "during"], value: manner.node.id, expected: `A time that surely holds the begin of "${entry.node.id}", or surely not`,
+    reason: `The bounds leave open whether "${manner.node.id}" counts at the begin of "${entry.node.id}".`,
+    fix: "Bound the two moments against each other, or let the manner name its statements and count from the begin of the staging.",
+  });
+  return null;
+}

@@ -1,0 +1,57 @@
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging } from "@automovie/interface";
+
+import type { IReadSource } from "./IReadSource";
+import type { IStatementSources } from "./IStatementSources";
+import { addBodyEnds } from "./addBodyEnds";
+import { addMassEnds } from "./addMassEnds";
+import { solidLinks } from "./solidLinks";
+
+/**
+ * Add the links at which a frame ends.
+ *
+ * A frame held at another moment is a number, and one of the base is read from the base, so
+ * both stay in the world.
+ *
+ * @param target Whether the frame is the target of something that goes there.
+ */
+export function addFrameEnds(
+  staging: IAutoMovieResolvedStaging,
+  { loose, masses }: Pick<IStatementSources, "loose" | "masses">,
+  source: IReadSource,
+  frame: IAutoMovieResolvedFrame,
+  target: boolean = false,
+): void {
+  add(frame);
+
+  function add(one: IAutoMovieResolvedFrame): void {
+    if (one.type === "loose") {
+      loose.add(one.body);
+      return;
+    }
+    if (one.type === "fixed") {
+      if (one.body < 0) source.world = true;
+      else source.ends.push({ body: one.body, link: one.link, target });
+      return;
+    }
+    const { rule, of, bodies } = one;
+    switch (rule.type) {
+      case "held": case "base": source.world = true; break;
+      case "offset": of.forEach(add); break;
+      case "between":
+        of.forEach((member, index: number): void => {
+          if (rule.members[index]!.weight > 0) add(member);
+        });
+        break;
+      case "aimed":
+        of.forEach(add);
+        if (rule.upright !== undefined) source.world = true;
+        break;
+      case "projected":
+        of.forEach(add);
+        source.world = true;
+        for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), target);
+        break;
+      case "mass": addMassEnds(staging, masses, source, bodies, target); break;
+    }
+  }
+}

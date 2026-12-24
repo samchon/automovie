@@ -1,0 +1,76 @@
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+  IAutoMovieResolvedRig,
+  IAutoMovieStaging,
+} from "@automovie/interface";
+
+import type { IReadingDecisions } from "./IReadingDecisions";
+import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingOrder } from "./IReadingOrder";
+import type { IReadingReport } from "./IReadingReport";
+import type { IReadingScope } from "./IReadingScope";
+import type { IRigLayout } from "./IRigLayout";
+
+/** A staging while it is read. */
+export interface IReading {
+  /** The staging as it was declared. */
+  readonly staging: IAutoMovieStaging;
+
+  /** What was found. */
+  readonly report: IReadingReport;
+
+  /** The number of each body by its id. */
+  readonly bodies: ReadonlyMap<string, number>;
+
+  /** The rig of each body, `null` for a refused one. */
+  readonly rigs: readonly (IAutoMovieResolvedRig | null)[];
+
+  /** The numbered names of each rig that was needed so far. */
+  readonly layouts: Map<number, IRigLayout>;
+
+  /** The frames at rest of each rig that was needed so far, seven numbers for each link. */
+  readonly rests: Map<number, Float64Array>;
+
+  /** The place of each goal, way and list of keys among them, by its path in the text. */
+  readonly ordinals: ReadonlyMap<string, number>;
+
+  /** The values of manners that some number has read. */
+  readonly usedValues: Set<string>;
+
+  /** The scope of the staging. */
+  readonly top: IReadingScope;
+
+  /** All occurrences in the order of the text and then by pass. */
+  readonly entries: IReadingEntry[];
+
+  /** Those of them that are manners, because most statements ask for these alone. */
+  readonly manners: IReadingEntry[];
+
+  /** The moments so far. */
+  readonly moments: IAutoMovieResolvedMoment[];
+
+  /** The bounds between them so far. */
+  readonly durations: IAutoMovieResolvedDuration[];
+
+  /** Numbers of the moments that an offset, a share or a called off group made, by what made them. */
+  readonly derived: Map<string, number>;
+
+  /** The moment from which each moment with an offset is counted. */
+  readonly bases: Map<number, number>;
+
+  /** The moment that the author named for each moment that a called off statement owns. */
+  readonly named: Map<number, number>;
+
+  /** What times and poses have decided so far. */
+  readonly decisions: IReadingDecisions;
+
+  /** The order of the moments that the text alone tells, once it was asked for. */
+  order: IReadingOrder | null;
+
+  /** The edges whose moments are being looked for, to see one that needs itself. */
+  readonly open: string[];
+
+  /** Whether the staging was read before, so that no new moment can be made. */
+  readonly closed: boolean;
+}

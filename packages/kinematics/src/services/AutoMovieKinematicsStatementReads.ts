@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { findReads } from "../internal/staging-reading/findReads";
 
 /** Find what each statement depends on, and what depends on each joint. */
 export namespace AutoMovieKinematicsStatementReads {
@@ -30,9 +31,6 @@ export namespace AutoMovieKinematicsStatementReads {
    * the statements and the depth of their links.
    */
   export function find(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedReads> {
-    // @todo Walk from each named frame to its root, cut what both sides of a
-    // comparison share, add what a rule reads and turn the lists around. The
-    // order of solving, the choice of what is solved and an edit all need it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsStatementReads.find", props);
+    return { success: true, value: findReads(props.staging) };
   }
 }

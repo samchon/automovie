@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedRig,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { readStaging } from "../internal/staging-reading/readStaging";
 
 /** Read a staging once, so that no later work looks up a name. */
 export namespace AutoMovieKinematicsStagingReading {
@@ -59,9 +60,6 @@ export namespace AutoMovieKinematicsStagingReading {
    * The cost grows with the occurrences of the statements.
    */
   export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging> {
-    // @todo Resolve names to numbers, unroll cycles, apply symmetries, give each
-    // absent rank its default and collect all findings. Every solve needs it,
-    // because it is the only place that reads names.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsStagingReading.read", props);
+    return readStaging(props);
   }
 }
