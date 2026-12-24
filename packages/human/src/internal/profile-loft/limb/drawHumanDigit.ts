@@ -3,9 +3,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { IHumanNail } from "./IHumanNail";
 import { drawHumanNail } from "./drawHumanNail";
 import { drawHumanTube } from "./drawHumanTube";
-import { type IHumanNail, layHumanNail } from "./layHumanNail";
+import { layHumanNail } from "./layHumanNail";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { smoothHumanShare } from "./smoothHumanShare";
 

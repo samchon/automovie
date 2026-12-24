@@ -1,9 +1,11 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { type IHumanSkinPoint, limitHumanOffset } from "../limitHumanOffset";
+import type { IHumanSkinPoint } from "../IHumanSkinPoint";
+import { limitHumanOffset } from "../limitHumanOffset";
+import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
-import { HUMAN_NAIL_BLUNT, type IHumanNail } from "./layHumanNail";
+import type { IHumanNail } from "./IHumanNail";
 import { smoothHumanShare } from "./smoothHumanShare";
 
 /**

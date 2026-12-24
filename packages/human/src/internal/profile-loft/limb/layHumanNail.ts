@@ -2,31 +2,11 @@ import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@autom
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
+import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { IHumanNail } from "./IHumanNail";
 import { smoothHumanShare } from "./smoothHumanShare";
-
-/** Nail of a digit, laid on the digit's skin. */
-export interface IHumanNail {
-  /** Half the breadth of the plate, in millimetres. */
-  readonly wide: number;
-  /** Half the angle that the plate spans round the digit, in degrees. */
-  readonly span: number;
-  /** Place on the digit at a share of the plate's length. */
-  placeAt(share: number): number;
-
-  /** Distance from the middle of the plate at a share of its length: 1 at the root and at the free edge. */
-  far(share: number): number;
-  /** The same across the plate too: 1 on its outline, more outside. `x` counts halves of its breadth. */
-  distance(share: number, x: number): number;
-  /** How far the plate has left the skin beside it at a share of its length: nothing at the root, wholly at the free edge. */
-  free(share: number): number;
-  /** Way out of the digit's skin. */
-  out(place: number, direction: number): AutoMovieVector3Tuple;
-}
-
-/** The outline is a superellipse of these powers, round at the root and nearly straight at the free edge. */
-export const HUMAN_NAIL_BLUNT = { root: 2.8, edge: 5 } as const;
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
 const FREE = { from: 0.62, over: 0.22 } as const;

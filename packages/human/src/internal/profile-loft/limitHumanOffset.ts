@@ -1,11 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/** A point of a skin with the way out of it. */
-export interface IHumanSkinPoint {
-  readonly at: AutoMovieVector3Tuple;
-  readonly out: AutoMovieVector3Tuple;
-}
+import type { IHumanSkinPoint } from "./IHumanSkinPoint";
 
 /** Share of the depth at which two neighbours would meet. */
 const CLOSE: number = 0.9;
