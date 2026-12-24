@@ -1,6 +1,7 @@
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { readPoint } from "../influence/readPoint";
+import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { createUpright } from "./createUpright";
@@ -54,7 +55,11 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
     if (second < during.start || second >= during.end) continue;
     const [loose, firm] = a.points.length > 0 ? [a, b] : [b, a];
     if (firm.points.length > 0 || loose.points.length !== 1 || spots.has(loose.points[0])) continue;
-    spots.set(loose.points[0], readEnd(one, firm, places, rigids, second).place);
+    const { place, frame } = readEnd(one, firm, places, rigids, second);
+    // What lies beside the point is taken to stand in the axes of what holds it.
+    const offset = loose.site?.offset;
+    const beside: readonly number[] = offset && frame ? turnVector(frame, offset, 1) : [0, 0, 0];
+    spots.set(loose.points[0], place.map((value, axis) => value - beside[axis]));
   }
 
   for (const { index, first, count, start, cord } of cords) {

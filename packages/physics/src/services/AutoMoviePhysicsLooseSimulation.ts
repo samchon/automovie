@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagedLoose,
   IAutoMovieStagingResult,
@@ -176,6 +177,15 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Their weights, which sum to 1. */
     readonly weights: Float64Array;
+
+    /**
+     * The end against that place, in the axes in which the part is stated at rest. It goes with the
+     * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
+     *
+     * The points of a cord do not tell its twist. Where the other end is on no body that is moved here, the turn
+     * about the line of the cord stays free, which is told.
+     */
+    readonly at?: IAutoMovieRigidTransform;
   }
 
   /** What two groups do where they meet. */
@@ -197,6 +207,12 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * the given numbers, or they meet as their materials say.
      */
     readonly response: "passes" | "sticks" | AutoMoviePhysicsImpact.IResponse | IMeets;
+
+    /**
+     * The only group whose motion the touch changes. The other one goes on as if nothing had met it, and
+     * receives no load. Absent, both answer. It counts only for a pair that answers or meets.
+     */
+    readonly moves?: "a" | "b";
 
     /**
      * Force against the motion through the other while both overlap, newtons, or
@@ -246,6 +262,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Number of the loose part, or `null`. Both `null` mean the whole body. */
     readonly loose: number | null;
+
+    /** Ids of the only solids of the link that a contact means. Absent, all of them. */
+    readonly solids?: readonly string[];
   }
 
   /** A coordinate of a loose joint that stands. What stops it is a push within the body. */

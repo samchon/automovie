@@ -1,0 +1,79 @@
+import { AutoMovieGeometryLooseSiteOperations, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieRigidTransform, IAutoMovieRigLooseCord, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { FRAME } from "../influence/FRAME";
+import { writeStillFrame } from "../influence/writeStillFrame";
+import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndSite } from "./ILooseEndSite";
+import { createStillMove } from "./createStillMove";
+import { gripEnd } from "./gripEnd";
+import { readGrips } from "./readGrips";
+import { turnEndSite } from "./turnEndSite";
+import { turnSwing } from "./turnSwing";
+
+describe("The grips of a place that goes with points", (): void => {
+  let state: number = 5;
+  const draw = (size: number = 1): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return size * (state / 2147483648 - 1);
+  };
+  const vector = (size: number = 1): IAutoMovieVector3 => ({ x: draw(size), y: draw(size), z: draw(size) });
+  const list = ({ x, y, z }: IAutoMovieVector3): [number, number, number] => [x, y, z];
+  const dot = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, value, k) => sum + value * b[k], 0);
+  const NONE: Pick<ILooseEnd, "rigid" | "shift" | "own"> = { rigid: -1, shift: -1, own: null };
+
+  /** An end on the middle of a cord or on a sheet of five points, somewhere in the world. */
+  function draft(kind: "cord" | "sheet") {
+    const rest: readonly IAutoMovieVector3[] = kind === "cord" ? [0, 1, 2, 3].map((x) => V.add({ x, y: 0, z: 0 }, vector(0.2))) : Array.from({ length: 5 }, () => vector());
+    const cord: IAutoMovieRigLooseCord = {
+      type: "cord", id: "cord", closed: false, radius: 0.004, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0, material: "hemp",
+      rest: Float64Array.from(rest.flatMap(list)), fixed: [],
+    };
+    const [line] = AutoMovieGeometryLooseSiteOperations.followLooseSite(cord, [{ index: 1, weight: 0.4 }, { index: 2, weight: 0.6 }], [{ points: rest.length }]);
+    assert.ok(line);
+    const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = kind === "cord" ? line : { ...line, tangent: null, points: Int32Array.of(0, 1, 2, 3, 4), rest: cord.rest, weights: Float64Array.of(0, 0.4, 0.6, 0, 0) };
+    const root: Float64Array = new Float64Array(FRAME);
+    const at: IAutoMovieRigidTransform = { position: vector(), rotation: Q.fromAxisAngleVector(vector()) };
+    writeStillFrame(at, root, 0);
+    const movers = [{ body: 0, link: 0, move: createStillMove(root, 0) }];
+    const places: Float64Array = Float64Array.from(rest.flatMap((one) => list(V.add(at.position, V.add(Q.rotateVector(at.rotation, one), vector(0.1))))));
+    const own: ILooseEndSite = { statement: 1, site, points: [...site.points], offset: null, root: { ...NONE, mover: 0 } };
+    const end: ILooseEnd = { ...NONE, mover: -1, index: 0, points: [1, 2], weights: [0.4, 0.6], site: own };
+    return { places, own, end, one: { movers, rigids: [], shifts: [] }, count: rest.length };
+  }
+  /** How a point goes when everything turns about the origin of the world and moves on. */
+  const goes = (speed: IAutoMovieVector3, spin: IAutoMovieVector3, place: ArrayLike<number>): number[] => list(V.add(speed, V.cross(spin, { x: place[0], y: place[1], z: place[2] })));
+
+  test("axes turn as the whole does when points and root turn as one", (): void => {
+    for (let number: number = 0; number < 100; ++number)
+      for (const kind of ["cord", "sheet"] as const) {
+        const { one, own, places } = draft(kind);
+        const { points, root } = turnEndSite(one, own, places, new Float64Array(0), 0);
+        const [speed, spin] = [vector(), vector()];
+        for (const [row, wanted] of list(spin).entries()) {
+          const parts: number = points.reduce((sum, turn, k) => sum + dot(turn.slice(3 * row, 3 * row + 3), goes(speed, spin, places.subarray(3 * own.points[k]))), 0);
+          const found: number = parts + dot(root.slice(3 * row, 3 * row + 3), list(spin));
+          assert.ok(Math.abs(found - wanted) < 1e-6, `${kind} ${number}: ${found} instead of ${wanted}`);
+        }
+      }
+  });
+
+  test("a force and a moment do the same work at the place as at what bears them", (): void => {
+    for (let number: number = 0; number < 100; ++number)
+      for (const kind of ["cord", "sheet"] as const)
+        for (const sign of [1, -1] as const) {
+          const { one, end, places, count } = draft(kind);
+          const place: readonly number[] = list(vector());
+          const system = { points: Array.from({ length: count }, (_, k) => k), rigids: [] };
+          const { grips, root } = gripEnd(one, system, end, sign, place, places, new Float64Array(0), 0);
+          const way: readonly number[] = [...list(vector()), ...list(vector())];
+          const [speed, spin] = [vector(), vector()];
+          const work: number = readGrips(grips, way).reduce((sum, { point, numbers }) => sum + dot(numbers, goes(speed, spin, places.subarray(3 * point))), 0);
+          const whole: number = work + (root ? dot(turnSwing(root, way), list(spin)) : 0);
+          const wanted: number = sign * (dot(way.slice(0, 3), goes(speed, spin, place)) + dot(way.slice(3), list(spin)));
+          assert.ok(Math.abs(whole - wanted) < 1e-6, `${kind} ${number}: ${whole} instead of ${wanted}`);
+        }
+  });
+});

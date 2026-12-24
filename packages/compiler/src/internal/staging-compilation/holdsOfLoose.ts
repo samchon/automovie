@@ -1,8 +1,9 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
@@ -15,7 +16,6 @@ import type { ILooseRun } from "./ILooseRun";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
-import { DIRECTIONS } from "./DIRECTIONS";
 import { WORLD } from "./WORLD";
 import { addressKey } from "./addressKey";
 import { askDirections } from "./askDirections";
@@ -64,8 +64,9 @@ interface IHolds {
  * A direction that keeps a value, or whose value the engine chooses, has the one with which the
  * relation begins. Every such begin has to be the begin of the asked time.
  *
- * Where a link gives the axes, the place at which something stands goes into that end, so that its pull
- * acts there. Turns, bounds and what changes over time are numbers of the hold itself.
+ * The first frame gives the axes. The place at which something stands goes into that end, so that its pull
+ * acts there. Turns, bounds and what changes over time are numbers of the hold itself. A site on the
+ * points of a loose part has the axes that its matter tells, as a link has its own.
  *
  * @param props.moves Whether a part moves by itself.
  * @param props.place Places a frame at the begin of the asked time.
@@ -111,7 +112,6 @@ export function holdsOfLoose(props: {
         ),
       );
 
-    const [looseA, looseB]: readonly [boolean, boolean] = [a.type === "loose", b.type === "loose"];
     const asked: readonly IAskedDirection[] = askDirections(staging, seconds, statement, () => {
       const known: Float64Array | undefined = kept.find((one) => one.key === key)?.six;
       if (known !== undefined) return known;
@@ -121,39 +121,21 @@ export function holdsOfLoose(props: {
       return six;
     });
     if (asked.length === 0) continue;
-    const six: Float64Array = new Float64Array(6);
+    /** Where the second frame stands in the first one, by the numbers that never change. */
+    const stood: number[] = [0, 0, 0];
+    const directions: number[] = [];
+    const rows: AutoMoviePhysicsLooseSimulation.IRow[] = [];
     for (const { axis, still, least, most } of asked) {
-      if (still !== null) six[axis] = still;
-      else if (looseA && least !== null && least === most) {
-        // @todo It waits for an end on points in the simulation that has the axes of its site. Then
-        // turns, bounds and changing values are handed over as for a link, and these findings go.
-        const first: Float64Array = new Float64Array(1);
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(least, during.start, "right", first);
-        six[axis] = first[0]!;
-        miss("hold", DIRECTIONS[axis]!, `"${DIRECTIONS[axis]!}" changes over time in the axes of a place on a loose part, and the engine does not follow these yet. It keeps its first value, ${first[0]!}.`, "State one number, or name the loose part second.");
-      } else if (looseA)
-        miss("hold", DIRECTIONS[axis]!, `"${DIRECTIONS[axis]!}" is free between two values in the axes of a place on a loose part, and the engine does not follow these yet. It is left free.`, "Name the loose part second.");
-    }
-    const isHeld = ({ still, least, most }: IAskedDirection): boolean => still !== null || (looseA && least === most);
-    const axes: readonly number[] = asked.flatMap((one) => (one.axis < 3 && isHeld(one) ? [one.axis] : []));
-    const turned: number = asked.filter((one) => one.axis > 2 && isHeld(one)).length;
-    const turns: boolean = looseA && turned === 3;
-    const rows: readonly AutoMoviePhysicsLooseSimulation.IRow[] = looseA ? [] : asked.flatMap(({ axis, still, least, most }) => {
-      if (still === null) return [{ axis, least, most }];
-      if (axis < 3) return [];
-      const stands: IAutoMovieStagedCurve = standCurve("scalar", [still], during);
-      return [{ axis, least: stands, most: stands }];
-    });
-    if (looseA) {
-      if (turned === 1 || turned === 2)
-        miss("hold", `${turned}`, `It holds ${turned} of the three turns against a place on a loose part, and the engine holds all or none of these yet. They are left free.`, "Hold all three turns or none.");
-      if (axes.length === 0) {
-        if (turns) miss("hold", "turns", "It holds the turns against a place on a loose part and no place, and the engine holds no such attitude alone yet. It holds nothing.", "Hold a place as well.");
-        continue;
+      if (still === null) rows.push({ axis, least, most });
+      else if (axis > 2) {
+        const stands: IAutoMovieStagedCurve = standCurve("scalar", [still], during);
+        rows.push({ axis, least: stands, most: stands });
+      } else {
+        stood[axis] = still;
+        directions.push(...[0, 1, 2].map((other) => (other === axis ? 1 : 0)));
       }
     }
-    const within: IAutoMovieRigidTransform = frameFromDirections(turns ? six : [six[0]!, six[1]!, six[2]!, 0, 0, 0]);
-    const isShifted: boolean = within.position.x !== 0 || within.position.y !== 0 || within.position.z !== 0;
+    const within: IAutoMovieRigidTransform = frameFromDirections([stood[0]!, stood[1]!, stood[2]!, 0, 0, 0]);
 
     /** Write a frame that no point of a loose part carries, with another one inside it. */
     const seat = (frame: IAutoMovieResolvedFrame, inside: IAutoMovieRigidTransform): IEnd | null => {
@@ -189,35 +171,24 @@ export function holdsOfLoose(props: {
       led.push({ body, link: 0, solid: null, material: null, move: track.value[0]! });
       return { type: "link", body, link: 0, at: inside };
     };
-    /** Write a site on the points of a loose part. */
-    const gather = (frame: IAutoMovieResolvedFrame): IEnd | null => {
-      if (frame.type !== "loose") return null;
+    /** Write a frame on the points of a loose part, with another one inside it. */
+    const gather = (frame: IAutoMovieResolvedFrameLoose, inside: IAutoMovieRigidTransform): IEnd | null => {
       const { rig } = staging.bodies[frame.body]!;
       const { on } = rig.rig.sites![frame.site]!;
       if (on.type !== "loose") return null;
-      const { position } = frame.transform;
-      if (position.x !== 0 || position.y !== 0 || position.z !== 0)
-        // @todo It waits for an end on points in the simulation that has a place in the axes of its site.
-        // Then that place is handed over with the points.
-        miss("during", relation.meet, "One of its frames lies beside the points that carry it, and the engine holds the points themselves yet. The hold is off by that distance.", "Name the site itself.");
+      const { prepareCompose } = AutoMovieGeometryRigidTransform;
+      const site: IAutoMovieRigidTransform = { position: WORLD.at.position, rotation: on.rotation ?? WORLD.at.rotation };
       return {
-        type: "points", body: frame.body, part: rig.sites[frame.site]!.loose,
+        type: "points", body: frame.body, part: rig.sites[frame.site]!.loose, at: prepareCompose(prepareCompose(site)(frame.transform))(inside),
         points: Uint32Array.from(on.points, ({ index }) => index), weights: Float64Array.from(on.points, ({ weight }) => weight),
       };
     };
+    const write = (frame: IAutoMovieResolvedFrame, inside: IAutoMovieRigidTransform): IEnd | null => (frame.type === "loose" ? gather(frame, inside) : seat(frame, inside));
 
-    // The simulation reads the directions in the axes of its second end. Where a link gives these,
-    // the numbers go into the place of that end. Points alone give no axes, so they need all three.
-    const isTold: boolean = !looseA || axes.length < 3;
-    let ends: readonly [IEnd | null, IEnd | null];
-    if (!looseA) ends = [looseB ? gather(b) : seat(b, WORLD.at), seat(a, within)];
-    else if (looseB) ends = [gather(b), gather(a)];
-    else ends = isTold ? [seat(b, WORLD.at), gather(a)] : [gather(a), seat(b, AutoMovieGeometryRigidTransform.inverse(within))];
-    if (looseA && isShifted && (looseB || isTold || !turns))
-      miss("hold", "place", "It holds something beside a place on a loose part, in the axes of that part, and the engine does not read these for a hold yet. The place may be off.", "Hold it at the site itself, or name the loose part second.");
+    // The simulation reads the directions in the axes of its second end.
+    const ends: readonly [IEnd | null, IEnd | null] = [write(b, WORLD.at), write(a, within)];
     if (ends[0] === null || ends[1] === null) continue;
 
-    const back = AutoMovieGeometryQuaternion.inverse(looseA ? WORLD.at.rotation : within.rotation);
     const pulls: readonly number[] = [a, b].flatMap((frame) => {
       if (frame.type === "derived" || frame.body === -1 || frame.site === -1) return [];
       const { pull } = staging.bodies[frame.body]!.rig.rig.sites![frame.site]!;
@@ -230,13 +201,8 @@ export function holdsOfLoose(props: {
         during,
         a: ends[0],
         b: ends[1],
-        directions: Float64Array.from(
-          axes.flatMap((axis) => {
-            const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(back, { x: axis === 0 ? 1 : 0, y: axis === 1 ? 1 : 0, z: axis === 2 ? 1 : 0 });
-            return [x, y, z];
-          }),
-        ),
-        turns,
+        directions: Float64Array.from(directions),
+        turns: false,
         rows,
         breaks: pulls.length === 0 ? null : Math.min(...pulls),
       },

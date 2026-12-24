@@ -7,6 +7,7 @@ import { carryFrame } from "../influence/carryFrame";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeRootFrame } from "../influence/writeRootFrame";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseRigid } from "./ILooseRigid";
 
 /**
  * Read the frame of the link of a rigid body, or of one that moves inside it, in motion.
@@ -17,7 +18,7 @@ import type { ILooseCase } from "./ILooseCase";
  * @param side Whose rates count where such a movement jumps.
  */
 export function readRigidFrame(
-  { rigids, shifts }: Pick<ILooseCase, "rigids" | "shifts">,
+  { rigids, shifts }: Pick<ILooseCase, "shifts"> & { readonly rigids: readonly Pick<ILooseRigid, "shape">[] },
   states: Float64Array,
   number: number,
   second: number,

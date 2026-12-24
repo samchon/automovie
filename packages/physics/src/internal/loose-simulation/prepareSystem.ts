@@ -55,8 +55,10 @@ export function prepareSystem(
     ];
     for (const [at, node] of all.entries()) for (const other of all.slice(at + 1)) join(node, other);
   }
-  function nodesOf({ points: own, rigid }: ILooseEnd): readonly number[] {
-    return rigid >= 0 ? [rigids[rigid]] : own.map((point) => points[point]).filter((node) => node >= 0);
+  function nodesOf({ points: own, rigid, site }: ILooseEnd): readonly number[] {
+    if (rigid >= 0) return [rigids[rigid]];
+    const all: readonly number[] = [...own, ...(site?.points ?? [])].map((point) => points[point]);
+    return [...new Set(site && site.root.rigid >= 0 ? [...all, rigids[site.root.rigid]] : all)].filter((node) => node >= 0);
   }
   const nodes: readonly number[] = holds.map(({ a, b, directions, turns, rows }, hold) => {
     if (!acts[hold]) return -1;

@@ -20,10 +20,10 @@ export interface ILooseHold {
   /** Held directions, three numbers each. */
   readonly directions: Float64Array;
 
-  /** Whether both ends keep their turn against each other too. Then none of them is of points. */
+  /** Whether both ends keep their turn against each other too. Then both have axes. */
   readonly turns: boolean;
 
-  /** What else is held or bounded. Those of a place need axes at the second end, those of a turn at both. */
+  /** What else is held or bounded. Those of a place need axes at the second end, those of a turn at both. An end of points has them by its site. */
   readonly rows: readonly ILooseRow[];
 
   /** Newtons at which it lets go, or `null`. */

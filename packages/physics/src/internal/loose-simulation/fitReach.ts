@@ -34,7 +34,7 @@ export function fitReach(
     for (const [hold, { statement, a, b, directions }] of holds.entries()) {
       if (system.holds[hold] < 0 || directions.length !== 9) continue;
       const [loose, firm] = a.mover < 0 ? [a, b] : [b, a];
-      if (firm.mover < 0 || loose.points.length !== 1) continue;
+      if (firm.mover < 0 || loose.points.length !== 1 || loose.site?.offset) continue;
       spots.set(loose.points[0], { place: readEnd(one, firm, tied, states, second).place, statement });
     }
     for (const { cord, first, start, pieces: count } of cords) {

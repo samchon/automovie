@@ -1,33 +1,58 @@
+import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+
 import { FRAME } from "../influence/FRAME";
-import { carryFrame } from "../influence/carryFrame";
+import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
-import { readMover } from "./readMover";
-import { readRigidFrame } from "./readRigidFrame";
+import type { ILooseEndReading } from "./ILooseEndReading";
+import { placeEndSite } from "./placeEndSite";
+import { readSeat } from "./readSeat";
 
 /**
  * Read where one end of a hold is at a second, and its frame when it has one.
  *
+ * Points whose matter tells no single attitude, such as a cord that points straight back, have that of the
+ * root of their body, which is told.
+ *
  * @param states Thirteen numbers for each rigid body.
  */
 export function readEnd(
-  one: Pick<ILooseCase, "movers" | "rigids" | "shifts">,
-  { points, weights, mover, rigid, shift, own }: ILooseEnd,
+  one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
+  end: ILooseEnd,
   places: Float64Array,
   states: Float64Array,
   second: number,
-): { readonly place: readonly [number, number, number]; readonly frame: Float64Array | null } {
-  if (mover >= 0) {
-    const frame: Float64Array = readMover(one.movers[mover], own, second, "right");
-    return { place: [frame[0], frame[1], frame[2]], frame };
-  }
-  if (rigid >= 0) {
-    const frame: Float64Array = new Float64Array(FRAME);
-    carryFrame(readRigidFrame(one, states, rigid, second, shift), 0, own!, 0, frame, 0);
-    return { place: [frame[0], frame[1], frame[2]], frame };
+): ILooseEndReading {
+  const { points, weights, mover, rigid, site } = end;
+  if (mover >= 0 || rigid >= 0) {
+    const frame: Float64Array = readSeat(one, end, states, second);
+    return { place: [frame[0], frame[1], frame[2]], frame, line: null, reach: Infinity };
   }
   const place: [number, number, number] = [0, 0, 0];
   for (const [k, point] of points.entries())
     for (let axis: number = 0; axis < 3; ++axis) place[axis] += weights[k] * places[3 * point + axis];
-  return { place, frame: null };
+  if (!site) return { place, frame: null, line: null, reach: Infinity };
+
+  const { statement, site: { tangent, rotation: rest }, offset } = site;
+  const { rotation: root, own, place: ask } = placeEndSite(one, site, places, states, second);
+  const placed = ask(new Float64Array(own.length), { x: 0, y: 0, z: 0 });
+  if (!placed && one.report.once(`site/${statement}`))
+    one.report.tell("undecided", [statement, second], "matter that tells one attitude", `The points at an end of relation ${statement} tell no single attitude at second ${second}, because they lie on one place or point straight back. That end has the attitude of the root of its body then.`, "Name points that lie apart, or hold the place alone.", [statement]);
+  const rotation: IAutoMovieQuaternion = placed?.at.rotation ?? Quaternion.normalize(Quaternion.multiply(root, rest));
+  const beside: IAutoMovieVector3 = offset ? Quaternion.rotateVector(rotation, offset) : { x: 0, y: 0, z: 0 };
+  const position: IAutoMovieVector3 = { x: place[0] + beside.x, y: place[1] + beside.y, z: place[2] + beside.z };
+  const frame: Float64Array = new Float64Array(FRAME);
+  writeStillFrame({ position, rotation }, frame, 0);
+  const whole: ILooseEndReading = { place: [position.x, position.y, position.z], frame, line: null, reach: one.distance };
+  if (!placed) return whole;
+  if (!tangent) {
+    let far: number = 0;
+    for (let at: number = 0; at < own.length; at += 3) far = Math.max(far, (own[at] - place[0]) ** 2 + (own[at + 1] - place[1]) ** 2 + (own[at + 2] - place[2]) ** 2);
+    return { ...whole, reach: Math.sqrt(far) };
+  }
+  const along: [number, number, number] = [0, 0, 0];
+  for (const [k, share] of tangent.entries()) for (let axis: number = 0; axis < 3; ++axis) along[axis] += share * own[3 * k + axis];
+  const reach: number = Math.sqrt(along[0] ** 2 + along[1] ** 2 + along[2] ** 2);
+  return { ...whole, line: [along[0] / reach, along[1] / reach, along[2] / reach], reach };
 }
