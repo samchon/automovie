@@ -18,7 +18,7 @@ import { readTouching } from "../internal/surface-rolling/readTouching";
 import { rollBody } from "../internal/surface-rolling/rollBody";
 import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
-/** Roll round surfaces over the flat ones that they touch. */
+/** Roll round surfaces over the ones that they touch, flat or round. */
 export namespace AutoMovieKinematicsSurfaceRolling {
   /** A relation, and what of the rigs is stated already. */
   export interface IAsked {
@@ -46,7 +46,7 @@ export namespace AutoMovieKinematicsSurfaceRolling {
     /** Number of the body of the round side, -1 for the world. */
     readonly body: number;
 
-    /** Number of the body of the flat side, -1 for the world. */
+    /** Number of the body of the other side, over which it rolls, -1 for the world. */
     readonly flat: number;
 
     /**
@@ -264,11 +264,10 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    * Follow the movement from the begin of a relation, and give the round side with its slip at
    * some seconds, in their order.
    *
-   * What counts is the way of its own point where it touches, seen from the flat side: the sum
+   * What counts is the way of its own point where it touches, seen from the other side: the sum
    * of it over the time is the slip. A place is `null` where the movement is not known. A
    * second outside the relation is read at the nearest one within it, and told. There is no
-   * value where no side rolls: both are flat, or both are round, whose touch is not calculated
-   * yet.
+   * value where no side rolls, as between two flat ones.
    */
   export function follow(
     props: IProps,

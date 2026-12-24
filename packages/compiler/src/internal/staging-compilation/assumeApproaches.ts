@@ -24,7 +24,7 @@ import { speedAsked } from "./speedAsked";
  * stated.
  *
  * Freedoms with one number stand in one entry. A freedom that does not move, or that arrives
- * against its way, has no share of a movement and is not named with one.
+ * against its way or faster than one movement can, has no share of it and is not named with one.
  *
  * @param movement The movement with the ways to the targets.
  */
@@ -87,7 +87,7 @@ export function assumeApproaches(
           meets: { type: "product", product: (rate * one.seconds) / way },
         },
       );
-      if (!step.success) return step;
+      if (!step.success) continue;
       add("share", statement, step.value.share, one);
     }
     for (const { type, statement, taken, of } of groups.values())

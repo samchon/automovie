@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
@@ -20,7 +21,7 @@ import { walkDirections } from "./walkDirections";
 
 /**
  * Tell how a relation was kept: each direction that it does not leave open, whether both
- * frames had met when it began, and with which speed.
+ * frames had met when it began, and with which speeds they met and parted.
  *
  * A difference that is stated to run out inside of the interval is no miss of a direction,
  * so the directions are asked between both of these times. Without such a time the frames
@@ -92,14 +93,7 @@ export function answerRelation(
   if (over === 0 && whole.start === begin) answers.push(...meet());
   if (statement.begin?.speed !== undefined && whole.start === begin) {
     const { speed, speedTolerance } = statement.begin;
-    const bound = boundNumber(-speed);
-    const reader = {
-      type: "rate",
-      of: resolveDirection(resolved, "y")!,
-    } as const;
-    answers.push(
-      ...askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: speedTolerance ?? null }], { start: begin, end: begin }, side),
-    );
+    answers.push(...askSpeed(begin, side, -speed, speedTolerance));
   }
   for (const { direction, asked } of directions) {
     if (typeof asked === "string")
@@ -108,10 +102,32 @@ export function answerRelation(
       answers.push(untestedAnswer(during, direction, "time in which no difference runs out"));
     else answers.push(...askMeasures(context, direction, [asked], { start, end }, start < end ? "right" : "left"));
   }
-  // Nothing states how exact a load has to be, and nothing how the speed of parting is read.
+  // Nothing states how exact a load has to be.
   if (statement.load !== undefined)
     answers.push(untestedAnswer(during, "normal", "tolerance of the load"));
-  if (statement.end?.speed !== undefined && whole.end === during.end)
-    answers.push(untestedAnswer({ start: during.end, end: during.end }, "speed", "rule for the speed of parting"));
+  // Both part behind the end, so there the motion has to go on.
+  if (statement.end?.speed !== undefined && whole.end === during.end) {
+    const { speed, speedTolerance } = statement.end;
+    answers.push(
+      ...(during.end < motion.interval.end
+        ? askSpeed(during.end, "right", speed, speedTolerance)
+        : [untestedAnswer({ start: during.end, end: during.end }, "speed", "motion behind the end of the relation")]),
+    );
+  }
   return answers;
+
+  /** Ask how fast the distance along the normal grows at one second. */
+  function askSpeed(
+    second: number,
+    from: AutoMovieCompilerSide,
+    value: number,
+    tolerance: number | undefined,
+  ): readonly IAutoMovieStagingAnswer[] {
+    const bound = boundNumber(value);
+    const reader = {
+      type: "rate",
+      of: resolveDirection(resolved, "y")!,
+    } as const;
+    return askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: tolerance ?? null }], { start: second, end: second }, from);
+  }
 }

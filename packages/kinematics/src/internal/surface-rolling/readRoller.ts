@@ -9,7 +9,7 @@ import { findSpin } from "./findSpin";
 import { findSteer } from "./findSteer";
 import { seePair } from "./seePair";
 
-/** Read a relation as one round side over a flat one, `null` where nothing in it rolls, or say what is missing. */
+/** Read a relation as one round side over another one, `null` where nothing in it rolls, or say what is missing. */
 export function readRoller(
   staging: IAutoMovieResolvedStaging,
   number: number,
