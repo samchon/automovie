@@ -40,12 +40,10 @@ export function renumberFinished(
     pieces: movePieces(run.pieces),
     loose: move(run.loose),
     loads: move(run.loads).map((one) => ({ ...one, statement: numberOf(one.statement) })),
-    events: run.events.map((one) => ({
-      ...one,
-      statement: numberOf(one.statement),
-      a: movePart(one.a),
-      b: one.b === null ? null : movePart(one.b),
-    })),
+    events: run.events.flatMap((one) => {
+      const [a, b] = [movePart(one.a), one.b === null ? null : movePart(one.b)];
+      return a.body === -1 || b?.body === -1 ? [] : [{ ...one, statement: numberOf(one.statement), a, b }];
+    }),
     end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
     fits: isSame ? run.fits : "",
   });

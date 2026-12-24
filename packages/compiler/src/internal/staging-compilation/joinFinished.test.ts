@@ -49,6 +49,7 @@ const requestOf = (...bodies: readonly number[]): ILooseRequest => ({
 });
 
 const BOX: number = 2;
+const ORIGIN = { x: 0, y: 0, z: 0 };
 const told = (reason: string) =>
   stagingFinding({ kind: "missed", segments: [], value: null, expected: "", reason, fix: "" });
 
@@ -95,6 +96,16 @@ describe("Finished movement in the numbers of another reading", (): void => {
     const moved = renumberFinished(finishedOf([pieces(BOX, 0, 4, 5, 1)], { assumed }), numbersBetween(before.staging, after.staging), after.schedule.phases);
     assert.deepEqual(moved.assumed.map(({ statement }) => statement), [numberOf(after, "stays")]);
     assert.deepEqual(moved.movement.pieces, [pieces(BOX, 0, 4, 5, 1)]);
+  });
+
+  test("an impact follows the numbers of its bodies, and goes with one that is gone", (): void => {
+    const part = (body: number) => ({ body, link: null, loose: null });
+    const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
+    const run: ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
+    const course = { bodies: Int32Array.of(0, 1, BOX), members: "", before: null, runs: [run], stopped: [] };
+    const statements: Int32Array = new Int32Array(before.staging.statements.length).fill(-1);
+    const moved = renumberFinished(finishedOf([], { loose: [course] }), { bodies: Int32Array.of(1, 0, -1), statements }, after.schedule.phases);
+    assert.deepEqual(moved.loose[0]!.runs[0]!.events.map(({ a, b }) => [a.body, b?.body ?? null]), [[1, 0], [1, null]]);
   });
 
   test("a finding is placed in the declaration, from the begin of its statement on", (): void => {
