@@ -2,14 +2,13 @@ import type * as THREE from "three";
 
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { ICutSide } from "./ICutSide";
+import type { IHierarchy } from "./IHierarchy";
 import type { ISearchCrossingProps } from "./ISearchCrossingProps";
 import type { ISurfaceCut } from "./ISurfaceCut";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { areSurfacesSeparated } from "./areSurfacesSeparated";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { cutSurfaces } from "./cutSurfaces";
 import { measureCutSides } from "./measureCutSides";
+import { readSurfaceHierarchy } from "./readSurfaceHierarchy";
 import { spendCollisionWork } from "./spendCollisionWork";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
@@ -27,10 +26,8 @@ export function searchCrossing(
   props: ISearchCrossingProps,
 ): CollisionWitnessOutcome {
   const { first, second, allowance, budget, observeAllowed }: ISearchCrossingProps = props;
-  const [firstTree, secondTree]: ITriangleHierarchy[] = [first, second].map(
-    ({ surface }: ISearchCrossingProps.IPart): ITriangleHierarchy =>
-      surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
-  );
+  const firstTree: IHierarchy = readSurfaceHierarchy(first.surface);
+  const secondTree: IHierarchy = readSurfaceHierarchy(second.surface);
   if (
     first.surface.triangles.length === 0 ||
     second.surface.triangles.length === 0
@@ -48,12 +45,12 @@ export function searchCrossing(
   const gap: number = -allowance(first.id, undefined, undefined);
   if (
     gap > 0 &&
-    !areSurfacesSeparated(first.surface, firstTree!, second.surface, secondTree!, gap)
+    !areSurfacesSeparated(first.surface, firstTree, second.surface, secondTree, gap)
   )
     return witness(first.surface.values[first.surface.triangles[0]!]!, 0);
 
   const cut: ISurfaceCut = cutSurfaces(
-    first.surface, firstTree!, second.surface, secondTree!,
+    first.surface, firstTree, second.surface, secondTree,
     first.owns === undefined && second.owns === undefined
       ? undefined
       : (point: THREE.Vector3): boolean =>
@@ -69,7 +66,7 @@ export function searchCrossing(
         first.surface,
         cut.edges[0],
         second.surface,
-        secondTree!,
+        secondTree,
         spend,
       ),
     },
@@ -80,7 +77,7 @@ export function searchCrossing(
         second.surface,
         cut.edges[1],
         first.surface,
-        firstTree!,
+        firstTree,
         spend,
       ),
     },

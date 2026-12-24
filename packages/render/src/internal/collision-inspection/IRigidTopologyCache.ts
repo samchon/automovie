@@ -1,6 +1,6 @@
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IDrawnEdges } from "./IDrawnEdges";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
+import type { IHierarchy } from "./IHierarchy";
 
 /**
  * Local-space topology structures computed once per `ICollisionTopology` and
@@ -9,7 +9,7 @@ import type { ITriangleHierarchy } from "./ITriangleHierarchy";
  */
 export interface IRigidTopologyCache {
   localSurface?: ICollisionTriangleSurface;
-  localHierarchy?: ITriangleHierarchy;
+  localHierarchy?: IHierarchy;
   localComponents?: Uint32Array;
 
   /** `XYZ` of one vertex of each component. */

@@ -11,15 +11,14 @@ import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
+import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { POSED_WINDING } from "./POSED_WINDING";
 import { areSurfacesSeparated } from "./areSurfacesSeparated";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { closedDeepest } from "./closedDeepest";
 import { closedDistance } from "./closedDistance";
 import { convexDeepest } from "./convexDeepest";
+import { readSurfaceHierarchy } from "./readSurfaceHierarchy";
 import { tolerance } from "./tolerance";
 
 /**
@@ -64,12 +63,11 @@ export function prepareCollisionSolid(
       cost: native.triangles.length / 3,
       hasLabels: native.label !== undefined,
       separateFrom: (other: IPosedSurface, margin: number): boolean => {
-        const nativeTree: ITriangleHierarchy =
-          native[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(native);
+        const nativeTree: IHierarchy = readSurfaceHierarchy(native);
         if (native[POSED_WINDING]?.() === undefined) return false;
         return areSurfacesSeparated(
           other,
-          other[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(other),
+          readSurfaceHierarchy(other),
           native,
           nativeTree,
           margin,

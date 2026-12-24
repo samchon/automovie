@@ -3,9 +3,8 @@ import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IPosedSurface } from "./IPosedSurface";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { queryEntry } from "./queryEntry";
+import { readSurfaceHierarchy } from "./readSurfaceHierarchy";
 
 /** Borrow the drawn triangles whose boxes overlap a padded segment box. */
 export function readCrossingCollisionTriangles(
@@ -29,7 +28,7 @@ export function readCrossingCollisionTriangles(
   );
   // One cell retains the submitted triangle order after box screening.
   return AutoMovieGeometryMeshQueryHierarchyOperations.collectSpatialQueryCandidates(
-    surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
+    readSurfaceHierarchy(surface),
     bounds,
     Infinity,
     "overlap",

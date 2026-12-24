@@ -4,6 +4,7 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/A
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
+import { isAffineMatrix } from "./isAffineMatrix";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { norm3 } from "./norm3";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
@@ -487,14 +488,8 @@ function readRigidInterpKinematics(
   const e0: readonly number[] = world0.elements;
   const e1: readonly number[] = world1.elements;
   if (
-    e0[3] !== 0 ||
-    e0[7] !== 0 ||
-    e0[11] !== 0 ||
-    e0[15] !== 1 ||
-    e1[3] !== 0 ||
-    e1[7] !== 0 ||
-    e1[11] !== 0 ||
-    e1[15] !== 1 ||
+    !isAffineMatrix(world0) ||
+    !isAffineMatrix(world1) ||
     isSingularTransform(world0) ||
     isSingularTransform(world1)
   )

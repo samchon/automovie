@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { readCrossingCollisionTriangles } from "./readCrossingCollisionTriangles";
@@ -49,9 +49,9 @@ describe("readCrossingCollisionTriangles", (): void => {
 
   test("queries the surface's own lazily kept hierarchy when it has one", (): void => {
     let reads: number = 0;
-    const kept: ITriangleHierarchy = buildTriangleHierarchy(strip());
+    const kept: IHierarchy = buildTriangleHierarchy(strip());
     const surface: IPosedSurface = strip({
-      [POSED_TRIANGLES]: (): ITriangleHierarchy => {
+      [POSED_TRIANGLES]: (): IHierarchy => {
         reads++;
         return kept;
       },

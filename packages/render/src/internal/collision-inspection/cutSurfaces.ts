@@ -3,6 +3,8 @@ import * as THREE from "three";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
 import type { ISurfaceCut } from "./ISurfaceCut";
+import { boxSize } from "./boxSize";
+import { boxesOverlap } from "./boxesOverlap";
 
 /**
  * Find the line along which two surfaces cross.
@@ -79,11 +81,11 @@ export function cutSurfaces(
   }
 
   function visit(a: IHierarchy, b: IHierarchy): void {
-    if (!overlaps(a, b)) return;
+    if (!boxesOverlap(a, b)) return;
     if (a.type === "leaf" && b.type === "leaf") {
       for (const { ordinal: i, ...low } of a.triangles)
         for (const { ordinal: j, ...high } of b.triangles) {
-          if (!overlaps(low, high)) continue;
+          if (!boxesOverlap(low, high)) continue;
           ends.length = 0;
           passed.length = 0;
           pierce(0, first, i * 3, second, j * 3);
@@ -102,7 +104,7 @@ export function cutSurfaces(
         }
       return;
     }
-    if (a.type === "branch" && (b.type === "leaf" || size(a) > size(b))) {
+    if (a.type === "branch" && (b.type === "leaf" || boxSize(a) > boxSize(b))) {
       visit(a.left, b);
       visit(a.right, b);
     } else if (b.type === "branch") {
@@ -112,16 +114,4 @@ export function cutSurfaces(
   }
   visit(firstTree, secondTree);
   return { length, edges, point: found };
-}
-
-function overlaps(
-  a: Pick<IHierarchy, "low" | "high">,
-  b: Pick<IHierarchy, "low" | "high">,
-): boolean {
-  return [0, 1, 2].every((axis: number): boolean =>
-    a.low[axis]! <= b.high[axis]! && b.low[axis]! <= a.high[axis]!);
-}
-
-function size({ low, high }: Pick<IHierarchy, "low" | "high">): number {
-  return high[0]! - low[0]! + (high[1]! - low[1]!) + (high[2]! - low[2]!);
 }
