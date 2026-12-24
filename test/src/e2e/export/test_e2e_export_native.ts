@@ -89,7 +89,7 @@ function listSubjects(compiler: AutoMovieCompiler, recipient: string): ISubject[
     },
     ...[
       exportSedan(),
-      AutoMovieArchetypeTransitBus.create({ location }),
+      AutoMovieArchetypeTransitBus.create({ location, aisleWidth: 0.59 }),
       AutoMovieArchetypeMotorcycle.create({
         location, kind: "motorcycle", model: "mt07",
         seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2, forkBack: 0.3,
