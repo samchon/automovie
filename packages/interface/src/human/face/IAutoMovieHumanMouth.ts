@@ -30,6 +30,33 @@ export interface IAutoMovieHumanMouth {
    */
   lowerVermilionHeight: number;
 
+  /**
+   * How far the two peaks of the border of the upper lip stand above its middle. Absent, it
+   * follows from `upperVermilionHeight` by a share read on one woman.
+   *
+   * @minimum 0
+   * @maximum 8
+   */
+  cupidsBowHeight?: number;
+
+  /**
+   * How far the corners lie below stomion (negative: above). Absent: 0.077 of `width`, read
+   * on one woman.
+   *
+   * @minimum -10
+   * @maximum 15
+   */
+  commissureDrop?: number;
+
+  /**
+   * How far the upper lip hangs down in its middle. Absent: 0.012 of `width`, read on one
+   * woman.
+   *
+   * @minimum 0
+   * @maximum 5
+   */
+  tubercleHeight?: number;
+
   /** Teeth behind the lips. Without them the published means of adults hold. */
   dentition?: IAutoMovieHumanDentition;
 }

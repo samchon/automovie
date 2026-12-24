@@ -61,6 +61,9 @@ describe("humanHeadJointsOf", () => {
     near(joints.tragion[1], measures.stature - 130, "height");
     const [, rise] = line([humanBodyPlacesCervicale(measures), measures.cervicaleHeight, 0], joints.tragion);
     near(rise, 48.9, "rise");
+    const forward: IPlaced = place((params): void => { params.body.anatomy.craniovertebralAngle = 40; });
+    near(line([humanBodyPlacesCervicale(measures), measures.cervicaleHeight, 0], forward.joints.tragion)[1], 40, "own rise");
+    near(forward.joints.tragion[1], joints.tragion[1], "same height");
   });
 
   test("seats the skull behind and below tragion and the atlas six sevenths up the neck", () => {

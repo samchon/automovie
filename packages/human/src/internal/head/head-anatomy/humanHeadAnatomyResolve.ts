@@ -48,12 +48,14 @@ export function humanHeadAnatomyResolve(
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
   ): IAutoMovieHumanEye {
-    return ({
-    palpebralFissureLength:
-      side?.palpebralFissureLength ?? of(HUMAN_HEAD_ANATOMY_FACE.palpebralFissureLength),
-    palpebralFissureHeight:
-      side?.palpebralFissureHeight ?? of(HUMAN_HEAD_ANATOMY_FACE.palpebralFissureHeight),
-  });
+    const { palpebralFissureLength, palpebralFissureHeight, ...detail } = side ?? {};
+    return {
+      palpebralFissureLength:
+        palpebralFissureLength ?? of(HUMAN_HEAD_ANATOMY_FACE.palpebralFissureLength),
+      palpebralFissureHeight:
+        palpebralFissureHeight ?? of(HUMAN_HEAD_ANATOMY_FACE.palpebralFissureHeight),
+      ...detail,
+    };
   }
   function ear(
     side: Partial<IAutoMovieHumanEar> | undefined,
@@ -132,6 +134,9 @@ export function humanHeadAnatomyResolve(
     ...(given.interpupillaryDistance !== undefined
       ? { interpupillaryDistance: Number(given.interpupillaryDistance) }
       : {}),
+    ...(given.corneaBehindNasion !== undefined
+      ? { corneaBehindNasion: Number(given.corneaBehindNasion) }
+      : {}),
     ...(given.nasalBridgeLength !== undefined
       ? { nasalBridgeLength: Number(given.nasalBridgeLength) }
       : {}),
@@ -170,11 +175,13 @@ export function humanHeadAnatomyResolve(
       intercanthalWidth:
         given.face?.intercanthalWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.intercanthalWidth),
       nose: {
+        ...given.face?.nose,
         width: given.face?.nose?.width ?? of(HUMAN_HEAD_ANATOMY_FACE.noseWidth),
         height: given.face?.nose?.height ?? of(HUMAN_HEAD_ANATOMY_FACE.noseHeight),
         protrusion: given.face?.nose?.protrusion ?? of(HUMAN_HEAD_ANATOMY_FACE.noseProtrusion),
       },
       mouth: {
+        ...given.face?.mouth,
         width: given.face?.mouth?.width ?? of(HUMAN_HEAD_ANATOMY_FACE.mouthWidth),
         upperVermilionHeight:
           given.face?.mouth?.upperVermilionHeight ??
@@ -182,7 +189,6 @@ export function humanHeadAnatomyResolve(
         lowerVermilionHeight:
           given.face?.mouth?.lowerVermilionHeight ??
           of(HUMAN_HEAD_ANATOMY_FACE.lowerVermilionHeight),
-        ...(given.face?.mouth?.dentition && { dentition: given.face.mouth.dentition }),
       },
     },
     earPair: {

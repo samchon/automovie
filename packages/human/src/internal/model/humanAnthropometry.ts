@@ -127,6 +127,7 @@ export function humanAnthropometry(
       posteriorCrotchLength: measure("posteriorCrotchLength"),
       kyphoticAngle: measure("kyphoticAngle"),
       lordoticAngle: measure("lordoticAngle"),
+      craniovertebralAngle: measure("craniovertebralAngle"),
       thumbBreadth: measure("thumbBreadth"),
       bodyFatPercentage: measure("bodyFatPercentage"),
     },
