@@ -47,6 +47,31 @@ const CONTROL = {
   mass: 0.075,
 } as const;
 
+/** How far the post of a button rises past the button's middle, metres: past its plate. */
+const POST_RISE: number = 0.05;
+
+/**
+ * The square concrete post that carries a call button, its front face at the
+ * back of the button's plate.
+ *
+ * @param z The plane of the plate's back; the button faces -Z.
+ * @param side The post's width and depth, metres.
+ * @param y The height of what the post stands on, metres.
+ * @returns The post.
+ */
+function buttonPost(z: number, side: number, y: number = 0) {
+  const height: number = CONTROL.height + POST_RISE - y;
+  return {
+    ...object("post", "createWall", "low", 0, z + side / 2, 180, y, {
+      height, length: side, thickness: side, mass: CONCRETE * side * side * height,
+    }),
+    fixed: true,
+  };
+}
+
+/** The density of the material that the wall declares, kilograms per cubic metre. */
+const CONCRETE: number = 2400;
+
 /**
  * A world point, as a look's or a touch's target.
  *
@@ -239,6 +264,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     ],
     [
       object("control", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
+      buttonPost(0.35, 0.12),
       object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
@@ -254,7 +280,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
     },
     "drop-test",
     { partner: "f1", photographer: "m1" },
-    ({ partner, photographer }, compiler) => ({ performers: [
+    ({ partner, photographer }, compiler) => {
+      const [bench, camera] = counter("camera-counter", { x: 0, z: 0, yaw: 0, measure: photographer.measure }, [
+        { subject: "camera", producer: "createCamera" },
+      ], compiler);
+      return { performers: [
       // The partner leads: the shutter press is synced onto her hand
       // opening, so the remote is falling as the shutter fires. It is
       // dropped late in the take, since a fallen prop is swept against the
@@ -315,14 +345,16 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     objects: [
-      ...counter("camera-counter", { x: 0, z: 0, yaw: 0, measure: photographer.measure }, [
-        { subject: "camera", producer: "createCamera" },
-      ], compiler),
+      bench!,
+      camera!,
       object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
+      // It stands on the counter, as the camera does.
+      buttonPost(0.35, 0.08, camera!.y),
       ...counter("sample-counter", { x: 0, z: 2, yaw: 0, measure: partner.measure }, [
         { subject: "sample", producer: "createRemote" },
       ], compiler),
-    ] }),
+    ] };
+    },
   ),
   staged(
     {

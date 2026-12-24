@@ -616,6 +616,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, {
             size: 0.105, width: 0.04, tilt: 4, faceDepth: 0.006, plateDepth: 0.004, margin: 0.015, mass: 0.075,
           }),
+          // Its front face lies at the back of the switch's plate.
+          {
+            ...object("wall", "createWall", "low", 2.25, 0, 270, 0, { height: 1.5, length: 0.9, thickness: 0.1, mass: 324 }),
+            fixed: true,
+          },
           top.lay({ subject: "lamp", producer: "createLight", kind: "tableLamp", params: { mass: 0.81 } }, -0.25, 0.52),
         ],
       };
