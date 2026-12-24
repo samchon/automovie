@@ -3,17 +3,15 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { humanSegmentFrameHumerus } from "../../kinematics/segment-frame/humanSegmentFrameHumerus";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Build closed-form anatomical segment frames (millimetres, `+X` forward,
  * `+Y` up, `+Z` right) for a synthetic standing Human scaled by `scale`, the
  * skeleton {@link createHumanSkinTubeMesh} lofts its tubes along.
  *
- * The humerus takes the frame production builds, Wu et al. 2005 2.3.4 option
- * 1, with `Y` along its own shoulder-to-elbow line, so the engine twists the
- * arm about its length. Its epicondyles stand 30 mm either side of the elbow,
- * across that line in the frontal plane.
+ * The upper arm's `Y` runs along its own elbow-to-shoulder line, so a twist
+ * turns the arm about its length, and its `X` stays forward.
  */
 export function createHumanSkinTubeFrames(
   scale: number = 1,
@@ -33,17 +31,11 @@ export function createHumanSkinTubeFrames(
   const forearm: IAutoMovieHumanSegmentFrame = frame(0, 1100, 290);
   const shoulder: AutoMovieVector3Tuple = frame(0, 1340, 150).origin;
   const elbow: AutoMovieVector3Tuple = forearm.origin;
-  const across: AutoMovieVector3Tuple = [
+  const [, up, out]: AutoMovieVector3Tuple = humanSegmentFrameUnit([
     0,
-    elbow[2] - shoulder[2],
     shoulder[1] - elbow[1],
-  ];
-  const reach: number = (30 * scale) / Math.hypot(across[1], across[2]);
-  const epicondyle = (sign: 1 | -1): AutoMovieVector3Tuple => [
-    elbow[0],
-    elbow[1] + sign * reach * across[1],
-    elbow[2] + sign * reach * across[2],
-  ];
+    shoulder[2] - elbow[2],
+  ]);
   return new Map<string, IAutoMovieHumanSegmentFrame>([
     ["pelvis", frame(0, 900, 0)],
     ["thorax", frame(0, 1400, 0)],
@@ -51,7 +43,14 @@ export function createHumanSkinTubeFrames(
     ["eye", frame(80, 1580, 32)],
     [
       "humerus",
-      humanSegmentFrameHumerus(shoulder, epicondyle(1), epicondyle(-1)),
+      {
+        origin: shoulder,
+        axes: [
+          [1, 0, 0],
+          [0, up, out],
+          [0, -out, up],
+        ],
+      },
     ],
     ["forearm", forearm],
     ["hand", frame(120, 960, 410)],
