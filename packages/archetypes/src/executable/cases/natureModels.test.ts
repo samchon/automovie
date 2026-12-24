@@ -11,6 +11,7 @@ import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeS
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { afterAll } from "vitest";
+import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const rounded = (values: object) =>
@@ -188,24 +189,26 @@ describe("a cobble and a boulder", (): void => {
           // The drawn stone's vertices are rounded to binary32.
           assert.ok(Math.abs(body.mass - 2650 * volume) <= 1e-5 * body.mass, `${body.mass} is not ${2650 * volume}`);
         }
-        const site = rock.model.affordances.find(({ id }) => id === (kind === "cobble" ? "grip" : "top"));
-        assert.ok(site);
-        if (kind === "cobble") assert.equal(site.aperture, diameter);
-        else assert.ok(Math.abs(site.frame.translation.y - height.high) < 1e-12);
+        const site = (name: string) => rock.model.affordances.find(({ id }) => id === name)!;
+        assert.equal(site("grip").aperture, diameter);
+        assert.ok(Math.abs(site("top").frame.translation.y - height.high) < 1e-12);
       });
 
-  test("takes a stone of any size and rock from its author, and keeps a published one in its class", (): void => {
-    for (const [source, diameter, gravity, stands] of [
-      ["specimen", 2.4, 0.65, true],
-      ["published", 2.4, 2.65, false],
-      ["published", 0.5, 0.65, false],
+  test("takes a stone of any size and rock from its author, and tells where a published one leaves its class", (): void => {
+    for (const [source, diameter, gravity, told] of [
+      ["specimen", 2.4, 0.65, null],
+      ["published", 2.4, 2.65, "diameter"],
+      ["published", 0.5, 0.65, "gravity"],
     ] as const) {
       const rock = compiler.model.compile(AutoMovieArchetypeRock.create({
         location: { file: "src/executable/cases/natureModels.test.ts", line: 181, column: 43 },
         kind: "boulder", form: "ball", source, diameter, gravity, color: "#c9c2b4",
       }));
-      assert.equal(rock.success, stands, `${source} ${diameter} ${gravity}`);
-      if (!rock.success) continue;
+      assert.ok(rock.success, `${source} ${diameter} ${gravity}`);
+      assert.deepEqual(
+        listArchetypeFaults(rock).map(({ segments }) => segments.at(-1)),
+        told === null ? [] : [told],
+      );
       const mass: number = requireArchetypeFixture(compiler.model.product(rock.value, { type: "body" }))!.mass;
       const expected: number = 1000 * gravity * Math.PI * diameter ** 3 / 6;
       assert.ok(Math.abs(mass - expected) <= 1e-9 * expected, `${mass} is not ${expected}`);

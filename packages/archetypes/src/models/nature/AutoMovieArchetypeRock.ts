@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeRock {
   /**
    * The kinds, by the Udden-Wentworth size classes:
    *
-   * - `cobble`: a cobble, small enough to close one hand round (`grip`).
-   * - `boulder`: a boulder, sat or stood on (`top`) and leaned behind (`side`).
+   * - `cobble`: a cobble, small enough to close one hand round.
+   * - `boulder`: a boulder, sat or stood on and leaned behind.
    */
   export type Kind = "cobble" | "boulder";
 
@@ -26,11 +26,11 @@ export namespace AutoMovieArchetypeRock {
   export type Form = "ball" | "irregular";
 
   /**
-   * The affordance ids:
+   * The affordance ids, on a stone of either kind:
    *
-   * - `grip`: a cobble, closed round from `-X`.
-   * - `top`: a boulder's highest point, facing up.
-   * - `side`: a boulder's `+Z` face at mid-height, facing out.
+   * - `grip`: closed round from `-X`, its `aperture` telling whether a hand can.
+   * - `top`: the highest point, facing up.
+   * - `side`: the `+Z` face at mid-height, facing out.
    */
   export type Affordance = "grip" | "top" | "side";
 
@@ -105,11 +105,11 @@ export namespace AutoMovieArchetypeRock {
    * largest horizontal extent. `form:
    * "ball"` draws the earlier form, a ball of the drawn diameter resting on its
    * lowest point at the origin. Its mass is its volume at the drawn specific
-   * gravity, so a bigger stone is heavier by the cube of its size. A cobble's
-   * `grip` closes one hand round it from `-X` at its centroid, with an aperture
-   * of its `breadth`, or of its diameter without one; a boulder's `top` is its highest point, facing up,
-   * where a person sits or stands, and its `side` is where a `+Z` ray at half
-   * height leaves it, facing out, where one leans or crouches behind it. Its
+   * gravity, so a bigger stone is heavier by the cube of its size. Its `grip`
+   * closes a hand round it from `-X` at its centroid, with an aperture of its
+   * `breadth`, or of its diameter without one. Its `top` is its highest point,
+   * facing up, where a person sits or stands, and its `side` is where a `+Z` ray
+   * at half height leaves it, facing out, where one leans or crouches behind it. Its
    * resting material is stone. Naming a support requests a measured pair. A
    * concrete support has no applicable static and kinetic pair for loose rocks.
    *

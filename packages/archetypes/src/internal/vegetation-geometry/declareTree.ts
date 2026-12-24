@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
+import { TREE_NAMES } from "./TREE_NAMES";
 import { sitting } from "../contact-surfaces/sitting";
 
 /**
@@ -98,9 +99,7 @@ export function declareTree(
     type: "model",
     location,
     id,
-    name:
-      params.species?.name ??
-      (kind === "whiteOak" ? "white oak" : "Douglas-fir"),
+    name: params.species?.name ?? TREE_NAMES[kind],
     draw,
     parts: [
       {

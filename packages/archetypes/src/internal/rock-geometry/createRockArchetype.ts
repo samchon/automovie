@@ -18,6 +18,7 @@ export function createRockArchetype(
   const { kind, form } = params;
   const diameter = { dimension: "diameter" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  // Specific gravity counts the density of water, kilograms per cubic metre.
   const density = {
     operator: "*",
     left: 1000,
@@ -80,48 +81,40 @@ export function createRockArchetype(
     connections: [
       { parent: { part: null }, child: { part: "stone", align: { y: "min" } } },
     ],
-    sites: touching(
-      kind === "cobble"
-        ? [
-            {
-              id: "grip",
-              symmetry: "round",
-              at: {
-                part: "stone",
-                align: { x: "centroid", y: "centroid", z: "centroid" },
-                facing: {
-                  out: { x: -1, y: 0, z: 0 },
-                  along: { x: 0, y: 1, z: 0 },
-                },
-              },
-              grip: "power",
-              aperture: params.form === "irregular"
-                ? (params.breadth ?? diameter)
-                : diameter,
-            },
-          ]
-        : [
-            {
-              id: "top",
-              at: {
-                part: "stone",
-                farthest: { x: 0, y: 1, z: 0 },
-              },
-            },
-            {
-              id: "side",
-              at: {
-                part: "stone",
-                cast: {
-                  from: { part: "stone", align: { y: "center" } },
-                  toward: { x: 0, y: 0, z: 1 },
-                  stop: "exit",
-                },
-                facing: { out: { x: 0, y: 0, z: 1 } },
-              },
-            },
-          ],
-    ),
+    sites: touching([
+      {
+        id: "grip",
+        symmetry: "round",
+        at: {
+          part: "stone",
+          align: { x: "centroid", y: "centroid", z: "centroid" },
+          facing: {
+            out: { x: -1, y: 0, z: 0 },
+            along: { x: 0, y: 1, z: 0 },
+          },
+        },
+        grip: "power",
+        aperture: params.form === "irregular"
+          ? (params.breadth ?? diameter)
+          : diameter,
+      },
+      {
+        id: "top",
+        at: { part: "stone", farthest: { x: 0, y: 1, z: 0 } },
+      },
+      {
+        id: "side",
+        at: {
+          part: "stone",
+          cast: {
+            from: { part: "stone", align: { y: "center" } },
+            toward: { x: 0, y: 0, z: 1 },
+            stop: "exit",
+          },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ]),
     physics: {
       density,
       material: "stone",
