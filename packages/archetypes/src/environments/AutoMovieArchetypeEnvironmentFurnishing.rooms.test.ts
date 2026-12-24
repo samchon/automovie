@@ -124,6 +124,12 @@ function cube(id: string, width = 0.2, height = 0.2, depth = 0.2): IAutoMovieMod
 }
 
 const LIVING: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 5, depth: 4.5 };
+/** Where the kits of the author's own models are asked for. */
+const HERE = {
+  file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts",
+  line: 1,
+  column: 1,
+};
 const OFFICE: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
 
 describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
@@ -622,6 +628,159 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         "$.entries.room.content.pieces.board.clear.reach",
       ],
     );
+  });
+
+  test("a cafe of its author's own models seats the stated sides and keeps its stated approach", (): void => {
+    const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 7 };
+    const cafe = (approach: number) =>
+      attempt(
+        AutoMovieArchetypeEnvironmentFurnishing.cafeKit(HERE, {
+          room,
+          aisle: 0.915,
+          tables: 2,
+          counter: { source: cube("own-counter", 2, 1, 0.6) },
+          table: { source: cube("own-table", 0.8, 0.75, 0.7) },
+          chair: { source: cube("own-chair", 0.4, 0.9, 0.5) },
+          seats: ["left", "right"],
+          approach,
+        }),
+      );
+    const made = cafe(2);
+    assert.ok(made.success, JSON.stringify(made));
+    const counter: IBox = box(made.value, "counter");
+    assert.ok(nclose(counter.max.x - counter.min.x, 2, 1e-9), "the counter is the author's own");
+    for (const index of [1, 2]) {
+      const table: IBox = box(made.value, `table-${index}`);
+      const left: IBox = box(made.value, `table-${index}/chair-left`);
+      const right: IBox = box(made.value, `table-${index}/chair-right`);
+      assert.ok(nclose(left.min.x, table.max.x, 1e-9), "the left chair meets the table's +X edge");
+      assert.ok(nclose(right.max.x, table.min.x, 1e-9), "the right chair meets the table's -X edge");
+      for (const piece of [table, left, right])
+        assert.ok(
+          Math.min(piece.max.x, counter.max.x) - Math.max(piece.min.x, counter.min.x) <= 1e-9 ||
+            piece.min.z >= counter.max.z + 2 - 1e-9,
+          "a group enters the stated approach",
+        );
+    }
+    assert.deepEqual(
+      made.value.placements.filter(({ id }) => /chair-(near|far)$/.test(id)).map(({ id }) => id),
+      [],
+    );
+    const deep = cafe(7);
+    assert.ok(!deep.success);
+    assert.ok(deep.errors.some(({ reason }) => /service approach/.test(reason)), JSON.stringify(deep.errors));
+  });
+
+  test("a bedroom of its author's own models keeps the stated floor beside the bed and before the wardrobe", (): void => {
+    const bedroom = (
+      width: number,
+      change: Partial<AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams> = {},
+    ) =>
+      attempt(
+        AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(HERE, {
+          room: { type: "size", width, depth: 4.2 },
+          bed: { source: cube("own-bed", 1.6, 0.5, 2) },
+          wardrobe: { source: cube("own-wardrobe", 1, 2, 0.6) },
+          chest: { source: cube("own-chest", 0.8, 0.8, 0.5) },
+          chestGap: 0.1,
+          bedSide: { depth: 0.5, width: 1 },
+          approach: { depth: 1, width: 0.6 },
+          ...change,
+        }),
+      );
+    const made = bedroom(2.7);
+    assert.ok(made.success, JSON.stringify(made));
+    const bed: IBox = box(made.value, "bed");
+    assert.ok(nclose(bed.max.x - bed.min.x, 1.6, 1e-9), "the bed is the author's own");
+    for (const [refused, name] of [
+      [bedroom(2.5), /side/],
+      [bedroom(2.7, { bedSide: undefined }), /side/],
+      [bedroom(2.7, { approach: { depth: 1.8, width: 0.6 } }), /forward approach/],
+    ] as const) {
+      assert.ok(!refused.success);
+      assert.ok(refused.errors.some(({ reason }) => name.test(reason)), JSON.stringify(refused.errors));
+    }
+  });
+
+  test("an office's filing cabinet stands off its corner by the width its author keeps free", (): void => {
+    for (const width of [1, 1.6]) {
+      const office = build(
+        AutoMovieArchetypeEnvironmentFurnishing.officeKit(HERE, {
+          room: OFFICE,
+          aisle: 0.915,
+          desks: 1,
+          desk: { source: cube("own-desk", 1.4, 0.75, 0.7) },
+          chair: { source: cube("own-chair", 0.5, 0.9, 0.5) },
+          filing: { source: cube("own-filing", 0.45, 1.3, 0.6) },
+          bookcase: { source: cube("own-bookcase", 0.9, 1.8, 0.3) },
+          approach: { depth: 0.8, width },
+        }),
+      );
+      const filing: IBox = box(office, "filing");
+      assert.ok(
+        nclose(Math.abs((filing.min.z + filing.max.z) / 2), (OFFICE.depth - width) / 2, 1e-9),
+        `${filing.min.z} to ${filing.max.z} for ${width} m`,
+      );
+    }
+  });
+
+  test("a gym lays each weight the stated reach from the bench", (): void => {
+    const gym = build(
+      AutoMovieArchetypeEnvironmentFurnishing.gymKit(HERE, {
+        room: OFFICE,
+        aisle: 0.915,
+        stations: 2,
+        bench: { source: cube("own-bench", 0.4, 0.45, 1.2) },
+        dumbbell: { source: cube("own-weight", 0.15, 0.15, 0.3) },
+        reach: 0.25,
+      }),
+    );
+    for (const index of [1, 2]) {
+      const bench: IBox = box(gym, `bench-${index}`);
+      const left: IBox = box(gym, `bench-${index}/dumbbell-left`);
+      const right: IBox = box(gym, `bench-${index}/dumbbell-right`);
+      assert.ok(nclose(left.min.x - bench.max.x, 0.25, 1e-9), `station ${index}: left weight`);
+      assert.ok(nclose(bench.min.x - right.max.x, 0.25, 1e-9), `station ${index}: right weight`);
+    }
+  });
+
+  test("a living room of its author's own models spaces its armchairs apart from the table's gap", (): void => {
+    const living = build(
+      AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(HERE, {
+        room: { type: "size", width: 6, depth: 6 },
+        sofa: { source: cube("own-sofa", 2, 0.8, 0.9) },
+        coffee: { source: cube("own-coffee", 1, 0.4, 0.6) },
+        armchair: { source: cube("own-armchair", 0.8, 0.8, 0.8) },
+        bookcase: { source: cube("own-bookcase", 0.9, 1.8, 0.3) },
+        tableGap: 0.45,
+        armchairGap: 0.9,
+      }),
+    );
+    const coffee: IBox = box(living, "coffee");
+    const left: IBox = box(living, "armchair-left");
+    const right: IBox = box(living, "armchair-right");
+    assert.ok(nclose(right.min.x - left.max.x, 0.9, 1e-9), "the armchairs stand as far apart as stated");
+    assert.ok(nclose(left.min.z - coffee.max.z, 0.45, 1e-9), "the table keeps its own gap");
+  });
+
+  test("a kitchen of its author's own models leaves each as high as it is", (): void => {
+    const kitchen = build(
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(HERE, {
+        room: { type: "size", width: 8, depth: 4 },
+        refrigerator: { source: cube("own-refrigerator", 0.7, 1.8, 0.7) },
+        counter: { source: cube("own-counter", 1.2, 0.8, 0.6) },
+        range: { source: cube("own-range", 0.6, 0.9, 0.6) },
+        counterHeight: 0.914,
+        workAisle: 1.1,
+      }),
+    );
+    for (const [role, height] of [
+      ["refrigerator", 1.8],
+      ["counter-1", 0.8],
+      ["range", 0.9],
+      ["counter-2", 0.8],
+    ] as const)
+      assert.ok(nclose(box(kitchen, role).max.y, height, 1e-9), role);
   });
 
   test("a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null", (): void => {

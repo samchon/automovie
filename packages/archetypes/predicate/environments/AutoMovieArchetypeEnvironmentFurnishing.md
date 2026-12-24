@@ -36,7 +36,7 @@ What is fixed: the counter's wall and one chair to a side, which an override or 
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The furnishing tests ask for the counter at the middle of its wall, for each chair's front against its table, for groups past the service approach, and for the count that fits when one table too many is asked. The support test rests every piece of this kit on a terrain pad. These tests failed in the last CI run and have not passed since.
+The furnishing tests ask for the counter at the middle of its wall, for each chair's front against its table, for groups past the service approach, and for the count that fits when one table too many is asked. The support test rests every piece of this kit on a terrain pad. These tests failed in the last CI run and have not passed since. A cafe of the author's own models, with chairs at the left and right of a table and an approach of its own, is written and has not run.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ What is fixed: which piece stands at which wall, which an override or `furnished
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test asks that each chair faces its desk with its front at the desk's edge, that no chair stands in the cabinet's clear floor, that cabinet and bookcase meet their walls, and that more desks than fit are refused. These tests failed in the last CI run and have not passed since.
+The rooms test asks that each chair faces its desk with its front at the desk's edge, that no chair stands in the cabinet's clear floor, that cabinet and bookcase meet their walls, and that more desks than fit are refused. These tests failed in the last CI run and have not passed since. An office of the author's own models, whose cabinet moves with the width kept free, is written and has not run.
 
 - satisfied: false
 
@@ -80,7 +80,7 @@ What is fixed: which piece stands at which wall, which an override or `furnished
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test takes a bedroom 0.10 m wider than the bed with both clearances and refuses one 0.10 m narrower, and asks for the head of the bed on its wall, for wardrobe and chest in order and for the stated gap between them. These tests failed in the last CI run and have not passed since.
+The rooms test takes a bedroom 0.10 m wider than the bed with both clearances and refuses one 0.10 m narrower, and asks for the head of the bed on its wall, for wardrobe and chest in order and for the stated gap between them. These tests failed in the last CI run and have not passed since. A bedroom of the author's own models and free floor is written and has not run.
 
 - satisfied: false
 
@@ -122,7 +122,7 @@ What is fixed: one weight at each side of a bench, which `furnishedRoom` replace
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test asks for a dumbbell on each side of the bench, both on the floor, and for the refusal of more stations than the room holds. These tests failed in the last CI run and have not passed since.
+The rooms test asks for a dumbbell on each side of the bench, both on the floor, and for the refusal of more stations than the room holds. These tests failed in the last CI run and have not passed since. A gym of the author's own models with a reach between bench and weight is written and has not run.
 
 - satisfied: false
 
@@ -144,7 +144,7 @@ What is fixed: the order of the run and its wall, which `furnishedRoom` replaces
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test leaves 1.10 m before the run, which holds the aisle of one cook and is refused with the aisle of more, and asks that the top of the range is level with its counters at several seeds. These tests failed in the last CI run and have not passed since.
+The rooms test leaves 1.10 m before the run, which holds the aisle of one cook and is refused with the aisle of more, and asks that the top of the range is level with its counters at several seeds. These tests failed in the last CI run and have not passed since. A kitchen of the author's own models, each as high as it is, is written and has not run.
 
 - satisfied: false
 
@@ -166,6 +166,6 @@ What is fixed: which piece stands at which wall and a pair of armchairs, which a
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The tests ask that another seed changes the sofa and the table follows it at the gap, that both table gaps hold and the armchairs stand about the sofa, that the bookcase is centred on its wall, and that an override moves the table alone. These tests failed in the last CI run and have not passed since.
+The tests ask that another seed changes the sofa and the table follows it at the gap, that both table gaps hold and the armchairs stand about the sofa, that the bookcase is centred on its wall, and that an override moves the table alone. These tests failed in the last CI run and have not passed since. A living room of the author's own models with a gap of its own between the armchairs is written and has not run.
 
 - satisfied: false
