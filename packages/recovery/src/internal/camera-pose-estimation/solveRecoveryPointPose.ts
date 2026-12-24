@@ -37,13 +37,10 @@ import { turnRecoveryMatrix } from "./turnRecoveryMatrix";
  * @param rays Unit directions in the camera frame.
  * @param points World points paired with the rays.
  * @param minimumRatio Least ratio of the singular values of the three turns.
- * @returns The minima with every point in front along its ray, best first.
+ * @returns The best minimum with every point in front along its ray, the other
+ *   ones, and the number of starts that reached none.
  * @throws When the points leave the pose open, none has all points in front, or
  *   no search ended within its budget.
- * @todo Missing in `IAutoMovieRecoveryResectionDesign`: a field
- *   `unfinishedSearches`, the number of starts whose search ended without a
- *   minimum. Until then a caller that gets some minima is not told that another
- *   may be missing.
  * @see https://doi.org/10.1007/978-3-030-58452-8_28
  */
 export function solveRecoveryPointPose(
@@ -51,7 +48,7 @@ export function solveRecoveryPointPose(
   points: readonly Readonly<AutoMovieVector3Tuple>[],
   minimumRatio: number,
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxRefinementIterations">,
-): IAutoMovieRecoveryResectionDesign.IMinimum[] {
+): IAutoMovieRecoveryResectionDesign {
   const count: number = points.length;
   if (count < 3)
     throw new RecoverySolverRefusal("missingEvidence", "camera-resection: at least three points required");
@@ -125,6 +122,7 @@ export function solveRecoveryPointPose(
   }
   const found: IAutoMovieRecoveryResectionDesign.IMinimum[] = [];
   let refusal: RecoverySolverRefusal | null = null;
+  let unfinishedSearches: number = 0;
   const triangle: number[] = spanRecoveryTriangle(points);
   const starts: (number[] | null)[] = [
     ...solveRecoveryThreePointPose(
@@ -175,6 +173,7 @@ export function solveRecoveryPointPose(
       const stopped: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
       if (stopped === null) throw error;
       refusal = stopped;
+      unfinishedSearches++;
       continue;
     }
     if (fit.termination === "nonfinite" || fit.termination === "iteration-budget") {
@@ -182,6 +181,7 @@ export function solveRecoveryPointPose(
         fit.termination === "nonfinite"
           ? new RecoverySolverRefusal("nonfinite", "camera-resection: a search left the range of the numbers")
           : new RecoverySolverRefusal("exhausted", "camera-resection: a search did not end within its budget");
+      unfinishedSearches++;
       continue;
     }
     const rotation: number[] = fit.state;
@@ -207,9 +207,12 @@ export function solveRecoveryPointPose(
     if (!known)
       found.push({ pose, designRatio, rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count) });
   }
-  if (found.length === 0)
+  const [best, ...alternatives]: IAutoMovieRecoveryResectionDesign.IMinimum[] = found.sort(
+    (a: IAutoMovieRecoveryResectionDesign.IMinimum, b: IAutoMovieRecoveryResectionDesign.IMinimum): number => a.rayError - b.rayError,
+  );
+  if (best === undefined)
     throw refusal ?? new RecoverySolverRefusal("singular", "camera-resection: no pose has every point in front of the camera");
-  return found.sort((a: IAutoMovieRecoveryResectionDesign.IMinimum, b: IAutoMovieRecoveryResectionDesign.IMinimum): number => a.rayError - b.rayError);
+  return { ...best, alternatives, unfinishedSearches };
 }
 
 /** Three points far apart: a far pair and the point that spans most with it. */

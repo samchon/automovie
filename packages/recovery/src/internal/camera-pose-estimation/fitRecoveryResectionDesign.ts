@@ -45,7 +45,7 @@ export function fitRecoveryResectionDesign(
     (pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(inverse, pixel),
   );
   if (trace) trace.stage = "search";
-  const [best, ...others]: IAutoMovieRecoveryResectionDesign.IMinimum[] = solveRecoveryPointPose(
+  const design: IAutoMovieRecoveryResectionDesign = solveRecoveryPointPose(
     rays,
     points,
     policy.minimumDesignSingularRatio,
@@ -53,9 +53,9 @@ export function fitRecoveryResectionDesign(
   );
   if (trace) {
     trace.stage = "complete";
-    trace.poses = [best!, ...others].map(
+    trace.poses = [design, ...design.alternatives].map(
       ({ pose }: IAutoMovieRecoveryResectionDesign.IMinimum): IAutoMovieRecoveryMapPose => structuredClone(pose),
     );
   }
-  return { ...best!, alternatives: others };
+  return design;
 }

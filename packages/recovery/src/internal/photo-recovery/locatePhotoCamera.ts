@@ -150,13 +150,13 @@ export function locatePhotoCamera(
     // The kernel treats directions at eight roundings of its size as null.
     const floor: number = Math.max(minimumRatio, 8 * Number.EPSILON * 3 * count);
     const starts: { pose: IAutoMovieRecoveryMapPose; designRatio: number }[] = [];
-    if (rotation === null)
-      starts.push(
-        ...solveRecoveryPointPose(rays, points, floor, { ...budget, maxRefinementIterations: maxIterations }).map(
-          ({ pose, designRatio }: IAutoMovieRecoveryResectionDesign.IMinimum) => ({ pose, designRatio }),
-        ),
-      );
-    else {
+    if (rotation === null) {
+      const design: IAutoMovieRecoveryResectionDesign =
+        solveRecoveryPointPose(rays, points, floor, { ...budget, maxRefinementIterations: maxIterations });
+      starts.push(...[design, ...design.alternatives].map(
+        ({ pose, designRatio }: IAutoMovieRecoveryResectionDesign.IMinimum) => ({ pose, designRatio }),
+      ));
+    } else {
       const { translation, designRatio } = startRecoveryPhotoTranslation(rotation, rays, points, weights, floor, budget);
       starts.push({ pose: { rotation: [...rotation], translation }, designRatio });
     }

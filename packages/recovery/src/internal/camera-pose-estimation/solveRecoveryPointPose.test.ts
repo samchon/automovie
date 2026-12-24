@@ -12,7 +12,8 @@ describe("solveRecoveryPointPose", (): void => {
   }
   /** World points are the camera coordinates, so the true pose is the identity. */
   function solve(points: AutoMovieVector3Tuple[]): IAutoMovieRecoveryResectionDesign.IMinimum[] {
-    return solveRecoveryPointPose(points.map(aim), points, 1e-8, budget);
+    const design: IAutoMovieRecoveryResectionDesign = solveRecoveryPointPose(points.map(aim), points, 1e-8, budget);
+    return [design, ...design.alternatives];
   }
   function identity({ pose }: IAutoMovieRecoveryResectionDesign.IMinimum): boolean {
     return (
@@ -53,6 +54,16 @@ describe("solveRecoveryPointPose", (): void => {
     );
   });
 
+  test("counts the starts that ended without a minimum", (): void => {
+    const points: AutoMovieVector3Tuple[] = spread(12, (_x, _y, at): number => 7 + (at % 5));
+    // Exact rays make the pose of a triangle a minimum without a step. The other starts need steps.
+    const idle: IAutoMovieRecoveryResectionDesign =
+      solveRecoveryPointPose(points.map(aim), points, 1e-8, { ...budget, maxRefinementIterations: 0 });
+    assert.ok(identity(idle));
+    assert.ok(idle.unfinishedSearches > 0);
+    assert.equal(solveRecoveryPointPose(points.map(aim), points, 1e-8, budget).unfinishedSearches, 0);
+  });
+
   test("names a spent budget and not a pose behind the camera", (): void => {
     const points: AutoMovieVector3Tuple[] = spread(12, (_x, _y, at): number => 7 + (at % 5));
     // Rays that are off by about 0.01 agree with no start, so each one needs a step.
@@ -62,6 +73,6 @@ describe("solveRecoveryPointPose", (): void => {
       () => solveRecoveryPointPose(rays, points, 1e-8, { ...budget, maxRefinementIterations: 0 }),
       /did not end within its budget/u,
     );
-    assert.ok(solveRecoveryPointPose(rays, points, 1e-8, budget).length > 0);
+    assert.ok(solveRecoveryPointPose(rays, points, 1e-8, budget).rayError > 0);
   });
 });
