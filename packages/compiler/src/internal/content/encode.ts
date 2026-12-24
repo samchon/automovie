@@ -1,7 +1,10 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
+
 import { BUFFERS } from "./BUFFERS";
 import type { IBufferKind } from "./IBufferKind";
 import type { IEncoding } from "./IEncoding";
 import { KIND } from "./KIND";
+import { LARGE } from "./LARGE";
 import { compareKeys } from "./compareKeys";
 
 const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
@@ -10,8 +13,12 @@ const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0]
  * Write plain data as bytes, so that equal content gives equal bytes.
  *
  * The length stands before whatever can have different lengths, and every word is
- * written from its lowest byte. A value that `handles` holds is refused. For one that
- * `kept` knows, its digest is written in place of its content.
+ * written from its lowest byte. A value that `handles` holds is refused.
+ *
+ * With `kept` the bytes only name the value and cannot be decoded. The value itself is
+ * written in full, and each object in it that is large by its own bytes as the digest of
+ * them. So the content alone decides the form, and what is known of a part by `kept` only
+ * saves writing it. A `null` there says that the part is not large.
  *
  * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
  *   `llvm/include/llvm/Support/HashBuilder.h` lines 146 to 201. The method is taken: data
@@ -20,7 +27,7 @@ const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0]
 export function encode(
   value: unknown,
   handles?: WeakSet<object>,
-  kept?: { get(item: object): { readonly digest: string } | undefined },
+  kept?: { get(item: object): { readonly digest: string | null } | undefined },
 ): IEncoding {
   // A start and no limit: the buffer doubles whenever it is full.
   let bytes: Uint8Array = new Uint8Array(256);
@@ -143,11 +150,24 @@ export function encode(
         throw new TypeError("A compiler value cannot retain a function or symbol");
     }
     if (handles?.has(item)) throw new Error("A query handle escaped its request");
-    const known: { readonly digest: string } | undefined = kept?.get(item);
-    if (known) {
-      tag(KIND.kept);
-      return string(known.digest);
-    }
+    // Nothing encloses the value itself.
+    const known: string | null | undefined = active.size > 0 ? kept?.get(item)?.digest : undefined;
+    if (known) return name(known);
+    const [start, paid]: readonly [number, number] = [offset, payload];
+    content(item);
+    if (!kept || active.size === 0 || offset - start < LARGE) return;
+    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(start, offset));
+    offset = start;
+    payload = paid;
+    name(digest);
+  }
+
+  function name(digest: string): void {
+    tag(KIND.digested);
+    string(digest);
+  }
+
+  function content(item: object): void {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       tag(KIND.buffer);
       return buffer(item);

@@ -509,6 +509,35 @@ test("a computation cannot read another entry", (): void => {
   assert.ok(read(db, () => elsewhere({}, () => ({ success: true, value: 1 }))).success);
 });
 
+test("an input is known by its content, whether its parts are kept answers or not", (): void => {
+  const wraps: readonly ((part: object) => unknown)[] = [(part) => part, (part) => ({ list: [part, part] })];
+  for (const [size, wrap] of [2, 4096].flatMap((one) => wraps.map((other) => [one, other] as const))) {
+    const { db, names }: ReturnType<typeof observed> = observed();
+    const make = db.register<number, { readonly rows: Float64Array }, never, "content">({
+      name: "make", keying: "content", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
+    });
+    const probe = db.register<unknown, number, never, "content">({
+      name: "probe", keying: "content", execute: () => ({ success: true, value: 1 }),
+    });
+    // Only a computation meets the kept answer itself. A caller from outside gets a copy.
+    const both: ReturnType<typeof query<number>> = query(db, "both", (context) => {
+      const made = make(context, { type: "content", input: size });
+      assert.ok(made.success);
+      assert.ok(db.store.kept.has(made.value));
+      probe(context, { type: "content", input: wrap(made.value) });
+      probe(context, { type: "content", input: wrap({ rows: new Float64Array(size) }) });
+      return 1;
+    });
+    read(db, (context) => both(context, ""));
+    assert.deepEqual(names, ["both", "make", "probe"]);
+    const other: Float64Array = new Float64Array(size);
+    other[size - 1] = 1;
+    read(db, (context) => probe(context, { type: "content", input: wrap({ rows: other }) }));
+    assert.deepEqual(names, ["both", "make", "probe", "probe"]);
+    db.close();
+  }
+});
+
 test("inputs of every scalar type are told apart, and what is no data is refused", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
@@ -517,7 +546,7 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   });
   const inputs: readonly unknown[] = [
     undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
-    "", "0", "undefined", "null", "boolean:true", "number:0", "string:abc", "kept:sha256:00", 0n, 42n,
+    "", "0", "undefined", "null", "boolean:true", "number:0", "string:abc", "content:sha256:00", 0n, 42n,
     "x".repeat(200), { id: 1 }, ["a"],
   ];
   const seen: Set<number> = new Set();
