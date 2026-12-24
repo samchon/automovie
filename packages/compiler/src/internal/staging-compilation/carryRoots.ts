@@ -12,6 +12,7 @@ import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
+import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -30,6 +31,7 @@ import { keptDirections } from "./keptDirections";
 import { ledSections } from "./ledSections";
 import { locateStatement } from "./locateStatement";
 import { moveCurve } from "./moveCurve";
+import { nextSection } from "./nextSection";
 import { placeLink } from "./placeLink";
 import { placeStarts } from "./placeStarts";
 import { readFrameCurves } from "./readFrameCurves";
@@ -40,8 +42,10 @@ import { relativeTo } from "./relativeTo";
 import { restMotion } from "./restMotion";
 import { rootOnWay } from "./rootOnWay";
 import { rootSections } from "./rootSections";
+import { sourcesOfSection } from "./sourcesOfSection";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
+import { standLate } from "./standLate";
 import { tellAt } from "./tellAt";
 
 /** The axes of the world as a frame. */
@@ -63,6 +67,9 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  * It is asked again when joints have got other curves, because a held thing hangs on
  * them.
  *
+ * Bodies that follow each other in a ring are drawn all the same. One of them goes beside the last
+ * known place of the other, and that is told.
+ *
  * A failure names the statement that should give the root its place, where there is one.
  *
  * @param laid One entry for each body over its whole time, whose root curves are those of
@@ -79,10 +86,14 @@ export function carryRoots(
   if (!starts.success) return starts;
   const done: IAutoMovieResolvedPieces[] = [];
 
-  /** The bodies just before a second, and at the first one where they begin. */
-  const before = (second: number, bodies: readonly number[]): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+  /** The bodies of a movement just before a second, and at the first one where they begin. */
+  const poseBefore = (
+    pieces: readonly IAutoMovieResolvedPieces[],
+    second: number,
+    bodies: readonly number[],
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes, staging, pieces: done, bodies, second, side: "left",
+      passes, staging, pieces, bodies, second, side: "left",
     });
     if (!read.success) return read;
     const missing: readonly IAutoMovieResolvedPose.IBody[] = starts.value.bodies.filter(
@@ -92,10 +103,22 @@ export function carryRoots(
   };
 
   const givers: readonly IRootSection[] = rootSections(timed, true);
-  for (const section of divideSections(staging, ledSections(givers, led))) {
-    const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
-    if (entry === undefined) continue;
-    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, givers, section, entry, done, before);
+  const open: IRootSection[] = divideSections(staging, ledSections(givers, led)).filter(({ body }) => laid.some((one) => one.body === body));
+  while (open.length > 0) {
+    const { index, section, late }: ReturnType<typeof nextSection> = nextSection(staging, open, done);
+    open.splice(index, 1);
+    const { start, end } = section.interval;
+    let known: readonly IAutoMovieResolvedPieces[] = done;
+    if (late.length > 0) {
+      passes.tell(tellLate(timed, section, late, [...done, ...open]), start);
+      // What hangs on the body that asks says nothing of its own place, so it does not count either.
+      const others: readonly IAutoMovieResolvedPieces[] = done.filter((one) => !late.includes(one.body) || one.interval.end <= start);
+      const last: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseBefore(others, start, late);
+      if (!last.success) return last;
+      known = [...others, ...standLate(staging, late, { start, end }, laid, last.value)];
+    }
+    const entry: IAutoMovieResolvedPieces = laid.find((one) => one.body === section.body)!;
+    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, givers, section, entry, known, (second, bodies) => poseBefore(known, second, bodies));
     if (!root.success) return blame(timed, section, root);
     done.push({
       ...cutPieces(entry, section.interval),
@@ -261,19 +284,44 @@ function layRoot(
   });
 }
 
+/**
+ * Say that a root goes beside something whose own place is not known.
+ *
+ * @param all The finished movement and the sections that are left.
+ */
+function tellLate(
+  timed: ITimed,
+  section: IRootSection,
+  late: readonly number[],
+  all: readonly Pick<IRootSection, "body" | "interval">[],
+): IPasses.IFinding {
+  const { bodies } = timed.staging;
+  const { id } = bodies[section.body]!;
+  const { start, end } = section.interval;
+  const others: string = late.map((body) => bodies[body]!.id).join(" and ");
+  const isRing: boolean = late.every((one) => {
+    const own = all.filter(({ body }) => body === one);
+    return own.some(({ interval }) => interval.start <= start) && own.some(({ interval }) => interval.end >= end);
+  });
+  return stagingFinding({
+    kind: isRing ? "cycle" : "missing",
+    segments: statedAt(timed, section),
+    value: id,
+    expected: "Bodies whose places follow from each other in one direction",
+    reason: isRing
+      ? `${id} moves on or beside ${others}, whose own place follows from that of ${id}. From ${start} s to ${end} s it goes beside the place at which ${others} was last.`
+      : `${id} moves on or beside ${others}, which is not there from ${start} s to ${end} s. It goes beside the place at which ${others} was last.`,
+    fix: `State the way of ${id} in the world, or let ${others} follow a way of its own.`,
+  });
+}
+
 /** Lead what is wrong with a section to the statement that should give its root a place. */
 function blame(
-  { staging, schedule }: ITimed,
-  { body, holder, by, interval: { start, end } }: IRootSection,
+  timed: ITimed,
+  section: IRootSection,
   failed: Extract<IAutoMovieStagingResult<IRootCurves>, { readonly success: false }>,
 ): Extract<IAutoMovieStagingResult<IRootCurves>, { readonly success: false }> {
-  const base: number | undefined = basesAt(staging, schedule.seconds, (start + end) / 2).find((number) => {
-    const { statement, bodies } = staging.statements[number]!;
-    return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
-  });
-  const statement: number = typeof by === "number" ? by : typeof by === "object" ? by.way.statement : ((by === "base" ? base : undefined) ?? holder);
-  const here: readonly (string | number)[] =
-    statement === -1 ? ["bodies", body] : locateStatement(staging.staging.statements, staging.statements[statement]!.address);
+  const here: readonly (string | number)[] = statedAt(timed, section);
   return {
     ...failed,
     errors: failed.errors.map((error) =>
@@ -282,16 +330,30 @@ function blame(
   };
 }
 
+/** Where the author states what gives a root its place, or the body when nothing does. */
+function statedAt(
+  { staging, schedule }: ITimed,
+  { body, holder, by, interval: { start, end } }: IRootSection,
+): readonly (string | number)[] {
+  const base: number | undefined = basesAt(staging, schedule.seconds, (start + end) / 2).find((number) => {
+    const { statement, bodies } = staging.statements[number]!;
+    return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
+  });
+  const statement: number = typeof by === "number" ? by : typeof by === "object" ? by.way.statement : ((by === "base" ? base : undefined) ?? holder);
+  return statement === -1 ? ["bodies", body] : locateStatement(staging.staging.statements, staging.statements[statement]!.address);
+}
+
 /**
  * Divide what moves on or beside another body at the seconds at which that one is led in
  * another way, so everything that a section reads is finished before it.
  */
-function divideSections(staging: ITimed["staging"], sections: readonly IRootSection[]): readonly IRootSection[] {
+function divideSections(staging: ITimed["staging"], sections: readonly IRootSection[]): IRootSection[] {
   const divided: IRootSection[] = [];
   for (const section of [...sections].sort((a, b) => a.depth - b.depth)) {
-    const { interval, by } = section;
-    const sources: readonly number[] = typeof by === "object" || by === "base" ? sourcesOf(staging, section) : [];
-    const starts: readonly number[] = divided
+    const { interval } = section;
+    const sources: readonly number[] = sourcesOfSection(staging, section);
+    // In a ring a source may stand behind what reads it, so it is looked for among all of them.
+    const starts: readonly number[] = [...sections, ...divided]
       .filter((one) => sources.includes(one.body))
       .map((one) => one.interval.start)
       .filter((second) => interval.start < second && second < interval.end);
@@ -301,12 +363,6 @@ function divideSections(staging: ITimed["staging"], sections: readonly IRootSect
     );
   }
   return divided.sort((a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body);
-}
-
-/** Bodies that a section reads: what bears its body, and those in whose frame its way is stated. */
-function sourcesOf(staging: ITimed["staging"], { body, holder, by }: IRootSection): readonly number[] {
-  const bearer: number = holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
-  return [...(bearer === -1 ? [] : [bearer]), ...(typeof by === "object" ? bodiesOfFrame(by.way.in) : [])];
 }
 
 /** The sections of one body, with neighbours in the same axes as one entry. */

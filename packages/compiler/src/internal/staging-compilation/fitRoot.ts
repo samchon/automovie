@@ -14,7 +14,6 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
 import { relativeMotion } from "./relativeMotion";
-import { stagingFinding } from "./stagingFinding";
 import { tellAt } from "./tellAt";
 
 /**
@@ -51,25 +50,6 @@ export function fitRoot(props: {
   };
 
   const named: ReadonlySet<number> = new Set([...bodiesOfFrame(holder), ...bodiesOfFrame(within)]);
-  const unknown: number | undefined = [...named].find((one) => {
-    const covered: number = Math.max(-Infinity, ...done.filter((entry) => entry.body === one).map((entry) => entry.interval.end));
-    return covered < interval.end;
-  });
-  if (unknown !== undefined)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        stagingFinding({
-          kind: "uncalculated",
-          segments: ["bodies", body],
-          value: id,
-          expected: "Bodies whose places follow from each other in one direction",
-          reason: `${id} moves on or beside ${staging.bodies[unknown]!.id}, whose own place is not known before that of ${id}.`,
-          fix: `State the way of ${id} in the world, or let ${staging.bodies[unknown]!.id} follow a way of its own.`,
-        }),
-      ],
-    };
   return fitMotion({
     interval,
     bends: [...props.bends, ...bendsOf(staging, done, named)],
