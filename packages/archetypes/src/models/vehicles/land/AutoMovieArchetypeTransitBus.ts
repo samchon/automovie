@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeTransitBus {
    * passenger routes and handhold use. The grasping diameter follows
    * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
-   * @param params Source location, optional scene id and optional aisle width.
+   * @param params Source location, optional scene id, aisle width and build.
    * @param seed Draws the aisle width in the Xcelsior seat-model range.
    *   Without it an omitted aisle width is reported.
    * @returns The transit bus model declaration.
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeTransitBus {
   }
 
   /* Authorable passenger contacts and door controls in the bus frame. */
-  /** Source location, optional scene identifier and optional aisle width. */
+  /** Source location, optional scene identifier, aisle width and build. */
   export interface IParams {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
@@ -71,6 +71,209 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /** The driver's place and the steering; a group left out is authored. */
     cab?: Readonly<Partial<ICab>>;
+
+    /** How the bus is made; a group left out is as in the 40-foot bus. */
+    build?: Readonly<Partial<IBuild>>;
+  }
+
+  /**
+   * How a bus is made, metres unless stated. A station is a place along the bus
+   * from its middle, positive toward the front.
+   */
+  export interface IBuild {
+    /** The body's length without its bumpers, and its width. */
+    length: number;
+    width: number;
+
+    /** Height over the air conditioner on the roof, over the road. */
+    height: number;
+
+    /** Height of the floor over the road and of the ceiling over the floor. */
+    floor: number;
+    ceiling: number;
+
+    /** Thickness of the floor and of the roof. */
+    floorThickness: number;
+    roofThickness: number;
+
+    /** Thickness of the side walls and of the two ends. */
+    wall: number;
+    endWall: number;
+
+    /** Height of the side walls' lower edge over the road. */
+    skirt: number;
+
+    /** Depth of the floor strip just inside a doorway. */
+    threshold: number;
+
+    /** What each bumper adds to the length, its height and how far it starts under the floor. */
+    bumper: { length: number; height: number; below: number };
+
+    /** The front axle's station and how far behind it the rear axle lies. */
+    axle: { front: number; wheelbase: number };
+
+    /** A tyre's width, its radius and how far it stands in from the body's side. */
+    tyre: { width: number; radius: number; inset: number };
+
+    /** A hub's radius, how deep it sits in the tyre and how far it stands proud. */
+    hub: { radius: number; inside: number; proud: number };
+
+    /** The closed box over each wheel. */
+    housing: IHousing;
+
+    /** The two curbside doorways. */
+    door: IDoor;
+
+    /**
+     * Height of the sills over the floor, at the sides and at the two ends, the
+     * longest step from post to post and a post's width.
+     */
+    window: { sill: number; endSill: number; pitch: number; post: number };
+
+    /**
+     * A lamp's size, how far it stands in from the body's side and its lower
+     * edge over the floor.
+     */
+    lamp: {
+      width: number;
+      height: number;
+      depth: number;
+      inset: number;
+      above: number;
+    };
+
+    /** The air conditioner's width, its length and the station where it starts. */
+    cooler: { width: number; length: number; start: number };
+
+    /** A passenger seat. */
+    seat: ISeat;
+
+    /** Where the rows of two seats stand. */
+    rows: IRows;
+
+    /**
+     * The stanchion beside each doorway: its diameter, how far toward the curb
+     * it stands from the bus's middle and how far beyond the doorway's edge.
+     */
+    pole: { diameter: number; across: number; beyondDoor: number };
+
+    /**
+     * The overhead rail of `standingFittings`: how far toward the street it
+     * hangs from the bus's middle, the stations of its ends and its height over
+     * the floor.
+     */
+    overhead: { across: number; start: number; end: number; height: number };
+
+    /** The post and head of `fareReader`. */
+    reader: IReader;
+
+    /** The empty bus, kilograms. */
+    mass: number;
+
+    /** The glazing's density as a share of the body's. */
+    glassDensity: number;
+
+    /** The colours of the body and hubs, and of floor, bumpers and tyres. */
+    bodyColor: string;
+    darkColor: string;
+
+    /** The colours of the glazing, the seats and the stanchions. */
+    glassColor: string;
+    seatColor: string;
+    poleColor: string;
+
+    /** The colours of the lamps at the front and at the rear. */
+    headlampColor: string;
+    tailLampColor: string;
+  }
+
+  /** The closed box over each wheel, metres. */
+  export interface IHousing {
+    /** Room before and behind a front tyre, and beside it. */
+    front: { along: number; across: number };
+
+    /** Room before and behind a rear tyre, and beside it. */
+    rear: { along: number; across: number };
+
+    /** Room over a tyre. */
+    over: number;
+
+    /** Thickness of its sheet. */
+    sheet: number;
+  }
+
+  /** A doorway of two leaves that slide apart, metres. */
+  export interface IDoor {
+    /** Station of the front doorway's middle, ahead of the front axle. */
+    front: number;
+
+    /** Station of the rear doorway's middle, between the axles. */
+    rear: number;
+
+    /** Width of one leaf, half the doorway's. */
+    leaf: number;
+
+    /** Height of the doorway. */
+    height: number;
+
+    /** Height of a leaf's lower panel and of the cap over its window. */
+    panel: number;
+    cap: number;
+
+    /** Thickness of a leaf and how far inside the wall it runs. */
+    thickness: number;
+    gap: number;
+  }
+
+  /** A passenger seat, metres. */
+  export interface ISeat {
+    /** Height of the cushion's top over the floor. */
+    height: number;
+
+    /** Width of the aisle seat, its depth and its back's height. */
+    width: number;
+    depth: number;
+    back: number;
+
+    /** Thickness of the cushion and of the back. */
+    cushion: number;
+    backThickness: number;
+
+    /** How much narrower the window seat is, clear of the wall. */
+    gap: number;
+
+    /** The support under two seats. */
+    support: { width: number; depth: number };
+  }
+
+  /** The rows of two seats either side of the aisle. */
+  export interface IRows {
+    /** Stations of the front edges on the street side, any number of rows. */
+    street: readonly number[];
+
+    /** Stations of the front edges on the curb side, any number of rows. */
+    curb: readonly number[];
+
+    /**
+     * Which street row holds the site `seat`, counted from 0. Without such a row
+     * the bus has no such site.
+     */
+    seat: number;
+  }
+
+  /** The fare reader on its post, metres. */
+  export interface IReader {
+    /** How far toward the curb it stands from the bus's middle. */
+    across: number;
+
+    /** Its station. */
+    station: number;
+
+    /** The post. */
+    post: { diameter: number; height: number };
+
+    /** The head on top of the post. */
+    head: { width: number; height: number; depth: number };
   }
 
   /**
@@ -103,7 +306,8 @@ export namespace AutoMovieArchetypeTransitBus {
     /**
      * The steering wheel: its centre ahead of the front axle and over the raised
      * floor, how far ahead of that centre the column stands on the floor, its
-     * diameter and its rim's thickness.
+     * diameter, its rim's thickness, and the diameters of the column and the
+     * spoke.
      */
     wheel: {
       ahead: number;
@@ -111,12 +315,14 @@ export namespace AutoMovieArchetypeTransitBus {
       foot: number;
       diameter: number;
       rim: number;
+      column: number;
+      spoke: number;
     };
 
     /**
      * The driver's seat: how far its middle lies behind the steering wheel's
      * centre, the cushion's height over the raised floor, its width and depth,
-     * and its back's height.
+     * its back's height, the thickness of cushion and back, and the pedestal.
      */
     seat: {
       behind: number;
@@ -124,7 +330,13 @@ export namespace AutoMovieArchetypeTransitBus {
       width: number;
       depth: number;
       back: number;
+      cushion: number;
+      backThickness: number;
+      pedestal: { width: number; depth: number };
     };
+
+    /** The colour of the driver's seat. */
+    seatColor: string;
   }
 
   /** The clear span in metres between the innermost seat edges. */
@@ -149,11 +361,11 @@ export namespace AutoMovieArchetypeTransitBus {
    *   aperture two leaves wide and the door's height tall, framed at floor
    *   level with `+Y` up and `+X` along `+Z`.
    * - `frontThreshold`, `rearThreshold`: the floor strip just inside each
-   *   doorway, 0.39 m deep and two leaves long, an unrotated surface where a
+   *   doorway, `threshold` deep and two leaves long, an unrotated surface where a
    *   boarding passenger first steps.
    * - `frontGrabRail`, `rearGrabRail`: the stanchion beside each doorway in the
    *   vestibule, a vertical bar from floor to ceiling held in a power grip
-   *   round its 1.375 in; any turn about it is the same grasp.
+   *   round its diameter; any turn about it is the same grasp.
    * - `aisle`: the centre aisle's floor along the bus, an unrotated surface the
    *   `aisleWidth` across, level with the thresholds, where passengers stand
    *   and walk.

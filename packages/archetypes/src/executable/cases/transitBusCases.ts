@@ -20,8 +20,8 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the aisle is the gap between the opposing cushions",
         read: {
           type: "gap",
-          from: ["street-0.98-cushion--1"],
-          to: ["curb-0.98-cushion-1"],
+          from: ["street-4-cushion--1"],
+          to: ["curb-1-cushion-1"],
         },
         equals: { read: { type: "size", site: "aisle", of: "width" } },
       },
@@ -54,6 +54,68 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         least: 1e-9,
+      },
+    ],
+  },
+  "transit-bus-short-body": {
+    create: () =>
+      AutoMovieArchetypeTransitBus.create({
+        location: { file: "src/executable/cases/transitBusCases.ts", line: 60, column: 7 },
+        aisleWidth: 0.7,
+        build: {
+          length: 9.6,
+          ceiling: 2.2,
+          axle: { front: 2.2, wheelbase: 4.6 },
+          door: {
+            front: 3.75,
+            rear: -0.6,
+            leaf: 0.47,
+            height: 1.95,
+            panel: 0.9,
+            cap: 0.1,
+            thickness: 0.04,
+            gap: 0.02,
+          },
+          rows: { street: [-0.4, 0.5], curb: [1.3], seat: 1 },
+          cooler: { width: 1.4, length: 2, start: -1 },
+        },
+        cab: { lock: 30 },
+      }),
+    promises: [
+      {
+        name: "a shorter bus keeps its bumpers outside its stated body",
+        read: {
+          type: "distance",
+          from: { parts: ["bumper--1"], align: { z: "max" } },
+          to: { parts: ["bumper-1"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 9.6,
+      },
+      {
+        name: "the ceiling hangs at its stated height",
+        read: {
+          type: "distance",
+          from: { parts: ["deck"], align: { y: "max" } },
+          to: { parts: ["roof"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 2.2,
+      },
+      {
+        name: "the doorway is as wide as two stated leaves",
+        read: { type: "size", site: "rearDoorway", of: "width" },
+        equals: 0.94,
+      },
+      {
+        name: "the seat's front edge stands in the stated row",
+        read: {
+          type: "distance",
+          from: { site: "aisle" },
+          to: { site: "seat" },
+          along: "z",
+        },
+        equals: 0.5,
       },
     ],
   },

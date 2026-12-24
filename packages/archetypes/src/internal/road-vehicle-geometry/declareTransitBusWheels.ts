@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { TRANSIT_BUS } from "./TRANSIT_BUS";
+import type { ITransitBusPlan } from "./ITransitBusPlan";
 
 type Affordance = AutoMovieArchetypeTransitBus.Affordance;
 
@@ -22,28 +22,31 @@ const WHEELS = [
  * The four road wheels. Each spins about its axle, and the front pair turns
  * about the tyre's middle as the steering wheel asks.
  *
+ * @param bus The bus that they carry.
  * @param cab The author's steering lock and ratio.
  */
 export function declareTransitBusWheels(
+  bus: ITransitBusPlan,
   cab: Pick<AutoMovieArchetypeTransitBus.ICab, "lock" | "ratio">,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
   joints: readonly IAutoMovieModelJoint<Affordance>[];
   runningGear: IAutoMovieModelVehicle.IAckermann<Affordance, never>;
 }> {
-  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
-  // A tyre stands 0.03 m in from the body's side, its width further in.
-  const tread: number = bus.half - 0.03;
-  const inside: number = tread - bus.tyre;
-  const pivot: number = tread - 0.5 * bus.tyre;
-  const wheelbase: number = bus.front - bus.rear;
+  const { radius, width, inset } = bus.tyre;
+  const { hub } = bus;
+  const tread: number = bus.half - inset;
+  const inside: number = tread - width;
+  const pivot: number = tread - 0.5 * width;
+  const { wheelbase } = bus.axle;
+  const stations = { front: bus.axle.front, rear: bus.rear };
   return {
     parts: declareBars(
       WHEELS.flatMap(({ axle, side }) => {
         const tyre = `tyre-${axle}-${side}`;
         const at = (x: number) => ({
           part: null,
-          offset: { x: side * x, y: bus.radius, z: bus[axle] },
+          offset: { x: side * x, y: radius, z: stations[axle] },
         });
         const face = (y: number) => ({
           part: tyre,
@@ -53,17 +56,17 @@ export function declareTransitBusWheels(
         return [
           {
             id: tyre,
-            radius: bus.radius,
+            radius,
             from: at(inside),
             to: at(tread),
-            color: "#2d343a",
+            ...bus.dark,
           },
           {
             id: `hub-${axle}-${side}`,
-            radius: 0.21,
-            from: face(-0.01),
-            to: face(0.018),
-            color: "#bfcccf",
+            radius: hub.radius,
+            from: face(-hub.inside),
+            to: face(hub.proud),
+            ...bus.body,
           },
         ];
       }),
@@ -72,7 +75,7 @@ export function declareTransitBusWheels(
       ({ axle, side, spin, steer }): IAutoMovieModelJoint<Affordance>[] => {
         const centre = {
           part: null,
-          offset: { x: side * pivot, y: bus.radius, z: bus[axle] },
+          offset: { x: side * pivot, y: radius, z: stations[axle] },
         };
         return [
           ...(steer === null
@@ -108,7 +111,7 @@ export function declareTransitBusWheels(
             carries: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
             rides: steer,
             travel: 360,
-            rollingRadius: bus.radius,
+            rollingRadius: radius,
           },
         ];
       },
@@ -124,7 +127,7 @@ export function declareTransitBusWheels(
       wheels: WHEELS.map(({ spin, steer }) => ({
         spin,
         ...(steer === null ? {} : { steer }),
-        radius: bus.radius,
+        radius,
       })),
     },
   };
