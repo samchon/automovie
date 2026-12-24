@@ -6,8 +6,11 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
-import type { AutoMovieKinematicsApproachLaying, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+import {
+  type AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsCoordinateTolerance,
+  type AutoMovieKinematicsStagingReporting,
+} from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";

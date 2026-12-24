@@ -7,11 +7,11 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
-import type {
-  AutoMovieKinematicsPathLaying,
-  AutoMovieKinematicsPathPlaying,
-  AutoMovieKinematicsPathTiming,
+import {
+  AutoMovieKinematicsNumberWriting,
+  type AutoMovieKinematicsPathLaying,
+  type AutoMovieKinematicsPathPlaying,
+  type AutoMovieKinematicsPathTiming,
 } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
