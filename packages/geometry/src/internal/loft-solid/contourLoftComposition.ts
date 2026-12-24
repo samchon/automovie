@@ -302,6 +302,9 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
   const total: number = symmetric ? 2 * count : count;
   /** Place the reflected vertices opposite the others. */
   const reflect = (): void => {
+    // A vertex past the plane would turn the faces across it over.
+    if (symmetric) for (let id = 0; id < count; ++id)
+      positions[3 * id] = Math.max(positions[3 * id]!, 0.005 * reaches[id]!);
     for (let i = 3 * count; i < 3 * total; ++i) {
       const turn: number = i % 3 === 0 ? -1 : 1;
       positions[i] = turn * positions[i - 3 * count]!;
