@@ -4,9 +4,9 @@
 
 A loop is two bends with an upper and a lower run between them. A tube is two halves with a handle on each. Three hinges in series let the band point anywhere from where it is held down, and a slider draws its free end out. The compiler moves the ends and lays every run again between them, so the band stays whole at any length and angle.
 
-- satisfied: false
-
 The part that is missing: the compiler has no line that stretches elastically. The runs in `src/internal/strength-equipment/createLoopBand.ts` and `createTubeBand.ts` keep their thickness when drawn and pull nothing back. A `@todo` in each file names the elastic line that replaces them. Until then a motion reads the measured force from the dimension `pull`.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

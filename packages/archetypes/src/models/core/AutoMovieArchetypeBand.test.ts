@@ -35,6 +35,26 @@ test("the compiler preserves the unit and source of a fixed band", () => {
   });
 });
 
+test("a band keeps the unit its author names", () => {
+  const { model } = requireArchetypeFixture(compiler.model.compile({
+    type: "model",
+    id: "block",
+    location: { file: "src/models/core/AutoMovieArchetypeBand.test.ts", line: 38, column: 10 },
+    name: "block",
+    draw: {
+      family: "block", seed: 1, units: { mass: "kg" },
+      bands: { mass: AutoMovieArchetypeBand.of("kg", 2, 2, "a weighed block") },
+    },
+    parts: [{ id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 }, color: "#975632" }],
+    connections: [{ parent: { part: null }, child: { part: "block" } }],
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "wood" },
+  }));
+  assert.equal(model.properties?.mass, 2);
+  assert.deepEqual(model.provenance.bands.mass, {
+    minimum: 2, maximum: 2, unit: "kg", source: "a weighed block",
+  });
+});
+
 test("the compiler refuses reversed and provisional measurements", () => {
   for (const band of [
     AutoMovieArchetypeBand.of("m", 2, 1, "reversed"),

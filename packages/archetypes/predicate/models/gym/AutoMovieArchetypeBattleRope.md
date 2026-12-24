@@ -4,9 +4,9 @@
 
 One rope bends round an anchor, and each half ends in a handle. Three hinges in series turn each half about the anchor, and a slider brings its handle nearer or runs it out until the half is taut. The compiler moves the handles, lays the rope again and tells how far it is slack.
 
-- satisfied: false
-
 The part that is missing: the compiler has no rope that hangs by its weight, lies on the floor and carries a wave. In `src/internal/strength-equipment/createBattleRope.ts` each half is one straight cord. The `@todo` there names the rope that replaces the two. Until then the hands move as they would, and the wave between them and the anchor is not shown.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
