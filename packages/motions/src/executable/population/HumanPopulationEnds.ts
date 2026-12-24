@@ -224,6 +224,10 @@ export namespace HumanPopulationEnds {
     fix("headLength", d.headLength);
     fix("headBreadth", d.headBreadth);
 
+    const ankle: number = HumanPopulationConditional.index("malleolusHeight");
+    const crotch: number = HumanPopulationConditional.index("crotchHeight");
+    const extremes: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
+
     // Every round holds at least one more measure at a bound, so it ends.
     for (;;) {
       const x: number[] = HumanPopulationSurvey.VARIABLES.map(
@@ -233,7 +237,7 @@ export namespace HumanPopulationEnds {
       );
       const out: [number, number, number][] = limits(
         sex,
-        x[HumanPopulationConditional.index("malleolusHeight")],
+        x[ankle],
       ).filter(
         ([i, lo, hi]: [number, number, number]): boolean =>
           value(i) === undefined && (x[i]! < lo || x[i]! > hi),
@@ -247,8 +251,27 @@ export namespace HumanPopulationEnds {
             ): [HumanPopulationSurvey.Variable, number] => [v, x[i]!],
           ),
         ) as Record<HumanPopulationSurvey.Variable, number>;
-      for (const [i, lo, hi] of out)
-        known.push({ index: i, value: Math.min(hi, Math.max(lo, x[i]!)) });
+      for (const [i, lo, hi] of out) {
+        const held: number = Math.min(hi, Math.max(lo, x[i]!));
+        // The least and greatest inseam stand on this person's ankle, so the
+        // crotch is held at one of them together with that ankle.
+        if (
+          i === crotch && value(ankle) === undefined &&
+          held !== extremes.min[crotch] && held !== extremes.max[crotch]
+        ) {
+          if (out.some(([other]: [number, number, number]): boolean => other === ankle))
+            continue;
+          // In 1024ths of a millimetre the ankle and the inseam add up without rounding.
+          const height: number = Math.round(x[ankle]! * 1024) / 1024;
+          const [, least, greatest] = limits(sex, height)[crotch]!;
+          known.push(
+            { index: ankle, value: height },
+            { index: i, value: held === lo ? least : greatest },
+          );
+          continue;
+        }
+        known.push({ index: i, value: held });
+      }
     }
   }
 
