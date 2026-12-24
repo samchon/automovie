@@ -1,27 +1,11 @@
-import type {
-  IAutoMovieCompilerReader,
-  IAutoMovieConstraintError,
-  IAutoMovieJointAxes,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
-  IAutoMovieResult,
-  IAutoMovieSkeleton,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieTransform,
-} from "..";
 import type { IAutoMovieCompilerMotionAudit } from "./IAutoMovieCompilerMotionAudit";
 import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotionPhysics";
-import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 
 /**
- * What a picture needs beside the played motion of a staging: rigs, fluids, effects and
+ * What a picture needs beside the played motion of a staging: fluids, effects and
  * measurements of what is displayed.
  */
 export interface IAutoMovieCompilerMotion {
-  /** Read what a rig shows in a pose. */
-  readonly query: IAutoMovieCompilerMotionQuery;
-
   /** Measure what is displayed. */
   readonly audit: IAutoMovieCompilerMotionAudit;
 
@@ -35,37 +19,4 @@ export declare namespace IAutoMovieCompilerMotion {
     /** Requested seconds, including instants outside the active window. */
     readonly time: number;
   }
-
-  /** Fixed inputs for applying successive sparse poses to one skeleton. */
-  export interface IRig {
-    readonly skeleton: IAutoMovieSkeleton;
-    /** Per-bone rotation axes for the supplied rig. */
-    readonly jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
-    /** Clinical neutral relative to rig rest. Omit for rig-space angles. */
-    readonly restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
-  }
-
-  /** One independent read. Unspecified bones start at the bound rest pose. */
-  export interface IRigPose {
-    readonly pose: IAutoMoviePose;
-  }
-
-  /** The applied pose, with every helper that follows it, and its matching geometry. */
-  export interface IRigSample {
-    readonly pose: IAutoMoviePose;
-    /** Parent-first, in the reader's reachable bone order. */
-    readonly bones: readonly IAutoMovieResolvedBone[];
-    /** Helper-local frames in skeleton helper order after driver evaluation. */
-    readonly helpers: readonly IAutoMovieTransform[];
-  }
-
-  /** Retain the topology across reads. */
-  export interface IRigReader extends IAutoMovieCompilerReader<
-    IAutoMovieCompilerMotion.IRigPose,
-    IAutoMovieResult<IAutoMovieCompilerMotion.IRigSample, IAutoMovieConstraintError, null>
-  > {
-    /** A detached view of the hierarchy used for this binding. */
-    readonly topology: IAutoMovieSkeletonTopology;
-  }
-
 }
