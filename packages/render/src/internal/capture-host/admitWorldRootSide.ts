@@ -70,7 +70,7 @@ export async function admitWorldRootSide(
       cue.id !== occurrence.id ||
       cue.shot !== occurrence.shot ||
       cue.entry !== occurrence.entry ||
-      cue.actor !== source.entity ||
+      !cue.bodies.includes(source.entity) ||
       cue.globalTime !== seconds
     )
       return { success: false, type: "incomparable", side, reason: "cue" };
@@ -168,7 +168,6 @@ export async function admitWorldRootSide(
       time.shot?.path ?? null,
       time.shot?.time ?? null,
       cue?.id ?? null,
-      cue?.source ?? null,
       cue?.kind ?? null,
       sample.root.x,
       sample.root.y,

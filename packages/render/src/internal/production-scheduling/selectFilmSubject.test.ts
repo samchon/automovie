@@ -10,10 +10,10 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSoftBodySurface,
+  IAutoMovieStagedEvent,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -371,22 +371,14 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
-  test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {
-    const cue: IAutoMovieInteractionEvent = {
-      id: "offer",
-      kind: "attach",
-      source: "scriptedCue",
-      time: 2,
-      actor: "giver",
-      target: "giver",
-      object: "bottle",
-      point: null,
-      actionIndex: 0,
-      reaction: null,
+  test("projects staged events on the retained trim and 2x production clock", async (): Promise<void> => {
+    const staged: IAutoMovieStagedEvent = {
+      second: 2, statement: { path: ["offer"], passes: [] }, kind: "begin", bodies: Int32Array.of(0),
+      relation: -1, normal: null, point: { x: 1, y: 2, z: 3 }, impulse: null, speed: null,
     };
     const production = createTestProduction([{
       shot: "handoff", start: 1, duration: 2, rate: 2,
-      events: [{ id: "before-trim", seconds: 0.5 }, { id: cue.id, seconds: cue.time }],
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: "offer", seconds: staged.second }],
     }]);
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
       [{ shot: "handoff", seconds: 1.625 }];
@@ -396,18 +388,15 @@ describe("selectFilmSubject", (): void => {
         const events = compiler.events(reader);
         if (!events.success) return events;
         assert.deepEqual(events.value.map((event) => event.id), ["offer"]);
-        const { time, ...interaction } = cue;
-        return { success: true, value: events.value.map((event) => ({
-          ...event, interaction: {
-            ...interaction, filmSecond: time, occurrence: null, velocity: null,
-            normal: null, impulse: null, exit: null, force: null,
-          },
-        })) };
+        return { success: true, value: events.value.map((event) => ({ ...event, staged })) };
       },
     ).create();
     try {
       assert.deepEqual(mounted.playedCues, [
-        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
+        {
+          id: "offer", kind: "begin", bodies: [], point: { x: 1, y: 2, z: 3 }, normal: null, impulse: null, speed: null,
+          entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5,
+        },
       ]);
       assert.equal(mounted.production, production);
       assert.equal(mounted.trailDiscontinuities, discontinuities);

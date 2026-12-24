@@ -64,15 +64,12 @@ function event(entry: number, globalTime: number, shotTime: number): IAutoMovieP
     shot: "played-shot",
     shotTime,
     globalTime,
-    time: shotTime,
-    kind: "attach",
-    source: "scriptedCue",
-    actor: "actor",
-    target: "actor",
-    object: null,
+    kind: "begin",
+    bodies: ["actor"],
     point: null,
-    actionIndex: 0,
-    reaction: null,
+    normal: null,
+    impulse: null,
+    speed: null,
   };
 }
 

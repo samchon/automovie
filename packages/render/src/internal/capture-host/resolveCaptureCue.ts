@@ -57,10 +57,7 @@ export function resolveCaptureCue(
     );
   }
   const selected: IAutoMoviePlaybackEvent = candidates[0]!;
-  // The played clock must land on the subject, and the copied source time
-  // must be the event the shot authored.
   if (
-    selected.time !== selected.shotTime ||
     selected.globalTime < 0 ||
     selected.globalTime > subject.durationSeconds
   )
@@ -68,8 +65,8 @@ export function resolveCaptureCue(
       "clock",
       "subject.playedCues",
       selected,
-      "Matching shot time and a global time within the subject.",
-      `Subject ${subject.name} has invalid source timing for played cue "${cue.id}".`,
+      "A global time within the subject.",
+      `Subject ${subject.name} ends before or starts after played cue "${cue.id}".`,
       "Correct the source cue's played timing.",
     );
   return { success: true, value: structuredClone(selected) };

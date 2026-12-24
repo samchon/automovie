@@ -90,7 +90,7 @@ export interface IAutoMovieCaptureSubject
    */
   instants?: IAutoMovieCaptureInstant[];
 
-  /** Source events projected through the subject's actual played sequence. */
+  /** Staged events, one for each play in the subject's sequence. */
   playedCues?: readonly IAutoMoviePlaybackEvent[];
 
   /**

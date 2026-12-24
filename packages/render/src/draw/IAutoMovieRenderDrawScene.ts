@@ -108,9 +108,9 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   events?: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
-   * Supply one record per played source event occurrence.
+   * Supply one record for each play of a staged event.
    *
-   * Capture uses the source id and sequence entry to resolve the output second.
+   * Capture uses the event id and sequence entry to resolve the output second.
    */
   playedCues?: readonly IAutoMoviePlaybackEvent[];
 

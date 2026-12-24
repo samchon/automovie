@@ -14,11 +14,9 @@ const CUE = {
   id: "c",
   shot: "s",
   entry: 0,
-  actor: null,
-  kind: "grab",
-  source: "scriptedCue",
+  bodies: ["ana", "cup"],
+  kind: "begin",
   shotTime: 1,
-  time: 1,
   globalTime: 3,
 };
 const COMPARISON = { rows: [] } as unknown as IAutoMovieCaptureRecord.IComparison;
@@ -51,10 +49,9 @@ describe("readStoredWorldRootSource", (): void => {
 });
 
 describe("readStoredWorldRootCue", (): void => {
-  test("copies the cue without its duplicate time", (): void => {
-    const { time: _, ...expected } = CUE;
-    assert.deepEqual(readStoredWorldRootCue(CUE), expected);
-    assert.equal(readStoredWorldRootCue({ ...CUE, kind: "splash" })?.kind, "splash");
+  test("copies exactly the cue's own fields", (): void => {
+    assert.deepEqual(readStoredWorldRootCue({ ...CUE, point: null }), CUE);
+    assert.equal(readStoredWorldRootCue({ ...CUE, kind: "impact" })?.kind, "impact");
   });
 
   test("refuses each broken field", (): void => {
@@ -62,11 +59,10 @@ describe("readStoredWorldRootCue", (): void => {
       { id: "" },
       { entry: 0.5 },
       { entry: -1 },
-      { actor: 1 },
+      { bodies: null },
+      { bodies: ["ana", 1] },
       { kind: " " },
-      { source: "guess" },
-      { shotTime: -1, time: -1 },
-      { time: 2 },
+      { shotTime: -1 },
       { globalTime: -0.1 },
     ])
       assert.equal(readStoredWorldRootCue({ ...CUE, ...broken }), null, JSON.stringify(broken));

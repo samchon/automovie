@@ -300,16 +300,13 @@ describe("planRenderCapture", (): void => {
   test("plans one played cue entry as its native neighborhood and a separate continuous pose", (): void => {
     const source: IAutoMoviePlaybackEvent = {
       id: "seat.contact",
-      kind: "attach",
-      source: "scriptedCue",
-      time: 0.5000004,
+      kind: "begin",
       shotTime: 0.5000004,
-      actor: "actor",
-      target: "partner",
-      object: "cup",
+      bodies: ["actor", "cup"],
       point: null,
-      actionIndex: 0,
-      reaction: null,
+      normal: null,
+      impulse: null,
+      speed: null,
       shot: "seat-shot",
       entry: 0,
       globalTime: 0.2500002,
@@ -327,7 +324,7 @@ describe("planRenderCapture", (): void => {
       playedCues: [
         source,
         { ...source, entry: 1, globalTime: 1.5000008 },
-        { ...source, id: "seat.open", time: 0, shotTime: 0, globalTime: 0 },
+        { ...source, id: "seat.open", shotTime: 0, globalTime: 0 },
         { ...source, id: "seat.close", entry: 1, globalTime: 2.5 },
         { ...source, id: "seat.late", entry: 1, globalTime: 2.5000002 },
       ],
@@ -342,8 +339,8 @@ describe("planRenderCapture", (): void => {
     const selected = cuePlan("cue=seat.contact&entry=0&window=1");
     const cue: IAutoMoviePlaybackEvent | undefined = selected.playedCue;
     assert.notEqual(cue, source);
-    assert.deepEqual([cue?.id, cue?.entry, cue?.shot, cue?.actor, cue?.kind],
-      [source.id, source.entry, source.shot, source.actor, source.kind],
+    assert.deepEqual([cue?.id, cue?.entry, cue?.shot, cue?.bodies, cue?.kind],
+      [source.id, source.entry, source.shot, source.bodies, source.kind],
     );
     assert.ok(cue !== undefined &&
         nclose(cue.globalTime, source.globalTime, 1e-12) &&

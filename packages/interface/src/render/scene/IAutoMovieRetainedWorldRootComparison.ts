@@ -1,4 +1,3 @@
-import type { IAutoMovieInteractionEvent } from "../../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieCaptureCellRecord } from "../capture/IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureTime } from "../capture/IAutoMovieCaptureTime";
@@ -184,19 +183,13 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     readonly files: readonly string[];
   }
 
-  /** A played cue occurrence with its actor, kind and both clocks. */
+  /** A played cue occurrence with its bodies, kind and both clocks. */
   export interface ICue extends IOccurrence {
-    /** The acting entity of the source event. */
-    readonly actor: IAutoMovieInteractionEvent["actor"];
+    /** Ids of the bodies that take part in the source event. */
+    readonly bodies: readonly string[];
 
-    /**
-     * The source event's own label, such as "hit" or "splash": any nonblank text.
-     * The comparison only repeats it.
-     */
+    /** What happened, as the record says it: any nonblank text. */
     readonly kind: string;
-
-    /** The producer of the source event. */
-    readonly source: IAutoMovieInteractionEvent["source"];
 
     /** Shot-local seconds of the source event. */
     readonly shotTime: number;

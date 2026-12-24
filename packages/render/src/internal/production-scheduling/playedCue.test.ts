@@ -11,7 +11,7 @@ const HIT: IAutoMovieStagedEvent = {
   normal: { x: 1, y: -2, z: 3 }, point: { x: 4, y: 5, z: 6 }, impulse: { x: 7, y: 8, z: 9 }, speed: 2,
 };
 
-function event(staged: IAutoMovieStagedEvent): IAutoMovieCompilerFilm.IEvent {
+function event(staged: IAutoMovieStagedEvent | null): IAutoMovieCompilerFilm.IEvent {
   return {
     id: "swing:impact", entryId: "play-1", shotId: "b", shotSecond: 0.5, filmSecond: 1.5, productionSecond: 1.5, frame: 6,
     action: null, cue: null, footfall: null, interaction: null, staged,
@@ -19,15 +19,19 @@ function event(staged: IAutoMovieStagedEvent): IAutoMovieCompilerFilm.IEvent {
 }
 
 describe("playedCue", (): void => {
-  test("makes the impact of a staging a cue at the struck surface", (): void => {
+  test("makes every staged event a cue with its bodies by id, its touch and both clocks", (): void => {
     const reader = stageTestProduction(
       createTestProduction(["a", "b"].map((shot) => ({ shot, duration: 1 })), 4), { "play-1": { bodies: ["anvil", "hammer"] } });
     const expected: IAutoMoviePlaybackEvent = {
-      id: "swing:impact", kind: "contact", source: "collisionSolver", entry: 1, shot: "b", shotTime: 0.5, time: 0.5, globalTime: 1.5,
-      actor: "hammer", target: "anvil", object: null, point: { x: 4, y: 5, z: 6 }, actionIndex: null, reaction: null,
-      normal: { x: -1, y: 2, z: -3 }, impulse: { x: 7, y: 8, z: 9 },
+      id: "swing:impact", kind: "impact", entry: 1, shot: "b", shotTime: 0.5, globalTime: 1.5,
+      bodies: ["hammer", "anvil"], point: { x: 4, y: 5, z: 6 },
+      normal: { x: 1, y: -2, z: 3 }, impulse: { x: 7, y: 8, z: 9 }, speed: 2,
     };
     assert.deepEqual(playedCue(event(HIT), reader), expected);
-    assert.equal(playedCue(event({ ...HIT, kind: "begin" }), reader), null);
+    assert.deepEqual(
+      playedCue(event({ ...HIT, kind: "begin", impulse: null, speed: null }), reader),
+      { ...expected, kind: "begin", impulse: null, speed: null },
+    );
+    assert.equal(playedCue(event(null), reader), null);
   });
 });
