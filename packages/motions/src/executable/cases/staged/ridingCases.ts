@@ -1,0 +1,283 @@
+import { AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
+import { keptFrom } from "../../../internal/statement/keptFrom";
+import { shifted } from "../../../internal/statement/shifted";
+import { here } from "../../../internal/test/here";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AXES } from "./AXES";
+import { FINGERS } from "./FINGERS";
+import type { IStagedCase } from "./IStagedCase";
+import { barGrip } from "./barGrip";
+import { beat } from "./beat";
+import { companyCase } from "./companyCase";
+import { goesWay } from "./goesWay";
+import { gripOf } from "./gripOf";
+import { inHand } from "./inHand";
+import { placeOnSeat } from "./placeOnSeat";
+import { promised } from "./promised";
+import { propAct } from "./propAct";
+import { rollsOn } from "./rollsOn";
+import { stick } from "./stick";
+import { thingStays } from "./thingStays";
+import { upright } from "./upright";
+
+/**
+ * Riders of a motorcycle, a scooter, a bicycle, a horse at the trot and a barrel that bucks, somebody
+ * who mounts a motorcycle, and somebody on a board that is towed.
+ *
+ * All places, degrees and seconds are chosen.
+ *
+ * @todo The wheel of a bicycle waits for a coupling that drives it one way. The crank is played
+ *   beside the way of the bicycle until then.
+ * @todo The reins wait for cords whose length a hand takes up and lets out. The hands stay where the
+ *   reins are held until then.
+ */
+export function ridingCases(): readonly IStagedCase[] {
+  return [
+    twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
+    twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), grip: MACHINE_GRIP }),
+    twoWheeled("riding-bicycle", { machine: bicycle, site: "saddle", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
+    mounted(), trotted(), bucked(), towed(),
+  ];
+}
+
+interface IMachine {
+  readonly machine: () => IAutoMovieModelDeclaration;
+  /** Site of the seat, `seat` when absent. */
+  readonly site?: string;
+  /** Metres from the site of the seat back to the rider and down to what bears the soles, and the lean of the shanks. */
+  readonly seat: { readonly back: number; readonly sole: number; readonly ahead?: number };
+  readonly feet: (side: AutoMovieHumanSide) => IAutoMovieMotionJoin;
+  /** Radius of the grips. */
+  readonly grip: number;
+  /** Degrees that the crank turns on the way. */
+  readonly crank?: number;
+}
+
+/** The rider sits, puts hands and feet where they belong, and goes six metres. */
+function twoWheeled(name: string, { machine, site = "seat", seat, feet, grip, crank }: IMachine): IStagedCase {
+  const saddle: IAutoMovieFrameReference = onPart("machine", site);
+  const [arrives, lasts]: readonly [number, number] = [0.9, 4];
+  return companyCase(name, {
+    seconds: 0.3 + arrives + lasts + 0.4, persons: [],
+    things: () => [placeModel({ declaration: machine(), at: { x: 0, y: 0, z: 0 } }), placeOnSeat({ seat: saddle, ...seat, values: ASTRIDE })],
+    does: () => [
+      sits(saddle, null), thingStays("machine", at("rides/contact")), ...rollsOn("machine", ["frontSpin", "rearSpin"]), ...closes(),
+      AutoMovieMotionPassage.ride({
+        id: "rides", location: here(), from: BEGIN, seats: [handle("left", grip), handle("right", grip), feet("left"), feet("right")], arrives, lasts, balanced: [], pose: UNSTATED,
+        carrier: {
+          pace: { type: "eased" },
+          course: { type: "route", frame: onPart("machine"), in: held(onPart("machine"), STAGE_START), pieces: [{ kind: "straight", length: 6 }], attitude: { type: "along", axis: AXES.ahead, upright: AXES.up } },
+        },
+      }),
+      ...(crank === undefined ? [] : [AutoMovieMotionPosture.play({
+        id: "pedals", location: here(), from: at("rides/contact"), body: "machine", pace: { type: "eased" }, keys: [{ when: 0, values: [{ of: "crank", value: 0 }] }, { when: lasts, values: [{ of: "crank", value: crank }] }],
+      })]),
+      promised("the rider goes along", here(), at("rides/end"), { type: "distance", from: held(onPart("a"), at("rides/contact")), to: onPart("a"), along: AXES.ahead }, { least: 5.5 }),
+    ],
+  });
+}
+
+/** From the left side with both hands on the grips: the right leg goes over the seat, and the hips go down on it. */
+function mounted(): IStagedCase {
+  const seat: IAutoMovieFrameReference = onPart("machine", "seat");
+  const ground = (x: number, z: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(seat, { x, z }), onto: ["ground"] });
+  const over = (x: number, y: number, z: number) => [{ frame: onPart("a", "rightSole"), in: seat, place: { x, y, z }, spread: { distance: 0.06, angle: 40 } }];
+  const stands = (side: AutoMovieHumanSide, to: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  return companyCase("riding-mount-motorcycle", {
+    seconds: 3.8, persons: [],
+    things: () => {
+      const rider: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
+      return [placeModel({ declaration: motorcycle(), at: { x: 0, y: 0, z: 0 } }), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: ground(0.36, -0.12) } } }];
+    },
+    does: () => [
+      thingStays("machine"), ...closes(),
+      AutoMovieMotionPassage.course({
+        id: "mounts", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
+        beats: [
+          beat("held", 1.1), beat("behind", 0.45, { sets: "held", named: over(0.1, 0.12, -0.6) }), beat("over", 0.35, { named: over(-0.25, 0.1, -0.5) }), beat("planted", 0.45), beat("seated", 0.5),
+        ],
+        contacts: [
+          ...(["left", "right"] as const).map((side) => barGrip.touch(side, { on: onPart("machine", `${side}Grip`), radius: MACHINE_GRIP }, { from: "held", to: null, sets: "begin" })),
+          ...stands("left", null), ...stands("right", "held"), { a: ground(-0.3, -0.12), b: onPart("a", "rightSole"), hold: LEVEL, from: "planted", to: null, sets: null },
+          { a: shifted(seat, { z: -0.18 }), b: onPart("a", "seat"), hold: SEATED, from: "seated", to: null, sets: "planted" },
+        ],
+      }),
+    ],
+  });
+}
+
+/** The horse trots at an even pace. The rider sits two strides and then rises in the stirrups in every other half stride. */
+function trotted(): IStagedCase {
+  const seat: IAutoMovieFrameReference = onPart("horse", "seat");
+  const { period, stride, passes } = TROT;
+  const seconds: number = (passes + 0.5) * period;
+  const far: number = (stride * seconds) / period;
+  const speed: number = stride / period;
+  /** The two legs of a diagonal go together. */
+  const leg = (id: string, phase: number): AutoMovieMotionPassage.ISteps.IEnd => ({
+    id, phase, hangs: true, limb: null,
+    contacts: [{ a: facing(shifted(held(onPart("horse", id), STAGE_START), { x: 0, y: 0, z: (phase + 0.75) * stride })), b: onPart("horse", id), hold: HOOF, from: 0.5, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } }],
+  });
+  const side = (which: AutoMovieHumanSide): IAutoMovieMotionJoin => ({ a: onPart("horse", `${which}Stirrup`), b: onPart("a", `${which}ToePads`), hold: propAct.nearly(35) });
+  return companyCase("riding-horse-trot", {
+    seconds, persons: [],
+    things: () => [
+      inHand.placed(placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } })), placeOnSeat({ seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
+    ],
+    does: () => {
+      const root: IAutoMovieRigidTransform = placeModel({ declaration: horse(), at: { x: 0, y: 0, z: 0 } }).body.start!.place;
+      return [
+        goesWay("horse", { type: "world" }, [{ at: 0, place: { ...root.position, z: root.position.z - far / 2 }, turned: root.rotation, speed }, { at: seconds, place: { ...root.position, z: root.position.z + far / 2 }, turned: root.rotation, speed }]),
+        AutoMovieMotionPassage.steps({
+          id: "trots", location: here(), from: STAGE_START, ends: [leg("leftFore", 0), leg("rightHind", 0), leg("rightFore", 0.5), leg("leftHind", 0.5)], period: { least: period, most: period }, count: passes,
+          shift: { in: { type: "world" }, by: { position: { x: 0, y: 0, z: stride }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, beside: [], carrier: null, balanced: [],
+        }),
+        ...closes(),
+        AutoMovieMotionPassage.ride({
+          id: "rides", location: here(), from: STAGE_START, arrives: 0.4, lasts: null, balanced: [], pose: UNSTATED, carrier: null,
+          seats: [side("left"), side("right"), rein("left"), rein("right")],
+        }),
+        sits(seat, at("posts/begin")),
+        AutoMovieMotionPassage.repeat({
+          id: "posts", location: here(), from: at(STAGE_START.id, 2 * period), period: { least: period, most: period }, count: 3,
+          parts: [{
+            id: "hips", phase: 0, joints: [],
+            positions: [{ name: "risen", share: 0.3, root: null, bends: [], named: [{ frame: onPart("a", "seat"), in: seat, place: { x: 0, y: 0.1, z: -0.12 }, spread: { distance: 0.03, angle: 25 } }] }],
+            contacts: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS, from: 0.6, to: 1, sets: null }],
+          }],
+        }),
+      ];
+    },
+  });
+}
+
+/** One hand holds on before the hips and the other one is free, while the barrel pitches and heaves. */
+function bucked(): IStagedCase {
+  const top: IAutoMovieFrameReference = onPart("barrel", "top");
+  const { a, b, ...join } = gripOf({ side: "left", on: top, at: { x: 0, y: 0, z: 0.25 }, before: {} });
+  const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1 + up, z: 0 }, turned: turnedBy("x", degrees) });
+  return companyCase("riding-bucking-barrel", {
+    seconds: 5, persons: [], boxes: [stick.loose(placeBox({ id: "barrel", half: { x: 0.16, y: 0.2, z: 0.6 }, mass: 80, at: { x: 0, y: 1, z: 0 } }))],
+    things: () => [placeOnSeat({ seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
+    does: () => [
+      goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)]),
+      sits(top, null), propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.6, null),
+      AutoMovieMotionContact.hold({ ...join, a: b, b: a, id: "left hand holds on", location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED }),
+    ],
+  });
+}
+
+/** Both hands hold the bar of a rope that a sledge pulls, and the board follows it. */
+function towed(): IStagedCase {
+  const goes = (thing: string, y: number, z: number) => goesWay(thing, { type: "world" }, [{ at: 0, place: { x: 0, y, z }, speed: 1.5 }, { at: 4, place: { x: 0, y, z: z + 6 }, speed: 1.5 }]);
+  const bar: IAutoMovieFrameReference = upright(onPart("bar"));
+  return companyCase("riding-towed-board", {
+    seconds: 4, persons: [],
+    boxes: [
+      stick.loose(placeBox({ id: "board", half: { x: 0.25, y: 0.015, z: 0.7 }, mass: 4, at: { x: 0, y: 0.015, z: -6 } })), stick.loose(placeBox({ id: "sledge", half: { x: 0.5, y: 0.25, z: 1 }, mass: 300, at: { x: 0, y: 0.25, z: 3 } })),
+      stick.loose(stick({ id: "bar", radius: 0.015, length: 0.4, mass: 0.4 })),
+    ],
+    things: () => {
+      const rider: IPlacedModel = placePerson({ id: "a", person: "m-average", at: { x: 0, y: 0, z: 0 } });
+      return [{ ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("board", "top") } } }];
+    },
+    does: () => [
+      goes("board", 0.015, -6), goes("sledge", 0.25, 3),
+      AutoMovieMotionContact.bear({
+        id: "a stands", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
+        ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
+      }),
+      ...closes(),
+      ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({
+        ...barGrip.join(side, { on: bar, radius: 0.015, x: side === "left" ? 0.1 : -0.1 }), id: `${side} hand holds the bar`, location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED,
+      })),
+      propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: { type: "bounded", least: -0.2, most: 0.2 }, z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
+      // The rope reaches from the bar to the rear of the sledge.
+      AutoMovieMotionForce.pull({ id: "rope pulls", location: here(), from: STAGE_START, a: onPart("bar"), b: shifted(onPart("sledge"), { z: -1 }), length: 7.7, stretch: null, lasts: null }),
+    ],
+  });
+}
+
+function bears(part: string): IAutoMovieMotionJoin {
+  return { a: onPart("board", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
+}
+
+/** The rider is on the seat from the begin on, and leans as the arms ask for it. */
+function sits(seat: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference | null): IAutoMovieStagingGroup {
+  return AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] });
+}
+
+/** Both hands close and stay so. */
+function closes(): readonly IAutoMovieStagingStatement[] {
+  return (["left", "right"] as const).map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.8, null));
+}
+
+/** A palm on its grip, face to face. */
+function handle(side: AutoMovieHumanSide, radius: number): IAutoMovieMotionJoin {
+  return faced(barGrip.join(side, { on: onPart("machine", `${side}Grip`), radius }));
+}
+
+/** A rein through the fist, whose thumb looks ahead. */
+function rein(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+  return faced(barGrip.join(side, { on: onPart("horse", `${side}Rein`), radius: 0.008, turn: side === "left" ? 180 : 0 }));
+}
+
+function faced({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
+  return { ...join, a, b: facing(b) };
+}
+
+function motorcycle(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeMotorcycle.create({ location: here(), id: "machine", kind: "motorcycle", model: "cb500Hornet", ...FRAME, pegRadius: 0.012, footrestHeight: 0.34 }, 1);
+}
+
+function scooter(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeMotorcycle.create({ location: here(), id: "machine", kind: "scooter", model: "pcx125", ...FRAME, footrestHeight: 0.275 }, 1);
+}
+
+function bicycle(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeBicycle.create({
+    location: here(), id: "machine", wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275, crank: 0.1725, stance: 0.16, saddleHeight: 0.71, seatAngle: 73, saddleWidth: 0.145, reach: 0.52, handlebarWidth: 0.42,
+    gripDiameter: 0.023, mass: 11, chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35, gears: [{ chainring: 34, sprocket: 17 }],
+  }, 1);
+}
+
+function horse(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeHorse.create({
+    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tack: "saddle", maneGrip: 0.03, maneRun: 0.2, leadGrip: 0.3, reinGrip: 0.2, reinWidth: 0.016,
+    seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1,
+  }, 1);
+}
+
+const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
+const PARTS = ["Heel", "ToePads"] as const;
+const FRAME = { seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2, forkBack: 0.3 } as const;
+/** Radius of the grips of a motorcycle and a scooter. */
+const MACHINE_GRIP: number = FRAME.gripDiameter / 2;
+/** Seconds and metres of a stride, and their number. */
+const TROT = { period: 0.75, stride: 2.4, passes: 5 } as const;
+const ASTRIDE: readonly IAutoMovieStagingValue[] = ["left", "right"].map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
+const OPEN = { type: "open" } as const;
+const SLACK = { type: "bounded", least: -0.08, most: 0.08 } as const;
+const ZERO = { type: "held", value: 0 } as const;
+const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
+const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(15) };
+const SEATED: IAutoMovieDirections = { x: { type: "bounded", least: -0.05, most: 0.05 }, y: ZERO, z: SLACK, turnX: OPEN, turnY: bounded(20), turnZ: bounded(15) };
+/** A hoof turns over its toe as the leg goes back. */
+const HOOF: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(35), turnY: bounded(10), turnZ: bounded(10) };
