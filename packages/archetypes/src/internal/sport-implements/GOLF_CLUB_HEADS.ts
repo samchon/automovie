@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/Au
 export const GOLF_CLUB_HEADS: Readonly<
   Record<
     AutoMovieArchetypeGolfClub.Kind,
-    Readonly<Required<Pick<AutoMovieArchetypeGolfClub.IParams, "back" | "color">>>
+    Readonly<Required<Pick<AutoMovieArchetypeGolfClub.IParams, "back">> & { color: string }>
   >
 > = {
   driver: { back: "upright", color: "#2c2f33" },
