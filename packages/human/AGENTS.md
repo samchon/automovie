@@ -2,7 +2,7 @@
 
 `@automovie/human` owns AutoMovie's parametric human figure, shared anatomical skeleton, skin binding, garment-wearer queries, anatomical services and typia schemas. Keep shared contracts in `@automovie/interface`, garment cut declarations in `@automovie/archetypes` and drawing in `@automovie/render`. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
-Build one person from measurements. Rigging, binding and contact projection never rewrite rest geometry.
+Build one person from measurements. Rigging, binding and contact projection never rewrite rest geometry. Automatic likeness from photographs, strand physics and photographed skin texture are out of scope. A production can commission them through supported external or crafted assets.
 
 | Task | Skill |
 | --- | --- |

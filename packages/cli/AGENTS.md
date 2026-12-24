@@ -19,7 +19,7 @@ Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaf
 
 Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md), with its `$` placeholders and prepare check. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Follow [dependencies](.agents/skills/scaffold/dependencies.md) for what a starter declares and what its catalogs offer.
 
-Follow [production ownership](../../.agents/skills/project/SKILL.md#what-a-production-owns) for updates, configuration and starter files.
+Follow [production ownership](.agents/skills/scaffold/installation.md#what-a-production-owns) for updates, configuration and starter files.
 
 ## Verify
 

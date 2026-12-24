@@ -7,6 +7,8 @@ description: Decides which motion and rig types, union variants and fields the c
 
 ## What a type may name
 
+Write authorable types as closed unions and parameters, and extend them only by a general capability they lack.
+
 Apply this page to every type in `@automovie/interface` that describes a motion, a rig or the result of compiling them. Let such a type name only what the [general engine](../../../../../.agents/skills/project/SKILL.md#general-engine) works on. Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as its own type, union variant or field.
 
 Never list the names of actions or body parts in a string-literal union. Such a union fixes them in the language as separate types would.

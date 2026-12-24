@@ -1,5 +1,9 @@
 # Tools and configuration
 
+## Runtime
+
+Keep Node 22.23.2 as the `engines.node` floor of every package and generated project, because older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
+
 ## TypeScript configuration
 
 Set `"types": ["*"]` in every tsconfig outside `website/`.

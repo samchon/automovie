@@ -21,7 +21,7 @@ When an operation fails because of an upstream finding, carry that finding as ty
 
 Type a missing input as its own cause, naming the input the author must supply. Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
 
-When a required law lacks [evidence](../../../../../.agents/skills/project/SKILL.md#evidence), the finding names the unsupported request and the compiler service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
+When a required law lacks [evidence](../../../../../.agents/skills/development/foreign-source.md#evidence), the finding names the unsupported request and the compiler service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
 
 ## Verdicts
 

@@ -1,5 +1,13 @@
 # Foreign source
 
+## Evidence
+
+Use the established method for each problem where one exists, and invent none in its place. Where an open-source implementation exists, cite the implementation and tests that the [optimization](../optimization/SKILL.md) research read for each domain algorithm, solver and numerical coefficient, with its revision and source location. Authored proportions such as half a width need no citation.
+
+If evidence for a law is missing, record the gap, leave the unsupported behavior unavailable and continue independent work. Never invent a provisional value.
+
+The Human research skill states the evidence for Human laws and calibrations instead. They cover the body, face, limbs, skin and the garment fitting services of `@automovie/human`, and no cloth material law.
+
 ## Licenses
 
 Before copying or porting a file, check the license of that exact file. A code license does not cover the models, checkpoints, datasets or captures its project uses.
@@ -16,7 +24,7 @@ Write no license text in the code. Never write a notice document by hand at a pa
 
 Write every citation of an outside source, such as an open-source implementation, paper, standard or measured dataset, as a `@reference` tag with one source per tag. Never cite a source in a comment's prose or with `@see`.
 
-Name the repository of an open-source work in its tag. Identify every source as [evidence](../project/SKILL.md#evidence) requires, then state what the declaration takes from it and where it departs from it:
+Name the repository of an open-source work in its tag. Identify every source as [evidence](#evidence) requires, then state what the declaration takes from it and where it departs from it:
 
 ```ts
 /**

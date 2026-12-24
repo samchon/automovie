@@ -5,7 +5,7 @@ description: Measures AutoMovie on real productions and traces observed failures
 
 # Benchmark campaign
 
-Measure what AutoMovie delivers by running commissions in the [examples workspace](../project/SKILL.md#productions).
+Measure what AutoMovie delivers by running commissions in [automovie-examples](https://github.com/samchon/automovie-examples), the workspace that holds the productions. Its local checkout, `examples/`, keeps an independent pnpm workspace and links this repository's packages by relative path.
 
 ## Scaffold wiring
 

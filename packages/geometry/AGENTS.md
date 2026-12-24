@@ -8,7 +8,7 @@ Apply these rules to every change in the package.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
-- Where an open-source implementation exists, cite the implementation and tests that the optimization research read for each domain algorithm, solver and numerical coefficient, with its revision and source location, under [evidence](../../.agents/skills/project/SKILL.md#evidence).
+- Where an open-source implementation exists, cite the implementation and tests that the optimization research read for each domain algorithm, solver and numerical coefficient, with its revision and source location, under [evidence](../../.agents/skills/development/foreign-source.md#evidence).
 
 | Task | Skill |
 | --- | --- |

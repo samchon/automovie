@@ -6,7 +6,7 @@ The entire call path, with every helper, type and table, keeps the [general engi
 
 ## Named method
 
-Name the published method and the source that was read, under [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work. Take pose accuracies and balance margins from the [pose tolerances](../solving/tolerances.md), each only for the bodies it holds for.
+Name the published method and the source that was read, under [evidence](../../../../../.agents/skills/development/foreign-source.md#evidence). For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work. Take pose accuracies and balance margins from the [pose tolerances](../solving/tolerances.md), each only for the bodies it holds for.
 
 ## Promise on unrelated rigs
 

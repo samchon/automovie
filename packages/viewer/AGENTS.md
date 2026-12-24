@@ -10,6 +10,8 @@
 
 Mount the same subject record and request in the inspector as in capture.
 
+Edit numerical face and body parameters only. General 3D editing is out of scope, and a section plane is only an inspection control.
+
 Route `AutoMovieViewer.release` and a mount handle's `stop()` through the same release steps.
 
 Keep `three`, React and React DOM as peers, so a production holds one copy of each.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`automovie` lets an LLM write a screenplay and author deterministic staging and motion hints for video diffusion. See the [product contract](.agents/skills/project/SKILL.md).
+`automovie` lets an LLM write a screenplay and author deterministic staging and motion hints for video diffusion. A commission may end at a screenplay, such a hint, a standalone asset or a finished video.
 
 ## Principles
 
@@ -57,7 +57,7 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
-| [project](.agents/skills/project/SKILL.md) | Decide scope or ownership, or design, review or consume declarations |
+| [project](.agents/skills/project/SKILL.md) | Decide which code may compute, refuse or import something, or design, review or consume declarations |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Commit or push work, or open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |

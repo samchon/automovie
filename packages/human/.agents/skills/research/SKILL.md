@@ -34,9 +34,11 @@ Record the classification and calculation beside each formula and preset. An `Ow
 
 Establish the relation an `ESTIMATE` coefficient belongs to before any [trial of its value](../../../../../.agents/skills/development/implementation.md#design-and-implementation). If no value within its bounds holds over the parameter ranges, replace the relation. Otherwise the coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
+The recorded basis and that verification are all the evidence a Human law or calibration needs. Never refuse, remove or leave one unavailable for lack of a source. Replace one only when a measurement shows a better result or when it stores the values of one body.
+
 ## Formula maturity
 
-Before adopting a formula, check its assumptions, derivation and range under [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). Use an open-source implementation and its tests as a check where one exists.
+Before adopting a formula, check its assumptions, derivation and range under [evidence](../../../../../.agents/skills/development/foreign-source.md#evidence). Use an open-source implementation and its tests as a check where one exists.
 
 Bound extrema over feasible inputs under [interval checks](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval) before claiming clearance or fit.
 

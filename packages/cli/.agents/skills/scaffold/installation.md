@@ -1,6 +1,12 @@
 # Installation
 
-[Production ownership](../../../../../.agents/skills/project/SKILL.md#what-a-production-owns) decides what an installation may change.
+## What a production owns
+
+A production owns every scaffold file except `AGENTS.md` and `.agents/**`, its dependency versions, and every instruction a user added or changed.
+
+The packages own every behavior a production needs, each as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` imports nothing from AutoMovie, and its commands apply what their own pages need through Vite's API. AutoMovie commands read a production's configuration the way its tool does, so a customization the tool accepts is never dropped.
+
+Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository, such as a release version, license, private catalog name or unused build policy.
 
 ## Partition by owner
 
