@@ -148,7 +148,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
 }
 
 /** What each figure does on its beats. */
-function danced(kind: AutoMovieMotionHumanWorkout.IDance["kind"]): readonly IMotionFeaturePromise[] {
+function danced(kind: Exclude<AutoMovieMotionHumanWorkout.IDance["kind"], "figure">): readonly IMotionFeaturePromise[] {
   const beats = (count: number): readonly string[] => Array.from({ length: count }, (_, i) => `beat${i + 1}`);
   const pelvis: IMotionFeaturePoint = { type: "joint", bone: "hips" };
   const soles: readonly IMotionFeaturePoint[] = [
@@ -265,7 +265,6 @@ function exercises(): readonly IMotionFeatureCase[] {
       ])),
     play("exercise-jumping-jack", AutoMovieMotionHumanWorkout.exercise({
       count: 3, pause: 0.5, kind: "jumpingJack", enter: 0.5, flight: 0.18, bounce: 0.5,
-      tempo: { eccentricDuration: 0.18, bottomPauseDuration: 0.5, concentricDuration: 0.18 },
     }), [
       ...BOTTOMS,
       ...[1, 2, 3].flatMap((n): IMotionFeaturePromise[] => [

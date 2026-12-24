@@ -104,7 +104,7 @@ Each arrival is declared on a beat of the author's tempo or of a cue track, with
 
 The six `exercise-dance-*` cases ask a film at least as long as its beats, a standing end and the figure itself. A foot comes down on every beat of the steps and at no other second, and the hips are back where they began. The hips turn back on the beats of the bounce and the sway. The turns show the shoulders ahead, back and ahead over a foot that keeps its place, with the other foot up and, under the arm, the hand over the head.
 
-Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+Unproven: the cases are written, not run, and none plays a `figure` that mixes steps, dips and shifts. Repair: write that case, and run all when the engine is finished.
 
 - satisfied: false
 
@@ -148,7 +148,7 @@ The tables state what the exercise is made of: level thighs, square knees, the l
 
 The eleven `exercise-*` cases give no shape. They ask for hips that sink by a depth of the squat's own and thighs that come level, a front thigh level over a step with both knees square, hands on the side of the leg ahead in the twist, feet that keep their places in the split squat, a raised thigh or a folded knee with the other foot bearing, the leg up at `top<n>` and down at `bottom<n>`, and both feet in the air twice in every jumping jack with the soles apart and the hands over the head between.
 
-Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+Unproven: the cases are written, not run, and none plays the twist from the left leg or a shape of the author's own. Repair: write those cases, and run all when the engine is finished.
 
 - satisfied: false
 
@@ -170,7 +170,7 @@ A movement states the trunk, the knees and the arms, folds and stretches as shar
 
 Each of the 28 rows has a case that gives no shape, on both sides where one side works. It asks for what the row's name says, such as level thighs with the hands at the yoke, the hands at the shins on straight arms, the elbow past the back, a leg that swings from behind to ahead without a landing, a circle through its four quarters or a wrist over the forehead with the other at the hip. It also asks that the way down lasts the seconds of the lowering and the way up those of the lift, with unequal seconds in the rows that lift. The clean and the snatch are judged by the height of the bar at each phase, knees that bend again under it, heels that rise, both feet in the air and a landing a little wider. Seven cases keep a dumbbell in one hand and seven a pair. Fifteen take a barbell or a kettlebell in both hands, whose grips must stay on its sites, and the discs of the deadlift, the clean and the snatch come to the floor. One slides down a wall and stays on it.
 
-Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+Unproven: the cases are written, not run, and none plays a movement of the author's own. Repair: write that case, and run all when the engine is finished.
 
 - satisfied: false
 

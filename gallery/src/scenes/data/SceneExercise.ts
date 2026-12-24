@@ -91,7 +91,6 @@ export namespace SceneExercise {
     const bounce: number = 0.5;
     return act("exercise", {
       kind: "jumpingJack", count, enter: SETTLE, flight, bounce, pause: bounce,
-      tempo: tempoOf([flight, bounce, flight]),
     });
   }
 
