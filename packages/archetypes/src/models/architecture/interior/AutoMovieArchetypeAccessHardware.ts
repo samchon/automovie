@@ -130,6 +130,9 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Colour of a key's blade, as `#rrggbb`. */
     bladeColor: string;
 
+    /** The radius of a keycard's corners, of its short side. */
+    cardCorner: number;
+
     /** Colour of a keycard, as `#rrggbb`. */
     cardColor: string;
 

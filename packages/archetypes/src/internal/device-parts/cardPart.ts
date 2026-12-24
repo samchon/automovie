@@ -15,6 +15,7 @@ import { roundedOutline } from "./roundedOutline";
  * @param width Its long side.
  * @param height Its short side.
  * @param thickness Its thickness.
+ * @param corner The radius of its corners, of its short side.
  * @param color Its flat colour.
  * @returns The declared part.
  */
@@ -23,11 +24,12 @@ export function cardPart<D extends string>(
   width: Bind<D>,
   height: Bind<D>,
   thickness: Bind<D>,
+  corner: number,
   color: string,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
   return extrudedPart(
     id,
-    roundedOutline(width, height, scaled(0.06, height)),
+    roundedOutline(width, height, scaled(corner, height)),
     thickness,
     color,
   );

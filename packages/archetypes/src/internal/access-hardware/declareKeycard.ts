@@ -30,7 +30,14 @@ export function declareKeycard(
     draw,
     stands: true,
     parts: [
-      cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor),
+      cardPart(
+        "card",
+        cardWidth,
+        cardHeight,
+        cardThickness,
+        build.cardCorner,
+        build.cardColor,
+      ),
     ],
     connections: [
       placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),

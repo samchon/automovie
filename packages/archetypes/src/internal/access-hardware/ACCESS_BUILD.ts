@@ -5,6 +5,7 @@ import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 export const ACCESS_BUILD: Readonly<AutoMovieArchetypeAccessHardware.IBuild> = {
   bowColor: "#c8a24a",
   bladeColor: "#b9bcc2",
+  cardCorner: 0.06,
   cardColor: "#e8e8e8",
   housingColor: "#3a3d42",
   readerColor: "#15171a",
