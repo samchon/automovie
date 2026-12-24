@@ -24,6 +24,9 @@ export namespace AutoMovieArchetypeSpinningRod {
    * - `handle`: the knob the other hand turns, riding `crank`.
    * - `rotor`: the wire that lays the line on the spool, driven by `crank`.
    *
+   * A rod with a stated `bow` bends toward the line as far as its channel `bow`
+   * says, metres at the tip, and `tip` goes along.
+   *
    * @param params Measured dimensions in metres and mass in kilograms.
    * @param seed Optional draw identity.
    * @returns The model declaration.
@@ -114,6 +117,13 @@ export namespace AutoMovieArchetypeSpinningRod {
     location: IAutoMovieCompilerLocation;
     /** The longest rod the place takes, which `length` may not pass; no bound when absent. */
     maximumLength?: number;
+    /**
+     * How far the tip goes from its place at the greatest bend, metres; the rod is
+     * stiff when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    bow?: number;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }
