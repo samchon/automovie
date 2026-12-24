@@ -23,7 +23,6 @@ import { withThings } from "./withThings";
 
 type IPosition = setCase.IPosition;
 type IPose = Omit<IPosition, "name" | "arrives">;
-type ISeen = NonNullable<setCase.ISet["also"]>;
 
 /**
  * Weights that are carried, thrown down and lifted from the ground to a stand.
