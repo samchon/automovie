@@ -3,8 +3,8 @@ export interface IRouteLeg {
   /** Metres over the ground. */
   readonly length: number;
 
-  /** The bend to the left at both ends, one over metres. It is linear between them. */
-  readonly bend: { readonly begin: number; readonly end: number };
+  /** The bend to the left, one over metres: four coefficients over the metres of the leg. */
+  readonly bend: Float64Array;
 
   /** Metres gained for each metre over the ground. */
   readonly slope: number;

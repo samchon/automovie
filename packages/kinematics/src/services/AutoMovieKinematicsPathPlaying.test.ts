@@ -164,7 +164,7 @@ describe("A frame that leans and faces aside on its way", (): void => {
   const ride = (course: Course, along: IAutoMovieVector3 | null = { x: 0, y: 0, z: 1 }): AutoMovieKinematicsPathLaying.ILaid => acceptStaged(AutoMovieKinematicsPathLaying.lay({
     tolerance: TOLERANCE,
     way: {
-      type: "course", course, seconds: null, surface: null, heights: null,
+      type: "course", course, seconds: null, keys: null, surface: null, solid: null, heights: null,
       start: { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, along, bend: null, rate: null },
     },
   }));
@@ -249,7 +249,7 @@ describe("A frame that leans and faces aside on its way", (): void => {
     const laid = acceptStaged(AutoMovieKinematicsPathLaying.lay({
       tolerance: TOLERANCE,
       way: {
-        type: "course", seconds: Float64Array.of(1.5, 3, 4.5), surface: null, heights: null, course: { type: "points", frame: { type: "world" }, in: { type: "world" }, attitude, points },
+        type: "course", seconds: Float64Array.of(1.5, 3, 4.5), keys: null, surface: null, solid: null, heights: null, course: { type: "points", frame: { type: "world" }, in: { type: "world" }, attitude, points },
         start: { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, along: null, bend: null, rate: null },
       },
     }));

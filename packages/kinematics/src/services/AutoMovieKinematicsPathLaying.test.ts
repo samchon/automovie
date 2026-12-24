@@ -19,8 +19,8 @@ const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = 
   ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
 const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> =>
   AutoMovieKinematicsPathLaying.lay({ way, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
-const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.IWay =>
-  ({ type: "course", course: value, start, seconds: null, surface: null, heights: null });
+const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.ICourse =>
+  ({ type: "course", course: value, start, seconds: null, keys: null, surface: null, solid: null, heights: null });
 const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): readonly number[] => {
   const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= at).length - 1);
   const u: number = at - (curve.times[piece] ?? 0);
@@ -100,11 +100,11 @@ describe("Ways of every kind", (): void => {
   const list = <Value>(count: number, make: (index: number) => Value): readonly Value[] => Array.from({ length: count }, (_, index) => make(index));
   const through = (
     points: readonly Point[], seconds: readonly number[] | null = null, start: End = end(0, 0, 0), attitude: Course["attitude"] = FREE,
-  ): AutoMovieKinematicsPathLaying.IWay => ({
-    type: "course", start, seconds: seconds && Float64Array.from(seconds), surface: null, heights: null,
+  ): AutoMovieKinematicsPathLaying.ICourse => ({
+    type: "course", start, seconds: seconds && Float64Array.from(seconds), keys: null, surface: null, solid: null, heights: null,
     course: { type: "points", frame: world, in: world, attitude, points },
   });
-  const along = (pieces: Legs, start: End = end(0, 0, 0, { x: 0, y: 0, z: 1 }), attitude: Course["attitude"] = FREE): AutoMovieKinematicsPathLaying.IWay =>
+  const along = (pieces: Legs, start: End = end(0, 0, 0, { x: 0, y: 0, z: 1 }), attitude: Course["attitude"] = FREE): AutoMovieKinematicsPathLaying.ICourse =>
     course({ type: "route", frame: world, in: world, attitude, pieces }, start);
   const onLine = (x: number, more: Partial<Point> = {}): Point => ({ place: { x, y: 0, z: 0 }, ...more });
   const kind = (way: AutoMovieKinematicsPathLaying.IWay): string | undefined => {
@@ -327,7 +327,215 @@ describe("Ways of every kind", (): void => {
     for (const at of [0, 1 - 1e-12]) for (const order of [1, 2] as const) near(Math.hypot(...place(curve, at, order)), 0, 1e-6);
   });
 
-  test("what contradicts itself and what is not laid yet is refused by its kind", (): void => {
+  test("a round lets the way bend less and keeps every point within it, at any size", (): void => {
+    const random = draw(31);
+    for (const size of [1e-2, 1, 1e3])
+      for (let index = 0; index < 8; index += 1) {
+        const points = list(4 + (index % 5), () => ({ place: { x: size * random(), y: size * random(), z: size * random() } }));
+        const round = size * (0.02 + 0.06 * (1 + random()));
+        const make = (more: { readonly round?: number }): AutoMovieKinematicsPathLaying.ILaid =>
+          acceptStaged(lay(course({ type: "points", frame: world, in: world, attitude: FREE, points, ...more }, end(0, 0, 0))));
+        const [through3, rounded] = [make({}), make({ round })];
+        const bending = (curve: IAutoMovieStagedCurve): number =>
+          list(600, (step) => place(curve, (step + 0.5) / 600, 2).reduce((sum, value) => sum + value * value, 0)).reduce((sum, value) => sum + value, 0);
+        assert.ok(bending(rounded.place) < bending(through3.place));
+        let farthest = 0;
+        points.forEach(({ place: { x, y, z } }, one) => {
+          const [a = 0, b = 0, c = 0] = place(rounded.place, rounded.passes[one] ?? -1);
+          farthest = Math.max(farthest, Math.hypot(a - x, b - y, c - z));
+        });
+        assert.ok(farthest <= round * (1 + 1e-9));
+        near(rounded.farthest, farthest, 1e-9 * size);
+        // No way of these is straight within its round, so the least bend uses a round up.
+        near(rounded.farthest, round, 0.05 * round);
+        // The last point is where the way ends, and the bend does not jump.
+        const last = points.at(-1)?.place;
+        near(Math.hypot(...place(rounded.place, 1).map((value, axis) => value - ([last?.x, last?.y, last?.z][axis] ?? 0))), 0, 1e-9 * size);
+        assert.ok(jump(rounded.place, 2) < 1e-6 * Math.max(...rounded.place.coefficients.map(Math.abs)));
+      }
+    // A round that holds the straight line gives it.
+    const straight = acceptStaged(lay(course({
+      type: "points", frame: world, in: world, attitude: FREE, round: 1, points: [{ place: { x: 1, y: 0.2, z: 0 } }, { place: { x: 2, y: 0, z: 0 } }],
+    }, end(0, 0, 0))));
+    near(place(straight.place, 0.5)[1], 0, 1e-6);
+  });
+
+  test("the easement of Bloss turns by the angle of its formula and has no jump of its change", (): void => {
+    const [length, curvature] = [6, 0.2];
+    const { place: curve } = acceptStaged(lay(along([{ kind: "clothoid", length, curvature, easement: "bloss" }, { kind: "turn", radius: 5, angle: 30 }])));
+    const heading = (s: number): number => {
+      const t = Math.min(1, s / length);
+      return curvature * length * (t ** 3 - t ** 4 / 2) + curvature * Math.max(0, s - length);
+    };
+    const whole = length + (5 * 30 * Math.PI) / 180;
+    const steps = 20000;
+    const [x, z] = [Math.sin, Math.cos].map((part) => list(steps, (index) => part(heading(((index + 0.5) * whole) / steps))).reduce((sum, value) => sum + value, 0) * (whole / steps));
+    near(place(curve, 1)[0], x ?? 0, TOLERANCE);
+    near(place(curve, 1)[2], z ?? 0, TOLERANCE);
+    const [a = 0, , c = 0] = place(curve, 1, 1);
+    near(Math.atan2(a, c), (curvature * length) / 2 + Math.PI / 6, 1e-6);
+  });
+
+  test("keys of an attitude lie at their own seconds, also between the points", (): void => {
+    const about = (degrees: number): IAutoMovieQuaternion => ({ x: 0, y: Math.sin((degrees * Math.PI) / 360), z: 0, w: Math.cos((degrees * Math.PI) / 360) });
+    const at = (index: number): NonNullable<Point["at"]> => ({ type: "instant", id: `key-${index}` });
+    const keys = [0, 30, 50].map((degrees, index) => ({ at: at(index), rotation: about(degrees) }));
+    const laid = acceptStaged(lay({ ...through([onLine(1), onLine(3)], [1, 4], end(0, 0, 0), { type: "keyed", keys }), keys: Float64Array.of(0, 2.5, 4) }));
+    for (const [second, degrees] of [[0, 0], [2.5, 30], [4, 50]] as const) {
+      const [, y = 0, , w = 1] = evaluateStagedCurve(laid.attitude, second / 4);
+      near((Math.atan2(y, w) * 360) / Math.PI, degrees, 1e-6);
+    }
+  });
+
+  test("a frame turns on the spot at a corner, the shorter way round, and rests at both ends", (): void => {
+    const attitude: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+    for (const degrees of [30, 90, 150]) {
+      const [sine, cosine] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
+      const laid: AutoMovieKinematicsPathLaying.ILaid = acceptStaged(lay(through(
+        [{ place: { x: 0, y: 0, z: 2 }, corner: true }, { place: { x: 2 * sine, y: 0, z: 2 + 2 * cosine } }], null, end(0, 0, 0), attitude,
+      )));
+      const [from = 0, to = 0] = laid.corners;
+      assert.equal(laid.corners.length, 2);
+      near(to - from, degrees / 360 / (1 + degrees / 360), 1e-9);
+      near(laid.passes[0], from, 1e-12);
+      const angle = (at: number): number => {
+        const [, y = 0, , w = 1] = evaluateStagedCurve(laid.attitude, at);
+        return (Math.atan2(y, w) * 360) / Math.PI;
+      };
+      let before = -1e-6;
+      for (let index = 0; index <= 20; index += 1) {
+        const at = from + ((to - from) * index) / 20;
+        near(Math.hypot(...place(laid.place, at).map((value, axis) => value - (axis === 2 ? 2 : 0))), 0, 1e-9);
+        assert.ok(angle(at) >= before - 1e-6);
+        before = angle(at);
+      }
+      near(angle(from), 0, 1e-6);
+      near(angle((from + to) / 2), degrees / 2, 0.11);
+      near(angle(to), degrees, 1e-6);
+      for (const at of [from + 1e-9, to - 1e-9]) near(Math.hypot(...evaluateStagedCurve(laid.attitude, at, 1)), 0, 1e-4);
+    }
+  });
+
+  test("a frame is carried through the vertical without a turn about its way", (): void => {
+    const attitude: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+    // A lift: the upright axis stays that of the frame at the begin.
+    const lifted = acceptStaged(lay(through([{ place: { x: 0, y: 3, z: 0 } }], null, end(0, 0, 0), attitude)));
+    for (const at of [0, 0.5, 1]) {
+      const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(lifted.attitude, at);
+      // A quarter turn about -X brings +Z to +Y.
+      near(Math.abs(w - x) / Math.SQRT2, 1, 1e-6);
+      near(Math.hypot(y, z), 0, 1e-6);
+    }
+    // A way that leans past the vertical in one plane has opposite upright axes on both sides of
+    // it. The frame turns about its way there, and its forward axis stays on the way.
+    const arch = acceptStaged(lay(through([[0, 1, 1], [0, 2, 1.02], [0, 3, 1]].map(([x = 0, y = 0, z = 0]) => ({ place: { x, y, z } })), null, end(0, 0, 0), attitude)));
+    for (let index = 1; index < 100; index += 1) {
+      const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(arch.attitude, index / 100);
+      const size = x * x + y * y + z * z + w * w;
+      const forward = [(2 * (x * z + w * y)) / size, (2 * (y * z - w * x)) / size, (w * w + z * z - x * x - y * y) / size];
+      const speed = place(arch.place, index / 100, 1);
+      near(speed.reduce((sum, value, axis) => sum + value * (forward[axis] ?? 0), 0) / Math.hypot(...speed), 1, 1e-5);
+    }
+  });
+
+  test("a way over a ground keeps its height over it within the tolerance", (): void => {
+    const [columns, rows, spacing] = [41, 41, 0.5];
+    const height = (x: number, z: number): number => 0.3 * Math.sin(x) * Math.cos(0.7 * z);
+    const samples = list(columns * rows, (index) => height((index % columns) * spacing - 10, Math.floor(index / columns) * spacing - 10));
+    const heights: NonNullable<AutoMovieKinematicsPathLaying.ICourse["heights"]> = {
+      kind: "ground", spaceId: "field", surfaceId: "ground", key: "field", holes: [],
+      rule: { kind: "heightfield", originX: -10, originZ: -10, spacingX: spacing, spacingZ: spacing, columns, rows, samples: [...samples] },
+      boundary: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
+    };
+    const bilinear = (x: number, z: number): number => {
+      const [a, b] = [(x + 10) / spacing, (z + 10) / spacing];
+      const [i, j] = [Math.floor(a), Math.floor(b)];
+      const read = (u: number, v: number): number => samples[v * columns + u] ?? 0;
+      const [s, t] = [a - i, b - j];
+      return (1 - t) * ((1 - s) * read(i, j) + s * read(i + 1, j)) + t * ((1 - s) * read(i, j + 1) + s * read(i + 1, j + 1));
+    };
+    const above = 1.2;
+    const start = end(-6, height(-6, -5) + above, -5, { x: 0, y: 0, z: 1 });
+    const way = along([{ kind: "straight", length: 3 }, { kind: "turn", radius: 4, angle: 70 }, { kind: "straight", length: 2 }], start);
+    const { place: curve } = acceptStaged(lay({ ...way, heights }));
+    const [x0 = 0, y0 = 0, z0 = 0] = place(curve, 0);
+    const held = y0 - bilinear(x0, z0);
+    // The tolerance is kept at the knots and at their middles. An edge of a cell between two of
+    // these adds at most as much again.
+    for (let index = 0; index <= 700; index += 1) {
+      const [x = 0, y = 0, z = 0] = place(curve, index / 700);
+      near(y - bilinear(x, z), held, 2 * TOLERANCE);
+    }
+    assert.ok(jump(curve, 2) < 1e-6 * Math.max(...curve.coefficients.map(Math.abs)));
+    const beyond = along([{ kind: "straight", length: 30 }], start);
+    assert.equal(kind({ ...beyond, heights }), "missed");
+  });
+
+  test("the way over each surface is the shortest one and lies on it", (): void => {
+    type Surface = NonNullable<AutoMovieKinematicsPathLaying.ICourse["surface"]>;
+    type Solid = NonNullable<AutoMovieKinematicsPathLaying.ICourse["solid"]>;
+    const over = (surface: Surface, solid: Solid | null, places: readonly (readonly [along: number, across: number])[], attitude: Course["attitude"] = FREE): AutoMovieKinematicsPathLaying.ICourse => ({
+      type: "course", start: end(0, 0, 0), seconds: null, keys: null, heights: null, surface, solid,
+      course: { type: "surface", frame: world, on: { type: "body", body: "thing" }, attitude, places: places.map(([one, across]) => ({ place: { along: one, across } })) },
+    });
+    const of: Surface = { type: "solid", solid: "shape" };
+    const held = { id: "shape", material: "any" };
+    const follow: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+
+    const patch: Surface = { type: "patch", outline: [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }] };
+    const wiped = acceptStaged(lay(over(patch, null, [[0.5, 0], [0.5, 0.5], [0, 0.5], [0.5, 0.5]])));
+    near(wiped.length, 2, 0.02);
+    assert.ok(wiped.farthest <= TOLERANCE);
+    // It turns back on its own line at the third place and rests there.
+    assert.equal(wiped.corners.length, 1);
+    near(wiped.corners[0], wiped.passes[2] ?? -1, 1e-12);
+
+    // A cylinder of 0.3 m about X: a quarter around and 0.4 m along are one straight line on its side.
+    const radius = 0.3;
+    const roll: Solid = { ...held, kind: "cylinder", radius, halfLength: 2, transform: { position: { x: 0, y: -radius, z: 0 }, rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 } } };
+    const quarter = (radius * Math.PI) / 2;
+    const helix = acceptStaged(lay(over(of, roll, [[0.4, quarter]], follow)));
+    near(helix.length, Math.hypot(0.4, quarter), 2 * TOLERANCE);
+    for (let index = 0; index <= 60; index += 1) {
+      const [x = 0, y = 0, z = 0] = place(helix.place, index / 60);
+      near(Math.hypot(y + radius, z), radius, TOLERANCE);
+      near(radius * Math.atan2(z, y + radius), (quarter / 0.4) * x, 2 * TOLERANCE);
+      // The upright axis points away from the axis of the cylinder.
+      const [a = 0, b = 0, c = 0, d = 0] = evaluateStagedCurve(helix.attitude, index / 60);
+      const size = a * a + b * b + c * c + d * d;
+      const up = [(2 * (a * b - d * c)) / size, (d * d + b * b - a * a - c * c) / size, (2 * (b * c + d * a)) / size];
+      near(((up[1] ?? 0) * (y + radius) + (up[2] ?? 0) * z) / radius, 1, 1e-4);
+    }
+
+    // A ball: the shortest way is the arc of the great circle.
+    const ball: Solid = { ...held, kind: "sphere", radius: 0.5, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } };
+    const arc = acceptStaged(lay(over(of, ball, [[0.5, 0.6]])));
+    const [x1 = 0, y1 = 0, z1 = 0] = place(arc.place, 1);
+    near(arc.length, 0.5 * Math.acos((0.5 * (y1 + 0.5)) / 0.25), 2 * TOLERANCE);
+    for (let index = 0; index <= 60; index += 1) {
+      const [x = 0, y = 0, z = 0] = place(arc.place, index / 60);
+      near(Math.hypot(x, y + 0.5, z), 0.5, TOLERANCE);
+      near((x * z1 - z * x1) / Math.hypot(x1, z1), 0, TOLERANCE);
+    }
+    near(Math.hypot(x1, y1 + 0.5, z1), 0.5, TOLERANCE);
+
+    // Along a line with a bend: a site on it takes the corner, and one 0.1 m above it goes around.
+    const bent = (y: number): Surface => ({ type: "line", closed: false, radius: 0, points: [[-1, y, 0], [1, y, 0], [1, y - 1, 0]].map(([x = 0, b = 0, z = 0]) => ({ x, y: b, z })) });
+    near(acceptStaged(lay(over(bent(0), null, [[1.5, 0]]))).length, 1.5, 0.01);
+    near(acceptStaged(lay(over(bent(-0.1), null, [[1.5, 0]]))).length, 1.5 + (0.1 * Math.PI) / 2, 0.01);
+    near(acceptStaged(lay(over(bent(0.1), null, [[1.5, 0]]))).length, 1.3, 0.01);
+
+    assert.equal(kind(over({ type: "point" }, null, [[1, 0]])), "conflict");
+    assert.equal(kind(over(of, null, [[1, 0]])), "missing");
+    const notched: Surface = { type: "patch", outline: [[-1, -1], [1, -1], [1, 1], [0.6, 1], [0.6, -0.5], [0.4, -0.5], [0.4, 1], [-1, 1]].map(([x = 0, z = 0]) => ({ x, z })) };
+    assert.equal(kind(over(notched, null, [[0.8, 0]])), "missed");
+    assert.equal(kind(over(patch, null, [[1.2, 0]])), "missed");
+    assert.equal(kind(over(of, roll, [[2.1, 0]])), "missed");
+    assert.equal(kind({ ...over(patch, null, [[0.5, 0]]), start: end(0, 0.2, 0) }), "missed");
+  });
+
+  test("what contradicts itself is refused by its kind", (): void => {
+    const forward: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
     const ahead = end(0, 0, 0, { x: 1, y: 0, z: 0 });
     assert.equal(kind(through([onLine(1), onLine(1)])), "conflict");
     assert.equal(kind(through([onLine(0)])), "conflict");
@@ -336,7 +544,8 @@ describe("Ways of every kind", (): void => {
     assert.equal(kind(through([onLine(1), onLine(2)], [0, 1])), "conflict");
     assert.equal(kind(through([onLine(1, { velocity: { x: 1, y: 0, z: 0 } })])), "missing");
     assert.equal(kind(through([onLine(1), onLine(2)], null, end(0, 0, 0), { type: "along", axis: { x: 0, y: 1, z: 0 }, upright: { x: 0, y: 1, z: 0 } })), "conflict");
-    assert.equal(kind(through([{ place: { x: 0, y: 1, z: 0 } }], null, end(0, 0, 0), { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } })), "unsupported");
+    // The moments of the points leave no time for the turn at a corner.
+    assert.equal(kind(through([onLine(1, { corner: true }), { place: { x: 1, y: 0, z: 1 } }], [1, 2], end(0, 0, 0), forward)), "conflict");
     assert.equal(kind({ type: "free", from: end(1, 1, 1), to: end(1, 1, 1), seconds: 1, leaves: null, arrives: null }), "conflict");
   });
 });

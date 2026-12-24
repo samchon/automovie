@@ -11,6 +11,7 @@ import type { IWayPoint } from "./IWayPoint";
 import type { IWayShape } from "./IWayShape";
 import { joinPoints } from "./joinPoints";
 import { keyTurns } from "./keyTurns";
+import { readPart } from "./readPart";
 import { refuseWay } from "./refuseWay";
 
 const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
@@ -24,29 +25,32 @@ const ROUNDING = 1e-9;
  *
  * The distances keep the bend of the way small where near and far points follow each
  * other. Over the seconds a stated velocity is met, and a point at which nothing is stated
- * is passed without a halt.
+ * is passed without a halt. With a round the points move within it, so that the way bends
+ * least. The begin, the last point, corners and stands keep their places.
  *
+ * @param keys The second of each key of a keyed attitude, or `null` when none is given.
  * @returns The way, and the attitude when it is keyed.
  */
 export function layPoints(
   course: IAutoMovieStagingCoursePoints,
   start: AutoMovieKinematicsPathLaying.IEnd,
   seconds: Float64Array | null,
+  keys: Float64Array | null,
   tolerance: number,
 ): IAutoMovieStagingResult<IWayShape & { readonly attitude: IAutoMovieStagedCurve | null }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(a.reduce((sum, value, c) => sum + (value - b[c]!) ** 2, 0));
   const conflict = (value: number | null, expected: string, reason: string, fix: string, segments: readonly (string | number)[]): IAutoMovieStagingResult<never> =>
     refuseWay(PRODUCER, { kind: "conflict", value, expected, reason, fix }, segments);
-  if (course.round)
+  const { points, round = 0 } = course;
+  if (round < 0)
     return refuseWay(PRODUCER, {
-      kind: "unsupported",
-      value: course.round,
-      expected: "A way through each point",
-      reason: "A way that may miss its points is not laid yet.",
-      fix: "Leave the round out.",
+      kind: "range",
+      value: round,
+      expected: "A round of at least 0",
+      reason: "The way cannot miss its points by less than nothing.",
+      fix: "State a round of 0 or more.",
     }, ["round"]);
-  const { points } = course;
   if (seconds)
     for (let index: number = 0; index < points.length; ++index)
       if (seconds[index]! < 0 || (index > 0 && seconds[index]! <= seconds[index - 1]!))
@@ -91,7 +95,7 @@ export function layPoints(
     const point: IAutoMovieStagingCoursePoints.IPoint | undefined = points[entered ? index : index - 1];
     const stated: readonly number[] | null = seconds && point?.velocity ? list(point.velocity).map((one) => one * duration) : null;
     return {
-      at: shares[index]!, value, corner: point?.corner ?? false,
+      at: shares[index]!, value, corner: point?.corner ?? false, round,
       slope: stated ?? (index === 0 ? ahead : null),
       bend: index === 0 && ahead && !seconds && start.bend ? list(start.bend).map((one) => one * whole * whole) : null,
     };
@@ -100,17 +104,27 @@ export function layPoints(
   if (fast !== -1)
     return conflict(null, "A corner at rest", `Point ${entered ? fast : fast - 1} is a corner, at which the way rests, and has a velocity.`, "Leave the corner or the velocity out.", ["points", entered ? fast : fast - 1]);
   const place: IWayPart = joinPoints(way, seconds !== null, same);
+  const passes: readonly number[] = shares.slice(entered ? 0 : 1);
 
   let attitude: IAutoMovieStagedCurve | null = null;
   if (course.attitude.type === "keyed") {
-    const keyed = keyTurns(course.attitude, course, start.at.rotation, seconds, shares, entered, duration);
+    if (!seconds)
+      return refuseWay(PRODUCER, {
+        kind: "missing",
+        value: course.attitude.keys.length,
+        expected: "A moment for each point",
+        reason: "The attitude is keyed at moments, and the points of the way state none.",
+        fix: "State the moment of each point.",
+      }, ["attitude"]);
+    const keyed = keyTurns(course.attitude, start.at.rotation, { points, passes, keys, duration });
     if (!keyed.success) return keyed;
     attitude = keyed.value;
   }
   return {
     success: true,
     value: {
-      place, attitude, passes: shares.slice(entered ? 0 : 1), farthest: 0, backward: () => false,
+      place, attitude, passes, backward: () => false,
+      farthest: round === 0 ? 0 : passes.reduce((most, at, index) => Math.max(most, apart(readPart(place, 3, at), list(points[index]!.place))), 0),
       corners: way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : [])),
     },
   };

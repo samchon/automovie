@@ -12,6 +12,7 @@ import type { IRouteSpot } from "./IRouteSpot";
 import type { IWayShape } from "./IWayShape";
 import { easeJumps } from "./easeJumps";
 import { fitSpline } from "./fitSpline";
+import { jumpInto } from "./jumpInto";
 import { refuseWay } from "./refuseWay";
 import { walkLines } from "./walkLines";
 
@@ -24,6 +25,9 @@ const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
  * A jump `Δ` of the bend that is spread over `L` metres shifts what follows by `L² Δ / 24`,
  * and one of the slope lifts it by `L Δ / 8`. `L` is as long as the round of the course
  * allows, or half of the tolerance without one. The other half is left to the knots.
+ *
+ * A piece whose bend changes by the easement of Bloss follows `3 t² - 2 t³` of its share `t`
+ * and turns by the same angle as one with an even change.
  */
 export function layRoute(
   course: IAutoMovieStagingCourseRoute,
@@ -33,17 +37,23 @@ export function layRoute(
   const legs: IRouteLeg[] = [];
   let before: number = 0;
   for (const [index, piece] of course.pieces.entries()) {
-    const refuse = (kind: "unsupported" | "range", value: number | string, expected: string, reason: string, fix: string): IAutoMovieStagingResult<never> =>
-      refuseWay(PRODUCER, { kind, value, expected, reason, fix }, ["pieces", index]);
-    if (piece.kind === "clothoid" && piece.easement === "bloss")
-      return refuse("unsupported", "bloss", "An even change of the bend", "A bend along a cubic is not laid yet.", "State the piece with the easement clothoid.");
     const length: number = piece.kind === "turn" ? piece.radius * AutoMovieGeometryMath.radians(Math.abs(piece.angle)) : piece.length;
     if (length <= 0 || (piece.kind === "turn" && piece.radius <= 0))
-      return refuse("range", length, "A length above 0", `Piece ${index} is ${length} m long.`, "State a length, or a radius and an angle, above 0, or leave the piece out.");
+      return refuseWay(PRODUCER, {
+        kind: "range",
+        value: length,
+        expected: "A length above 0",
+        reason: `Piece ${index} is ${length} m long.`,
+        fix: "State a length, or a radius and an angle, above 0, or leave the piece out.",
+      }, ["pieces", index]);
     const end: number = piece.kind === "turn" ? Math.sign(piece.angle) / piece.radius : piece.kind === "clothoid" ? piece.curvature : 0;
+    const change: number = piece.kind === "clothoid" ? end - before : 0;
+    const smooth: boolean = piece.kind === "clothoid" && piece.easement === "bloss";
     legs.push({
-      length, bend: { begin: piece.kind === "clothoid" ? before : end, end },
-      slope: (piece.rise ?? 0) / length, reverse: piece.reverse ?? false,
+      length, slope: (piece.rise ?? 0) / length, reverse: piece.reverse ?? false,
+      bend: smooth
+        ? Float64Array.of(before, 0, (3 * change) / length ** 2, (-2 * change) / length ** 3)
+        : Float64Array.of(end - change, change / length, 0, 0),
     });
     before = end;
   }
@@ -80,14 +90,21 @@ export function layRoute(
       ? (start.bend.x * travel.z - start.bend.z * travel.x) / level
       : null;
     const slope: number | null = moving ? travel.y / level : null;
-    const ease = (lines: readonly { readonly length: number; readonly begin: number; readonly end: number }[], from: number | null, reach: (jump: number, atBegin: boolean) => number): readonly ILine[] => {
-      const count: number = lines.filter((line, index) => line.begin !== (lines[index - 1]?.end ?? from ?? line.begin)).length;
+    let behind: number = 0;
+    const borders: readonly (readonly [from: number, to: number])[] = run.map((leg) => {
+      const from: number = behind;
+      behind += leg.length;
+      return [from, behind];
+    });
+    const ease = (read: (leg: IRouteLeg) => Float64Array, from: number | null, reach: (jump: number, atBegin: boolean) => number): readonly ILine[] => {
+      const lines: readonly ILine[] = run.map((leg, index) => ({ from: borders[index]![0], to: borders[index]![1], coefficients: read(leg) }));
+      const count: number = lines.filter((line, index) => jumpInto(line, lines[index - 1], from) !== 0).length;
       return easeJumps(lines, from, (jump, atBegin) => reach(Math.abs(jump) * count, atBegin));
     };
     const round: number = course.round || tolerance / 2;
-    const bends: readonly ILine[] = ease(run.map((leg) => ({ length: leg.length, ...leg.bend })), bend, (jump, atBegin) => Math.sqrt(((atBegin ? 12 : 24) * round) / jump));
-    const slopes: readonly ILine[] = ease(run.map((leg) => ({ length: leg.length, begin: leg.slope, end: leg.slope })), slope, (jump, atBegin) => ((atBegin ? 6 : 8) * round) / jump);
-    const spots: readonly IRouteSpot[] = walkLines({ ...spot, slope: slopes[0]!.begin }, bends, slopes, tolerance / 2);
+    const bends: readonly ILine[] = ease((leg) => leg.bend, bend, (jump, atBegin) => Math.sqrt(((atBegin ? 12 : 24) * round) / jump));
+    const slopes: readonly ILine[] = ease((leg) => Float64Array.of(leg.slope, 0, 0, 0), slope, (jump, atBegin) => ((atBegin ? 6 : 8) * round) / jump);
+    const spots: readonly IRouteSpot[] = walkLines({ ...spot, slope: slopes[0]!.coefficients[0]! }, bends, slopes, tolerance / 2);
 
     const direction = (one: IRouteSpot): readonly number[] =>
       [AutoMovieGeometryMath.sin(one.angle), one.slope, AutoMovieGeometryMath.cos(one.angle)].map((value) => value * whole);
@@ -97,7 +114,7 @@ export function layRoute(
       at: share(one), value: [one.x, one.y, one.z], hard: false,
       slope: index === 0 || index === end ? direction(one) : null,
       bend: index === 0 && bend !== null
-        ? [bend * AutoMovieGeometryMath.cos(one.angle), (slopes[0]!.end - slopes[0]!.begin) / (slopes[0]!.to - slopes[0]!.from), -bend * AutoMovieGeometryMath.sin(one.angle)].map((value) => value * whole * whole)
+        ? [bend * AutoMovieGeometryMath.cos(one.angle), slopes[0]!.coefficients[1]!, -bend * AutoMovieGeometryMath.sin(one.angle)].map((value) => value * whole * whole)
         : null,
     })));
     times.push(...part.times.slice(1));
@@ -107,7 +124,7 @@ export function layRoute(
       ground += leg.length;
       const line = { from: 0, to: leg.length };
       const [ideal, laid] = [
-        walkLines(stated, [{ ...line, ...leg.bend }], [{ ...line, begin: leg.slope, end: leg.slope }], Infinity).at(-1)!,
+        walkLines(stated, [{ ...line, coefficients: leg.bend }], [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }], Infinity).at(-1)!,
         spots.reduce((near, one) => (Math.abs(one.ground - ground) < Math.abs(near.ground - ground) ? one : near)),
       ];
       farthest = Math.max(farthest, Math.sqrt((ideal.x - laid.x) ** 2 + (ideal.y - laid.y) ** 2 + (ideal.z - laid.z) ** 2));

@@ -8,7 +8,7 @@ import type { IWayState } from "./IWayState";
 import { bendingOf } from "./bendingOf";
 import { crossStates } from "./crossStates";
 import { refuseWay } from "./refuseWay";
-import { turnBetween } from "./turnBetween";
+import { turnByStep } from "./turnByStep";
 
 const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
@@ -21,9 +21,6 @@ const SEARCH_WIDTH = 0.003;
 /** Times that both shares are searched in turn. */
 const SEARCH_ROUNDS = 3;
 
-/** Turn up to which the four numbers of an attitude go straight, degrees. */
-const MOST_TURN = 90;
-
 /**
  * Lay the way of an end that leaves along one direction and arrives along another.
  *
@@ -31,12 +28,15 @@ const MOST_TURN = 90;
  * cubics with these straight pieces it has the least integral of the squared second
  * derivative: over the speeds at both clearances by one small linear system, over the
  * times at which they are passed by a search. Without a straight piece at an end it leaves
- * or arrives with the eased step.
+ * or arrives with the eased step. Its attitude turns about one axis by that step.
+ *
+ * @param tolerance Greatest error of the attitude, degrees.
  *
  * @reference IHMC open robotics software 4d2cfccb (Apache-2.0), `TwoWaypointSwingGenerator` and `MultiCubicSpline1DSolver`: a swing through two waypoints by cubics with the least integral of the squared acceleration. Departure: the speeds at the waypoints keep the straight pieces straight, and the times are found with the same integral and not stated.
  */
 export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,
+  tolerance: number,
 ): IAutoMovieStagingResult<{ readonly place: IWayPart; readonly attitude: IAutoMovieStagedCurve }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } });
@@ -110,20 +110,7 @@ export function layFreeEnd(
 
   const four = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
   const [turn, next] = [four(from.at.rotation), four(to.at.rotation)];
-  const angle: number = turnBetween(turn, next);
-  if (angle > MOST_TURN + 1e-6)
-    return refuseWay(PRODUCER, {
-      kind: "unsupported",
-      value: angle,
-      expected: `A turn by at most ${MOST_TURN} degrees on the way`,
-      reason: `The end turns by ${angle} degrees between both places.`,
-      fix: "State a course with an attitude in between.",
-    }, ["to"]);
-  const side: number = turn.reduce((sum, value, c) => sum + value * next[c]!, 0) < 0 ? -1 : 1;
-  const still: IWayState = { value: turn, slope: [0, 0, 0, 0], bend: [0, 0, 0, 0] };
-  const turned: IWayPart = angle === 0
-    ? { times: [0, 1], coefficients: turn.flatMap((value) => [value, 0, 0, 0]) }
-    : cross(0, 1, still, { ...still, value: next.map((value) => side * value) });
+  const turned: IWayPart = turnByStep(turn, next, 0, 1, step.value.bends, tolerance);
   return {
     success: true,
     value: {

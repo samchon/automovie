@@ -2,6 +2,7 @@ import type { ISplinePoint } from "./ISplinePoint";
 import type { IWayPart } from "./IWayPart";
 import type { IWayPoint } from "./IWayPoint";
 import { fitSpline } from "./fitSpline";
+import { roundPoints } from "./roundPoints";
 
 /** Slope over the mean one from which a cubic between two values turns back. */
 const STEEPEST = 3;
@@ -12,6 +13,9 @@ const STEEPEST = 3;
  * With `timed` the parameter is the share of the time. Two neighbours at one value are then
  * a stand with no slope at either, both ends without a slope rest, and so does a corner. A
  * slope that the spline chose is shortened where it would lead past a neighbour and back.
+ *
+ * A point with a round is moved within it first. The ends of the way, its corners and its
+ * stands keep their values.
  *
  * @param same Whether two values are one, so that only rest can be between them.
  */
@@ -41,11 +45,14 @@ export function joinPoints(
   const borders: readonly number[] = [...cuts].sort((a, b) => a - b);
   for (let run: number = 1; run < borders.length; ++run) {
     const [from, to] = [borders[run - 1]!, borders[run]!];
+    const placed: readonly (readonly number[])[] = roundPoints(points.slice(from, to + 1).map(({ at, value, round }, index) => ({
+      at, value, slope: slopes[from + index]!, round: index === 0 || index === to - from ? 0 : round,
+    })));
     const hard: Map<number, readonly number[]> = new Map();
     let part: IWayPart | null = null;
     while (!part) {
       const fitted: IWayPart = fitSpline(points.slice(from, to + 1).map((point, index): ISplinePoint => ({
-        at: point.at, value: point.value, bend: point.bend,
+        at: point.at, value: placed[index]!, bend: point.bend,
         slope: hard.get(from + index) ?? slopes[from + index]!, hard: hard.has(from + index),
       })));
       if (!timed) {
@@ -60,10 +67,10 @@ export function joinPoints(
         const slope: readonly number[] = rest.map((_, c) => fitted.coefficients[4 * (rest.length * piece + c) + 1]!);
         let share: number = 1;
         for (const near of [index - 1, index]) {
-          const [a, b] = [points[near]!, points[near + 1]!];
-          const way: readonly number[] = b.value.map((value, c) => value - a.value[c]!);
+          const [a, b] = [placed[near - from]!, placed[near + 1 - from]!];
+          const way: readonly number[] = b.map((value, c) => value - a[c]!);
           const along: number = way.reduce((sum, value, c) => sum + value * slope[c]!, 0);
-          const most: number = (STEEPEST * way.reduce((sum, value) => sum + value * value, 0)) / (b.at - a.at);
+          const most: number = (STEEPEST * way.reduce((sum, value) => sum + value * value, 0)) / (points[near + 1]!.at - points[near]!.at);
           if (along > most) share = Math.min(share, most / along);
         }
         if (share < 1) hard.set(index, slope.map((value) => share * value));

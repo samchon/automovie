@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentGroundGeometry,
+  IAutoMovieRigSolid,
   IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
@@ -47,6 +48,18 @@ export namespace AutoMovieKinematicsPathLaying {
 
     /** Surface that it lies on, in the course's frame, or `null`. */
     readonly surface: IAutoMovieRigSurface | null;
+
+    /**
+     * The solid that `surface` names, in the course's frame. A surface that is a solid
+     * is refused without it.
+     */
+    readonly solid?: IAutoMovieRigSolid | null;
+
+    /**
+     * The second of each key of a keyed attitude after the begin. Absent or `null`, a key
+     * lies at the point that names the same moment, and one without such a point is refused.
+     */
+    readonly keys?: Float64Array | null;
 
     /** Heights that it follows, or `null` when its own rise decides. */
     readonly heights: IAutoMovieEnvironmentGroundGeometry | null;
@@ -137,18 +150,21 @@ export namespace AutoMovieKinematicsPathLaying {
    * Find the shape of a way without any time.
    *
    * It passes every declared point within its rounding, on the surface where one
-   * carries it. Direction, bend and attitude are continuous from begin to end,
-   * except at a declared corner. It begins with the direction and the bend that
-   * are there, so that a new way continues a motion instead of kinking it. A way
-   * for a free end is the shortest smooth one that keeps its straight pieces.
+   * carries it, and there by the shortest way. Direction, bend and attitude are
+   * continuous from begin to end, except at a corner. There the way stands over a
+   * stretch of its parameter while a frame that follows it turns. It begins with the
+   * direction and the bend that are there, so that a new way continues a motion
+   * instead of kinking it. Over a ground it keeps the height that it has at the
+   * begin. A way for a free end is the smoothest one that keeps its straight pieces.
    *
    * A bank that balances weight and turning depends on the speed. It is returned
    * upright here and is added when time runs along the way.
    *
    * Neighbours at one place are one point of the way, which has two moments. It
-   * refuses them when they do not state both, a surface on which no way joins two places,
-   * and a first direction that the first point forbids. The cost grows with the
-   * points and the pieces.
+   * refuses them when they do not state both, a surface on which no way joins two places
+   * or whose places metres do not tell, a way that leaves its ground, and a first
+   * direction that the first point forbids. The cost grows with the points, the
+   * pieces and the cells of the ground under the way.
    */
   export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
     return layWay(props);

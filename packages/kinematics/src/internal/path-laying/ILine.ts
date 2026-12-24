@@ -1,4 +1,4 @@
-/** A number that goes evenly from one value to another over a stretch of a ground. */
+/** A number over a stretch of a ground, as a cubic of the metres. */
 export interface ILine {
   /** Metres from the begin of the way to the begin of the stretch. */
   readonly from: number;
@@ -6,9 +6,6 @@ export interface ILine {
   /** Metres to its end. */
   readonly to: number;
 
-  /** The value at its begin. */
-  readonly begin: number;
-
-  /** The value at its end. */
-  readonly end: number;
+  /** Four coefficients over the metres since `from`, from the constant on. */
+  readonly coefficients: Float64Array;
 }

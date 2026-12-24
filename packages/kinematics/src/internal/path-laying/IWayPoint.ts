@@ -14,4 +14,7 @@ export interface IWayPoint {
 
   /** Whether the direction may jump here, at rest. */
   readonly corner: boolean;
+
+  /** Greatest distance by which it may be missed. With 0 it is met. */
+  readonly round: number;
 }
