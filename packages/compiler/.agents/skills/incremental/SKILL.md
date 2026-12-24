@@ -1,9 +1,19 @@
 ---
 name: incremental
-description: Tracks the reads of compiler queries and keeps their results across edits.
+description: Returns query results with their findings, binds prepared readers, tracks the reads of queries and keeps their results across edits.
 ---
 
 # Incremental queries
+
+## Return a result
+
+Give the value that can still be drawn beside the findings, also when the query fails. A headless request returns the same findings as the corresponding inspected result.
+
+When a query derives a value from a declaration, keep the [location of the authored node](../../../../interface/.agents/skills/domains/SKILL.md#identity) with it. Report a fault of the derived value as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections) on that node.
+
+## Bind a reader
+
+Bind the prepared result to the inputs it used. A reader retained across an edit keeps its original meaning. A new request observes the accepted edit.
 
 ## What counts as an input
 
