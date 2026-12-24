@@ -1,38 +1,31 @@
 ---
 name: takes
-description: Requests compiler takes, checks replay across rates and preserves the stored track exactly.
+description: Requests, stores, judges and profiles compiler takes.
 ---
 
 # Takes
-
-## Prepare once, then sample by time
-
-Submit the composition and requested outputs to the compiler SDK. Bind its display, prop and textile readers before recording. Read every published presentation timestamp once, including the exact end. Keep only complete frames if recording stops early. Guard sampling with [work-count guards](../../../../.agents/skills/development/testing/unit.md#work-count-guards).
-
-Time preparation, sampling and packing separately. Report the stage at which a take stopped.
-
-### Several rates
-
-Request each rate through the same compiler session. Keep `SCENE_FPS` a divisor of `FILM_FPS`, so every stored frame time is also a film frame time.
-
-After changing preparation or sampling, require `compareTakeRates` to find no mismatch between the two recordings. [Replay](../../../../.agents/skills/development/testing/unit.md#work-count-guards) the decoded track in every seek order as well.
 
 ## Draw every take
 
 Record what can be drawn and store what is wrong with it in the take's `errors`. Every player and the bake show such a take together with its findings. A scene check fails on them and still judges the drawn motion. A take is null only when its composition leaves nothing to draw.
 
-- Leave out only what cannot be read. A failed action is skipped, an unreadable object keeps its last placement, and the rest of the film plays on.
-- Add a finding for each part left out or replaced. It names the subject, the input and what is shown instead. An exception becomes a finding that names the reader it interrupted.
-- Keep warnings and errors in their order. A later error follows an earlier warning, and earlier findings stay in the report when a later exception ends the take.
+Leave out only what cannot be read. A failed action is skipped, an unreadable object keeps its last placement, and the rest of the film plays on. Add a finding for each part left out or replaced, with the subject, the input and what is shown instead.
 
-## Exact storage
+## Store exactly
 
-Quantize positions and quaternion components once, while recording. Widen every value of a track to the wider stored width when any position leaves the narrower range, rather than clip it. Store each later frame as its wrapped difference from the frame before, so decoding restores each stored integer exactly.
+Quantize positions and quaternion components once, while recording, and widen a track rather than clip a value. Keep `SCENE_FPS` a divisor of `FILM_FPS`, so every stored frame time is also a film frame time. After changing preparation or sampling, require `compareTakeRates` to find no mismatch.
 
-Before judging a take, decode its stored form and compare its duration, authored entity motion and water surfaces with the computed take.
+Store each custody span with its exact closing and release seconds and the prop's frame in the carrying bone, because a grip can close or open between two stored frames. Interpolating the prop's world placement would slide it through the hand.
 
-### Held props
+## Judge every take
 
-A grip can close or open between two stored frames. Store each compiler-issued custody span with its exact closing and release seconds and the prop's frame in the carrying bone. Give the decoded track to the compiler reader. Check that the held prop follows the decoded bone between frames. Interpolating its world placement would slide it through the hand.
+Play every take of every playing scene in a check, including the takes the bake does not store. Run every check even after one fails. A take that no check registered in `sceneChecks.CHECKS` judged fails.
 
-When a custody span cannot be read, store the take without that span and add a finding for it. The prop then follows its own stored frames.
+- Judge the decoded stored placements. Take only contact windows and cue times from the original performance.
+- Read what the take declares, such as its contacts and custody, so that a check reads every scene without a list. Report a declaration that the check cannot read as a failure.
+- Give each check a negative control: a stored take that breaks its invariant must fail it.
+- The player interpolates between stored frames, so a limb can cross an obstacle that both frames clear. Request the compiler's interval clearance certificate and fail an interval that it leaves undecided.
+
+## Scenes as profile cases
+
+Every take of every composed scene, hidden and waiting scenes included, is a profile case. Compare runs case by case at equal inputs and equal reported status under [measurement](../../../../.agents/skills/optimization/measurement.md#judge-the-change). A skipped case and a removed take are never speed gains. Profile the takes exactly as the gallery publishes them.
