@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
 
 import type {
   IAutoMovieMotionFrameTarget,
@@ -11,8 +10,9 @@ import type {
   AutoMovieMotionHumanThrowing,
 } from "@automovie/motions";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { ballRadius } from "./ballRadius";
 import { sceneFrame } from "./sceneFrame";
-import { stockBallRadius } from "./stockBallRadius";
 
 const ACROSS_CLUB: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -37,12 +37,6 @@ const GROUND_DRIVE: IAutoMovieVector3 = { x: -6.1, y: -8.5, z: 20.7 };
 /** Seconds from impact to the fielding crouch, just past the first hop's apex. */
 export const GROUND_CATCH_TIME: number = 0.47;
 
-/** The drive and putt's fixed lateral lines and initial ball placements. */
-export const DRIVE_BALL: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
-/** The open cup sits entirely above the stage floor. */
-export const GREEN_TOP: number = AutoMovieArchetypePuttingGreen.CUP_DEPTH + 0.02;
-export const PUTT_BALL: IAutoMovieVector3 = { x: 2.4, y: GREEN_TOP, z: 1.5 };
-
 export interface IBaseballImpact {
   pitchAirTime: number;
   pitch: AutoMovieMotionHumanThrowing.IThrow;
@@ -55,12 +49,21 @@ export interface IGolfImpact {
   putt: AutoMovieMotionHumanSport.IPutt;
 }
 
-/** Build the baseball pitch, contact and fielding marks in one compiler session. */
-export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballImpact {
+/**
+ * Build the baseball pitch, contact and fielding marks in one compiler session.
+ *
+ * @param ball The ball as the scene places it.
+ * @param compiler The session; one of its own when absent.
+ * @returns The pitch, the hit and where the first hop is caught.
+ */
+export function prepareBaseballImpact(
+  ball: IPlaygroundComposition.IObject,
+  compiler?: AutoMovieCompiler,
+): IBaseballImpact {
   const owned = compiler === undefined;
   const session = compiler ?? new AutoMovieCompiler();
   try {
-    const radius: number = stockBallRadius("baseball", session);
+    const radius: number = ballRadius(ball, session);
     const pitchResult = session.motion.physics.ballistic({
       from: RELEASE,
       to: PLATE,
@@ -82,7 +85,7 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
       pitchAirTime: pitch.time,
       pitch: {
         side: "right",
-        ball: "baseball",
+        ball: ball.subject,
         release: {
           position: { ...RELEASE, y: RELEASE.y - radius },
           rotation: UPRIGHT,
@@ -95,11 +98,11 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
       groundCatch: { x: catchMark.x, z: catchMark.z },
       hit: {
         kind: "baseballHit",
-        ball: "baseball",
+        ball: ball.subject,
         tool: "bat",
         hand: "right",
         support: SUPPORT,
-        target: contact("baseball", PLATE, radius, BAT_NORMAL, BAT_TANGENT),
+        target: contact(ball.subject, PLATE, radius, BAT_NORMAL, BAT_TANGENT),
         ready: 0.38,
         swing: 0.25,
         recovery: 0.55,
@@ -130,23 +133,27 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
   }
 }
 
-/** Build the golf drive and putt contact targets in one compiler session. */
-export function prepareGolfImpact(compiler?: AutoMovieCompiler): IGolfImpact {
-  const radius: number = stockBallRadius("golf", compiler);
+/**
+ * Build the golf drive and putt contact targets.
+ *
+ * @param driven The ball on the tee as the scene places it.
+ * @param putted The ball on the green as the scene places it.
+ * @param compiler The session to read the balls in.
+ * @returns The drive and the putt.
+ */
+export function prepareGolfImpact(
+  driven: IPlaygroundComposition.IObject,
+  putted: IPlaygroundComposition.IObject,
+  compiler?: AutoMovieCompiler,
+): IGolfImpact {
   return {
     drive: {
       kind: "golfDrive",
       tool: "driver",
-      ball: "golfBall",
+      ball: driven.subject,
       hand: "right",
       support: SUPPORT,
-      target: contact(
-        "golfBall",
-        { ...DRIVE_BALL, y: DRIVE_BALL.y + radius },
-        radius,
-        { x: 1, y: 0.22, z: 0 },
-        ACROSS_CLUB,
-      ),
+      target: resting(driven, { x: 1, y: 0.22, z: 0 }, compiler),
       ready: 0.6,
       swing: 0.24,
       recovery: 0.65,
@@ -161,16 +168,10 @@ export function prepareGolfImpact(compiler?: AutoMovieCompiler): IGolfImpact {
     putt: {
       kind: "golfPutt",
       tool: "putter",
-      ball: "puttBall",
+      ball: putted.subject,
       hand: "right",
       support: SUPPORT,
-      target: contact(
-        "puttBall",
-        { ...PUTT_BALL, y: PUTT_BALL.y + radius },
-        radius,
-        { x: 1, y: 0, z: 0 },
-        ACROSS_CLUB,
-      ),
+      target: resting(putted, { x: 1, y: 0, z: 0 }, compiler),
       ready: 0.3,
       swing: 0.32,
       recovery: 0.45,
@@ -183,11 +184,21 @@ export function prepareGolfImpact(compiler?: AutoMovieCompiler): IGolfImpact {
   };
 }
 
+/** Place the club's face behind a ball that rests where the scene places it. */
+function resting(
+  ball: IPlaygroundComposition.IObject,
+  normal: IAutoMovieVector3,
+  compiler: AutoMovieCompiler | undefined,
+): IAutoMovieMotionFrameTarget {
+  const radius: number = ballRadius(ball, compiler);
+  return contact(ball.subject, { x: ball.x, y: (ball.y ?? 0) + radius, z: ball.z }, radius, normal, ACROSS_CLUB);
+}
+
 /** Place the working face one radius behind the ball's displayed centre. */
 function contact(
   ball: string,
   centre: IAutoMovieVector3,
-  ballRadius: number,
+  radius: number,
   normal: IAutoMovieVector3,
   tangent: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
@@ -205,7 +216,7 @@ function contact(
       roll: guide,
     },
     transform: {
-      position: { x: 0, y: -ballRadius, z: 0 },
+      position: { x: 0, y: -radius, z: 0 },
       rotation: UPRIGHT,
     },
   };

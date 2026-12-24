@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanRifle } from "@automovie/motions";
+import { AutoMovieMotionHumanRifle } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -42,9 +42,9 @@ const VOLLEY = AutoMovieMotionHumanRifle.prepareVolleyTrack({
   seed: "line-volley",
 });
 
-/** Target point downrange for each soldier's file, world metres. */
-function aimPoint(x: number): SceneBuild.PointTarget {
-  return { kind: "point", at: { x, y: 1.45, z: 12 }, frame: "world" };
+/** The chest of the enemy file opposite a file, 12 m down the range. */
+function enemy(x: number): IAutoMovieMotionFrameTarget {
+  return SceneBuild.world(x, 1.45, 12);
 }
 
 /** Aimed butt frame along the soldier's firing line downrange. */
@@ -52,10 +52,7 @@ function rifleGoal(x: number): IAutoMovieMotionFrameTarget {
   return {
     type: "aimed",
     at: { type: "site", site: "shoulderRight" },
-    toward: {
-      type: "world",
-      transform: { position: { x, y: 1.45, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    },
+    toward: enemy(x),
     roll: { type: "root" },
   };
 }
@@ -98,7 +95,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
   [
     person("officer", "m1", -4.4, 0.8, 0, [
       act("stand", { hold: 3.1 }),
-      act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: aimPoint(0) }), hold: 1.0 }, {
+      act("gesture", { ...SCENE_GESTURES.point, target: enemy(0), hold: 1.0 }, {
         sync: { of: "officer", event: "makeReadyCaution" },
       }),
       act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }, {

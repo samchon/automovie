@@ -118,6 +118,27 @@ export namespace sceneFrame {
     return fromThreeVec(toThreeVec(v).normalize());
   }
 
+  /** Where a person stands and what they face: a floor point, metres, and a heading, degrees; 0 faces +Z. */
+  export interface IMark {
+    x: number;
+    z: number;
+    yaw: number;
+  }
+
+  /**
+   * A world point told from a mark.
+   *
+   * @param mark The mark.
+   * @param ahead Metres ahead of it, behind it when negative.
+   * @param height Metres above the floor.
+   * @param left Metres to the left of who faces its heading, to the right when negative.
+   * @returns The point.
+   */
+  export function before(mark: IMark, ahead: number, height: number, left: number = 0): IAutoMovieVector3 {
+    const { x, z } = rotateVector(axisAngle({ x: 0, y: 1, z: 0 }, mark.yaw), { x: left, y: 0, z: ahead });
+    return { x: mark.x + x, y: height, z: mark.z + z };
+  }
+
   /** Horizontal heading in degrees where 0 faces `+Z` and +90 faces `+X`. */
   export function heading(v: IAutoMovieVector3): number {
     return (Math.atan2(v.x, v.z) * 180) / Math.PI;

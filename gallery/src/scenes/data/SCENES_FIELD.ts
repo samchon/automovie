@@ -11,10 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
-import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { ballRadius } from "./ballRadius";
+import { chestCatch } from "./chestCatch";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 import { SceneFloor } from "./SceneFloor";
 import { preparePlacedObject } from "./preparePlacedObject";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
@@ -46,17 +48,20 @@ const VAULT = Course.handspringVault({
   mat: { type: "site", entity: "mat", site: "surface" },
 });
 
-/**
- * The shot's aim: low inside the keeper's right post, his right lying toward
- * +X as he faces the pitch along -Z on the goal line at z 11.
- */
+/** The keeper's mark on the goal line of the five-a-side pitch. */
+const KEEPER: sceneFrame.IMark = { x: 0, z: 11, yaw: 180 };
+
+/** Where the forward of the shoot-around takes the pass and shoots. */
+const FORWARD: sceneFrame.IMark = { x: 0, z: 4, yaw: 180 };
+
+/** The shot's aim: low inside the keeper's right post. */
 const SHOT_TARGET: {
   kind: "point";
   at: IAutoMovieVector3;
   frame: "world";
 } = {
   kind: "point",
-  at: { x: 1.5, y: 0.5, z: 11 },
+  at: sceneFrame.before(KEEPER, 0, 0.5, -1.5),
   frame: "world",
 };
 
@@ -170,7 +175,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       const nodTarget: IAutoMovieVector3 = {
         ...breast,
         // The ball's centre stands one radius over its lowest point.
-        z: breast.z - SceneArchetype.model(ball, undefined, compiler).affordance("grip").frame.translation.y,
+        z: breast.z - ballRadius(ball, compiler),
       };
       /** @todo Waits for `header` to take a partner's breast and the seconds of the flight. Then the strike's own launch replaces this solved one. */
       const nodResult = compiler.motion.physics.ballistic({
@@ -279,7 +284,7 @@ export const SCENES_FIELD: readonly IScene[] = [
               { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
             ),
           ]),
-          person("dag", dag.body, 0, 11, 180, [
+          person("dag", dag.body, KEEPER.x, KEEPER.z, KEEPER.yaw, [
             act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
             act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("bea", "face") }) }),
             // The keeper shuffles across the goal mouth half a metre at a time.
@@ -341,7 +346,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           {
             hold: 0.85,
             prop: "ball",
-            at: { x: 0, y: 1.3, z: 3.45 },
+            at: chestCatch(FORWARD),
             flightDuration: 0.42,
           },
           { anchor: "chest" },
@@ -355,7 +360,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "highHandContest",
           {
-            at: { x: 0, y: 1.9, z: 4 },
+            at: sceneFrame.before(FORWARD, 0, 1.9),
           },
           { anchor: "contest" },
         ),
@@ -371,7 +376,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("fen", "m1", 2.4, 5.2, 270, [
         act("jog", { to: to(1.6, 6.6) }),
-        act("jog", { to: to(0, 4), face: 180 }),
+        act("jog", { to: to(FORWARD.x, FORWARD.z), face: FORWARD.yaw }),
         act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         act(
           "stageCatch",
