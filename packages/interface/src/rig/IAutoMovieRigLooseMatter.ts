@@ -9,6 +9,12 @@ export interface IAutoMovieRigLooseMatter {
    */
   readonly rest: Float64Array;
 
+  /**
+   * Where its points begin, as `rest` states them, when that is not its shape without
+   * strain, such as a coat that is laid around its wearer. Absent, they begin at `rest`.
+   */
+  readonly begin?: Float64Array;
+
   /** Points that stay fixed to a link. An empty list lets the part go free. */
   readonly fixed: readonly IAutoMovieRigLooseMatter.IFixed[];
 
@@ -48,8 +54,27 @@ export interface IAutoMovieRigLooseMatter {
    * @exclusiveMinimum 0
    */
   readonly breaks?: number;
+
+  /** Lines on which it parts sooner, such as a perforation. Absent, none. */
+  readonly weaker?: readonly IAutoMovieRigLooseMatter.IWeaker[];
 }
 export namespace IAutoMovieRigLooseMatter {
+  /** Joined points on which the matter is weaker. */
+  export interface IWeaker {
+    /**
+     * Numbers of the points. What joins two cells there and has all its points in this
+     * list belongs to the line: a point of a cord, a side of a sheet, a face of a volume.
+     */
+    readonly points: Uint32Array;
+
+    /**
+     * Strain of the cells beside it beyond which it parts there.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly breaks: number;
+  }
+
   /** Some points and the link that carries them. */
   export interface IFixed {
     /** The link. */

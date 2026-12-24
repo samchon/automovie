@@ -1,4 +1,5 @@
 import type { IAutoMovieRigComfort } from "./IAutoMovieRigComfort";
+import type { IAutoMovieRigPassive } from "./IAutoMovieRigPassive";
 import type { IAutoMovieRigRange } from "./IAutoMovieRigRange";
 import type { IAutoMovieRigRangeBy } from "./IAutoMovieRigRangeBy";
 import type { IAutoMovieRigStrength } from "./IAutoMovieRigStrength";
@@ -57,6 +58,12 @@ export interface IAutoMovieRigFreedom {
    * @minimum 0
    */
   readonly friction?: number;
+
+  /**
+   * What it does without a drive as a test measured it, for a push that does not grow
+   * evenly. It adds to `stiffness`, `damping` and `friction`. Absent, nothing more.
+   */
+  readonly passive?: IAutoMovieRigPassive;
 
   /**
    * Greatest speed, per second. Absent, no limit is stated and none is assumed.

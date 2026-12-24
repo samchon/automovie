@@ -1,4 +1,5 @@
 import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
+import type { IAutoMovieRigCouplingTie } from "./IAutoMovieRigCouplingTie";
 
 /**
  * A slide that a crank drives through a rod.
@@ -11,7 +12,7 @@ import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
  * It is exact and smooth, where a table has a jump of speed at each row. At both dead centres
  * a turn of the crank does not move the slide, so the slide cannot turn the crank there.
  */
-export interface IAutoMovieRigCouplingRod {
+export interface IAutoMovieRigCouplingRod extends IAutoMovieRigCouplingTie {
   /** The variant. */
   readonly type: "rod";
 

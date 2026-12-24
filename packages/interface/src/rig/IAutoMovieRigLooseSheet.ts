@@ -93,6 +93,15 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly face?: number;
 
   /**
+   * Share of its area that is open, as in a net. What is smaller than a mesh is not
+   * told apart from the rest. Absent, 0.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
+  readonly open?: number;
+
+  /**
    * Runs of triangles of other matter, such as a lined front or a cuff. A triangle in none
    * of them has the numbers of the sheet. Between two runs each triangle counts with its own.
    */
