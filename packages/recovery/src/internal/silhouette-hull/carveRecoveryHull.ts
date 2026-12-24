@@ -1,0 +1,205 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHull,
+  IAutoMovieRecoveryHullInput,
+  IAutoMovieRecoveryHullView,
+  IAutoMovieRecoveryOptions,
+  IAutoMovieRecoveryResult,
+} from "@automovie/interface";
+
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { cutRecoveryCell } from "./cutRecoveryCell";
+import { readRecoveryCoverage } from "./readRecoveryCoverage";
+
+/**
+ * Carve the largest body that all silhouettes allow.
+ *
+ * A point belongs to the body when every view that sees it covers it by one half
+ * or more. The points of a grid are tested, each cube of the grid that holds
+ * both kinds is cut, and every vertex is moved along its grid edge to the edge
+ * of the silhouette by halving. Any object and any camera are read in this one
+ * way. An edge of the object between two grid points is cut off by less than one
+ * spacing.
+ *
+ * @reference [Laurentini 1994](https://doi.org/10.1109/34.273735): the hull that silhouettes determine
+ */
+export function carveRecoveryHull(
+  input: IAutoMovieRecoveryHullInput,
+  options: IAutoMovieRecoveryOptions = {},
+): IAutoMovieRecoveryResult<IAutoMovieRecoveryHull> {
+  const operator: string = "silhouette-hull";
+  const { minimumMm: low, maximumMm: high }: IAutoMovieRecoveryHullInput =
+    input;
+  const extent: number[] = high.map(
+    (end: number, axis: number): number => end - low[axis]!,
+  );
+  const errors: IAutoMovieRecoveryError[] = [];
+  function record(path: string, value: unknown, expected: string, reason: string): void {
+    errors.push(recoveryAdmissionFinding(
+      path, value, expected, reason,
+      "Correct the named property, or read the result with this finding.",
+    ));
+  }
+  if (!extent.every((size: number): boolean => size > 0))
+    record("$input.maximumMm", high, "A corner above the lower one on every axis.", "The box holds no space.");
+  if (!(input.spacingMm > 0))
+    record("$input.spacingMm", input.spacingMm, "A positive length.", "No grid can be laid.");
+  if (!(input.toleranceMm > 0))
+    record("$input.toleranceMm", input.toleranceMm, "A positive length.", "No edge can be approached.");
+  if (errors.length > 0)
+    return { success: false, value: null, operator, type: "refused", errors };
+  const views: IAutoMovieRecoveryHullView[] = input.views.filter(
+    (view: IAutoMovieRecoveryHullView, index: number): boolean => {
+      const usable: boolean =
+        view.width >= 1 &&
+        view.height >= 1 &&
+        view.coverage.length === view.width * view.height &&
+        view.projection.length === 12;
+      if (!usable)
+        record(
+          `$input.views[${index}]`,
+          { id: view.id, coverage: view.coverage.length, projection: view.projection.length },
+          "One coverage for each pixel and twelve projection coefficients.",
+          "The view is left out.",
+        );
+      return usable;
+    },
+  );
+  if (views.length === 0) {
+    record("$input.views", input.views.length, "At least one silhouette.", "No view can be read.");
+    return { success: false, value: null, operator, type: "refused", errors };
+  }
+
+  // The outermost points lie half a step outside the box, so the body closes.
+  function divide(step: number): number[] {
+    return extent.map((size: number): number => Math.ceil(size / step));
+  }
+  function count(cells: readonly number[]): number {
+    return cells.reduce((all: number, n: number): number => all * (n + 2), 1);
+  }
+  let step: number = input.spacingMm;
+  let cells: number[] = divide(step);
+  while (count(cells) > input.maxSamples && cells.some((n: number): boolean => n > 1)) {
+    step *= Math.max(1.01, Math.cbrt(count(cells) / input.maxSamples));
+    cells = divide(step);
+  }
+  if (step > input.spacingMm)
+    record(
+      "$input.maxSamples",
+      input.maxSamples,
+      "Room for the points of the stated spacing.",
+      `The spacing is widened to ${step} mm.`,
+    );
+  const spacing: AutoMovieVector3Tuple = [
+    extent[0]! / cells[0]!,
+    extent[1]! / cells[1]!,
+    extent[2]! / cells[2]!,
+  ];
+  const [nx, ny, nz]: number[] = cells.map((n: number): number => n + 2);
+  function place(i: number, j: number, k: number): AutoMovieVector3Tuple {
+    return [
+      low[0] + (i - 0.5) * spacing[0],
+      low[1] + (j - 0.5) * spacing[1],
+      low[2] + (k - 0.5) * spacing[2],
+    ];
+  }
+  function holds(point: Readonly<AutoMovieVector3Tuple>): boolean {
+    if (point.some((x: number, axis: number): boolean => x < low[axis]! || x > high[axis]!))
+      return false;
+    let seen: boolean = false;
+    for (const view of views) {
+      const coverage: number | null = readRecoveryCoverage(view, point);
+      if (coverage === null) continue;
+      if (coverage < 0.5) return false;
+      seen = true;
+    }
+    return seen;
+  }
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
+  const filled: Uint8Array = new Uint8Array(nx! * ny! * nz!);
+  let bounded: boolean = true;
+  for (let k: number = 1; k < nz! - 1; ++k) {
+    if (pollRecoveryCancellation(cancellation))
+      return terminateRecovery(operator, "cancelled", ["Cancelled while carving"]);
+    for (let j: number = 1; j < ny! - 1; ++j)
+      for (let i: number = 1; i < nx! - 1; ++i) {
+        if (!holds(place(i, j, k))) continue;
+        filled[i + nx! * (j + ny! * k)] = 1;
+        if (i === 1 || j === 1 || k === 1 || i === nx! - 2 || j === ny! - 2 || k === nz! - 2)
+          bounded = false;
+      }
+    options.onProgress?.("silhouette-hull", k, nz! - 2);
+  }
+
+  const vertices: AutoMovieVector3Tuple[] = [];
+  const triangles: [number, number, number][] = [];
+  const known: Map<number, number> = new Map();
+  /** The vertex between an inner and an outer corner of the cube at a point. */
+  function vertex(i: number, j: number, k: number, edge: readonly [number, number]): number {
+    const [inner, outer]: readonly [number, number] = edge;
+    const start: number = inner & outer;
+    const at: number =
+      i + (start & 1) + nx! * (j + ((start >> 1) & 1) + ny! * (k + (start >> 2)));
+    const key: number = 8 * at + (inner ^ outer);
+    const old: number | undefined = known.get(key);
+    if (old !== undefined) return old;
+    function corner(bits: number): AutoMovieVector3Tuple {
+      return place(i + (bits & 1), j + ((bits >> 1) & 1), k + (bits >> 2));
+    }
+    let from: AutoMovieVector3Tuple = corner(inner);
+    let to: AutoMovieVector3Tuple = corner(outer);
+    function halve(): AutoMovieVector3Tuple {
+      return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    }
+    let point: AutoMovieVector3Tuple = halve();
+    let length: number = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    while (
+      length > input.toleranceMm &&
+      point.some((x: number, axis: number): boolean => x !== from[axis] && x !== to[axis])
+    ) {
+      if (holds(point)) from = point;
+      else to = point;
+      point = halve();
+      length /= 2;
+    }
+    known.set(key, vertices.length);
+    return vertices.push(point) - 1;
+  }
+  for (let k: number = 0; k < nz! - 1; ++k) {
+    if (pollRecoveryCancellation(cancellation))
+      return terminateRecovery(operator, "cancelled", ["Cancelled while closing the surface"]);
+    for (let j: number = 0; j < ny! - 1; ++j)
+      for (let i: number = 0; i < nx! - 1; ++i) {
+        const at: number = i + nx! * (j + ny! * k);
+        const inside: boolean[] = [];
+        for (let bits: number = 0; bits < 8; ++bits)
+          inside.push(
+            filled[at + (bits & 1) + nx! * (((bits >> 1) & 1) + ny! * (bits >> 2))] === 1,
+          );
+        if (inside.every((value: boolean): boolean => value === inside[0])) continue;
+        cutRecoveryCell(inside, (a, b, c): void => {
+          triangles.push([vertex(i, j, k, a), vertex(i, j, k, b), vertex(i, j, k, c)]);
+        });
+      }
+  }
+  if (triangles.length === 0)
+    record("$input.views", views.length, "Silhouettes that share space.", "No tested point lies inside every silhouette.");
+  else if (!bounded)
+    record("$input.maximumMm", { low, high }, "A box that holds the whole object.", "The body reaches the side of the box and is cut there.");
+  return completeRecovery(
+    operator,
+    "complete",
+    { verticesMm: vertices, triangles, spacingMm: spacing },
+    [],
+    errors,
+  );
+}

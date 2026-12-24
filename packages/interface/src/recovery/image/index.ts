@@ -1,3 +1,6 @@
+export type * from "./IAutoMovieRecoveryHull";
+export type * from "./IAutoMovieRecoveryHullInput";
+export type * from "./IAutoMovieRecoveryHullView";
 export type * from "./IAutoMovieRecoveryImageBackground";
 export type * from "./IAutoMovieRecoveryImageBudget";
 export type * from "./IAutoMovieRecoveryImageDirectionRank";
