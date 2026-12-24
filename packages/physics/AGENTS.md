@@ -5,7 +5,7 @@
 | Task | Skill |
 | --- | --- |
 | Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
-| Project constraints, check contact and clearance, calibrate cloth or run a simulation | [Dynamics](.agents/skills/dynamics/SKILL.md) |
+| Project constraints, check contact and clearance, calibrate cloth, or let a loose part follow or simulate it | [Dynamics](.agents/skills/dynamics/SKILL.md) |
 | Verify laws, clearance, stability or solver cost | [Verification](.agents/skills/verification/SKILL.md) |
 | Certify signs or roots, or solve a linear system | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 

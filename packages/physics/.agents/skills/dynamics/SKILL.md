@@ -31,7 +31,7 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 ## Loose parts that follow
 
 - Let hair, a tail or a hem follow what carries it by a lag, its own or else that of a pendulum of its length, and turn the way it hangs by weight, wind and water.
-- Simulate a loose part only where the author names it or states what forces alone show, such as a hand that draws at a rope or a cut, and where nothing holds it or it consists of joints.
+- Simulate a loose part only in one of these cases: the author names it, a frame holds it or a force pushes it, it is cut, it consists of joints, or nothing holds it.
 - Decide this from the statements and never from the movement, so that a part is moved in one way through all of its life.
 
 ## Simulation
