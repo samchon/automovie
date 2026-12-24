@@ -6,6 +6,7 @@ import type {
 import type { IPlanarHoleBridge } from "./IPlanarHoleBridge";
 import { bridgeIsClear } from "./bridgeIsClear";
 import { bridgeIsOpen } from "./bridgeIsOpen";
+import { cornerFaces } from "./cornerFaces";
 
 /**
  * Fold every hole into the outer ring along a bridge nothing else crosses.
@@ -18,18 +19,29 @@ import { bridgeIsOpen } from "./bridgeIsOpen";
  * impossible. A bridge that stands clear of the rounding of its corners and
  * leaves a corner that carries none comes first. Where there is none, the exact
  * sides decide, and a corner may carry more than one: by them every region
- * whose rings neither cross nor touch has a bridge.
+ * whose rings do not cross has a bridge.
  *
- * @returns The one ring, or `null` when two rings cross or touch.
+ * A hole that touches the ring in a corner hangs there without a bridge. The
+ * corners of both rings at that place count as one, the first of them.
+ *
+ * @returns The one ring, or `null` when two rings cross.
  */
 export function bridgeHoles(
   points: readonly IAutoMovieVector2[],
   rings: readonly IAutoMovieRegionRing[],
 ): number[] | null {
+  const places: Map<string, number> = new Map();
   const loops: number[][] = rings.map((span: IAutoMovieRegionRing): number[] =>
     Array.from(
       { length: span.count },
-      (_unused: unknown, index: number): number => span.start + index,
+      (_unused: unknown, index: number): number => {
+        const corner: number = span.start + index;
+        if (rings.length === 1) return corner;
+        const place: string = `${points[corner]!.x},${points[corner]!.y}`;
+        const known: number | undefined = places.get(place);
+        if (known === undefined) places.set(place, corner);
+        return known ?? corner;
+      },
     ),
   );
   const shapes: IAutoMovieVector2[][] = rings.map(
@@ -44,7 +56,17 @@ export function bridgeHoles(
     ),
   );
   while (pending.size !== 0) {
+    const touch: IPlanarHoleBridge | undefined = find(
+      (hole: number, at: number, from: number): boolean => {
+        const loop: readonly number[] = loops[hole]!;
+        return (
+          ring[at] === loop[from] &&
+          cornerFaces(points, ring, at, points[loop[(from + 1) % loop.length]!]!)
+        );
+      },
+    );
     const bridge: IPlanarHoleBridge | undefined =
+      touch ??
       find((hole: number, at: number, from: number): boolean =>
         bridgeIsClear(points, shapes, ring, loops, pending, hole, at, from),
       ) ??
@@ -59,8 +81,8 @@ export function bridgeHoles(
     ];
     const anchor: number = ring[bridge.at]!;
     const tail: number[] = ring.splice(bridge.at + 1);
-    for (const index of rotated) ring.push(index);
-    ring.push(rotated[0]!, anchor);
+    if (touch === undefined) ring.push(...rotated, rotated[0]!, anchor);
+    else ring.push(...rotated.slice(1), anchor);
     for (const index of tail) ring.push(index);
     pending.delete(hole);
   }

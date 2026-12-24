@@ -9,7 +9,6 @@ import {
   roundMotionKeyFraction,
   toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
@@ -35,8 +34,8 @@ import { traceRegionRings } from "./traceRegionRings";
  * pieces are walked into rings. A corner is rounded once, on the way out.
  *
  * Returns separate regions that a triangulation or an extrusion takes, none
- * when nothing is covered. A part that hangs together in one corner only has no
- * width there and is refused.
+ * when nothing is covered. Parts that touch in a corner stay apart, and a hole
+ * may touch another ring in one.
  */
 export function boundCoveredRegions(
   rings: readonly (readonly IAutoMovieVector2[])[],
@@ -63,19 +62,7 @@ export function boundCoveredRegions(
   const holes: IAutoMovieVector2[][] = [];
   for (const exact of traceRegionRings(
     selectRegionEdges(splitRegionEdges(edges), regions, covered),
-  )) {
-    const keys: Set<string> = new Set();
-    for (const { x, y, key } of exact) {
-      if (keys.has(key))
-        return refuseGeometry(
-          "mesh",
-          "The combined region hangs together in one corner without width.",
-          {
-            value: { x: roundMotionKeyFraction(x), y: roundMotionKeyFraction(y) },
-          },
-        );
-      keys.add(key);
-    }
+  ).flatMap(partRepeatedCorners)) {
     const ring: IAutoMovieVector2[] = [];
     for (const [index, point] of exact.entries()) {
       if (
@@ -106,8 +93,14 @@ export function boundCoveredRegions(
     (): IAutoMovieVector2[][] => [],
   );
   for (const hole of holes) {
+    // The middle of a side, as a corner may stand on the outer ring.
+    const [a, b]: IAutoMovieVector2[] = hole;
+    const inside: IAutoMovieVector2 = {
+      x: (a!.x + b!.x) / 2,
+      y: (a!.y + b!.y) / 2,
+    };
     const owner: number = outers.findIndex(({ ring }): boolean =>
-      pointInPlanarRing(hole[0]!, ring),
+      pointInPlanarRing(inside, ring),
     );
     if (owner !== -1) parts[owner]!.push(hole);
   }
@@ -122,6 +115,20 @@ export function boundCoveredRegions(
     if (failure !== null) return failure;
   }
   return { success: true, value };
+}
+
+/** Part a walk that comes back to a corner into rings that touch there. */
+function partRepeatedCorners(walk: IRegionPoint[]): IRegionPoint[][] {
+  const rings: IRegionPoint[][] = [];
+  const open: IRegionPoint[] = [];
+  for (const point of walk) {
+    const at: number = open.findIndex(
+      ({ key }: IRegionPoint): boolean => key === point.key,
+    );
+    if (at !== -1) rings.push(open.splice(at));
+    open.push(point);
+  }
+  return [...rings, open];
 }
 
 /** Whether two corners are two corners of a ring. */

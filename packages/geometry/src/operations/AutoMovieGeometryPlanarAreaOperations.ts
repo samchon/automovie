@@ -14,7 +14,7 @@ export namespace AutoMovieGeometryPlanarAreaOperations {
    * Join, intersect or subtract two groups of planar regions. A group may hold
    * regions that touch, overlap or lie inside each other. Returns separate
    * regions with holes for a triangulation or an extrusion, none when nothing is
-   * left, or a finding when the result hangs together in one corner only.
+   * left.
    */
   export const combinePlanarRegions = internalCombinePlanarRegions;
 

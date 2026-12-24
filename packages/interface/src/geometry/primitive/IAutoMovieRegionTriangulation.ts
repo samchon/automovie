@@ -8,7 +8,8 @@ import type { IAutoMovieVector2 } from "./IAutoMovieVector2";
 export interface IAutoMovieRegionTriangulation {
   /**
    * Owned copy of all ring coordinates in local XY metres. The counterclockwise
-   * outer ring comes first, followed by clockwise holes in input order.
+   * outer ring comes first, followed by clockwise holes in input order. Where two
+   * rings touch, both have the point, also where one had only a side there.
    *
    * Hole bridging reuses canonical corner indices and allocates no extra points
    * in this list.
@@ -16,8 +17,9 @@ export interface IAutoMovieRegionTriangulation {
   points: IAutoMovieVector2[];
 
   /**
-   * Source vertex permutation into the authored flattened rings. Each entry
-   * aligns with its canonical point, including when its ring was reversed.
+   * Source vertex of each canonical point in the authored flattened rings, also
+   * when its ring was reversed. It is a permutation unless rings touch, where both
+   * points name the first authored vertex at that place.
    *
    * Flatten the authored outer ring followed by the authored holes, preserving
    * each ring's supplied point order. Correspondence supports copying

@@ -22,8 +22,7 @@ import { ringsMeet } from "./ringsMeet";
  * each other or themselves join into one shape.
  *
  * A contour that flattens to a point or a line encloses nothing and is left
- * out. Ink that hangs together in one corner only has no width there and is
- * refused.
+ * out.
  *
  * @reference ISO/IEC 14496-22, chapter "TrueType fundamentals", which fills a
  *   point whose winding number is not zero.

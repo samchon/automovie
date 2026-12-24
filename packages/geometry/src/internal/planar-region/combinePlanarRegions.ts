@@ -16,8 +16,8 @@ import { planarRegionFailure } from "./planarRegionFailure";
  * other; a group covers what any of its regions covers.
  *
  * Returns separate regions that a triangulation or an extrusion takes, none
- * when nothing is left. A result that hangs together in one corner only has no
- * width there and is refused.
+ * when nothing is left. Regions that touch in a corner stay apart, and a hole
+ * may touch another ring in one.
  */
 export function combinePlanarRegions(
   first: readonly IAutoMoviePlanarRegion[],

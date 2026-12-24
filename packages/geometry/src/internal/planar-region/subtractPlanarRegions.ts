@@ -31,7 +31,7 @@ export function subtractPlanarRegions(
       if (!spansMeet(openings[earlier]!, opening)) continue;
       const shared: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([openings[earlier]!], [opening], "intersection");
-      // A shared area that hangs together in one corner is an area too.
+      // A shared area that cannot be bounded is an area too.
       const area: number | null = shared.success
         ? shared.value.reduce(
             (sum: number, part: IAutoMoviePlanarRegion): number =>

@@ -81,12 +81,22 @@ describe("combinePlanarRegions", () => {
     assert.deepEqual(shape(value), [[4], [4, 4]]);
     assert.equal(area(value), 81 - 49 + 4);
   });
-  test("parts two boxes that touch in a corner, and refuses a wall that hangs on one", () => {
+  test("parts two boxes that touch in a corner, and cuts openings that do", () => {
     assert.deepEqual(shape(combine([box(0, 0, 1, 1)], [box(1, 1, 1, 1)], "union")), [[4], [4]]);
-    const result = combinePlanarRegions([box(0, 0, 4, 4)], [box(1, 1, 1, 1), box(2, 2, 1, 1)], "difference");
-    assert.ok(!result.success);
-    assert.match(result.errors[0]!.reason, /one corner without width/);
-    assert.deepEqual(result.errors[0]!.value, { x: 2, y: 2 });
+    for (const openings of [
+      [box(1, 1, 1, 1), box(2, 2, 1, 1)],
+      [{ outer: [{ x: 0, y: 2 }, { x: 2, y: 1 }, { x: 2, y: 2 }] }, { outer: [{ x: 3, y: 1 }, { x: 4, y: 2 }, { x: 3, y: 2 }] }],
+    ]) {
+      const value: IAutoMoviePlanarRegion[] = combine([box(0, 0, 4, 4)], openings, "difference");
+      assert.equal(value.length, 1);
+      assert.equal(value[0]!.holes?.length, 2);
+      assert.equal(area(value), 16 - openings.reduce((sum: number, one: IAutoMoviePlanarRegion): number => sum + area([one]), 0));
+    }
+    // Openings from side to side that touch part the wall in two.
+    assert.equal(combine([box(0, 0, 4, 4)], [
+      { outer: [{ x: 0, y: 2 }, { x: 2, y: 1 }, { x: 2, y: 2 }] },
+      { outer: [{ x: 2, y: 2 }, { x: 3, y: 1 }, { x: 4, y: 2 }] },
+    ], "difference").length, 2);
   });
   test("names the defective region", () => {
     const result = combinePlanarRegions([box(0, 0, 1, 1)], [{ outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }], "union");
