@@ -54,7 +54,7 @@ export function installModel(
     tag: "model" | "supplied-model"; id: string; scope: readonly IAutoMovieCompilerOwner[];
     fallback: boolean; seed?: number; mount?: IModelMount;
   };
-  type Target = { record: IModelRecord } | { lookup: Lookup };
+  type Target = { record: IModelRecord } | { lookup: Lookup } | { supplied: Asset };
   const projection = registry.register<{
     target: Target; demand: Product[1];
   }, ReturnType<typeof modelProduct>, Finding, "content">({
@@ -206,9 +206,19 @@ export function installModel(
     });
   }
   function load(context: IAutoMovieCompilerQueryContext, target: Target): Relative<IModelRecord> {
-    return "record" in target ? { success: true, value: target.record }
-      : build(context, binding(context, { type: "content", input: target.lookup }));
+    if ("record" in target) return { success: true, value: target.record };
+    return build(context, "supplied" in target ? { success: true, value: target.supplied }
+      : binding(context, { type: "content", input: target.lookup }));
   }
+  // A publication holds the kept record itself, so a product that names it copies and
+  // digests nothing. The record is never changed or handed out.
+  const published = registry.register<Target, { readonly record: IModelRecord }, Finding, "content">({
+    name: "model.publication", keying: "content", opaque: true,
+    execute(context, { input }) {
+      const result: Relative<IModelRecord> = load(context, input);
+      return result.success ? { ...result, value: { record: result.value } } : result;
+    },
+  });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const people = (): ReturnType<typeof human> => human(request);
     const view: IAutoMovieCompilerModel & {
@@ -216,13 +226,13 @@ export function installModel(
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),
       [ENVIRONMENT_MODEL](source: Source, seed?: number): Result<IAutoMovieModelPublication> {
-        const result = resolve(source, seed);
-        if (!result.success) return result;
-        const publication: IAutoMovieModelPublication = {
-          key: result.value.key, model: structuredClone(result.value.model),
-        };
-        publications.set(publication, result.value);
-        return { ...result, value: publication };
+        const result = read(source, (context, target) => published(context, { type: "content", input: target }), seed);
+        // An opaque answer comes back uncopied, its findings too.
+        if (!result.success) return structuredClone(result);
+        const { value: { record }, ...rest } = result;
+        const publication: IAutoMovieModelPublication = { key: record.key, model: structuredClone(record.model) };
+        publications.set(publication, record);
+        return { ...structuredClone(rest), value: publication };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
         const result = resolve(source);
@@ -231,11 +241,7 @@ export function installModel(
       },
       product,
       checkForm(source, expectation) {
-        return read(source, (context, target) => {
-          const bound: Target = "record" in target
-            ? { record: context.intern ? context.intern(target.record.key, target.record) : target.record } : target;
-          return formCheck(context, { type: "content", input: { target: bound, expectation } });
-        });
+        return read(source, (context, target) => formCheck(context, { type: "content", input: { target, expectation } }));
       },
       prepareSites: (source, sites) => people().prepareSites(source, sites),
       rings: (bones) => people().rings(bones),
@@ -264,20 +270,12 @@ export function installModel(
       }
       return read(source, (context, target) => {
         // Project a live selector before crossing the database's copy boundary.
-        // A publication already owns a detached record, so copy its plain tables directly
-        // and key computed projections on its compact content digest rather than the full record.
-        if ("lookup" in target)
-          return projection(context, { type: "content", input: { target, demand } });
-        if (demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
+        // A publication already names its record, so copy its plain tables directly and
+        // keep only what is computed from them.
+        if (!("record" in target) || demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
           demand.type === "jointMoment" || demand.type === "jointResistance" ||
-          demand.type === "drivenParts" || demand.type === "runningGear") {
-          const interned: IModelRecord = context.intern
-            ? context.intern(target.record.key, target.record) : target.record;
-          return projection(context, {
-            type: "content",
-            input: { target: { record: interned }, demand },
-          });
-        }
+          demand.type === "drivenParts" || demand.type === "runningGear")
+          return projection(context, { type: "content", input: { target, demand } });
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });
     }
@@ -309,10 +307,7 @@ export function installModel(
       if (tag === "human" || tag === "skin" || tag === "dressing") {
         const scene = people().product(source, { type: "scene" });
         if (!scene.success) return scene;
-        return request.run(site, (context) => {
-          const result = supplied(context, { type: "content", input: { scene: scene.value } });
-          return result.success ? select(context, { record: result.value }) : result;
-        });
+        return request.run(site, (context) => select(context, { supplied: { scene: scene.value } }));
       }
       const lookup: Lookup = {
         tag: tag === "supplied-model" ? tag : "model", id, scope, fallback: typeof source === "string", seed,
