@@ -72,6 +72,7 @@ const PARAMS: AutoMovieArchetypeUnderwear.IParams = {
     hpsToBust: 0.28,
     hpsToWaistBack: 0.42,
     waistToArmpit: 0.2,
+    waistToUnderbust: "block",
     waistToHips: 0.2,
     waistToSeat: 0.25,
     waistToUpperLeg: 0.3,
@@ -214,6 +215,45 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
             "close bra hem tapers between waistWidth and chestWidth",
           );
         }
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("cuts briefs alone, held at the waist and asked to cover the pelvis only", (): void => {
+    const set = AutoMovieArchetypeUnderwear.draft(
+      { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 224, column: 17 },
+      PARAMS, { ...BOTH, top: "none", bottom: "briefs" },
+    );
+    assert.deepEqual(set.layers.map(({ name }) => name), ["briefs"]);
+    assert.deepEqual(set.coverage.regions.map(({ name }) => name), ["pelvis"]);
+    const compiler = new AutoMovieCompiler();
+    try {
+      const cut = compiler.model.product(set.layers[0]!.garment, { type: "cut" });
+      assert.ok(cut.success, JSON.stringify(cut));
+      assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id).sort(),
+        ["left.back", "left.front", "right.back", "right.front"]);
+      assert.deepEqual(cut.value.holds.map(({ opening }) => opening), ["waist"]);
+      // One waist and two legs stay open.
+      assert.deepEqual(cut.value.topology!.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("ends the bra at the measured underbust", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const [waistToUnderbust, level] of [["block", 0.42 - 0.42 / 6], [0.08, 0.42 - 0.08]] as const) {
+        const set = AutoMovieArchetypeUnderwear.draft(
+          { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 247, column: 21 },
+          { ...PARAMS, measures: { ...PARAMS.measures, waistToUnderbust } }, { ...BOTH, bottom: "none" },
+        );
+        const cut = compiler.model.product(set.layers[0]!.garment, { type: "cut" });
+        assert.ok(cut.success, JSON.stringify(cut));
+        const hem = cut.value.pattern.panels.find(({ id }) => id === "left.front")!.edges.find(({ id }) => id === "hem")!;
+        assert.ok(hem.points.every(({ y }) => Math.abs(y + level) < 1e-12), JSON.stringify(hem.points));
       }
     } finally {
       compiler.close();

@@ -30,6 +30,20 @@ export namespace AutoMovieArchetypeSock {
     readonly ankleHeight: number;
     /** Sole to the rim of the cuff. */
     readonly height: number;
+    /**
+     * How far the heel's round reaches along the sole and up the back. Absent: a quarter
+     * of `foot`, half as high as the flat foot.
+     */
+    readonly heel?: number;
+    /** How far the toe's round reaches back from the tip. Absent: a quarter of `foot`. */
+    readonly toe?: number;
+    /**
+     * How far the back of the leg stands forward of the heel, which gives a turned heel
+     * its pouch. Absent or zero: the back falls straight into the heel.
+     *
+     * @minimum 0
+     */
+    readonly pouch?: number;
     readonly allowance: IAllowance;
     /**
      * Mass per square metre of the fabric.

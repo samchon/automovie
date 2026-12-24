@@ -62,7 +62,26 @@ describe("AutoMovieArchetypeShirt", (): void => {
       params({ chest: quarters(1.2 / 4), hip: quarters(1.12 / 4) }),
     ));
     assert.ok(small.success && large.success);
-    assert.notDeepEqual(small.value, large.value);
+    // Each quarter is measured outward from its centre line, so its underarm lies at its width.
+    const girth = ({ pattern: { panels } }: typeof small.value): number =>
+      ["left.front", "left.back", "right.front", "right.back"].reduce((sum, id) => {
+        const { points } = panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "armhole")!;
+        return sum + Math.max(...points.map(({ x }) => Math.abs(x)));
+      }, 0);
+    // The chest and four times 20 mm of ease.
+    assert.ok(Math.abs(girth(small.value) - 1.08) < 1e-9, `${girth(small.value)}`);
+    assert.ok(Math.abs(girth(large.value) - 1.28) < 1e-9, `${girth(large.value)}`);
+  });
+
+  it("meshes a collar as finely as its author states", (): void => {
+    const collar = { standHeight: 0.03, leafWidth: 0.05 };
+    const particles = (spacing?: number): number =>
+      cutShirt({ spacing: 0.05, collar: { ...collar, ...(spacing === undefined ? {} : { spacing }) } })
+        .topology!.panels.filter((panel) => panel === "stand" || panel === "leaf").length;
+    assert.ok(particles(0.01) > particles());
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 84, column: 28 }, params({ collar: { ...collar, spacing: 0 } })));
+    assert.ok(!cut.success);
+    assert.ok(cut.errors.some(({ path }) => path === "$.collar.spacing"), JSON.stringify(cut.errors));
   });
 
   it("cuts the shoulder at the measured slope", (): void => {

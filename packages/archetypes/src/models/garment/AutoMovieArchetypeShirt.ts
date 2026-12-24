@@ -86,6 +86,14 @@ export namespace AutoMovieArchetypeShirt {
     readonly standHeight: number;
     /** Fold to the leaf's free edge. */
     readonly leafWidth: number;
+    /**
+     * The shirt's `spacing` for the band and the leaf. A worn collar needs a finer one,
+     * such as a quarter of `standHeight`, to bend round the neck and turn over. Absent:
+     * the shirt's own.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing?: number;
   }
 
   /** Positive cut dimensions. Without a right side it mirrors the left. */

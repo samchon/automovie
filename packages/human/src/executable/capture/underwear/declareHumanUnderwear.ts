@@ -39,7 +39,8 @@ export function declareHumanUnderwear(
   };
   const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(location, {
     ...HUMAN_CAPTURE_KNIT, fit,
-    measures,
+    // The skin's measures have no level of the underbust.
+    measures: { ...measures, waistToUnderbust: "block" },
     support: { ...HUMAN_CAPTURE_KNIT.support, at: waist },
   }, underwear);
   const posed = stance?.length ? poseGarmentWearer(skin, stance, binding) : undefined;

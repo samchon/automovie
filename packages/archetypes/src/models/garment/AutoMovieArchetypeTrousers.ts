@@ -127,6 +127,13 @@ export namespace AutoMovieArchetypeTrousers {
      * the block's average share of `depth`.
      */
     readonly side?: number;
+    /**
+     * Teeth or buttons of a fly that opens the straight upper part of the front's centre
+     * seam, as shares of the way up from the bend of the crotch to the waist, between 0
+     * and 1, each above the last. The dressing fastens them as `fly.0`, `fly.1` and so on,
+     * and the waist above them as `fly.waist`. Absent: the seam is sewn up to the waist.
+     */
+    readonly fly?: readonly number[];
     readonly left: ILeg;
     readonly right: ILeg;
     readonly allowance: IAllowance;

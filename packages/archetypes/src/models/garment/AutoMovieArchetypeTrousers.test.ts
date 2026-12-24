@@ -122,6 +122,28 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     );
   });
 
+  it("opens the front's centre seam by a fly whose teeth meet", (): void => {
+    const draft = (fly?: readonly number[]) => cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 126, column: 70 }, { ...params, fly }));
+    const [sewn, cut] = [draft(), draft([0.3, 0.65])];
+    assert.ok(sewn.success && cut.success, JSON.stringify([sewn, cut]));
+    const { closures, seams, topology } = cut.value;
+    assert.deepEqual(closures.map(({ id }) => id), ["fly.0", "fly.1", "fly.waist"]);
+    for (const { left, right } of closures) {
+      assert.ok(Math.abs(left.point.x + right.point.x) < 1e-9 && Math.abs(left.point.y - right.point.y) < 1e-9);
+    }
+    const heights = closures.map(({ left }) => left.point.y);
+    assert.ok(heights[0]! < heights[1]! && heights[1]! < heights[2]!, `${heights}`);
+    assert.deepEqual(seams.find(({ id }) => id === "FrontRise")!.a.map(({ edge }) => edge), ["crotch"]);
+    // The fly and the waist bound one opening, and each hem its own.
+    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(),
+      [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
+    // It takes nothing from the cut.
+    assert.equal(cut.value.solution["left.front.turn"], sewn.value.solution["left.front.turn"]);
+    const refused = draft([0.5, 0.5]);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$.fly[1]"]);
+  });
+
   it("names where hands take the waistband, the hems and the pockets it has", (): void => {
     const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
     const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {

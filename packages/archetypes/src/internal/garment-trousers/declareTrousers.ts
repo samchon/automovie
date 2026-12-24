@@ -175,11 +175,21 @@ export function declareTrousers(
         });
       }),
       // It walks from the waist to the fork.
-      sewRuns("FrontRise", "leftFront", "rightFront", centre),
+      sewRuns("FrontRise", "leftFront", "rightFront", params.fly ? ["crotch"] : centre),
       sewRuns("BackRise", "rightBack", "leftBack", centre),
     ],
-    // The top is faced on its inner side, and each hem is turned twice.
-    finishes: [{ opening: "waist", plies: 2 }, ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: 3 }))],
+    ...(params.fly && {
+      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((id) => {
+        const point: string = id === "fly.waist" ? "waistIn.fit" : id;
+        return { id, left: { panel: "leftFront", point }, right: { panel: "rightFront", point } };
+      }),
+    }),
+    // The top is faced on its inner side, as a fly is, and each hem is turned twice.
+    finishes: [
+      { opening: "waist", plies: 2 },
+      ...(params.fly ? [{ opening: "fly", plies: 2 }] : []),
+      ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: 3 })),
+    ],
     holds: [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
@@ -240,6 +250,7 @@ function piece(
   const top = (id: string): string => (face === "front" ? `${id}.fit` : id);
   const hip: string = face === "front" ? "side.out" : "side";
   const curve = { segments, allowance: seam };
+  const fly: readonly number[] | undefined = face === "front" ? params.fly : undefined;
   // Equal runs do not tell one leg from the other.
   const notches = [{ id: `${side}.innerHem`, at: 1 }];
   return {
@@ -260,6 +271,9 @@ function piece(
     points: [
       ...trouserPoints(params, side, face),
       ...(params.pockets[face] ? trouserPockets(params, side, face) : []),
+      ...(fly ?? []).map((fraction, i) => ({
+        type: "toward" as const, id: `fly.${i}`, from: top("start"), to: top("waistIn"), fraction,
+      })),
     ],
     runs: [
       // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
@@ -302,7 +316,13 @@ function piece(
             },
           ]),
       // `back.mjs` 68-70, `front.mjs` 69-70.
-      { id: "rise", from: top("waistIn"), allowance: seam },
+      {
+        id: "rise",
+        from: top("waistIn"),
+        allowance: seam,
+        // Each tooth is a corner of both lips.
+        ...(fly && { through: fly.map((_, i) => `fly.${i}`).reverse(), opening: "fly" }),
+      },
       {
         id: "crotch",
         from: top("start"),
@@ -484,6 +504,13 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
     ...(params.side === undefined ? [] : [{
       path: "side", value: params.side, minimum: params.depth, reason: "the way down the side is no shorter than its height",
     }]),
+    ...(params.fly ?? []).map((share, i) => ({
+      path: `fly[${i}]`,
+      value: share,
+      above: params.fly?.[i - 1] ?? 0,
+      below: 1,
+      reason: "each tooth lies above the last, between the crotch's bend and the waist",
+    })),
     {
       path: "segments",
       value: params.segments,

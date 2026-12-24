@@ -57,6 +57,8 @@ export namespace AutoMovieArchetypeSkirt {
      * refused.
      */
     readonly profile?: readonly IStation[];
+    /** Teeth of a zip in the left side, as {@link IDraft.zip}. */
+    readonly zip?: readonly number[];
   }
 
   /** Minimum signed ease in metres relative to each observed skin arc. */
@@ -114,6 +116,13 @@ export namespace AutoMovieArchetypeSkirt {
     readonly allowances: IAllowances;
     /** Absent: no pockets. */
     readonly pockets?: IPockets;
+    /**
+     * Teeth of a zip that opens the left side from the hip notch to the waist, as shares
+     * of the way up between 0 and 1, each above the last. The dressing fastens them as
+     * `zip.0`, `zip.1` and so on, and the waist above them as `zip.waist`. Absent: the
+     * side is sewn up, and only a waist that passes the hips lets the skirt be put on.
+     */
+    readonly zip?: readonly number[];
   }
 
   /**
@@ -122,7 +131,7 @@ export namespace AutoMovieArchetypeSkirt {
    *
    * Hands find the sites `waistbandFront`, `hemLeft` and `hemRight`, and with
    * pockets `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`.
+   * `pocketBackRight`. A zip has its slider at `zipPull`, below the first tooth.
    *
    * @param input The finished arcs of each quarter and the style's measures.
    * @returns The panel and dart declarations for the cut.

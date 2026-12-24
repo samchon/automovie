@@ -205,8 +205,9 @@ function figures(
           {
             type: "product", values: [
               -1,
-              measures.waistToUnderbust ??
-                { type: "product", values: [hpsToWaistBack, BIBI_BLOCK.underbust] },
+              measures.waistToUnderbust === "block"
+                ? { type: "product", values: [hpsToWaistBack, BIBI_BLOCK.underbust] }
+                : measures.waistToUnderbust,
             ],
           },
         ],

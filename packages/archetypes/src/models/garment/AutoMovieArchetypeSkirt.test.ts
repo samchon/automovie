@@ -106,6 +106,42 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     );
   });
 
+  it("opens the left side by a zip whose teeth meet, and leaves the right one sewn", (): void => {
+    const cut = cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 110, column: 28 }, draft({ zip: [0.25, 0.5, 0.75] })));
+    assert.ok(cut.success, JSON.stringify(cut));
+    const { closures, seams, sites, topology } = cut.value;
+    assert.deepEqual(closures.map(({ id }) => id), ["zip.0", "zip.1", "zip.2", "zip.waist"]);
+    // The teeth climb along both lips, on the side of each chart that the wearer's left has.
+    for (const [lip, sign] of [["left", 1], ["right", -1]] as const) {
+      const points = closures.map((closure) => closure[lip].point);
+      assert.ok(points.every(({ x, y }, i) => sign * x > 0 && (i === 0 || y > points[i - 1]!.y)), JSON.stringify(points));
+    }
+    assert.deepEqual(seams.map(({ id, a }) => [id, a.map(({ edge }) => edge)]), [["left", ["left"]], ["right", ["right.hip", "right"]]]);
+    // The zip and the waist bound one opening, and the hem the other.
+    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(), [["hem"], ["waist", "zip"]]);
+    assert.ok(sites.some(({ id }) => id === "zipPull"));
+    for (const [zip, path] of [[[0.5, 0.4], "$.zip[1]"], [[1], "$.zip[0]"]] as const)
+      assert.deepEqual(fields(refused(cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 126, column: 50 }, draft({ zip }))))), [path]);
+  });
+
+  it("lets a wider section below the waist govern the hip", (): void => {
+    const width = (profile?: AutoMovieArchetypeSkirt.IStyle["profile"]): number => {
+      const cut = cutGarment(AutoMovieArchetypeSkirt.fromSections(
+        { file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 131, column: 30 },
+        section(1, 0.19), section(0.83, 0.23), { ...STYLE, profile },
+      ));
+      assert.ok(cut.success, JSON.stringify(cut));
+      // The side's run from the hip to the waist starts at the hip's width.
+      const { edges } = cut.value.pattern.panels.find(({ id }) => id === "front")!;
+      return edges.find(({ id }) => id === "left.hip")!.points[0]!.x;
+    };
+    const ease = { frontLeft: 0.01, frontRight: 0.01, backLeft: 0.01, backRight: 0.01 };
+    assert.ok(Math.abs(width() - 0.24) < 1e-12);
+    assert.ok(Math.abs(width([{ section: section(0.7, 0.24), ease }]) - 0.25) < 1e-12);
+    // A narrower one changes nothing.
+    assert.ok(Math.abs(width([{ section: section(0.7, 0.2), ease }]) - 0.24) < 1e-12);
+  });
+
   it("names bad measures in the order the draft states them", (): void => {
     assert.deepEqual(
       fields(

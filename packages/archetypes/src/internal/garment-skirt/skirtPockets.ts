@@ -12,6 +12,10 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  *
  * The front's top stands level with the centre of the waist, below the curve
  * that rises to the side. They read the points of `skirtPoints`.
+ *
+ * @todo The panel stays whole at each mouth, and no bag hangs behind it. The compiler
+ *   cuts no slit inside a piece; one opens between these ends, with a bag sewn to
+ *   both of its lips.
  */
 export function skirtPockets(
   face: "front" | "back",

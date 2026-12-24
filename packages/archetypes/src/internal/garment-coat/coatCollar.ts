@@ -41,6 +41,8 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
     figures: [
       ...figures,
       // The neckline runs straight, and its last stretch is cut on the facing.
+      // @todo This finds again where the front's point `facing` lies. The compiler
+      // bounds a limit by no point of a piece; that point then bounds the gorge.
       ...(notched ? [{ id: "gorgeLowest", value: {
         type: "product" as const, values: [notched.frontDrop, (params.halfNeck - params.placket) / (params.halfNeck + lap)],
       } }] : []),

@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Four quarters are declared with inseams, outseams and two centre seams, the waist being the cloth's own top edge. A separate waistband, a fly and pocket bags are not cut; pockets are places at their mouths, and the author states whether the front and the back pair are there.
+Four quarters are declared with inseams, outseams, two centre seams and a waistband cut on at the top. By choice the front's centre seam opens in a fly that the dressing fastens. The author states whether the front and the back pair of pockets are there.
+
+A pocket is a place on whole cloth, without a slit or a bag (`src/internal/garment-trousers/trouserPockets.ts`). It waits for the compiler to cut a slit inside a piece.
 
 - satisfied: false
 
@@ -14,6 +16,8 @@ The declaration names the unknowns of a published trouser block and the lengths 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Pairs are cut with equal legs and with either leg longer. Tests refuse a negative inseam, a dart below the seat and a seat narrower than the waist, and read which hand sites remain as pockets are left out.
+`src/models/garment/AutoMovieArchetypeTrousers.test.ts` cuts pairs with equal legs and with either leg longer. It refuses a negative inseam, a dart below the seat and a seat narrower than the waist, reads which hand sites remain as pockets are left out, and opens a fly whose teeth meet.
 
-- satisfied: true
+The fly is written and not run.
+
+- satisfied: false

@@ -17,9 +17,6 @@ const SIDES = ["left", "right"] as const;
 /** Two cloths with an interlining between them, as the source's cut list states for the stand. */
 const PLIES: number = 3;
 
-/** Rows of cloth across the stand, so that it bends round the neck and its leaf over it. An estimate. */
-const ROWS: number = 4;
-
 /**
  * A standing band with one button and a leaf on top of it, each cut in one piece
  * from the wearer's left end round the back to the right one.
@@ -34,13 +31,13 @@ const ROWS: number = 4;
 export function shirtCollar(
   params: Pick<
     Shirt.IParams,
-    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "spacing"
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments"
   >,
   collar: Shirt.ICollar,
   /** How far both ends of the band lap past the centre front. */
   lap: number = 0,
 ): IGarmentPart {
-  const { standHeight, leafWidth } = collar;
+  const { standHeight, leafWidth, spacing } = collar;
   const allowance: number = params.allowance.neck;
   // The turned leaf's edge starts as high above the neck's side points as the band
   // is wide, clear of the shoulders.
@@ -48,7 +45,7 @@ export function shirtCollar(
     translation: { x: 0, y: { at: leafWidth + above, plus: { shoulderRise: 1 } }, z: GARMENT_STAND.collar.back },
     around: "neck" as const,
   });
-  const fine = params.spacing === undefined ? {} : { spacing: Math.min(params.spacing, standHeight / ROWS) };
+  const fine = spacing === undefined ? {} : { spacing };
   const end = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
     x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } }, y: standHeight / 2,
   });
@@ -109,10 +106,15 @@ export function shirtCollar(
       ),
       { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
     ],
-    limits: garmentLimits("collar", collar, ["standHeight", "leafWidth"], {
-      above: 0,
-      reason: "a collar stands up and turns down",
-    }),
+    limits: [
+      ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
+        above: 0,
+        reason: "a collar stands up and turns down",
+      }),
+      ...(spacing === undefined ? [] : [
+        { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
+      ]),
+    ],
   };
 }
 

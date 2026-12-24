@@ -167,7 +167,8 @@ export function declareHumanOutfit(
     }] };
     const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(LOCATION, {
       ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
-      collar: { standHeight: 0.03, leafWidth: 0.045 }, breastPocket: true,
+      // Four rows of cloth across the band let it bend round the neck and its leaf over it.
+      collar: { standHeight: 0.03, leafWidth: 0.045, spacing: 0.0075 }, breastPocket: true,
     }), shoulders(0.005), "#e9eef5", 0.126, SHIRTING);
     if (outfit === "shirt") return [worn];
     const coat = top(0.055, 0.25);
