@@ -13,7 +13,7 @@ type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
 >;
 
 /**
- * The outline of a cello's body as one ring of an extrusion: a round lower
+ * The outline of a violin's or a cello's body as one ring of an extrusion: a round lower
  * bout, the waist drawn in between four corners and a round upper bout. It runs
  * from its lowest point at the origin up along `+Y`.
  *
@@ -22,7 +22,7 @@ type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
  * @param grow Its size as a share of the full one, about the body's middle.
  * @returns Its points and arcs, counterclockwise from the lower left corner.
  */
-export function celloOutline<D extends string>(
+export function bowedOutline<D extends string>(
   size: Readonly<
     Record<"bodyLength" | "lowerBout" | "waist" | "upperBout", Bind<D>>
   >,

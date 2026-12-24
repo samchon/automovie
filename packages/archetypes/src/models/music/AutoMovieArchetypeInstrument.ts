@@ -120,7 +120,8 @@ export namespace AutoMovieArchetypeInstrument {
    *   `damperPedalHinge` (hinges), `damperPedal` (pedal);
    * - Guitar: `fret1` to `fret20` and `string1` to `string6` (bars), `neck`
    *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks);
-   * - Violin: `string1` to `string4` (bars), `neck` (bar);
+   * - Violin: `string1` to `string4` (bars), `neck` (bar), `string1Peg` to
+   *   `string4Peg` (knobs);
    * - SideDrum: `head` (surface), `sling` (hook);
    * - Bugle: `grip` (handle), `mouthpiece` (socket).
    */
@@ -132,6 +133,7 @@ export namespace AutoMovieArchetypeInstrument {
     | "damperPedalHinge"
     | `fret${number}`
     | `string${number}`
+    | `string${number}Peg`
     | "neck"
     | "body"
     | "lap"
@@ -206,7 +208,8 @@ export namespace AutoMovieArchetypeInstrument {
     INSTRUMENT_BUILD_UNITS;
 
   /**
-   * Construction inputs by kind. A measured dimension may be fixed inside its band.
+   * Construction inputs by kind. A dimension the author states takes the place of
+   * the published one.
    */
   export type IParams =
     | (AutoMovieArchetypeUprightPiano.IParams & { kind: "uprightPiano" })

@@ -128,7 +128,7 @@ The violin alone stands under this key. Its bow is a separate declaration that t
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The function is given out as it is, with the violin's bands left for the compiler to draw from.
+The function is given out as it is, with the published measures of the violin's size left for the compiler to draw from.
 
 - satisfied: true
 
