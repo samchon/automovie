@@ -14,7 +14,7 @@ import { playedFrames } from "./playedFrames";
  * Write a moving model and find in the report where each of its frames went.
  *
  * @param bound Largest distance in metres of any point of the skin from the source.
- * @returns The files, and the pointer of the node of each bone or part in the
+ * @returns The files, and the pointer of the node of each link or part in the
  *   order of `playedFrames`.
  */
 export async function deliverPlayed(
@@ -30,10 +30,10 @@ export async function deliverPlayed(
       request: { surfaceTolerance: bound },
     }),
   );
-  const feature: IAutoMovieExportOutcome["feature"] = model.skeleton
+  const feature: IAutoMovieExportOutcome["feature"] = model.rig
     ? "hierarchy"
     : "geometry";
-  const kind: string = model.skeleton ? "joint" : "part";
+  const kind: string = model.rig ? "joint" : "part";
   const pointers: string[] = playedFrames(model).map((id: string): string => {
     const outcome: IAutoMovieExportOutcome | undefined = report.outcomes.find((
       item: IAutoMovieExportOutcome,

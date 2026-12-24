@@ -57,10 +57,14 @@ export function playStaged(
       binding.write(sample);
       object.updateMatrixWorld(true);
       const root = { translation: vector(object.position), rotation: turn(object.quaternion) };
-      if (model.skeleton)
-        return { root, joints: model.skeleton.bones.map((
-          { bone },
-        ): IAutoMovieQuaternion => turn(bones.get(bone)!.quaternion)) };
+      if (model.rig)
+        return {
+          root,
+          links: model.rig.rig.links.map(({ id }): Pick<IAutoMovieTransform, "translation" | "rotation"> => {
+            const { position, quaternion }: THREE.Object3D = bones.get(id)!;
+            return { translation: vector(position), rotation: turn(quaternion) };
+          }),
+        };
       const back: THREE.Matrix4 = object.matrixWorld.clone().invert();
       return {
         root,
@@ -115,7 +119,7 @@ export declare namespace playStaged {
     /** The model that shows it. */
     readonly model: IAutoMovieModel;
 
-    /** The joints that carry its parts. Absent, a skeleton shows the body. */
+    /** The joints that carry its parts. Absent, the links of the model's rig show the body. */
     readonly joints?: IAutoMovieModelProducts["joints"];
 
     /** Seconds that have to be keys beside those in which the motion may turn. */
