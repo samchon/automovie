@@ -1,21 +1,13 @@
 import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type { IAutoMovieClip } from "@automovie/interface";
 
-import { prepareEffectSample as effect } from "../internal/effect-runtime/prepareEffectSample";
-import { prepareProjectClipSequence as project } from "../internal/keyframes/clip-playback/prepareProjectClipSequence";
-import { admitSceneOperation } from "../internal/scene-graph/resolve/admitSceneOperation";
-
 type ISampleClipOwner = AutoMovieGeometryKeyframesOperations.ISampleClip;
 type ISampleClipSequenceOwner = AutoMovieGeometryKeyframesOperations.ISampleClipSequence;
 const prepareSampleClipImplementation = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
 const prepareSampleClipSequenceImplementation = AutoMovieGeometryKeyframesOperations.prepareSampleClipSequence;
 
-/** Public operations for Auto Movie Engine Sequence. */
+/** Samples of recorded clips and of their sequence at any second. */
 export namespace AutoMovieKinematicsSequence {
-  /** Bind the selected channels and samples of admitted shot records. */
-  export const prepareEffectSample = effect;
-  export const prepareProjectClipSequence = admitSceneOperation(project);
-
   /** The prepared sampling of one clip, its channels by place. */
   export type ISampleClip = ISampleClipOwner;
 
