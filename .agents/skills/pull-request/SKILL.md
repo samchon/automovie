@@ -13,6 +13,8 @@ Work in the one main checkout on the branch the user or brief names, or on the b
 
 Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Write the subject as an imperative sentence. Name a method in the message only if the committed code follows it. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. If `index.lock` blocks a commit, retry after it clears instead of deleting it. Record a wrong commit message as an open item in the pull request body instead of rewriting it.
 
+Read git state without taking locks, as in `git --no-optional-locks status`. Never stop a git command that may write the index; let it finish.
+
 Before each commit, check that it resolves at HEAD:
 
 - run `git status --short` on every path the committed files import, so none is untracked;
