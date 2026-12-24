@@ -42,12 +42,14 @@ export namespace AutoMovieArchetypeRaceRail {
   /**
    * The dimensions, metres unless stated:
    *
+   * - `lap`: once round the rail, at least the full circle of `radius`; `LAP` when
+   *   absent.
    * - `radius`: the rail's radius on each turn.
    * - `height`: the top rail above the ground; `post`: a post's and the rail's
    *   radius; `spacing`: from post to post along the rail.
    * - `mass`: one post and its rail, kilograms.
    */
-  export type Dimension = "radius" | "height" | "post" | "spacing" | "mass";
+  export type Dimension = "lap" | "radius" | "height" | "post" | "spacing" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -55,12 +57,12 @@ export namespace AutoMovieArchetypeRaceRail {
   > = RACE_RAIL_UNITS;
 
   /**
-   * A lap of the rail, metres: one mile, the main track of Churchill Downs
+   * The lap of a rail whose author states none, metres: one mile, the main track of Churchill Downs
    * (https://en.wikipedia.org/wiki/Churchill_Downs).
    */
   export const LAP: number = RACE_RAIL_LAP;
 
-  /** The parameters: any free dimension fixed inside its band. */
+  /** The parameters: each measurement of the rail. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     radius: number;

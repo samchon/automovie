@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMo
 export const RACE_RAIL_UNITS: Readonly<
   Record<AutoMovieArchetypeRaceRail.Dimension, AutoMovieModelUnit>
 > = {
+  lap: "m",
   radius: "m",
   height: "m",
   post: "m",
