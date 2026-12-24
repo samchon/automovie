@@ -22,7 +22,6 @@ import { prepareClothExchange } from "../internal/cloth-exchange/prepareClothExc
 import { presentation } from "../internal/effect-runtime/presentation";
 import { prepareGarmentInspection } from "../internal/garment-inspection/prepareGarmentInspection";
 import { sliceGarments } from "../internal/garment-inspection/sliceGarments";
-import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
 import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
@@ -61,7 +60,7 @@ export namespace AutoMovieKinematicsMotion {
     const bindSimulation = installSimulation(registry);
     return (request) => {
       const {
-        prepare, diagnostic, performers, branch, diagnose, stepOver, ...read
+        prepare, diagnostic, performers, branch, diagnose, ...read
       } = bindPerformance(request);
       const { simulate, simulation } = bindSimulation(request);
       const { record, replay, ...simulated } = installRecording(
@@ -73,7 +72,6 @@ export namespace AutoMovieKinematicsMotion {
         prepare: diagnostic,
         branch,
         ...bindProgram(request),
-        pinStance,
         fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         expression: (input) => constraintResult("$input.expression",
           () => Rig.prepareExpression(input, Channels.HUMAN_FACE_SHAPES)(input.expression, input.visemes, input.voiceEffort).weights),
@@ -95,7 +93,6 @@ export namespace AutoMovieKinematicsMotion {
         ...audited,
         inspection: { ...AutoMoviePhysicsInspection, simulation },
         diagnose,
-        stepOver,
         validatePose: Rig.validatePose,
         certifyTrackClearance,
         judge(source, condition) {

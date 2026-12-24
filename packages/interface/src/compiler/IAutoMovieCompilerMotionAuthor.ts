@@ -6,14 +6,9 @@ import type {
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
   IAutoMovieHumanVisemeWeights,
-  IAutoMovieHumanoidRetargetProps,
-  IAutoMovieHumanoidRetargetResult,
-  IAutoMovieImportedNodeMotionProps,
-  IAutoMovieMotion,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionPlan,
   IAutoMoviePerformanceReader,
-  IAutoMoviePinStanceTargets,
   IAutoMovieResult,
 } from "..";
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
@@ -69,21 +64,6 @@ export interface IAutoMovieCompilerMotionAuthor {
     gait: IAutoMovieGait,
     samples: number,
   ): IAutoMovieResult<IAutoMovieFormationPoseTake, IAutoMovieCompilerFinding, null>;
-
-  /** Convert decoded node tracks to clinical motion under the supplied mapping and error bounds. */
-  adopt(
-    request: IAutoMovieImportedNodeMotionProps,
-  ): IAutoMovieResult<IAutoMovieMotion, IAutoMovieCompilerFinding, null>;
-
-  /** Retain a target-valid clip and its contact diagnostics if pinning fails. */
-  retarget(
-    request: IAutoMovieHumanoidRetargetProps,
-  ): IAutoMovieHumanoidRetargetResult;
-
-  /** Pin each continuous stance run from parallel resolved frames and ground observations. */
-  pinStance(
-    input: IAutoMoviePinStanceTargets.IProps,
-  ): IAutoMovieResult<IAutoMoviePinStanceTargets.IResult, IAutoMovieConstraintError, null>;
 
   /**
    * Fit world segment targets to a supported physical stance.

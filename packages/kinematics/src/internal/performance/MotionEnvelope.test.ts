@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 import { AutoMovieGeometryPhysics as Geometry } from "@automovie/geometry";
 
+import { assess } from "../audit/assess";
 import { installAudit } from "../audit/installAudit";
 import { bindEntity } from "../movement/bindEntity";
 import { prepareEntityClock } from "../movement/prepareEntityClock";
@@ -66,8 +67,7 @@ test("a linear root reaches 10 m/s and crosses a blocker between clear endpoints
       shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
   });
   Object.defineProperty(reader, retainedMotion, { value: envelope });
-  const assessment = installAudit({ prepare: () => ({ success: true, value: reader }) })
-    .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+  const assessment = assess(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
   assert.ok(assessment.success && assessment.value.verdict.type === "violation");
   assert.equal(assessment.value.verdict.witness.filmTime, 0.05);
 });
@@ -90,8 +90,7 @@ test("all crossing proxy pairs share one midpoint observation and keep their own
       shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
   });
   Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
-  const assessment = installAudit({ prepare: () => ({ success: true, value: reader }) })
-    .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+  const assessment = assess(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
   assert.ok(assessment.success && assessment.value.verdict.type === "violation");
   assert.equal(midpoints, 1);
   assert.equal(assessment.value.evidence.length, 16);
@@ -115,13 +114,12 @@ test("separated swept actors need no narrow phase until their requested clearanc
       shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
   });
   Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
-  const audit = installAudit({ prepare: () => ({ success: true, value: reader }) });
   const distance = vi.spyOn(Geometry, "preparePhysicalShapePairDistance");
   try {
-    const far = audit.inspect(reader, { interval, pair: ["a", "b"], clearance: 0.8, representation: "proxy" });
+    const far = assess(reader, { interval, pair: ["a", "b"], clearance: 0.8, representation: "proxy" });
     assert.ok(far.success && far.value.verdict.type === "proof");
     assert.equal(distance.mock.calls.length, 0);
-    const near = audit.inspect(reader, { interval, pair: ["a", "b"], clearance: 1, representation: "proxy" });
+    const near = assess(reader, { interval, pair: ["a", "b"], clearance: 1, representation: "proxy" });
     assert.ok(near.success && near.value.verdict.type === "violation");
     assert.equal(distance.mock.calls.length, 16 * 16);
   } finally {
@@ -146,8 +144,7 @@ test("a spatial enclosure proves separation without a rate only for disjoint swe
         shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
     });
     Object.defineProperty(reader, retainedMotion, { value: new Unrated(plans) });
-    const result = installAudit({ prepare: () => ({ success: true, value: reader }) })
-      .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+    const result = assess(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
     assert.ok(result.success);
     assert.equal(result.value.verdict.type, x === 2 ? "proof" : "undecided");
   }

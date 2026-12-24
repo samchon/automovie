@@ -11,49 +11,24 @@ import { assess } from "./assess";
 import { auditCast } from "./auditCast";
 import { boneExtent } from "./boneExtent";
 import { compareFrames } from "./compareFrames";
-import { continuity } from "./continuity";
 import { dispersion } from "./dispersion";
-import { distancePeaks } from "./distancePeaks";
-import { humanInspection } from "./humanInspection";
-import { peakSpeed } from "./peakSpeed";
 import { penetration } from "./penetration";
-import { plantPeaks } from "./plantPeaks";
 import { prepareAuditBounds } from "./prepareAuditBounds";
-import { prepareRange } from "./prepareRange";
 import { release } from "./release";
 import { rigidGap } from "./rigidGap";
-import { samplePeak } from "./samplePeak";
-import { stabilityMargin } from "./stabilityMargin";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare"> & {
     readonly performers?: ReturnType<ReturnType<typeof installPerformance>>["performers"];
   },
-): Pick<Motion["audit"], "distancePeaks" | "peakSpeed" | "powerGrip" | "release" | "dispersion" | "boneExtent" | "inspect" | "check" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
-  "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> &
+): Pick<Motion["audit"], "powerGrip" | "release" | "dispersion" | "boneExtent" | "check" | "compareFrames" | "penetration" | "rigidGap" | "humanVerdicts"> &
   Pick<Motion["query"], "boundWindow"> {
   return {
     powerGrip,
-    distancePeaks,
-    peakSpeed,
     release,
     dispersion,
     boneExtent,
     compareFrames,
-    continuity,
-    plantPeaks,
-    stabilityMargin,
-    rangePeak(reader, subject, sampling) {
-      const measure = prepareRange();
-      return samplePeak("motion.rangePeak", reader, sampling, (sample) => {
-        const performers = sample.performers;
-        for (let i = 0; i < performers.length; ++i) {
-          const row = performers[i]!;
-          if (row.id === subject) return measure(row)?.value ?? null;
-        }
-        return null;
-      });
-    },
     humanVerdicts(reader, rate, interval, display) {
       const result = auditCast(
         reader,
@@ -66,7 +41,6 @@ export function installAudit(
         ? { success: true, value: result.value.report }
         : result;
     },
-    humanInspection,
     penetration,
     rigidGap,
     boundWindow(window) {
@@ -89,18 +63,6 @@ export function installAudit(
             "a continuous swept enclosure",
             "This reader has no retained enclosure for the requested subject.",
           );
-    },
-    inspect(source, input) {
-      if (typeof source !== "string" && "read" in source)
-        return assess(source, input);
-      const result = performance.prepare(source, {
-        performers: input.pair,
-        shapes: input.pair,
-        display: input.representation === "display" ? input.pair : undefined,
-        interval: input.interval,
-      });
-      if (!result.success) return result;
-      return assess(result.value!, input);
     },
     check(source, rate) {
       let reader: Reader;

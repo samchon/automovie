@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerTrackClearance,
   IAutoMovieConstraintValidation,
-  IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionCondition,
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionHumanVerdicts,
@@ -39,12 +38,6 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
     performance: IAutoMoviePerformanceReader.ISource,
   ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IOutcome[], IAutoMovieCompilerFinding, null>;
 
-  /** Assess a prepared performance as the request asks. */
-  inspect(
-    performance: IAutoMoviePerformanceReader.ISource,
-    request: IAutoMoviePerformanceReader.IInspection,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader.IAssessment, IAutoMovieCompilerFinding, null>;
-
   /** Judge a condition on prepared movements or one performance. Refuse missing subjects. */
   judge(
     source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
@@ -65,24 +58,11 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
   ): IAutoMovieConstraintValidation;
 
   /**
-   * Observe joint jumps and abrupt turns over a displayed interval in film seconds.
-   *
-   * Include both endpoints. Refuse missing observations. An empty finding list
-   * describes the sampled motion only.
-   */
-  continuity(
-    performance: IAutoMoviePerformanceReader,
-    subject: string,
-    interval: IAutoMovieMotionInterval,
-    rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieResult<readonly IAutoMovieMotionHumanVerdicts.IFinding[], IAutoMovieCompilerFinding, null>;
-
-  /**
    * Assess the displayed Human cast on the retained performance clock.
    *
    * Omit the interval for the complete performance. Preserve action and
    * occurrence attribution, including partner checks. An unresolved bound
-   * cannot yield a clean report. Use continuity for a single joint-path audit.
+   * cannot yield a clean report.
    *
    * Supply a decoded cast to audit the placements shown during playback.
    * The retained performance supplies the clock, rig and contact declarations.
@@ -96,23 +76,6 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
     interval?: IAutoMovieMotionInterval,
     display?: IAutoMovieCompilerMotion.IDisplayedCast,
   ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Project an existing report onto the film's performer paths and clock.
-   *
-   * Supply a report for the displayed interval. Subtract the performance
-   * second at the opening frame (zero by default) from timed findings.
-   * Preserve untimed findings and refuse missing paths without resampling.
-   */
-  humanInspection(
-    report: IAutoMovieMotionHumanVerdicts.IReport,
-    performers: readonly IAutoMovieMotionHumanVerdicts.IPerformer[],
-    start?: number,
-  ): IAutoMovieResult<
-    Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">,
-    IAutoMovieCompilerFinding,
-    null
-  >;
 
   /**
    * Measure sampled penetration of selected body segments.
@@ -169,27 +132,6 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 
   /**
-   * Find interior peaks in the distances between paired world origins.
-   * A peak exceeds the preceding value and the threshold and is at least
-   * the following value. Keep the first sample of a plateau. Return an
-   * empty list when no sample qualifies. Order by time, then pair index.
-   */
-  distancePeaks(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IDistancePeaks,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IDistancePeak[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Return the greatest world distance per second between consecutive
-   * samples of the same frame origin, in m/s. Report the later sample's
-   * time and keep the earliest tie. Refuse a grid with no complete pair.
-   */
-  peakSpeed(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPeakSpeed,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
-
-  /**
    * Close an isolated hand around a sphere using the retained subject's
    * flat palm, phalanx capsules and joint limits. The wrist is free. This
    * observation neither moves the subject nor establishes arm reachability.
@@ -208,55 +150,4 @@ export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackCl
     performance: IAutoMoviePerformanceReader,
     request: IAutoMovieCompilerMotion.IBoneExtent,
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IProjection, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Measure foot slip and deviation from the ground during declared plants.
-   *
-   * Start a grid at each plant opening and include the end only if on the
-   * grid. Use the declared pivot or select the lowest heel, ball or toe,
-   * retaining the earlier socket in that order for ties within one micrometre.
-   * Keep the earliest peak and refuse missing samples or a lost plant opening.
-   */
-  plantPeaks(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPlantRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPlantPeaks, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Observe the displayed feet during a placed obstacle crossing.
-   *
-   * Divide each swing from toe-off to contact into ceil(duration × rate)
-   * equal intervals, including both exact endpoints. Read the three material
-   * sites on the posed foot at each instant. Refuse missing sites, incomplete
-   * swings and ambiguous actions. Samples cannot certify continuous clearance.
-   */
-  stepOver(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IStepOverRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IStepOver, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Measure the extrapolated centre of mass against the XZ convex hull of
-   * both feet's heel, ball and toe points. Return signed metres, positive
-   * inside. Use standard gravity and a centred difference of world positions.
-   * Refuse missing evidence, a discontinuous or incomplete sampling window,
-   * or a degenerate support hull.
-   */
-  stabilityMargin(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IStabilityRequest,
-  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Read the largest sampled excess over the default Human joint limits.
-   *
-   * Keep the unrounded excess in degrees before applying any reporting
-   * tolerance. Return zero when all observed joints are within their limits.
-   * Break ties at the earliest sample and refuse missing pose evidence.
-   */
-  rangePeak(
-    performance: IAutoMoviePerformanceReader,
-    subject: string,
-    sampling: IAutoMovieCompilerMotion.ISampling,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 }

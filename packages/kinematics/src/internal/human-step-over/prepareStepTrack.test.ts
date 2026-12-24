@@ -17,16 +17,16 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanSignature } from "../audit/humanSignature";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
-import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import type { IRig } from "../performance/retainedRigs";
 import type { IStepClock } from "./IStepClock";
 import type { IStepInput } from "./IStepInput";
-import { observeStepOver } from "./observeStepOver";
 import { prepareStepClock } from "./prepareStepClock";
 import { prepareStepTrack } from "./prepareStepTrack";
+import { stepWindows } from "./stepWindows";
 
 const entry: Frame = { position: { x: 2, y: 1, z: 3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
 const edge: Frame = { position: { x: 2, y: 1.1, z: 2.72 }, rotation: Q.identity() };
@@ -38,7 +38,6 @@ const input: IStepInput = {
   measure: { hipHeight: 1, heel: 0.06, footLength: 0.25, thigh: 0.45, shank: 0.45 },
   part: { type: "stepOver", props: { obstacle: "kerb", times, advance: 0.625, timing } },
 };
-const rate = { numerator: 120, denominator: 1 };
 // Rounding in metre-scale translations and cubic interpolation.
 const rounding: number = 1e-12;
 
@@ -135,40 +134,6 @@ test("a cut preserves the placed stride and never moves the second landing earli
   assert.equal(reads, 3);
 });
 
-test("a displayed toe violation survives reduction and tied minima keep their first instant", () => {
-  const { row, step } = crossing("left");
-  const samples: number[] = [];
-  const reader = preparePerformanceReader({
-    actions: [row], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
-  }, row.interval, ({ filmSecond }) => {
-    samples.push(filmSecond);
-    const leading = filmSecond < 5;
-    const suffix = leading ? "Left" : "Right";
-    const landed = filmSecond === (leading ? 4.875 : 5.75);
-    const frames: Reader.IFrame[] = ["heel", "ball", "toe"].map((site): Reader.IFrame => ({
-      type: "site", performer: "a", path: [site + suffix],
-      world: { ...Transform.identity(), translation: {
-        x: 2, y: landed ? 1 : site === "toe" ? 1.05 : 1.25, z: landed ? 2.5 : 2.65,
-      } },
-    }));
-    const actor: Reader.ISubject = {
-      id: "a", root: entry, frames, motion: null, placement: null, clinical: null, polygon: null,
-      bones: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
-      surfaces: [], bindings: [], coverage: null,
-    };
-    return { success: true, value: { filmSecond, performers: [actor], shapes: [], flights: [],
-      inHand: [], effects: [], groupContacts: [] } };
-  });
-  const result = observeStepOver(reader, "a", row, step, { numerator: 4, denominator: 1 });
-  if (!result.success) assert.fail(JSON.stringify(result.errors));
-  assert.equal(samples.length, 8);
-  assert.ok(nclose(samples[1]!, 4.25 + 0.625 / 3, rounding));
-  assert.ok(nclose(result.value.lead.toe.clearance!.value, -0.05, rounding));
-  assert.ok(nclose(result.value.lead.toe.clearance!.filmSecond, 4.25, rounding));
-  assert.ok(nclose(result.value.trail.heel.clearance!.filmSecond, 5, rounding));
-  assert.ok(nclose(result.value.trail.ball.beyond, 0.095, rounding));
-});
-
 for (const lead of ["left", "right"] as const)
   test(`the fitted ${lead} lead and trailing sole clear the kerb and finish grounded`, () => {
     const rig = body(() => {});
@@ -185,27 +150,27 @@ for (const lead of ["left", "right"] as const)
     for (const [time, foot] of [[4.5, lead === "left" ? "rightFoot" : "leftFoot"], [5.5, `${lead}Foot`]] as const)
       assert.deepEqual(contacts.filter((c) => c.start < time && c.end > time).map((c) => c.part), [foot]);
     const motion = prepareRootTracks(subject, [], [], row.interval, [], rig, tracks.value);
-    let samples = 0;
-    const reader = preparePerformanceReader({
-      actions: [row], events: [], cues: [], custody: [], contacts, interactions: [], simulations: [],
-    }, row.interval, (instant) => {
-      ++samples;
-      const pose = motion.sample(instant);
-      if (pose.errors?.length) return { success: false, value: null, errors: pose.errors };
-      return { success: true, value: { filmSecond: instant.filmSecond, performers: [pose.subject],
-        shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] } };
-    }, undefined, undefined, undefined, new Map([["a", rig]]));
-    const clipped = observeStepOver(reader, "a", crossing(lead, 5.5).row, step, rate);
-    assert.ok(!clipped.success);
-    assert.equal(samples, 0);
-    const measured = observeStepOver(reader, "a", row, step, rate);
-    if (!measured.success) assert.fail(JSON.stringify(measured.errors));
-    assert.equal(samples, 76 + 91);
-    for (const swing of [measured.value.lead, measured.value.trail]) {
-      assert.ok(nclose(swing.landingHeight, 0, Tolerance.FILM_SITE));
-      for (const point of [swing.heel, swing.ball, swing.toe]) {
-        assert.ok(point.clearance && point.clearance.value >= 0.1 - Tolerance.FILM_SITE);
-        assert.ok(point.beyond > 0);
+    const windows = stepWindows(step, row);
+    assert.ok(windows);
+    const heading = Q.rotateVector(step.entry.rotation, { x: 0, y: 0, z: 1 });
+    for (const { side, leave, touch } of [windows.lead, windows.trail]) {
+      const over = [Infinity, Infinity, Infinity];
+      const steps = Math.ceil((touch - leave) * 120);
+      for (let i = 0; i <= steps; ++i) {
+        const pose = motion.sample({ filmSecond: i === steps ? touch : leave + (touch - leave) * (i / steps) });
+        assert.deepEqual(pose.errors ?? [], []);
+        const sole = humanSignature(pose.subject, rig).sockets(side === "left" ? "Left" : "Right");
+        assert.ok(sole);
+        for (const [j, point] of sole.entries()) {
+          const station = (point.x - step.entry.position.x) * heading.x +
+            (point.y - step.entry.position.y) * heading.y + (point.z - step.entry.position.z) * heading.z;
+          if (station >= step.near && station <= step.far)
+            over[j] = Math.min(over[j]!, point.y - step.entry.position.y - step.height);
+          if (i === steps) assert.ok(station > step.far);
+        }
+        if (i === steps)
+          assert.ok(nclose(Math.min(...sole.map((p) => p.y)), step.exit.position.y, Tolerance.FILM_SITE));
       }
+      assert.ok(over.every((height) => height < Infinity && height >= 0.1 - Tolerance.FILM_SITE));
     }
   });

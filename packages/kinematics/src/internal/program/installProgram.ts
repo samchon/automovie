@@ -1,15 +1,12 @@
 import type {
   IAutoMovieCompilerSelection,
   IAutoMovieFormationPoseTake,
-  IAutoMovieMotion,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieCompilerRequest as Request,
 } from "@automovie/interface";
 
-import { adoptClip } from "../clip/adoptClip";
-import { retargetMotion } from "../clip/retargetMotion";
 import { sampleGait } from "../clip/sampleGait";
 import { prepareMovementLaws } from "../movement/prepareMovementLaws";
 import { prepareComposition } from "../performance/prepareComposition";
@@ -23,7 +20,7 @@ export function installProgram(
   clock: ReturnType<typeof registerPhaseClock>,
 ): (
   request: Request,
-) => Pick<Motion["author"], "adopt" | "gait" | "retarget" | "program"> {
+) => Pick<Motion["author"], "gait" | "program"> {
   const resolve = registerProgram(registry);
   const gait = registry.register<Parameters<typeof sampleGait>[0], IAutoMovieFormationPoseTake, string, "content">(
     {
@@ -33,27 +30,9 @@ export function installProgram(
         context.service("motion.gait.sample", sampleGait, input),
     },
   );
-  const adopt = registry.register<Parameters<typeof adoptClip>[0], IAutoMovieMotion, string, "content">(
-    {
-      name: "motion.adopt",
-      keying: "content",
-      execute: (context, { input }) =>
-        context.service("motion.clip.adopt", adoptClip, input),
-    },
-  );
   return (request) => ({
     gait: (skeleton, declaration, samples) => request.run({}, (context) =>
       gait(context, { type: "content", input: [skeleton, declaration, samples] })),
-    adopt: (input) => request.run({}, (context) => adopt(context, { type: "content", input })),
-    retarget(input) {
-      const result = request.run({}, (context) =>
-        ({ success: true, value: context.service("motion.clip.retarget", retargetMotion, input) }));
-      if (result.success) return result.value;
-      return { success: false, value: null, errors: result.errors.map((error) => ({
-        domain: "constraint", kind: "type", severity: "error", path: error.path, value: error.value,
-        reason: error.reason, expected: error.expected, fix: error.fix,
-      })) };
-    },
     program(source) {
       const selection: IAutoMovieCompilerSelection<"program"> = typeof source === "string"
         ? { target: "program", id: source } : "type" in source ? { target: "program", id: source.id } : source;

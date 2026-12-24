@@ -16,9 +16,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanSignature } from "../audit/humanSignature";
+import { soleContact } from "../audit/soleContact";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
-import { plantPeaks } from "../audit/plantPeaks";
-import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
@@ -519,23 +519,21 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
         frame: { ...frame, position: { x: 0, y: -0.1, z: (i - 1) * 0.1 } },
       });
   const plan = prepareRootTracks(subject, [], [], row.interval, [], body, result.value);
-  function peaks(contacts: readonly Reader.IContact[]) {
-    const reader = preparePerformanceReader({
-      actions: [row], events: [], cues: [], custody: [], contacts, interactions: [], simulations: [],
-    }, row.interval, (instant) => {
-      const sample = plan.sample(instant);
+  // Each planted sole stays where it first touched, and on the ground.
+  for (const { part, start, end } of contacts) {
+    const anchors = new Map<string, { x: number; z: number }>();
+    for (let i = 0; start + i / 24 <= end; ++i) {
+      const sample = plan.sample({ filmSecond: start + i / 24 });
       assert.deepEqual(sample.errors, []);
-      return { success: true, value: { filmSecond: instant.filmSecond, performers: [sample.subject],
-        shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] } };
-    }, undefined, undefined, undefined, new Map([["a", { ...body, sites }]]));
-    return plantPeaks(reader, { subject: "a", rate: { numerator: 24, denominator: 1 } });
+      const sole = soleContact(humanSignature(sample.subject, { ...body, sites }),
+        part === "leftFoot" ? "Left" : "Right");
+      assert.ok(sole);
+      const anchor = anchors.get(sole.socket) ?? sole.point;
+      anchors.set(sole.socket, anchor);
+      assert.ok(Math.hypot(sole.point.x - anchor.x, sole.point.z - anchor.z) <= 0.001);
+      assert.ok(Math.abs(sole.point.y) <= 0.001);
+    }
   }
-  const measured = peaks(contacts);
-  assert.ok(measured.success && measured.value.slip && measured.value.grounded, JSON.stringify(measured));
-  assert.ok(measured.value.slip.value <= 0.001 && measured.value.grounded.value <= 0.001, JSON.stringify(measured.value));
-  const free = peaks([]);
-  assert.ok(free.success);
-  assert.deepEqual(free.value, { slip: null, grounded: null });
 });
 
 test("coaxial forearm twist transfer tolerates machine roundoff on the hand bone offset", () => {

@@ -11,7 +11,6 @@ import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieSkeleton,
   IAutoMovieEnvironmentCollisionShape as Shape,
-  IAutoMovieMotionHumanVerdicts as Human,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePhysicalProfile as Profile,
 } from "@automovie/interface";
@@ -20,11 +19,8 @@ import { test } from "vitest";
 
 import { motionFailure } from "../motion/motionFailure";
 import { carrierGeometry } from "../performance/carrierGeometry";
-import type { IPlacedTrack } from "../performance/IPlacedTrack";
-import { MotionEnvelope } from "../performance/MotionEnvelope";
-import { prepareRootTracks } from "../performance/prepareRootTracks";
-import { retainedMotion } from "../performance/retainedMotion";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { assess } from "./assess";
 import { humanSignature } from "./humanSignature";
 import { installAudit } from "./installAudit";
 import { planBearings } from "./planBearings";
@@ -319,14 +315,12 @@ test("an instantaneous exchange samples the incoming capture point on the depart
   assert.deepEqual(result.value[0]!.samples, [0.5]);
 });
 
-test("raw maximum preserves sub-tolerance evidence and the report grades ROM independently of display", () => {
+test("the report grades ROM independently of display and passes what lies within the tolerance", () => {
   const reader = take((t) => person(0, t < 0.5 ? 0.005 : 0.125), feet, [
     { ...action, interval: { start: 0, end: 0.5 } },
     { ...action, entry: 0.5, interval: { start: 0.5, end: 1 } },
   ]);
   const motion = audit(reader);
-  const raw = motion.rangePeak(reader, "a", { rate, interval: { start: 0, end: 0.25 } });
-  assert.ok(raw.success && Math.abs(raw.value.value - 0.005) < 1e-12);
   const early = motion.humanVerdicts(reader, rate, { start: 0, end: 0.25 });
   assert.ok(early.success && !early.value.findings.some((row) => row.check === "range"));
   const report = motion.humanVerdicts(reader, rate);
@@ -336,19 +330,6 @@ test("raw maximum preserves sub-tolerance evidence and the report grades ROM ind
   assert.equal(excess?.time, 0.5);
   assert.equal(excess?.limit, ROM_TOLERANCE);
   assert.ok(!motion.humanVerdicts(reader, rate, { start: -1, end: 1 }).success);
-});
-
-test("smooth travel resolves on subdivision while a terminal snap retains both witnesses", () => {
-  const smooth = take((t) => person(t / 8));
-  const motion = audit(smooth);
-  assert.deepEqual(motion.continuity(smooth, "a", interval, rate).value, []);
-  const jump = take((t) => ({ ...person(), frames: [joint("head", t === 1 ? 0.2 : 0, 1, t === 1 ? 30 : 0)] }));
-  const result = motion.continuity(jump, "a", interval, rate);
-  assert.ok(result.success);
-  assert.deepEqual(result.value.map((f) => [f.check, f.time]), [["jump", 1], ["turn", 1]]);
-  assert.ok(!motion.continuity(jump, "missing", interval, rate).success);
-  assert.ok(!motion.continuity(take((t) => t === 1 ? { ...person(), frames: [] } : person()),
-    "a", interval, rate).success);
 });
 
 test("signed separation, an off-grid rigid hit and a missing segment remain distinct", () => {
@@ -393,26 +374,6 @@ test("signature readings use the sagittal heading and distinguish a folded limb 
   assert.equal(pose.sockets("Left"), null);
 });
 
-test("inspection keeps pair identities, clock offsets, grouped timing faults and exclusions", () => {
-  const motion = audit(take(() => person()));
-  const performers = ["a", "b"].map((subject) => ({ subject, path: "cast." + subject, airborne: false }));
-  const row: Human.IFinding = { check: "partner", subject: "a+b", act: "stand", instance: 1, time: 1.25,
-    value: 0.03, limit: 0.01, where: "chest" };
-  const fault = { ...row, check: "timing", subject: "a", where: "late" };
-  const packet = motion.humanInspection({ clean: false, findings: [row, fault, { ...fault, where: "early" },
-    { ...row, value: 0.02, time: 1 }] }, performers, 1);
-  assert.ok(packet.success);
-  assert.equal(packet.value.coverage.length, 33);
-  assert.deepEqual(packet.value.findings[0]?.paths, ["cast.a", "cast.b"]);
-  assert.equal(packet.value.findings[0]?.witness.time?.filmTime, 0.25);
-  assert.equal(packet.value.findings[1]?.witness.rank, 2);
-  assert.equal(packet.value.findings[1]?.witness.time, undefined);
-  assert.match(packet.value.findings[1]!.message, /late.*early/);
-  const swim = motion.humanInspection({ clean: true, findings: [] }, [{ ...performers[0]!, airborne: true }]);
-  assert.ok(swim.success && swim.value.coverage.filter((c) => !c.success && c.type === "excluded").length === 9);
-  assert.ok(!motion.humanInspection({ clean: false, findings: [row] }, performers.slice(0, 1)).success);
-});
-
 test("terminal entrants, owner-local shape ids and changing geometry are sampled at their actual poses", () => {
   function solid(entryId: string, x: number, radius: number): Shape {
     return { entryId, id: "same", partId: "part", anchored: false, material: null,
@@ -432,14 +393,14 @@ test("terminal entrants, owner-local shape ids and changing geometry are sampled
     });
     const motion = audit(reader);
     const request: Reader.IInspection = { interval, clearance: 0, pair: ["a", "b"], representation: "proxy" };
-    const result = motion.inspect(reader, { ...request, terminal: true });
+    const result = assess(reader, { ...request, terminal: true });
     assert.ok(result.success && result.value.verdict.type === "violation");
     assert.equal(result.value.verdict.witness.filmTime, 1);
     assert.ok(result.value.evidence.some((e) => "filmSecond" in e.domain && e.domain.filmSecond === 1));
     const report = motion.check(reader, rate);
     assert.ok(report.success && report.value.some((row) => row.verdict.type === "violation"));
     if (!entrant) {
-      const open = motion.inspect(reader, request);
+      const open = assess(reader, request);
       assert.ok(open.success && open.value.verdict.type === "undecided");
     }
   }
@@ -479,76 +440,6 @@ function site(name: string, x: number, y: number, z: number): Reader.IFrame {
   return { type: "site", performer: "a", path: [name], world: T.of({ x, y, z }, frame.rotation) };
 }
 
-test("a held ball ignores heel travel, an ordinary plant remembers the heel through a rocker", () => {
-  const contact = { ...feet[0]!, start: 0.125, end: 0.625 };
-  const request = { subject: "a", rate: { numerator: 4, denominator: 1 } };
-  const points = (t: number) => ({ ...person(), frames: [
-    site("heelLeft", t === 0.625 ? 0.04 : 0, t === 0.375 ? 0.01 : 0, t === 0.625 ? 0.03 : 0),
-    site("ballLeft", 0, -0.0000005, 0.18), site("toeLeft", 0, 0.01, 0.24),
-  ] });
-  const ordinary = take(points, [{ ...contact, socket: undefined }]);
-  const motion = audit(ordinary);
-  assert.ok(!motion.plantPeaks(ordinary, { ...request, rate: { numerator: 2 ** 52, denominator: 1 } }).success);
-  const result = motion.plantPeaks(ordinary, request);
-  assert.ok(result.success && result.value.slip && result.value.grounded);
-  assert.equal(result.value.slip.filmSecond, 0.625);
-  assert.ok(Math.abs(result.value.slip.value - 0.05) < 1e-12);
-  assert.equal(result.value.grounded.filmSecond, 0.375);
-  assert.equal(result.value.grounded.value, 0.0000005);
-  const pivot = take(points, [{ ...contact, socket: { type: "named", name: "ball" } }]);
-  const held = motion.plantPeaks(pivot, request);
-  assert.ok(held.success && held.value.slip?.value === 0 && held.value.slip.filmSecond === 0.125);
-  const moving = take((t) => ({ ...person(), frames: [site("ballLeft", t === 0.625 ? 0.03 : 0, 0.01, 0.18)] }),
-    [{ ...contact, socket: "ball" }]);
-  assert.equal(motion.plantPeaks(moving, request).value?.slip?.value, 0.03);
-  assert.ok(!motion.plantPeaks(take(() => person()), request).success);
-  assert.deepEqual(motion.plantPeaks(take(points, []), request).value, { slip: null, grounded: null });
-  assert.ok(!motion.plantPeaks(take(points, [{ ...contact, start: -1 }]), request).success);
-});
-
-test("two complete soles bound a signed stability margin at a covered central observation", () => {
-  const soles = (x: number) => ({ ...person(), frames: [joint("hips", x, 1),
-    site("heelLeft", 1, 0, -1), site("ballLeft", 1, 0, 0), site("toeLeft", 1, 0, 1),
-    site("heelRight", -1, 0, -1), site("ballRight", -1, 0, 0), site("toeRight", -1, 0, 1)] });
-  const channel = { type: "position", entity: "a", name: "root", frame: "world" } as const;
-  function tracked(x: number, tracks: IPlacedTrack[] = [], limit?: "limb" | "antipodal"): Reader {
-    const plan = prepareRootTracks(soles(x), [{ entryId: "a", id: "hip", partId: "hips", anchored: false,
-      material: null, frame, geometry: { kind: "sphere", radius: 0.125 },
-      bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } }], tracks, interval);
-    const reader = preparePerformanceReader({
-      actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
-    }, interval, (instant) => {
-      const sample = plan.sample(instant);
-      const subject = instant.side !== "left" ? sample.subject :
-        limit === "limb" ? soles(2) : limit === "antipodal" ?
-          { ...sample.subject, root: { ...frame, rotation: { x: 0, y: 0, z: 0, w: -1 } } } : sample.subject;
-      return { success: true, value: { filmSecond: instant.filmSecond, performers: [subject],
-        shapes: sample.shapes, effects: [], flights: [], inHand: [], groupContacts: [] } };
-    }, take(() => soles(x)));
-    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope([plan]) });
-    return reader;
-  }
-  const still = tracked(0);
-  const motion = audit(still);
-  const request = { subject: "a", at: { filmSecond: 0.5 }, halfStep: 1 / 240, pendulumHipHeights: 1.34 };
-  assert.equal(motion.stabilityMargin(still, request).value, 1);
-  assert.ok(!motion.stabilityMargin(tracked(0, [], "limb"), request).success);
-  assert.equal(motion.stabilityMargin(tracked(0, [], "antipodal"), request).value, 1);
-  assert.equal(motion.stabilityMargin(tracked(2), request).value, -1);
-  const moving = tracked(0, [{ performer: "a", action: "walk", start: 0, end: 1, stop: 1,
-    command: { type: "curve", start: "start", end: "end", shape: "linear",
-      keys: { type: "position", channel, from: origin, to: { ...origin, x: 4 } } } }]);
-  const leaving = motion.stabilityMargin(moving, request);
-  assert.ok(leaving.success && leaving.value < 0);
-  assert.ok(!motion.stabilityMargin(still, { ...request, at: { filmSecond: 0 } }).success);
-  assert.ok(!motion.stabilityMargin(take(() => person()), request).success);
-  const jump = tracked(0, [{ performer: "a", action: "jump", start: 0.501, end: 1, stop: 1,
-    command: { type: "hold", start: "start", end: "end",
-      constant: { type: "position", channel, value: { ...origin, x: 1 } } } }]);
-  assert.ok(!motion.stabilityMargin(jump, request).success);
-  assert.ok(!motion.stabilityMargin(take(() => soles(0)), request).success);
-});
-
 test("a new shape in the left limit can witness a breach even when absent at the exact closing pose", () => {
   const reader = preparePerformanceReader({
     actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
@@ -562,7 +453,7 @@ test("a new shape in the left limit can witness a breach even when absent at the
     return { success: true, value: { filmSecond, performers: [a, { ...a, id: "b" }], shapes,
       effects: [], flights: [], inHand: [], groupContacts: [] } };
   });
-  const result = audit(reader).inspect(reader, { pair: ["a", "b"], interval, clearance: 0, representation: "proxy" });
+  const result = assess(reader, { pair: ["a", "b"], interval, clearance: 0, representation: "proxy" });
   assert.ok(result.success && result.value.verdict.type === "violation");
   assert.deepEqual(result.value.evidence.find((e) => e.shapes[1] === "late")?.domain, { filmSecond: 1, side: "left" });
 });
@@ -644,37 +535,6 @@ test("joint segments supply the included knee angle without inventing a roll", (
   assert.ok(!compareFrames(reader, { first, second, at, measure: "aim" }).success);
   assert.ok(!compareFrames(reader, { first, second: { ...second, bones: ["leftFoot", "leftFoot"] },
     at, measure: "tilt" }).success);
-});
-test("distance peaks use the first plateau sample and never inject contact boundaries", () => {
-  const times: number[] = [];
-  const reader = take((t) => {
-    times.push(t);
-    return person(t === 1 / 48 ? 99 : [0, 2, 2, 0, 3][Math.round(t * 24)]!);
-  }, [{ ...feet[0]!, start: 1 / 48 }]);
-  const at = { interval: { start: 0, end: 4 / 24 }, rate: { numerator: 24, denominator: 1 } };
-  const first = { type: "joint", performer: "a", path: ["hips"] } as const;
-  const second = { type: "point", point: { x: 0, y: 1, z: 0 } } as const;
-  const pairs = [{ first, second }, { first: second, second: first }];
-  const motion = audit(reader);
-  assert.deepEqual(motion.distancePeaks(reader, { at, pairs, above: 1 }).value, [
-    { pair: 0, filmSecond: 1 / 24, value: 2 },
-    { pair: 1, filmSecond: 1 / 24, value: 2 },
-  ]);
-  assert.deepEqual(times, [0, 1 / 24, 2 / 24, 3 / 24, 4 / 24]);
-  assert.deepEqual(motion.distancePeaks(reader, { at, pairs, above: 2 }).value, []);
-  assert.equal(motion.distancePeaks(reader, { at, pairs: [], above: 2 }).success, false);
-});
-
-test("speed uses adjacent samples, timestamps the later sample and refuses incomplete observations", () => {
-  const reader = take((t) => person(t === 0.5 ? 2 : 0));
-  const frames = [{ type: "joint", performer: "a", path: ["hips"] }] as const;
-  const motion = audit(reader);
-  const at = { rate, interval };
-  assert.deepEqual(motion.peakSpeed(reader, { at, frames }).value, { filmSecond: 0.5, value: 4 });
-  assert.equal(motion.peakSpeed(reader, { at: { rate, interval: { start: 0, end: 0.25 } }, frames }).success, false);
-  const missing = { type: "site", performer: "a", path: ["fistLeft"] } as const;
-  assert.equal(motion.peakSpeed(reader, { at, frames: [...frames, missing] }).success, false);
-  assert.equal(motion.distancePeaks(reader, { at, pairs: [{ first: frames[0], second: missing }], above: 0 }).success, false);
 });
 test("the capture secant restarts after a flight with no extrapolation across the gap", () => {
   const plants = feet.flatMap((foot) => [{ ...foot, end: 0.25 }, { ...foot, start: 0.75 }]);
@@ -972,5 +832,4 @@ test("a pose refused between two frames returns its own refusal", () => {
   const refusal = motionFailure("motion.fit", "range", 8.64, "an admitted joint angle", "The fitted joint exceeds its range.");
   const reader: Reader = { ...whole, read: (instant) => instant.filmSecond === 0.25 ? refusal : whole.read(instant) };
   assert.deepEqual(audit(reader).humanVerdicts(reader, rate), refusal);
-  assert.deepEqual(audit(reader).continuity(reader, "a", interval, rate), refusal);
 });

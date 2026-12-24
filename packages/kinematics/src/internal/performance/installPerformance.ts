@@ -20,7 +20,6 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareDrives } from "../human-drive/prepareDrives";
-import { observeStepOver } from "../human-step-over/observeStepOver";
 import type { IBearingCourse } from "../human-support/IBearingCourse";
 import { motionFailure } from "../motion/motionFailure";
 import type { installReplay } from "../playback/installReplay";
@@ -922,22 +921,6 @@ export function installPerformance(
         });
         return listed.success ? { success: true, value: { ids, humans: listed.value } } : listed;
       },
-      stepOver(reader, { subject, action, occurrence, rate }) {
-        const steps = rigsOf(reader)?.get(subject)?.steps?.filter((item) => {
-          const row = item.action;
-          if (row.action !== action || row.interval.end < reader.interval.start ||
-              row.interval.start > reader.interval.end) return false;
-          if (!occurrence) return true;
-          const actual = row.occurrence;
-          return actual.root === occurrence.root && actual.path.length === occurrence.path.length &&
-            actual.path.every((name, i) => name === occurrence.path[i]) &&
-            actual.iterations.length === occurrence.iterations.length &&
-            actual.iterations.every((index, i) => index === occurrence.iterations[i]);
-        });
-        if (steps?.length !== 1) return motionFailure("motion.stepOver", "reference", action,
-          "one retained crossing", "The requested step is absent or ambiguous.");
-        return observeStepOver(reader, subject, steps[0]!.action, steps[0]!.clock, rate);
-      },
       branch(source, edit) {
         const original = prepare(source);
         if (!original.success) return original;
@@ -1072,7 +1055,7 @@ type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
 type Timing = IAutoMovieResult<Schedule, IAutoMovieCompilerFinding, Schedule | null>;
 
 type Methods = Pick<Motion["query"], "extent" | "instant" | "eventWindow" | "playbackWindow" | "shapeWindow"> &
-  Pick<Motion["audit"], "stepOver" | "diagnose"> & Pick<Motion["author"], "branch"> & {
+  Pick<Motion["audit"], "diagnose"> & Pick<Motion["author"], "branch"> & {
     prepare(
       source: Reader.ISource,
       demand?: Reader.IRequest,

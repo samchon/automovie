@@ -3,8 +3,9 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMovieCompilerVerdict as Verdict,
 } from "@automovie/interface";
@@ -22,7 +23,7 @@ export function assess(
   input: Reader.IInspection,
   samples: readonly number[] = [],
   enclose = prepareAuditBounds(reader, input.interval),
-): ReturnType<Motion["audit"]["inspect"]> {
+): IAutoMovieResult<Reader.IAssessment, IAutoMovieCompilerFinding, null> {
   const { interval, pair, representation, clearance } = input;
   const { start, end } = interval;
   if (!(start >= reader.interval.start && end <= reader.interval.end && start <= end &&
