@@ -24,9 +24,13 @@ import { FILTER_TEXT_LIMIT } from "./FILTER_TEXT_LIMIT";
  * `script`, for the caller to write at that path before the run.
  *
  * The caller may select an absolute stream index. Omitting it selects the
- * first video stream. Enable `presentation` to retain input PTS and emit
- * `showinfo` for the actual selected frames, in PNG order. An empty list or a
- * frame or stream index outside the nonnegative safe integers throws.
+ * first video stream. With `clock` the input PTS are kept, and a second output
+ * lists the same frames in PNG order as `framecrc`. Its time base is the
+ * stream's own, because the default is one tick per frame of the average rate
+ * and rounds. An empty list or a frame or stream index outside the nonnegative
+ * safe integers throws.
+ *
+ * @reference FFmpeg documentation: `-enc_time_base`, and the `framecrc` muxer.
  *
  * ```ts
  * planVideoFrames({
@@ -65,35 +69,49 @@ export function planCaptureVideoFrames(
     );
     start = end + 1;
   }
-  const filter: string = `select='${terms.join("+")}'${props.presentation === true ? ",showinfo=checksum=0" : ""}`;
-  const { filterFile }: IAutoMoviePlanVideoFramesProps = props;
+  const filter: string = `select='${terms.join("+")}'`;
+  const { filterFile, clock }: IAutoMoviePlanVideoFramesProps = props;
   const script: AutoMovieRenderCapture.IVideoFramesPlan["script"] =
     filterFile !== undefined && filter.length > FILTER_TEXT_LIMIT
       ? { path: filterFile.path, text: filter }
       : undefined;
   const digits: number = String(sorted.length - 1).length;
+  // Both outputs select the same frames of the one decoded stream.
+  const selection: readonly string[] = [
+    "-map",
+    videoStreamMap(props.streamIndex),
+    "-an",
+    ...(script === undefined
+      ? ["-vf", filter]
+      : [
+          (filterFile?.major ?? 6) < 7 ? "-filter_script:v" : "-/filter:v",
+          script.path,
+        ]),
+    "-fps_mode",
+    "passthrough",
+  ];
   return {
     arguments: [
       "-hide_banner",
       "-nostats",
       "-y",
-      ...(props.presentation === true ? ["-copyts"] : []),
+      ...(clock === undefined ? [] : ["-copyts"]),
       "-i",
       props.file,
-      "-map",
-      videoStreamMap(props.streamIndex),
-      "-an",
-      ...(script === undefined
-        ? ["-vf", filter]
-        : [
-            (filterFile?.major ?? 6) < 7 ? "-filter_script:v" : "-/filter:v",
-            script.path,
-          ]),
-      "-fps_mode",
-      "passthrough",
+      ...selection,
       "-start_number",
       "0",
       `${props.directory}/s%0${digits}d.png`,
+      ...(clock === undefined
+        ? []
+        : [
+            ...selection,
+            "-enc_time_base",
+            (clock.major ?? 6) < 7 ? "-1" : "demux",
+            "-f",
+            "framecrc",
+            clock.path,
+          ]),
     ],
     ...(script === undefined ? {} : { script }),
     files: new Map(

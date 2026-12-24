@@ -10,6 +10,7 @@ import type {
   IAutoMovieCaptureVideoSource,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
+  IAutoMoviePlanVideoFramesProps,
   IAutoMovieResult,
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
@@ -29,6 +30,7 @@ import { drawScreenView } from "../raster-processing/drawScreenView";
 import { narrowPngTexels } from "../raster-processing/narrowPngTexels";
 import { readPngHighRange } from "../raster-processing/readPngHighRange";
 import { RENDER_PASSES } from "../render-passes/RENDER_PASSES";
+import { VIDEO_CLOCK_FILE } from "./VIDEO_CLOCK_FILE";
 import { VIDEO_FILE_VIEW } from "./VIDEO_FILE_VIEW";
 import { VIDEO_FILTER_FILE } from "./VIDEO_FILTER_FILE";
 import { VIDEO_SCENE_CUT_REPORT } from "./VIDEO_SCENE_CUT_REPORT";
@@ -183,21 +185,32 @@ export async function runVideo(
     ...(props.streamIndex === undefined
       ? {}
       : { streamIndex: props.streamIndex }),
-    presentation: props.extract !== undefined,
-    filterFile: {
-      path: `${opened.directory}/${VIDEO_FILTER_FILE}`,
-      ...(props.ffmpegMajor === undefined ? {} : { major: props.ffmpegMajor }),
-    },
+    ...(props.extract === undefined ? {} : { clock: fileOf(VIDEO_CLOCK_FILE) }),
+    filterFile: fileOf(VIDEO_FILTER_FILE),
   });
+  function fileOf(name: string): IAutoMoviePlanVideoFramesProps.IFile {
+    return {
+      path: `${opened.directory}/${name}`,
+      ...(props.ffmpegMajor === undefined ? {} : { major: props.ffmpegMajor }),
+    };
+  }
   await folder.claim([
     ...extracted.values(),
     ...(script === undefined ? [] : [VIDEO_FILTER_FILE]),
+    ...(props.extract === undefined ? [] : [VIDEO_CLOCK_FILE]),
   ]);
   if (script !== undefined) await folder.write(VIDEO_FILTER_FILE, script.text);
   const selectedFrames: number[] = [...extracted.keys()];
   let presentation: IAutoMovieCaptureVideoSource.IPresentation | undefined;
   if (props.extract === undefined) await props.run(extraction);
-  else presentation = await props.extract(extraction, selectedFrames);
+  else {
+    presentation = await props.extract(
+      extraction,
+      selectedFrames,
+      `${opened.directory}/${VIDEO_CLOCK_FILE}`,
+    );
+    await folder.remove(VIDEO_CLOCK_FILE);
+  }
   if (script !== undefined) await folder.remove(VIDEO_FILTER_FILE);
   const captured: Awaited<ReturnType<typeof run>> = await run({
     plan: planned,

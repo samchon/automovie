@@ -6,13 +6,20 @@ import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
 void test("extracts requested frame ranges once and preserves input timestamps", () => {
   const frames = [13, 8, 7, 8, 9];
   const plan = planCaptureVideoFrames({
-    file: "input.mp4", directory: "stills", frames, streamIndex: 2, presentation: true,
+    file: "input.mp4", directory: "stills", frames, streamIndex: 2, clock: { path: "stills/clock.txt" },
   });
   assert.deepEqual(plan.arguments, [
     "-hide_banner", "-nostats", "-y", "-copyts", "-i", "input.mp4",
-    "-map", "0:2", "-an", "-vf", "select='between(n,7,9)+eq(n,13)',showinfo=checksum=0",
+    "-map", "0:2", "-an", "-vf", "select='between(n,7,9)+eq(n,13)'",
     "-fps_mode", "passthrough", "-start_number", "0", "stills/s%01d.png",
+    // The same frames again, each with its ticks on the stream's own time base.
+    "-map", "0:2", "-an", "-vf", "select='between(n,7,9)+eq(n,13)'",
+    "-fps_mode", "passthrough", "-enc_time_base", "-1", "-f", "framecrc", "stills/clock.txt",
   ]);
+  const later = planCaptureVideoFrames({
+    file: "input.mp4", directory: "stills", frames, clock: { path: "stills/clock.txt", major: 7 },
+  }).arguments;
+  assert.equal(later[later.indexOf("-enc_time_base") + 1], "demux");
   assert.deepEqual([...plan.files], [
     [7, "s0.png"], [8, "s1.png"], [9, "s2.png"], [13, "s3.png"],
   ]);

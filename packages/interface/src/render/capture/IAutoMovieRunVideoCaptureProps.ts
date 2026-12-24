@@ -41,8 +41,8 @@ export interface IAutoMovieRunVideoCaptureProps {
   run: (args: readonly string[]) => Promise<void>;
 
   /**
-   * Major version of the FFmpeg `run` starts, which decides how it reads a long
-   * filter from a file. Default 6.
+   * Major version of the FFmpeg `run` starts, which decides how it names some
+   * options. Default 6.
    */
   ffmpegMajor?: number;
 
@@ -51,13 +51,16 @@ export interface IAutoMovieRunVideoCaptureProps {
 
   /**
    * Run the picture extraction and bind its timestamps to the source bytes.
-   * The arguments preserve input PTS and report frames in the supplied order.
+   * The arguments preserve input PTS and list the frames, in the supplied order,
+   * in the file `clock` as FFmpeg's `framecrc` writes them. The file is removed
+   * once this settles.
    * If omitted, `run` extracts the stills and the record carries estimated
    * sampling seconds only.
    */
   extract?: (
     args: readonly string[],
     frames: readonly number[],
+    clock: string,
   ) => Promise<IAutoMovieCaptureVideoSource.IPresentation>;
 
   /** Source revision the host captures from. */
