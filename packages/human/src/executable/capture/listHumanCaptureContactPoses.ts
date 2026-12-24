@@ -45,7 +45,7 @@ export function listHumanCaptureContactPoses(
   const knee = (side: Side): IHumanSelfContactDeclaration[] => [press(`${side}LowerLeg`, `${side}UpperLeg`)];
   const hip = (side: Side): IHumanSelfContactDeclaration[] => ["hips", "spine"].map((region) => press(`${side}UpperLeg`, region));
   const adduction = (side: Side): IHumanSelfContactDeclaration[] =>
-    ["chest", "upperChest", "spine", `${side}Shoulder`].map((region) => press(`${side}UpperArm`, region));
+    ["chest", "spine", `${side}Shoulder`].map((region) => press(`${side}UpperArm`, region));
   const both = (make: (side: Side) => IHumanSelfContactDeclaration[]): IHumanSelfContactDeclaration[] => [...make("left"), ...make("right")];
   const legs: IHumanSelfContactDeclaration[] = ["UpperLeg", "LowerLeg"].flatMap((left) =>
     ["UpperLeg", "LowerLeg"].map((right) => touch(`left${left}`, `right${right}`)));
@@ -77,7 +77,7 @@ export function listHumanCaptureContactPoses(
     // Kapandji, The Shoulder, Fig. 4. The trunk stops frontal adduction
     // at anatomical neutral. Further adduction requires flexion or extension.
     // https://graphics.cs.cmu.edu/nsp/course/16899-s16/papers/Kapandji.pdf
-    stand("arms-adducted", both(adduction), region("torso", "chest", "upperChest", "leftUpperArm", "rightUpperArm"), ["front", "front-right", "back-right"]),
+    stand("arms-adducted", both(adduction), region("torso", "chest", "leftUpperArm", "rightUpperArm"), ["front", "front-right", "back-right"]),
     stand("elbow-full-flexion", elbow("right"), region("arms", "rightUpperArm", "rightLowerArm", "rightHand", "rightIndexDistal", "rightMiddleDistal", "jaw", "leftUpperArm"), ["front", "right", "front-right"]),
     stand("knee-raised-flexion", [...knee("right"), ...hip("right")], region("leg", "rightUpperLeg", "rightLowerLeg"), ["right", "front-right", "below"]),
     stand("deep-squat", [...both(knee), ...both(hip)], lower, ["right", "front-right", "front"]),
@@ -85,11 +85,11 @@ export function listHumanCaptureContactPoses(
     stand("legs-crossed", [...legs, ...both(hip)], lower, ["front", "front-right", "right"]),
     stand("arm-across-chest", [
       ...adduction("right"),
-      ...["chest", "upperChest", "leftShoulder", "leftUpperArm"].map((on) => touch("rightLowerArm", on)),
-      ...laid(["chest", "upperChest", "leftShoulder", "leftUpperArm"]),
-    ], region("reach", "upperChest", "rightUpperArm", "rightLowerArm", "rightHand", "rightMiddleDistal", "leftUpperArm"), ["front", "front-left", "front-right"]),
+      ...["chest", "leftShoulder", "leftUpperArm"].map((on) => touch("rightLowerArm", on)),
+      ...laid(["chest", "leftShoulder", "leftUpperArm"]),
+    ], region("reach", "chest", "rightUpperArm", "rightLowerArm", "rightHand", "rightMiddleDistal", "leftUpperArm"), ["front", "front-left", "front-right"]),
     stand("hand-on-cheek", [...elbow("right"), ...laid(["head", "jaw"])], region("cheek", "head", "jaw", "rightHand"), ["front", "front-right", "right"]),
-    stand("chin-to-chest", ["head", "jaw"].flatMap((chin) => [press(chin, "neck"), press(chin, "upperChest")]), "neck", ["right", "front-right", "front"]),
+    stand("chin-to-chest", ["head", "jaw"].flatMap((chin) => [press(chin, "neck"), press(chin, "chest")]), "neck", ["right", "front-right", "front"]),
     face("jaw-closed", {}),
     face("jaw-open", { jawOpen: 1 }),
     face("full-blink", { eyeBlinkLeft: 1, eyeBlinkRight: 1 }),

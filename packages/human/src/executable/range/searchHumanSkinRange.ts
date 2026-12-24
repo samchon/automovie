@@ -38,7 +38,7 @@ const LIMBS: Readonly<Record<string, readonly string[]>> = {
     "rightLittleProximal", "rightLittleIntermediate", "rightLittleDistal",
   ],
   leg: ["rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes"],
-  trunk: ["spine", "chest", "upperChest", "neck", "head"],
+  trunk: ["spine", "chest", "neck", "head"],
 };
 
 function main([person, limb, mixtures, file, identity]: string[]): void {

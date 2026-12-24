@@ -50,11 +50,11 @@ export const HUMAN_CAPTURE_STANCES = {
     rightUpperLeg: [-0.83, 0.11, 0], rightLowerLeg: [0.37], rightFoot: [0.64, 0], rightToes: [0.44],
   },
   "spine-bent-twisted": {
-    spine: [0.19, 0.23, 1], chest: [0.3, 0.32, 0.43], upperChest: [0.27, 0.25, 1],
+    spine: [0.19, 0.23, 1], chest: [0.3, 0.32, 0.43],
     neck: [0.22, 0.25, 0.63], head: [0.18, 0.13, 0.32],
   },
   "spine-arched": {
-    spine: [-0.6, 0, 0], chest: [-0.75, 0, 0], upperChest: [-0.67, 0, 0], neck: [-0.5, 0, 0], head: [-0.36, 0, 0],
+    spine: [-0.6, 0, 0], chest: [-0.75, 0, 0], neck: [-0.5, 0, 0], head: [-0.36, 0, 0],
     UpperArm: [-0.33, 0.2, -0.22], LowerArm: [0.2, null, 0],
   },
   "fist-and-spread": {
@@ -106,10 +106,10 @@ export const HUMAN_CAPTURE_STANCES = {
   "thumb-opposition": { ...HELD, ...THUMB },
 
   // The trunk and the neck.
-  "spine-flexion": { spine: [0.38], chest: [0.63], upperChest: [0.5] },
-  "spine-extension": { spine: [-0.83], chest: [-1], upperChest: [-1] },
-  "spine-side-bend": { spine: [0, 0.71, 0], chest: [0, 0.8, 0], upperChest: [0, 0.75, 0] },
-  "spine-twist": { spine: [0, 0, 1], chest: [0, 0, 0.71], upperChest: [0, 0, 1] },
+  "spine-flexion": { spine: [0.38], chest: [0.63] },
+  "spine-extension": { spine: [-0.83], chest: [-1] },
+  "spine-side-bend": { spine: [0, 0.71, 0], chest: [0, 0.8, 0] },
+  "spine-twist": { spine: [0, 0, 1], chest: [0, 0, 0.71] },
   "neck-flexion": { neck: [0.89], head: [0.44] },
   "neck-extension": { neck: [-0.8], head: [-0.5] },
   "neck-side-bend": { neck: [0, 0.75, 0], head: [0, 0.38, 0] },

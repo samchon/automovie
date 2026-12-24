@@ -28,7 +28,7 @@ const SIDES: readonly IHumanCaptureRegion[] = [
 /** The regions of the close-ups. Those of the left side reflect those of the right. */
 export const HUMAN_CAPTURE_REGIONS: readonly IHumanCaptureRegion[] = [
   { name: "neck", joints: ["neck", "head"], from: ["front", "right", "back", "front-right"] },
-  { name: "spine", bones: ["spine", "chest", "upperChest"], from: ["front", "back", "right", "front-right"] },
+  { name: "spine", bones: ["spine", "chest"], from: ["front", "back", "right", "front-right"] },
   { name: "pelvis", bones: ["hips"], from: ["front", "back", "right", "below"] },
   { name: "groin", joints: ["rightUpperLeg", "leftUpperLeg"], from: ["front", "below", "front-right", "back"] },
   {
