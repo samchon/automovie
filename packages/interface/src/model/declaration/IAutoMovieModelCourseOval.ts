@@ -24,4 +24,12 @@ export interface IAutoMovieModelCourseOval {
    * @exclusiveMinimum 0
    */
   radius: number;
+
+  /**
+   * How long a copy is that lies on the course with both of its ends, metres, as a `path`
+   * states it. Absent, a copy lies on it with its own origin alone.
+   *
+   * @exclusiveMinimum 0
+   */
+  link?: number;
 }

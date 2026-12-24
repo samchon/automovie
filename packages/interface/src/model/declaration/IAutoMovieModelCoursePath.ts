@@ -29,6 +29,18 @@ export interface IAutoMovieModelCoursePath {
 
   /** Whether each copy turns with the path. False, it keeps the direction of the repeat's frame. */
   turns?: boolean;
+
+  /**
+   * How long a copy is that lies on the path with both of its ends, such as the stiff link of
+   * a chain or the pallet of a walkway, metres. Its frame is then the middle between the two
+   * places half this length before and behind it along the path, with `+Z` from the one to the
+   * other. On an arc that middle lies inside of the path. Beyond an open end the path goes
+   * straight on. Absent, a copy lies on the path with its own origin alone, such as a car that
+   * hangs from one point.
+   *
+   * @exclusiveMinimum 0
+   */
+  link?: number;
 }
 export namespace IAutoMovieModelCoursePath {
   /** A straight piece. */
