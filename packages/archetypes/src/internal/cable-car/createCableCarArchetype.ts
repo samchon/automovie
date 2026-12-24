@@ -113,11 +113,6 @@ export function createCableCarArchetype(
           reason: "The windows end below the roof.",
         },
         {
-          terms: { cabinLength: 1, wall: -2, seatDepth: -2 },
-          minimum: 0,
-          reason: "Passengers stand between the benches.",
-        },
-        {
           terms: { cabinWidth: 1, wall: -2 },
           minimum: 0,
           reason: "The cabin is wider than its walls.",
@@ -281,6 +276,15 @@ export function createCableCarArchetype(
         carries: ["rearLeaf"],
         rides: "hanger",
       },
+    ],
+    relations: [
+      { type: "apart", things: ["frontBench"], from: ["rearBench"] },
+      {
+        type: "apart",
+        things: ["frontLeaf", "rearLeaf"],
+        from: ["roof", "deck", "besideFrontPanel", "besideFrontPane", "besideRearPanel", "besideRearPane"],
+      },
+      { type: "apart", things: ["roof"], from: ["grip"] },
     ],
     sites: [
       {
