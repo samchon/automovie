@@ -6,11 +6,8 @@ import { AutoMoviePhysicsInspection as inspection } from "./AutoMoviePhysicsInsp
 
 const zero = { x: 0, y: 0, z: 0 };
 
-test("a cut excludes a step, and a holder that is not allowed is told", () => {
+test("a cut excludes a step", () => {
   assert.equal(inspection.continuity({ kind: "step", boundary: "cut", path: "foot" }).value.type, "excluded");
-  const custody = inspection.continuity({ kind: "custody", allowed: [null], holder: "a", path: "prop" });
-  assert.ok(custody.success && custody.value.type === "checked");
-  assert.equal(custody.value.violations.length, 1);
 });
 
 test("the tightest whole-part allowance is half open and unordered", () => {

@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { prepareBlockSparseLdl } from "./prepareBlockSparseLdl";
-import { prepareSparseLdl } from "./prepareSparseLdl";
 
 describe("prepareBlockSparseLdl", () => {
-  it("matches scalar prepareSparseLdl on general 3x3 block-sparse SPD matrices and refuses indefinite or NaN blocks", () => {
+  it("solves general 3x3 block-sparse SPD matrices and refuses indefinite or NaN blocks", () => {
     const m: number = 8;
     const n: number = 3 * m;
     // Build a sparse SPD block graph with fill-in (a ring + cross chords).
@@ -52,35 +51,17 @@ describe("prepareBlockSparseLdl", () => {
       }
     }
 
-    // Build equivalent scalar upper-triangle CSC for prepareSparseLdl.
-    const ap: Int32Array = new Int32Array(n + 1);
-    for (let col: number = 0; col < n; ++col)
-      for (let row: number = 0; row <= col; ++row)
-        if (dense[row * n + col] !== 0 || row === col) ++ap[col + 1]!;
-    for (let col: number = 0; col < n; ++col) ap[col + 1]! += ap[col]!;
-    const ai: Int32Array = new Int32Array(ap[n]!);
-    const ax: Float64Array = new Float64Array(ap[n]!);
-    let w: number = 0;
-    for (let col: number = 0; col < n; ++col)
-      for (let row: number = 0; row <= col; ++row)
-        if (dense[row * n + col] !== 0 || row === col) {
-          ai[w] = row;
-          ax[w] = dense[row * n + col]!;
-          ++w;
-        }
-
     const blockLdl = prepareBlockSparseLdl(m, bp, bi);
-    const scalarLdl = prepareSparseLdl(n, ap, ai);
     assert.ok(blockLdl.factor(bx));
-    assert.ok(scalarLdl.factor(ax));
 
     const rhs: Float64Array = Float64Array.from({ length: n }, (_, i) => Math.sin(3 * i + 1));
     const xb: Float64Array = rhs.slice();
-    const xs: Float64Array = rhs.slice();
     blockLdl.solve(xb);
-    scalarLdl.solve(xs);
-    for (let i: number = 0; i < n; ++i)
-      assert.ok(nclose(xb[i]!, xs[i]!, 1e-13), `index ${i}: ${xb[i]} vs ${xs[i]}`);
+    // The whole matrix times the answer is the right side again.
+    for (let i: number = 0; i < n; ++i) {
+      const back: number = xb.reduce((sum, value, j) => sum + dense[i * n + j]! * value, 0);
+      assert.ok(nclose(back, rhs[i]!, 1e-13), `row ${i}: ${back} instead of ${rhs[i]}`);
+    }
 
     // Indefinite diagonal entry must be rejected.
     const bad: Float64Array = bx.slice();

@@ -15,7 +15,6 @@ import { listGarmentTies } from "./listGarmentTies";
 import { minimizeGarment } from "./minimizeGarment";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
-import { prepareSparseLdl } from "./prepareSparseLdl";
 import { projectGarmentSeams } from "./projectGarmentSeams";
 
 /** Synthetic moduli of a light woven sheet. */
@@ -154,19 +153,6 @@ describe("garmentNewton", () => {
     assert.ok(contacts.positions[1]! < 0);
     assert.deepEqual(contacts.positions.slice(size), fixed);
     assert.ok(contacts.steps.subarray(size).every((step) => step === 0));
-  });
-
-  it("solves a positive definite matrix and refuses any other", () => {
-    // The upper triangle of [4 1 0; 1 3 2; 0 2 s]. Its determinant is 11 s - 16.
-    const ldl = prepareSparseLdl(3, Int32Array.of(0, 1, 3, 5), Int32Array.of(0, 0, 1, 1, 2));
-    const x: Float64Array = Float64Array.of(6, 13, 19);
-    assert.ok(ldl.factor(Float64Array.of(4, 1, 3, 2, 5)));
-    ldl.solve(x);
-    for (const [i, value] of [1, 2, 3].entries()) assert.ok(nclose(x[i]!, value, 1e-14));
-    assert.ok(!ldl.factor(Float64Array.of(4, 1, 3, 2, 1)));
-    assert.ok(!ldl.factor(Float64Array.of(4, 1, 3, 2, NaN)));
-    assert.ok(!ldl.factor(Float64Array.of(0, 1, 3, 2, 5)));
-    assert.ok(ldl.factor(Float64Array.of(4, 1, 3, 2, 2)));
   });
 
   it("assembles free particles only and reports an indefinite tangent", () => {

@@ -1,7 +1,10 @@
 /*
- * Block 3x3 left-looking sparse LDL^T factorization over compressed block columns,
- * lifting QDLDL (https://github.com/osqp/qdldl, af62a6f2, Apache-2.0) from
- * scalar entries to 3x3 particle blocks.
+ * Ported from QDLDL, https://github.com/osqp/qdldl.
+ * Copyright 2018, Paul Goulart, Bartolomeo Stellato, Goran Banjac, The OSQP developers
+ * Licensed under the Apache License, Version 2.0.
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Changed: the entries are 3x3 particle blocks over compressed block columns.
  */
 
 /**
