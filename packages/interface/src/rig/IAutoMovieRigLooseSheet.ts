@@ -125,6 +125,17 @@ export namespace IAutoMovieRigLooseSheet {
      */
     readonly count: number;
 
+    /** Id of a material of the rig. */
+    readonly material?: string;
+
+    /**
+     * Seconds by which its stress runs ahead of its strain, as `retardation` of the sheet
+     * states it.
+     *
+     * @minimum 0
+     */
+    readonly retardation?: number;
+
     /**
      * Thickness, metres.
      *

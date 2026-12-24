@@ -1,3 +1,5 @@
+import type { IAutoMovieRigSiteOnLoose } from "./IAutoMovieRigSiteOnLoose";
+
 /** What every loose part made of points states. */
 export interface IAutoMovieRigLooseMatter {
   /** Id among links, sites and loose parts. */
@@ -20,6 +22,15 @@ export interface IAutoMovieRigLooseMatter {
 
   /** Id of a material of the rig. */
   readonly material: string;
+
+  /**
+   * Ids of the parts of the model that it is, such as the bars that draw one rope. They are
+   * hidden while its points are drawn. Absent, the one that has its id.
+   */
+  readonly parts?: readonly string[];
+
+  /** Parts of the model that lie on it, such as a pendant or a badge. Absent, none. */
+  readonly carries?: readonly IAutoMovieRigLooseMatter.ICarried[];
 
   /**
    * Share of a remaining speed that is lost in a second by its own damping.
@@ -68,6 +79,22 @@ export interface IAutoMovieRigLooseMatter {
   readonly weaker?: readonly IAutoMovieRigLooseMatter.IWeaker[];
 }
 export namespace IAutoMovieRigLooseMatter {
+  /**
+   * A part of the model that follows some points as a site on them does. It keeps the place
+   * and the attitude that it has beside them at rest.
+   */
+  export interface ICarried {
+    /** Id of the part of the model. */
+    readonly part: string;
+
+    /**
+     * The points that carry it with their weights, which sum to 1.
+     *
+     * @minItems 1
+     */
+    readonly points: readonly IAutoMovieRigSiteOnLoose.IPoint[];
+  }
+
   /** Joined points on which the matter is weaker. */
   export interface IWeaker {
     /**
