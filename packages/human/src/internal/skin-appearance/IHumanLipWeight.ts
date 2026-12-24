@@ -20,4 +20,10 @@ export interface IHumanLipWeight {
    * run out along the edges that cross the border. An image reads it per texel.
    */
   weigh(x: number, y: number, z: number): number;
+
+  /**
+   * Place of a rest height and lateral place, metres, across the mouth and between the
+   * seam and either border (`placeHumanLips`), or null where it cannot be told.
+   */
+  readonly place: ((y: number, z: number) => readonly [across: number, place: number]) | null;
 }

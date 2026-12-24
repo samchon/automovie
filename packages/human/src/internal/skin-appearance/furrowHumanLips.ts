@@ -1,33 +1,104 @@
+import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import type { IHumanLipRelief } from "./IHumanLipRelief";
 import { noiseHumanIris } from "./noiseHumanIris";
 
 /**
- * Height of the vermilion's furrows at a place on the face, metres, zero on the
- * ridges between them and negative inside.
+ * Trace the furrows of both lips over a chart of the resting mouth.
  *
- * A lip is folded by furrows that run from its seam toward its border. They
- * stand unevenly, about a millimetre apart, wander sideways and break off, and
- * finer ones lie between them. A furrow follows the middle value of a smooth
- * noise that is drawn out along the furrow, so none begins or ends abruptly.
+ * Each furrow runs from the seam toward the border as one line that wanders a little.
+ * Those of the upper lip spread away from the middle, and those of the lower stand
+ * straighter. More than half of them fork, and short fine ones lie between. The tissue
+ * that a furrow pushes aside stands as a low shoulder on both sides and catches the
+ * light. A furrow is deeper coloured than the ridges beside it, and the colour varies in
+ * soft patches.
  *
- * ESTIMATE: spacing, length and depth.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips and their colour, ported without dry flakes and moist beads
  *
- * @param across Arc across the face, millimetres.
- * @param up Rest height, millimetres.
  * @param seed Pattern, an unsigned 32-bit integer.
  */
-export function furrowHumanLips(across: number, up: number, seed: number): number {
-  const bent: number = across + 1.6 * noiseHumanIris(across / 6, up / 4, seed + 3);
-  return -DEPTH * (
-    valley(noiseHumanIris(bent / 1.3, up / 7, seed)) +
-    0.4 * valley(noiseHumanIris(bent / 0.62, up / 3.5, seed + 1))
-  );
+export function furrowHumanLips(seed: number): IHumanLipRelief {
+  const rand: () => number = stream(73459 + seed);
+  const field: Float32Array = new Float32Array(WIDTH * 2 * HALF);
+  const trace = (
+    upper: boolean, x: number, begin: number, end: number, bend: number, span: number, depth: number,
+  ): void => {
+    const phase: number = 2 * Math.PI * rand();
+    const rate: number = 4 + 6 * rand();
+    for (let y: number = Math.ceil(begin); y < end; ++y) {
+      const t: number = (y - begin) / (end - begin);
+      const envelope: number = smoothHumanRelief(0, 0.24, t) * (1 - smoothHumanRelief(0.58, 1, t));
+      const drift: number = Math.sin(phase + t * rate);
+      const centre: number = x + bend * t + 0.85 * drift + 0.22 * Math.sin(phase + 15 * t);
+      const radius: number = span * (0.71 + 0.29 * envelope + 0.11 * drift);
+      const strength: number = envelope * depth * (1 + 0.17 * Math.cos(phase + 19 * t));
+      const row: number = WIDTH * (upper ? HALF - 1 - y : HALF + y);
+      for (let i: number = Math.max(0, Math.ceil(centre - 5 * radius)); i < WIDTH && i <= centre + 5 * radius; ++i) {
+        const away: number = ((i - centre) / radius) ** 2;
+        field[row + i]! += (strength / 127) * (0.5 * Math.exp(-away / 4) - Math.exp(-away));
+      }
+    }
+  };
+  for (const upper of [true, false]) {
+    for (let x: number = 12; x < WIDTH - 12; x += 6 + 8 * rand()) {
+      const side: number = (2 * x) / WIDTH - 1;
+      const start: number = 18 * rand();
+      const end: number = HALF * (0.68 + 0.32 * rand());
+      const bend: number = side * (upper ? 39 : -12) + 7 * (rand() - 0.5);
+      const depth: number = (40 + 111 * rand()) * (upper ? 1.12 : 1);
+      trace(upper, x, start, end, bend, 2.1 + 2.6 * rand(), depth);
+      if (rand() >= 0.63) continue;
+      const split: number = 0.18 + 0.36 * rand();
+      const fork: number = bend * (1 - split) + (rand() < 0.5 ? -1 : 1) * (4 + 10 * rand());
+      trace(upper, x + split * bend, start + (end - start) * split, end, fork, 1.4 + rand(), depth * 0.34);
+    }
+    for (let n: number = 0; n < 105; ++n) {
+      const start: number = 0.72 * HALF * rand();
+      trace(
+        upper, WIDTH * rand(), start, Math.min(HALF, start + 15 + 49 * rand()), 15 * (rand() - 0.5),
+        1.2 + 0.9 * rand(), 9 + 16 * rand(),
+      );
+    }
+  }
+  return (across: number, place: number): readonly [height: number, pigment: number] => {
+    const x: number = across * WIDTH;
+    const h: number = Math.abs(place) * HALF;
+    // The seam, the border and the corners stay level.
+    const fade: number = smoothHumanRelief(0, 12, Math.min(h, HALF - h)) * smoothHumanRelief(0, 52, Math.min(x, WIDTH - x));
+    if (fade === 0) return LEVEL;
+    const y: number = place > 0 ? HALF - h : HALF + h;
+    const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) - 1;
+    const bent: number = Math.max(0, Math.min(WIDTH - 1.001, x + 3.7 * wave(18, 32, 1) + 1.1 * wave(5, 11, 2)));
+    const at: number = Math.floor(bent);
+    const row: number = Math.min(HALF - 1.001, Math.max(0, h - 0.5));
+    const near: number = Math.floor(row);
+    const line = (r: number): number => {
+      const start: number = WIDTH * (place > 0 ? HALF - 1 - r : HALF + r) + at;
+      return field[start]! + (bent - at) * (field[start + 1]! - field[start]!);
+    };
+    const roll: number = Math.max(-1, Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))));
+    return [
+      fade * DEPTH * roll,
+      fade * (0.14 * wave(32, 24, 3) + 0.12 * wave(10, 8, 4) - 0.28 * roll + 0.31 * Math.max(0, -roll)),
+    ];
+  };
 }
 
-/** One where a noise passes its middle value, falling to zero on both sides. */
-function valley(noise: number): number {
-  const near: number = 1 - Math.abs(2 * noise - 1);
-  return near * near * near * near;
+/** Uniform stream of the source: a linear congruence over 32 bits. */
+function stream(seed: number): () => number {
+  let state: number = seed >>> 0;
+  return (): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
 }
 
-/** ESTIMATE: depth of a main furrow, metres. */
-const DEPTH: number = 0.00007;
+/** Columns of the chart across the mouth, a tenth of a millimetre each on a mouth of 51 mm. */
+const WIDTH: number = 512;
+
+/** Rows of the chart from the seam to either border. */
+const HALF: number = 128;
+
+/** ESTIMATE: depth of a whole furrow, metres. The common ones are half as deep. */
+const DEPTH: number = 0.00009;
+
+const LEVEL: readonly [number, number] = [0, 0];

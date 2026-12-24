@@ -1,12 +1,10 @@
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { HUMAN_CONJUNCTIVA_RATIO } from "./HUMAN_CONJUNCTIVA_RATIO";
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
-import { hashHumanIris } from "./hashHumanIris";
 
 /**
- * Evaluate the linear albedo of the white of an eye at one point.
+ * Evaluate the linear albedo of the white of an eye at one point, without its vessels.
  *
- * - Veins run toward the iris, fainter above and below it than beside it.
  * - The conjunctiva reddens the white toward the corners of the eye by
  *   `HUMAN_CONJUNCTIVA_RATIO`. ESTIMATE: where it starts.
  * - ESTIMATE: the white loses 22 percent at the limbus over 0.12 iris radii.
@@ -14,17 +12,8 @@ import { hashHumanIris } from "./hashHumanIris";
  * Behind the globe's equator, which no opening of the lids shows, the white
  * returns to the prepared colour.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
- *   `EyeIrisMaterial.Sample`: the veins, ported with the default colour, strength, width
- *   and count. Its iris spans about 0.11 of the image, which turns the width into iris
- *   radii; https://github.com/umasteeringgroup/UMA
- * @reference Eye, doi:10.1038/sj.eye.6702295: the mean grades of redness, 1.65 above and
- *   below the iris and 2.2 beside it.
- *
  * @param x Lateral place, iris radii from the gaze axis.
  * @param y Upward place, iris radii.
- * @param pixel Sample spacing, iris radii, positive.
  * @param equator Radius of the globe, iris radii.
  * @param sclera Linear albedo of the prepared eye material.
  * @param out Receives the linear albedo.
@@ -32,7 +21,6 @@ import { hashHumanIris } from "./hashHumanIris";
 export function sampleHumanSclera(
   x: number,
   y: number,
-  pixel: number,
   equator: number,
   sclera: readonly [number, number, number],
   out: [number, number, number],
@@ -43,45 +31,11 @@ export function sampleHumanSclera(
     for (let c: number = 0; c < 3; ++c) out[c] = sclera[c]!;
     return;
   }
-  const theta: number = (Math.atan2(y, x) + Math.PI) / (2 * Math.PI) * VEINS;
-  const spread: number = VEINS / (2 * Math.PI) / Math.max(r, 0.1);
-  const width: number = WIDTH * spread;
-  const filter: number = Math.max(1e-5, pixel) * spread;
-  let vessel: number = 0;
-  for (let k: number = -1; k <= 1; ++k) {
-    const cell: number = Math.floor(theta) + k;
-    const key: number = ((cell % VEINS) + VEINS) % VEINS;
-    const end: number = 1.05 + 0.65 * hashHumanIris(key, 7, SEED);
-    const wave: number = 0.16 * Math.sin(r * 6 + 6 * hashHumanIris(key, 1, SEED)) +
-      0.045 * Math.sin(r * 15 + key);
-    const off: number = theta - (cell + 0.5 + wave);
-    const branch: number = off - 0.6 * Math.max(0, r - 1.7);
-    const line: number = 1 -
-      smoothHumanRelief(width, width + filter, Math.min(Math.abs(off), Math.abs(branch)));
-    vessel = Math.max(vessel, line * smoothHumanRelief(end, end + 0.3, r));
-  }
-  const beside: number = r === 0 ? 0 : (x / r) * (x / r);
-  vessel *= STRENGTH * (0.75 + 0.25 * beside);
   const corner: number = smoothHumanRelief(1.1, 1.9, Math.abs(x));
   const shade: number = 1 - 0.22 * (1 - smoothHumanRelief(1, 1.12, r));
   for (let c: number = 0; c < 3; ++c) {
     const white: number = HUMAN_SCLERA_WHITE[c]! * (1 + corner * (HUMAN_CONJUNCTIVA_RATIO[c]! - 1));
-    const lit: number = sclera[c]! * shade * (white + (VEIN[c]! - white) * vessel);
+    const lit: number = sclera[c]! * shade * white;
     out[c] = sclera[c]! + (lit - sclera[c]!) * shown;
   }
 }
-
-/** Colour of a vein, sRGB 0.50, 0.08 and 0.065, linear. */
-const VEIN: readonly [number, number, number] = [0.2140, 0.0072, 0.0054];
-
-/** Veins around the iris. */
-const VEINS: number = 17;
-
-/** Strength of the veins. */
-const STRENGTH: number = 0.28;
-
-/** Width of a vein, 0.001 of the source's image, iris radii. */
-const WIDTH: number = 0.001 / 0.11;
-
-/** Seed of the pattern, which both globes share. */
-const SEED: number = 1731;

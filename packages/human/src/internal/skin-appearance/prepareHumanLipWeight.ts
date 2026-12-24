@@ -5,6 +5,7 @@ import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import { foldHumanLips } from "./foldHumanLips";
 import { listHumanLipRim } from "./listHumanLipRim";
+import { placeHumanLips } from "./placeHumanLips";
 import { wetHumanLips } from "./wetHumanLips";
 
 /**
@@ -42,12 +43,12 @@ export function prepareHumanLipWeight(
 ): IHumanLipWeight | null {
   const lay = (owners: Uint8Array, weigh: IHumanLipWeight["weigh"]): IHumanLipWeight => {
     const wet: Float32Array = wetHumanLips(skin.coordinates, positions, indices, inLining);
+    const rim: readonly number[] = listHumanLipRim(skin.coordinates, indices, inLining);
+    const heights: readonly [number, number] = [skin.mouth.upper / 1000, skin.mouth.lower / 1000];
     return {
       owners, wet, weigh,
-      fold: foldHumanLips(
-        skin.coordinates, positions, listHumanLipRim(skin.coordinates, indices, inLining), wet, owners,
-        [skin.mouth.upper / 1000, skin.mouth.lower / 1000],
-      ),
+      fold: foldHumanLips(skin.coordinates, positions, rim, wet, owners, heights),
+      place: placeHumanLips(positions, rim, skin.mouth.vermilion, heights),
     };
   };
   if (skin.mouth.vermilion !== undefined)

@@ -12,7 +12,7 @@ import { humanSkinReflectance } from "./humanSkinReflectance";
 
 /**
  * Evaluate the ordinary and regional albedo of one admitted pigmentation. The
- * vermilion scales the ordinary albedo by a measured ratio, the skin under the
+ * vermilion scales the ordinary albedo by the ratio of the lower lip, the skin under the
  * eye by a published one, and every other region scales its pigment. A regional blood fraction is capped
  * at the public maximum of 0.32. The iris is not read here.
  *
@@ -42,7 +42,7 @@ export function prepareHumanSkinTone(
   }
   return {
     skin,
-    lip: tint(HUMAN_LIP_REFLECTANCE),
+    lip: tint(HUMAN_LIP_REFLECTANCE.lower),
     palm: region(HUMAN_SKIN_REGION_PIGMENT.palm),
     flush: region(HUMAN_SKIN_REGION_PIGMENT.flush),
     tan: region(HUMAN_SKIN_REGION_PIGMENT.tan),

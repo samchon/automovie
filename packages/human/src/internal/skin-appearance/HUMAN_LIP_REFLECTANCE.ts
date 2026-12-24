@@ -1,12 +1,12 @@
 /**
- * Linear reflectance of the vermilion over the same person's cheek, per sRGB
- * channel.
+ * Linear reflectance of the bare vermilion over the same person's cheek, per sRGB
+ * channel, on either lip.
  *
- * Source: mean lip and cheek CIELAB of 202 East Asian adults (Jiang et al.
- * 2018), converted to linear sRGB and divided. Unverified: the paper does not
- * state its illuminant, taken here as D65, and other populations were not
- * measured.
+ * Red of the lower lip is held at one instead of 1.01, for no vertex is lighter than its skin.
+ *
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the colour of a bare lip over the skin's
  */
-export const HUMAN_LIP_REFLECTANCE: readonly [number, number, number] = [
-  0.769, 0.67, 0.773,
-];
+export const HUMAN_LIP_REFLECTANCE: Readonly<Record<"lower" | "upper", readonly [number, number, number]>> = {
+  upper: [0.94, 0.46, 0.54],
+  lower: [1, 0.52, 0.6],
+};

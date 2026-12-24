@@ -529,7 +529,7 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   const buffers: NonNullable<ReturnType<typeof readPreparedMeshBuffers>> = readPreparedMeshBuffers(mesh(drawn))!;
   const { r, g, b }: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
   const corner: [number, number, number] = [0, 0, 0];
-  sampleHumanSclera(1.95, 0, 0.001, 12 / 5.85, [0.94, 0.94, 0.95], corner);
+  sampleHumanSclera(1.95, 0, 12 / 5.85, [0.94, 0.94, 0.95], corner);
   const first: number = indices!.length;
   for (let i: number = 0; i < 15; ++i) {
     const v: number = buffers.indices![first + i]!;

@@ -18,9 +18,11 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * The sides and the root step with the triangles too. A side stands at the mean
  * of the border's vertices beside the middle of the nail, and the root is the arc
- * `c + d x^2` nearest to those behind it. The skin that touches a nail is placed
+ * `c + d x^2` nearest to those behind it, moved to the foremost of them. The skin that touches a nail is placed
  * in the nail's frame as well, by its position along and across, so a place
- * between a nail and the skin is told and an image can draw all of the outline.
+ * between a nail and the skin is told and an image can draw all of the outline. The
+ * tip of the finger turns away under the nail, so skin joined to a vertex past either
+ * arc is placed past it as well.
  *
  * @param positions Flat rest positions, metres.
  * @param normals Flat unit normals, or null.
@@ -73,13 +75,25 @@ export function placeHumanNails(
     const back: [number, number][] = edge.flatMap((i: number): [number, number][] =>
       along[i]! < 0.5 && Math.abs(across[i]!) < SIDE ? [[across[i]!, -along[i]!]] : []);
     const [c, d]: [number, number] = fitArc(back);
+    const ahead: number = Math.max(0, ...back.map(([x, y]): number => c - d * x * x - y));
     const put = (v: number, at: number, x: number): void => {
       sides[v] = x * x;
       places[v] = at + 1 - (a - behind - b * x * x);
-      roots[v] = back.length === 0 ? at + 1 : at + c - d * x * x;
+      roots[v] = back.length === 0 ? at + 1 : at + c - d * x * x - ahead;
     };
     nail.forEach((v: number, i: number): void => put(v, along[i]!, across[i]!));
     if (frame !== null) for (const v of around[owner]!) put(v, frame.along(v), frame.across(v));
+  }
+  if (normals === null) return { places, sides, roots };
+  for (let i: number = 0; i < indices.length; ++i) {
+    const skin: number = indices[i]!;
+    if (plate[coordinates[3 * skin]!] === 1) continue;
+    for (let k: number = i - (i % 3); k < i - (i % 3) + 3; ++k) {
+      const nail: number = indices[k]!;
+      if (plate[coordinates[3 * nail]!] !== 1 || sides[nail]! >= SIDE * SIDE) continue;
+      if (places[nail]! > 1 - 1e-6) places[skin] = Math.max(places[skin]!, places[nail]! + PAST);
+      if (roots[nail]! < 1e-6) roots[skin] = Math.min(roots[skin]!, roots[nail]! - PAST);
+    }
   }
   return { places, sides, roots };
 }
@@ -95,6 +109,9 @@ interface INailFrame {
 
 /** Own: share of a nail's half width within which its border counts as the free one. */
 const SIDE: number = 0.8;
+
+/** Own: way past an arc over which an image ends the nail there, in lengths of the nail. */
+const PAST: number = 0.04;
 
 /** Own: places along a nail between which its border runs along its sides. */
 const FLANK: readonly [number, number] = [0.2, 0.6];
