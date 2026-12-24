@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { modelChoice } from "../authored-measures/modelChoice";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { CAR_BANDS } from "./CAR_BANDS";
@@ -63,7 +62,7 @@ export function createCarArchetype(
   const engine: boolean = params.engine ?? true;
   const { body } = params.kind === "own" ? params : CAR_CLASSES[params.kind];
   const traits = traitCarBody(body);
-  const draw: IAutoMovieModelDraw<Dimension> = takeStatedSizes<Dimension>({
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "car",
     limits: {
       ...limitCarSizes(CAR_SIZES),
@@ -96,7 +95,7 @@ export function createCarArchetype(
       },
       drive: { value: drive, options: { left: {}, right: {} } },
     },
-  });
+  };
   const layout = layoutCar(
     traits,
     drive === "right" ? -1 : 1,

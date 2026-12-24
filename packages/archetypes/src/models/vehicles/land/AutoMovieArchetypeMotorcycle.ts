@@ -19,7 +19,9 @@ export namespace AutoMovieArchetypeMotorcycle {
    * and its front toward `+Z`. The rider sits on the `seat` and holds the two
    * grips; the feet rest on a motorcycle's two footrests or on a scooter's
    * floorboard. Both wheels spin, and the fork turns with the handlebar about
-   * an axis leaning back by the rake.
+   * an axis leaning back by the rake. Its lamps are dark until the channels
+   * `headlamps`, `tailLamps`, `brakeLamps`, `indicatorLeft` and `indicatorRight` light
+   * them, from 0 for off to 1 for on.
    *
    * @param params The kind, its read model and any dimension the author fixes.
    * @param seed Selects a model unless named.
@@ -253,6 +255,9 @@ export namespace AutoMovieArchetypeMotorcycle {
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What the machine is called, such as `moped`; its kind when absent. */
+    name?: string;
     gripDiameter: number;
     footrestHeight: number;
     seatWidth: number;
