@@ -1,8 +1,7 @@
-import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
-import * as THREE from "three";
-
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { createTableTexture } from "./createTableTexture";
+import type { ISparseMorphTable } from "./ISparseMorphTable";
+import { allocateSparseMorphTable } from "./allocateSparseMorphTable";
+import { createSparseMorphLayout } from "./createSparseMorphLayout";
 
 /**
  * Rebuild an owned CSR sparse GPU morph layout for a geometry expanded by
@@ -19,174 +18,56 @@ export function expandSparseMorphLayout(
   source: ISparseMorphLayout,
   indices: ArrayLike<number> | null,
 ): ISparseMorphLayout {
-  const vertexCount: number =
-    indices === null ? source.vertexCount : indices.length;
-  const offsetTexels: number = vertexCount + 1;
-
-  const [posOffsetWidth, posOffsetHeight, posOffsetLayers]: readonly [number, number, number] =
-    AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
-  const posOffsetBuffer: Uint32Array<ArrayBuffer> = new Uint32Array(
-    posOffsetWidth * posOffsetHeight * posOffsetLayers,
-  );
-  const srcPosOffsets: Uint32Array = source.posOffsets;
-  const srcPosEntries: Float32Array = source.posEntries;
-  let posRunning: number = 0;
-  for (let c: number = 0; c < vertexCount; ++c) {
-    posOffsetBuffer[c] = posRunning;
-    const v: number = indices === null ? c : indices[c]!;
-    posRunning += srcPosOffsets[v + 1]! - srcPosOffsets[v]!;
-  }
-  posOffsetBuffer[vertexCount] = posRunning;
-  const posEntryCount: number = posRunning;
-
-  const [posEntryWidth, posEntryHeight, posEntryLayers]: readonly [number, number, number] =
-    AutoMovieFilmMorphLayoutOperations.size(posEntryCount);
-  const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
-    posEntryWidth * posEntryHeight * posEntryLayers * 4,
-  );
-  for (let c: number = 0; c < vertexCount; ++c) {
-    const v: number = indices === null ? c : indices[c]!;
-    const srcStart: number = srcPosOffsets[v]!;
-    const srcEnd: number = srcPosOffsets[v + 1]!;
-    if (srcStart === srcEnd) continue;
-    const dstStart: number = posOffsetBuffer[c]!;
-    posEntries.set(
-      srcPosEntries.subarray(srcStart * 4, srcEnd * 4),
-      dstStart * 4,
-    );
-  }
-
-  let normOffsetBuffer: Uint32Array<ArrayBuffer> | null = null;
-  let normOffsetWidth: number = 0;
-  let normOffsetHeight: number = 0;
-  let normOffsetLayers: number = 0;
-  let normEntries: Uint16Array<ArrayBuffer> | null = null;
-  let normEntryWidth: number = 0;
-  let normEntryHeight: number = 0;
-  let normEntryLayers: number = 0;
-  let normEntryCount: number = 0;
-  let hasNormals: boolean = false;
-
-  if (
-    source.hasNormals &&
-    source.normOffsets !== null &&
-    source.normEntries !== null
-  ) {
-    const srcNormOffsets: Uint32Array = source.normOffsets;
-    const srcNormEntries: Uint16Array = source.normEntries;
-    let normRunning: number = 0;
-    for (let c: number = 0; c < vertexCount; ++c) {
-      const v: number = indices === null ? c : indices[c]!;
-      normRunning += srcNormOffsets[v + 1]! - srcNormOffsets[v]!;
-    }
-    normEntryCount = normRunning;
-    hasNormals = normEntryCount > 0;
-    if (hasNormals) {
-      [normOffsetWidth, normOffsetHeight, normOffsetLayers] =
-        AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
-      normOffsetBuffer =
-        new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
-      let cursor: number = 0;
-      for (let c: number = 0; c < vertexCount; ++c) {
-        normOffsetBuffer[c] = cursor;
-        const v: number = indices === null ? c : indices[c]!;
-        cursor += srcNormOffsets[v + 1]! - srcNormOffsets[v]!;
-      }
-      normOffsetBuffer[vertexCount] = cursor;
-      [normEntryWidth, normEntryHeight, normEntryLayers] =
-        AutoMovieFilmMorphLayoutOperations.size(normEntryCount);
-      normEntries =
-        new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
-      for (let c: number = 0; c < vertexCount; ++c) {
-        const v: number = indices === null ? c : indices[c]!;
-        const srcStart: number = srcNormOffsets[v]!;
-        const srcEnd: number = srcNormOffsets[v + 1]!;
-        if (srcStart === srcEnd) continue;
-        const dstStart: number = normOffsetBuffer[c]!;
-        normEntries.set(
-          srcNormEntries.subarray(srcStart * 4, srcEnd * 4),
-          dstStart * 4,
-        );
-      }
-    }
-  }
-
-  const posOffsetTexture: THREE.DataArrayTexture = createTableTexture(
-    posOffsetBuffer,
-    [posOffsetWidth, posOffsetHeight, posOffsetLayers],
-    THREE.RedIntegerFormat,
-    THREE.UnsignedIntType,
-  );
-  const posEntryTexture: THREE.DataArrayTexture = createTableTexture(
-    posEntries,
-    [posEntryWidth, posEntryHeight, posEntryLayers],
-    THREE.RGBAFormat,
-    THREE.FloatType,
-  );
-  const normOffsetTexture: THREE.DataArrayTexture | null =
-    hasNormals && normOffsetBuffer !== null
-      ? createTableTexture(
-          normOffsetBuffer,
-          [normOffsetWidth, normOffsetHeight, normOffsetLayers],
-          THREE.RedIntegerFormat,
-          THREE.UnsignedIntType,
-        )
-      : null;
-  const normEntryTexture: THREE.DataArrayTexture | null =
-    hasNormals && normEntries !== null
-      ? createTableTexture(
-          normEntries,
-          [normEntryWidth, normEntryHeight, normEntryLayers],
-          THREE.RGBAFormat,
-          THREE.HalfFloatType,
-        )
-      : null;
-
-  const bytes: number =
-    posOffsetWidth * posOffsetHeight * posOffsetLayers * 4 +
-    posEntryWidth * posEntryHeight * posEntryLayers * 16 +
-    (hasNormals
-      ? normOffsetWidth * normOffsetHeight * normOffsetLayers * 4 +
-        normEntryWidth * normEntryHeight * normEntryLayers * 8
-      : 0);
-
-  let disposed: boolean = false;
-  return {
-    names: [...source.names],
+  const vertexCount: number = indices?.length ?? source.vertexCount;
+  const positions: ISparseMorphTable<Float32Array> = expandTable(
+    source.posOffsets,
+    source.posEntries,
+    indices,
     vertexCount,
-    targetCount: source.targetCount,
-    posOffsets: posOffsetBuffer.subarray(0, offsetTexels),
-    posEntries,
-    posEntryCount,
-    posOffsetTexture,
-    posOffsetSize: new THREE.Vector3(posOffsetWidth, posOffsetHeight, posOffsetLayers),
-    posEntryTexture,
-    posEntrySize: new THREE.Vector3(posEntryWidth, posEntryHeight, posEntryLayers),
-    hasNormals,
-    normOffsets:
-      normOffsetBuffer === null
-        ? null
-        : normOffsetBuffer.subarray(0, offsetTexels),
-    normEntries,
-    normEntryCount,
-    normOffsetTexture,
-    normOffsetSize: hasNormals
-      ? new THREE.Vector3(normOffsetWidth, normOffsetHeight, normOffsetLayers)
-      : null,
-    normEntryTexture,
-    normEntrySize: hasNormals
-      ? new THREE.Vector3(normEntryWidth, normEntryHeight, normEntryLayers)
-      : null,
-    textureCount: hasNormals ? 4 : 2,
-    bytes,
-    version: 0,
-    dispose: (): void => {
-      if (disposed) return;
-      disposed = true;
-      posOffsetTexture.dispose();
-      posEntryTexture.dispose();
-      normOffsetTexture?.dispose();
-      normEntryTexture?.dispose();
-    },
-  };
+    (length): Float32Array => new Float32Array(length),
+  );
+  const normals: ISparseMorphTable<Uint16Array> | null =
+    source.normOffsets === null || source.normEntries === null
+      ? null
+      : expandTable(
+          source.normOffsets,
+          source.normEntries,
+          indices,
+          vertexCount,
+          (length): Uint16Array => new Uint16Array(length),
+        );
+  return createSparseMorphLayout(
+    [...source.names],
+    vertexCount,
+    positions,
+    normals?.entryCount === 0 ? null : normals,
+  );
+}
+
+/** Copy to each vertex the entries of the vertex that it comes from. */
+function expandTable<Entries extends Float32Array | Uint16Array>(
+  offsets: Uint32Array,
+  entries: Entries,
+  indices: ArrayLike<number> | null,
+  vertexCount: number,
+  allocate: (length: number) => Entries,
+): ISparseMorphTable<Entries> {
+  const counts: Uint32Array = new Uint32Array(vertexCount);
+  for (let c: number = 0; c < vertexCount; ++c) {
+    const v: number = indices === null ? c : indices[c]!;
+    counts[c] = offsets[v + 1]! - offsets[v]!;
+  }
+  const table: ISparseMorphTable<Entries> = allocateSparseMorphTable(
+    counts,
+    allocate,
+  );
+  for (let c: number = 0; c < vertexCount; ++c) {
+    const v: number = indices === null ? c : indices[c]!;
+    if (counts[c] !== 0)
+      table.entries.set(
+        entries.subarray(4 * offsets[v]!, 4 * offsets[v + 1]!),
+        4 * table.offsets[c]!,
+      );
+  }
+  return table;
 }
