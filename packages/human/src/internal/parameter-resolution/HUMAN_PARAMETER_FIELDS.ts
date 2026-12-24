@@ -154,13 +154,13 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
             creaseDepth: { type: "measure", sign: "unsigned", optional: true },
           }),
           eyeGlobe: {
-            type: "group", optional: true, fields: {
+            type: "group", optional: true, fields: humanParameterPair({
               diameter: { type: "measure", sign: "positive", optional: true },
               axialLength: { type: "measure", sign: "positive", optional: true },
               cornealRadius: { type: "measure", sign: "positive", optional: true },
               irisDiameter: { type: "measure", sign: "positive", optional: true },
               pupilDiameter: { type: "measure", sign: "positive", optional: true },
-            },
+            }).fields,
           },
           eyeTurn: {
             type: "group", optional: true, fields: {

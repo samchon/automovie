@@ -2,6 +2,7 @@ import type { IAutoMovieHumanEyeAppearance, IAutoMovieHumanPigmentation } from "
 
 import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
+import { deriveHumanSeed } from "./deriveHumanSeed";
 import { resolveHumanIris } from "./resolveHumanIris";
 
 /**
@@ -9,7 +10,7 @@ import { resolveHumanIris } from "./resolveHumanIris";
  *
  * @param pigmentation Colour of both irises, and what each eye departs in.
  * @param side Which eye.
- * @param seed Pattern of the person, for an eye without a seed of its own.
+ * @param seed Pattern of the person. An eye without a seed of its own derives one from it.
  */
 export function resolveHumanEye(
   { iris, eyes }: Pick<IAutoMovieHumanPigmentation, "eyes" | "iris">,
@@ -20,6 +21,6 @@ export function resolveHumanEye(
   return {
     palette: resolveHumanIris(own ?? iris),
     pattern: { ...HUMAN_EYE_PATTERN, ...pattern },
-    seed: drawn ?? seed,
+    seed: drawn ?? deriveHumanSeed(String(seed), side),
   };
 }

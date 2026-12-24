@@ -71,7 +71,8 @@ export interface IAutoMovieHumanEyeAppearance {
   redness?: number;
 
   /**
-   * Unsigned 32-bit seed of the fibres and vessels; omitted, that of the skin.
+   * Unsigned 32-bit seed of the fibres and vessels. Omitted, each eye derives one of
+   * its own from the seed of the skin.
    *
    * @type uint32
    */

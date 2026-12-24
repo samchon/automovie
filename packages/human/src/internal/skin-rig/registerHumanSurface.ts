@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanPair,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
@@ -34,7 +35,7 @@ export function registerHumanSurface(input: {
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   readonly sex: "female" | "male";
   /** Eyeballs of the person. Without them the mean of adults holds. */
-  readonly eyeGlobe?: IHumanEyeGlobe.IDimensions;
+  readonly eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw" | "eyeTurn" | "gains">;
@@ -70,13 +71,14 @@ export function registerHumanSurface(input: {
   const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map((
     [pocket, name],
   ) => {
-    const [x, y, z] = (name.endsWith(".mirror") ? leftFrames : frames).get("eye")!.origin;
+    const side: "left" | "right" = name.endsWith(".mirror") ? "left" : "right";
+    const [x, y, z] = (side === "left" ? leftFrames : frames).get("eye")!.origin;
     const owner: number = owners.indexOf(pocket);
     const points: AutoMovieVector3Tuple[] = [];
     for (let i = 0; i < positions.length; i += 3)
       if (mesh.coordinates[i] === owner)
         points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe, notes) };
+    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe?.[side], notes) };
   });
 
   return {

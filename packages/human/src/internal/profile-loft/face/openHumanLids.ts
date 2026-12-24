@@ -69,7 +69,7 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
     const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
     return deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend) + medial;
   };
-  const { radial } = resolveHumanEyeGlobe(face.eyeGlobe);
+  const { radial } = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
     const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
     const course: number = AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);

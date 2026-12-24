@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFace,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanPair,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
@@ -72,7 +73,7 @@ export interface IPrepareHumanSkinOptions {
   }[];
 
   /** Measures of the globes, which place the iris and the pupil. Without them the mean of adults holds. */
-  eyeGlobe?: IHumanEyeGlobe.IDimensions;
+  eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
 
   /**
    * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`

@@ -11,7 +11,7 @@ export interface IAutoMovieHumanFace {
   eyePair: IAutoMovieHumanPair<IAutoMovieHumanEye>;
 
   /** Eyeballs behind the lids. Without them the published means of adults hold. */
-  eyeGlobe?: IAutoMovieHumanEyeGlobeMeasures;
+  eyeGlobe?: IAutoMovieHumanPair<IAutoMovieHumanEyeGlobeMeasures>;
 
   /** How far the eyes turn. Without it the measured adults hold. */
   eyeTurn?: IAutoMovieHumanEyeTurn;

@@ -1,6 +1,7 @@
 /**
- * Measures of a person's eyeballs, in millimetres. Both eyes are alike. Every
- * omitted measure takes the published mean of adults.
+ * Measures of one eyeball, in millimetres. An omitted measure takes the published
+ * mean of adults, in the size that the stated diameter has against its mean. Without
+ * a diameter the stated axial length gives that size.
  */
 export interface IAutoMovieHumanEyeGlobeMeasures {
   /**

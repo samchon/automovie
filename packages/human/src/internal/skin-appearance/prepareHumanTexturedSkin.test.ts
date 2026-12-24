@@ -241,9 +241,9 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
     paint.vertices.forEach((vertex: number, row: number): void =>
       [base.r, base.g, base.b].forEach((value: number, c: number): void =>
         assert.ok(nclose(value * colors[3 * vertex + c]!, paint.base![c]! * paint.factors[3 * row + c]!, 1e-6))));
-    // Only the globes bind images, and the iris replaces their own colours.
+    // Only the globes bind images, an iris each and one film, and the iris replaces their own colours.
     assert.equal(material(drawn).metallicRoughnessTexture, undefined);
-    assert.equal(drawn.model.images!.length, 2);
+    assert.equal(drawn.model.images!.length, 3);
     const pixels: Uint8Array = read(drawn, material(drawn, "human.eye").baseColorTexture);
     const centre: number = 3 * (512 * 1024 + 512);
     assert.ok(pixels[centre]! < 10 && pixels[centre + 2]! < 10);
@@ -270,6 +270,17 @@ test("one blue and one brown eye are data of two sides", (): void => {
     return pixels[stroma + 2]! / pixels[stroma]!;
   });
   assert.ok(right! > 1.3 && left! < 0.8, `${right} ${left}`);
+});
+
+test("no two eyes share a pattern unless their seeds are stated alike", (): void => {
+  const irises = (revision: string, eyes?: NonNullable<IAuthor["pigmentation"]>["eyes"]): string[] =>
+    prepareHumanTexturedSkin({ ...fixture(false), revision }, { pigmentation: { ...PIGMENT, ...(eyes && { eyes }) } }, SIZE)
+      .model.images!.map(({ data }: IAutoMovieImage): string => data).slice(0, 2);
+  assert.equal(new Set([...irises("one"), ...irises("another")]).size, 4);
+  const alike: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    fixture(false), { pigmentation: { ...PIGMENT, eyes: { left: { seed: 4 }, right: { seed: 4 } } } }, SIZE,
+  );
+  assert.equal(alike.model.images!.length, 2);
 });
 
 test("the film over the cornea shines as far as the limbus and the white is duller", (): void => {
@@ -473,7 +484,7 @@ test("each finish control changes only its own output", (): void => {
   assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
   assert.equal(
     new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
-    9, "both share the gloss of the eye alone",
+    11, "both share the gloss of the eyes alone",
   );
   // An id is a kind and a digest, so a published file shows no authored value.
   for (const image of moved.model.images!)

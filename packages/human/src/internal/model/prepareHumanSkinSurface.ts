@@ -93,7 +93,10 @@ export function prepareHumanSkinSurface(
         skeleton,
         bind,
         sex,
-        eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe),
+        eyeGlobe: {
+          left: resolveHumanEyeGlobe(head.face.eyeGlobe?.left),
+          right: resolveHumanEyeGlobe(head.face.eyeGlobe?.right),
+        },
         feet: input.parameters.extremities?.feet,
         options: {
           revision: identity,

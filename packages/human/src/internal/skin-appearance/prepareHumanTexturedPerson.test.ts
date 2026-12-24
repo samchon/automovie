@@ -79,7 +79,7 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     drawn = prepareHumanTexturedSkin(skin, AUTHOR, SIZE);
     assert.deepEqual(
       drawn.model.images!.map((image: IAutoMovieImage): string => image.id.split(".")[1]!).sort(),
-      ["film", "grain", "iris", "marks", "nail", "oil", "relief"],
+      ["film", "grain", "iris", "iris", "marks", "nail", "oil", "relief"],
     );
   }, 600_000);
 

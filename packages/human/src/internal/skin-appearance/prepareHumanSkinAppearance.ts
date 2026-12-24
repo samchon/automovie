@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanPair,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
@@ -19,6 +20,7 @@ import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
+import { deriveHumanSeed } from "./deriveHumanSeed";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { resolveHumanEye } from "./resolveHumanEye";
@@ -59,7 +61,7 @@ import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
  * @param imaged Whether an image over the skin colours the vermilion and the
  *   beds of the nails (`bakeHumanSkinMarks`). The vertices then keep the skin
  *   under the lips and the light free edge all over a nail.
- * @param globe Eyeball of the person. Without it the mean of adults holds.
+ * @param globe Eyeballs of the person. Without them the mean of adults holds.
  * @param table Regions that depart from the ordinary colour.
  * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
@@ -68,7 +70,7 @@ export function prepareHumanSkinAppearance(
   skin: IHumanSkinAppearanceSkin,
   profile?: IHumanSkinAppearanceProfile,
   imaged: boolean = false,
-  globe?: IHumanEyeGlobe.IDimensions,
+  globe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>,
   table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
@@ -129,7 +131,7 @@ export function prepareHumanSkinAppearance(
       ...(epidermisMm === undefined ? {} : { epidermisMm }),
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
-    const pattern: number = appearance?.seed ?? 0;
+    const pattern: number = appearance?.seed ?? deriveHumanSeed(revision);
     const looks: Record<"left" | "right", IHumanEyeLook> = {
       left: resolveHumanEye(pigmentation, "left", pattern),
       right: resolveHumanEye(pigmentation, "right", pattern),
@@ -187,12 +189,10 @@ export function prepareHumanSkinAppearance(
     if (irises !== drawn) {
       eyes = skin.eyeMeshes.map((
         eye: IAutoMovieHumanPreparedSkinEye,
-      ): IHumanIrisPaint => ({
-        name: eye.name,
-        factors: paintHumanIris(
-          eye.mesh.positions, looks[eye.bone === "leftEye" ? "left" : "right"], globe,
-        ),
-      }));
+      ): IHumanIrisPaint => {
+        const side: "left" | "right" = eye.bone === "leftEye" ? "left" : "right";
+        return { name: eye.name, factors: paintHumanIris(eye.mesh.positions, looks[side], globe?.[side]) };
+      });
       irises = drawn;
       if (profile) ++profile.irises;
     }

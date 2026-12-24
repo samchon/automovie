@@ -266,14 +266,13 @@ export function prepareHumanSkin(
   ).map((
     piece: NonNullable<IPrepareHumanSkinOptions["eyePieces"]>[number],
   ): IAutoMovieHumanPreparedSkinEye => {
-    const bone: "leftEye" | "rightEye" = piece.name.endsWith(".mirror")
-      ? "leftEye"
-      : "rightEye";
+    const side: "left" | "right" = piece.name.endsWith(".mirror") ? "left" : "right";
+    const bone: "leftEye" | "rightEye" = `${side}Eye`;
     const mesh: IAutoMovieMesh = rigidMesh(piece, rig.jointPositions.get(bone)!);
     return {
       bone,
       name: piece.name,
-      mesh: { ...mesh, colors: Array.from(paintHumanIris(mesh.positions, resolveHumanEye({ iris: "brown" }, "right", 0), options.eyeGlobe)) },
+      mesh: { ...mesh, colors: Array.from(paintHumanIris(mesh.positions, resolveHumanEye({ iris: "brown" }, side, 0), options.eyeGlobe?.[side])) },
     };
   });
   lap("eyes");

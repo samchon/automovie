@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieHumanPair,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPlacedSkinMark,
   IAutoMovieHumanPreparedSkin,
@@ -65,6 +66,7 @@ import { bakeHumanIris } from "./bakeHumanIris";
 import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { deriveHumanSeed } from "./deriveHumanSeed";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { furrowHumanLips } from "./furrowHumanLips";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
@@ -99,8 +101,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * the skin are laid out by one unwrapping of the rest surface, where the face, the
  * lips and the nails take the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
- * of the eyeball as conjunctiva. Two eyes that look alike share one image, turned between them,
- * and any other pair has an image and a material for each eye. An omitted finish draws no image and splits no vertex, and omitted
+ * of the eyeball as conjunctiva. Each eye has an image and a material of its own. Two that are
+ * stated alike, their seeds too, share one image, turned between them. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
  *
  * The prepared skin is not written. Only the body's vertices change number, and
@@ -127,17 +129,21 @@ export function prepareHumanTexturedSkin(
 ): IHumanTexturedSkin {
   const settled: ReturnType<typeof settleHumanSkinFinish> =
     settleHumanSkinFinish(author.pigmentation, author.appearance?.skin);
-  const { finish, pigmentation }: typeof settled = settled;
+  const { pigmentation }: typeof settled = settled;
+  // A person who states no seed has the one of this skin.
+  const pattern: number = settled.finish?.seed ?? deriveHumanSeed(prepared.revision);
+  const finish: IAutoMovieHumanSkinAppearance | undefined = settled.finish && { ...settled.finish, seed: pattern };
   const findings: IHumanAppearanceFinding[] = [...settled.findings];
-  const globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(
-    author.head?.face?.eyeGlobe,
-  );
+  const globes: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions> = {
+    left: resolveHumanEyeGlobe(author.head?.face?.eyeGlobe?.left),
+    right: resolveHumanEyeGlobe(author.head?.face?.eyeGlobe?.right),
+  };
   const read: ReturnType<typeof prepareHumanSkinAppearance> =
     prepareHumanSkinAppearance(
       prepared,
       undefined,
       finish !== undefined,
-      globe,
+      globes,
     );
   const paint: IHumanSkinPaint | undefined = read(pigmentation, finish);
   for (const name of paint?.missing ?? [])
@@ -147,18 +153,12 @@ export function prepareHumanTexturedSkin(
     });
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
-  const pattern: number = finish?.seed ?? 0;
-  const irisSize: number = fitEdge(globe.radial / HUMAN_GLOBE_FRONT / IRIS_TEXEL_MM);
-  const scale: number = globe.radial /
-    globe.limbusRadius /
-    (HUMAN_GLOBE_FRONT *
-    irisSize);
   const looks: readonly IDrawnEye[] = pigmentation === undefined
     ? []
-    : drawEyes(pigmentation, pattern, scale, irisSize);
+    : drawEyes(pigmentation, pattern, globes);
   // One skin lies behind the lids of both eyes, so it takes the mean of their corners.
-  const corners: readonly (readonly number[])[] = looks.map(({ tissue }: IDrawnEye): readonly number[] =>
-    measureHumanConjunctiva(tissue, irisSize, scale, globe.radial / globe.limbusRadius));
+  const corners: readonly (readonly number[])[] = looks.map(({ globe, scale, size, tissue }: IDrawnEye): readonly number[] =>
+    measureHumanConjunctiva(tissue, size, scale, globe.radial / globe.limbusRadius));
   const wall: readonly number[] | null = corners.length === 0
     ? null
     : [0, 1, 2].map((c: number): number =>
@@ -185,16 +185,17 @@ export function prepareHumanTexturedSkin(
     const id: string = `human.${kind}.${AutoMovieGeometryRandom.deriveSeed(
       prepared.revision, kind, String(edge), ...tokens,
     )}`;
-    images.push({
-      id,
-      mimeType: "image/png",
-      data: AutoMovieGeometryPicture.encodeAutoMoviePng({
-        width: edge,
-        height: edge,
-        channels: (pixels.length / (edge * edge)) as 2 | 3,
-        pixels,
-      }),
-    });
+    if (images.every((image: IAutoMovieImage): boolean => image.id !== id))
+      images.push({
+        id,
+        mimeType: "image/png",
+        data: AutoMovieGeometryPicture.encodeAutoMoviePng({
+          width: edge,
+          height: edge,
+          channels: (pixels.length / (edge * edge)) as 2 | 3,
+          pixels,
+        }),
+      });
     return {
       asset: id,
       texCoord: 0,
@@ -239,20 +240,18 @@ export function prepareHumanTexturedSkin(
       path: "size",
       reason: `An image of ${size} pixels does not hold the skin, and one of ${drawn.edge} is drawn.`,
     });
-  const irises: (Pick<IDrawnEye, "id"> & { readonly image: IAutoMovieTextureReference })[] = [];
-  let film: IAutoMovieTextureReference | null = null;
+  const irises: (Pick<IDrawnEye, "id"> & Readonly<Record<"image" | "film", IAutoMovieTextureReference>>)[] = [];
   if (looks.length > 0 && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, EYE));
-    for (const { id, look, tissue } of looks)
+    for (const { id, globe, look, size: edge, tissue } of looks)
       irises.push({
         id,
-        image: carry("iris", bakeHumanIris(look, sclera, irisSize, globe, tissue), irisSize, "srgb", [
+        image: carry("iris", bakeHumanIris(look, sclera, edge, globe, tissue), edge, "srgb", [
           JSON.stringify(look), ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String),
         ]),
+        // The gloss of the eye has no detail, and half the edge holds it.
+        film: carry("film", bakeHumanEyeGloss(edge / 2, globe), edge / 2, "linear", [globe.radial, globe.limbusRadius].map(String)),
       });
-    // The gloss of the eye has no detail, and half the edge holds it.
-    film =
-      carry("film", bakeHumanEyeGloss(irisSize / 2, globe), irisSize / 2, "linear", [globe.radial, globe.limbusRadius].map(String));
   }
   return {
     model: {
@@ -289,7 +288,7 @@ export function prepareHumanTexturedSkin(
             ...drawn.skin,
           };
         if (entry.id === EYE && irises.length > 0)
-          return irises.map(({ id, image }: (typeof irises)[number]): IAutoMovieMaterial => ({
+          return irises.map(({ id, film, image }: (typeof irises)[number]): IAutoMovieMaterial => ({
             ...entry,
             id,
             name: id,
@@ -318,6 +317,11 @@ const EYE: string = "human.eye";
 interface IDrawnEye {
   readonly id: string;
   readonly look: IHumanEyeLook;
+  readonly globe: IHumanEyeGlobe.IDimensions;
+  /** Edge of the image, pixels. */
+  readonly size: number;
+  /** Radii of the iris that one pixel spans. */
+  readonly scale: number;
   readonly tissue: Float32Array;
 }
 
@@ -325,18 +329,24 @@ interface IDrawnEye {
 function drawEyes(
   pigmentation: IAutoMovieHumanPigmentation,
   seed: number,
-  scale: number,
-  size: number,
+  globes: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>,
 ): readonly IDrawnEye[] {
   const [right, left]: readonly [IHumanEyeLook, IHumanEyeLook] = [
     resolveHumanEye(pigmentation, "right", seed),
     resolveHumanEye(pigmentation, "left", seed),
   ];
-  const draw = (id: string, look: IHumanEyeLook): IDrawnEye =>
-    ({ id, look, tissue: tintHumanSclera(size, scale, look.seed, look.pattern) });
-  return JSON.stringify(right) === JSON.stringify(left)
-    ? [draw(EYE, right)]
-    : [draw(EYE, right), draw(`${EYE}.left`, left)];
+  const draw = (
+    id: string,
+    look: IHumanEyeLook,
+    globe: IHumanEyeGlobe.IDimensions,
+  ): IDrawnEye => {
+    const size: number = fitEdge(globe.radial / HUMAN_GLOBE_FRONT / IRIS_TEXEL_MM);
+    const scale: number = globe.radial / globe.limbusRadius / (HUMAN_GLOBE_FRONT * size);
+    return { id, look, globe, size, scale, tissue: tintHumanSclera(size, scale, look.seed, look.pattern) };
+  };
+  return JSON.stringify([right, globes.right]) === JSON.stringify([left, globes.left])
+    ? [draw(EYE, right, globes.right)]
+    : [draw(EYE, right, globes.right), draw(`${EYE}.left`, left, globes.left)];
 }
 
 /** The body's drawn form: its mesh, vertex map and bound images. */

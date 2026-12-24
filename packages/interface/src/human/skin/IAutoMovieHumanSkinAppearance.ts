@@ -23,8 +23,8 @@ export interface IAutoMovieHumanSkinAppearance {
   /**
    * Stable unsigned 32-bit seed for surface marks without a seed of their own,
    * the mottling of the face, pores, lines and the share of white strands in
-   * gray hair; omitted, zero. Independent of identity, ancestry and
-   * mesh sampling.
+   * gray hair. Omitted, the prepared skin gives one, so that no two people share a
+   * pattern. State one to keep the pattern when the measures of the person change.
    *
    * @type uint32
    */

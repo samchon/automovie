@@ -53,11 +53,13 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
       });
     },
   },
-  {
-    fields: [["head", "face", "eyeGlobe"]],
+  ...(["left", "right"] as const).map((
+    side: AutoMovieBodySide,
+  ): IHumanMeasureLaw<IParameters> => ({
+    fields: [["head", "face", "eyeGlobe", side]],
     judge: (person: IParameters): string | null =>
-      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe)),
-  },
+      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe?.[side])),
+  })),
   {
     fields: [
       "biacromialBreadth", "acromialHeight", "cervicaleHeight", "suprasternaleHeight",

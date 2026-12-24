@@ -24,7 +24,7 @@ test("keeps the measured folds and bowl on their own side across a neutral save"
 
 test("keeps the measured fingers, teeth and eyeballs and reports an impossible tooth", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
-  input.head.face.eyeGlobe = { diameter: 24.5, pupilDiameter: 3 };
+  input.head.face.eyeGlobe = { left: { diameter: 24.5, pupilDiameter: 3 }, right: { axialLength: 26 } };
   input.head.face.mouth.dentition = { overbite: -1, upper: { canine: { width: 8 } } };
   const valid: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(JSON.stringify(input));
   assert.ok(valid.success);

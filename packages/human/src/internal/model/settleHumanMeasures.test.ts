@@ -51,14 +51,14 @@ test("ends contradictions of the head, the eye, the tape and one hand of the sam
   person.body.anatomy.waistCircumference = 600;
   person.head.upperLipProtrusion = 20;
   person.head.lowerLipProtrusion = -10;
-  person.head.face.eyeGlobe = { irisDiameter: 8, pupilDiameter: 9 };
+  person.head.face.eyeGlobe = { left: { irisDiameter: 8, pupilDiameter: 9 }, right: {} };
   const hand: NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]>["left"] =
     person.extremities!.hands!.left;
   hand.palmLength = hand.handLength + 4;
   const { measures, findings } = settle(person);
   assert.deepEqual(refusals(measures), []);
   const moved: string[] = paths(findings);
-  for (const group of ["$.body.anatomy.waist", "$.head.", "$.head.face.eyeGlobe.", "$.extremities.hands.left."])
+  for (const group of ["$.body.anatomy.waist", "$.head.", "$.head.face.eyeGlobe.left.", "$.extremities.hands.left."])
     assert.ok(moved.some((path: string): boolean => path.startsWith(group)), group);
   assert.ok(moved.every((path: string): boolean => !path.startsWith("$.extremities.hands.right.")));
   assert.deepEqual(measures.extremities!.hands!.right, person.extremities!.hands!.right);
