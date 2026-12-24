@@ -1,14 +1,6 @@
 # Image prompting
 
-Use the [endpoint's](models.md) syntax for input roles and exclusions, and its fields for size and aspect.
-
-## Structure
-
-<!-- @reference [GPT Image prompting](https://developers.openai.com/api/docs/guides/image-prompting) and [FLUX text to image](https://docs.bfl.ml/flux_3/flux3_image_generate.md) show subject, framing and lighting in generation prompts. -->
-
-Name the image's use and subject. Describe framing, overlaps and what should draw the eye first. Specify distinctive materials, palette and light. Shot size, angle or focus describes the view; required geometry or occlusion needs [render control](render-control.md).
-
-Describe the visible alternative for an exclusion, or use a negative-prompt field where the endpoint has one.
+Use the [endpoint's](models.md) syntax for input roles and exclusions, and its fields for size and aspect. Words describe framing and look. Required geometry or occlusion needs [render control](render-control.md). To exclude something, describe what is there instead, or use the endpoint's negative field.
 
 ## Input images
 
@@ -20,14 +12,14 @@ Label each input as the endpoint expects, in its documented order, with its subj
 
 ## Consistency
 
-Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference. Match an adapter's strength, masks and controls to its role, and bind each subject to its own region where supported.
+Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference before changing words.
 
-Consider a compatible character LoRA when references repeatedly fail to preserve a recurring character. Train on frozen canon and accepted images across poses, angles, lighting and shot sizes, under the checkpoint's training guide. Compare samples for identity and variation, and stop before they merely copy the training images. Freeze the accepted weights and record the training images.
+Consider a compatible character LoRA when references repeatedly fail to preserve a recurring character. Train on frozen canon and accepted images across poses, angles, lighting and shot sizes, and stop before samples merely copy the training images. Freeze the accepted weights and record the training images.
 
 ## Lettering
 
-Quote exact lettering and specify its position, typeface and permitted surrounding text. Read the resulting text at delivery size. Composite fixed lettering if the generator cannot preserve it.
+Quote exact lettering and specify its position and typeface. Read the result at delivery size. Composite fixed lettering if the generator cannot preserve it.
 
 ## Rewriting and grounding
 
-When wording or visible facts are fixed, disable optional rewriting or grounding that can change them. If either is used, retain the revised prompt and grounding sources when exposed, and record what the endpoint leaves unobservable.
+When wording or visible facts are fixed, disable optional rewriting or grounding that can change them. If either is used, keep the revised prompt and grounding sources when exposed.
