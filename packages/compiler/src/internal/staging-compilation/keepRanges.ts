@@ -11,9 +11,9 @@ import { keepRange } from "./keepRange";
 /**
  * Keep each coordinate inside its range between the seconds at which it was solved.
  *
- * Where a relation or a goal reads the coordinate and it leaves its range by more than its
- * tolerance, a rest would break what they ask. So nothing is set there and the check names
- * the second for a solve.
+ * What passes the range by no more than the allowance of the coordinate stays, as the check has it.
+ * Where a relation or a goal reads a coordinate that goes further, a rest would break what they
+ * ask. So nothing is set there and the check names the second for a solve.
  */
 export function keepRanges(
   timed: ITimed,
@@ -29,8 +29,8 @@ export function keepRanges(
         const reading: Int32Array = reads.bodies[one.body]!.coordinates[coordinate]!;
         const isRead = (second: number): boolean =>
           activeAt(staging, schedule.seconds, second).some((statement) => reading.includes(statement));
-        const near: number = AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: staging.staging.tolerance });
-        return keepRange(curve, least, most, isRead, near);
+        const slack: number = AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate, tolerance: staging.staging.tolerance });
+        return keepRange(curve, least, most, isRead, slack);
       },
     );
     return { ...one, coordinates: kept };
