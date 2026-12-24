@@ -6,10 +6,8 @@ import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStag
 /** Public operations for Auto Movie Archetype Stage Linked Prop. */
 export namespace AutoMovieArchetypeStageLinkedProp {
   /**
-   * Padded linked stage ornament.
-   *
-   * A shaft and a ball on two hinged links, with a grip and an end mark that
-   * follows the ball.
+   * A padded flail for the stage: a shaft with a grip, and a ball on two hinged
+   * links whose `end` goes with the ball.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.

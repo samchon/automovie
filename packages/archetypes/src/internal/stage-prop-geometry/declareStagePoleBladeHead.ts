@@ -3,26 +3,23 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
-import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 
 /**
  * A flat blade through its authored sections from the shaft's top to the display
- * height, with an ornament beside it on the side blade.
+ * height, with an ornament beside it where it has a side blade.
  */
 export function declareStagePoleBladeHead(
-  kind: AutoMovieArchetypeStagePoleBladeProp.Kind,
+  { sections, edge }: IStagePoleBladePropBlade,
+  sided: boolean,
 ): IStageWeaponHead {
   const dim = quantity<Dimension>;
-  const { sections, edge }: IStagePoleBladePropBlade =
-    STAGE_POLE_BLADE_PROP_BLADES[kind];
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -52,7 +49,6 @@ export function declareStagePoleBladeHead(
       ],
     },
   });
-  const sided: boolean = kind === "sideBlade";
   return {
     parts: [
       blade("blade", sections, dim("headLength"), dim("headWidth")),

@@ -11,4 +11,10 @@ export interface IStageBladeProfile {
 
   /** Whether the silhouette cuts, and so publishes its striking part. */
   cuts: boolean;
+
+  /** Whether a bow runs before the knuckles from the guard to the handle's end. */
+  bow: boolean;
+
+  /** Whether a binding goes round the blade where its striking part begins. */
+  binding: boolean;
 }

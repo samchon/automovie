@@ -5,6 +5,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
+import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
@@ -15,7 +16,7 @@ import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaft
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {
   /**
-   * A digital stage prop with a padded silhouette. The mace has a round
+   * A padded weapon on a shaft for the stage. The mace has a round
    * ornament, the pike a narrow upright capsule, the shuo a wider elongated
    * oval, and the halberd an axe and a hook beside its capsule. Additional
    * profiles provide blade marks, an offset ornament, and a ball on two hinged
@@ -227,10 +228,10 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `headDepth`: through a flat head, an axe or a block.
    * - `headOffset`: the hammer's block from the shaft toward `+X`.
    * - `gripLower`, `gripUpper`: a pole blade's two holds, by their middles.
-   * - `axeReach`, `axeLength`, `axeHeight`: a halberd's axe from the axis to its
+   * - `axeReach`, `axeLength`, `axeHeight`: an axe from the axis to its
    *   edge, along the edge, and its middle above the foot.
-   * - `hookReach`: a halberd's hook from the axis.
-   * - `sideReach`, `sideLength`: a side blade's ornament from the axis, and its
+   * - `hookReach`: the hook opposite an axe from the axis.
+   * - `sideReach`, `sideLength`: a blade beside the first from the axis, and its
    *   height.
    * - `linkDiameter`: a linked form's two links.
    */
@@ -255,6 +256,29 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "sideLength"
     | "linkDiameter";
 
+  /** The head of each outline and what stands beside it. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
+    STAGE_WEAPON_FORMS;
+
+  /** What a weapon has on its shaft. */
+  export interface IForm {
+    /**
+     * Its head: a `ball`, an `upright` bar with round ends, a flat `blade` of the
+     * kind's outline, a `block` to one side, or a ball on two `links`. A kind's
+     * sizes are those of its head, so an author does not change it.
+     */
+    head: "ball" | "upright" | "blade" | "block" | "links";
+
+    /** Whether an upright head has an axe and a hook beside it. */
+    axe: boolean;
+
+    /** Whether a blade has a smaller one beside it. */
+    sideBlade: boolean;
+
+    /** The shaft's colour, as `#rrggbb`. */
+    color: string;
+  }
+
   /** The display height of each outline for an author who has none, metres. */
   export const HEIGHTS: Readonly<Record<Kind, number>> =
     STAGE_SHAFT_DISPLAY_HEIGHTS;
@@ -266,6 +290,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     mass: number;
     /** The padded outline. */
     kind: Kind;
+
+    /** What stands beside the outline's head that differs from `FORMS`. */
+    form?: Readonly<Partial<Omit<IForm, "head">>>;
 
     /** Scene-unique model id. */
     id?: string;

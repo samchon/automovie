@@ -6,9 +6,7 @@ import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStage
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   /**
-   * Padded two-handed sword silhouette.
-   *
-   * A long flat blade with a visible crossguard and a two-hand grip extending
+   * A padded longsword: a long flat blade, a crossguard and a grip for two hands,
    * along +Y from the model origin. Edges and crossguard lie along Z.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.

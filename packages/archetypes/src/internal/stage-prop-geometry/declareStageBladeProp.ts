@@ -13,7 +13,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 
 type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 type Dimension = AutoMovieArchetypeStageBladeProp.Dimension;
@@ -27,17 +26,17 @@ const PALE = "#fff0b2";
 const OCTAGON: number = 1 - Math.SQRT1_2;
 
 /**
- * A padded blade standing on its handle's end: the handle, the guard of its
- * kind, a blade that is flat or round and narrows to a round cap, on a sabre a
- * knuckle bow and on a shinai the binding its striking part begins at. Edges
+ * A padded blade standing on its handle's end: the handle, its guard, a blade that
+ * is flat or round and narrows to a round cap, and where it has them a knuckle bow
+ * and the binding its striking part begins at. Edges
  * and crossguard lie in the plane of `Z`, the knuckles' side at `+Z`.
  */
 export function declareStageBladeProp(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageBladeProp.IParams,
+  { guard, color, hold, cuts, bow, binding }: AutoMovieArchetypeStageBladeProp.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
-  const { guard, color, hold, cuts } = STAGE_BLADE_PROFILES[kind];
   const length = quantity<Dimension>("length");
   const gripLength = quantity<Dimension>("gripLength");
   const gripDiameter = quantity<Dimension>("gripDiameter");
@@ -126,13 +125,14 @@ export function declareStageBladeProp(
           : { part: "guard" },
     },
   ];
-  if (kind === "sabre") {
-    // From the bell's rim down before the knuckles and in to the handle's end.
+  if (bow) {
+    // From the guard down before the knuckles and in to the handle's end.
     const reach = quantity<Dimension>("bowReach");
+    const start: Bind = guard === "bell" ? difference(gripLength, depth) : gripLength;
     const bar = scaled(0.5, wall);
     const knee = {
       part: null,
-      offset: { y: scaled(0.5, difference(gripLength, depth)), z: reach },
+      offset: { y: scaled(0.5, start), z: reach },
     } as const;
     parts.push(
       {
@@ -144,7 +144,7 @@ export function declareStageBladeProp(
           round: true,
           from: {
             part: null,
-            offset: { y: difference(gripLength, depth), z: reach },
+            offset: { y: start, z: reach },
           },
           to: knee,
         },
@@ -162,7 +162,7 @@ export function declareStageBladeProp(
       },
     );
   }
-  if (kind === "shinai") {
+  if (binding) {
     const band = quantity<Dimension>("bindingWidth");
     parts.push({
       id: "binding",

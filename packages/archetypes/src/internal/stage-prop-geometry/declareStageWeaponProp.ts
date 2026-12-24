@@ -7,24 +7,27 @@ import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equip
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
+import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { declareStageHammerHead } from "./declareStageHammerHead";
 import { declareStageLinkedHead } from "./declareStageLinkedHead";
 import { declareStageMaceHead } from "./declareStageMaceHead";
 import { declareStagePoleBladeHead } from "./declareStagePoleBladeHead";
 import { declareStageShaftHead } from "./declareStageShaftHead";
 
-/** One round padded shaft on its foot and the head of its kind. */
+/** One round padded shaft on its foot and the head of its form. */
 export function declareStageWeaponProp(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageWeaponProp.IParams,
+  form: AutoMovieArchetypeStageWeaponProp.IForm,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageWeaponProp.Affordance,
   Dimension
 > {
   const { kind } = params;
   const dim = quantity<Dimension>;
-  const head = headOf(kind);
+  const head = headOf(kind, form);
   return {
     type: "model",
     location: params.location,
@@ -34,7 +37,7 @@ export function declareStageWeaponProp(
     parts: [
       {
         id: "shaft",
-        color: kind === "mace" ? "#795137" : "#55516d",
+        color: form.color,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, dim("shaftDiameter")),
@@ -72,11 +75,25 @@ type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
 const headOf = (
   kind: AutoMovieArchetypeStageWeaponProp.Kind,
+  { head, axe, sideBlade }: AutoMovieArchetypeStageWeaponProp.IForm,
 ): IStageWeaponHead => {
-  if (kind === "mace") return declareStageMaceHead();
-  if (kind === "linked") return declareStageLinkedHead();
-  if (kind === "offsetHammer") return declareStageHammerHead();
-  if (kind === "pike" || kind === "shuo" || kind === "halberd")
-    return declareStageShaftHead(kind);
-  return declareStagePoleBladeHead(kind);
+  switch (head) {
+    case "ball":
+      return declareStageMaceHead();
+    case "links":
+      return declareStageLinkedHead();
+    case "block":
+      return declareStageHammerHead();
+    case "upright":
+      return declareStageShaftHead(axe);
+    case "blade":
+      return declareStagePoleBladeHead(OUTLINES[kind]!, sideBlade);
+  }
 };
+
+/** The outline of each kind whose head is a blade. */
+const OUTLINES: Readonly<
+  Partial<
+    Record<AutoMovieArchetypeStageWeaponProp.Kind, IStagePoleBladePropBlade>
+  >
+> = STAGE_POLE_BLADE_PROP_BLADES;

@@ -7,10 +7,9 @@ import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStag
 /** Public operations for Auto Movie Archetype Stage Pole Blade Prop. */
 export namespace AutoMovieArchetypeStagePoleBladeProp {
   /**
-   * Padded pole-blade silhouette.
+   * A padded blade on a pole for the stage, held in both hands.
    *
-   * Independent stage profiles share a shaft, two actor grip marks and visible
-   * outline marks: the `tip`, the main `edge`, the `rear` back of that edge
+   * Its outline has marks: the `tip`, the main `edge`, the `rear` back of that edge
    * cell, and the side blade's `side-edge`. The form stands along +Y from its
    * origin.
    *

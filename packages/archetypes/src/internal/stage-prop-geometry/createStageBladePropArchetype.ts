@@ -5,17 +5,16 @@ import type {
 
 import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { foreignLimits } from "../authored-measures/foreignLimits";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { STAGE_BLADE_LAWS } from "./STAGE_BLADE_LAWS";
+import { STAGE_BLADE_PART_LAWS } from "./STAGE_BLADE_PART_LAWS";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
 import { declareStageBladeProp } from "./declareStageBladeProp";
 
 type Dimension = AutoMovieArchetypeStageBladeProp.Dimension;
-type Kind = AutoMovieArchetypeStageBladeProp.Kind;
 
-const sizesOf = (kind: Kind): Dimension[] =>
-  Object.keys(STAGE_BLADE_LAWS[kind]) as Dimension[];
+const keysOf = (row: object): Dimension[] => Object.keys(row) as Dimension[];
 
 /** What every blade needs of its sizes. */
 const EVERY: readonly IAutoMovieModelConstraint<Dimension>[] = [
@@ -91,49 +90,53 @@ export function createStageBladePropArchetype(
   Dimension
 > {
   const { kind } = params;
-  const { guard, cuts } = STAGE_BLADE_PROFILES[kind];
-  const own = sizesOf(kind);
+  const profile: AutoMovieArchetypeStageBladeProp.IForm = {
+    ...STAGE_BLADE_PROFILES[kind],
+    ...params.form,
+  };
+  const { guard, bow, binding, cuts } = profile;
+  const laws = {
+    ...(guard === "bell" ? STAGE_BLADE_PART_LAWS.bell : {}),
+    ...(bow ? STAGE_BLADE_PART_LAWS.bow : {}),
+    ...(binding ? STAGE_BLADE_PART_LAWS.binding : {}),
+    ...(cuts || binding ? STAGE_BLADE_PART_LAWS.edge : {}),
+    ...STAGE_BLADE_LAWS[kind],
+  };
   return declareStageBladeProp(
     {
       family: "stageBladeProp",
       units: STAGE_BLADE_UNITS,
       seed,
       fixed: params,
-      laws: STAGE_BLADE_LAWS[kind],
-      limits: {
-        ...authoredLimits<Dimension>(STAGE_BLADE_UNITS, {
-          length: "Authored length from the handle's end to the tip.",
-          mass: "Weigh the complete padded prop.",
-        }),
-        ...authoredLimits<Dimension>(STAGE_BLADE_UNITS, Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`]))),
-      },
+      laws,
+      limits: authoredLimits<Dimension>(STAGE_BLADE_UNITS, {
+        length: "Authored length from the handle's end to the tip.",
+        mass: "Weigh the complete padded prop.",
+        ...Object.fromEntries(
+          keysOf(laws).map((key) => [key, `The prop has a ${key}.`]),
+        ),
+      }),
       constraints: [
         ...EVERY,
         ...(guard === "bell" ? BELL : []),
-        ...(cuts ? EDGE : []),
-        ...(kind === "sabre" ? BOW : []),
+        ...(cuts || binding ? EDGE : []),
+        ...(bow ? BOW : []),
       ],
       choices: {
         kind: {
           value: kind,
           options: Object.fromEntries(
-            (Object.keys(STAGE_BLADE_LAWS) as Kind[]).map((name) => [
-              name,
-              name === kind
-                ? {}
-                : {
-                    limits: foreignLimits<Dimension>(
-                      STAGE_BLADE_UNITS,
-                      own,
-                      sizesOf(name),
-                      `A ${name} has it.`,
-                    ),
-                  },
-            ]),
+            Object.keys(STAGE_BLADE_LAWS).map((name) => [name, {}]),
           ),
         },
+        parts: foreignSizes<Dimension>(STAGE_BLADE_UNITS, [
+          "length",
+          "mass",
+          ...keysOf(laws),
+        ]),
       },
     },
     params,
+    profile,
   );
 }

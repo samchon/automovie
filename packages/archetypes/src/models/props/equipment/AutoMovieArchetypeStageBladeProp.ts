@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IStageBladeProfile } from "../../../internal/stage-prop-geometry/IStageBladeProfile";
 import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
+import { STAGE_BLADE_PROFILES } from "../../../internal/stage-prop-geometry/STAGE_BLADE_PROFILES";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
@@ -13,7 +15,8 @@ import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeS
 /** Constructs the stage blade prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageBladeProp {
   /**
-   * A digital padded blade silhouette for sport or theatrical staging. The handle
+   * A padded sword for sport or the stage: a foil, an épée, a sabre, a shinai or a
+   * longsword, or a blade of another `form`. The handle
    * starts at the origin and the rounded end points along +Y. The blade is round
    * on a foil, an épée and a shinai and flat on a sabre and a longsword, its
    * edges toward `+Z` and `-Z`, and narrows from its shoulder to the cap. A
@@ -126,12 +129,11 @@ export namespace AutoMovieArchetypeStageBladeProp {
    *
    * Of some silhouettes only, and reported for the others:
    *
-   * - `guardDepth`: how far a bell hangs below the handle's top; foil, épée and
-   *   sabre.
-   * - `edgeStart`: the height at which the striking part begins; sabre, shinai
-   *   and longsword.
-   * - `bowReach`: a sabre's knuckle bow before the handle's axis.
-   * - `bindingWidth`: a shinai's binding below the striking part.
+   * - `guardDepth`: how far a bell hangs below the handle's top.
+   * - `edgeStart`: the height at which the striking part begins, of a blade that
+   *   cuts.
+   * - `bowReach`: a knuckle bow before the handle's axis.
+   * - `bindingWidth`: a binding below the striking part.
    */
   export type Dimension =
     | "length"
@@ -150,6 +152,13 @@ export namespace AutoMovieArchetypeStageBladeProp {
     | "bowReach"
     | "bindingWidth";
 
+  /** The parts, hold and colour of each silhouette where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
+    STAGE_BLADE_PROFILES;
+
+  /** What tells one silhouette from another beside its sizes. */
+  export type IForm = IStageBladeProfile;
+
   /** The display length of each silhouette for an author who has none, metres. */
   export const LENGTHS: Readonly<Record<Kind, number>> = STAGE_BLADE_LENGTHS;
 
@@ -160,6 +169,9 @@ export namespace AutoMovieArchetypeStageBladeProp {
     mass: number;
     /** The padded silhouette. */
     kind: Kind;
+
+    /** What differs from the silhouette's parts in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
 
     /** Scene-unique model id. */
     id?: string;

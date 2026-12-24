@@ -9,7 +9,7 @@ import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStage
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
 export namespace AutoMovieArchetypeStageFencingProp {
   /**
-   * Padded fencing stage prop.
+   * A padded foil, épée or sabre.
    *
    * A bell guard hangs round the fingers on the one-hand grip, and a sabre adds
    * a knuckle bow. The selected profile determines guard, blade and colour, and

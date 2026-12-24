@@ -7,10 +7,8 @@ import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStag
 /** Public operations for Auto Movie Archetype Stage Shaft Prop. */
 export namespace AutoMovieArchetypeStageShaftProp {
   /**
-   * Padded shaft stage prop.
-   *
-   * A digital upright shaft with a solid padded head and one primary grip for
-   * actor posing. A halberd has an axe and a hook beside its head.
+   * A padded pike, shuo or halberd for the stage: a shaft upright on its foot under
+   * a round-ended head, with one grip. A halberd has an axe and a hook beside it.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.

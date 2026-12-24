@@ -5,17 +5,17 @@ import type {
 
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { foreignLimits } from "../authored-measures/foreignLimits";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { STAGE_SHAFT_LAWS } from "./STAGE_SHAFT_LAWS";
+import { STAGE_SHAFT_PART_LAWS } from "./STAGE_SHAFT_PART_LAWS";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
+import { STAGE_WEAPON_FORMS } from "./STAGE_WEAPON_FORMS";
 import { declareStageWeaponProp } from "./declareStageWeaponProp";
 
 type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Kind = AutoMovieArchetypeStageWeaponProp.Kind;
 type Constraint = IAutoMovieModelConstraint<Dimension>;
 
-const sizesOf = (kind: Kind): Dimension[] =>
-  Object.keys(STAGE_SHAFT_LAWS[kind]) as Dimension[];
+const keysOf = (row: object): Dimension[] => Object.keys(row) as Dimension[];
 
 /** One hand's hold lies wholly on the shaft. */
 const holdOf = (middle: Dimension): Constraint[] => [
@@ -75,68 +75,66 @@ export function createStageWeaponPropArchetype(
   Dimension
 > {
   const { kind } = params;
-  const own = sizesOf(kind);
+  const form: AutoMovieArchetypeStageWeaponProp.IForm = {
+    ...STAGE_WEAPON_FORMS[kind],
+    ...params.form,
+  };
+  const laws = {
+    ...(form.axe && form.head === "upright" ? STAGE_SHAFT_PART_LAWS.axe : {}),
+    ...(form.sideBlade && form.head === "blade"
+      ? STAGE_SHAFT_PART_LAWS.sideBlade
+      : {}),
+    ...STAGE_SHAFT_LAWS[kind],
+  };
   return declareStageWeaponProp(
     {
       family: "stageWeaponProp",
       units: STAGE_SHAFT_UNITS,
       seed,
       fixed: params,
-      laws: STAGE_SHAFT_LAWS[kind],
-      limits: {
-        ...authoredLimits<Dimension>(STAGE_SHAFT_UNITS, {
-          height: "Authored height of the standing prop.",
-          mass: "Weigh the complete padded prop.",
-        }),
-        ...authoredLimits<Dimension>(STAGE_SHAFT_UNITS, Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`]))),
-      },
-      constraints: [...constraintsOf(kind)],
+      laws,
+      limits: authoredLimits<Dimension>(STAGE_SHAFT_UNITS, {
+        height: "Authored height of the standing prop.",
+        mass: "Weigh the complete padded prop.",
+        ...Object.fromEntries(
+          keysOf(laws).map((key) => [key, `The prop has a ${key}.`]),
+        ),
+      }),
+      constraints: constraintsOf(form),
       choices: {
         kind: {
           value: kind,
           options: Object.fromEntries(
-            (Object.keys(STAGE_SHAFT_LAWS) as Kind[]).map((name) => [
-              name,
-              name === kind
-                ? {}
-                : {
-                    limits: foreignLimits<Dimension>(
-                      STAGE_SHAFT_UNITS,
-                      own,
-                      sizesOf(name),
-                      `A ${name} has it.`,
-                    ),
-                  },
-            ]),
+            Object.keys(STAGE_SHAFT_LAWS).map((name) => [name, {}]),
           ),
         },
+        parts: foreignSizes<Dimension>(STAGE_SHAFT_UNITS, [
+          "height",
+          "mass",
+          ...keysOf(laws),
+        ]),
       },
     },
     params,
+    form,
   );
 }
 
-const constraintsOf = (kind: Kind): readonly Constraint[] => {
-  switch (kind) {
-    case "mace":
-      return holdOf("gripHeight");
-    case "pike":
-    case "shuo":
-      return [...holdOf("gripHeight"), ROUND];
-    case "halberd":
-      return [...holdOf("gripHeight"), ROUND, ...AXE];
-    case "offsetHammer":
-      return [...holdOf("gripHeight"), BLOCK];
-    case "linked":
-      return [...holdOf("gripHeight"), ...LINKED];
-    case "longBlade":
-    case "crescentBlade":
-    case "sideBlade":
-    case "serpentBlade":
-      return [
-        ...holdOf("gripHeight"),
-        ...holdOf("gripLower"),
-        ...holdOf("gripUpper"),
-      ];
+const constraintsOf = ({
+  head,
+  axe,
+}: AutoMovieArchetypeStageWeaponProp.IForm): readonly Constraint[] => {
+  const held = holdOf("gripHeight");
+  switch (head) {
+    case "ball":
+      return held;
+    case "upright":
+      return [...held, ROUND, ...(axe ? AXE : [])];
+    case "block":
+      return [...held, BLOCK];
+    case "links":
+      return [...held, ...LINKED];
+    case "blade":
+      return [...held, ...holdOf("gripLower"), ...holdOf("gripUpper")];
   }
 };

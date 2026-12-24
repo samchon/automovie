@@ -8,10 +8,8 @@ import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStage
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
   /**
-   * Padded practice sword silhouette.
-   *
-   * A digital training-sword silhouette with a padded cap, visible binding and
-   * a long two-hand grip along +Y. It declares its point and the edge of its
+   * A padded shinai, the practice sword of kendo, with its binding and a long grip
+   * for two hands along +Y. It declares its point and the edge of its
    * monouchi, the striking part.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.

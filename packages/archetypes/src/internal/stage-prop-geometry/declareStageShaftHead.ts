@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -12,18 +11,16 @@ import { sum } from "../authored-measures/sum";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
 /**
- * An upright head with round ends, up to the display height. A halberd has an
- * axe toward `+X` and a hook opposite, both from the head's middle.
+ * An upright head with round ends, up to the display height. An axe stands from its
+ * middle toward `+X` and a hook opposite, where it has them.
  */
-export function declareStageShaftHead(
-  kind: AutoMovieArchetypeStageShaftProp.Kind,
-): IStageWeaponHead {
+export function declareStageShaftHead(axe: boolean): IStageWeaponHead {
   const dim = quantity<Dimension>;
   const height = dim("height");
   const radius = scaled(0.5, dim("headWidth"));
   const reach = dim("axeReach");
   const blade = dim("axeLength");
-  /** A flat side of the halberd; heights are shares of the axe's length. */
+  /** The flat axe or hook; heights are shares of the axe's length. */
   const side = (
     id: string,
     out: Bind,
@@ -40,7 +37,6 @@ export function declareStageShaftHead(
       })),
     },
   });
-  const halberd: boolean = kind === "halberd";
   const ornament = {
     id: "ornament",
     color: PADDING,
@@ -57,7 +53,7 @@ export function declareStageShaftHead(
   } as const;
   const beside = { part: null, offset: { y: dim("axeHeight") } } as const;
   return {
-    parts: halberd
+    parts: axe
       ? [
           ornament,
           side("sideOrnament", reach, [
@@ -75,7 +71,7 @@ export function declareStageShaftHead(
           ]),
         ]
       : [ornament],
-    connections: halberd
+    connections: axe
       ? [
           { parent: beside, child: { part: "sideOrnament" } },
           { parent: beside, child: { part: "hook" } },
@@ -87,7 +83,7 @@ export function declareStageShaftHead(
         direction: "along",
         at: { part: null, offset: { y: height } },
       },
-      ...(halberd
+      ...(axe
         ? ([
             {
               id: "edge",

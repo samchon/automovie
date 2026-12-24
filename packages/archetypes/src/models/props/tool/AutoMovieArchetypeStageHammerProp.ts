@@ -6,10 +6,8 @@ import { type AutoMovieArchetypeStageWeaponProp } from "../equipment/AutoMovieAr
 /** Public operations for Auto Movie Archetype Stage Hammer Prop. */
 export namespace AutoMovieArchetypeStageHammerProp {
   /**
-   * Padded offset stage hammer.
-   *
-   * A digital asymmetrical block marks the visible face above one hand contact.
-   * Display height is along +Y.
+   * A padded war hammer for the stage: a block that stands out to one side of the
+   * shaft's top, over a grip for one hand.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.

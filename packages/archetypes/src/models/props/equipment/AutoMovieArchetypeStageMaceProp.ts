@@ -6,10 +6,8 @@ import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStag
 /** Public operations for Auto Movie Archetype Stage Mace Prop. */
 export namespace AutoMovieArchetypeStageMaceProp {
   /**
-   * Padded round-headed stage prop.
-   *
-   * A display form with a round ornament above a one-hand shaft grip. Its
-   * origin is at the shaft base.
+   * A padded mace for the stage: a ball on a shaft that one hand holds, standing on
+   * its foot at the origin.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.
