@@ -5,7 +5,6 @@ import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
 import { CARE_INPUTS } from "./CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./CONTAINER_INPUTS";
 import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
-import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./FIREARM_SIEGE_INPUTS";
 import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";
 import { INSTRUMENT_INPUTS } from "./INSTRUMENT_INPUTS";
@@ -229,7 +228,6 @@ const VARIANTS: Readonly<
     cartridge: { kind: "cartridge", ...PROJECTILE_INPUTS.cartridge },
     stone: { kind: "stone", ...PROJECTILE_INPUTS.stone },
   },
-  AutoMovieArchetypeDrinkware: DRINKWARE_INPUTS,
   AutoMovieArchetypeEarbuds: {
     earbud: { kind: "earbud", side: "left" },
     chargingCase: { kind: "chargingCase" },

@@ -86,6 +86,7 @@ import { storageCases } from "./storageCases";
 import { pocketCases } from "./pocketCases";
 import { workshopCases } from "./workshopCases";
 import { dishCases } from "./dishCases";
+import { drinkwareCases } from "./drinkwareCases";
 import { craftCases } from "./craftCases";
 import { implementCases } from "./implementCases";
 import { textileCases } from "./textileCases";
@@ -202,6 +203,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     pocketCases,
     workshopCases,
     dishCases,
+    drinkwareCases,
     craftCases,
     implementCases,
     textileCases,

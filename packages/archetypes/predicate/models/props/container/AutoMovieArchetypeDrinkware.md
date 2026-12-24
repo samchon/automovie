@@ -2,20 +2,22 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Seven vessels share a floor and a hollow wall, to which the kind adds a loop, a stem or a neck. Contents are only weight. An author's fracture turns floor and wall into one fragment, and the compiler decides when it breaks off.
+Seven vessels share a floor and a hollow wall whose outline is a list of stations, to which the kind adds a loop, a stem or a neck. An author's fracture turns floor and wall into one fragment, and the compiler decides when it breaks off.
+
+A drink is a body of its own in the vessel. It stands still: `declareDrinkware` names by `@todo` that no engine function finds a liquid's level from its volume, keeps it level in a tilted vessel or pours it out. Until the engine has one, the author states the level.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The filled mass is a declared sum of the vessel and its contents times the fill. Neck, stem and loop take their parts off the total height, and five limits keep walls, neck and stem inside the body.
+Every width of the wall is a declared sum of floor, widest and upper diameter by shares that `outlineDrinkware` takes from an ellipse. Neck, stem and loop take their parts off the total height. Each mount of a loop is cast from the axis to the wall, wherever the wall is at that height, and a relation keeps the loop off the table.
 
-A sixth in `drawDrinkware` refuses a loop whose two mounts do not fit on the body's height. It is a sum particular to this loop, which stands upright and level with the middle of the body. The repair is a general check in the compiler that a mount rests wholly on its carrier; the sum stays until it refuses the same sizes.
+The level of a full charge is an authored share for each kind, which `level` replaces.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The breakage cases hold a bottle at 39 J and break it at 40 when empty, at 29 and 30 when full, and never at a fill without a stated energy. Container cases refuse a fill beyond full or below empty.
+`drinkwareCases` builds every kind at its reference and again at an author's own sizes, reads rim, grips, bowl, shoulder and the drink's surface, and refuses thirteen shapes no vessel has. The breakage cases hold a bottle at 39 J and break it at 40 when empty, at 29 and 30 when full. The drinkware cases are written and have not run; the repair is their first run in CI.
 
-- satisfied: true
+- satisfied: false
