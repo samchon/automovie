@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
-import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import * as THREE from "three";
+
+import { stagedLinkFrames } from "./stagedLinkFrames";
 
 /** A node with what turns the frames of its link and of the link above it into its transform. */
 interface INode {
@@ -49,13 +50,8 @@ export function prepareStagedNodes(
   const [base] = nodes.get(rig.links[0]!.id) ?? [];
   const root: IPlace = base && base !== object ? restOf(object, base).place :
     { position: new THREE.Vector3(), rotation: new THREE.Quaternion() };
-  const swept: ReturnType<typeof AutoMovieKinematicsTreeSweep.sweep> = AutoMovieKinematicsTreeSweep.sweep({ rig, want: {}, pose: {
-    body: 0, velocity: null, rates: null, root: { position: { x: root.position.x, y: root.position.y, z: root.position.z },
-      rotation: { x: root.rotation.x, y: root.rotation.y, z: root.rotation.z, w: root.rotation.w } },
-    values: Float64Array.from(rig.coordinates, ({ rest }): number => rest),
-  } });
-  if (!swept.success) throw new Error(swept.errors[0]!.reason, { cause: swept.errors });
-  const rests: readonly IPlace[] = rig.links.map((_, i): IPlace => place(swept.value.frames, i));
+  const still: Float64Array = stagedLinkFrames(rig, root);
+  const rests: readonly IPlace[] = rig.links.map((_, i): IPlace => place(still, i));
 
   const bound: INode[] = [];
   for (const [node, link] of links) {

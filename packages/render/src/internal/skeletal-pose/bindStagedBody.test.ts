@@ -65,8 +65,8 @@ describe("bindStagedBody", (): void => {
       near(trolley, [size, 2.1 * size, 0], [0, 0, 0, 1], 1e-12);
 
       const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
-        { object, bones: new Map(), parts: new Map([["arm", jib], ["cart", trolley]]) }, crane(size),
-        [{ id: "jib", parts: ["arm"], axes: [] }, { id: "trolley", parts: ["cart"], axes: [] }]);
+        { object, bones: new Map(), parts: new Map([["arm", jib], ["cart", trolley]]) },
+        { rig: crane(size), joints: [{ id: "jib", parts: ["arm"], axes: [] }, { id: "trolley", parts: ["cart"], axes: [] }] });
       assert.deepEqual(binding.bare, []);
       // The mast stands at x = 3 and is turned by a quarter about y, the jib by a quarter more, and the trolley slid 0.4 along it.
       binding.write(sample([3 * size, 0, 0, 0, Q, 0, Q, 3 * size, 2 * size, 0, 0, 1, 0, 0, 1.6 * size, 2 * size, 0, 0, 1, 0, 0], [90, 0.4 * size]));
@@ -91,7 +91,7 @@ describe("bindStagedBody", (): void => {
       { id: "tail", parent: "hips", child: "tail", frame: at(0, 0, -0.1), motion: { type: "axes", axes: [] } },
     ] });
     const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
-      { object, bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips], ["spine", spine]]), parts: new Map() }, rig);
+      { object, bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips], ["spine", spine]]), parts: new Map() }, { rig });
     assert.deepEqual(binding.bare, ["tail"]);
     binding.write(sample([5, 1, 0, 0, 0, 0, 1, 5, 1.2, 0, Q, 0, 0, Q, 5, 1, -0.1, 0, 0, 0, 1], [90]));
     assert.equal(object.visible, true);
@@ -111,8 +111,8 @@ describe("bindStagedBody", (): void => {
     stretched.name = "stretched";
     stretched.scale.set(1, 2, 1);
     object.add(stretched.add(jib));
-    assert.throws((): unknown => bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) }, crane(1),
-      [{ id: "jib", parts: ["arm"], axes: [] }]), /The node "stretched" is scaled by 1, 2 and 1/);
+    assert.throws((): unknown => bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
+      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] }), /The node "stretched" is scaled by 1, 2 and 1/);
   });
 
   test("gives each target the sum of its channels, a sink every one and a target without any 0", (): void => {
@@ -129,7 +129,7 @@ describe("bindStagedBody", (): void => {
     ] } }];
     object.add(mesh);
     const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
-    const plain: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map() }, rig);
+    const plain: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map() }, { rig });
     assert.deepEqual(plain.silent, ["7"]);
     plain.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
     // 2 x 0.5 x 0.7 = 0.7 for the mixture. The channel "gauge" has a target of its exact name, so "Gauge" gets nothing.
@@ -138,7 +138,7 @@ describe("bindStagedBody", (): void => {
 
     const heard: [string, number][] = [];
     const sunk: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map(),
-      expressionTargets: [{ setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, rig);
+      expressionTargets: [{ setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, { rig });
     assert.deepEqual(sunk.silent, []);
     sunk.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
     assert.deepEqual(heard, [["Jaw", 0.3], ["jaw", 0.4], ["gauge", 0.5], ["7", 1]]);

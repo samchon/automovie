@@ -7,6 +7,8 @@ import type {
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
+import type { IAutoMovieRenderBody } from "./IAutoMovieRenderBody";
+import type { IAutoMovieRenderBodyBinding } from "./IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelMotion } from "./IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
@@ -107,6 +109,19 @@ export interface IAutoMovieRenderModelInstance {
     motion: IAutoMovieRenderModelMotion,
     workers?: IAutoMovieRenderSkinWorkers,
   ): IAutoMovieRenderMotionPlayer;
+
+  /**
+   * Bind this instance to the body of a staging that it shows.
+   *
+   * The instance comes to rest first. After it, only the returned binding moves its
+   * nodes. A new shape has a rig of its own, so an earlier binding refuses to draw
+   * once `applyShape` has changed the shape, and the instance is bound again.
+   *
+   * @param body The rig and the joints from the declaration of this model, in the
+   *   shape that is drawn now.
+   * @throws As {@link AutoMovieRenderBody.bind} does.
+   */
+  bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding;
 
   /**
    * Rewrite this instance's rest shape in place without rebuilding geometry,

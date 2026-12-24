@@ -13,6 +13,9 @@ import * as THREE from "three";
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
+import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
@@ -22,6 +25,7 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
+import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import type { IModelTemplate } from "./IModelTemplate";
@@ -37,6 +41,7 @@ import { measureMorphUploadStats } from "./measureMorphUploadStats";
 import { mountModelLeaves } from "./mountModelLeaves";
 import { mountModelTemplate } from "./mountModelTemplate";
 import { prepareApplyShape } from "./prepareApplyShape";
+import { prepareModelRest } from "./prepareModelRest";
 
 /**
  * Prepare an immutable render model template whose geometries, bind buffers,
@@ -136,6 +141,9 @@ export function prepareSceneModel(
         ),
       ]);
 
+      const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built);
+      /** The skeleton with the rests of the shape that is drawn now. */
+      let skeleton: IAutoMovieSkeleton | null = model.skeleton;
       const poseWriter: IRebindableApplyPose | null =
         model.skeleton === null
           ? null
@@ -167,6 +175,7 @@ export function prepareSceneModel(
                   Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
                 >,
               ): void => {
+                skeleton = patched;
                 poseWriter!.rebind(patched, nextRestFrames);
               },
             };
@@ -256,6 +265,45 @@ export function prepareSceneModel(
               ready: prepared.ready,
             },
           );
+        },
+        bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          const bound: number = shapeRevision;
+          function admit(): void {
+            if (instanceDisposed)
+              throw new Error("IAutoMovieRenderModelInstance has been disposed");
+            if (shapeRevision !== bound)
+              throw new Error(
+                `the shape of model "${model.id}" has changed since its body was bound. Bind the rig of the new shape`,
+              );
+          }
+          rest(skeleton);
+          const { bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
+            bindStagedBody(built, body);
+          return {
+            bare,
+            silent,
+            write: (sample): void => {
+              admit();
+              write(sample);
+            },
+            prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
+              admit();
+              const player: IAutoMovieRenderBodyPlayer = prepare(motion, workers);
+              preparing.add(player.stop);
+              return {
+                ...player,
+                done: player.done.finally((): void => {
+                  preparing.delete(player.stop);
+                }),
+                write: (sample, second, side): void => {
+                  admit();
+                  player.write(sample, second, side);
+                },
+              };
+            },
+          };
         },
         applyShape(shape: IAutoMovieRenderShapeUpdate): void {
           if (instanceDisposed)

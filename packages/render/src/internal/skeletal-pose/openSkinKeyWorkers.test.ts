@@ -1,4 +1,4 @@
-import { AutoMovieGeometryImplicitSkinning, AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -14,10 +14,9 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderSkinKeyStore } from "../../scene/mesh/IAutoMovieRenderSkinKeyStore";
-import type { IAutoMovieRenderSkinWorkerPort } from "../../scene/mesh/IAutoMovieRenderSkinWorkerPort";
-import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { openTestSkinWorkers } from "../test/render/openTestSkinWorkers";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 
 /** A tube whose halves touch when it folds. */
@@ -91,58 +90,6 @@ function draw(instance: IAutoMovieRenderModelInstance): number[] {
   return values;
 }
 
-/** Threads in name only: their messages are cloned, and moved buffers leave the sender. */
-function open(
-  count: number,
-  answers: (thread: number) => number = (): number => Infinity,
-  store?: IAutoMovieRenderSkinKeyStore,
-): {
-  readonly workers: IAutoMovieRenderSkinWorkers;
-  readonly solved: number[];
-  readonly closed: number[];
-  readonly told: string[];
-} {
-  const solved: number[] = [];
-  /** The skins that the threads were told to hold and to forget. */
-  const told: string[] = [];
-  const closed: number[] = [];
-  const workers: IAutoMovieRenderSkinWorkers = AutoMovieRenderSkinWorkers.open({
-    count,
-    ...(store === undefined ? {} : { store }),
-    create: (): IAutoMovieRenderSkinWorkerPort => {
-      const thread: number = solved.push(0) - 1;
-      let receive: (message: unknown) => void = (): void => undefined;
-      let fail: (error: Error) => void = (): void => undefined;
-      let hear: (message: AutoMovieGeometrySkinKeys.IWorkerInput) => void = (): void => undefined;
-      AutoMovieGeometrySkinKeys.serve({
-        post: (message, moved): void => {
-          const copy: unknown = structuredClone(message, { transfer: moved });
-          if (solved[thread]! >= answers(thread)) setImmediate(fail, new Error(`thread ${thread}`));
-          else {
-            solved[thread]! += 1;
-            setImmediate(receive, copy);
-          }
-        },
-        listen: (one): void => {
-          hear = one;
-        },
-      });
-      return {
-        post: (message: unknown, moved: ArrayBuffer[]): void => {
-          const copy = structuredClone(message, { transfer: moved }) as AutoMovieGeometrySkinKeys.IWorkerInput;
-          if (copy.type === "open" || copy.type === "close") told.push(`${copy.type} ${copy.skin}`);
-          setImmediate((): void => hear(copy));
-        },
-        listen: (one, other): void => {
-          receive = one;
-          fail = other;
-        },
-        close: (): void => void closed.push(thread),
-      };
-    },
-  });
-  return { workers, solved, closed, told };
-}
 
 describe("a motion prepared in several threads", (): void => {
   const model: IAutoMovieModel = createModel();
@@ -155,7 +102,7 @@ describe("a motion prepared in several threads", (): void => {
     "draws to the bit what one thread prepares, with %s threads",
     async (count: number): Promise<void> => {
       const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-      const { workers, solved, closed } = open(count);
+      const { workers, solved, closed } = openTestSkinWorkers(count);
       const play = instance.prepareMotion(motion, workers);
       // Until it is prepared, a sample is solved as it is played.
       const solving: number[][] = record(instance, motion, play);
@@ -183,7 +130,7 @@ describe("a motion prepared in several threads", (): void => {
 
   test("keeps a skin for its next motion and forgets it for another skin", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const { workers, told } = open(1);
+    const { workers, told } = openTestSkinWorkers(1);
     await instance.prepareMotion(motion, workers).done;
     const again = instance.prepareMotion(motion, workers);
     await again.done;
@@ -203,7 +150,7 @@ describe("a motion prepared in several threads", (): void => {
 
   test("gives the key of a thread that stops to the others", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const { workers, closed } = open(3, (thread: number): number => (thread === 1 ? 2 : Infinity));
+    const { workers, closed } = openTestSkinWorkers(3, (thread: number): number => (thread === 1 ? 2 : Infinity));
     const play = instance.prepareMotion(motion, workers);
     await play.done;
     assert.deepEqual(closed, [1]);
@@ -215,10 +162,10 @@ describe("a motion prepared in several threads", (): void => {
   test("fails once no thread is left or the threads are closed", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     await assert.rejects(
-      instance.prepareMotion(motion, open(2, (): number => 1).workers).done,
+      instance.prepareMotion(motion, openTestSkinWorkers(2, (): number => 1).workers).done,
       /thread \d/u,
     );
-    const { workers } = open(2);
+    const { workers } = openTestSkinWorkers(2);
     const play = instance.prepareMotion(motion, workers);
     workers.close();
     await assert.rejects(play.ready(1), /closed/u);
@@ -251,7 +198,7 @@ describe("a motion prepared in several threads", (): void => {
       known = new Set(kept.keys());
       hits = 0;
       const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-      const { workers, solved } = open(2, undefined, store);
+      const { workers, solved } = openTestSkinWorkers(2, undefined, store);
       const play = instance.prepareMotion(played, workers);
       await play.done;
       assert.deepEqual(record(instance, played, play), result);
@@ -313,7 +260,7 @@ describe("a motion prepared in several threads", (): void => {
 
   test("a disposed instance waits for nothing", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const { workers } = open(2, (): number => 0);
+    const { workers } = openTestSkinWorkers(2, (): number => 0);
     const play = instance.prepareMotion(motion, workers);
     const ready: Promise<void> = play.ready(1);
     instance.dispose();
@@ -327,7 +274,7 @@ describe("a motion prepared in several threads", (): void => {
     const wide = { positions: new Map([["tube", mesh.positions.map((x: number): number => 1.1 * x)]]) };
     instance.applyShape(wide);
     alone.applyShape(wide);
-    const { workers, solved } = open(2);
+    const { workers, solved } = openTestSkinWorkers(2);
     const play = instance.prepareMotion(motion, workers);
     assert.deepEqual(record(instance, motion, play), record(alone, motion, alone.prepareMotion(motion)));
     assert.deepEqual(solved, []);

@@ -1,9 +1,14 @@
+export * from "./AutoMovieRenderBody";
 export * from "./AutoMovieRenderGroundImprint";
 export * from "./AutoMovieRenderImportedModel";
 export * from "./AutoMovieRenderLeaves";
 export * from "./AutoMovieRenderPreparedModel";
 export * from "./AutoMovieRenderSkinWorkers";
 export * from "./AutoMovieRenderStrands";
+export type * from "./IAutoMovieRenderBody";
+export type * from "./IAutoMovieRenderBodyBinding";
+export type * from "./IAutoMovieRenderBodyMotion";
+export type * from "./IAutoMovieRenderBodyPlayer";
 export type * from "./IAutoMovieRenderCartoonForm";
 export type * from "./IAutoMovieRenderGroundImprintObject";
 export type * from "./IAutoMovieRenderImportedModelOptions";

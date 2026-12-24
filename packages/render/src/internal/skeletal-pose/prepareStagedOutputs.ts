@@ -5,13 +5,15 @@ import type {
   IAutoMovieResolvedJointAngles,
   IAutoMovieResolvedRig,
   IAutoMovieRestFrame,
-  IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { isMesh } from "../three-kinds/isMesh";
+import { CONTACT_BINDING } from "./CONTACT_BINDING";
+import type { IContactMesh } from "./IContactMesh";
 import type { IStagedJoint } from "./IStagedJoint";
+import type { IStagedOutputs } from "./IStagedOutputs";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareStagedAngles } from "./prepareStagedAngles";
 
@@ -33,14 +35,13 @@ type Read = (values: Float64Array, angles: readonly IAutoMovieResolvedJointAngle
  * @todo A model does not say which of its outputs a channel drives, such as a
  *   light, a value of a material or the scale of a skin. Once it does, its list
  *   replaces the equal names here.
- * @returns With it the ids of the channels that nothing of the model shows.
  */
 export function prepareStagedOutputs(
   { object, expressionTargets = [] }: Pick<IAutoMovieRenderModelObject, "object" | "expressionTargets">,
   rig: IAutoMovieResolvedRig,
   joints: readonly IStagedJoint[],
   rests: Readonly<Record<string, IAutoMovieRestFrame | undefined>>,
-): { readonly write: (sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "values">) => void; readonly silent: readonly string[] } {
+): IStagedOutputs {
   const channels: readonly (readonly [id: string, number: number])[] = rig.coordinates.flatMap(({ of, motion }, i) =>
     motion === "channel" ? [[of, i] as const] : []);
   const shown: Set<number> = new Set();
@@ -81,6 +82,8 @@ export function prepareStagedOutputs(
   }
 
   const outputs: { readonly read: Read; readonly write: (value: number) => void }[] = [];
+  /** The targets that channels weigh, which a skin reads before it is solved. */
+  const weighed: { readonly read: Read; readonly influences: number[]; readonly index: number }[] = [];
   object.traverse((node: THREE.Object3D): void => {
     if (!isMesh(node) || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
     const { morphTargetDictionary: dictionary, morphTargetInfluences: influences } = node;
@@ -92,13 +95,20 @@ export function prepareStagedOutputs(
         influences[index] = value;
       }
       if (driver) {
+        // The solver of a skin sets the targets that follow its joints itself.
+        if ((node as IContactMesh)[CONTACT_BINDING] !== undefined) continue;
         const factors: readonly Read[] = driver.factors.map((one): Read => factor(one, names));
         outputs.push({ write, read: (values, angles): number => factors.reduce((product, read): number => product * read(values, angles), 1) });
         continue;
       }
       const numbers: readonly number[] = driving(name, names);
-      if (numbers.length) outputs.push({ write, read: sum(numbers) });
-      else write(0);
+      if (!numbers.length) {
+        write(0);
+        continue;
+      }
+      const read: Read = sum(numbers);
+      outputs.push({ write, read });
+      weighed.push({ read, influences, index });
     }
   });
   for (const sink of expressionTargets) for (const [id, number] of channels) {
@@ -111,5 +121,15 @@ export function prepareStagedOutputs(
       const angles: readonly IAutoMovieResolvedJointAngles[] = turns.map((turn): IAutoMovieResolvedJointAngles => turn(frames));
       for (const { read, write } of outputs) write(read(values, angles));
     },
+    during: (values, run): ReturnType<typeof run> => {
+      const drawn: readonly number[] = weighed.map(({ influences, index }): number => influences[index]!);
+      for (const { read, influences, index } of weighed) influences[index] = read(values, []);
+      try {
+        return run();
+      } finally {
+        for (const [i, { influences, index }] of weighed.entries()) influences[index] = drawn[i]!;
+      }
+    },
+    channelsOf: driving,
   };
 }
