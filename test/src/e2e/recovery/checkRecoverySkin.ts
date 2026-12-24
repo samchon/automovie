@@ -7,17 +7,16 @@ import type {
 import assert from "node:assert/strict";
 
 /**
- * Require one skin in one piece, with something drawn at the end of every limb.
+ * Require one closed skin in one piece, with something drawn at the end of every
+ * limb.
  *
  * No part is named. A thumb, an ear or a lip that hangs loose is a second piece,
  * and a digit that is missing leaves the last link of its chain without a
- * vertex.
+ * vertex. The mouth, the nostrils and the pockets of the eyes are walls of the
+ * same sheet, so no edge is open.
  *
  * @param surface The skin, whose seams share their indices.
  * @param model The drawn figure with its rig.
- *
- * @todo Waits for `human` to name the openings of a prepared skin. Then this asks
- *   that the skin is closed everywhere else.
  */
 export function checkRecoverySkin(
   surface: IAutoMovieMesh,
@@ -50,6 +49,11 @@ export function checkRecoverySkin(
     1,
     `The skin has pieces of ${pieces.map(({ faces }): number => faces).join(", ")} triangles.`,
   );
+  assert.equal(
+    countOpenEdges(indices, positions.length / 3),
+    0,
+    "Edges of the skin that do not run once each way",
+  );
 
   // A link may also carry an eye or the tongue, which have their own meshes.
   assert.ok(model.rig);
@@ -69,6 +73,26 @@ export function checkRecoverySkin(
     [],
     "Links at the end of a chain that carry nothing",
   );
+}
+
+/**
+ * Count the edges that a triangle runs along without exactly one other triangle
+ * running back. A triangle without an area counts as well, for its neighbours
+ * meet along it.
+ */
+function countOpenEdges(indices: ArrayLike<number>, vertices: number): number {
+  const runs: Map<number, number> = new Map();
+  for (let i: number = 0; i < indices.length; ++i) {
+    const next: number = i % 3 === 2 ? i - 2 : i + 1;
+    const edge: number = indices[i]! * vertices + indices[next]!;
+    runs.set(edge, (runs.get(edge) ?? 0) + 1);
+  }
+  let open: number = 0;
+  for (const [edge, count] of runs) {
+    const from: number = Math.floor(edge / vertices);
+    if (count !== 1 || runs.get((edge % vertices) * vertices + from) !== 1) ++open;
+  }
+  return open;
 }
 
 /** Whether the triangle that starts at an index entry has a finite area above zero. */
