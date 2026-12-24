@@ -72,7 +72,7 @@ function leaps({ far, high, flies, strikes = {} }: { readonly far: number; reado
     beats: [
       { name: "gathers", arrives: 0.4, trunk: { y: -0.12, z: -0.05, pitch: 8 }, bends: { "neck.x": -5 } },
       { name: "leaves", arrives: 0.25, trunk: { y: 0.1, z: 0.25, pitch: 20 }, raised: both("Fore", { y: 0.5, z: 0.35 }) },
-      { name: "peaks", arrives: flies / 2, trunk: { y: high, z: far / 2 + 0.1, pitch: 0 }, raised: both("Fore", { y: high + 0.35, z: far / 2 + 0.2 }), ...both("Hind", { y: high + 0.3, z: far / 2 - 0.1 }), ...strikes }, bends: { "neck.x": 15 },
+      { name: "peaks", arrives: flies / 2, trunk: { y: high, z: far / 2 + 0.1, pitch: 0 }, raised: { ...both("Fore", { y: high + 0.35, z: far / 2 + 0.2 }), ...both("Hind", { y: high + 0.3, z: far / 2 - 0.1 }), ...strikes }, bends: { "neck.x": 15 } },
       { name: "lands", arrives: flies / 2, trunk: { y: 0, z: far - 0.1, pitch: -14 }, raised: both("Hind", { y: high * 0.7 + 0.2, z: far - 0.3 }) },
       { name: "settles", arrives: 0.3, trunk: { z: far }, bends: { "neck.x": 0 } },
     ],
@@ -117,8 +117,8 @@ const LIES: IAnimalAct = {
   beats: [
     { name: "kneels", arrives: 0.9, trunk: { y: -0.3, pitch: -14 }, bends: { "neck.x": 15 } },
     { name: "sinks", arrives: 0.8, trunk: { y: -0.45, z: -0.05, pitch: -6 }, raised: both("Fore", { y: 0.12, z: -0.15 }) },
-    { name: "lies", arrives: 0.8, trunk: { y: -0.72, z: -0.1 }, raised: both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) }, bends: { "neck.x": 5 },
-    { name: "rests", arrives: 1.5, trunk: { y: -0.72, z: -0.1 }, raised: both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) },
+    { name: "lies", arrives: 0.8, trunk: { y: -0.72, z: -0.1 }, raised: { ...both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) }, bends: { "neck.x": 5 } },
+    { name: "rests", arrives: 1.5, trunk: { y: -0.72, z: -0.1 }, raised: { ...both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) } },
     // The fore feet go out first, and the hind legs push the croup up.
     { name: "props", arrives: 0.7, trunk: { y: -0.45, pitch: 14 }, raised: both("Hind", { y: 0.05, z: 0.1 }) },
     { name: "pushes", arrives: 0.5, trunk: { y: -0.2, pitch: 4 } },
