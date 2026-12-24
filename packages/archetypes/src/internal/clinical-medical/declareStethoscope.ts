@@ -113,7 +113,7 @@ export function declareStethoscope(
           y: tubeDiameter,
           z: scaled(build.yoke.length, tubeDiameter),
         },
-        scaled(0.2, tubeDiameter),
+        scaled(build.yoke.bevel, tubeDiameter),
         colors.tube,
       ),
       ...EARS.flatMap(({ id, arm, tube, side }) => {
@@ -126,7 +126,7 @@ export function declareStethoscope(
           rodPart<Dimension>(
             arm,
             radius,
-            { x: scaled(0.6 * side, tubeDiameter), y: radius },
+            { x: scaled(build.yoke.arms * side, tubeDiameter), y: radius },
             elbow,
             colors.tube,
             true,

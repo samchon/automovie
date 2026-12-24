@@ -13,7 +13,7 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     earTube: 0.7,
     chestStem: 0.6,
     spring: 0.4,
-    yoke: { width: 2.2, length: 1.5 },
+    yoke: { width: 2.2, length: 1.5, bevel: 0.2, arms: 0.6 },
     bow: { out: 0.62, back: 0.55 },
   },
   syringe: {
@@ -32,7 +32,9 @@ export const CLINICAL_BUILDS: AutoMovieArchetypeClinicalMedical.IBuilds = {
     plate: { length: 0.97, width: 0.82, corner: 0.2 },
     bevel: 0.15,
     window: { along: 0.1, length: 0.3, width: 0.6, corner: 0.05 },
+    screen: { fill: 0.97, thickness: 0.05 },
     key: -0.25,
+    keyhole: 1.12,
     nose: { length: 0.08, root: 0.76, tip: 1.3 },
     axis: 0.42,
     grip: { along: -0.2, length: 0.3 },

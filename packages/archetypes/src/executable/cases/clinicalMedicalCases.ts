@@ -300,7 +300,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeClinicalMedical.create({
         kind: "stethoscope",
         ...S,
-        build: { yoke: { width: 3, length: 2 } },
+        build: { yoke: { width: 3, length: 2, bevel: 0.3, arms: 0.8 } },
       }),
     promises: [partReaches("yoke", "x", "max", 0.015)],
   },

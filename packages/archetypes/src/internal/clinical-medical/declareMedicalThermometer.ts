@@ -47,15 +47,14 @@ export function declareMedicalThermometer(
   const buttonSize = quantity<Dimension>("buttonSize");
   const travel = quantity<Dimension>("travel");
   const front = scaled(0.5, length);
-  const { window, plate, nose, grip } = build;
+  const { window, plate, nose, grip, screen } = build;
   const floor = scaled(1 - build.cover, thickness);
   const cover = scaled(build.cover, thickness);
   const axisY = scaled(build.axis, thickness);
   const keyX = scaled(build.key, length);
   const windowX = scaled(window.along, length);
-  // The screen lies in its window with a little room.
-  const screenLength = scaled(0.97 * window.length, length);
-  const screenWidth = scaled(0.97 * window.width, width);
+  const screenLength = scaled(screen.fill * window.length, length);
+  const screenWidth = scaled(screen.fill * window.width, width);
   const turnedAlong = { z: -90 } as const;
   return {
     type: "model",
@@ -87,7 +86,7 @@ export function declareMedicalThermometer(
             scaled(window.corner, width),
             { x: windowX, y: 0 },
           ),
-          circleOutline(scaled(0.56, buttonSize), { x: keyX, y: 0 }),
+          circleOutline(scaled(build.keyhole / 2, buttonSize), { x: keyX, y: 0 }),
         ],
       ),
       {
@@ -113,7 +112,7 @@ export function declareMedicalThermometer(
       boxPart(
         "screen",
         screenLength,
-        scaled(0.05, thickness),
+        scaled(screen.thickness, thickness),
         screenWidth,
         colors.screen,
       ),

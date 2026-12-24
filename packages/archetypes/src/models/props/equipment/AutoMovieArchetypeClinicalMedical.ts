@@ -266,6 +266,12 @@ export namespace AutoMovieArchetypeClinicalMedical {
   export interface IYoke {
     width: number;
     length: number;
+
+    /** The slant of its edges. */
+    bevel: number;
+
+    /** Where each arm leaves it, from its middle. */
+    arms: number;
   }
 
   /** Where each arm turns back to its ear. */
@@ -357,8 +363,14 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** The window over the screen. */
     window: IWindow;
 
+    /** The screen in the window. */
+    screen: IScreen;
+
     /** Place of the key from the case's middle, of its length. */
     key: number;
+
+    /** Width of the hole that the key goes down through, of the key's. */
+    keyhole: number;
 
     /** The tapered nose before the probe. */
     nose: INose;
@@ -399,6 +411,15 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** Its middle from the case's. */
     along: number;
     length: number;
+  }
+
+  /** The screen of a thermometer. */
+  export interface IScreen {
+    /** Its length and width, of the window's. */
+    fill: number;
+
+    /** Of the case's thickness. */
+    thickness: number;
   }
 
   /** The window of a thermometer. */
