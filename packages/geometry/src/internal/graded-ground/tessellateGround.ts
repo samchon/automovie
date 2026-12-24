@@ -13,6 +13,7 @@ import type { IGroundTriangles } from "./IGroundTriangles";
 import type { IGroundWeld } from "./IGroundWeld";
 import { createGroundWeld } from "./createGroundWeld";
 import { groundClipDistance } from "./groundClipDistance";
+import { prepareGroundAxes } from "./prepareGroundAxes";
 import { subtractBed } from "./subtractBed";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -34,12 +35,13 @@ export function tessellateGround(
   triangles: IGroundTriangles,
   faces: readonly IGroundFace[],
 ): readonly (IAutoMovieTessellation | null)[] {
-  const { x, z, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
+  const { along, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
+  const { world } = prepareGroundAxes(ground.extent, along);
   const parcel: IBorder = createBorder(0, [
-    { x, z },
-    { x: x + width, z },
-    { x: x + width, z: z + depth },
-    { x, z: z + depth },
+    world(0, 0),
+    world(width, 0),
+    world(width, depth),
+    world(0, depth),
   ]);
   const beds: readonly IBorder[] = ground.beds.map(
     ({ polygon }: IGroundBed, i: number): IBorder => createBorder(i, polygon),
@@ -57,10 +59,7 @@ export function tessellateGround(
     const key: number = i * stride + j;
     const known: number | undefined = lattice.get(key);
     if (known !== undefined) return known;
-    const index: number = weld.index({
-      x: x + i * triangles.cell,
-      z: z + j * triangles.cell,
-    });
+    const index: number = weld.index(world(i * triangles.cell, j * triangles.cell));
     lattice.set(key, index);
     return index;
   }
@@ -120,7 +119,7 @@ export function tessellateGround(
     const rest: number = faces.length;
     let parts: readonly IDraft[] = [{ ring: triangle, face: rest, bed: null }];
     let cut: boolean = false;
-    if (!contains(parcel.box, box)) {
+    if (along || !contains(parcel.box, box)) {
       cut = true;
       const { inside }: IGroundDivision = subtractBed(
         triangle,

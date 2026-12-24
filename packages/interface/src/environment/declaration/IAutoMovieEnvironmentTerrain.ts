@@ -11,7 +11,7 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
 
 /**
  * One rectangular parcel of ground from the origin along `+X` and `+Z`. Its frame
- * may be shifted but not turned.
+ * may stand and turn anywhere, but stays upright.
  *
  * One rule gives the height at every point: the relief, cut and filled around the
  * pads, the paths and the water. Contact and placement read that rule, and only
@@ -27,7 +27,8 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
  *
  * Its surfaces are `ground`, `regions/<region>`, `water/<water>`,
  * `streams/<stream>` and `paths/<path>/<index>` for a path with a finish of its
- * own.
+ * own. Where waters and holes part the ground or a region, its further pieces bear
+ * its name with `/2`, `/3` and so on.
  */
 export interface IAutoMovieEnvironmentTerrain {
   /** Discriminator. */
@@ -69,18 +70,18 @@ export interface IAutoMovieEnvironmentTerrain {
   /** Still waters. */
   water?: readonly IAutoMovieEnvironmentWater[];
 
-  /** Waters that flow. */
+  /** Waters that flow, also into one another, into still waters and over the border. */
   streams?: readonly IAutoMovieEnvironmentStream[];
 
   /**
-   * Areas of another finish at the same height. They share no more than a border,
-   * and each holds a hole, an open pad or water whole or not at all.
+   * Areas of another finish at the same height. They share no more than a border.
+   * Holes, open pads and waters cut them.
    */
   regions?: readonly IAutoMovieEnvironmentRegion[];
 
   /**
-   * Areas without ground. They, the open pads and the waters lie strictly inside
-   * the parcel and apart from each other.
+   * Areas without ground. They and the open pads lie apart from each other and from
+   * the waters.
    */
   holes?: readonly IAutoMovieEnvironmentArea[];
 

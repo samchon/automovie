@@ -6,6 +6,8 @@ import type {
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
 import { materialSound } from "../physical-material/materialSound";
+import { prepareLocalDirection } from "../rigid-transforms/rigidTransform/prepareLocalDirection";
+import { prepareLocalPoint } from "../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { identity } from "../rigid-transforms/transform/identity";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -16,7 +18,7 @@ import { environmentMaterial } from "./environmentMaterial";
  * as fine as it got, and that is told.
  */
 export function terrainDrawing(
-  { placement, origin, rule, faces, finish }: IEnvironmentState.ITerrain, tell: (
+  { placement, frame, rule, faces, finish }: IEnvironmentState.ITerrain, tell: (
     fault: EnvironmentFault,
   ) => void = () => {},
 ): IAutoMovieCompilerEnvironment.IDraw {
@@ -45,12 +47,11 @@ export function terrainDrawing(
     if (!mesh) continue;
     const face = faces[index];
     const id = face?.name ?? "ground";
-    const { positions } = mesh;
-    for (let i = 0; i < positions.length; i += 3) {
-      positions[i] = positions[i]! - origin.x;
-      positions[i + 1] = positions[i + 1]! - origin.y;
-      positions[i + 2] = positions[i + 2]! - origin.z;
-    }
+    for (const [values, own] of [[mesh.positions, prepareLocalPoint(frame)], [mesh.normals, prepareLocalDirection(frame)]] as const)
+      for (let i = 0; values && i < values.length; i += 3) {
+        const { x, y, z } = own({ x: values[i]!, y: values[i + 1]!, z: values[i + 2]! });
+        [values[i], values[i + 1], values[i + 2]] = [x, y, z];
+      }
     model.materials.push(environmentMaterial(id, face?.finish ?? finish));
     model.parts.push({
       id,

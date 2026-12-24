@@ -178,6 +178,43 @@ test("a stream falls along its way between banks, and one that climbs is laid an
   assert.equal(terrainDrawing(climbing.state.terrain[0]!).model.parts[0]!.id, "streams/brook");
 });
 
+test("a turned terrain climbs along its own axes, and its drawing is in its frame", (): void => {
+  const state = layout([{ id: "land", type: "place",
+    place: { offset: { x: 10, y: 1, z: -2 }, turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } }, content: {
+      type: "terrain", width: 10, depth: 4, tolerance: 0.01, finish: { color: "#778899" }, relief: { type: "plane", risePerX: 0.1 },
+    } }]);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  // Its width runs toward -Z and its depth toward +X.
+  assert.ok(near(sample({ spaceId, x: 11, z: -7 })!.height, 1.5));
+  assert.equal(sample({ spaceId, x: 15, z: -7 }), null);
+  assert.equal(sample({ spaceId, x: 11, z: -1 }), null);
+  const { geometry } = terrainDrawing(state.terrain[0]!).model.parts[0]!;
+  assert.ok(geometry.type === "mesh");
+  const { positions } = geometry.mesh;
+  let far = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    far = Math.max(far, positions[i]!);
+    assert.ok(Math.abs(positions[i + 1]! - 0.1 * positions[i]!) <= 0.01);
+  }
+  assert.ok(Math.abs(far - 10) <= 1e-6);
+});
+
+test("a stream from border to border parts the ground in two", (): void => {
+  const finish = { color: "#778899" };
+  const state = layout([{ id: "land", type: "place", content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+    streams: [{ id: "brook", width: 1, grade: { cut: 1, fill: 1 }, finish, points: [
+      { type: "local", x: -1, z: 5, height: -0.2 }, { type: "local", x: 11, z: 5, height: -0.4 },
+    ] }],
+  } }]);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 5, z: 5 }), null);
+  assert.deepEqual([2, 8].map((z) => sample({ spaceId, x: 5, z })?.surfaceId).sort((a, b) => a! < b! ? -1 : 1),
+    [spaceId + "/ground", spaceId + "/ground/2"]);
+});
+
 test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
   const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
   const state = layout([{ type: "place", id: "house", content: { type: "building",

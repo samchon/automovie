@@ -52,7 +52,7 @@ export namespace IEnvironmentState {
   }
   export interface ITerrain {
     readonly placement: string;
-    readonly origin: IAutoMovieVector3;
+    readonly frame: IAutoMovieRigidTransform;
     readonly rule: IAutoMovieHeightRule.IGraded;
     readonly finish: IAutoMovieEnvironmentFinish;
     readonly faces: {

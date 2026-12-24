@@ -119,23 +119,29 @@ export namespace IAutoMovieHeightRule {
     tolerance: number;
   }
 
-  /** A world XZ rectangle. */
+  /** A world XZ rectangle, which may be turned about its first corner. */
   export interface IExtent {
-    /** Least world X, metres. */
+    /** World X of its first corner, metres. */
     x: number;
 
-    /** Least world Z, metres. */
+    /** World Z of its first corner, metres. */
     z: number;
 
     /**
-     * Size along X, metres.
+     * Unit direction of the width. The depth lies a quarter turn from it, as `+Z` from
+     * `+X`. `+X` when absent.
+     */
+    along?: IBedCorner;
+
+    /**
+     * Size along the width, metres.
      *
      * @exclusiveMinimum 0
      */
     width: number;
 
     /**
-     * Size along Z, metres.
+     * Size along the depth, metres.
      *
      * @exclusiveMinimum 0
      */
@@ -158,6 +164,9 @@ export namespace IAutoMovieHeightRule {
 
     /** World Z of the lattice's origin, metres. */
     originZ: number;
+
+    /** Unit direction of the lattice's rows, `+X` when absent. */
+    along?: IBedCorner;
 
     /** Mean world Y, metres. */
     mean: number;

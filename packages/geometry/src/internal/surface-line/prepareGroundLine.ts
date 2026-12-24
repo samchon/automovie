@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareGroundAxes } from "../graded-ground/prepareGroundAxes";
 import { listGroundCorners } from "../surface-gap/listGroundCorners";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -58,12 +59,8 @@ export function prepareGroundLine(
   function covers(x: number, z: number): boolean {
     if (rule.kind === "graded") {
       const { extent } = rule;
-      if (
-        x < extent.x ||
-        x > extent.x + extent.width ||
-        z < extent.z ||
-        z > extent.z + extent.depth
-      )
+      const own = prepareGroundAxes(extent, extent.along).own(x, z);
+      if (own.x < 0 || own.x > extent.width || own.z < 0 || own.z > extent.depth)
         return false;
     }
     return within({ x, z }) && !without.some((hole) => hole({ x, z }));

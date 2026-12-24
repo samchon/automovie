@@ -5,6 +5,7 @@ import { GROUND_DIVISION_LIMIT } from "./GROUND_DIVISION_LIMIT";
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
 import type { IGroundTriangles } from "./IGroundTriangles";
 import { boundGroundTriangle } from "./boundGroundTriangle";
+import { prepareGroundAxes } from "./prepareGroundAxes";
 
 /**
  * Divide a ground until every triangle misses it by at most its tolerance.
@@ -27,7 +28,8 @@ export function divideGround(
   ground: IGradedGround,
   most: number = GROUND_DIVISION_LIMIT,
 ): IGroundTriangles {
-  const { x, z, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
+  const { along, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
+  const axes = prepareGroundAxes(ground.extent, along);
   const n: number = GROUND_LATTICE;
   const cell: number = Math.max(width, depth) / n;
   const divided: Set<number> = new Set();
@@ -102,9 +104,10 @@ export function divideGround(
   function missOf(corners: readonly number[]): number {
     return boundGroundTriangle(
       ground,
-      corners.map(
-        (value: number, k: number): number => (k % 2 === 0 ? x : z) + value * cell,
-      ),
+      [0, 2, 4].flatMap((k: number): number[] => {
+        const { x, z } = axes.world(corners[k]! * cell, corners[k + 1]! * cell);
+        return [x, z];
+      }),
     );
   }
 

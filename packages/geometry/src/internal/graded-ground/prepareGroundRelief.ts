@@ -5,6 +5,7 @@ import type { INoiseSlope2 } from "../gradient-noise/INoiseSlope2";
 import { createFractalNoise2Slope } from "../gradient-noise/createFractalNoise2Slope";
 import type { IGroundRelief } from "./IGroundRelief";
 import type { IGroundSlope } from "./IGroundSlope";
+import { prepareGroundAxes } from "./prepareGroundAxes";
 
 /**
  * Prepare the ground before grading.
@@ -27,6 +28,7 @@ export function prepareGroundRelief(
     };
   }
   const {
+    along,
     amplitude,
     mean,
     octaves,
@@ -51,16 +53,14 @@ export function prepareGroundRelief(
     finer *= 2;
   }
   const rate: number = amplitude / wavelength;
+  const axes = prepareGroundAxes({ x: originX, z: originZ }, along);
   return {
     at: (x: number, z: number): IGroundSlope => {
-      const slope: INoiseSlope2 = noise(
-        (x - originX) / wavelength,
-        (z - originZ) / wavelength,
-      );
+      const own: IAutoMovieHeightRule.IBedCorner = axes.own(x, z);
+      const slope: INoiseSlope2 = noise(own.x / wavelength, own.z / wavelength);
       return {
         value: mean + amplitude * slope.value,
-        x: rate * slope.x,
-        z: rate * slope.y,
+        ...axes.climb(rate * slope.x, rate * slope.y),
       };
     },
     curvature:

@@ -13,9 +13,8 @@ import type { IAutoMovieEnvironmentSpecies } from "./IAutoMovieEnvironmentSpecie
  */
 export interface IAutoMovieEnvironmentPlanting {
   /**
-   * Id, unique among the terrain's plantings, and the name of their instance set.
-   * Slashes may group it, as in `woods/north`, but not below `ground`, `paths`,
-   * `regions` or `water`.
+   * Id, unique among the terrain's plantings. Their instance set is
+   * `plantings/<id>`. Slashes may group it, as in `woods/north`.
    */
   id: string;
 

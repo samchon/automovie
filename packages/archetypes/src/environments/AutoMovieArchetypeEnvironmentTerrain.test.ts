@@ -235,7 +235,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     ],
   });
   function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
-    const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[1] === "grove");
+    const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[2] === "grove");
     assert.ok(set !== undefined);
     return set.transforms;
   }
@@ -516,7 +516,7 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
     environmentAnchor(place, "land", "amenities", "copse");
     assert.deepEqual(
       requireArchetypeFixture(environmentCompiler.environment.instances(place)).map(({ path }) => path),
-      [["land", "copse"]],
+      [["land", "plantings", "copse"]],
     );
   });
 

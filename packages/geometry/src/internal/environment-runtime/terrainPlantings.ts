@@ -11,6 +11,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import type { IGroundRule } from "../surface-ground/IGroundRule";
@@ -18,7 +19,6 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentDimension } from "./environmentDimension";
 import { plantingPoints } from "./plantingPoints";
 
@@ -41,7 +41,8 @@ export function terrainPlantings(
   const { report } = builder;
   const parcel: string = seed;
   const { width, depth } = drawing.rule.extent;
-  const { x, y, z } = frame.position;
+  const { y } = frame.position;
+  const world = preparePoint(frame);
   const forbidden = exclusions.map((ring) => ({
     contains: prepareSurfaceContainsPoint(ring),
     edges: ring.map((p, i) =>
@@ -55,12 +56,8 @@ export function terrainPlantings(
   function plant(row: IAutoMovieEnvironmentPlanting): void {
     const { id } = row;
     const path = [...field, id];
-    if (
-      !id.trim() ||
-      seen.has(id) ||
-      Object.keys(TERRAIN_PIECES).includes(id.split("/")[0]!)
-    )
-      throw new EnvironmentFault(path, "Duplicate, blank or reserved planting name");
+    if (!id.trim() || seen.has(id))
+      throw new EnvironmentFault(path, "Duplicate or blank planting name");
     seen.add(id);
     const count: number | undefined = row.count === undefined
       ? undefined
@@ -154,7 +151,7 @@ export function terrainPlantings(
       const across = band.least + (band.most - band.least) * widths.float(i);
       const angle = lean ? lean.most * tilts!.float(i) : 0;
       const radius = choice.trunk * across / 2 / (angle ? cosBinary64(angle * Math.PI / 180) : 1);
-      const q = { x: point.x + x, z: point.z + z };
+      const q = world({ x: point.x, y: 0, z: point.z });
       if (Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius ||
         forbidden.some((zone) => zone.contains(q) || zone.edges.some((edge) => {
           const p = edge(q);
@@ -177,7 +174,7 @@ export function terrainPlantings(
         transforms.length ? { kind: "range", minimum: 1, maximum: transforms.length, whole: true, unit: "" } : undefined,
         "Reduce the count or expand the planting area.", count));
     builder.state.instances.push({
-      path: [entry, id],
+      path: [entry, "plantings", id],
       frame,
       transforms,
       prototypes: options.map(({ s, publication }) => ({
