@@ -5,8 +5,6 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 # Geometry
 
-Shapes, the queries over them, the layouts made of them and joint chains.
-
 | Task | Read |
 | --- | --- |
 | Construct, join, trim, sew or publish a curve, solid or mesh, or evaluate its mass | [Construction](construction.md) |

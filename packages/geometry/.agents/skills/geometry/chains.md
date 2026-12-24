@@ -4,4 +4,4 @@ Solve one- and two-segment chains in closed form. Return the original reach erro
 
 Give each joint constraint one reader that every clamp, projection, score and validation calls. When a range depends on another angle, such as a twist limit that changes with the bend, declare the dependence in the constraint.
 
-Read a model at the angle that is asked for, also past a stop, and tell the limit it passes beside the pose.
+Evaluate a model at the requested angle, also past a stop, and name the passed limit beside the pose.

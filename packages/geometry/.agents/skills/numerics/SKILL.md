@@ -7,7 +7,7 @@ description: Decides and certifies binary64 signs, enclosures and roots, solves 
 
 ## Keep values equal on every host
 
-Calculate what enters a declaration, a stored record or a pose with `internal/binary64/binary64Operations`, or `AutoMovieGeometryMath` outside this package. `Math.sin`, `Math.atan2`, `Math.hypot` and the like differ between hosts. `Math.sqrt` is exact and allowed.
+Calculate what enters a declaration, a stored record or a pose with `internal/binary64/binary64Operations`, or `AutoMovieGeometryMath` outside this package. `Math.sin`, `Math.atan2`, `Math.hypot` and the like differ between hosts. `Math.sqrt` is correctly rounded on every host and allowed.
 
 Rescale by a power of two before multiplying lengths whose product can leave the binary64 range. Report a ratio that the scaled values cannot represent, never a rounded zero.
 
