@@ -24,6 +24,6 @@ Inspect the public surface with the same entry contracts from sources before emi
 
 ## Predicate policy
 
-Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/SKILL.md#verdict) say, and never weaken it to pass.
+Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/verdict.md) say, and never weaken it to pass.
 
 Write each statement in a `predicate/` document from the function's own implementation. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
