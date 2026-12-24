@@ -20,8 +20,8 @@ import { snapshotRoot } from "./snapshotRoot";
  *
  * What is wrong with one declaration takes nothing from the others: the edit is made without
  * it, and a declaration of the same name that was accepted before stays. A row that repeats
- * a name is told and takes nothing from its declaration. Of two operations on one name the
- * first counts.
+ * a name or has none, and a source position that is none, are told and take nothing else from
+ * their declaration. Of two operations on one name the first counts.
  */
 export function stage(
   prior: IForest,

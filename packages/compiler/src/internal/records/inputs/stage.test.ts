@@ -109,9 +109,10 @@ test("what is wrong with one declaration is told and takes nothing from the othe
   }, 3);
   assert.ok(!misplaced.success);
   assert.equal(misplaced.errors[0]!.path, "$.update[0].location");
-  assert.equal(misplaced.value, original);
+  // A position is no content, so the declaration comes in without it.
+  assert.deepEqual([...misplaced.value.roots.values()].map(({ node }) => [node.id, node.sources]), [["one", []]]);
 
-  const broken: IAutoMovieSequence = { ...sequence, location: { file: "bad", line: 0, column: 1 } };
+  const broken: IAutoMovieSequence & { payload(): number } = { ...sequence, payload: (): number => 1 };
   const partly: ReturnType<typeof stage> = stage(original, [{ ...sequence, id: "zero" }, broken, { ...broken, id: "new" }, box()], 3);
   assert.ok(!partly.success);
   assert.equal(partly.errors.length, 2);
@@ -168,6 +169,17 @@ test("entries of an environment share an id only as options that exclude each ot
   assert.deepEqual(kindsOf(stop("tram"), stop("taxi"), stop("tram")), ["duplicate"]);
   assert.deepEqual(kindsOf(stop(), stop("taxi")), ["duplicate"]);
   assert.deepEqual(kindsOf({ id: "stop" }), ["range"]);
+});
+
+test("a row without an id or a kind is told and left out by itself", (): void => {
+  const yard = {
+    type: "environment", id: "yard", location, entries: [{ type: "place" }, { type: "place", id: "stop" }, { id: "gate" }],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["range", "$[0].entries[0].id"], ["range", "$[0].entries[2].type"]]);
+  const entries = [...taken.value.roots.values()][0]!.node.data.entries as readonly { readonly id: string }[];
+  assert.deepEqual(entries.map(({ id }) => id), ["stop"]);
 });
 
 test("a moved line is an edit, and the fields keep their objects", (): void => {

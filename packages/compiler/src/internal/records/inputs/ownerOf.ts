@@ -12,12 +12,12 @@ export function ownerOf(
   kinds: DeclarationKinds,
   data: Readonly<Record<string, unknown>>,
   row: IDeclarationRows | undefined,
-  tell: (field: "id" | "type", expected: string) => void,
+  tell?: (field: "id" | "type", expected: string) => void,
 ): IAutoMovieCompilerOwner | undefined {
   const { id, type }: Readonly<Record<string, unknown>> = data;
   if (type === "reference") return undefined;
   if (row && typeof id !== "string") {
-    tell("id", "A string that names the row");
+    tell?.("id", "A string that names the row");
     return undefined;
   }
   if (Object.hasOwn(data, "id") && kinds.has(type as string))
@@ -26,7 +26,7 @@ export function ownerOf(
   if (typeof row.type === "string")
     return { type: row.type, id: id as string };
   if (typeof type !== "string" || (row.type && !row.type.includes(type))) {
-    tell("type", row.type ? `One of ${row.type.join(", ")}` : "A string that tells its kind");
+    tell?.("type", row.type ? `One of ${row.type.join(", ")}` : "A string that tells its kind");
     return undefined;
   }
   return { type, id: id as string };

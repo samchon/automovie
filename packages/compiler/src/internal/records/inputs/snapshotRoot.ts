@@ -29,8 +29,9 @@ import { rootKey } from "./rootKey";
  *   equal without regard to where they were written.
  *
  * @param errors What makes the declaration unreadable.
- * @param told What is wrong with a row and leaves the declaration as it is: of rows with one
- *   id that can stand together the first one owns the name.
+ * @param told What is wrong and leaves the declaration standing. Of rows with one id that can
+ *   stand together the first one owns the name. A row without an id or a kind is left out, and
+ *   so is a source position that is none.
  */
 export function snapshotRoot(
   kinds: DeclarationKinds,
@@ -128,9 +129,15 @@ export function snapshotRoot(
       : held?.rows;
     const ids: Map<string, ISibling[]> = held?.siblings ?? new Map();
     const result: unknown[] = new Array(value.length);
+    let left: number = 0;
     for (let index: number = 0; index < value.length; ++index) {
       if (!Object.hasOwn(value, index)) continue;
       path.push(index);
+      if (rows && isNameless(value[index], rows)) {
+        path.pop();
+        ++left;
+        continue;
+      }
       const copy: unknown = visit(value[index], rows && { rows, row: true });
       if (rows && copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
           && scopes.has(copy) && !("type" in copy &&
@@ -153,8 +160,9 @@ export function snapshotRoot(
         else ids.set(copy.id, [own]);
       }
       path.pop();
-      result[index] = copy;
+      result[index - left] = copy;
     }
+    result.length -= left;
     return result;
   }
 
@@ -211,23 +219,23 @@ export function snapshotRoot(
       ? { type: node.type, id: node.id }
       : naming
         ? undefined
-        : ownerOf(kinds, record, held?.row ? held.rows : undefined, faultyRow);
+        : ownerOf(kinds, record, held?.row ? held.rows : undefined);
     // A declaration states its own fields, and a row those that its list states of it.
     const fields: IDeclarationRows["rows"] = owner && kinds.has(owner.type)
       ? kinds.get(owner.type)?.rows
       : held?.rows.rows;
     if (!path.length && !located && source !== undefined)
-      errors.push(finding("range", [...segments, "location"], [], null,
-        "A file with one-based integer line and column", "The source position is invalid.",
+      told.push(finding("range", [...segments, "location"], [], null,
+        "A file with one-based integer line and column", "The source position is invalid, so it is left out.",
         "Use the declaration's file and its one-based position, or state none."));
     if (located) {
       const { file, line, column } = source as IAutoMovieCompilerLocation;
       const location: IAutoMovieCompilerLocation = { file, line, column };
       if (typeof file !== "string" || !Number.isSafeInteger(line) || line < 1
           || !Number.isSafeInteger(column) || column < 1)
-        errors.push(finding("range", [...segments, ...path, "location"], [...sources], null,
-          "A file with one-based integer line and column", "The source position is invalid.",
-          "Use the declaration's file and its one-based position."));
+        told.push(finding("range", [...segments, ...path, "location"], [...sources], null,
+          "A file with one-based integer line and column", "The source position is invalid, so it is left out.",
+          "Use the declaration's file and its one-based position, or state none."));
       else {
         positions.push([[...path], location]);
         locations.set(data, location);
@@ -243,7 +251,7 @@ export function snapshotRoot(
     const named: boolean = naming;
     naming ||= record.type === "reference";
     for (const name of Object.keys(record).sort(Plain.comparePlainKeys)) {
-      if (name === "location" && (located || source === undefined)) continue;
+      if (name === "location" && (located || source === undefined || !path.length)) continue;
       path.push(name);
       const rows: IDeclarationRows | null | undefined = fields &&
         Object.hasOwn(fields, name)
@@ -268,11 +276,18 @@ export function snapshotRoot(
     return data;
   }
 
-  function faultyRow(field: "id" | "type", expected: string): void {
-    path.push(field);
-    refuse("range", null, expected, "The row cannot be told from the others of its list.",
-      "State it on the row.");
-    path.pop();
+  /** Whether a row cannot be told from the others of its list. It is told and left out. */
+  function isNameless(row: unknown, rows: IDeclarationRows): boolean {
+    if (naming || row === null || typeof row !== "object" || Array.isArray(row)
+        || row instanceof Map || row instanceof ArrayBuffer || ArrayBuffer.isView(row))
+      return false;
+    let nameless: boolean = false;
+    ownerOf(kinds, row as Readonly<Record<string, unknown>>, rows, (field, expected): void => {
+      nameless = true;
+      told.push(finding("range", [...segments, ...path, field], [...sources], null, expected,
+        "The row cannot be told from the others of its list, so it is left out.", "State it on the row."));
+    });
+    return nameless;
   }
 
   /** Its own position, or that of the nearest record around it which states one. */

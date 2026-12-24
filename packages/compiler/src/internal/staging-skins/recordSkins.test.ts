@@ -41,6 +41,15 @@ test("solves the skins of a staged body for a declared or a local model, once un
       assert.ok(!missed.success);
       assert.deepEqual([missed.value, missed.errors[0]?.kind], [null, "reference"]);
     }
+
+    // What is wrong with the motion that a staging goes on from is told by every question.
+    const { motion } = compiler.staging.compile({ staging: "barrier" }).value!;
+    const late = { continues: { motion, second: motion.interval.end + 1 } };
+    for (const answer of [
+      compiler.staging.skins({ ...asked, ...late, model: "box" }),
+      compiler.staging.loads({ staging: "barrier", ...late, second: 1, side: "left" }),
+    ])
+      assert.ok([...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].some(({ segments }) => segments[0] === "continues"));
   } finally {
     compiler.close();
   }

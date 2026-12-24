@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
+  IAutoMovieStagedLoad,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
@@ -74,7 +76,7 @@ export function installStaging(
           storage,
         }),
       loads(props) {
-        const { request: laid, input } = open(props);
+        const { request: laid, input, told } = open(props);
         const { second, side } = props;
         const { continues } = input;
         return laid.run({ selection: select(props.staging) }, (context) => {
@@ -83,7 +85,7 @@ export function installStaging(
             input,
             "staging.loads",
           );
-          return found.success
+          const borne: IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]> = found.success
             ? loads(context, {
                 staging: found.value,
                 ...(continues && { continues }),
@@ -91,17 +93,22 @@ export function installStaging(
                 side,
               })
             : found;
+          return tellBeside(borne, told);
         });
       },
       skins(props) {
-        const { request: laid, input: staging } = open(props);
+        const { request: laid, input: staging, told } = open(props);
         const { body, model, interval } = props;
         const local = typeof model === "object" && "type" in model
           ? model
           : undefined;
         return (local ? laid.with(local) : laid).run(
           { selection: select(props.staging) },
-          (context) => solve(context, { staging, body, model: nameModel(model), interval }),
+          (context) =>
+            tellBeside(
+              solve(context, { staging, body, model: nameModel(model), interval }),
+              told,
+            ),
         );
       },
     };

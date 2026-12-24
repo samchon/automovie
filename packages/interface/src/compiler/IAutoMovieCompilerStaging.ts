@@ -69,14 +69,14 @@ export interface IAutoMovieCompilerStaging {
    *
    * There is one entry for each relation of the motion, in their order, and `null` for one
    * that does not hold at the second or bears nothing. What is wrong with the staging is told
-   * by `compile` and not again here. A failure means that there is no motion to read.
+   * by `compile` and not again here. The value is `null` only when there is no motion to read.
    */
   loads(
     request: IAutoMovieCompilerStaging.ILoadRequest,
   ): IAutoMovieResult<
     readonly (IAutoMovieStagedLoad | null)[],
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
-    null
+    readonly (IAutoMovieStagedLoad | null)[] | null
   >;
 
   /**
