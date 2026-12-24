@@ -244,16 +244,21 @@ test("lays a fuller along the blade and keeps the balance and the mass", (): voi
   }
 });
 
-test("names a fuller that is wider than its blade", (): void => {
-  const built = compiler.model.compile(
-    AutoMovieArchetypeSword.create({
-      ...NAMED.longsword,
-      build: { fuller: { place: 0.3, width: 0.5, depth: 0.5, full: 0.6, ends: 0.75 } },
-    }),
-  );
-  assert.ok(
-    JSON.stringify(built).includes("The fuller lies between the edge and the back."),
-  );
+test("names a fuller that its blade has no room for", (): void => {
+  const fuller = { place: 0, width: 0.4, depth: 0.5, full: 0.6, ends: 0.75 };
+  for (const [change, reason] of [
+    [{ place: 0.3, width: 0.5 }, "The fuller lies between the edge and the back."],
+    [{ ends: 0.6 }, "The fuller runs out behind the place up to which it keeps its depth."],
+    [{ depth: 1 }, "The fullers of both flats leave a web between them."],
+  ] as const) {
+    const built = compiler.model.compile(
+      AutoMovieArchetypeSword.create({
+        ...NAMED.longsword,
+        build: { fuller: { ...fuller, ...change } },
+      }),
+    );
+    assert.ok(JSON.stringify(built).includes(reason), reason);
+  }
 });
 
 test("turns a reverse grip end for end", (): void => {

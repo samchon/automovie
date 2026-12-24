@@ -38,7 +38,7 @@ test("keeps the ridge beside a fuller that lies off it", (): void => {
   const [shoulder] = halves({
     ...SHAPE,
     ridge: -0.3,
-    fuller: { place: 0.1, width: 0.2, depth: 0.5, full: 1, ends: 1 },
+    fuller: { place: 0.1, width: 0.2, depth: 0.5, full: 0.5, ends: 1 },
   }) as [number[]];
   assert.equal(shoulder.length, 12);
   assert.ok(Math.abs(shoulder[4]! - 0.5 * SHAPE.thickness) <= 1e-12);

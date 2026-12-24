@@ -99,7 +99,7 @@ export namespace ICreateSwordShapesShape {
     /** Share of the blade's length up to which it keeps its whole depth. */
     full: number;
 
-    /** Share of the blade's length at which it has run out, no less than `full`. */
+    /** Share of the blade's length at which it has run out, more than `full`. */
     ends: number;
   }
 

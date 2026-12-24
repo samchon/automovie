@@ -81,6 +81,18 @@ export function createSwordArchetype(
               minimum: 0,
               reason: "The fuller lies between the edge and the back.",
             },
+            {
+              terms: { bladeLength: shape.fuller.ends - shape.fuller.full },
+              minimum: 0,
+              open: "minimum" as const,
+              reason: "The fuller runs out behind the place up to which it keeps its depth.",
+            },
+            {
+              terms: { bladeWidth: 1 - shape.fuller.depth },
+              minimum: 0,
+              open: "minimum" as const,
+              reason: "The fullers of both flats leave a web between them.",
+            },
           ]),
     ],
     choices: {
