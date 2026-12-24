@@ -8,7 +8,7 @@ Four side panels hang limp between the mouth and a stiff base where their cloth 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Ten sizes are one authored pouch's, and the author may state any of them. The lips share the mouth between its sewn ends equally. Two rows keep both stops on the pouch and let the slider pass the last lip. Stops, stem and tab keep one authored thickness on every pouch.
+Ten sizes are one authored pouch's, and the author may state any of them. The lips share the mouth between its sewn ends equally. Three rows keep the mouth between the sewn ends, hold both stops on the pouch and let the slider pass the last lip. Stops, stem and tab keep one authored thickness on every pouch.
 
 - satisfied: true
 

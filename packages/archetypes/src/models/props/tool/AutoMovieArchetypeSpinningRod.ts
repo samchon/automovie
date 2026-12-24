@@ -54,7 +54,8 @@ export namespace AutoMovieArchetypeSpinningRod {
    * - `handle`: the knob at the arm's end, `crank` below the hub at rest, a
    *   handle `knobLength` long the other hand turns in a precision grip round its
    *   `knobDiameter`, with `+X` along `X` and `+Y` toward `-Z`. It rides `crank`.
-   * - `rotor`: the wire round the spool, a wheel about `+Y` that follows `crank`.
+   * - `rotor`: the wire round the spool, which follows `crank` about `+Y`
+   *   without limit.
    */
   export type Affordance = "grip" | "tip" | "crank" | "handle" | "rotor";
 

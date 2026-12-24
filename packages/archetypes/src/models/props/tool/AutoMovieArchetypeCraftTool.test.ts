@@ -181,12 +181,17 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
         }),
         reason,
       );
-    assert.ok(
-      !compiler.model.compile(
-        AutoMovieArchetypeCraftTool.create({ location, kind: "baton", eye: 0.004 }),
-      ).success,
-      "a baton has no eye",
-    );
+    for (const [kind, size, label] of [
+      ["baton", { eye: 0.004 }, "a baton has no eye"],
+      ["baton", { knobLength: 0.04 }, "a plain baton has no bulb"],
+      ["needle", { ferrule: 0.02 }, "a needle has no ferrule"],
+    ] as const)
+      assert.ok(
+        !compiler.model.compile(
+          AutoMovieArchetypeCraftTool.create({ location, kind, ...size }),
+        ).success,
+        label,
+      );
   });
 
   test("takes the kind as its id unless a scene id is given", (): void => {

@@ -8,6 +8,7 @@ import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LON
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { partMass } from "../../../internal/test/archetypes/partMass";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -21,9 +22,9 @@ function axe(seed: number, pollInset = 0, headMass?: number) {
     AutoMovieArchetypeForestAxe.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeForestAxe.test.ts", line: 17, column: 5 },  pollInset, headMass }, seed),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
-  const { properties, dimensions, masses, affordances } = publication.model;
+  const { properties, dimensions, affordances } = publication.model;
   assert.ok(properties);
-  return { reader, body: properties, dimensions, masses, affordances };
+  return { publication, reader, body: properties, dimensions, affordances };
 }
 type Axe = ReturnType<typeof axe>;
 
@@ -89,7 +90,7 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
     const shaft = archetypeExtent(tool.reader, "z", ["shaft"]);
     const head = archetypeExtent(tool.reader, "z", ["head"]);
     assert.ok(Math.abs(shaft.low - head.low - 0.02) <= 1e-9);
-    assert.ok(Math.abs((tool.masses.head ?? Number.NaN) - 0.9) <= 1e-12);
+    assert.ok(Math.abs(partMass(tool.publication, "head") - 0.9) <= 1e-12);
   });
 
   test("grinds the head from its cheeks to a thin edge and sizes the handle by the author's wood", (): void => {

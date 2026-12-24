@@ -89,7 +89,11 @@ export function createToothbrushArchetype(
         type: "line" as const,
         along: "z" as const,
         align: "center" as const,
-        length: difference<Dimension>(headLength, tuft),
+        // The tufts keep the border at the head's ends that they keep at its sides.
+        length: difference<Dimension>(
+          headLength,
+          scaled(1 - 2 * ROWS[2][1], width),
+        ),
       },
       spacing: { least: sum<Dimension>(tuft, quantity("tuftGap")) },
     })),

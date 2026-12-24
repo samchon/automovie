@@ -27,6 +27,9 @@ const WOOD: string = "#c8a874";
 const along = (id: string, z: Bind): Connection =>
   placeAt<Dimension>(id, { z }, undefined, { x: 90 });
 
+/** Flat sides of a loop's wire. A multiple of four keeps its thickness both ways. */
+const WIRE_SIDES: number = 12;
+
 /** A brush hair's share of the room the tuft takes. */
 const HAIRS: number = 0.5;
 
@@ -63,7 +66,8 @@ export function craftToolEnds(
       parts: [
         {
           id: "loop",
-          shape: { type: "torus", radius: loop, tube: wire },
+          // A bar with sides fills the corners, so the loop is as wide as stated.
+          shape: { type: "torus", radius: loop, tube: wire, sides: WIRE_SIDES },
           density: MATERIAL_DENSITIES.steel,
           color: METAL,
         },

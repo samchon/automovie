@@ -17,7 +17,8 @@ describe("AutoMovieArchetypeClipboard", (): void => {
   test("draws a clipboard inside Esselte's size and weight over 200 seeds", (): void => {
     for (const [model, mass] of [["56055", 0.168], ["604037", 0.19]] as const) {
       const board = prepareStationery(AutoMovieArchetypeClipboard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeClipboard.test.ts", line: 18, column: 39 },  model }));
-      assert.equal(board.model.properties!.mass, mass);
+      // The weight is the sum of the parts' shares, rounded at each of them.
+      assert.ok(Math.abs(board.model.properties!.mass - mass) <= 1e-12, model);
     }
     assert.deepEqual(
       archetypeBandSweep.measure(

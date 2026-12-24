@@ -95,7 +95,6 @@ export function createZipperPouchArchetype(
           open: "both",
         },
         mass: authoredLimit("kg", "The pouch has a mass."),
-        lip: size("The mouth lies between the two sewn ends."),
       },
       // The mouth between its sewn ends, shared among the lips of a side.
       laws: {
@@ -105,6 +104,12 @@ export function createZipperPouchArchetype(
         ),
       },
       constraints: [
+        {
+          // A lip shorter than its cloth is thick would not close the mouth.
+          terms: { lip: 1, skin: -1 },
+          minimum: 0,
+          reason: "The mouth lies between the two sewn ends.",
+        },
         {
           // The width is the run, the tab and the two stops in one line.
           terms: { width: 1, travel: -1, tab: -1, skin: -2 },

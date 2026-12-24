@@ -12,7 +12,7 @@ export function prepareStationery(declaration: IAutoMovieModelDeclaration, movin
     tables: moving ? ["pose", "extent"] : ["extent"],
     sites: moving ? model.affordances.map(({ id }) => id) : [],
   }));
-  return { reader, model };
+  return { publication, reader, model };
 }
 
 /** Require a named site from a compiled model or a prepared pose. */

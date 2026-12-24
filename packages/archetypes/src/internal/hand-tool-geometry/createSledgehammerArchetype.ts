@@ -37,7 +37,8 @@ const POINT: number = 0.25;
 
 /**
  * A pick's head, one arm to a point toward `+Z` and one to a chisel edge toward
- * `-Z`, both falling away from the eye in one curve.
+ * `-Z`, both falling away from the ends of the level eye in one curve, so that
+ * the head stands on its eye.
  */
 function pickHead(): IAutoMovieModelDeclaration.INode<
   IAutoMovieModelElement,
@@ -55,7 +56,7 @@ function pickHead(): IAutoMovieModelDeclaration.INode<
           quantity("headWidth"),
         ),
         depth: scaled(1 - 0.9 * arm, quantity("headHeight")),
-        z: scaled(out ** 2, quantity("droop")),
+        z: scaled(arm ** 2, quantity("droop")),
       };
     }),
     STEEL,

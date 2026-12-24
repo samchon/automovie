@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
@@ -61,6 +62,7 @@ function knife(params: AutoMovieArchetypeFoldingKnife.IParams = { location }) {
   const affordance = (id: AutoMovieArchetypeFoldingKnife.Affordance) =>
     built.affordances.find((contact) => contact.id === id)!;
   return {
+    publication,
     built,
     reader,
     affordance,
@@ -88,11 +90,15 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   });
 
   test("hinges the blade half a turn about X at the pivot, its point and stud riding it", (): void => {
-    const { affordance } = knife();
+    const { publication, affordance } = knife();
     const hinge = affordance("blade");
     assert.equal(hinge.kind, "hinge");
     assert.equal(hinge.travel, 180);
-    assert.deepEqual([...hinge.parts!].sort(), ["blade", "stud"]);
+    // The ground blade is published as its convex cells.
+    assert.deepEqual(
+      [...hinge.parts!].sort(),
+      [...publishedParts({ compiler, publication }, "blade"), "stud"].sort(),
+    );
     near(
       hinge.frame.translation,
       { x: 0, y: 0, z: hinge.frame.translation.z },

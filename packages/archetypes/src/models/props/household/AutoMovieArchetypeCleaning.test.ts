@@ -64,11 +64,14 @@ describe("AutoMovieArchetypeCleaning", (): void => {
     for (const given of [undefined, squeeze]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeCleaning.create({
-            location: LOCATION,
-            ...ACCESSORY_INPUTS.cleaning.sponge,
-            squeeze: given,
-          }),
+          AutoMovieArchetypeCleaning.create(
+            {
+              location: LOCATION,
+              ...ACCESSORY_INPUTS.cleaning.sponge,
+              squeeze: given,
+            },
+            1,
+          ),
         ),
       );
       assert.deepEqual(

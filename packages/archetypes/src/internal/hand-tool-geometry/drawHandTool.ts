@@ -133,15 +133,21 @@ export function drawHandTool(
     sheet: below("bowlDepth", "The bowl is deeper than its wall."),
     ...own({ bowlWidth: length, bowlDepth: length }),
   };
+  // A plain block has no peen, so it refuses the length of one.
+  const peen: IAutoMovieModelOption<Dimension> = {
+    limits: own({ peenLength: below("headSpan", "The striking block is a part of the head.") }),
+  };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
-    hammer: { limits: {
-      ...grip, length: { ...length, minimum: "headHeight" }, mass,
-      headMass: { ...mass, maximum: "mass", open: "both", source: "Weigh the head without its handle." },
-      headHeight: length, headWidth: length, headSpan: length,
-      ...(params.peen === "plain"
-        ? {}
-        : own({ peenLength: below("headSpan", "The striking block is a part of the head.") })),
-    } },
+    hammer: {
+      limits: {
+        ...grip, length: { ...length, minimum: "headHeight" }, mass,
+        headMass: { ...mass, maximum: "mass", open: "both", source: "Weigh the head without its handle." },
+        headHeight: length, headWidth: length, headSpan: length,
+      },
+      choices: {
+        peen: { value: params.peen ?? "claw", options: { claw: peen, ball: peen, plain: {} } },
+      },
+    },
     saw: { limits: {
       ...grip, length, blade: below("length"), bladeWidth: length, sheet: length, mass,
       ...own({ toothDepth: below("bladeWidth", "The teeth are cut into the blade.") }),

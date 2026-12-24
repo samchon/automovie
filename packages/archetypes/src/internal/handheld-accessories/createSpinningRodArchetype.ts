@@ -283,9 +283,10 @@ export function createSpinningRodArchetype(
         carries: ["arm", "knob"],
       },
       {
-        // One turn of the handle lays `retrieve` of line round the spool.
+        // One turn of the handle lays `retrieve` of line round the spool. The
+        // rotor turns on as long as the handle does, so it has no travel either.
         id: "rotor",
-        kind: "wheel",
+        kind: "crank",
         at: { part: "spool" },
         carries: ["rotor"],
         rides: null,

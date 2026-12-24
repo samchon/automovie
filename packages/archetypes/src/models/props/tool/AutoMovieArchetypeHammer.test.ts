@@ -5,6 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { partMass } from "../../../internal/test/archetypes/partMass";
 import {
   prepareStationery,
   stationerySite,
@@ -47,7 +48,7 @@ describe("AutoMovieArchetypeHammer", (): void => {
       for (const peen of ["claw", "ball", "plain"] as const) {
         const { peenLength, ...rest } = hammer;
         const params = peen === "plain" ? rest : hammer;
-        const { model, reader } = prepareStationery(
+        const { publication, model, reader } = prepareStationery(
           AutoMovieArchetypeHammer.create({ ...params, peen }),
         );
         const { length, headSpan, headHeight, headMass, mass } = model.dimensions;
@@ -58,7 +59,7 @@ describe("AutoMovieArchetypeHammer", (): void => {
           Math.abs(archetypeExtent(reader, "y", ["head"]).size - headHeight!) <= 1e-9,
         );
         assert.ok(Math.abs(archetypeExtent(reader, "y").high - length!) <= 1e-9);
-        const parts = HEADS[peen].reduce((sum, id) => sum + model.masses[id]!, 0);
+        const parts = HEADS[peen].reduce((sum, id) => sum + partMass(publication, id), 0);
         assert.ok(Math.abs(parts - headMass!) <= 1e-9, `${peen} head's mass`);
         assert.ok(Math.abs(model.properties!.mass - mass!) <= 1e-9);
         assert.ok(

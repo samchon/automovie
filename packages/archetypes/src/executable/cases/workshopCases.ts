@@ -712,7 +712,8 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(potteryWheel, {
     "workshop-pottery-wheel-mark-off-the-head": [
       { mark: 0.16 },
-      "mark reaches",
+      // A mark is a point, which leaves the head whole and stands beside its rim.
+      "off head at rest",
     ],
     "workshop-pottery-wheel-clay-off-the-head": [
       { clay: 0.16 },

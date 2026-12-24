@@ -3,11 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignLimits } from "../authored-measures/foreignLimits";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { CRAFT_TOOL_CONSTRAINTS } from "./CRAFT_TOOL_CONSTRAINTS";
+import { CRAFT_TOOL_KINDS } from "./CRAFT_TOOL_KINDS";
 import { craftToolEnds } from "./craftToolEnds";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 import { CRAFT_TOOL_UNITS } from "./CRAFT_TOOL_UNITS";
@@ -36,6 +38,13 @@ export function createCraftTool(
   // A baton is a plain stick unless its author gives it a bulb.
   const bulb: boolean = kind === "baton" && params.knob !== undefined;
   const steel: boolean = kind === "needle";
+  const reference: AutoMovieArchetypeCraftTool.ISize = bulb
+    ? { ...CRAFT_TOOL_SIZES.baton, knobLength: CRAFT_TOOL_SIZES.baton.grip }
+    : CRAFT_TOOL_SIZES[kind];
+  const own: readonly Dimension[] = [
+    ...(Object.keys(reference) as Dimension[]),
+    ...(bulb ? (["knob"] as const) : []),
+  ];
   const ends = craftToolEnds(kind, bulb || kind === "knittingNeedle");
   return {
     type: "model",
@@ -65,20 +74,25 @@ export function createCraftTool(
         choices: {
           kind: {
             value: kind,
-            options: {
-              paintbrush: {},
-              baton: {},
-              needle: {},
-              knittingNeedle: {},
-              loopTool: {},
-            },
+            // Each kind left out names the sizes that it alone has.
+            options: Object.fromEntries(
+              CRAFT_TOOL_KINDS.map((of) => [
+                of,
+                {
+                  limits: foreignLimits<Dimension>(
+                    CRAFT_TOOL_UNITS,
+                    own,
+                    Object.keys(CRAFT_TOOL_SIZES[of]) as Dimension[],
+                    `A ${of} has it.`,
+                  ),
+                },
+              ]),
+            ),
           },
         },
         constraints: CRAFT_TOOL_CONSTRAINTS[kind],
       },
-      bulb
-        ? { ...CRAFT_TOOL_SIZES.baton, knobLength: CRAFT_TOOL_SIZES.baton.grip }
-        : CRAFT_TOOL_SIZES[kind],
+      reference,
     ),
     parts: [
       {
