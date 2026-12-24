@@ -574,7 +574,8 @@ export async function renderVideoImplementation(
       });
 
       drawWarnings = drawnResult.warnings;
-      if (!drawnResult.success) {
+      const film: IAutoMovieDrawnVideoResult | null = drawnResult.value;
+      if (!drawnResult.success && (film === null || streamed === undefined)) {
         recordingRefusal = true;
         const value: AutoMovieHostRender.IRenderFailureOutput =
           await recordFailure(
@@ -592,9 +593,14 @@ export async function renderVideoImplementation(
           );
         return { ...drawnResult, value };
       }
-      const result: IAutoMovieDrawnVideoResult = drawnResult.value;
-      if (streamed === undefined)
+      if (film === null || streamed === undefined)
         throw new Error("The render ended without encoding its frames.");
+      const result: IAutoMovieDrawnVideoResult = film;
+      // A film that is drawn to its end is delivered with what it lacks.
+      const lacks: readonly IAutoMovieVideoEncodingError[] = drawnResult.success
+        ? []
+        : drawnResult.errors;
+      if (lacks.length > 0) drawWarnings = [...(drawWarnings ?? []), ...lacks];
       const { reference: referenceVideo, alphaDigests }: IStreamedDelivery =
         streamed;
       const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
@@ -758,7 +764,10 @@ export async function renderVideoImplementation(
         ),
       ];
       acknowledge("audit");
-      attempt.findings = found;
+      attempt.findings = [
+        ...lacks.map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
+        ...found,
+      ];
       const findings: (
         | IAutoMovieVideoEncodingError
         | IAutoMovieDeliveryDecodeError
@@ -814,8 +823,8 @@ export async function renderVideoImplementation(
             }),
       });
       return {
-        ...drawnResult,
-        ...(findings.length === 0
+        success: true,
+        ...(drawWarnings === undefined && findings.length === 0
           ? {}
           : { warnings: [...(drawWarnings ?? []), ...findings] }),
         value: {

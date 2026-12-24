@@ -207,7 +207,7 @@ test("a storage that fails costs a line and never the result", async (): Promise
   async function load(storage: IAutoMovieCompilerStorage): Promise<readonly [IMotionArchive, string[]]> {
     const lines: string[] = [];
     return [await loadMotionArchive({
-      compiler: NO_COMPILER, program: "one", storage, entry: "table.ts", bundle: "exports.default = [1, 2]",
+      compiler: NO_COMPILER, program: "one", storage, entry: path.resolve("table.ts"), bundle: "exports.default = [1, 2]",
       write: (line: string): void => { lines.push(line); },
     }), lines];
   }

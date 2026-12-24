@@ -680,6 +680,61 @@ describe("render delivery", () => {
     });
   });
 
+  test("publishes a film that is drawn to its end with what it lacks, and keeps the former one when nothing was drawn", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const lack: IAutoMovieVideoEncodingError = {
+        domain: "video-encoding",
+        kind: "audio",
+        severity: "error",
+        path: "sound.lines[0]",
+        value: "hello",
+        expected: "A line that can be heard.",
+        reason: "The recording of the line is missing.",
+        fix: "Record the line.",
+      };
+      let isDrawn: boolean = true;
+      const input: AutoMovieHostRender.IRenderVideoInput = {
+        ...host.input,
+        host: {
+          ...host.input.host,
+          render: {
+            ...host.input.host.render,
+            AutoMovieRenderVideo: {
+              async renderDrawnVideo(props) {
+                const drawn =
+                  await host.input.host.render.AutoMovieRenderVideo.renderDrawnVideo(
+                    props,
+                  );
+                return {
+                  success: false,
+                  value: isDrawn ? drawn.value : null,
+                  errors: [lack],
+                };
+              },
+            },
+          },
+        },
+      };
+      const written = await renderVideoImplementation(input, host.run);
+      assert.ok(written.success);
+      assert.deepEqual(written.warnings, [lack]);
+      const report = await host.readReport();
+      assert.deepEqual(
+        [report.status, report.video, report.findings],
+        ["published", "film.mp4", [lack.reason]],
+      );
+      assert.deepEqual(await fs.readFile(host.video), host.silent());
+
+      isDrawn = false;
+      host.state.encoded = host.silent(false);
+      const failed = await renderVideoImplementation(input, host.run);
+      assert.ok(!failed.success);
+      assert.deepEqual(failed.errors, [lack]);
+      assert.equal((await host.readReport()).status, "failed");
+      assert.deepEqual(await fs.readFile(host.video), host.silent());
+    });
+  });
+
   test("publishes a film with the scene and the decoded finding of one frame, and removes a cut that an older version kept back", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
