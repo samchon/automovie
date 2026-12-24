@@ -5,7 +5,6 @@ import {
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieMeshMorphTarget,
@@ -59,14 +58,14 @@ import { writeExpressionWeights } from "./writeExpressionWeights";
 export function prepareRebindableApplyPose(
   target: IAutoMovieRenderModelObject,
   skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
   restFrames?: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+    Partial<Record<string, IAutoMovieRestFrame>>
   >,
   playback?: Pick<IAutoMovieCompilerMotion.IRig, "clampToRom" | "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels" | "lookAt">,
 ): IRebindableApplyPose {
   let activeRestFrames:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
     | undefined = restFrames;
   function bind(
     source: IAutoMovieSkeleton,
@@ -87,20 +86,20 @@ export function prepareRebindableApplyPose(
   const skipped = bones
     .filter(({ object }) => object === undefined)
     .map(({ bone }) => bone);
-  const boneIndexByName: Map<AutoMovieHumanoidBone, number> = new Map(
+  const boneIndexByName: Map<string, number> = new Map(
     skeleton.bones.map(
-      (b: IAutoMovieBone, index: number): [AutoMovieHumanoidBone, number] => [
+      (b: IAutoMovieBone, index: number): [string, number] => [
         b.bone,
         index,
       ],
     ),
   );
-  const resolvedIndexByBone: Map<AutoMovieHumanoidBone, number> = new Map(
+  const resolvedIndexByBone: Map<string, number> = new Map(
     topology.reachableBones.map(
       (
-        bone: AutoMovieHumanoidBone,
+        bone: string,
         index: number,
-      ): [AutoMovieHumanoidBone, number] => [bone, index],
+      ): [string, number] => [bone, index],
     ),
   );
   const rollHelpers: readonly {
@@ -201,7 +200,7 @@ export function prepareRebindableApplyPose(
   function apply(
     applied: IAutoMoviePose,
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-  ): AutoMovieHumanoidBone[] {
+  ): string[] {
     write(readRenderRig(reader, { pose: applied }), onContact);
     return [...skipped];
   }
@@ -559,7 +558,7 @@ export function prepareRebindableApplyPose(
   function rebind(
     patched: IAutoMovieSkeleton,
     nextRestFrames?: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+      Partial<Record<string, IAutoMovieRestFrame>>
     >,
   ): void {
     if (nextRestFrames !== undefined) activeRestFrames = nextRestFrames;

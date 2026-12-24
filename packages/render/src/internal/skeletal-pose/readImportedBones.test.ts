@@ -1,11 +1,10 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { readImportedHumanoidBones } from "./readImportedHumanoidBones";
+import { readImportedBones } from "./readImportedBones";
 
-describe("readImportedHumanoidBones", (): void => {
+describe("readImportedBones", (): void => {
   // Names alone would pick the first node, which the inspection did not choose.
   const decoy: THREE.Object3D = new THREE.Object3D();
   decoy.name = "Hips";
@@ -19,7 +18,7 @@ describe("readImportedHumanoidBones", (): void => {
   }
 
   test("binds inspected slots by file node and reads no name", (): void => {
-    const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = readImportedHumanoidBones({
+    const bones: Map<string, THREE.Object3D> = readImportedBones({
       object: root,
       slots: ["hips", "spine", "head"],
       inspected: { bones: [{ bone: "hips", node: 7 }, { bone: "spine", node: 8 }, { bone: "head", node: 9 }], nodeOf },
@@ -31,7 +30,7 @@ describe("readImportedHumanoidBones", (): void => {
   });
 
   test("leaves unrequested slots out and reads names without an inspection", (): void => {
-    assert.equal(readImportedHumanoidBones({ object: root, slots: ["spine"], inspected: { bones: [{ bone: "hips", node: 7 }], nodeOf } }).size, 0);
-    assert.equal(readImportedHumanoidBones({ object: root, slots: ["hips"] }).get("hips"), decoy);
+    assert.equal(readImportedBones({ object: root, slots: ["spine"], inspected: { bones: [{ bone: "hips", node: 7 }], nodeOf } }).size, 0);
+    assert.equal(readImportedBones({ object: root, slots: ["hips"] }).get("hips"), decoy);
   });
 });

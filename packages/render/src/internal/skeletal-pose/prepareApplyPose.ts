@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -24,7 +23,7 @@ import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
  * raises either arm overhead regardless of side); omit it to treat the pose's
  * angles as raw rig-space, the historical behaviour.
  *
- * The skeleton's helpers first add the shares of the humanoid bones' angles
+ * The skeleton's helpers first add the shares of the bones' angles
  * they follow, as an eyelid follows its eye, then take the local frames
  * `AutoMovieGeometrySkinning.prepareHelperLocals` composes from the pose's
  * `helpers`, the same frames the engine skins with.
@@ -45,8 +44,8 @@ import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 export function prepareApplyPose(
   target: IAutoMovieRenderModelObject,
   skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): IAutoMovieRenderModelInstance["applyPose"] {
   return prepareRebindableApplyPose(target, skeleton, jointAxes, restFrames)
     .apply;

@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -18,11 +16,11 @@ export interface IPreparedShapeRig {
   /** The skeleton definition the instance was built from. */
   readonly skeleton: IAutoMovieSkeleton;
 
-  /** The instance's live humanoid bones by name. */
-  readonly bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Bone>;
+  /** The instance's live bones by name. */
+  readonly bones: ReadonlyMap<string, THREE.Bone>;
 
   /** The instance's helper frames by helper bone name. */
-  readonly frames: ReadonlyMap<AutoMovieSkinHelperBone, THREE.Object3D>;
+  readonly frames: ReadonlyMap<string, THREE.Object3D>;
 
   /** The instance's roll helper bones with their specifications. */
   readonly rollHelpers: readonly IAutoMovieRenderRollHelper[];
@@ -42,7 +40,7 @@ export interface IPreparedShapeRig {
   rebind(
     skeleton: IAutoMovieSkeleton,
     restFrames?: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+      Partial<Record<string, IAutoMovieRestFrame>>
     >,
   ): void;
 }

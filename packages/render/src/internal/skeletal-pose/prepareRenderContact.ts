@@ -4,7 +4,6 @@ import {
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -166,7 +165,7 @@ export function prepareRenderContact(
     contact === undefined
       ? undefined
       : Int32Array.from(
-          contact.carriers.map((bone: AutoMovieHumanoidBone): number => {
+          contact.carriers.map((bone: string): number => {
             const index: number = rest.findIndex(
               (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
             );

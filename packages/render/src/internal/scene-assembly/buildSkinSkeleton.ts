@@ -13,7 +13,7 @@ import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
  * {@link HelperStretchSkeleton} that hands the shader each helper's stretch
  * apart from its rigid part.
  *
- * @param bones The joints' bones: humanoid bones, helper frames or roll
+ * @param bones The joints' bones: bones, helper frames or roll
  *   helpers, in skin joint order.
  * @param dualQuaternion Whether the skin blends dual quaternions.
  */

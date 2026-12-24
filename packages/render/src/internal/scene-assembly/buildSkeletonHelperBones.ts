@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieHelperBone,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -22,20 +20,20 @@ import { createRigBone } from "./createRigBone";
  * children ride the unscaled frame, as the engine skins them.
  *
  * @param helpers The skeleton's helpers, parents before children.
- * @param bones The model's humanoid bones.
+ * @param bones The model's bones.
  * @param root The object of the model.
  * @returns The helper bones by name, in `helpers` order.
  */
 export function buildSkeletonHelperBones(
   helpers: readonly IAutoMovieHelperBone[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Bone>,
+  bones: ReadonlyMap<string, THREE.Bone>,
   root: THREE.Object3D,
-): Map<AutoMovieSkinHelperBone, THREE.Bone> {
-  const built: Map<AutoMovieSkinHelperBone, THREE.Bone> = new Map();
+): Map<string, THREE.Bone> {
+  const built: Map<string, THREE.Bone> = new Map();
   for (const helper of helpers) {
     const parent: THREE.Bone | undefined =
-      bones.get(helper.parent as AutoMovieHumanoidBone) ??
-      built.get(helper.parent as AutoMovieSkinHelperBone);
+      bones.get(helper.parent) ??
+      built.get(helper.parent);
     const bone: THREE.Bone = createRigBone(helper.bone, helper.rest);
     if (parent === undefined) setDrawFault(bone, {
       code: "bone-missing",

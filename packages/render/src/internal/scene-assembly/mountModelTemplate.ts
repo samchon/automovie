@@ -1,7 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieMeshPartSkin,
@@ -71,7 +68,7 @@ export function mountModelTemplate(
   if (group.name !== model.id)
     group.userData[INSPECTION_IDENTITY_KEY] = model.id;
 
-  const bones: Map<AutoMovieHumanoidBone, THREE.Bone> = new Map();
+  const bones: Map<string, THREE.Bone> = new Map();
   if (model.skeleton !== null) {
     for (const b of model.skeleton.bones)
       bones.set(b.bone, createRigBone(b.bone, b.rest));
@@ -82,7 +79,7 @@ export function mountModelTemplate(
       (parent ?? group).add(bone);
     }
   }
-  const skeletonHelpers: Map<AutoMovieSkinHelperBone, THREE.Bone> =
+  const skeletonHelpers: Map<string, THREE.Bone> =
     buildSkeletonHelperBones(model.skeleton?.helpers ?? [], bones, group);
 
   const helperBones: Map<
@@ -112,9 +109,8 @@ export function mountModelTemplate(
       const holder: THREE.Group = new THREE.Group();
       const light: THREE.Light = own(buildLight(stated));
       light.name = stated.id;
-      const bone: THREE.Bone | undefined = bones.get(
-        link as AutoMovieHumanoidBone,
-      );
+      const bone: THREE.Bone | undefined =
+        link === null ? undefined : bones.get(link);
       if (link !== null && bone === undefined) setDrawFault(holder, {
         code: "light-unplaced",
         message: `The light "${stated.id}" stands in the frame of its model, because the link "${link}" that carries it is known by no rig yet.`,
@@ -161,7 +157,7 @@ export function mountModelTemplate(
   group.updateMatrixWorld(true);
   const skeletons: {
     readonly dualQuaternion: boolean;
-    readonly joints: readonly AutoMovieSkinJoint[];
+    readonly joints: readonly string[];
     readonly skeleton: THREE.Skeleton;
   }[] = [];
   const parts: Map<string, THREE.Object3D> = new Map();
@@ -215,7 +211,7 @@ export function mountModelTemplate(
           entry.dualQuaternion === tpl.dualQuaternion &&
           entry.joints.length === tpl.skin.joints.length &&
           entry.joints.every(
-            (joint: AutoMovieSkinJoint, j: number): boolean =>
+            (joint: string, j: number): boolean =>
               joint === tpl.skin!.joints[j],
           )
         ) {
@@ -225,10 +221,10 @@ export function mountModelTemplate(
       }
       if (skeleton === undefined) {
         const jointBones: THREE.Bone[] = tpl.skin.joints.map(
-          (joint: AutoMovieSkinJoint): THREE.Bone => {
+          (joint: string): THREE.Bone => {
             const bone: THREE.Bone | undefined =
-              bones.get(joint as AutoMovieHumanoidBone) ??
-              skeletonHelpers.get(joint as AutoMovieSkinHelperBone) ??
+              bones.get(joint) ??
+              skeletonHelpers.get(joint) ??
               helperBones.get(joint)?.bone;
             if (bone !== undefined) return bone;
             const still: THREE.Bone = new THREE.Bone();

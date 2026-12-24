@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { DEFAULT_POLYGON_TRACK_DETAIL_THRESHOLDS } from "./DEFAULT_POLYGON_TRACK_DETAIL_THRESHOLDS";
 import { HUMANOID_DIGIT_BONES } from "./HUMANOID_DIGIT_BONES";
@@ -18,7 +17,7 @@ export function filterPolygonTrackBones<Bone extends string>(
   if (level === "full") return { bones: [...bones], rateDivisor: 1 };
   const kept: Bone[] = bones.filter(
     (bone: Bone): boolean =>
-      !HUMANOID_DIGIT_BONES.has(bone as AutoMovieHumanoidBone),
+      !HUMANOID_DIGIT_BONES.has(bone),
   );
   return {
     bones: kept,

@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
@@ -8,7 +7,7 @@ import type { IAutoMovieRenderViewerFrame } from "../viewer/IAutoMovieRenderView
  * Runtime adapter for an already-loaded `three.js`/VRM/glTF object.
  *
  * The loader stays with the host application. The viewer only needs a root
- * object, a normalized humanoid bone map, and optional expression/frame hooks
+ * object, a map of its bones, and optional expression/frame hooks
  * so {@link AutoMovieRenderPlayer} can drive imported assets through the same
  * path as generated automovie models.
  */
@@ -20,7 +19,7 @@ export interface IAutoMovieRenderImportedModelOptions {
    */
   object: THREE.Object3D;
 
-  /** Optional normalized humanoid bone map for pose playback. */
+  /** Its bones by the ids of the joints that move them, for pose playback. */
   bones?: BoneMapInput;
 
   /**
@@ -38,9 +37,8 @@ export interface IAutoMovieRenderImportedModelOptions {
 }
 
 /**
- * Host-owned partial slot record of humanoid bones; null and missing nodes are
- * omitted during normalization.
+ * Host-owned bones by id; null and missing nodes are left out.
  */
 type BoneMapInput = Partial<
-  Record<AutoMovieHumanoidBone, THREE.Object3D | null | undefined>
+  Record<string, THREE.Object3D | null | undefined>
 >;

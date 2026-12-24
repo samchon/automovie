@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
 import { buildHumanPolygon } from "../polygon-body/buildHumanPolygon";
@@ -310,12 +309,12 @@ export function buildInstancedPolygonActors(
                 evaluateInstancedTrackPose(actor.track, seconds, sample);
               turn.fromArray(pose.root.rotation);
               offset.fromArray(pose.root.position);
-              const joints: Map<AutoMovieHumanoidBone, THREE.Vector3> =
+              const joints: Map<string, THREE.Vector3> =
                 new Map();
               for (const part of pose.parts)
                 if (needed.has(part.bone))
                   joints.set(
-                    part.bone as AutoMovieHumanoidBone,
+                    part.bone,
                     new THREE.Vector3()
                       .fromArray(part.position)
                       .applyQuaternion(turn)

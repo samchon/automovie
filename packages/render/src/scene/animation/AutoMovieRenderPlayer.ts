@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieJointAxes,
@@ -52,11 +51,11 @@ export class AutoMovieRenderPlayer {
     skeleton: IAutoMovieSkeleton,
     motion: IAutoMovieMotion,
     jointAxes?: Partial<
-      Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+      Record<string, IAutoMovieJointAxes>
     >,
     clampToRom: boolean = false,
     restFrames?: Partial<
-      Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+      Record<string, IAutoMovieRestFrame>
     >,
   ) {
     this.player_ = createPlayer(

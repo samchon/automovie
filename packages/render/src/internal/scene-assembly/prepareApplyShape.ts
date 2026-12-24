@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
   IAutoMovieBone,
   IAutoMovieRestFrame,
@@ -74,7 +73,7 @@ export function prepareApplyShape(
   readDetachedGpuBytes?: () => IAutoMovieRenderDetachedGpuBytes,
   onChange?: () => void,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
-  const boneIndexByName: Map<AutoMovieHumanoidBone, number> | null =
+  const boneIndexByName: Map<string, number> | null =
     rig === null
       ? null
       : new Map(
@@ -82,7 +81,7 @@ export function prepareApplyShape(
             (
               b: IAutoMovieBone,
               index: number,
-            ): [AutoMovieHumanoidBone, number] => [b.bone, index],
+            ): [string, number] => [b.bone, index],
           ),
         );
   const patchedBones: IAutoMovieBone[] | null =
@@ -116,7 +115,7 @@ export function prepareApplyShape(
   const contactRestNormalsByPart: Map<string, Float64Array> = new Map();
   let hasBoundRestFrames: boolean = false;
   let lastRestFrames:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
     | undefined;
 
   return (given: IAutoMovieRenderShapeUpdate): void => {
@@ -277,10 +276,10 @@ export function prepareApplyShape(
   function rewriteRig(
     target: IPreparedShapeRig,
     restTransforms:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieTransform>>
+      | Partial<Record<string, IAutoMovieTransform>>
       | undefined,
     restFrames?: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+      Partial<Record<string, IAutoMovieRestFrame>>
     >,
   ): {
     readonly restBonesUpdated: number;
@@ -292,7 +291,7 @@ export function prepareApplyShape(
     if (restTransforms !== undefined) {
       for (const bone of Object.keys(
         restTransforms,
-      ) as AutoMovieHumanoidBone[]) {
+      )) {
         const rest: IAutoMovieTransform | undefined = restTransforms[bone];
         if (rest === undefined) continue;
         const object: THREE.Bone = target.bones.get(bone)!;
@@ -358,7 +357,7 @@ export function prepareApplyShape(
         part.contact?.({ skeleton: patchedSkeleton! });
     }
     const nextFramesSnapshot:
-      | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+      | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
       | undefined =
       restFrames === undefined ? undefined : cloneRestFrames(restFrames);
     if (restFrames !== undefined) {
@@ -437,23 +436,23 @@ function sameAxisFrame(
 
 function sameRestFrames(
   a:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
     | undefined,
   b:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
     | undefined,
 ): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined) return false;
-  const keysA: AutoMovieHumanoidBone[] = Object.keys(
+  const keysA: string[] = Object.keys(
     a,
-  ) as AutoMovieHumanoidBone[];
-  const keysB: AutoMovieHumanoidBone[] = Object.keys(
+  );
+  const keysB: string[] = Object.keys(
     b,
-  ) as AutoMovieHumanoidBone[];
+  );
   if (keysA.length !== keysB.length) return false;
   for (let i: number = 0; i < keysA.length; ++i) {
-    const bone: AutoMovieHumanoidBone = keysA[i]!;
+    const bone: string = keysA[i]!;
     const fa: IAutoMovieRestFrame | undefined = a[bone];
     const fb: IAutoMovieRestFrame | undefined = b[bone];
     if (fa === fb) continue;
@@ -469,10 +468,10 @@ function sameRestFrames(
 }
 
 function cloneRestFrames(
-  frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>,
-): Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>> {
-  const out: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {};
-  for (const bone of Object.keys(frames) as AutoMovieHumanoidBone[]) {
+  frames: Readonly<Partial<Record<string, IAutoMovieRestFrame>>>,
+): Readonly<Partial<Record<string, IAutoMovieRestFrame>>> {
+  const out: Partial<Record<string, IAutoMovieRestFrame>> = {};
+  for (const bone of Object.keys(frames)) {
     const entry: IAutoMovieRestFrame | undefined = frames[bone];
     if (entry === undefined) continue;
     out[bone] = {

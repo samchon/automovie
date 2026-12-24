@@ -1,7 +1,5 @@
 import type {
   AutoMovieFacialControlChannel,
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
   IAutoMovieGeometryError,
   IAutoMovieLight,
@@ -22,14 +20,14 @@ export interface IAutoMovieRenderModelObject {
   /** Root group; add this to a scene (or a node group) to display the model. */
   object: THREE.Group;
 
-  /** Bones by humanoid slot, for posing. Empty for a non-rigged object. */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D>;
+  /** Bones by the id of their joint, for posing. Empty for an object without a rig. */
+  bones: ReadonlyMap<string, THREE.Object3D>;
 
   /**
    * The skeleton's helper bones by name, {@link IAutoMovieSkeleton.helpers},
    * which a pose's `helpers` turn and slide. Omitted when it declares none.
    */
-  helpers?: ReadonlyMap<AutoMovieSkinHelperBone, THREE.Object3D>;
+  helpers?: ReadonlyMap<string, THREE.Object3D>;
 
   /**
    * Parts by {@link IAutoMovieModelPart.id}, for a caller that has to move one.
@@ -107,7 +105,7 @@ export interface IAutoMovieRenderModelObject {
    */
   facialChannels?: readonly AutoMovieFacialControlChannel[];
 
-  /** Optional VRM-style roll-constrained helper bones driven from humanoid bones. */
+  /** Optional VRM-style roll-constrained helper bones driven from bones. */
   rollHelpers?: readonly IAutoMovieRenderRollHelper[];
 
   /** Optional imported-runtime flush after pose and expression are written. */

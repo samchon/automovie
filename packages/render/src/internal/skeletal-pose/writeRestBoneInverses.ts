@@ -23,7 +23,7 @@ import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
  *
  * @param root The instance root; the terminal identity of every chain.
  * @param restLocals Rest local transform of every rig object a skeleton slot
- *   can reach: humanoid bones, helper frames and their identity stretch bones,
+ *   can reach: bones, helper frames and their identity stretch bones,
  *   and roll helpers, with the update's new rests already substituted.
  * @param skeletons The skin skeletons to rewrite; part skins bind explicit
  *   inverse binds that no bone rest frame moves, so they stay out.

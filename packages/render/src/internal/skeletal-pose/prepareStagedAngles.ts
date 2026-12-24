@@ -1,6 +1,5 @@
 import { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
   IAutoMovieModelProducts,
@@ -62,7 +61,7 @@ export function prepareStagedAngles(
     rest,
     {
       // The name only labels what is out of range, which nobody reads here.
-      bone: id as AutoMovieHumanoidBone,
+      bone: id,
       constraint: { flexion: rangeOf(flexion), abduction: rangeOf(abduction), twist: rangeOf(twist) },
     },
   );

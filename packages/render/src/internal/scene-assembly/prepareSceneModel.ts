@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieModel,
   IAutoMovieMotionSample,
@@ -94,8 +93,8 @@ export function prepareSceneModel(
       );
     },
     instantiate(
-      jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-      restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+      jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+      restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
     ): IAutoMovieRenderModelInstance {
       if (disposed)
         throw new Error(
@@ -177,7 +176,7 @@ export function prepareSceneModel(
               rebind: (
                 patched: IAutoMovieSkeleton,
                 nextRestFrames?: Readonly<
-                  Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+                  Partial<Record<string, IAutoMovieRestFrame>>
                 >,
               ): void => {
                 skeleton = patched;
@@ -225,7 +224,7 @@ export function prepareSceneModel(
         applyPose(
           pose: IAutoMoviePose,
           onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-        ): AutoMovieHumanoidBone[] {
+        ): string[] {
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           if (poseWriter === null)

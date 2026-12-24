@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieClip,
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
@@ -49,7 +48,7 @@ export namespace AutoMovieRenderSceneMotion {
    */
   export function applyRigLocals(
     target: IAutoMovieRenderModelObject,
-    locals: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieRigLocalTransform>,
+    locals: ReadonlyMap<string, IAutoMovieRigLocalTransform>,
     root: IAutoMovieRigLocalTransform,
   ): void {
     applySceneRigLocals(target, locals, root);

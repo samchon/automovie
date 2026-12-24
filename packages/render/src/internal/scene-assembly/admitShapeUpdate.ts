@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
@@ -26,9 +25,9 @@ export function admitShapeUpdate(
   tell: (about: string, message: string) => void,
 ): IAdmittedShapeUpdate {
   function rests<Rest>(
-    given: Readonly<Partial<Record<AutoMovieHumanoidBone, Rest>>> | undefined,
+    given: Readonly<Partial<Record<string, Rest>>> | undefined,
     field: string,
-  ): Readonly<Partial<Record<AutoMovieHumanoidBone, Rest>>> | undefined {
+  ): Readonly<Partial<Record<string, Rest>>> | undefined {
     if (given === undefined) return undefined;
     if (rig === null) {
       tell(
@@ -37,10 +36,10 @@ export function admitShapeUpdate(
       );
       return undefined;
     }
-    const missing: readonly AutoMovieHumanoidBone[] = (Object.keys(given) as AutoMovieHumanoidBone[])
+    const missing: readonly string[] = Object.keys(given)
       .filter((bone): boolean => given[bone] !== undefined && !rig.bones.has(bone));
     if (missing.length === 0) return given;
-    const kept: Partial<Record<AutoMovieHumanoidBone, Rest>> = { ...given };
+    const kept: Partial<Record<string, Rest>> = { ...given };
     for (const bone of missing) {
       tell(
         `${field}.${bone}`,

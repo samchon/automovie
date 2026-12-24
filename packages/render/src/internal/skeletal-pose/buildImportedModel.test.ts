@@ -26,6 +26,15 @@ function box(): THREE.Group {
 }
 
 describe("buildImportedModel", (): void => {
+  test("keeps a bone of any name and leaves out a missing node", (): void => {
+    const tail: THREE.Object3D = new THREE.Object3D();
+    const { bones }: IAutoMovieRenderModelObject = buildImportedModel({
+      object: new THREE.Group().add(tail),
+      bones: { tail, wing: null },
+    });
+    assert.deepEqual([...bones], [["tail", tail]]);
+  });
+
   test("addresses every node by its path, a repeated or missing name included", (): void => {
     const root: THREE.Group = box();
     const model: IAutoMovieRenderModelObject = buildImportedModel({

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieRigLocalTransform,
 } from "@automovie/interface";
 
@@ -26,7 +25,7 @@ import { writeRigLocal } from "./writeRigLocal";
  */
 export function applySceneRigLocals(
   target: IAutoMovieRenderModelObject,
-  locals: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieRigLocalTransform>,
+  locals: ReadonlyMap<string, IAutoMovieRigLocalTransform>,
   root: IAutoMovieRigLocalTransform,
 ): void {
   validateRigLocal(root, "root");

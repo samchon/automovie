@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
@@ -7,7 +6,7 @@ import type * as THREE from "three";
  */
 export interface IPoseFigure {
   /** The needed bones' world positions keyed by humanoid name. */
-  readonly bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Vector3>;
+  readonly bones: ReadonlyMap<string, THREE.Vector3>;
 
   /**
    * `1` when the head's world placement is a proper transform, `-1` when it

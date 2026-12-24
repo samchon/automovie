@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, IAutoMovieSkinRollHelper } from "@automovie/interface";
+import type { IAutoMovieSkinRollHelper } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -19,7 +19,7 @@ test("gives a helper its share of the roll of a bone, counted from the rest of b
   const { x, y, z, w } = held;
   const helper: IAutoMovieSkinRollHelper = { name: "leftUpperArmTwist", parent: "leftUpperArm", source: "leftUpperArm", rollAxis: "y", weight: -0.5,
     rest: { translation: { x: 0, y: 0, z: 0 }, rotation: { x, y, z, w }, scale: { x: 1, y: 1, z: 1 } } };
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map([["leftUpperArm", source!]]);
+  const bones: ReadonlyMap<string, THREE.Object3D> = new Map([["leftUpperArm", source!]]);
   const roll: () => void = prepareStagedRolls({ bones, rollHelpers: [{ bone: bone!, helper }] });
   roll();
   assert.ok(1 - Math.abs(bone!.quaternion.dot(held)) <= 1e-14);

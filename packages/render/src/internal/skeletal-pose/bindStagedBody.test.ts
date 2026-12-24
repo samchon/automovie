@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { AutoMovieHumanoidBone, IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedSamplePresent } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -93,7 +93,7 @@ describe("bindStagedBody", (): void => {
       { id: "tail", parent: "hips", child: "tail", frame: at(0, 0, -0.1), motion: { type: "axes", axes: [] } },
     ] });
     const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
-      { object, bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips], ["spine", spine]]), parts: new Map() }, { rig });
+      { object, bones: new Map<string, THREE.Object3D>([["hips", hips], ["spine", spine]]), parts: new Map() }, { rig });
     assert.deepEqual(binding.bare, ["tail"]);
     binding.write(sample([5, 1, 0, 0, 0, 0, 1, 5, 1.2, 0, Q, 0, 0, Q, 5, 1, -0.1, 0, 0, 0, 1], [90]));
     assert.equal(object.visible, true);
@@ -139,7 +139,7 @@ describe("bindStagedBody", (): void => {
       { type: "expression", target: "JAW", curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] } },
     ] } }];
     object.add(mesh);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
+    const bones: ReadonlyMap<string, THREE.Object3D> = new Map();
     const plain: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map() }, { rig });
     assert.deepEqual(plain.silent, ["7"]);
     plain.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieWind,
@@ -75,7 +74,7 @@ export interface IAutoMovieRenderModelInstance {
       regions: number,
       vertices: number,
     ) => void,
-  ): AutoMovieHumanoidBone[];
+  ): string[];
 
   /**
    * Apply the pose, expression and visemes of one sample together.

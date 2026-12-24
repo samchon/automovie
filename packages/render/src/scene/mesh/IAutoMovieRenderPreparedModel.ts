@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
@@ -39,8 +38,8 @@ export interface IAutoMovieRenderPreparedModel {
    * materials with zero geometry rebuild.
    */
   instantiate(
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+    jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+    restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
   ): IAutoMovieRenderModelInstance;
 
   /**

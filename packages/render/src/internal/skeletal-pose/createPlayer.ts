@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieMotion,
   IAutoMovieRestFrame,
@@ -23,9 +22,9 @@ export function createPlayer(
   target: IAutoMovieRenderModelObject,
   skeleton: IAutoMovieSkeleton,
   motion: IAutoMovieMotion,
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> | undefined,
+  jointAxes: Partial<Record<string, IAutoMovieJointAxes>> | undefined,
   clampToRom: boolean,
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> | undefined,
+  restFrames: Partial<Record<string, IAutoMovieRestFrame>> | undefined,
 ): IPlayer {
   return {
     target,

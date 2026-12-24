@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
@@ -23,7 +23,7 @@ describe("createScenePhysicalPoseAdapter", (): void => {
     object.add(hips);
     hips.add(head);
     head.add(jaw);
-    const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = new Map<AutoMovieHumanoidBone, THREE.Object3D>([
+    const bones: Map<string, THREE.Object3D> = new Map<string, THREE.Object3D>([
       ["hips", hips],
       ["head", head],
       ["jaw", jaw],

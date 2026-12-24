@@ -1,6 +1,5 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -53,7 +52,7 @@ export interface IRebindableApplyPose {
   readonly rebind: (
     skeleton: IAutoMovieSkeleton,
     restFrames?: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+      Partial<Record<string, IAutoMovieRestFrame>>
     >,
   ) => void;
 }

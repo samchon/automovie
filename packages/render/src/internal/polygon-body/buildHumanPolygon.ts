@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanModel } from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
@@ -298,11 +297,11 @@ export function buildHumanPolygon(
   HUMANOID_JOINT_SOURCES.set(
     object,
     (needed: ReadonlySet<string>): IPoseFigure[] => {
-      const joints: Map<AutoMovieHumanoidBone, THREE.Vector3> = new Map();
+      const joints: Map<string, THREE.Vector3> = new Map();
       for (const [bone, group] of groups)
         if (needed.has(bone))
           joints.set(
-            bone as AutoMovieHumanoidBone,
+            bone,
             new THREE.Vector3().setFromMatrixPosition(group.matrixWorld),
           );
       return [

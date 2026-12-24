@@ -6,7 +6,6 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 
 import {
-  AutoMovieHumanoidBone,
   type IAutoMovieMaterial,
   type IAutoMovieMaterialWear,
   type IAutoMovieMeasureFeatureEdges,
@@ -55,7 +54,7 @@ describe("attached bones", (): void => {
    */
   test("draws a rigid part naming an absent attachment bone on the root, and names it", (): void => {
     function sword(
-      attachedBone: AutoMovieHumanoidBone | null,
+      attachedBone: string | null,
     ): IAutoMovieModelPart {
       return {
         ...primitivePart("sword", {
@@ -81,7 +80,7 @@ describe("attached bones", (): void => {
 
     // 2. negative twin: a known attachedBone rides that bone
     const model: ReturnType<typeof createModel> = createModel();
-    const knownBone: AutoMovieHumanoidBone = model.skeleton!.bones[0]!.bone;
+    const knownBone: string = model.skeleton!.bones[0]!.bone;
     const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
       AutoMovieRenderSceneLayout.buildModel({
         ...model,

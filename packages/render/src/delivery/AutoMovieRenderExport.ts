@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
@@ -121,11 +120,11 @@ export namespace AutoMovieRenderExport {
     /** One motion cycle on its original clock. */
     readonly motion: IAutoMovieMotion;
     /** Clinical joint axes used by the original player. */
-    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    readonly jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
     /** Apply joint limits in the same order as playback. Defaults to false. */
     readonly clampToRom?: boolean;
     /** Clinical neutral frames of the playback instance. */
-    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    readonly restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
     /** Additional mandatory contact, handoff or extremum seconds on this cycle. */
     readonly times?: readonly number[];
   }

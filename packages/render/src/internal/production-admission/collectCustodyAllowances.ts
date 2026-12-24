@@ -1,6 +1,5 @@
 import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
 import type { Bone, Mesh, Object3D } from "three";
@@ -73,7 +72,7 @@ export function collectCustodyAllowances(
   const carrierCache: Map<string, readonly ICarrierPart[]> = new Map();
   function carrierPartsOf(
     subject: string,
-    bone: AutoMovieHumanoidBone | null,
+    bone: string | null,
   ): readonly ICarrierPart[] {
     const cacheKey: string = `${subject}\u0000${bone}`;
     const existing: readonly ICarrierPart[] | undefined = carrierCache.get(
@@ -199,8 +198,8 @@ interface ICarrierPart {
 const MODULE: string = "human.polygon.";
 
 /** Whether a bone is another one or hangs from it. */
-function hangsFrom(name: string, bone: AutoMovieHumanoidBone): boolean {
-  let at: AutoMovieHumanoidBone | null | undefined = name as AutoMovieHumanoidBone;
+function hangsFrom(name: string, bone: string): boolean {
+  let at: string | null | undefined = name;
   while (at && at !== bone) at = AutoMovieHumanoidBoneParents[at];
   return at === bone;
 }

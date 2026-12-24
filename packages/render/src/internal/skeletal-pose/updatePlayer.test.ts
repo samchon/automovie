@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExpression,
   IAutoMovieMotion,
@@ -65,7 +64,7 @@ function fixture(): IFixture {
   const player: IPlayer = createPlayer(
     {
       object,
-      bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips]]),
+      bones: new Map<string, THREE.Object3D>([["hips", hips]]),
       parts: new Map(),
       afterAutoMovieFrame: (frame: IAutoMovieRenderViewerFrame): void => {
         frames.push(frame);
@@ -128,7 +127,7 @@ describe("updatePlayer", (): void => {
     const player: IPlayer = createPlayer(
       {
         object,
-        bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([
+        bones: new Map<string, THREE.Object3D>([
           ["hips", hips],
           ["jaw", jaw],
         ]),
@@ -345,7 +344,7 @@ describe("the player's clip reader", (): void => {
     let replacedSinkCalls: number = 0;
     const playerTarget: IAutoMovieRenderModelObject = {
       object,
-      bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips]]),
+      bones: new Map<string, THREE.Object3D>([["hips", hips]]),
       parts: new Map<string, THREE.Object3D>(),
       expressionTargets: [
         {

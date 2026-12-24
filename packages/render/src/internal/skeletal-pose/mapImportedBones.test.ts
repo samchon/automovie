@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
-import { mapImportedHumanoidBones } from "./mapImportedHumanoidBones";
+import { mapImportedBones } from "./mapImportedBones";
 
-describe("mapImportedHumanoidBones", (): void => {
+describe("mapImportedBones", (): void => {
   function named(name: string, ...children: THREE.Object3D[]): THREE.Object3D {
     const node: THREE.Object3D = new THREE.Object3D();
     node.name = name;
@@ -16,9 +15,9 @@ describe("mapImportedHumanoidBones", (): void => {
 
   function map(
     object: THREE.Object3D,
-    slots: AutoMovieHumanoidBone[],
-  ): Map<AutoMovieHumanoidBone, THREE.Object3D> {
-    return mapImportedHumanoidBones(object, slots);
+    slots: string[],
+  ): Map<string, THREE.Object3D> {
+    return mapImportedBones(object, slots);
   }
 
   test("resolves loader names in scene order across duplicate rigs", async (): Promise<void> => {
@@ -30,7 +29,7 @@ describe("mapImportedHumanoidBones", (): void => {
       }),
       "",
     );
-    const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = map(
+    const bones: Map<string, THREE.Object3D> = map(
       loaded.scene,
       ["hips", "jaw"],
     );
@@ -51,7 +50,7 @@ describe("mapImportedHumanoidBones", (): void => {
   });
 
   test("maps Blender and Mixamo aliases to their normalized slot", (): void => {
-    const cases: readonly (readonly [string, AutoMovieHumanoidBone])[] = [
+    const cases: readonly (readonly [string, string])[] = [
       ["Pelvis", "hips"],
       ["LeftForeArm", "leftLowerArm"],
       ["mixamorig:RightUpLeg", "rightUpperLeg"],

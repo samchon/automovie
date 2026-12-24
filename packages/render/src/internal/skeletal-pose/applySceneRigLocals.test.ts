@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone, IAutoMovieRigLocalTransform } from "@automovie/interface";
+import type { IAutoMovieRigLocalTransform } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -33,7 +33,7 @@ function rig(): IRig {
     spine,
     target: {
       object,
-      bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([
+      bones: new Map<string, THREE.Object3D>([
         ["hips", hips],
         ["spine", spine],
       ]),
@@ -56,7 +56,7 @@ describe("applySceneRigLocals", (): void => {
     const { target, hips, spine } = rig();
     applySceneRigLocals(
       target,
-      new Map<AutoMovieHumanoidBone, IAutoMovieRigLocalTransform>([
+      new Map<string, IAutoMovieRigLocalTransform>([
         ["hips", { translation: [0, 1, 0], rotation: QUARTER }],
         ["spine", { translation: [1, 0, 0], rotation: IDENTITY }],
       ]),
@@ -68,7 +68,7 @@ describe("applySceneRigLocals", (): void => {
   });
 
   test("refuses locals that miss, add or bend a mapped bone, before writing any", (): void => {
-    const cases: [label: string, locals: [AutoMovieHumanoidBone, IAutoMovieRigLocalTransform][], root: IAutoMovieRigLocalTransform, message: string][] = [
+    const cases: [label: string, locals: [string, IAutoMovieRigLocalTransform][], root: IAutoMovieRigLocalTransform, message: string][] = [
       ["one bone short", [["hips", { translation: [0, 0, 0], rotation: IDENTITY }]], { translation: [0, 0, 0], rotation: IDENTITY }, "Rig locals must contain exactly the target's mapped bones"],
       [
         "another bone in its place",

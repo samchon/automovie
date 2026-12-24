@@ -6,7 +6,6 @@ import { test } from "vitest";
 import { Bone, Group, Vector3, type Mesh, type Object3D } from "three";
 
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
@@ -392,7 +391,7 @@ function poseFixture() {
   const apply = prepareApplyPose(
     {
       object,
-      bones: new Map<AutoMovieHumanoidBone, Object3D>([["hips", hip]]),
+      bones: new Map<string, Object3D>([["hips", hip]]),
       parts: new Map(),
     },
     skeleton,

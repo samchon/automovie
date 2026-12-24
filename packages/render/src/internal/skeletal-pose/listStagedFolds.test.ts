@@ -1,11 +1,11 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { listStagedFolds } from "./listStagedFolds";
 import { measureSkinReaches } from "./measureSkinReaches";
 
-function bone(id: AutoMovieHumanoidBone, y: number): IAutoMovieResolvedBone {
+function bone(id: string, y: number): IAutoMovieResolvedBone {
   const none = { x: 0, y: 0, z: 0, w: 1 };
   return { bone: id, localRotation: none, worldPosition: { x: 0, y, z: 0 }, worldRotation: none };
 }

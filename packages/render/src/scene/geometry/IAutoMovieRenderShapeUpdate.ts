@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieRestFrame,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -50,7 +49,7 @@ export interface IAutoMovieRenderShapeUpdate {
   readonly normals?: ReadonlyMap<string, ArrayLike<number>>;
 
   /**
-   * New rest local transforms by humanoid bone. A listed bone's rest
+   * New rest local transforms by bone. A listed bone's rest
    * translation persists on its live bone and every skeleton binding it
    * refreshes its inverse binds, the stretch conjugation of helper bones
    * included; rest scale stays ignored, as the rig convention pins. The pose
@@ -60,7 +59,7 @@ export interface IAutoMovieRenderShapeUpdate {
    * their built rest frames.
    */
   readonly restTransforms?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieTransform>
+    Record<string, IAutoMovieTransform>
   >;
 
   /**
@@ -69,7 +68,7 @@ export interface IAutoMovieRenderShapeUpdate {
    * rebound pose writer.
    */
   readonly restFrames?: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+    Partial<Record<string, IAutoMovieRestFrame>>
   >;
 
   /**

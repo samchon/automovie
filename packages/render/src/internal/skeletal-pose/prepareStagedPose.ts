@@ -5,7 +5,6 @@ import {
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
@@ -115,7 +114,7 @@ export function prepareStagedPose({ rig, skeleton, rest, linkOf, joints, rests }
     return {
       pose: {
         skeleton: skeleton.id, root: null,
-        joints: turns.map(([bone, read]): IAutoMovieJointPose => ({ bone: bone as AutoMovieHumanoidBone, ...read(frames) })),
+        joints: turns.map(([bone, read]): IAutoMovieJointPose => ({ bone, ...read(frames) })),
         helpers: helpers.map((
           { bone, link, parent, translation, back, read },
         ): IAutoMovieHelperPose => {
