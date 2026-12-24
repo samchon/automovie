@@ -15,4 +15,6 @@ export const DIVE_MASK_UNITS: Readonly<
   strapReach: "m",
   strapHeight: "m",
   strapThickness: "m",
+  seatDepth: "m",
+  noseReach: "m",
 };

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN_REFERENCE";
@@ -15,12 +16,15 @@ export namespace AutoMovieArchetypeSwimFin {
    *
    * The pocket is hollow and stands on the ground: a sole, two sides, a toe, a
    * low wall behind the heel and a roof from the toes to the instep, open behind
-   * that for the ankle. The local origin is on the ground 2 cm ahead of the
-   * back of the pocket's inside, `+Y` points up, and `+Z` points
+   * that for the ankle. The local origin is on the ground `heelReach` ahead of
+   * the back of the pocket's inside, `+Y` points up, and `+Z` points
    * towards the toe and blade. Mount the foot using the `wear` socket at the
    * ankle. The `blade` surface exposes its width across the foot and depth
    * along the foot in metres. Fin-swimming motion uses their product as the
    * area of one blade.
+   *
+   * With `sheet`, the measured bending of its rubber, the blade bends from its
+   * `root`. Without it the blade is stiff.
    *
    * @param params The blade's authored size, the fin's mass and any size of the
    *   foot pocket.
@@ -41,8 +45,9 @@ export namespace AutoMovieArchetypeSwimFin {
   /**
    * `wear` mounts the pocket at the ankle. `blade` is the upper blade face.
    * `opening` is where the foot goes in under the roof, `+Y` back out of it.
+   * `root` is the blade's end that grows out of the pocket's toe.
    */
-  export type Affordance = "wear" | "blade" | "opening";
+  export type Affordance = "wear" | "blade" | "opening" | "root";
 
   /** Blade length and width in metres and the mass of one fin in kilograms. */
   export type BladeDimension = "length" | "width" | "mass";
@@ -53,20 +58,33 @@ export namespace AutoMovieArchetypeSwimFin {
    * - `bladeThickness`: the blade's.
    * - `footLength`, `footWidth`, `footHeight`: the inside of the foot pocket.
    * - `wall`: the pocket's rubber.
+   * - `heelReach`: from the origin back to the inside of the heel wall.
+   * - `ankleReach`: from the inside of the heel wall forward to the ankle.
+   * - `roofLength`: the roof over the foot, from the toes back; half of
+   *   `footLength` when omitted.
+   * - `counterHeight`: the wall behind the heel; 0.6 of `footHeight` when omitted.
    */
-  export type ShapeDimension =
-    | "bladeThickness"
-    | "footLength"
-    | "footWidth"
-    | "footHeight"
-    | "wall";
+  export type ShapeDimension = keyof IReference | "roofLength" | "counterHeight";
 
   /** Every dimension of a fin. */
   export type Dimension = BladeDimension | ShapeDimension;
 
+  /** The sizes in metres that an authored reference fills where none is stated. */
+  export type IReference = Readonly<
+    Record<
+      | "bladeThickness"
+      | "footLength"
+      | "footWidth"
+      | "footHeight"
+      | "wall"
+      | "heelReach"
+      | "ankleReach",
+      number
+    >
+  >;
+
   /** The authored foot pocket and blade thickness of a fin that states none. */
-  export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
-    SWIM_FIN_REFERENCE;
+  export const REFERENCE: IReference = SWIM_FIN_REFERENCE;
 
   /** Source location, optional scene ID and positive fin dimensions. */
   export interface IParams
@@ -77,6 +95,9 @@ export namespace AutoMovieArchetypeSwimFin {
 
     /** Scene subject ID. Defaults to `swimFin`. */
     id?: string;
+
+    /** What was measured of the blade's rubber; absent, the blade is stiff. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Units of each dimension. */

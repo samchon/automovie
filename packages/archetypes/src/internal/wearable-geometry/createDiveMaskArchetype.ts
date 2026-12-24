@@ -15,12 +15,13 @@ import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 type Dimension = AutoMovieArchetypeDiveMask.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
-/** How far behind the lens the front of the face seats in the skirt, metres. */
-const FACE: number = 0.005;
-
 /**
  * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
  * behind the lens and a strap from one side of it round the head to the other.
+ *
+ * @todo The strap is stiff and keeps its stated reach. The compiler has no
+ *   elastic band that stretches round a head and pulls; one replaces it with its
+ *   measured stiffness and slack length.
  */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams,
@@ -71,6 +72,11 @@ export function createDiveMaskArchetype(
         strapReach: authoredLimit("m", "The strap goes behind a head."),
         strapHeight: authoredLimit("m", "The strap has a height."),
         strapThickness: authoredLimit("m", "The strap has a thickness."),
+        seatDepth: {
+          ...authoredLimit<Dimension>("m", "The face seats inside the skirt."),
+          maximum: "skirtDepth",
+        },
+        noseReach: authoredLimit("m", "The nose stands before the face."),
       },
       constraints: [
         {
@@ -80,12 +86,12 @@ export function createDiveMaskArchetype(
         },
         {
           terms: { height: 0.5, skirtThickness: -1 },
-          minimum: 0.01,
+          minimum: 0,
           reason: "The skirt is open to the face.",
         },
         {
           terms: { width: 0.5, skirtThickness: -1 },
-          minimum: 0.01,
+          minimum: 0,
           reason: "The skirt is open to the face from side to side.",
         },
       ],
@@ -151,14 +157,18 @@ export function createDiveMaskArchetype(
         at: {
           part: "lens",
           align: { z: "min" },
-          offset: { z: -FACE },
+          offset: { z: scaled(-1, quantity<Dimension>("seatDepth")) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
       {
         id: "nose",
         kind: "socket",
-        at: { part: "lens", align: { y: "min" }, offset: { z: 0.01 } },
+        at: {
+          part: "lens",
+          align: { y: "min" },
+          offset: { z: quantity<Dimension>("noseReach") },
+        },
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "rubber" },

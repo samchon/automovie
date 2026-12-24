@@ -79,15 +79,13 @@ function ownSnorkel(change: Partial<AutoMovieArchetypeSnorkel.IParams>) {
 
 /**
  * Air passes from the mouth along the mouthpiece into the chamber under the
- * barrel, and from there up and out. The turn lies 2 mm past the barrel's axis,
- * so no line runs along a seam of the walls.
+ * barrel, and from there up and out. The mouthpiece ends on the barrel's axis and
+ * its slanted rim leans 7% of the tube's diameter over it, so the breath turns
+ * past that rim, at 15%, and inside the bore.
  */
-function breathes(reach: number): readonly IArchetypePromise[] {
-  const turn = {
-    x: 0.768 * (reach + 0.002),
-    y: -0.28 * (reach + 0.002),
-    z: -0.576 * (reach + 0.002),
-  };
+function breathes(reach: number, diameter: number): readonly IArchetypePromise[] {
+  const past = reach + 0.15 * diameter;
+  const turn = { x: 0.768 * past, y: -0.28 * past, z: -0.576 * past };
   return [
     {
       name: "nothing stops the breath from the mouth to the chamber",
@@ -104,6 +102,96 @@ function breathes(reach: number): readonly IArchetypePromise[] {
       equals: 0,
     },
   ];
+}
+
+/** A child's short fin of an author's sizes. */
+function ownFin(
+  change: Partial<Record<AutoMovieArchetypeSwimFin.Dimension, number>> = {},
+) {
+  return AutoMovieArchetypeSwimFin.create({
+    location: { file: "src/executable/cases/divingCases.ts", line: 112, column: 10 },
+    length: 0.22,
+    width: 0.16,
+    mass: 0.4,
+    bladeThickness: 0.005,
+    footLength: 0.21,
+    footWidth: 0.08,
+    footHeight: 0.055,
+    wall: 0.004,
+    heelReach: 0.03,
+    ankleReach: 0.05,
+    roofLength: 0.12,
+    counterHeight: 0.03,
+    ...change,
+  });
+}
+
+/** A small set for a light diver, every size stated. */
+function ownScubaSet(
+  change: Partial<Record<AutoMovieArchetypeScubaSet.Dimension, number>> = {},
+) {
+  return AutoMovieArchetypeScubaSet.create({
+    location: { file: "src/executable/cases/divingCases.ts", line: 134, column: 10 },
+    length: 0.52,
+    diameter: 0.17,
+    mass: 13,
+    jacketWidth: 0.3,
+    jacketHeight: 0.42,
+    jacketDepth: 0.05,
+    plateDepth: 0.03,
+    bandWidth: 0.08,
+    bandHeight: 0.04,
+    valveDiameter: 0.026,
+    valveHeight: 0.04,
+    firstDiameter: 0.06,
+    hoseDiameter: 0.01,
+    hoseSide: 0.14,
+    secondDiameter: 0.06,
+    secondDepth: 0.035,
+    mouthSide: 0.05,
+    mouthRise: 0.07,
+    mouthReach: 0.18,
+    ...change,
+  });
+}
+
+/** Every piece of a scuba set hangs together from the jacket to the mouth. */
+const SCUBA_JOINED: readonly IArchetypePromise[] = (
+  [
+    ["jacket", "plate"],
+    ["plate", "cylinder"],
+    ["cylinder", "valve"],
+    ["valve", "first-stage"],
+    ["first-stage", "hose-1"],
+    ["hose-1", "hose-2"],
+    ["hose-2", "hose-3"],
+    ["hose-3", "second-stage"],
+  ] as const
+).map(([one, next]) => ({
+  name: `the ${one} carries the ${next}`,
+  read: { type: "gap", from: [one], to: [next] },
+  most: 1e-6,
+}));
+
+/** A round town helmet of an author's sizes, its cap thicker than its wall. */
+function ownHelmet(
+  change: Partial<Record<"domeHeight" | "browHeight" | "domeShare" | "holdShare", number>> = {},
+) {
+  return AutoMovieArchetypeCyclingHelmet.create({
+    location: { file: "src/executable/cases/divingCases.ts", line: 112, column: 10 },
+    width: 0.23,
+    height: 0.165,
+    depth: 0.28,
+    mass: 0.4,
+    thickness: 0.018,
+    holdShare: 0.5,
+    browHeight: 0.08,
+    domeHeight: 0.14,
+    browShare: 0.92,
+    domeShare: 0.64,
+    topShare: 0.3,
+    ...change,
+  });
 }
 
 /** What follows `;` in a name whose bound stands in for an authored size. */
@@ -130,9 +218,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "dimension", id: "width" } },
       },
       {
-        name: "the face seats 5 mm behind the lens, as the facade states",
+        name: "the face seats behind the lens as deep as stated",
         read: { type: "distance", from: { parts: ["lens"], align: { z: "min" } }, to: { site: "wear" }, along: "z" },
-        equals: -0.005,
+        equals: { read: { type: "dimension", id: "seatDepth" }, times: -1 },
         within: 1e-9,
       },
       ...(["left", "right"] as const).map((side): IArchetypePromise => ({
@@ -160,12 +248,48 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...change,
     }), {
     "gear-dive-mask-strap-taller-than-its-skirt": [{ strapHeight: 0.1 }, "The strap meets the skirt's sides."],
-    "gear-dive-mask-skirt-closed": [{ skirtThickness: 0.035 }, "The skirt is open to the face."],
+    "gear-dive-mask-skirt-closed": [{ skirtThickness: 0.045 }, "The skirt is open to the face."],
     "gear-dive-mask-skirt-closed-across": [
-      { width: 0.02, height: 0.1, skirtThickness: 0.004 },
+      { width: 0.006, height: 0.1, skirtThickness: 0.004 },
       "The skirt is open to the face from side to side.",
     ],
+    "gear-dive-mask-seated-behind-its-skirt": [{ seatDepth: 0.05 }, "The face seats inside the skirt."],
   }),
+  "gear-dive-mask-of-an-own-size": {
+    create: () =>
+      AutoMovieArchetypeDiveMask.create({
+        location: { file: "src/executable/cases/divingCases.ts", line: 215, column: 7 },
+        width: 0.17,
+        height: 0.1,
+        mass: 0.24,
+        lensDepth: 0.02,
+        skirtDepth: 0.045,
+        skirtThickness: 0.003,
+        strapReach: 0.2,
+        strapHeight: 0.03,
+        strapThickness: 0.002,
+        seatDepth: 0.012,
+        noseReach: 0.006,
+      }),
+    promises: [
+      spans("x", "width", ["lens"]),
+      spans("y", "height"),
+      spans("y", "strapHeight", ["strap"]),
+      spans("z", "skirtDepth", ["skirt-left"]),
+      {
+        name: "the face seats behind the lens as deep as stated",
+        read: { type: "distance", from: { parts: ["lens"], align: { z: "min" } }, to: { site: "wear" }, along: "z" },
+        equals: { read: { type: "dimension", id: "seatDepth" }, times: -1 },
+        within: 1e-9,
+      },
+      {
+        name: "the nose is pinched before the lens's middle as far as stated",
+        read: { type: "distance", from: { at: {} }, to: { site: "nose" }, along: "z" },
+        equals: { read: { type: "dimension", id: "noseReach" } },
+        within: 1e-9,
+      },
+    ],
+  },
   "gear-snorkel": {
     create: () =>
       AutoMovieArchetypeSnorkel.create({
@@ -184,7 +308,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       onFace("the top stands plumb over the barrel", "top", "barrel", "x", "center"),
-      ...breathes(0.05),
+      ...breathes(0.05, 0.022),
       {
         name: `the barrel stands clear beside the mouth; how far ${ESTIMATE}`,
         read: {
@@ -202,7 +326,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       spans("x", "diameter", ["barrel"]),
       spans("y", "length", ["barrel"]),
-      ...breathes(0.07),
+      ...breathes(0.07, 0.028),
       {
         name: "the chamber lies fast under the tube",
         read: { type: "gap", from: ["chamber"], to: ["barrel"] },
@@ -267,15 +391,39 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "gear-swim-fin-blade-thicker-than-its-pocket": {
-    create: () =>
-      AutoMovieArchetypeSwimFin.create({
-        location: { file: "src/executable/cases/divingCases.ts", line: 190, column: 7 },
-        ...WEARABLE_INPUTS.swimFin,
-        bladeThickness: 0.1,
-      }),
-    refused: "The blade grows out of the pocket's toe.",
+  "gear-swim-fin-of-an-own-size": {
+    create: () => ownFin(),
+    promises: [
+      spans("x", "width", ["blade"]),
+      spans("z", "length", ["blade"]),
+      spans("y", "counterHeight", ["counter"]),
+      {
+        name: "the ankle stands as far from the heel wall as stated",
+        read: { type: "distance", from: { parts: ["counter"], align: { z: "max" } }, to: { site: "wear" }, along: "z" },
+        equals: { read: { type: "dimension", id: "ankleReach" } },
+        within: 1e-9,
+      },
+      {
+        name: "the heel wall stands as far behind the origin as stated",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["counter"], align: { z: "max" } }, along: "z" },
+        equals: { read: { type: "dimension", id: "heelReach" }, times: -1 },
+        within: 1e-9,
+      },
+      {
+        name: "the foot goes in where the roof ends",
+        read: { type: "distance", from: { parts: ["roof"], align: { z: "min" } }, to: { site: "opening" }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+      onFace("the blade grows out of the toe at its root", "root", "toe", "z", "max"),
+    ],
   },
+  ...refusalCases(ownFin, {
+    "gear-swim-fin-blade-thicker-than-its-pocket": [{ bladeThickness: 0.1 }, "The blade grows out of the pocket's toe."],
+    "gear-swim-fin-roofed-over-the-ankle": [{ roofLength: 0.2 }, "The ankle rises behind the roof."],
+    "gear-swim-fin-heel-wall-over-its-pocket": [{ counterHeight: 0.07 }, "The heel wall is no higher than the pocket."],
+    "gear-swim-fin-without-a-roof": [{ roofLength: 0 }, "The roof covers the toes."],
+  }),
   "gear-scuba-set": {
     create: () =>
       AutoMovieArchetypeScubaSet.create({
@@ -292,19 +440,42 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       // The set hangs behind the diver: the jacket seats on the back.
       onFace("the jacket's back seats on the diver", "wear", "jacket", "z", "min"),
       {
-        name: "the jacket's inside is 6 cm behind the plate, as the facade states",
+        name: "the jacket's inside is its depth before the plate, as the facade states",
         read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
-        equals: -0.06,
+        equals: { read: { type: "dimension", id: "jacketDepth" }, times: -1 },
         within: 1e-9,
       },
       {
-        name: "the mouth takes the second stage 5 cm above half the cylinder's length, as the facade states",
+        name: "the mouth takes the second stage 5 cm above half the cylinder's length, as the reference states",
         read: { type: "distance", from: { at: {} }, to: { site: "regulator" }, along: "y" },
         equals: { read: { type: "dimension", id: "length" }, times: 0.5, plus: 0.05 },
         within: 1e-9,
       },
+      ...SCUBA_JOINED,
     ],
   },
+  "gear-scuba-set-of-an-own-size": {
+    create: () => ownScubaSet(),
+    promises: [
+      spans("y", "length", ["cylinder"]),
+      spans("x", "jacketWidth", ["jacket"]),
+      spans("y", "jacketHeight", ["jacket"]),
+      spans("z", "secondDepth", ["second-stage"]),
+      {
+        name: "the cylinder stands off the jacket by its plate",
+        read: { type: "distance", from: { parts: ["jacket"], align: { z: "max" } }, to: { parts: ["cylinder"], align: { z: "min" } }, along: "z" },
+        equals: { read: { type: "dimension", id: "plateDepth" } },
+        within: 1e-9,
+      },
+      onFace("the mouth takes the second stage's back", "regulator", "second-stage", "z", "max"),
+      ...SCUBA_JOINED,
+    ],
+  },
+  ...refusalCases(ownScubaSet, {
+    "gear-scuba-set-hose-through-its-jacket": [{ jacketHeight: 0.9 }, "hose-2"],
+    "gear-scuba-set-valve-wider-than-its-cylinder": [{ valveDiameter: 0.3 }, "valve"],
+    "gear-scuba-set-without-a-hose": [{ hoseDiameter: 0 }, "The object has a hoseDiameter."],
+  }),
   "gear-cycling-helmet": {
     create: () => AutoMovieArchetypeCyclingHelmet.create({ location: { file: "src/executable/cases/divingCases.ts", line: 135, column: 19 },  ...WEARABLE_INPUTS.helmet }, 1),
     promises: [
@@ -346,4 +517,36 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gear-cycling-helmet-of-an-own-size": {
+    create: () => ownHelmet(),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+      onFace("the head seats under the cap", "wear", "shell", "y", "min"),
+      {
+        name: "the head seats at the stated height",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "y" },
+        equals: { read: { type: "dimension", id: "domeHeight" } },
+        within: 1e-9,
+      },
+      {
+        name: "the wall closes to the cap",
+        read: { type: "gap", from: ["shell-wall"], to: ["shell"] },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "nothing stands between the rim and the head's seat",
+        read: { type: "crossings", from: { at: { x: 1e-3, y: 1e-4, z: 1e-3 } }, to: { at: { x: 1e-3, y: 0.13, z: 1e-3 } } },
+        equals: 0,
+      },
+    ],
+  },
+  ...refusalCases(ownHelmet, {
+    "gear-cycling-helmet-without-a-cap": [{ domeHeight: 0.18 }, "The cap lies over the head."],
+    "gear-cycling-helmet-with-its-brow-over-the-dome": [{ browHeight: 0.15 }, "The dome closes over the brow."],
+    "gear-cycling-helmet-wider-above": [{ domeShare: 0.95 }, "The shell narrows from the brow to the dome."],
+    "gear-cycling-helmet-held-by-its-cap": [{ holdShare: 0.95 }, "hold"],
+  }),
 };

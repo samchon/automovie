@@ -4,18 +4,21 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
 
 /** Constructs the scuba set archetype from its recipe. */
 export namespace AutoMovieArchetypeScubaSet {
   /**
-   * A scuba cylinder on a buoyancy jacket, with its first-stage regulator. Its
-   * origin is the jacket's back plate centre, `+Z` out of the diver's back and
-   * `+Y` toward the head. `wear` is the jacket's inside, `+Y` toward the
-   * diver's back; `regulator` is the second stage the mouth takes.
+   * A scuba cylinder on a buoyancy jacket, with a valve, a first stage and a hose
+   * over the right shoulder to the second stage. Its origin is the jacket's back
+   * plate centre, `+Z` out of the diver's back and `+Y` toward the head. `wear` is
+   * the jacket's inside, `+Y` toward the diver's back; `regulator` is the second
+   * stage the mouth takes. No strap of the jacket goes round the diver.
    *
-   * @param params The cylinder's authored size and the set's mass.
+   * @param params The cylinder's authored size, the set's mass and any size of its
+   *   other parts.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
@@ -34,20 +37,61 @@ export namespace AutoMovieArchetypeScubaSet {
    * The affordance ids. The set's origin is the jacket's back plate centre,
    * `+Z` out of the diver's back and `+Y` toward the head:
    *
-   * - `wear`: the jacket's inside, 6 cm behind the plate, a socket whose `+Y`
-   *   points toward the diver's back along `-Z` and whose `+X` runs toward the
-   *   head. It seats on the wearer's back.
-   * - `regulator`: the second stage the mouth takes, an unrotated socket 0.1 m to
-   *   `+X`, 5 cm above half the cylinder's `length` and 0.15 m from the plate
-   *   along `-Z`, toward the diver.
+   * - `wear`: the jacket's inside, `jacketDepth` before the plate, a socket whose
+   *   `+Y` points toward the diver's back along `-Z` and whose `+X` runs toward
+   *   the head. It seats on the wearer's back.
+   * - `regulator`: the second stage the mouth takes, an unrotated socket
+   *   `mouthSide` to `+X`, `mouthRise` above half the cylinder's `length` and
+   *   `mouthReach` from the plate along `-Z`, toward the diver.
    */
   export type Affordance = "wear" | "regulator";
 
   /** The cylinder's length and diameter, and the set's mass. */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type CylinderDimension = "length" | "diameter" | "mass";
 
-  /** Source location, optional scene identity and required positive dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * The rest of the set, metres:
+   *
+   * - `jacketWidth`, `jacketHeight`, `jacketDepth`: the jacket on the back.
+   * - `plateDepth`: from the jacket to the cylinder; `bandWidth` and `bandHeight`
+   *   are the holder's across and along the back.
+   * - `valveDiameter`, `valveHeight`: the valve on the cylinder's top.
+   * - `firstDiameter`: the first stage on the valve.
+   * - `hoseDiameter`, `hoseSide`: the hose and how far right of the spine it passes
+   *   the shoulder.
+   * - `secondDiameter`, `secondDepth`: the second stage before the mouth.
+   * - `mouthSide`, `mouthRise`, `mouthReach`: the mouth's place, as `regulator`
+   *   states.
+   */
+  export type ShapeDimension =
+    | "jacketWidth"
+    | "jacketHeight"
+    | "jacketDepth"
+    | "plateDepth"
+    | "bandWidth"
+    | "bandHeight"
+    | "valveDiameter"
+    | "valveHeight"
+    | "firstDiameter"
+    | "hoseDiameter"
+    | "hoseSide"
+    | "secondDiameter"
+    | "secondDepth"
+    | "mouthSide"
+    | "mouthRise"
+    | "mouthReach";
+
+  /** Every dimension of a set. */
+  export type Dimension = CylinderDimension | ShapeDimension;
+
+  /** The authored jacket, valve, hose and stages of a set that states none. */
+  export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
+    SCUBA_SET_REFERENCE;
+
+  /** Source location, optional scene identity and positive dimensions. */
+  export interface IParams
+    extends Record<CylinderDimension, number>,
+      Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 

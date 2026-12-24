@@ -37,10 +37,10 @@ export namespace AutoMovieArchetypeDiveMask {
    * The affordance ids. The mask's origin is the lens's centre, `+Z` out of the
    * face and `+Y` up:
    *
-   * - `wear`: the skirt's inside, 5 mm behind the lens's back, a socket whose `+Y`
-   *   points back toward the face along `-Z` and whose `+X` runs along `X`. It
-   *   seats on the wearer's face over the eyes and nose.
-   * - `nose`: the nose pocket at the lens's bottom edge, 1 cm forward, an
+   * - `wear`: the skirt's inside, `seatDepth` behind the lens's back, a socket
+   *   whose `+Y` points back toward the face along `-Z` and whose `+X` runs along
+   *   `X`. It seats on the wearer's face over the eyes and nose.
+   * - `nose`: the nose pocket at the lens's bottom edge, `noseReach` forward, an
    *   unrotated socket a hand pinches to equalize.
    */
   export type Affordance = "wear" | "nose";
@@ -56,6 +56,8 @@ export namespace AutoMovieArchetypeDiveMask {
    * - `strapReach`: from the skirt back to the inside of the strap, behind the
    *   wearer's head.
    * - `strapHeight`, `strapThickness`: the strap's section.
+   * - `seatDepth`: from the lens's back to the front of the face in the skirt.
+   * - `noseReach`: from the lens's middle forward to the nose pocket's pinch.
    */
   export type ShapeDimension =
     | "lensDepth"
@@ -63,7 +65,9 @@ export namespace AutoMovieArchetypeDiveMask {
     | "skirtThickness"
     | "strapReach"
     | "strapHeight"
-    | "strapThickness";
+    | "strapThickness"
+    | "seatDepth"
+    | "noseReach";
 
   /** Every dimension of a mask. */
   export type Dimension = LensDimension | ShapeDimension;

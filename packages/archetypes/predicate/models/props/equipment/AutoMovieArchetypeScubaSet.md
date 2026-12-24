@@ -2,18 +2,22 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cylinder, a jacket block and a first stage hang behind the diver's back, with a back seat and a place for the mouthpiece. The author gives the cylinder's size and the whole mass.
+A cylinder hangs on a jacket by a plate, carries a valve and a first stage, and a hose leads over the right shoulder to the second stage before the mouth. Relations ask the compiler to keep the hose off the cylinder and the jacket. The jacket has no strap round the diver.
+
+What is missing: the hose is three stiff bars, so the second stage cannot leave its place. A hose that bends between two parts in the engine replaces them, at the `@todo` in `createScubaSetArchetype.ts`.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The jacket, the first stage and both places stand at fixed distances chosen for the shape. No hoses, straps or second stage are modelled; the mouth's place is only a point.
+The author gives the cylinder and the whole mass, and may give the size of every other part and the mouth's place, which are authored figures otherwise. The plate reaches a quarter of the cylinder's diameter past its near side, so that it holds the round wall.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The jacket's inside meets the diver six centimetres behind the plate, and the mouth's place stands five centimetres above half the cylinder's length, both as the facade states.
+The jacket's inside meets the diver its own depth before the plate, the mouth takes the second stage's back, and every piece touches the next from the jacket to the mouth. A small set with every size stated keeps this, and a hose through its jacket, a valve wider than its cylinder and a hose of no thickness are refused.
+
+What is unproven: the scuba cases in `divingCases.ts` have not run since the hose, valve and second stage were added. A passing run repairs this section.
 
 - satisfied: false

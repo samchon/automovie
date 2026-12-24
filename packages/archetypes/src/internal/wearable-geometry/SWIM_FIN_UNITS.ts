@@ -14,4 +14,8 @@ export const SWIM_FIN_UNITS: Readonly<
   footWidth: "m",
   footHeight: "m",
   wall: "m",
+  heelReach: "m",
+  ankleReach: "m",
+  roofLength: "m",
+  counterHeight: "m",
 };
