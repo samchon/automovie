@@ -67,9 +67,15 @@ describe("normalsOf", () => {
     }
     const normals: number[] = normalsOf(positions, indices, []);
     assert.equal(normals.length, positions.length);
+    // The faces about a vertex reach one step along each circle, so they turn no farther than that from its normal.
+    const turned: number = Math.cos((2 * Math.PI) / uSteps) * Math.cos((2 * Math.PI) / vSteps);
     for (let i: number = 0; i < normals.length; i += 3) {
-      const len: number = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
-      assert.ok(Math.abs(len - 1) <= 1e-12);
+      const [nx, ny, nz] = normals.slice(i, i + 3) as [number, number, number];
+      assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) <= 1e-12);
+      const u: number = (2 * Math.PI * Math.floor(i / 3 / vSteps)) / uSteps;
+      const v: number = (2 * Math.PI * ((i / 3) % vSteps)) / vSteps;
+      const outward: number = Math.cos(v) * (nx * Math.cos(u) + ny * Math.sin(u)) + nz * Math.sin(v);
+      assert.ok(outward >= turned, `vertex ${i / 3} points outward by ${outward}`);
     }
   });
 });

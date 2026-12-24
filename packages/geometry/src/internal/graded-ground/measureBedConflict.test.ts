@@ -116,9 +116,23 @@ describe("measureBedConflict", (): void => {
             const { excess } = measureBedConflict(a, b);
             const scanned: number = scan(a, b);
             assert.ok(excess >= scanned - 1e-9, `${excess} under ${scanned}`);
+            // A verge falls by 0.5 over the slope of its own bed, and no place lies farther
+            // from the scan's grid than half the diagonal of one of its cells.
+            const [from, along, , across] = b.polygon;
+            const steepest: number =
+              0.5 +
+              Math.hypot(one.height.slopeX, one.height.slopeZ) +
+              Math.hypot(two.height.slopeX, two.height.slopeZ);
+            const nearest: number =
+              Math.hypot(
+                along!.x - from!.x,
+                along!.z - from!.z,
+                across!.x - from!.x,
+                across!.z - from!.z,
+              ) / 400;
             // Beds that keep their heights say no more than that.
             assert.ok(
-              excess <= Math.max(0, scanned) + 0.12,
+              excess <= Math.max(0, scanned) + steepest * nearest,
               `${excess} over ${scanned}`,
             );
           }

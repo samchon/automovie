@@ -72,6 +72,79 @@ describe("AutoMovieGeometrySkinning envelope & rest-contact services", () => {
     expect(lin!.radius).toBeGreaterThan(restSphere.radius + 0.2);
   });
 
+  it("encloses the skin of two joints in a thousand poses, blended by matrices and by dual quaternions", () => {
+    type Four = [number, number, number, number];
+    const product = ([ax, ay, az, aw]: Four, [bx, by, bz, bw]: Four): Four => [
+      aw * bx + ax * bw + ay * bz - az * by,
+      aw * by - ax * bz + ay * bw + az * bx,
+      aw * bz + ax * by - ay * bx + az * bw,
+      aw * bw - ax * bx - ay * by - az * bz,
+    ];
+    const turn = (q: Four, [x, y, z]: readonly number[]): Four =>
+      product(product(q, [x!, y!, z!, 0]), [-q[0], -q[1], -q[2], q[3]]);
+    // A linear congruential draw in [0, 1) of the test's own.
+    let state: number = 1;
+    const draw = (): number => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state / 2_147_483_647;
+    };
+    const rest: number[][] = Array.from({ length: 24 }, (_, k: number): number[] =>
+      [Math.cos(k) * 0.2, k / 24, Math.sin(k) * 0.2]);
+    const shares: number[] = rest.map((_, k: number): number => k / 23);
+    const restSphere = AutoMovieGeometrySkinning.prepareRestSphere(rest.flat(), rest.length);
+    const workspace = AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(2);
+    const inside = (envelope: { center: { x: number; y: number; z: number }; radius: number }, [x, y, z]: readonly number[]): boolean =>
+      Math.hypot(x! - envelope.center.x, y! - envelope.center.y, z! - envelope.center.z) <= envelope.radius;
+    let bounded: number = 0;
+    for (let pose: number = 0; pose < 1000; ++pose) {
+      const joints: { q: Four; t: number[] }[] = [0, 1].map(() => {
+        const raw: number[] = [0, 1, 2, 3].map((): number => 2 * draw() - 1);
+        const length: number = Math.hypot(...raw);
+        return { q: raw.map((value: number): number => value / length) as Four, t: [0, 1, 2].map((): number => 4 * draw() - 2) };
+      });
+      const palette = new Float64Array(48);
+      joints.forEach(({ q, t }, joint: number): void => {
+        for (const axis of [0, 1, 2]) {
+          const column: Four = turn(q, [0, 1, 2].map((k: number): number => (k === axis ? 1 : 0)));
+          palette.set(column.slice(0, 3), 24 * joint + 4 * axis);
+        }
+        palette.set([...t, 1, ...q], 24 * joint + 12);
+      });
+      const input = { palette, stretch: null, usedJoints: new Int32Array([0, 1]), restSphere };
+      const linear = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "linear" }, workspace)!;
+      const dual = AutoMovieGeometrySkinning.computePoseEnvelope({ ...input, paletteMethod: "dual-quaternion" }, workspace);
+      if (dual !== null) ++bounded;
+      rest.forEach((point: number[], k: number): void => {
+        const share: number[] = [1 - shares[k]!, shares[k]!];
+        const placed: number[][] = joints.map(({ q, t }): number[] => {
+          const turned: Four = turn(q, point);
+          return t.map((value: number, axis: number): number => value + turned[axis]!);
+        });
+        expect(inside(linear, [0, 1, 2].map((axis: number): number => share[0]! * placed[0]![axis]! + share[1]! * placed[1]![axis]!)), `matrices, pose ${pose}, vertex ${k}`).toBe(true);
+        if (dual === null) return;
+        // Kavan and others: the weighted sum of the unit dual quaternions, turned to one side, over its length.
+        const [one, two] = joints as [{ q: Four; t: number[] }, { q: Four; t: number[] }];
+        const side: number = one.q.reduce((sum: number, value: number, i: number): number => sum + value * two.q[i]!, 0) < 0 ? -1 : 1;
+        const real: Four = [0, 0, 0, 0];
+        const shift: Four = [0, 0, 0, 0];
+        [one, two].forEach(({ q, t }, joint: number): void => {
+          const weight: number = share[joint]! * (joint === 1 ? side : 1);
+          const moved: Four = product([t[0]!, t[1]!, t[2]!, 0], q);
+          for (const i of [0, 1, 2, 3]) {
+            real[i]! += weight * q[i]!;
+            shift[i]! += weight * moved[i]!;
+          }
+        });
+        const length: number = Math.hypot(...real);
+        const unit: Four = real.map((value: number): number => value / length) as Four;
+        const way: Four = product(shift.map((value: number): number => value / length) as Four, [-unit[0], -unit[1], -unit[2], unit[3]]);
+        const turned: Four = turn(unit, point);
+        expect(inside(dual, [0, 1, 2].map((axis: number): number => turned[axis]! + way[axis]!)), `dual quaternions, pose ${pose}, vertex ${k}`).toBe(true);
+      });
+    }
+    expect(bounded).toBeGreaterThan(0);
+  });
+
   it("returns null when dual-quaternion pairwise alignment falls below minimumAlignment", () => {
     const restSphere = AutoMovieGeometrySkinning.prepareRestSphere(
       new Float32Array([0, 0, 0, 1, 0, 0]),

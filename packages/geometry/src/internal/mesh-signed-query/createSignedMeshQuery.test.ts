@@ -336,8 +336,8 @@ describe("createSignedMeshQuery admission", () => {
       }
     }
     const read = createSignedMeshQuery(mesh(positions, indices));
-    let sum: number = 0;
-    let triXor: number = 0;
+    // A chord over the angle 2 pi / n misses its circle of radius r by r (1 - cos(pi / n)).
+    const facets: number = (major + minor) * (1 - Math.cos(Math.PI / nu)) + minor * (1 - Math.cos(Math.PI / nv));
     for (let k: number = 0; k < 500; ++k) {
       const a: number = k * 0.61803398875 * 2 * Math.PI;
       const x: number = Math.cos(a) * (k % 2 === 0 ? 1.45 : 1.05);
@@ -345,11 +345,8 @@ describe("createSignedMeshQuery admission", () => {
       const z: number = Math.sin(a) * (k % 2 === 0 ? 1.45 : 1.05);
       const hit = read([x, y, z]);
       const analytic: number = Math.hypot(Math.hypot(x, z) - major, y) - minor;
-      assert.ok(Math.abs(hit.signedDistance - analytic) < 2e-3);
-      sum += hit.signedDistance;
-      triXor ^= hit.triangle;
+      assert.ok(Math.abs(hit.signedDistance - analytic) <= facets, `${hit.signedDistance} instead of ${analytic}`);
     }
-    assert.ok(sum !== 0 && triXor >= 0);
   });
 });
 

@@ -132,7 +132,18 @@ describe("minimizeSimplexQuadratic", () => {
     };
     const result = minimizeSimplexQuadratic(width, atoms, 1e-4, largeBudget);
     assert.ok(result.success);
-    assert.ok(result.value.gap <= 1e-4, `gap ${result.value.gap}`);
     assert.equal(result.value.converged, true);
+    // The objective is convex, so no weights lie farther below than the prices at these ones say.
+    const weights: readonly number[] = result.value.weights;
+    assert.ok(weights.every((weight: number): boolean => weight >= 0));
+    assert.ok(Math.abs(weights.reduce((sum: number, weight: number): number => sum + weight, 0) - 1) <= 1e-12);
+    const mean: number[] = new Array<number>(width).fill(0);
+    atoms.forEach(({ indices, values }, a: number): void =>
+      indices.forEach((index: number, k: number): void => { mean[index]! += weights[a]! * values[k]!; }));
+    const prices: number[] = atoms.map(({ indices, values, offset }): number =>
+      indices.reduce((sum: number, index: number, k: number): number => sum + values[k]! * mean[index]!, offset));
+    const paid: number = prices.reduce((sum: number, price: number, a: number): number => sum + weights[a]! * price, 0);
+    const above: number = paid - Math.min(...prices);
+    assert.ok(above <= 1e-4 + 1e-12, `${above} above the least value`);
   });
 });

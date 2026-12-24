@@ -130,9 +130,11 @@ describe("AutoMovieGeometryMatrix4.decompose", (): void => {
       rotation: IAutoMovieQuaternion;
       scale: IAutoMovieVector3;
     } = AutoMovieGeometryMatrix4.decompose(AutoMovieGeometryMatrix4.compose(t, r, s));
-    assert.ok(vclose(d.position, t), `${title}: position`);
-    assert.ok(vclose(d.scale, s, 1e-5), `${title}: scale`);
-    assert.ok(qclose(d.rotation, r, 1e-5), `${title}: rotation`);
+    // Rounding of a few products of the greatest entry.
+    const rounding: number = 16 * 2 ** -52 * Math.max(1, s.x, s.y, s.z);
+    assert.ok(vclose(d.position, t, 0), `${title}: position`);
+    assert.ok(vclose(d.scale, s, rounding), `${title}: scale`);
+    assert.ok(qclose(d.rotation, r, rounding), `${title}: rotation`);
   }
 
   /**

@@ -113,7 +113,23 @@ describe("tetrahedralizeDelaunay", () => {
         }
     const mesh = tetrahedralizeDelaunay(cloud);
     assert.equal(mesh.points.length, 64);
-    assert.ok(mesh.tetrahedra.length > 100);
+    // The tetrahedra fill the hull: every triangle of one alone has the whole cloud on its inner side.
+    const alone: Map<string, readonly number[]> = new Map();
+    for (const [a, b, c, d] of mesh.tetrahedra)
+      for (const face of [[a, c, b], [a, b, d], [b, c, d], [a, d, c]]) {
+        const key: string = [...face].sort((one: number, two: number): number => one - two).join();
+        if (!alone.delete(key)) alone.set(key, face);
+      }
+    const origin: IAutoMovieVector3 = { x: 1.5, y: 1.5, z: 1.5 };
+    let hull: number = 0;
+    for (const face of alone.values()) {
+      const [a, b, c] = face.map((index: number): IAutoMovieVector3 => mesh.points[index]!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+      for (const p of mesh.points)
+        assert.ok(orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, p.x, p.y, p.z) >= 0, `a point lies beyond ${face.join()}`);
+      hull -= volume6([a, b, c, origin], [0, 1, 2, 3]);
+    }
+    const filled: number = mesh.tetrahedra.reduce((sum: number, t): number => sum + volume6(mesh.points, t), 0);
+    assert.ok(Math.abs(filled - hull) <= 1e-11, `${filled / 6} of ${hull / 6}`);
     for (const t of mesh.tetrahedra) {
       const a = mesh.points[t[0]]!;
       const b = mesh.points[t[1]]!;

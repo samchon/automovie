@@ -1180,6 +1180,8 @@ describe("entity pose", (): void => {
     const cosine: number = Math.sqrt(3) / 2;
     const depth: number = 0.1 + 0.2 / cosine;
     const readFace = faced.segment("door", 0.5, "front");
+    // Rounding of a few products of the greatest coordinate, 20 m: a box is met by its planes.
+    const rounding: number = 16 * 2 ** -52 * 20;
     for (const { seconds, point, normal, along } of [
       {
         seconds: 1,
@@ -1195,7 +1197,7 @@ describe("entity pose", (): void => {
       },
     ]) {
       const frame: IAutoMovieRigidTransform = readFace(seconds);
-      assert.ok(vclose(frame.position, point, 2e-5) &&
+      assert.ok(vclose(frame.position, point, rounding) &&
           vclose(
             AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
               x: 0,

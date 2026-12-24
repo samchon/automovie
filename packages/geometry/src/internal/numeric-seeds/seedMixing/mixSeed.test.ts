@@ -3,9 +3,19 @@ import { describe, test } from "vitest";
 import { mixSeed } from "./mixSeed";
 
 describe("mixSeed", () => {
-  test("keeps the published mix of seed 12345 with salt 7", () => {
-    // A pinned value: any change to the mix reseeds every seeded draw.
-    assert.equal(mixSeed(12_345, 7), 2_856_422_185);
+  test("mixes the low word as lowbias32 does, reckoned in whole numbers", () => {
+    const word: bigint = 2n ** 32n;
+    // hash-prospector: x ^= x >> 16; x *= 0x7feb352d; x ^= x >> 15; x *= 0x846ca68b; x ^= x >> 16.
+    const lowbias32 = (start: bigint): bigint => {
+      let x: bigint = start;
+      x ^= x / 2n ** 16n;
+      x = (x * 0x7feb352dn) % word;
+      x ^= x / 2n ** 15n;
+      x = (x * 0x846ca68bn) % word;
+      return x ^ (x / 2n ** 16n);
+    };
+    for (const [seed, salt] of [[12_345, 7], [0, 0], [1, 0], [2 ** 32 - 1, 0], [2 ** 31, 2 ** 32 - 1]] as const)
+      assert.equal(BigInt(mixSeed(seed, salt)), lowbias32(BigInt(seed) ^ BigInt(salt)), `${seed} with ${salt}`);
   });
 
   test("returns an unsigned 32-bit integer that depends on seed and salt", () => {

@@ -103,6 +103,9 @@ describe("inspectMeshTopology", () => {
     assert.equal(topology.boundaryEdges, 0);
     assert.equal(topology.nonManifoldEdges, 0);
     assert.equal(topology.watertight, true);
-    assert.ok(Math.abs(topology.volume - 2 * Math.PI * Math.PI * major * minor * minor) < 0.05);
+    // A ring of faces turns a polygon of area n r^2 sin(2 pi / n) / 2 about the axis at R, by a chord for each step.
+    const polygon: number = (vSteps * minor * minor * Math.sin((2 * Math.PI) / vSteps)) / 2;
+    const volume: number = polygon * major * uSteps * Math.sin((2 * Math.PI) / uSteps);
+    assert.ok(Math.abs(topology.volume - volume) <= 1e-12 * volume, `${topology.volume} instead of ${volume}`);
   });
 });
