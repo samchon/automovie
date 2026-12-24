@@ -97,11 +97,16 @@ export namespace AutoMovieKinematicsRigAsking {
    * poses than `most`, and the answer is then `undecided` with the worst place
    * that was seen, and not `met`.
    *
-   * It gives no pose. A pose is a staging of its own or a sweep of the rig. It
-   * refuses a slide without a range and names that the rig does not have. The cost
+   * Every relation has an answer, in the order in which they are asked. One that
+   * names what the rig does not have, may be missed by no length or moves on a slide
+   * without a range is `untested`, and an error tells why. The others are answered all
+   * the same. A number of poses or a range that cannot be taken gives way to the nearest
+   * one, which an error names.
+   *
+   * It gives no pose. A pose is a staging of its own or a sweep of the rig. The cost
    * doubles with each halving of each joint that counts.
    */
-  export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
+  export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return askRig(props);
   }
 }

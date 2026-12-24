@@ -29,13 +29,14 @@ At a limit nothing is called met. These questions are possible and end `untested
 - A room whose walls stand on several links.
 - A loop that holds two turns in ranges, or away from 0 while another one is free. The proof itself stays right, and only a breach is not shown by a pose.
 - More than six coordinates between two parts.
+- A relation that names what the rig does not have, that may be missed by no length, or that moves on a slide without a range. An error names it, and every other relation is answered.
 
 - satisfied: true
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsRigAsking.test.ts` asks a digging machine and an animal, which share nothing, and small mechanisms whose answers are laws of plane geometry: a door whose corner passes a post between two clear ends, a hand that comes back after two turns of its wheel, a beam whose range ends where its corner meets the ground, an arm of two hinges before a wall, two halves that follow one leader, a tray in a sleeve, a slider on a crank, a platform that a loop keeps level, and two loops that cannot close. A pad lies on a patch, on the face of a box and of a hull, and over a notch. A line lies on a disc, and a grip on a straight and around a bent bar. It scales one of them by 64 both ways and asks relations in another order. `readTurnHold.test.ts` and `farthestMiss.test.ts` compare two parts with closed forms.
+`AutoMovieKinematicsRigAsking.test.ts` asks a digging machine and an animal, which share nothing, and small mechanisms whose answers are laws of plane geometry: a door whose corner passes a post between two clear ends, a hand that comes back after two turns of its wheel, a beam whose range ends where its corner meets the ground, an arm of two hinges before a wall, two halves that follow one leader, a tray in a sleeve, a slider on a crank, a platform that a loop keeps level, and two loops that cannot close. A pad lies on a patch, on the face of a box and of a hull, and over a notch. A line lies on a disc, and a grip on a straight and around a bent bar. It scales one of them by 64 both ways and asks relations in another order. `readTurnHold.test.ts` and `farthestMiss.test.ts` compare two parts with closed forms. Relations that cannot be asked stand between two sound ones, whose answers have to be those that they have alone.
 
-Four cases with loops failed in a run on commit `39082af6f5`. Their cause is repaired in the proof, and nothing has run since. Repair: run the file again.
+Four cases with loops failed in a run on commit `39082af6f5`. Their cause is repaired in the proof, and nothing has run since, the cases with relations that cannot be asked included. Repair: run the file again.
 
 - satisfied: false

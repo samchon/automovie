@@ -1,12 +1,8 @@
-import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
-  IAutoMovieResolvedCoordinate,
-  IAutoMovieResolvedRig,
-  IAutoMovieRigRange,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IRelationCoordinates } from "./IRelationCoordinates";
+import type { IRelationLack } from "./IRelationLack";
 import type { IRigBox } from "./IRigBox";
 import { refuseAsking } from "./refuseAsking";
 import { setCoordinates } from "./setCoordinates";
@@ -25,17 +21,20 @@ const BACK: number = 1e-9;
  * value is no parameter.
  *
  * @param ranges The range of every coordinate, narrowed by the request.
- * @returns The box, a finding for a slide without a range, or a sentence when a turn
- *   without a range never brings its followers back.
+ * @param errors Receives each slide without a range.
+ * @returns The box, or what is missing for one: the end of a slide, or a number of turns
+ *   that brings all followers of a turn back.
  */
 export function prepareRigBox(
   rig: IAutoMovieResolvedRig,
   coordinates: IRelationCoordinates,
   ranges: readonly IAutoMovieRigRange[],
-): IRigBox | IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> | string {
+  errors: StagedFinding[],
+): IRigBox | IRelationLack {
   const still: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
   const parameters: number[] = [];
   const domain: IRigBox["domain"][number][] = [];
+  const endless: string[] = [];
   for (const coordinate of coordinates.free) {
     const { of, axis, unit, rest }: IAutoMovieResolvedCoordinate = rig.coordinates[coordinate]!;
     const { least, most } = ranges[coordinate]!;
@@ -48,20 +47,24 @@ export function prepareRigBox(
       domain.push({ from: least, to: most });
       continue;
     }
-    if (unit !== "deg")
-      return refuseAsking(["within"], {
+    if (unit !== "deg") {
+      endless.push(of);
+      errors.push(refuseAsking(["within"], {
         kind: "missing", value: of, expected: `The least and the greatest value of "${of}"`,
-        reason: `"${of}"${axis === null ? "" : ` slides along "${axis}"`} without an end, so no question about all its values has one.`,
+        reason: `"${of}"${axis === null ? "" : ` slides along "${axis}"`} without an end, so what holds over all its values is not tested.`,
         fix: `State the range of "${of}", in the rig or in "within".`,
-      });
+      }));
+      continue;
+    }
     const turns: number | null = turnsBack(coordinate);
-    if (turns === null) return `A number of turns of "${of}" up to ${TURNS} after which all that follows it is back.`;
+    if (turns === null) return { untested: false, missing: `A number of turns of "${of}" up to ${TURNS} after which all that follows it is back.` };
     const around: number = 360 * turns;
     domain.push(
       least > -Infinity ? { from: least, to: least + around }
       : most < Infinity ? { from: most - around, to: most }
       : { from: rest - around / 2, to: rest + around / 2 });
   }
+  if (endless.length > 0) return { untested: true, missing: `The least and the greatest value of ${endless.map((name) => `"${name}"`).join(", ")}.` };
   return { rig, coordinates, parameters, domain, ranges, still };
 
   /** The least number of full turns after which every follower has turned fully as well. */

@@ -61,7 +61,7 @@ export function proveGroup(
     most,
   });
   if (!proof.success) return proof;
-  const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({ pair, coordinates, box, resolution, answer: proof.value[index]!, spent: placed >= most, doubt: null }));
+  const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({ pair, coordinates, box, resolution, answer: proof.value[index]!, spent: placed >= most, untested: false, doubt: null }));
   return { success: true, value: { findings, placed } };
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {

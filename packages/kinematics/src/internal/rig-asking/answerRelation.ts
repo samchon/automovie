@@ -53,8 +53,8 @@ export function answerRelation(
         reason: `No values of ${none.coordinates.counted.map((one) => `"${coordinateName(rig, one)}"`).join(", ")} within the asked ranges meet all conditions of the rig, by a length that is not measured.`,
       };
     if (deepest !== null && certain.length > 0) return missed(deepest);
-    const untested: IRelationFinding | undefined = findings.find(({ answer }) => answer !== null && answer.type === "untested");
-    if (untested !== undefined) return { type: "untested", missing: `${namesOf(untested.pair)}: ${untested.answer!.reason!}` };
+    const bare: IRelationFinding | undefined = findings.find(({ answer, untested }) => untested || (answer !== null && answer.type === "untested"));
+    if (bare !== undefined) return { type: "untested", missing: `${namesOf(bare.pair)}: ${bare.answer === null ? bare.doubt! : bare.answer.reason!}` };
     if (deepest !== null)
       return {
         type: "undecided", termination: "missingEvidence",
