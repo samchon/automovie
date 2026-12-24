@@ -4,12 +4,12 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigMass,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMoviePhysicsMassAssuming,
-  type AutoMoviePhysicsInfluencePreparing,
-  type AutoMoviePhysicsLooseSimulation,
+import type {
+  AutoMoviePhysicsInfluencePreparing,
+  AutoMoviePhysicsLooseSimulation,
 } from "@automovie/physics";
 
 import type { IRootCurves } from "./IRootCurves";
@@ -31,6 +31,7 @@ import { linkFrame } from "./linkFrame";
  * @param props.carries Whether physics takes a push on a link.
  * @param props.groupOf Gives the bodies of a common mass with all that they
  *   carry, which are the same over the time for which the frames are written.
+ * @param props.weigh Gives the mass of each link of a body, which stays over that time.
  * @param props.track Gives the finished movement of a frame, or `null` when it
  *   cannot be followed, which is told.
  * @param props.undecided Takes a second at which a rule names no single frame.
@@ -41,6 +42,7 @@ export function framesOfLaw(props: {
   readonly finds: (part: AutoMoviePhysicsLooseSimulation.IPart) => boolean;
   readonly carries: IOnLink;
   readonly groupOf: (bodies: Int32Array) => readonly number[];
+  readonly weigh: (body: number) => readonly IAutoMovieRigMass[];
   readonly track: (frame: IAutoMovieResolvedFrame) => IRootCurves | null;
   readonly undecided?: IFrameMade["undecided"];
 }): ILawFrames {
@@ -191,14 +193,9 @@ export function framesOfLaw(props: {
   /** The masses of some bodies at their centres. Those that weigh nothing together count alike. */
   function weigh(bodies: readonly number[]): readonly IMemberAsked[] {
     const weighed = bodies.map((body) => {
-      const { links } = staging.bodies[body]!.rig.rig;
-      return links.map(({ id, mass, solids }) => {
-        const { centre, mass: weight } =
-          mass ?? AutoMoviePhysicsMassAssuming.assume({ solids });
-        const frame: IAutoMovieResolvedFrameFixed = linkFrame(
-          body,
-          numberOf(body, id),
-        );
+      const links: readonly IAutoMovieRigMass[] = props.weigh(body);
+      return links.map(({ centre, mass: weight }, link) => {
+        const frame: IAutoMovieResolvedFrameFixed = linkFrame(body, link);
         return { frame, centre, weight, share: 1 / links.length };
       });
     });

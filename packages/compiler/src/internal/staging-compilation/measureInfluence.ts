@@ -16,6 +16,7 @@ import { findingsOf } from "./findingsOf";
 import { influencedBody } from "./influencedBody";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { linkFrame } from "./linkFrame";
+import { massesOfLinks } from "./massesOfLinks";
 import { placeFinding } from "./placeFinding";
 import { reachOf } from "./reachOf";
 import { readLaws } from "./readLaws";
@@ -95,7 +96,7 @@ export function measureInfluence(
       ) => here({ ...error, segments: [] }));
       continue;
     }
-    known.push(influencedBody(body, rig, [null, ...links.value]));
+    known.push(influencedBody(body, rig, massesOfLinks(staging, pieces, body, track.interval.start), [null, ...links.value]));
     roots.push(root.value[0]!);
     const reach: number = reachOf(timed.passes, rig);
     if (reach < Infinity) size = Math.max(size, reach);

@@ -22,6 +22,7 @@ import { groupsOfMass } from "./groupsOfMass";
 import { isSameFrame } from "./isSameFrame";
 import { knownOfLoose } from "./knownOfLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
+import { massesOfLinks } from "./massesOfLinks";
 import { massesOfFrame } from "./massesOfFrame";
 import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
@@ -199,6 +200,7 @@ export function readLaws(props: {
         carries,
         finds,
         groupOf: groupIn(during),
+        weigh: (body) => massesOfLinks(staging, pieces, body, written.start),
         track: (frame) => {
           const same = known.find((one) => isSameFrame(one.frame, frame));
           if (same !== undefined) return same.move;

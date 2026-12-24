@@ -39,15 +39,17 @@ const BOX: IAutoMovieRig = createBlockRig({
   id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [{ id: "side", frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }],
 });
 
-/** A table that stands, and a box that goes along X by a metre in each second. */
-function stage(statements: readonly IAutoMovieStagingStatement[]): { readonly timed: ITimed; readonly pieces: readonly IAutoMovieResolvedPieces[] } {
+/** A table that stands, and a box that goes along X by a metre in each second. A box that holds something fills evenly. */
+function stage(statements: readonly IAutoMovieStagingStatement[], box: IAutoMovieRig = BOX): { readonly timed: ITimed; readonly pieces: readonly IAutoMovieResolvedPieces[] } {
   const timed: ITimed = timeStaging({
     ...TRIAL_SETTING, id: "blown", end: atMoment("4"),
-    bodies: [placeBody("table", TABLE, {}, true), placeBody("box", BOX)],
+    bodies: [placeBody("table", TABLE, {}, true), placeBody("box", box)],
     statements: [...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)), ...statements],
   });
   const pieces: readonly IAutoMovieResolvedPieces[] = timed.staging.bodies.map((_, body) => ({
-    body, interval: LIFE, holder: -1, coordinates: [], still: new Float64Array(0),
+    body, interval: LIFE, holder: -1,
+    coordinates: body === 1 && box.channels ? [lineCurve("scalar", 0, 4, [0], [1])] : [],
+    still: new Float64Array(body === 1 && box.channels ? 1 : 0),
     place: body === 0 ? standCurve("place", [0, 0, 0], LIFE) : lineCurve("place", 0, 4, [0, 1, 0], [4, 1, 0]),
     attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
   }));
@@ -164,6 +166,35 @@ describe("Influences on bodies whose movement is known", (): void => {
     assert.deepEqual(read.map((law) => [law.during, law.type === "force" && law.at.type === "made" ? law.at.members.map(({ weight }) => weight) : null]), [
       [{ start: 0, end: 1 }, [20]], [{ start: 1, end: 3 }, [20, 2]], [{ start: 3, end: 4 }, [20]],
     ]);
+  });
+
+  test("a box that fills takes a push and a field by what it weighs where they are asked", (): void => {
+    const nothing = { x: 0, y: 0, z: 0 };
+    const grain = (mass: number) => ({ mass, centre: { x: 0.04, y: 0, z: 0 }, moments: nothing, products: nothing });
+    const filling: IAutoMovieRig = {
+      ...BOX,
+      links: BOX.links.map((link) => ({
+        ...link, contents: [{ share: 0, channels: [{ id: "filling", factor: 1 }], rows: [{ share: 0, mass: grain(0) }, { share: 1, mass: grain(4) }] }],
+      })),
+      channels: [{ id: "filling", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    };
+    const { timed, pieces } = stage([
+      BEARS,
+      act("push", { type: "force", at: { type: "mass", bodies: ["table"] }, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } }, "2", "3"),
+      act("pull", { type: "field", on: { bodies: ["box"] }, in: TRIAL_WORLD, even: { x: 0, y: -3, z: 0 } }),
+    ], filling);
+    // It is half full at 2 s, so 2 kg of grain lie in it.
+    const asked = { start: 2, end: 3 };
+    const [law] = readLaws({ timed, pieces, bodies: [0, 1], owns: () => true, interval: asked, tell: ({ reason }) => assert.fail(reason) });
+    assert.ok(law?.type === "force" && law.at.type === "made");
+    const [, box] = law.at.members;
+    near(box!.weight, 4, 1e-9, "weight of the box");
+    assert.ok(box!.frame.type === "link");
+    near(box!.frame.at.position.x, 0.02, 1e-9, "its centre");
+    const answer = measureInfluence(timed, { pieces }, [1], asked);
+    assert.ok(answer.success);
+    const pulled = answer.value.applied.find(({ statement }) => statement === 7)!;
+    near(readAt(pulled.force, 2.5)[1]!, -3 * 4, (4 * 9.80665 * distance) / Math.sqrt(3 * 0.1 ** 2), "the field");
   });
 
   test("a place that stays from a later second is read where the movement begins to be found", (): void => {

@@ -18,6 +18,7 @@ import { framesOfLaw } from "./framesOfLaw";
 import { groupsOfMass } from "./groupsOfMass";
 import { isSameFrame } from "./isSameFrame";
 import { lifeOfFrames } from "./lifeOfFrames";
+import { massesOfLinks } from "./massesOfLinks";
 import { placeFinding } from "./placeFinding";
 import { standCurve } from "./standCurve";
 import { trackStated } from "./trackStated";
@@ -174,6 +175,7 @@ export function endsOfLoose(props: {
             ...groupsOfMass(timed, bodies, interval).flatMap(({ on }) => on),
           ]),
         ],
+        weigh: (body) => massesOfLinks(staging, pieces, body, begin),
         track: (one) => follow(one, segments, tell),
       }).bear(frame, inside);
       return written === null ? null : endOf(written);

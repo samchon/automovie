@@ -20,6 +20,7 @@ import { findingsOf } from "./findingsOf";
 import { influencedBody } from "./influencedBody";
 import { joinLaws } from "./joinLaws";
 import { linkFrame } from "./linkFrame";
+import { massesOfLinks } from "./massesOfLinks";
 import { readLaws } from "./readLaws";
 import { trackFrames } from "./trackFrames";
 
@@ -93,7 +94,7 @@ export function forcesOnFlight(props: {
       moves.errors.forEach((finding) => tell(finding));
       return null;
     }
-    links.push(...influencedBody(one, rig, moves.value).links);
+    links.push(...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start), moves.value).links);
   }
   const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare(
     {
