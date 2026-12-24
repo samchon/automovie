@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SNORKEL_BUILD } from "../../../internal/handheld-accessories/SNORKEL_BUILD";
+import { SNORKEL_COLORS } from "../../../internal/handheld-accessories/SNORKEL_COLORS";
 import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
 
@@ -42,6 +44,28 @@ export namespace AutoMovieArchetypeSnorkel {
    */
   export type Dimension = "length" | "diameter" | "bore" | "reach" | "mass";
 
+  /** How the mouthpiece reaches the tube. */
+  export interface IBuild {
+    /**
+     * The way from the mouth to the tube, a direction of length one: `+X` out beside
+     * the cheek, `-Z` back along it. It goes down, since the mouthpiece enters the
+     * chamber under the barrel.
+     */
+    way: Readonly<Record<"x" | "y" | "z", number>>;
+
+    /** The mouthpiece's outer and inner width, as a share of the tube's. */
+    mouthpiece: number;
+  }
+
+  /** The build of a snorkel that states nothing else. */
+  export const BUILD: Readonly<IBuild> = SNORKEL_BUILD;
+
+  /** What of a snorkel has a colour of its own. */
+  export type Colored = keyof typeof SNORKEL_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SNORKEL_COLORS;
+
   /**
    * Source location, optional scene ID and authored snorkel dimensions. The tube
    * is 22 mm wide with a 19 mm passage and the mouthpiece reaches 50 mm unless
@@ -56,6 +80,12 @@ export namespace AutoMovieArchetypeSnorkel {
 
     /** Scene subject ID. Defaults to `snorkel`. */
     id?: string;
+
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units for the tube's vertical rise and mass. */

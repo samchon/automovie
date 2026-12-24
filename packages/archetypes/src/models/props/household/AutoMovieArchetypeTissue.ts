@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { TISSUE_COLORS } from "../../../internal/handheld-accessories/TISSUE_COLORS";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
@@ -37,6 +38,13 @@ export namespace AutoMovieArchetypeTissue {
    * kilograms.
    */
   export type Dimension = "length" | "width" | "thickness" | "mass";
+
+  /** What of a tissue has a colour of its own. */
+  export type Colored = keyof typeof TISSUE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = TISSUE_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -47,5 +55,7 @@ export namespace AutoMovieArchetypeTissue {
     mass: number;
     /** What was measured of the paper; absent, the tissue lies stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

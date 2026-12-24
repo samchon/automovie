@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCENIC_PARADE_BANNER_COLORS } from "./SCENIC_PARADE_BANNER_COLORS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
@@ -17,11 +18,12 @@ import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension"
  */
 export function declareScenicParadeBanner(
   draw: IAutoMovieModelDraw<ScenicParadeBannerDimension>,
-  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location" | "sheet">,
+  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location" | "sheet" | "colors">,
 ): IAutoMovieModelDeclaration<
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
+  const { panel, poles: wood } = { ...SCENIC_PARADE_BANNER_COLORS, poles: undefined, ...params.colors };
   const width = { dimension: "width" } as const;
   const panelHeight = { dimension: "panelHeight" } as const;
   const depth = { dimension: "depth" } as const;
@@ -43,7 +45,7 @@ export function declareScenicParadeBanner(
     parts: [
       {
         id: "panel",
-        color: "#885149",
+        color: panel,
         shape: { type: "box", width, height: panelHeight, depth },
         ...sheetOf(params.sheet, "x", poles.map(({ seam }) => seam)),
       },
@@ -56,6 +58,7 @@ export function declareScenicParadeBanner(
               radius,
               height: poleHeight,
             },
+            ...(wood === undefined ? {} : { color: wood }),
           }) as const,
       ),
     ],

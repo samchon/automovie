@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { PEN_COLORS } from "../../../internal/handheld-accessories/PEN_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 
@@ -43,6 +44,12 @@ export namespace AutoMovieArchetypePen {
    */
   export type Dimension = "length" | "mass" | "thickness";
 
+  /** What of a pen has a colour of its own. */
+  export type Colored = keyof typeof PEN_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PEN_COLORS;
+
   /** The pen's point and the hold behind it, metres. */
   export interface IPoint {
     /** Length over which the barrel narrows to the tip, less than `pinch`. */
@@ -77,5 +84,8 @@ export namespace AutoMovieArchetypePen {
 
     /** The click button of a retractable pen. Absent, the pen has none. */
     clickButton?: IClickButton;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

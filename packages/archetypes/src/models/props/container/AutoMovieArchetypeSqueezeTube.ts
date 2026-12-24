@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
+import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
@@ -42,6 +43,13 @@ export namespace AutoMovieArchetypeSqueezeTube {
    * kilograms.
    */
   export type Dimension = "mass" | "capLength" | "capDiameter" | "capTravel" | "length" | "width";
+
+  /** What of a tube has a colour of its own. */
+  export type Colored = keyof typeof SQUEEZE_TUBE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SQUEEZE_TUBE_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -55,6 +63,8 @@ export namespace AutoMovieArchetypeSqueezeTube {
     width?: number;
     /** How deep the filled barrel gives under measured loads; absent, it is firm. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /**
      * Which tube. Absent, the seed draws one of Alltub's, or the specimen where
      * the author states its length and diameter.

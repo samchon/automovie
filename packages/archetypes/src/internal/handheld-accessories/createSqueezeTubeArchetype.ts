@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { SQUEEZE_TUBE_COLORS } from "./SQUEEZE_TUBE_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 /** A squeeze tube laid along `+Z` with its base end at Z zero. */
@@ -14,6 +15,7 @@ export function createSqueezeTubeArchetype(
   AutoMovieArchetypeSqueezeTube.Affordance,
   AutoMovieArchetypeCareItem.Dimension
 > {
+  const colors = { ...SQUEEZE_TUBE_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const mass = { dimension: "mass" } as const;
@@ -37,7 +39,7 @@ export function createSqueezeTubeArchetype(
           from: { part: null },
           to: { part: null, offset: { z: body } },
         },
-        color: "#e9e2d0",
+        color: colors.body,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
@@ -48,7 +50,7 @@ export function createSqueezeTubeArchetype(
           from: { part: "body", align: { y: "max" } },
           to: { part: "body", align: { y: "max" }, offset: { y: capLength } },
         },
-        color: "#b9b2a0",
+        color: colors.cap,
       },
     ],
     stands: true,

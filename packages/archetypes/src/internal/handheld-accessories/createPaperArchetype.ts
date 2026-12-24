@@ -5,6 +5,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { PAPER_COLORS } from "./PAPER_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
@@ -36,7 +37,8 @@ function createSheet(
   params: AutoMovieArchetypePaper.ISheetParams,
   seed: number | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePaper.Affordance, Dimension> {
-  const { location, id, format: _format, sheet, ...fixed } = params;
+  const { location, id, format: _format, sheet, colors: own, ...fixed } = params;
+  const colors = { ...PAPER_COLORS, ...own };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -50,7 +52,7 @@ function createSheet(
       {
         id: "sheet",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f4f2ec",
+        color: colors.paper,
         ...sheetOf(sheet, "z", ["grip"]),
       },
     ],
@@ -88,7 +90,8 @@ function createMap(
   params: AutoMovieArchetypePaper.IFoldedMapParams,
   seed: number | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePaper.Affordance, Dimension> {
-  const { location, id, format: _format, panels = 2, ...fixed } = params;
+  const { location, id, format: _format, panels = 2, colors: own, ...fixed } = params;
+  const colors = { ...PAPER_COLORS, ...own };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -113,8 +116,8 @@ function createMap(
     name: STATIONERY_DRAW_NAMES.map,
     draw: drawStationery("map", fixed, seed),
     parts: [
-      { id: "map", shape, color: "#f4f2ec" },
-      ...folds.map(({ part }) => ({ id: part, shape, color: "#e4e2cd" })),
+      { id: "map", shape, color: colors.paper },
+      ...folds.map(({ part }) => ({ id: part, shape, color: colors.folded })),
     ],
     connections: [
       { parent: { part: null }, child: { part: "map", align: { y: "min" } } },

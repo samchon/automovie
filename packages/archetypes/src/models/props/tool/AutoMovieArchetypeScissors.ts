@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SCISSORS_COLORS } from "../../../internal/handheld-accessories/SCISSORS_COLORS";
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
 
 /** Declares a pair of scissors on one pivot. */
@@ -52,7 +53,13 @@ export namespace AutoMovieArchetypeScissors {
   /** The dimensions, as `ISize` explains them. */
   export type Dimension = keyof ISize;
 
-  /** Source location, the author's own sizes and scene id. */
+  /** What of the scissors has a colour of its own. */
+  export type Colored = keyof typeof SCISSORS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCISSORS_COLORS;
+
+  /** Source location, the author's own sizes, colours and scene id. */
   export interface IParams {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
@@ -62,6 +69,9 @@ export namespace AutoMovieArchetypeScissors {
 
     /** Sizes in place of those of the authored household scissors. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The scissors' size, metres, degrees and kilograms. */
@@ -86,6 +96,9 @@ export namespace AutoMovieArchetypeScissors {
 
     /** The width of a ring's rim, and its height, metres. */
     bow: number;
+
+    /** The screw's diameter, metres; half of `bladeWidth` when absent. */
+    screw?: number;
 
     /** The widest opening of the blades, degrees. */
     opening: number;

@@ -10,6 +10,7 @@ import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { PLAYING_CARD } from "./PLAYING_CARD";
+import { PLAYING_CARD_COLORS } from "./PLAYING_CARD_COLORS";
 import { PLAYING_CARD_SUITS } from "./PLAYING_CARD_SUITS";
 import { declareTabletopSites } from "./declareTabletopSites";
 
@@ -23,7 +24,7 @@ export function createPlayingCardArchetype(
   AutoMovieArchetypePlayingCard.Affordance,
   Dimension
 > {
-  const { location, id, suit = "hearts", sheet, ...sizes } = params;
+  const { location, id, suit = "hearts", sheet, colors: own, ...sizes } = params;
   const fixed = { ...PLAYING_CARD, ...sizes };
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
@@ -31,6 +32,7 @@ export function createPlayingCardArchetype(
   const margin = scaled<Dimension>(2, quantity("border"));
   const pip = quantity<Dimension>("pip");
   const sign = PLAYING_CARD_SUITS[suit];
+  const colors = { ...PLAYING_CARD_COLORS, suit: sign.color, ...own };
   // Back and suit are flat marks on the card. A card that is bent as a sheet
   // leaves them flat.
   const marks = [
@@ -39,7 +41,7 @@ export function createPlayingCardArchetype(
       "card",
       "top",
       rectangleOutline(difference(width, margin), difference(length, margin)),
-      "#b22a2a",
+      colors.back,
     ),
     paintedMark<Dimension>(
       "suit",
@@ -49,7 +51,7 @@ export function createPlayingCardArchetype(
         x: scaled(across, pip),
         y: scaled(up, pip),
       })),
-      sign.color,
+      colors.suit,
     ),
   ];
   const draw = authoredDraw<Dimension>(
@@ -89,7 +91,7 @@ export function createPlayingCardArchetype(
       {
         id: "card",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f7f5ef",
+        color: colors.card,
         ...sheetOf(sheet, "z", ["grip"]),
       },
       ...marks.map((mark) => mark.part),

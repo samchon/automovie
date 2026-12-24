@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { roundPart } from "../device-parts/roundPart";
 import { SPINNING_ROD_BUILD } from "./SPINNING_ROD_BUILD";
+import { SPINNING_ROD_COLORS } from "./SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 
 type Dimension = AutoMovieArchetypeSpinningRod.Dimension;
@@ -33,7 +34,8 @@ export function createSpinningRodArchetype(
   AutoMovieArchetypeSpinningRod.Affordance,
   Dimension
 > {
-  const { location, id, bow, guides = GUIDES, ...sizes } = params;
+  const { location, id, bow, guides = GUIDES, colors: own, ...sizes } = params;
+  const colors = { ...SPINNING_ROD_COLORS, ...own };
   const bounded: boolean = sizes.maximumLength !== undefined;
   const length = quantity<Dimension>("length");
   const crank = quantity<Dimension>("crank");
@@ -46,6 +48,7 @@ export function createSpinningRodArchetype(
   const knobLength = quantity<Dimension>("knobLength");
   const reach = quantity<Dimension>("handleReach");
   const guide = quantity<Dimension>("guide");
+  const guideWire = quantity<Dimension>("guideWire");
   const line: Bind = scaled(0.5, quantity<Dimension>("line"));
   const wire: Bind = scaled(0.5, quantity<Dimension>("rotorWire"));
   const rod: Bind = scaled(0.5, quantity<Dimension>("reelRod"));
@@ -54,8 +57,8 @@ export function createSpinningRodArchetype(
   // The arm stands where the knob begins.
   const side: Bind = scaled(-1, difference(reach, knobLength));
   // The guides stand under the rod, the last one level with its tip.
-  const under: Bind = sum(blank, scaled(0.5 + GUIDE_WIRE, guide));
-  const end: Bind = difference(length, scaled(0.5 * GUIDE_WIRE, guide));
+  const under: Bind = sum(blank, sum(scaled(0.5, guide), guideWire));
+  const end: Bind = difference(length, scaled(0.5, guideWire));
   const spacing: Bind = scaled(
     1 / guides,
     difference(length, quantity<Dimension>("reelTop")),
@@ -118,6 +121,7 @@ export function createSpinningRodArchetype(
         knobDiameter: size,
         knobLength: size,
         guide: { ...size, minimum: "line", source: "The line runs through its guides." },
+        guideWire: size,
         line: size,
         reelWidth: size,
         reelHeight: size,
@@ -144,9 +148,9 @@ export function createSpinningRodArchetype(
             },
           ],
         },
-        color: "#2c2f33",
+        color: colors.blank,
       },
-      roundPart("butt-grip", scaled(0.5, gripDiameter), grip, "#b08a5a"),
+      roundPart("butt-grip", scaled(0.5, gripDiameter), grip, colors.grip),
       {
         id: "reel",
         shape: {
@@ -155,7 +159,7 @@ export function createSpinningRodArchetype(
           height: quantity("reelHeight"),
           depth: quantity("reelDepth"),
         },
-        color: "#7d8288",
+        color: colors.reel,
       },
       {
         id: "stem",
@@ -165,9 +169,9 @@ export function createSpinningRodArchetype(
           from: { part: "reel", align: { z: "max" } },
           to: { part: null, offset: { y: reel, z: scaled(-1, blank) } },
         },
-        color: "#7d8288",
+        color: colors.reel,
       },
-      roundPart("spool", spool, spoolLength, "#d9dde0"),
+      roundPart("spool", spool, spoolLength, colors.spool),
       {
         id: "rotor",
         shape: {
@@ -176,7 +180,7 @@ export function createSpinningRodArchetype(
           from: { part: "spool", align: { y: "min" }, offset: { x: sum(spool, wire) } },
           to: { part: "spool", align: { y: "max" }, offset: { x: sum(spool, wire) } },
         },
-        color: "#4a4e53",
+        color: colors.fittings,
       },
       {
         id: "axle",
@@ -186,7 +190,7 @@ export function createSpinningRodArchetype(
           from: { part: "reel", align: { x: "min" } },
           to: { part: "reel", offset: { x: side } },
         },
-        color: "#4a4e53",
+        color: colors.fittings,
       },
       {
         id: "arm",
@@ -196,7 +200,7 @@ export function createSpinningRodArchetype(
           from: { part: "reel", offset: { x: side } },
           to: { part: "reel", offset: { x: side, y: hung } },
         },
-        color: "#4a4e53",
+        color: colors.fittings,
       },
       {
         id: "knob",
@@ -206,28 +210,28 @@ export function createSpinningRodArchetype(
           from: { part: "reel", offset: { x: side, y: hung } },
           to: { part: "reel", offset: { x: scaled(-1, reach), y: hung } },
         },
-        color: "#1d1f22",
+        color: colors.knob,
       },
       {
         id: "guide",
         shape: {
           type: "torus",
-          radius: scaled(0.5 * (1 + GUIDE_WIRE), guide),
-          tube: scaled(0.5 * GUIDE_WIRE, guide),
+          radius: scaled(0.5, sum(guide, guideWire)),
+          tube: scaled(0.5, guideWire),
           sides: 8,
         },
-        color: "#aeb4b9",
+        color: colors.guides,
       },
       {
         // From the ring in to the blank's axis, wherever the blank has narrowed to.
         id: "foot",
         shape: {
           type: "strut",
-          radius: scaled(0.5 * GUIDE_WIRE, guide),
+          radius: scaled(0.5, guideWire),
           from: { part: null, offset: { z: scaled(-1, blank) } },
           to: { part: null },
         },
-        color: "#aeb4b9",
+        color: colors.guides,
       },
       // Off the spool to the first guide, and from there to the last.
       ...(bow === undefined
@@ -240,12 +244,12 @@ export function createSpinningRodArchetype(
                 from: { part: "spool", align: { y: "max", z: "max" } },
                 to: passing(0),
               },
-              color: LINE,
+              color: colors.line,
             } as const,
             {
               id: "line-rod",
               shape: { type: "strut", radius: line, from: passing(0), to: passing(guides - 1) },
-              color: LINE,
+              color: colors.line,
             } as const,
           ]
         : []),
@@ -260,7 +264,7 @@ export function createSpinningRodArchetype(
               : passing(k - 1),
             to: passing(k),
             radius: line,
-            color: LINE,
+            color: colors.line,
           })),
           bends: [
             {
@@ -376,13 +380,8 @@ export function createSpinningRodArchetype(
   };
 }
 
-const LINE: string = "#cfe3ea";
-
 /** Authored links of a bent rod, two to four between two guides. */
 const LINKS: number = 16;
 
 /** Rings the line runs through where the author states none, the last at the tip. */
 const GUIDES: number = 6;
-
-/** Share of a guide ring's inner diameter that its wire is thick. */
-const GUIDE_WIRE: number = 0.1;

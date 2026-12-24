@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { ZIPPER_POUCH_COLORS } from "../../../internal/handheld-accessories/ZIPPER_POUCH_COLORS";
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
 
 /** A stationary pouch whose straight zipper opens its mouth. */
@@ -75,6 +76,12 @@ export namespace AutoMovieArchetypeZipperPouch {
     /** How far the stem runs past a lip's far edge until that lip is open, metres. */
     lipRun: number;
 
+    /**
+     * From the zipper forward to the site `brace`, where the other hand holds the
+     * mouth, metres; 0.32 of `depth` when absent.
+     */
+    brace?: number;
+
     /** How far the tab runs, metres. */
     travel: number;
 
@@ -85,16 +92,25 @@ export namespace AutoMovieArchetypeZipperPouch {
     mass: number;
   }
 
+  /** What of a pouch has a colour of its own; without one, its cloth looks like cloth. */
+  export type Colored = keyof typeof ZIPPER_POUCH_COLORS | "cloth";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "cloth">, string>> = ZIPPER_POUCH_COLORS;
+
   /** Authorable parameters for the zipper pouch producer. */
   export interface IParams {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 
-    /** The model id, unique in a scene; `zipper-pouch` when absent. */
+    /** The model id, unique in a scene; `zipperPouch` when absent. */
     id?: string;
 
     /** Sizes in place of those of the cited pouch. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** The cloth's colour and what differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the side panels' cloth; absent, they are stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

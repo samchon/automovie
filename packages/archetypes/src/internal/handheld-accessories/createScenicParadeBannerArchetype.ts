@@ -15,7 +15,7 @@ export function createScenicParadeBannerArchetype(
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
-  const { location, id, sheet, ...fixed } = params;
+  const { location, id, sheet, colors, ...fixed } = params;
   return declareScenicParadeBanner(
     {
       family: "scenicParadeBanner",
@@ -31,6 +31,6 @@ export function createScenicParadeBannerArchetype(
         mass: authoredLimit("kg", "Complete two-pole banner."),
       },
     },
-    { location, id, sheet },
+    { location, id, sheet, colors },
   );
 }

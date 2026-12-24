@@ -13,7 +13,7 @@ export function createScenicStandardArchetype(
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
 > {
-  const { location, id, kind, sheet, ...fixed } = {
+  const { location, id, kind, sheet, colors, ...fixed } = {
     sheet: undefined,
     ...params,
   };
@@ -38,5 +38,5 @@ export function createScenicStandardArchetype(
       },
     },
     choices: { kind: { value: kind, options: { banner: {}, roundel: {} } } },
-  }, { location, id, kind, sheet });
+  }, { location, id, kind, sheet, colors });
 }

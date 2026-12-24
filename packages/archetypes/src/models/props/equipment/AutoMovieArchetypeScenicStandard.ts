@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
 
@@ -89,6 +90,13 @@ export namespace AutoMovieArchetypeScenicStandard {
   /** No measured population range is available for these props. */
   export const BANDS = {} as const;
 
+  /** What of a standard has a colour of its own; without one, its staff looks like wood. */
+  export type Colored = "panel" | "staff";
+
+  /** The authored colours of each kind, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Exclude<Colored, "staff">, string>>>> =
+    SCENIC_STANDARD_COLORS;
+
   /** One built standard. */
   export type IParams = IBannerParams | IRoundelParams;
 
@@ -98,6 +106,9 @@ export namespace AutoMovieArchetypeScenicStandard {
 
     /** Scene-unique id. */
     id?: string;
+
+    /** The staff's colour and what differs from the kind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A standard with a banner. */

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { PAPER_COLORS } from "../../../internal/handheld-accessories/PAPER_COLORS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
 
@@ -27,6 +28,12 @@ export namespace AutoMovieArchetypePaper {
   export type Format = "sheet" | "foldedMap";
   export type IParams = ISheetParams | IFoldedMapParams;
 
+  /** What of a sheet or a map has a colour of its own. */
+  export type Colored = keyof typeof PAPER_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PAPER_COLORS;
+
   /** Loose sheet with measured dimensions and mass. */
   export interface ISheetParams extends Record<Dimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -38,6 +45,9 @@ export namespace AutoMovieArchetypePaper {
 
     /** What was measured of the paper; absent, the sheet is stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
@@ -60,6 +70,9 @@ export namespace AutoMovieArchetypePaper {
     length?: number;
     thickness: number;
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The loose sheet's near-edge `grip` and upward `face`. */

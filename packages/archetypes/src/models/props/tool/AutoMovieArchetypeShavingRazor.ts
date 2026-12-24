@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
+import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
@@ -55,6 +57,28 @@ export namespace AutoMovieArchetypeShavingRazor {
     | "mass"
     | "pivot"
     | "bladeRise";
+
+  /** How the blades lie in the cartridge, each a share of the cartridge's own size. */
+  export interface IBuild {
+    /** A blade's edge, of `headWidth`. */
+    bladeLength: number;
+
+    /** A blade across its edge, of `headLength`. */
+    bladeDepth: number;
+
+    /** The run over which the blades are spread, of `headLength`. */
+    bladeField: number;
+  }
+
+  /** The build of a cartridge that states nothing else. */
+  export const BUILD: Readonly<IBuild> = SHAVING_RAZOR_BUILD;
+
+  /** What of a razor has a colour of its own. */
+  export type Colored = keyof typeof SHAVING_RAZOR_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHAVING_RAZOR_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -72,6 +96,10 @@ export namespace AutoMovieArchetypeShavingRazor {
     bladeRise?: number;
     /** How many blades; three when absent. */
     blades?: number;
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /**
      * Which razor. Absent, the seed draws one of the read ones, or the specimen
      * where the author states its length and mass.

@@ -18,6 +18,7 @@ export const SPINNING_ROD_BUILD: Readonly<
   knobDiameter: 0.016,
   knobLength: 0.025,
   guide: 0.01,
+  guideWire: 0.001,
   line: 0.0003,
   reelWidth: 0.02,
   reelHeight: 0.05,

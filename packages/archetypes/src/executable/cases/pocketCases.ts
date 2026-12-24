@@ -412,16 +412,16 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       spans("z", "length"),
-      spans("y", "bristleHeight", ["tuftMiddle-0"]),
+      spans("y", "bristleHeight", ["tuft2-0"]),
       {
         name: "water runs between two tufts of a row",
-        each: "tuftMiddle-",
+        each: "tuft2-",
         read: { type: "gap", from: ["$"], to: ["$next"] },
         least: { read: { type: "dimension", id: "tuftGap" }, plus: -1e-6 },
       },
       {
         name: "the rows stand apart",
-        read: { type: "gap", from: ["tuftMiddle-0"], to: ["tuftLeft-0"] },
+        read: { type: "gap", from: ["tuft2-0"], to: ["tuft3-0"] },
         least: 0.0005,
       },
     ],

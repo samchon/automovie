@@ -22,6 +22,7 @@ export const SPINNING_ROD_UNITS: Readonly<
   knobDiameter: "m",
   knobLength: "m",
   guide: "m",
+  guideWire: "m",
   line: "m",
   reelWidth: "m",
   reelHeight: "m",

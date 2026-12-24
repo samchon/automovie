@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
 import { touching } from "../contact-surfaces/touching";
+import { PEN_COLORS } from "./PEN_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
@@ -23,7 +24,8 @@ export function createPenArchetype(
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const { location, id, clickButton, ...barrel } = params;
+  const { location, id, clickButton, colors: own, ...barrel } = params;
+  const colors = { ...PEN_COLORS, ...own };
   const draw = drawStationery(
     "pen",
     {
@@ -57,7 +59,7 @@ export function createPenArchetype(
             },
           },
         },
-        color: "#2a4d8f",
+        color: colors.barrel,
       },
       {
         id: "point",
@@ -75,7 +77,7 @@ export function createPenArchetype(
             },
           ],
         },
-        color: "#c9ccd0",
+        color: colors.point,
       },
       ...(clicks
         ? [
@@ -100,7 +102,7 @@ export function createPenArchetype(
                   },
                 },
               },
-              color: "#c9ccd0",
+              color: colors.button,
             } as const,
           ]
         : []),

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SPINNING_ROD_COLORS } from "../../../internal/handheld-accessories/SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
 
@@ -74,7 +75,7 @@ export namespace AutoMovieArchetypeSpinningRod {
    * at the tip; how far the reel's middle hangs from the rod's axis; the spool's
    * diameter and length; how far the knob's end stands out from the reel's
    * middle, and the knob's diameter and length; a guide ring's inner diameter
-   * and the line's diameter; the width, height and depth of the reel's gear case
+   * and that of its wire; the line's diameter; the width, height and depth of the reel's gear case
    * and how far its middle stands above the grip; the diameter of the reel's
    * stem, axle and arm, and that of the rotor's wire.
    */
@@ -89,6 +90,7 @@ export namespace AutoMovieArchetypeSpinningRod {
     | "knobDiameter"
     | "knobLength"
     | "guide"
+    | "guideWire"
     | "line"
     | "reelWidth"
     | "reelHeight"
@@ -113,6 +115,12 @@ export namespace AutoMovieArchetypeSpinningRod {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SPINNING_ROD_UNITS;
+
+  /** What of the rod and its reel has a colour of its own. */
+  export type Colored = keyof typeof SPINNING_ROD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPINNING_ROD_COLORS;
 
   /**
    * The measured dimensions, any of the build in place of the authored one, and
@@ -139,6 +147,8 @@ export namespace AutoMovieArchetypeSpinningRod {
      * @minimum 2
      */
     guides?: number;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }

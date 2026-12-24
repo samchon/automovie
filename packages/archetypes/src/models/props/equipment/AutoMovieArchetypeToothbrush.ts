@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { TOOTHBRUSH_BUILD } from "../../../internal/handheld-accessories/TOOTHBRUSH_BUILD";
+import { TOOTHBRUSH_COLORS } from "../../../internal/handheld-accessories/TOOTHBRUSH_COLORS";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
 import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
@@ -12,7 +14,7 @@ export namespace AutoMovieArchetypeToothbrush {
   /**
    * Build a toothbrush with its butt at Z zero and bristles toward `+Z`.
    *
-   * The measured head sits at the far end with three rows of tufts, whose tips
+   * The measured head sits at the far end with its rows of tufts, whose tips
    * are the working face toward `+Y`.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.
@@ -44,6 +46,34 @@ export namespace AutoMovieArchetypeToothbrush {
     | "headHeight"
     | "bristleHeight"
     | "tuftGap";
+
+  /** How the tufts stand on the head. */
+  export interface IBuild {
+    /**
+     * How many rows run along the head. Their parts are `tuft1` at `-X`, `tuft2` and
+     * so on.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    rows: number;
+
+    /** From one row's middle to the next, as a share of `width`. */
+    rowSpacing: number;
+
+    /** A tuft's thickness, as a share of `width`; less than `rowSpacing`. */
+    tuft: number;
+  }
+
+  /** The tufts of a brush that states nothing else. */
+  export const BUILD: Readonly<IBuild> = TOOTHBRUSH_BUILD;
+
+  /** What of a toothbrush has a colour of its own. */
+  export type Colored = keyof typeof TOOTHBRUSH_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = TOOTHBRUSH_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
@@ -60,5 +90,9 @@ export namespace AutoMovieArchetypeToothbrush {
     tuftGap?: number;
     /** How deep one tuft gives under measured loads; absent, it stands stiff. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

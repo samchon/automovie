@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { SCENIC_PARADE_BANNER_COLORS } from "../../../internal/handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
 import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-accessories/ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "../../../internal/handheld-accessories/ScenicParadeBannerDimension";
 import { createScenicParadeBannerArchetype } from "../../../internal/handheld-accessories/createScenicParadeBannerArchetype";
@@ -30,6 +31,12 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
     return createScenicParadeBannerArchetype(params, seed);
   }
 
+  /** What of a banner has a colour of its own; without one, its poles look like wood. */
+  export type Colored = keyof typeof SCENIC_PARADE_BANNER_COLORS | "poles";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "poles">, string>> = SCENIC_PARADE_BANNER_COLORS;
+
   /** One finished banner, including both poles. */
   export interface IParams extends Record<ScenicParadeBannerDimension, number> {
     location?: IAutoMovieCompilerLocation;
@@ -37,5 +44,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
     id?: string;
     /** What was measured of the panel's cloth; absent, the panel is a stiff board. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    /** The poles' colour and what differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

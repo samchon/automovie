@@ -8,20 +8,15 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { TOOTHBRUSH_BUILD } from "./TOOTHBRUSH_BUILD";
+import { TOOTHBRUSH_COLORS } from "./TOOTHBRUSH_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 type Dimension = AutoMovieArchetypeCareItem.Dimension;
 
-/** The rows of tufts and how far each stands to `+X`, in shares of the width. */
-const ROWS = [
-  ["tuftRight", -0.32],
-  ["tuftMiddle", 0],
-  ["tuftLeft", 0.32],
-] as const;
-
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as
- * the handle, the head that ends it with three rows of tufts standing up.
+ * the handle, the head that ends it with its rows of tufts standing up.
  */
 export function createToothbrushArchetype(
   params: AutoMovieArchetypeToothbrush.IParams,
@@ -36,7 +31,15 @@ export function createToothbrushArchetype(
   const bristleHeight = quantity<Dimension>("bristleHeight");
   const neck = difference<Dimension>(length, headLength);
   const radius = scaled<Dimension>(0.5, width);
-  const tuft = scaled<Dimension>(TUFT, width);
+  const build = { ...TOOTHBRUSH_BUILD, ...params.build };
+  const colors = { ...TOOTHBRUSH_COLORS, ...params.colors };
+  // The rows from `-X` to `+X`, about the head's middle.
+  const outermost: number = ((build.rows - 1) / 2) * build.rowSpacing;
+  const rows = Array.from({ length: build.rows }, (_, index) => ({
+    id: `tuft${index + 1}`,
+    across: index * build.rowSpacing - outermost,
+  }));
+  const tuft = scaled<Dimension>(build.tuft, width);
   const { squeeze } = params;
   return {
     type: "model",
@@ -53,7 +56,7 @@ export function createToothbrushArchetype(
           from: { part: null, offset: { y: radius } },
           to: { part: null, offset: { y: radius, z: neck } },
         },
-        color: "#3f8fc4",
+        color: colors.handle,
       },
       {
         id: "head",
@@ -63,20 +66,20 @@ export function createToothbrushArchetype(
           height: difference(quantity("headHeight"), bristleHeight),
           depth: headLength,
         },
-        color: "#3f8fc4",
+        color: colors.head,
       },
-      ...ROWS.map(([id]) => ({
+      ...rows.map(({ id }) => ({
         id,
         shape: {
           type: "cylinder" as const,
           radius: scaled<Dimension>(0.5, tuft),
           height: bristleHeight,
         },
-        color: "#eef2f5",
+        color: colors.tufts,
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       })),
     ],
-    repeats: ROWS.map(([id, across]) => ({
+    repeats: rows.map(({ id, across }) => ({
       parts: [id],
       at: {
         part: "head",
@@ -90,7 +93,7 @@ export function createToothbrushArchetype(
         // The tufts keep the border at the head's ends that they keep at its sides.
         length: difference<Dimension>(
           headLength,
-          scaled(1 - 2 * ROWS[2][1], width),
+          scaled(1 - 2 * outermost, width),
         ),
       },
       spacing: { least: sum<Dimension>(tuft, quantity("tuftGap")) },
@@ -100,7 +103,7 @@ export function createToothbrushArchetype(
         parent: { part: null, offset: { z: length } },
         child: { part: "head", align: { y: "min", z: "max" } },
       },
-      ...ROWS.map(([id]) => ({
+      ...rows.map(({ id }) => ({
         parent: { part: null },
         child: { part: id, align: { y: "min" as const } },
       })),
@@ -135,6 +138,3 @@ export function createToothbrushArchetype(
     },
   };
 }
-
-/** A tuft's thickness in shares of the width, which keeps the rows apart. */
-const TUFT: number = 0.25;

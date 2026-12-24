@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCENIC_STANDARD_COLORS } from "./SCENIC_STANDARD_COLORS";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
@@ -14,7 +15,7 @@ import { sheetOf } from "../yielding-parts/sheetOf";
  */
 export function declareScenicStandard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeScenicStandard.Dimension>,
-  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind"> &
+  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind" | "colors"> &
     Pick<AutoMovieArchetypeScenicStandard.IBannerParams, "sheet">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
@@ -26,6 +27,8 @@ export function declareScenicStandard(
   const faceDepth = { dimension: "faceDepth" } as const;
   const mass = { dimension: "mass" } as const;
   const banner = params.kind === "banner";
+  const { panel, staff } = { ...SCENIC_STANDARD_COLORS[params.kind], staff: undefined, ...params.colors };
+  const wood = staff === undefined ? {} : { color: staff };
   const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
   const drop = { operator: "*", left: -1, right: radius } as const;
   const half = { operator: "*", left: 0.5, right: headSpan } as const;
@@ -41,7 +44,7 @@ export function declareScenicStandard(
     name: banner ? "scenic banner" : "scenic roundel",
     draw,
     parts: [
-      { id: "shaft", shape: { type: "cylinder", radius, height: length } },
+      { id: "shaft", shape: { type: "cylinder", radius, height: length }, ...wood },
       ...(banner
         ? ([
             {
@@ -60,10 +63,11 @@ export function declareScenicStandard(
                   offset: { x: half, y: drop },
                 },
               },
+              ...wood,
             },
             {
               id: "panel",
-              color: "#885149",
+              color: panel,
               shape: {
                 type: "box",
                 width: headSpan,
@@ -76,7 +80,7 @@ export function declareScenicStandard(
         : ([
             {
               id: "panel",
-              color: "#a77649",
+              color: panel,
               shape: {
                 type: "strut",
                 radius: half,

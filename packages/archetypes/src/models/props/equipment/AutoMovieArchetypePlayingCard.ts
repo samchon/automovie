@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAYING_CARD_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
 
@@ -57,6 +58,12 @@ export namespace AutoMovieArchetypePlayingCard {
   /** The suit whose ace the card is. */
   export type Suit = "hearts" | "diamonds" | "clubs" | "spades";
 
+  /** What of a card has a colour of its own. */
+  export type Colored = keyof typeof PLAYING_CARD_COLORS | "suit";
+
+  /** The authored colours, as `#rrggbb`; a suit is red or black by itself. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "suit">, string>> = PLAYING_CARD_COLORS;
+
   /** Measurements and source for the card. */
   export interface IParams
     extends
@@ -73,6 +80,8 @@ export namespace AutoMovieArchetypePlayingCard {
     suit?: Suit;
     /** What was measured of the stock's bending; absent, the card is stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    /** What differs from {@link COLORS} and the suit's own, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Metric playing-card measurements. */

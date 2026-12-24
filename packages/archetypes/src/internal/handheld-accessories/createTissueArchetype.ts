@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeTissue } from "../../models/props/household/Auto
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { TISSUE_COLORS } from "./TISSUE_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 /** A flat tissue centred in the XZ plane with its bottom at Y zero. */
@@ -30,7 +31,7 @@ export function createTissueArchetype(
       {
         id: "sheet",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f6f4f0",
+        color: params.colors?.sheet ?? TISSUE_COLORS.sheet,
         ...sheetOf(params.sheet, "z", ["grip"]),
       },
     ],

@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { roundPart } from "../device-parts/roundPart";
+import { POTTERY_WHEEL_COLORS } from "./POTTERY_WHEEL_COLORS";
 import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 
 /**
@@ -18,6 +19,7 @@ import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 export function createPotteryWheelArchetype(
   params: AutoMovieArchetypePotteryWheel.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePotteryWheel.Affordance, Dimension> {
+  const colors = { ...POTTERY_WHEEL_COLORS, ...params.colors };
   const clay = quantity<Dimension>("clay");
   const headThickness = quantity<Dimension>("headThickness");
   const rising = difference<Dimension>(quantity("start"), quantity("floor"));
@@ -76,16 +78,16 @@ export function createPotteryWheelArchetype(
         "stand",
         scaled(0.5, quantity("column")),
         difference(quantity("height"), headThickness),
-        "#5b6168",
+        colors.stand,
       ),
       roundPart<Dimension>(
         "head",
         scaled(0.5, quantity("head")),
         headThickness,
-        "#8a8f94",
+        colors.head,
       ),
-      roundPart<Dimension>("lump", clay, quantity("floor"), CLAY),
-      roundPart<Dimension>("wall", clay, rising, CLAY, bore),
+      roundPart<Dimension>("lump", clay, quantity("floor"), colors.clay),
+      roundPart<Dimension>("wall", clay, rising, colors.clay, bore),
     ],
     connections: [
       {
@@ -152,5 +154,3 @@ export function createPotteryWheelArchetype(
 }
 
 type Dimension = AutoMovieArchetypePotteryWheel.Dimension;
-
-const CLAY: string = "#9c6b4a";

@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/Au
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import { SHAVING_RAZOR_BUILD } from "./SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "./SHAVING_RAZOR_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 /**
@@ -27,6 +29,8 @@ export function createShavingRazorArchetype(
   const radius = { operator: "*", left: 0.5, right: width } as const;
   const bladeRise = { dimension: "bladeRise" } as const;
   const blades: number = params.blades ?? BLADES;
+  const build = { ...SHAVING_RAZOR_BUILD, ...params.build };
+  const colors = { ...SHAVING_RAZOR_COLORS, ...params.colors };
   return {
     type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.razor,
@@ -43,7 +47,7 @@ export function createShavingRazorArchetype(
             offset: { y: radius, z: handle },
           },
         },
-        color: "#2c2f33",
+        color: colors.handle,
       },
       {
         id: "head",
@@ -53,17 +57,17 @@ export function createShavingRazorArchetype(
           height: headHeight,
           depth: headLength,
         },
-        color: "#2c2f33",
+        color: colors.cartridge,
       },
       {
         id: "blade",
         shape: {
           type: "box",
-          width: { operator: "*", left: 0.92, right: headWidth },
+          width: { operator: "*", left: build.bladeLength, right: headWidth },
           height: bladeRise,
-          depth: { operator: "*", left: 0.05, right: headLength },
+          depth: { operator: "*", left: build.bladeDepth, right: headLength },
         },
-        color: "#d5d9dd",
+        color: colors.blades,
       },
     ],
     repeats: [
@@ -72,7 +76,7 @@ export function createShavingRazorArchetype(
         at: { part: "head", align: { y: "max" } },
         course: {
           type: "line", along: "z", align: "center", space: "around",
-          length: { operator: "*", left: 0.7, right: headLength },
+          length: { operator: "*", left: build.bladeField, right: headLength },
         },
         count: blades,
       },
