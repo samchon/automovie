@@ -1131,6 +1131,14 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   const lost = modelAttempt("model.assembly", () => compile({ ...lit, lights: [] }));
   assert.ok(!lost.success);
   assert.deepEqual(lost.errors.map((error) => error.segments), [["outputs", 0, "to", "light"]]);
+  const [glow] = lit.outputs!;
+  const reach = { type: "light", light: "bulb", property: "range" } as const;
+  assert.deepEqual(compile({ ...lit, outputs: [{ ...glow!, rest: 0 }, glow!] }).scene.outputs, [{ ...glow!, rest: 0 }, glow!]);
+  for (const outputs of [[{ ...glow!, rest: 0 }, { ...glow!, rest: 1 }], [glow!, { ...glow!, rest: -1 }], [glow!, { ...glow!, rest: 0, to: reach }]]) {
+    const told = modelAttempt("model.assembly", () => compile({ ...lit, outputs }));
+    assert.ok(!told.success);
+    assert.deepEqual(told.errors.map((error) => error.segments), [["outputs", 1, "rest"]]);
+  }
 });
 
 test("a model of parts makes no whole rig of its own", (): void => {

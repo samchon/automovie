@@ -255,8 +255,20 @@ export function assembleModel(
       light: placeLight(lamp, link === undefined ? at : compose(invertFrame(frames.get(link)!), at)),
     });
   });
+  /** What each emission rests at, by the light or the material and its name. */
+  const emissions: Map<string, number> = new Map();
   for (const output of input.outputs ?? []) {
-    const { to } = output;
+    const { to, rest } = output;
+    if ((to.type === "light" || to.type === "material") && to.property === "emission") {
+      const key: string = JSON.stringify([to.type, to.type === "light" ? to.light : to.material]);
+      const known: number | undefined = emissions.get(key);
+      if (rest !== undefined && known === undefined) emissions.set(key, rest);
+      if (rest !== undefined && (rest < 0 || (known !== undefined && known !== rest)))
+        issues.tell("model.output", "range", [...layout.path(output), "rest"],
+          "An emission rests at one factor of at least 0 for all of its channels.", rest);
+    } else if (rest !== undefined)
+      issues.tell("model.output", "unsupported", [...layout.path(output), "rest"],
+        "Only an emission rests at what its output states.", rest);
     const missing = (field: string, name: string): void =>
       issues.tell("model.output", "reference", [...layout.path(output), "to", field], `The model has no ${field} of this name.`, name);
     if (to.type === "light" && !lightIds.has(to.light)) missing("light", to.light);

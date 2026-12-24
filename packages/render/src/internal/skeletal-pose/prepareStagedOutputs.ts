@@ -186,8 +186,9 @@ export function prepareStagedOutputs(
   const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(model, own);
   for (const those of written.values()) {
     const number: IDrivenNumber | null = numberOf(those[0]!.to);
+    const rest: number | undefined = those.find((one): boolean => one.rest !== undefined)?.rest;
     if (number)
-      outputs.push({ write: number.write, read: sum(sharesOf(those), number.rest) });
+      outputs.push({ write: number.write, read: sum(sharesOf(those), rest ?? number.rest) });
   }
 
   for (const sink of expressionTargets) {

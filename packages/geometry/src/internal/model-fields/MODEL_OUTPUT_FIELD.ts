@@ -8,6 +8,7 @@ export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput> = {
   fields: {
     channel: MODEL_PLACE.word,
     factor: MODEL_PLACE.own,
+    rest: MODEL_PLACE.ratio,
     to: {
       types: {
         morph: { type: MODEL_PLACE.fixed, target: MODEL_PLACE.word },

@@ -7,9 +7,9 @@ export interface IAutoMovieModelOutputMaterial {
   material: string;
 
   /**
-   * Which number. `emission` is a factor on the stated `emissive` colour, 1 at rest. The
-   * others are the numbers of these names, which stay within the bounds that the material
-   * states for them.
+   * Which number. `emission` is a factor on the stated `emissive` colour, 1 at rest unless
+   * the entry states its `rest`. The others are the numbers of these names, which stay
+   * within the bounds that the material states for them.
    */
   property: "emission" | "opacity" | "roughness" | "metallic" | "transmission" | "clearcoat";
 }

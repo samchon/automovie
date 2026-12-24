@@ -206,6 +206,19 @@ describe("bindStagedBody", (): void => {
     assert.equal(glass.transparent, true);
     binding.write(sample([0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0]));
     assert.deepEqual([light.intensity, glass.opacity, glass.transparent, glass.emissiveIntensity, chest.scale.x], [10, 1, false, 1, 2]);
+
+    // A lamp and a coil that start switched off light up by their channel alone.
+    const switched: ReturnType<typeof bindStagedBody> = bindStagedBody({ object: new THREE.Group().add(holder), bones: new Map(), parts: new Map(),
+      outputs: [
+        { channel: "heat", factor: 0.5, rest: 0, to: { type: "light", light: "bulb", property: "emission" } },
+        { channel: "flicker", factor: 1, to: { type: "light", light: "bulb", property: "emission" } },
+        { channel: "heat", factor: 2, rest: 0.25, to: { type: "material", material: "glass", property: "emission" } },
+      ],
+      materials: new Map([["glass", { stated: surface, drawn: [glass] }]]), lights: [{ link: null, stated, holder, light }] }, { rig });
+    for (const [heat, flicker, lamp, coil] of [[0, 0, 0, 0.25], [1, 0, 5, 2.25], [1, 0.25, 7.5, 2.25]] as const) {
+      switched.write(sample([0, 0, 0, 0, 0, 0, 1], [heat, flicker, 0, 0]));
+      assert.deepEqual([light.intensity, glass.emissiveIntensity], [lamp, coil]);
+    }
   });
 
   test("lets a light ride its link, from the frame that the link has at rest", (): void => {

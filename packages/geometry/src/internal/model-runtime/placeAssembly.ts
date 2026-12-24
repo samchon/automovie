@@ -130,10 +130,10 @@ export function placeAssembly(
   const lamps: Map<string, string> = new Map(
     (child.scene.lights ?? []).map(({ light }) => [light.id, allocate(output.lightIds, light.id)]),
   );
-  for (const { channel, factor, to } of child.scene.outputs ?? [])
+  for (const { channel, to, ...value } of child.scene.outputs ?? [])
     issues.attempt("model.output", path, () => {
       const add = (to: IAutoMovieModelOutput["to"]): number =>
-        output.outputs.push({ channel: members.get(channel) ?? channel, factor, to });
+        output.outputs.push({ ...value, channel: members.get(channel) ?? channel, to });
       if (to.type === "material")
         add({ ...to, material: material(to.material)! });
       else if (to.type === "light")

@@ -19,6 +19,15 @@ export interface IAutoMovieModelOutput {
   /** Units of the output for a unit of the channel. */
   factor: number;
 
+  /**
+   * What an `emission` is while its channels are at 0, such as 0 for a head lamp or a
+   * heating coil that starts switched off. Absent, 1, the stated brightness. All entries
+   * on one emission share it. The other outputs rest at what the model states of them.
+   *
+   * @minimum 0
+   */
+  rest?: number;
+
   /** What it moves. */
   to:
     | IAutoMovieModelOutputMorph
