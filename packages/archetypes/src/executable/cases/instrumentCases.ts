@@ -6,6 +6,7 @@ import { VIOLIN_BOW_INPUTS } from "./internal/VIOLIN_BOW_INPUTS";
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -443,6 +444,82 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-side-drum-crowded-snares": {
     create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 445, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { snares: { count: 30, long: 0.9, wide: 0.1, thick: 0.005 } } }, 1),
+    faults: "enters",
+  },
+  "instrument-upright-piano-shut": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 449, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    state: travelEndState("lid"),
+    promises: [
+      travelPromise("lid"),
+      {
+        name: "the piano is as wide as its author states",
+        read: { type: "extent", along: "x" },
+        equals: 1.53,
+        within: 1e-9,
+      },
+      {
+        name: "the piano is as high as its author states",
+        read: { type: "extent", along: "y" },
+        equals: 1.21,
+        within: 1e-9,
+      },
+      {
+        name: "the white keys end where the piano's stated depth does",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["whiteKeyBoth6"], align: { z: "max" } }, along: "z" },
+        equals: 0.61,
+        within: 1e-9,
+      },
+      {
+        name: "the shut fallboard lies on the black keys",
+        read: { type: "distance", from: { parts: ["blackKey5"], align: { y: "max" } }, to: { parts: ["fallboard"], align: { y: "min" } }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "a raised key's side stands clear of the black key beside it",
+        read: { type: "gap", from: ["blackKey5"], to: ["whiteKeyRight4", "whiteKeyBoth6"] },
+        least: 0.0009,
+      },
+      {
+        name: "the case is hollow between its back and its front",
+        read: { type: "gap", from: ["back"], to: ["upper-panel"] },
+        least: 0.3,
+      },
+    ],
+  },
+  "instrument-upright-piano-open": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 494, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano }, 1),
+    state: travelEndState("topLid"),
+    promises: [
+      travelPromise("topLid"),
+      {
+        name: "the open lid stays in front of the wall behind the piano",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["top-lid"], align: { z: "min" } }, along: "z" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-upright-piano-of-its-author": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 508, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano, width: 1.05, height: 1.05, build: { keys: 61, lowest: 36, pedals: 1 } }, 1),
+    promises: [
+      {
+        name: "five octaves and a key lie side by side",
+        read: { type: "extent", parts: ["whiteKeyRight1", "whiteKeyWhole61"], along: "x" },
+        // 36 sevenths of an octave of 0.165 m, less the gap of 1 mm.
+        equals: (36 * 0.165) / 7 - 0.001,
+        within: 1e-9,
+      },
+      {
+        name: "the piano is as high as its author states",
+        read: { type: "extent", along: "y" },
+        equals: 1.05,
+        within: 1e-9,
+      },
+    ],
+  },
+  "instrument-upright-piano-crowded-pedals": {
+    create: () => AutoMovieArchetypeUprightPiano.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 526, column: 19 }, ...INSTRUMENT_INPUTS.uprightPiano, build: { pedals: 3 }, pedal: { ...INSTRUMENT_INPUTS.uprightPiano.pedal, right: 0.04 } }, 1),
     faults: "enters",
   },
   "instrument-bugle-of-its-author": {

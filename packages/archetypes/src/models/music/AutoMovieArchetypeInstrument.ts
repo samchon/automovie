@@ -118,8 +118,10 @@ export namespace AutoMovieArchetypeInstrument {
   /**
    * The affordance ids, by kind:
    *
-   * - UprightPiano: `key1` to `key88` (buttons), `keybed` (surface), `lid` and
-   *   `damperPedalHinge` (hinges), `damperPedal` (pedal);
+   * - UprightPiano: `key1` to its last key, `key88` unless stated (buttons),
+   *   `keybed` (surface), `lid`, `topLid` and one hinge for each pedal, such as
+   *   `damperPedalHinge` (hinges), `damperPedal`, `softPedal` and `middlePedal`
+   *   (pedals);
    * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars), `neck`
    *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks),
    *   `string1Peg` to `string6Peg` (knobs);
@@ -132,8 +134,9 @@ export namespace AutoMovieArchetypeInstrument {
     | `key${number}`
     | "keybed"
     | "lid"
-    | "damperPedal"
-    | "damperPedalHinge"
+    | "topLid"
+    | `${"damper" | "middle" | "soft"}Pedal`
+    | `${"damper" | "middle" | "soft"}PedalHinge`
     | `fret${number}`
     | `string${number}`
     | `string${number}Peg`

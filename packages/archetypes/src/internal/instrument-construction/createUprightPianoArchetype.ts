@@ -6,7 +6,7 @@ import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano"
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
-/** An upright piano with articulating keys, fallboard and damper pedal. */
+/** An upright piano with articulating keys, fallboard, lid and pedals. */
 export function createUprightPianoArchetype(
   params: AutoMovieArchetypeUprightPiano.IParams,
   seed?: number,

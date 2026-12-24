@@ -1,15 +1,17 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
+import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
   /**
-   * An upright piano with articulating keys, fallboard and damper pedal.
+   * An upright piano with articulating keys, fallboard, lid and pedals.
    *
    * The piano stands with its back at Z = 0, its keyboard toward +Z and the
    * bass keys at -X. A foot presses damperPedal and each key has its own
-   * travel.
+   * travel. The case is hollow, and its lid opens on top. The action, the
+   * strings and the keys' levers behind the panels are not made.
    *
    * @param params The source location, construction sizes and measured overrides.
    * @param seed The compiler seed for unresolved measured dimensions.
@@ -24,6 +26,9 @@ export namespace AutoMovieArchetypeUprightPiano {
   > {
     return createUprightPianoArchetype(params, seed);
   }
+
+  /** How an upright piano is built that states nothing else. */
+  export const BUILD: Readonly<IBuild> = UPRIGHT_PIANO_BUILD;
 
   /**
    * The dimensions the compiler resolves, in metres unless the draw
@@ -45,16 +50,20 @@ export namespace AutoMovieArchetypeUprightPiano {
    * The affordance ids. The keyboard faces `+Z`, and a player facing it along
    * `-Z` has the bass at the left, on `-X`:
    *
-   * - `key1` to `key88`: each key, numbered from the bottom A, a button framed
-   *   unrotated at the middle of its top with `+Y` up. A press moves the key's
-   *   part down by the drawn `dip`. A black key's site sits higher, on its
-   *   raised top, and nearer the case, at the middle of its shorter run.
+   * - `key1` to `key88`, or to as many as `build.keys` states: each key, numbered
+   *   from the lowest, a button framed unrotated on its top with `+Y` up. A press
+   *   moves the key's part down by the drawn `dip`. A white key's site lies at the
+   *   middle of the run in front of the black keys. A black key's sits higher, on
+   *   its raised top, and nearer the case, at the middle of its shorter run.
    * - `keybed`: the plane of the white keys' tops at the keys' middle, an
-   *   unrotated surface frame with `+Y` up, the 52 white keys wide along `X`
+   *   unrotated surface frame with `+Y` up, the white keys wide along `X`
    *   and the key length deep along `Z`, where the player's hands rest.
    * - `lid`: the fallboard's hinge on the case's front just above the keys' back
    *   ends, its `+Y` axis along `X`. The fallboard stands upright at rest, and
-   *   a travel of up to 90 degrees lays it flat over the keys.
+   *   a travel of `build.fall`, 90 degrees unless stated, lays it flat over the
+   *   keys.
+   * - `topLid`: the hinge of the case's lid along its top back edge, its `+Y` axis
+   *   along `-X`. The lid lies shut at rest, and `build.open` opens it.
    * - `damperPedalHinge`: the damper pedal's hinge at the case's front, offset
    *   by `pedal.right` along `+X` and `pedal.restHeight` above the floor, its
    *   `+Y` axis along `X`, turning through `pedal.travel` degrees.
@@ -62,12 +71,17 @@ export namespace AutoMovieArchetypeUprightPiano {
    *   of the case, where the player's right foot presses, an unrotated frame
    *   with `+Y` up that rides `damperPedalHinge`, `pedal.width` along `X` and
    *   `pedal.depth` along `Z`.
+   * - `softPedalHinge` and `softPedal`: the same as far to the left, on a piano
+   *   with two or three pedals.
+   * - `middlePedalHinge` and `middlePedal`: the same at the middle, on a piano
+   *   with three.
    */
   export type Affordance =
-    | "damperPedal"
-    | "damperPedalHinge"
+    | `${"damper" | "middle" | "soft"}Pedal`
+    | `${"damper" | "middle" | "soft"}PedalHinge`
     | "keybed"
     | "lid"
+    | "topLid"
     | `key${number}`;
 
   /** Authored sizes in metres, mass in kilograms and angles in degrees. */
@@ -81,10 +95,65 @@ export namespace AutoMovieArchetypeUprightPiano {
     fallboard: number;
     bedThickness: number;
     pedal: IPedal;
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
   };
 
-  /** Damper linkage dimensions and hinge travel. */
+  /** How a piano is made, in metres unless stated. */
+  export interface IBuild {
+    /** Thickness of the case's sides, floor, front panels and lid. */
+    panel: number;
+
+    /** Depth of the back, which stands for its posts, soundboard and plate. */
+    back: number;
+
+    /** How many keys the keyboard has, black ones included. */
+    keys: number;
+
+    /** MIDI number of the lowest key: 21 is A0, 36 is C2. */
+    lowest: number;
+
+    /**
+     * Whether blocks fill the key bed between the keys and the cheeks. Leave them
+     * out where the keys reach from cheek to cheek.
+     */
+    keyBlocks: boolean;
+
+    /** How far the fallboard turns to lie over the keys, degrees. */
+    fall: number;
+
+    /** How far the lid opens, degrees. */
+    open: number;
+
+    /**
+     * The pedals: the damper's alone, with the soft one at 2, or with one between
+     * them at 3.
+     */
+    pedals: 1 | 2 | 3;
+
+    /** Width of a pedal's lever, as a share of its plate's. */
+    neck: number;
+
+    /** Play between a lever and its slot in the case, on every side. */
+    play: number;
+
+    /** Color of the case, the cheeks, the key bed and the fallboard, `#rrggbb`. */
+    caseColor: string;
+
+    /** Color of the pedals. */
+    pedalColor: string;
+
+    /** Color of the white keys. */
+    whiteColor: string;
+
+    /** Color of the black keys. */
+    blackColor: string;
+  }
+
+  /** Sizes and hinge travel of every pedal. */
   export interface IPedal {
+    /** How far the damper pedal stands right of the middle, and the soft one left. */
     right: number;
     restHeight: number;
     projection: number;

@@ -180,7 +180,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.6) <= 1e-12);
     assert.ok(Math.abs(publication.model.properties!.mass - 0.25) <= 1e-12);
     assert.equal(
-      publication.model.affordances.filter(({ id }) => /^rib\\d+$/.test(id)).length,
+      publication.model.affordances.filter(({ id }) => /^rib\d+$/.test(id)).length,
       6,
     );
     assert.equal(
