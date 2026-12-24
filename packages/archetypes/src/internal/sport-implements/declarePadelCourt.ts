@@ -80,6 +80,7 @@ export function declarePadelCourt(
   // The wires are two crossed layers, and their inner side is in line with the
   // walls'.
   const outside = sum(side, wire);
+  const rim = scaled(0.5, wire);
   const fences: readonly IFence[] = [
     ...backs.map(
       ({ fence: name, toward }): IFence => ({
@@ -198,8 +199,9 @@ export function declarePadelCourt(
           shape: {
             type: "net",
             corners: [
-              { x: 0, y: 0 },
-              { x: to, y: 0 },
+              // The lowest string lies on the court.
+              { x: 0, y: scaled(0.5, twine) },
+              { x: to, y: scaled(0.5, twine) },
               { x: to, y: endHem },
               { x: 0, y: hem },
             ],
@@ -279,10 +281,11 @@ export function declarePadelCourt(
             shape: {
               type: "net",
               corners: [
-                { x: 0, y: 0 },
-                { x: run, y: 0 },
-                { x: run, y: rise },
-                { x: 0, y: rise },
+                // The outermost wires end with the fence, clear of the court and the walls.
+                { x: rim, y: rim },
+                { x: difference(run, rim), y: rim },
+                { x: difference(run, rim), y: difference(rise, rim) },
+                { x: rim, y: difference(rise, rim) },
               ],
               pitch: quantity<Dimension>("mesh"),
               width: wire,
