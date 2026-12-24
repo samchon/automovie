@@ -6,6 +6,7 @@ import type {
 
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A stationary exercise bike, also called a spin bike or indoor cycle. */
 export namespace AutoMovieArchetypeExerciseBike {
@@ -113,6 +114,18 @@ export namespace AutoMovieArchetypeExerciseBike {
   > = EXERCISE_BIKE_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`, `base`: the posts and tubes, and what they stand on.
+   * - `alloy`: the pins that slide out of the posts, and the cranks.
+   * - `flywheel`, `saddle`, `handlebar`, `pedals`: each its own.
+   */
+  export type Colored = "alloy" | "base" | "flywheel" | "saddle" | "handlebar" | "pedals" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.exerciseBike;
+
+  /**
    * The parameters. The base and the mass are a Peloton Bike's where the author
    * states none.
    */
@@ -123,6 +136,9 @@ export namespace AutoMovieArchetypeExerciseBike {
         number
       >,
       Partial<Record<"mass" | "length" | "width", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The flywheel the crank drives; none when absent. */

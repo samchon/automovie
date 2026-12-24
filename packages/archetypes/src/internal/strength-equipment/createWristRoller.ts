@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A bar along `X` with a strap that winds round its middle and lifts a clip.
@@ -23,6 +24,7 @@ export function createWristRoller(
   params: AutoMovieArchetypeWristRoller.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.wristRoller, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const hand = quantity<Dimension>("hand");
   const strap = quantity<Dimension>("strap");
@@ -71,14 +73,14 @@ export function createWristRoller(
     },
     parts: [
       {
-        id: "middle", color: "#b8bcc2",
+        id: "middle", color: colors.bar,
         shape: {
           type: "strut", radius: wound,
           from: { part: null, offset: { x: scaled(-1, middle) } }, to: { part: null, offset: { x: middle } },
         },
       },
       ...hands.map(({ part, side }): Node<IAutoMovieModelElement> => ({
-        id: part, color: "#26282b", surface: "rubber",
+        id: part, color: colors.grips, surface: "rubber",
         shape: {
           type: "strut", radius: scaled(0.5, diameter),
           from: { part: null, offset: { x: scaled(side, middle) } },
@@ -86,7 +88,7 @@ export function createWristRoller(
         },
       })),
       {
-        id: "clip", color: "#b8bcc2",
+        id: "clip", color: colors.bar,
         shape: {
           type: "strut", radius: cord,
           from: { part: null, offset: { y: end, z: wound } }, to: { part: null, offset: { y: hook, z: wound } },
@@ -116,7 +118,7 @@ export function createWristRoller(
     ]),
     lines: [
       {
-        id: "strap", color: "#26282b", radius: cord,
+        id: "strap", color: colors.strap, radius: cord,
         from: { part: null, offset: { z: wound } }, to: { part: "clip", align: { y: "min" } },
       },
     ],

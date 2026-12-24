@@ -7,6 +7,7 @@ import type {
 import { SQUASH_COURT_REFERENCE } from "../../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SQUASH_COURT_UNITS } from "../../../internal/sport-implements/SQUASH_COURT_UNITS";
 import { createSquashCourtArchetype } from "../../../internal/sport-implements/createSquashCourtArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A squash court with its four walls, tin and lines. */
 export namespace AutoMovieArchetypeSquashCourt {
@@ -74,8 +75,22 @@ export namespace AutoMovieArchetypeSquashCourt {
   export const REFERENCE: Readonly<Record<Shape, number>> =
     SQUASH_COURT_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `walls`: all four.
+   * - `tin`: the strip along the foot of the front wall.
+   */
+  export type Colored = "tin" | "walls";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.squashCourt;
+
   /** The author states the mass, and any size other than the rule's. */
   export interface IParams extends Partial<Record<Shape, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The court's whole mass, kilograms. */

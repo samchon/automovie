@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A net across the middle between its posts, a glass back wall at each end, and
@@ -26,6 +27,7 @@ export function declarePadelCourt(
   AutoMovieArchetypePadelCourt.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.padelCourt, ...params.colors };
   const width = quantity<Dimension>("width");
   const net = quantity<Dimension>("net");
   const netEnd = quantity<Dimension>("netEnd");
@@ -219,7 +221,7 @@ export function declarePadelCourt(
       {
         // An undrawn panel that stops the ball and weighs behind the netting.
         id: "net",
-        color: "#202020",
+        color: colors.net,
         opacity: 0,
         density: quantity<Dimension>("netDensity"),
         shape: {
@@ -235,7 +237,7 @@ export function declarePadelCourt(
       ...halves.map(
         ({ name, to }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#202020",
+          color: colors.net,
           shape: squareNet<Dimension>({
             corners: [
               // The lowest string lies on the court.
@@ -251,7 +253,7 @@ export function declarePadelCourt(
       ),
       {
         id: "netBand",
-        color: "#f7f7f7",
+        color: colors.band,
         density: quantity<Dimension>("netDensity"),
         shape: {
           type: "extrusion",
@@ -267,7 +269,7 @@ export function declarePadelCourt(
       ...(["leftNetPost", "rightNetPost"] as const).map(
         (id): Node<IAutoMovieModelElement> => ({
           id,
-          color: STEEL,
+          color: colors.steel,
           shape: {
             type: "box",
             width: post,
@@ -279,26 +281,26 @@ export function declarePadelCourt(
       ...backs.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: GLASS,
+          color: colors.glass,
           shape: { type: "box", width, height: wall, depth: sheet },
         }),
       ),
       ...sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
         {
           id: `${name}High`,
-          color: GLASS,
+          color: colors.glass,
           shape: { type: "box", width: sheet, height: wall, depth: panel },
         },
         {
           id: `${name}Low`,
-          color: GLASS,
+          color: colors.glass,
           shape: { type: "box", width: sheet, height: step, depth: panel },
         },
       ]),
       ...posts.map(
         ({ name, tall }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: STEEL,
+          color: colors.steel,
           shape: { type: "box", width: frame, height: tall, depth: frame },
         }),
       ),
@@ -310,14 +312,14 @@ export function declarePadelCourt(
           {
             // An undrawn panel that stops the ball and weighs behind the wires.
             id: name,
-            color: STEEL,
+            color: colors.steel,
             opacity: 0,
             density: quantity<Dimension>("fenceDensity"),
             shape: { type: "box", width: run, height: rise, depth: scaled(2, wire) },
           },
           {
             id: `${name}Mesh`,
-            color: STEEL,
+            color: colors.steel,
             shape: squareNet<Dimension>({
               corners: [
                 // The outermost wires end with the fence, clear of the court and the walls.
@@ -442,6 +444,3 @@ interface IFence {
   low: Bind<number>;
   high: Bind<number>;
 }
-const GLASS: string = "#cfe3ea";
-
-const STEEL: string = "#20262b";

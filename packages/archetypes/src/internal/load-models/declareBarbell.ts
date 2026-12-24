@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BARBELL_NAMES } from "./BARBELL_NAMES";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * A steel bar with a sleeve at each end and the discs loaded on them.
@@ -32,6 +33,7 @@ export function declareBarbell(
   AutoMovieArchetypeBarbell.Affordance,
   AutoMovieArchetypeBarbell.Dimension
 > {
+  const colors = { ...LOAD_COLORS.barbell, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -75,7 +77,7 @@ export function declareBarbell(
   });
   const pieces: Part[] = [
     {
-      id: "shaft", color: "#b8bcc2",
+      id: "shaft", color: colors.shaft,
       shape: {
         type: "strut", radius,
         from: { part: null, offset: { x: scaled(-0.5, between) } },
@@ -83,7 +85,7 @@ export function declareBarbell(
       },
     },
     ...sides.map(({ name, side }): Part => ({
-      id: `sleeve-${name}`, color: "#b8bcc2",
+      id: `sleeve-${name}`, color: colors.sleeves,
       shape: {
         type: "strut", radius: sleeveRadius,
         from: { part: null, offset: { x: scaled(side * 0.5, between) } },
@@ -132,7 +134,7 @@ export function declareBarbell(
     parts: [
       ...pieces,
       ...loaded.map(({ name }): Part => ({
-        id: `discs-${name}`, color: "#2c2f33", mass: load,
+        id: `discs-${name}`, color: colors.discs, mass: load,
         shape: {
           type: "tube",
           stations: [{ ...rim, y: 0 }, { ...rim, y: stack }],

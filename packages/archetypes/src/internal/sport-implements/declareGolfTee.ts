@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A stem from the turf that flares to a level seat, a low lip round the seat,
@@ -20,6 +21,7 @@ export function declareGolfTee(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGolfTee.IParams,
 ): IAutoMovieModelDeclaration<"seat", Dimension> {
+  const colors = { ...SPORT_COLORS.golfTee, ...params.colors };
   const height = quantity<Dimension>("height");
   const stem = quantity<Dimension>("stem");
   const head = quantity<Dimension>("head");
@@ -43,7 +45,7 @@ export function declareGolfTee(
     parts: [
       {
         id: "tee",
-        color: WOOD,
+        color: colors.tee,
         shape: {
           type: "tube",
           stations: [
@@ -55,7 +57,7 @@ export function declareGolfTee(
       },
       {
         id: "lip",
-        color: WOOD,
+        color: colors.tee,
         shape: {
           type: "tube",
           stations: [
@@ -72,7 +74,7 @@ export function declareGolfTee(
         ? ([
             {
               id: "spike",
-              color: WOOD,
+              color: colors.tee,
               shape: {
                 type: "tube",
                 stations: [
@@ -114,5 +116,3 @@ type Dimension = AutoMovieArchetypeGolfTee.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const WOOD: string = "#dca96c";

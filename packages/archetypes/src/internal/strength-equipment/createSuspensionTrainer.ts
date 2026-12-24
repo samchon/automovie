@@ -15,6 +15,7 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
 import { declareSwivel } from "./declareSwivel";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * Two straps from one hung loop, each ending in a handle with a foot cradle under
@@ -27,7 +28,7 @@ export function createSuspensionTrainer(
   params: AutoMovieArchetypeSuspensionTrainer.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STRAP = params.color ?? "#26282b";
+  const colors = { ...STRENGTH_COLORS.suspensionTrainer, ...params.colors };
   const height = quantity<Dimension>("height");
   const halfSpread = quantity<Dimension>("halfSpread");
   const webbing = quantity<Dimension>("webbing");
@@ -113,7 +114,7 @@ export function createSuspensionTrainer(
     }, { thickness: THICKNESS }),
     parts: [
       {
-        id: "loop", color: STRAP,
+        id: "loop", color: colors.straps,
         shape: {
           type: "strut", radius: thin,
           from: { part: null, offset: { y: height } }, to: { part: null, offset: { y: pivot } },
@@ -121,7 +122,7 @@ export function createSuspensionTrainer(
       },
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
         {
-          id: `handle-${name}`, color: "#1b1c1e", surface: "rubber",
+          id: `handle-${name}`, color: colors.handles, surface: "rubber",
           shape: {
             type: "strut", radius: scaled(0.5, handleDiameter),
             from: { part: null, offset: { x: across(side, -1), y: level } },
@@ -129,7 +130,7 @@ export function createSuspensionTrainer(
           },
         },
         {
-          id: `cradle-${name}`, color: STRAP, surface: "fabric",
+          id: `cradle-${name}`, color: colors.straps, surface: "fabric",
           shape: {
             type: "strut", radius: thin,
             from: { part: null, offset: { x: across(side, -1), y: tread } },
@@ -168,18 +169,18 @@ export function createSuspensionTrainer(
       const aft = flat({ x: 0, y: 0, z: 1 });
       return [
         {
-          id: `strap-${name}`, color: STRAP, section: flat({ x: 1, y: 0, z: 0 }), length: quantity<Dimension>("strap"),
+          id: `strap-${name}`, color: colors.straps, section: flat({ x: 1, y: 0, z: 0 }), length: quantity<Dimension>("strap"),
           from: parting, to: { part: null, offset: { y: pivot } },
         },
         ...(["min", "max"] as const).flatMap((
           end,
         ): Node<IAutoMovieModelLine>[] => [
           {
-            id: `yoke-${name}-${end}`, color: STRAP, section: aft,
+            id: `yoke-${name}-${end}`, color: colors.straps, section: aft,
             from: parting, to: { ...handle, align: { y: end } },
           },
           {
-            id: `foot-${name}-${end}`, color: STRAP, section: aft,
+            id: `foot-${name}-${end}`, color: colors.straps, section: aft,
             from: { ...handle, align: { y: end } }, to: { part: `cradle-${name}`, align: { y: end } },
           },
         ]),

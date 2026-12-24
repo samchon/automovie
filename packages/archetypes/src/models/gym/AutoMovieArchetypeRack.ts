@@ -8,6 +8,7 @@ import type {
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
 /** A squat rack: two uprights with hooks that hold a barbell. */
 export namespace AutoMovieArchetypeRack {
@@ -70,10 +71,24 @@ export namespace AutoMovieArchetypeRack {
   > = RACK_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the uprights, the feet and the tie.
+   * - `metal`: the hooks and the safety bars.
+   */
+  export type Colored = "frame" | "metal";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.rack;
+
+  /**
    * The parameters. A rack that states neither `lowest`, `pitch` nor `pins` holds
    * a bar at every height the competition rules ask for.
    */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     height: number;
     width: number;

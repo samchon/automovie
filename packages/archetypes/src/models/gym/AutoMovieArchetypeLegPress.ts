@@ -9,6 +9,7 @@ import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNI
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
 import { createLegPress } from "../../internal/strength-equipment/createLegPress";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A machine whose loaded sled the legs press up two sloped rails. */
 export namespace AutoMovieArchetypeLegPress {
@@ -65,8 +66,23 @@ export namespace AutoMovieArchetypeLegPress {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the beams and the rails.
+   * - `pads`: the seat, its back and its handles.
+   * - `footPlate`, `pegs`, `discs`: each its own.
+   */
+  export type Colored = "footPlate" | "pegs" | "discs" | "frame" | "pads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.legPress;
+
   /** One leg press. Lengths are in metres and angles in degrees. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `legPress` when absent. */

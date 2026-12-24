@@ -17,17 +17,20 @@ import { touching } from "../contact-surfaces/touching";
  * the lie leaves of a right angle.
  *
  * @param draw The sizes.
- * @param params The club, with the back and the colour that its name or its author
- *   gives the head.
+ * @param params The club, with the back that its name or its author gives the head, and
+ *   its colors.
  */
 export function declareGolfClub(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGolfClub.IParams &
-    Required<Pick<AutoMovieArchetypeGolfClub.IParams, "back" | "color">>,
+    Required<Pick<AutoMovieArchetypeGolfClub.IParams, "back">> & {
+      readonly colors: Readonly<Record<AutoMovieArchetypeGolfClub.Colored, string>>;
+    },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGolfClub.Affordance,
   Dimension
 > {
+  const { colors } = params;
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("headHeight");
   const width = quantity<Dimension>("headWidth");
@@ -61,7 +64,7 @@ export function declareGolfClub(
       {
         // Its side seen from the heel: the face's edge first, up from the sole.
         id: "head",
-        color: params.color,
+        color: colors.head,
         density: params.headDensity,
         shape: {
           type: "extrusion",
@@ -76,7 +79,7 @@ export function declareGolfClub(
       },
       {
         id: "hosel",
-        color: "#8a8d91",
+        color: colors.shaft,
         surface: "steel",
         density: params.headDensity,
         shape: {
@@ -88,7 +91,7 @@ export function declareGolfClub(
       },
       {
         id: "shaft",
-        color: "#8a8d91",
+        color: colors.shaft,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("shaftDiameter")),
@@ -98,7 +101,7 @@ export function declareGolfClub(
       },
       {
         id: "grip",
-        color: "#1d1f22",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: scaled(0.5, gripDiameter),

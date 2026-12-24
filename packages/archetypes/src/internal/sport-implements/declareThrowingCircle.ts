@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The sides of a throwing circle's marking: a regular polygon this fine is
@@ -27,7 +28,7 @@ type Declaration = IAutoMovieModelDeclaration<
   Dimension
 >;
 
-const WHITE: string = "#f4f4f0";
+type Colors = Readonly<Record<AutoMovieArchetypeThrowingCircle.Colored, string>>;
 
 /** Straight edges of the stop board's arc and of the javelin's. */
 const ARC_SIDES: number = 24;
@@ -44,14 +45,15 @@ const SIDES = [
  */
 export function declareThrowingCircle(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<AutoMovieArchetypeThrowingCircle.IParams, "id" | "location"> & {
+  params: Pick<AutoMovieArchetypeThrowingCircle.IParams, "id" | "location" | "colors"> & {
     readonly name: string;
     readonly runway: boolean;
     readonly stopBoard: boolean;
   },
 ): Declaration {
+  const colors = { ...SPORT_COLORS.throwingCircle, ...params.colors };
   const body =
-    params.runway ? declareRunway() : declareRing(params.stopBoard);
+    params.runway ? declareRunway(colors) : declareRing(params.stopBoard, colors);
   return {
     type: "model",
     location: params.location,
@@ -69,6 +71,7 @@ export function declareThrowingCircle(
 
 /** A box that lies on the floor. */
 function strip(
+  color: string,
   id: string,
   width: Bind<number>,
   height: Bind<number>,
@@ -76,7 +79,7 @@ function strip(
 ): Node<IAutoMovieModelElement> {
   return {
     id,
-    color: WHITE,
+    color,
     shape: { type: "box", width, height, depth },
   };
 }
@@ -86,12 +89,14 @@ function strip(
  * centre this far along the throw.
  */
 function sectorLines(
+  colors: Colors,
   centre: Bind<number>,
   near: Bind<number>,
 ): Pick<Declaration, "parts" | "connections"> {
   return {
     parts: SIDES.map(({ name }) =>
       strip(
+        colors.paint,
         `${name}SectorLine`,
         quantity<Dimension>("line"),
         quantity<Dimension>("tape"),
@@ -118,6 +123,7 @@ function sectorLines(
 /** The circle, with or without a stop board across its front. */
 function declareRing(
   stop: boolean,
+  colors: Colors,
 ): Pick<Declaration, "parts" | "connections" | "relations" | "sites"> {
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
@@ -130,12 +136,12 @@ function declareRing(
   const stopEnd = quantity<Dimension>("stopEnd");
   const stopChord = quantity<Dimension>("stopChord");
   const rise = difference(sum(lineHeight, stopHeight), edge);
-  const sector = sectorLines(0, quantity<Dimension>("sectorNear"));
+  const sector = sectorLines(colors, 0, quantity<Dimension>("sectorNear"));
   return {
     parts: [
       {
         id: "circle",
-        color: "#9a9ea3",
+        color: colors.floor,
         shape: {
           type: "tube",
           segments: THROWING_CIRCLE_SIDES,
@@ -147,7 +153,7 @@ function declareRing(
       },
       {
         id: "rim",
-        color: WHITE,
+        color: colors.paint,
         surface: "steel",
         shape: {
           type: "tube",
@@ -161,6 +167,7 @@ function declareRing(
       // The lines run on from the rim's top, their rear edges through its centre.
       ...SIDES.map(({ name }) =>
         strip(
+          colors.paint,
           `${name}Line`,
           sum(rim, quantity<Dimension>("lineLength")),
           edge,
@@ -173,7 +180,7 @@ function declareRing(
             {
               // Seen from above: the circle's arc behind and a straight front.
               id: "stopBoard",
-              color: WHITE,
+              color: colors.paint,
               surface: "wood",
               shape: {
                 type: "extrusion",
@@ -194,7 +201,7 @@ function declareRing(
             {
               // It carries the board on the ground outside the rim.
               id: "stopFoot",
-              color: WHITE,
+              color: colors.paint,
               surface: "wood",
               shape: {
                 type: "box",
@@ -253,7 +260,7 @@ function declareRing(
 }
 
 /** The runway between its lines, up to the arc that the throw is made behind. */
-function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
+function declareRunway(colors: Colors): Pick<Declaration, "parts" | "connections" | "sites"> {
   const width = quantity<Dimension>("width");
   const half = scaled(0.5, width);
   const back = scaled(-1, quantity<Dimension>("length"));
@@ -265,13 +272,13 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
   const line = quantity<Dimension>("line");
   /** Where the arc meets the lines beside the runway. */
   const corner = difference(quantity<Dimension>("arcReach"), radius);
-  const sector = sectorLines(centre, sum(radius, arcWidth));
+  const sector = sectorLines(colors, centre, sum(radius, arcWidth));
   return {
     parts: [
       {
         // Seen from above, up to the arc's rear edge.
         id: "runway",
-        color: "#b5553a",
+        color: colors.runway,
         shape: {
           type: "extrusion",
           outer: [
@@ -290,7 +297,7 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
       },
       {
         id: "arc",
-        color: WHITE,
+        color: colors.paint,
         shape: {
           type: "tube",
           segments: ARC_SIDES,
@@ -302,9 +309,10 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
         },
       },
       ...SIDES.flatMap(({ name }) => [
-        strip(`${name}EdgeLine`, line, lineHeight, difference(corner, back)),
+        strip(colors.paint, `${name}EdgeLine`, line, lineHeight, difference(corner, back)),
         // It runs outward from the arc's end, square to the runway's line.
         strip(
+          colors.paint,
           `${name}EndLine`,
           quantity<Dimension>("lineLength"),
           lineHeight,

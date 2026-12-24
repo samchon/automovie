@@ -6,6 +6,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The kote: a hollow cuff round the forearm and a hollow mitten with a thumb,
@@ -18,6 +19,7 @@ import { kendoPad } from "./kendoPad";
 export function declareKendoKote(
   params: AutoMovieArchetypeKendoKote.IParams,
 ): IKendoPiece<AutoMovieArchetypeKendoKote.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoKote, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");
@@ -40,14 +42,14 @@ export function declareKendoKote(
   const from = sum(start, gap);
   const to = difference(start + 360, gap);
   const closed = difference(difference(height, pad), sum(cuffLength, opening));
-  const padded = kendoPad(params);
+  const padded = kendoPad(params, colors.pad);
   const upright = { x: 90 };
   return {
     parts: [
       {
         id: "cuff",
         ...padded,
-        color: "#6d4b2f",
+        color: colors.cuff,
         shape: {
           type: "tube",
           stations: [

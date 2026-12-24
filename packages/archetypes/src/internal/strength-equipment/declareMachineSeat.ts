@@ -19,19 +19,18 @@ import { sitting } from "../contact-surfaces/sitting";
  * line, on a post from the beams on the floor.
  *
  * @param form Whether a leaned back and two handles beside the seat belong to it.
+ * @param colors What the beams and the padding are colored.
  * @returns Its parts, and the site `seat` apart from the others.
  */
 export function declareMachineSeat(form: {
   readonly back: boolean;
   readonly holds: boolean;
-}): {
+}, colors: Readonly<Record<"frame" | "pads", string>>): {
   readonly parts: readonly Node<IAutoMovieModelElement>[];
   readonly connections: readonly Node<IAutoMovieModelConnection>[];
   readonly seat: Node<IAutoMovieModelSite<Affordance>>;
   readonly sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
 } {
-  const STEEL = "#3a3d42";
-  const PAD = "#1f2124";
   const q = quantity<Dimension>;
   const tube = q("tube");
   const half = scaled(0.5, tube);
@@ -45,7 +44,7 @@ export function declareMachineSeat(form: {
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: STEEL,
+    color: colors.frame,
     shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
   const pad: Node<IAutoMovieModelAnchor> = {
@@ -68,14 +67,14 @@ export function declareMachineSeat(form: {
   return {
     parts: [
       {
-        id: "seat", color: PAD,
+        id: "seat", color: colors.pads,
         shape: { type: "box", width: q("seatWidth"), height: q("seatThickness"), depth: q("seatDepth") },
       },
       beam("seat-post", at(0, half, middle), at(0, under, middle)),
       ...(form.back
         ? [
             {
-              id: "back-pad", color: PAD,
+              id: "back-pad", color: colors.pads,
               shape: { type: "box", width: q("seatWidth"), height: q("backLength"), depth: q("backThickness") },
             } satisfies Node<IAutoMovieModelElement>,
             beam("back-post", rear, pad),
@@ -93,11 +92,11 @@ export function declareMachineSeat(form: {
         const radius = scaled(0.5, q("hold"));
         return [
           {
-            id: `hold-post-${name}`, color: STEEL,
+            id: `hold-post-${name}`, color: colors.frame,
             shape: { type: "strut", radius, from: at(x, level, middle), to: at(x, q("holdHeight"), middle) },
           },
           {
-            id: `hold-${name}`, color: PAD, surface: "rubber",
+            id: `hold-${name}`, color: colors.pads, surface: "rubber",
             shape: {
               type: "strut", radius,
               from: at(x, q("holdHeight"), difference(middle, scaled(0.5, q("holdLength")))),

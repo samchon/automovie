@@ -8,6 +8,7 @@ import type {
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The circle or the runway a shot, discus, hammer or javelin is thrown from. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -101,12 +102,27 @@ export namespace AutoMovieArchetypeThrowingCircle {
     | "mass";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `floor`: the ground inside the circle.
+   * - `runway`: the javelin's.
+   * - `paint`: the lines, the rim, the arc and the stop board.
+   */
+  export type Colored = "floor" | "runway" | "paint";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.throwingCircle;
+
+  /**
    * The parameters: the event or the parts of a place of no event, and any figure of
    * it but what is derived. Without an event the author states the circle's
    * `diameter` or the runway's `length`.
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** How far the circle's or the runway's top stands above the floor, metres. */

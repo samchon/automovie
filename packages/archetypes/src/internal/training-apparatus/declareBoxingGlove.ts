@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -34,6 +35,7 @@ export function declareBoxingGlove(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeBoxingGlove.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.boxingGlove, ...params.colors };
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
@@ -53,7 +55,6 @@ export function declareBoxingGlove(
     quantity<Dimension>("thumb"),
   );
   const along = { x: 1, y: 0, z: 0 };
-  const color = "#b3262d";
   const padding = params.squeeze === undefined
     ? {}
     : { yields: params.squeeze };
@@ -72,7 +73,7 @@ export function declareBoxingGlove(
     parts: [
       {
         id: "fist",
-        color,
+        color: colors.leather,
         shape: {
           type: "loft",
           outer: [
@@ -86,12 +87,12 @@ export function declareBoxingGlove(
       },
       {
         id: "cuff",
-        color,
+        color: colors.leather,
         shape: { type: "loft", outer: [section(scaled(-0.5, cuff), share), section(scaled(0.5, cuff), share)] },
       },
       {
         id: "thumb",
-        color,
+        color: colors.leather,
         shape: {
           type: "strut",
           round: true,

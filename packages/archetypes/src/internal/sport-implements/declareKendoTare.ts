@@ -4,6 +4,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeKendoTare.Dimension;
 
@@ -51,11 +52,12 @@ const SIDES = [
 export function declareKendoTare(
   params: AutoMovieArchetypeKendoTare.IParams,
 ): IKendoPiece<AutoMovieArchetypeKendoTare.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoTare, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");
   const turn = quantity<Dimension>("beltTurn");
-  const padded = kendoPad(params);
+  const padded = kendoPad(params, colors.pad);
   return {
     parts: [
       ...PANELS.map(({ panel }) => ({

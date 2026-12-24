@@ -15,7 +15,7 @@ export function createWoodenDummyArchetype(
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
-  const { id, location, mount, play, ...sizes } = params;
+  const { id, location, colors, mount, play, ...sizes } = params;
   return declareWoodenDummy({
     family: "woodenDummy",
     units: WOODEN_DUMMY_UNITS,
@@ -66,5 +66,5 @@ export function createWoodenDummyArchetype(
         reason: "The upper slat passes through the trunk.",
       },
     ],
-  }, { id, location, mount, play });
+  }, { id, location, colors, mount, play });
 }

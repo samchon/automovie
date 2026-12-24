@@ -9,6 +9,7 @@ import type {
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** The rubber ball of rhythmic gymnastics. */
 export namespace AutoMovieArchetypeRhythmicBall {
@@ -48,8 +49,21 @@ export namespace AutoMovieArchetypeRhythmicBall {
   /** Diameter in metres and mass in kilograms. */
   export type Dimension = "diameter" | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `ball`: all of it.
+   */
+  export type Colored = "ball";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.rhythmicBall;
+
   /** The parameters: the ball's mass and what else its author states. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** Kilograms. A competition ball weighs 400 g or more (World Gymnastics, RG 4). */

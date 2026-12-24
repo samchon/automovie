@@ -10,19 +10,16 @@ import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 export function kendoPad(params: {
   readonly densities?: { readonly pad?: number };
   readonly padding?: Omit<IAutoMovieModelYieldSqueeze, "type">;
-}): {
+}, color: string): {
   readonly color: string;
   readonly density: number;
   readonly yields?: IAutoMovieModelYield;
 } {
   return {
-    color: INDIGO,
+    color,
     density: params.densities?.pad ?? KENDO_ARMOUR_DENSITIES.pad,
     ...(params.padding === undefined
       ? {}
       : { yields: { type: "squeeze", ...params.padding } }),
   };
 }
-
-/** The indigo of the armour's quilted cotton. */
-const INDIGO: string = "#27304a";

@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A long rod along X with a grip for each hand, mirrored about its middle.
@@ -20,11 +21,12 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareBalancePole(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalancePole.Dimension>,
-  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id" | "drop">,
+  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id" | "drop" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.balancePole, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const grip = { dimension: "grip" } as const;
@@ -57,7 +59,7 @@ export function declareBalancePole(
     parts: [
       {
         id: "pole",
-        color: "#a07a4c",
+        color: colors.pole,
         shape: params.drop !== undefined
           ? { type: "path", radius, points: bent }
           : {

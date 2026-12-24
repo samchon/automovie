@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A foot platform on an upright pole that stands on its tip.
@@ -19,11 +20,12 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareStilt(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStilt.Dimension>,
-  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id" | "strap" | "brace">,
+  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id" | "strap" | "brace" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.stilt, ...params.colors };
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
@@ -53,7 +55,7 @@ export function declareStilt(
     parts: [
       {
         id: "pole",
-        color: "#8a6a44",
+        color: colors.pole,
         shape: {
           type: "strut",
           radius,
@@ -63,7 +65,7 @@ export function declareStilt(
       },
       {
         id: "platform",
-        color: "#5b4a3a",
+        color: colors.platform,
         shape: {
           type: "box",
           width,
@@ -72,7 +74,7 @@ export function declareStilt(
         },
       },
       ...(strap === undefined ? [] : [{
-        id: "strap", color: "#2b2b2e", surface: "leather",
+        id: "strap", color: colors.strap, surface: "leather",
         shape: {
           type: "extrusion", depth: quantity<Dimension>("strapWidth"),
           outer: [
@@ -83,7 +85,7 @@ export function declareStilt(
       } satisfies Part]),
       ...(brace === undefined ? [] : [
         {
-          id: "brace", color: "#b8bcc2", surface: "aluminium",
+          id: "brace", color: colors.brace, surface: "aluminium",
           shape: {
             type: "strut", radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
             from: { part: "platform", align: { x: "max", y: "center" } },
@@ -92,7 +94,7 @@ export function declareStilt(
           },
         } satisfies Part,
         {
-          id: "cuff", color: "#2b2b2e",
+          id: "cuff", color: colors.cuff,
           shape: {
             type: "tube", segments: 13, arc: { from: sum(90, gap), to: difference(450, gap) },
             stations: [-0.5, 0.5].map((share) => ({ y: scaled(share, cuffHeight), outer: sum(cuff, wall), inner: cuff })),

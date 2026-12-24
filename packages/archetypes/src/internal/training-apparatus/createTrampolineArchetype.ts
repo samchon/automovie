@@ -23,7 +23,7 @@ export function createTrampolineArchetype(
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
-  const { location, id, springs = AUTHORED_SPRINGS, cloth, ...fixed } = params;
+  const { location, id, colors, springs = AUTHORED_SPRINGS, cloth, ...fixed } = params;
   return declareTrampoline(
     {
       family: "trampoline",
@@ -62,6 +62,6 @@ export function createTrampolineArchetype(
         },
       ],
     },
-    { location, id, springs, cloth },
+    { location, id, colors, springs, cloth },
   );
 }

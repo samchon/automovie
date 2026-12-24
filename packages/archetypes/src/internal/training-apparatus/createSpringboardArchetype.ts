@@ -16,7 +16,7 @@ export function createSpringboardArchetype(
   params: AutoMovieArchetypeSpringboard.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSpringboard.Affordance, Dimension> {
-  const { location, id, springs, rows, press, ...fixed } = params;
+  const { location, id, colors, springs, rows, press, ...fixed } = params;
   return declareSpringboard(withReference<Dimension>({
     family: "springboard",
     units: SPRINGBOARD_UNITS,
@@ -39,7 +39,7 @@ export function createSpringboardArchetype(
       { terms: { height: 1, front: -1 }, minimum: 0, reason: "The deck rises along the run-up." },
       { terms: { baseLength: 1, length: -1 }, maximum: 0, reason: "The base ends under the deck." },
     ],
-  }, { base: SPRINGBOARD_SHARES.thickness, spring: SPRINGBOARD_SHARES.spring }), { location, id, springs, rows, press });
+  }, { base: SPRINGBOARD_SHARES.thickness, spring: SPRINGBOARD_SHARES.spring }), { location, id, colors, springs, rows, press });
 }
 
 type Dimension = AutoMovieArchetypeSpringboard.Dimension;

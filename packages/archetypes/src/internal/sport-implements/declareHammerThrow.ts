@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A metal head on the floor with its wire upright and a two-hand handle: a grip
@@ -24,6 +25,7 @@ export function declareHammerThrow(
   AutoMovieArchetypeHammerThrow.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.hammerThrow, ...params.colors };
   const length = quantity<Dimension>("length");
   const grip = quantity<Dimension>("handleDiameter");
   const width = quantity<Dimension>("handleWidth");
@@ -46,7 +48,7 @@ export function declareHammerThrow(
     parts: [
       {
         id: "head",
-        color: "#4a4d52",
+        color: colors.head,
         shape: {
           type: "sphere",
           radius: scaled(0.5, quantity<Dimension>("diameter")),
@@ -54,7 +56,7 @@ export function declareHammerThrow(
       },
       {
         id: "wire",
-        color: "#8a8d91",
+        color: colors.wire,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("wireDiameter")),
@@ -68,7 +70,7 @@ export function declareHammerThrow(
       ] as const).map(
         ([id, side]): Node<IAutoMovieModelElement> => ({
           id,
-          color: "#2c2f33",
+          color: colors.handle,
           shape: {
             type: "strut",
             radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
@@ -79,7 +81,7 @@ export function declareHammerThrow(
       ),
       {
         id: "handle",
-        color: "#2c2f33",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: scaled(0.5, grip),

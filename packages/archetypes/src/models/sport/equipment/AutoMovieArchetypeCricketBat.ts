@@ -7,6 +7,7 @@ import type {
 import { CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Declares a cricket bat. */
 export namespace AutoMovieArchetypeCricketBat {
@@ -80,6 +81,16 @@ export namespace AutoMovieArchetypeCricketBat {
   export type Affordance = "blade" | "grip";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`, `handle`: each its own.
+   */
+  export type Colored = "blade" | "handle";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketBat;
+
+  /**
    * The identifier, the measured weight and handle, and any size stated in place
    * of its reference. The blade is 48% of the bat's length, its spine 15% and the
    * face's flat middle half of its width, where the author states none of them.
@@ -87,6 +98,9 @@ export namespace AutoMovieArchetypeCricketBat {
   export interface IParams extends Partial<
     Record<Dimension, number>
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `cricketBat` when absent. */

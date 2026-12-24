@@ -9,6 +9,7 @@ import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSl
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
 import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A hexagonal bar that a lifter stands inside: the trap or hex bar. */
 export namespace AutoMovieArchetypeTrapBar {
@@ -62,8 +63,22 @@ export namespace AutoMovieArchetypeTrapBar {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the hexagon and its handles.
+   * - `sleeves`, `discs`: each its own.
+   */
+  export type Colored = "frame" | "sleeves" | "discs";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.trapBar;
+
   /** One trap bar. Lengths are in metres. */
   export interface IParams extends IBarSleeveParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `trapBar` when absent. */

@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeIceSkate.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -31,6 +32,7 @@ export function declareIceSkate(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeIceSkate.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeIceSkate.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.iceSkate, ...params.colors };
   const foot = quantity<Dimension>("foot");
   const width = quantity<Dimension>("width");
   const wall = quantity<Dimension>("wall");
@@ -89,7 +91,7 @@ export function declareIceSkate(
     parts: [
       {
         id: "boot",
-        color: "#182432",
+        color: colors.boot,
         shape: {
           type: "extrusion",
           outer: [heelArc, toeArc],
@@ -98,7 +100,7 @@ export function declareIceSkate(
       },
       {
         id: "quarter",
-        color: "#182432",
+        color: colors.boot,
         shape: {
           type: "extrusion",
           outer: [heelArc, toeArc],
@@ -108,12 +110,12 @@ export function declareIceSkate(
       },
       {
         id: "toe-cap",
-        color: "#10161d",
+        color: colors.toeCap,
         shape: { type: "extrusion", outer: [toeArc], depth: wall },
       },
       {
         id: "ankle-shell",
-        color: "#273645",
+        color: colors.ankleShell,
         shape: {
           type: "extrusion",
           outer: [heelArc, shinArc],
@@ -123,7 +125,7 @@ export function declareIceSkate(
       },
       {
         id: "runner",
-        color: "#adb8c0",
+        color: colors.runner,
         shape: {
           type: "loft",
           outer: STATIONS.map((
@@ -143,7 +145,7 @@ export function declareIceSkate(
       // What the grindstone leaves on each side of the hollow.
       ...edges.map(({ name, side }) => ({
         id: `edge-${name}`,
-        color: "#c9d2d9",
+        color: colors.edges,
         shape: {
           type: "loft" as const,
           outer: STATIONS.map((
@@ -161,7 +163,7 @@ export function declareIceSkate(
       })),
       ...holders.map(({ name }) => ({
         id: name,
-        color: "#ecf0ee",
+        color: colors.holders,
         shape: {
           type: "box" as const,
           width: quantity<Dimension>("holderWidth"),

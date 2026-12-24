@@ -16,7 +16,7 @@ export function createBalanceBeamArchetype(
   AutoMovieArchetypeBalanceBeam.Affordance,
   AutoMovieArchetypeBalanceBeam.Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
   return declareBalanceBeam(withReference<AutoMovieArchetypeBalanceBeam.Dimension>({
     family: "balanceBeam",
     units: BALANCE_BEAM_UNITS,
@@ -32,5 +32,5 @@ export function createBalanceBeamArchetype(
       { terms: { stands: 1, baseDepth: 1, length: -1 }, maximum: 0, reason: "The stands stay under the beam's length." },
       { terms: { height: 1, sectionDepth: -1, baseHeight: -1 }, minimum: 0, reason: "The beam lies above its bases." },
     ],
-  }, BALANCE_BEAM_REFERENCE), { location, id });
+  }, BALANCE_BEAM_REFERENCE), { location, id, colors });
 }

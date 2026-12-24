@@ -7,6 +7,7 @@ import type {
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A rowing machine or ergometer with a sliding seat and a handle on a chain. */
 export namespace AutoMovieArchetypeRowingMachine {
@@ -115,6 +116,19 @@ export namespace AutoMovieArchetypeRowingMachine {
   > = ROWING_MACHINE_LEGS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `rail`: the rail and its feet.
+   * - `housing`, `fan`: round the flywheel, and what turns in it.
+   * - `metal`: the fan's axle and stays, and the plates of the feet.
+   * - `seat`, `handle`, `chain`: each its own.
+   */
+  export type Colored = "rail" | "seat" | "housing" | "fan" | "metal" | "handle" | "chain";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.rowingMachine;
+
+  /**
    * The parameters: the measured assembly, and what Concept2's machine gives
    * where the author states nothing: `length`, `width`, and by its legs
    * `seatHeight` and `mass`.
@@ -124,6 +138,9 @@ export namespace AutoMovieArchetypeRowingMachine {
         Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness">, number
       >,
       Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /**
      * Concept2's legs, which give a seat height and a mass the author leaves out, or a

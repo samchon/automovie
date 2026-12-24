@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /** A skin of rubber round air, resting on the floor or on a palm under it. */
 export function declareRhythmicBall(
@@ -14,6 +15,7 @@ export function declareRhythmicBall(
   AutoMovieArchetypeRhythmicBall.Affordance,
   AutoMovieArchetypeRhythmicBall.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.rhythmicBall, ...params.colors };
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
@@ -24,7 +26,7 @@ export function declareRhythmicBall(
     parts: [
       {
         id: "ball",
-        color: "#e84d71",
+        color: colors.ball,
         shape: { type: "sphere", radius },
         hollow: true,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),

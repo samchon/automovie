@@ -10,6 +10,7 @@ import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLO
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** One padded boxing glove with its cuff. */
 export namespace AutoMovieArchetypeBoxingGlove {
@@ -80,10 +81,23 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_WEIGHTS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `leather`: all of it.
+   */
+  export type Colored = "leather";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.boxingGlove;
+
+  /**
    * The parameters: the weight, and any free dimension the author states, inside
    * its published range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     width: number;
 

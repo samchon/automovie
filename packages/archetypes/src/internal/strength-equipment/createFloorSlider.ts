@@ -7,12 +7,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { FLOOR_SLIDER_UNITS } from "./FLOOR_SLIDER_UNITS";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /** A round plate that slides on the floor under a pad that holds a foot or a hand. */
 export function createFloorSlider(
   params: AutoMovieArchetypeFloorSlider.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.floorSlider, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const base = quantity<Dimension>("base");
@@ -44,14 +46,14 @@ export function createFloorSlider(
     parts: [
       {
         id: "base",
-        color: params.color ?? "#d0452f",
+        color: colors.plate,
         surface: params.underside,
         ...(params.friction === undefined ? {} : { friction: params.friction }),
         shape: { type: "strut", radius, from: { part: null }, to: { part: null, offset: { y: base } } },
       },
       {
         id: "pad",
-        color: "#26282b",
+        color: colors.pad,
         surface: params.topside,
         shape: {
           type: "strut", radius,

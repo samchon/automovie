@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArche
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * Two handles along X joined by a cord.
@@ -25,6 +26,7 @@ export function declareJumpRope(
   AutoMovieArchetypeJumpRope.Affordance,
   AutoMovieArchetypeJumpRope.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.jumpRope, ...params.colors };
   const handleLength = { dimension: "handleLength" } as const;
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -55,7 +57,7 @@ export function declareJumpRope(
     ? sides.map(
         ({ sign, end }): Part => ({
           id: `cordLeg${sign}`,
-          color: "#d4a017",
+          color: colors.cord,
           shape: {
             type: "strut",
             radius: thin,
@@ -73,7 +75,7 @@ export function declareJumpRope(
         ? [
             {
               id: "cord",
-              color: "#d4a017",
+              color: colors.cord,
               shape: {
                 type: "strut" as const,
                 radius: thin,
@@ -92,7 +94,7 @@ export function declareJumpRope(
             ...legs,
             {
               id: "cordArc",
-              color: "#d4a017",
+              color: colors.cord,
               shape: {
                 type: "torus" as const,
                 radius: inner,
@@ -104,7 +106,7 @@ export function declareJumpRope(
       ...sides.map(
         ({ part, end, tip }): Part => ({
           id: part,
-          color: "#2c2f33",
+          color: colors.handles,
           shape: {
             type: "strut",
             radius: thick,

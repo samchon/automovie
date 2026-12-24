@@ -31,7 +31,7 @@ export function createThrowingCircleArchetype(
   AutoMovieArchetypeThrowingCircle.Affordance,
   Dimension
 > {
-  const { event, id, location, runway: runs, stopBoard: stops, ...fixed } = params;
+  const { event, id, location, colors, runway: runs, stopBoard: stops, ...fixed } = params;
   const place = event === undefined ? undefined : THROWING_CIRCLE_EVENTS[event];
   const runway: boolean = runs ?? place?.runway ?? false;
   const stopBoard: boolean = !runway && (stops ?? place?.stopBoard ?? false);
@@ -124,6 +124,7 @@ export function createThrowingCircleArchetype(
     {
       id,
       location,
+      colors,
       runway,
       stopBoard,
       name: `${event === undefined ? "" : `${event} `}throwing ${runway ? "runway" : "circle"}`,

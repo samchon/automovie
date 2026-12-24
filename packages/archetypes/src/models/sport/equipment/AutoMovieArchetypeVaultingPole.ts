@@ -10,6 +10,7 @@ import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../../../internal/sport-implements/createVaultingPoleArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The long pole a pole vaulter runs with, plants and bends. */
 export namespace AutoMovieArchetypeVaultingPole {
@@ -108,10 +109,23 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_SERIES;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `pole`: all of it.
+   */
+  export type Colored = "pole";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.vaultingPole;
+
+  /**
    * The parameters: the series, and any free dimension the author states, inside
    * the maker's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     hold: number;
     spacing: number;

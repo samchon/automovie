@@ -19,6 +19,7 @@ import { touching } from "../contact-surfaces/touching";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * Two arms on one axis beside a seat, which a limb swings against a weight stack
@@ -30,9 +31,7 @@ export function createLeverMachine(
   params: AutoMovieArchetypeLeverMachine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#3a3d42";
-  const BRIGHT = "#b8bcc2";
-  const PAD = "#1f2124";
+  const colors = { ...STRENGTH_COLORS.leverMachine, ...params.colors };
   const q = quantity<Dimension>;
   const { seat, back, holds, pivot, lever, end, lap, stack } = params;
   const raises = lever.way === "raise";
@@ -40,7 +39,7 @@ export function createLeverMachine(
   const form = declareMachineSeat({
     back: back !== undefined,
     holds: holds !== undefined,
-  });
+  }, colors);
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const middle = scaled(-0.5, q("seatDepth"));
@@ -61,7 +60,7 @@ export function createLeverMachine(
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: STEEL,
+    color: colors.frame,
     shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
   const round = (
@@ -88,7 +87,7 @@ export function createLeverMachine(
   });
   const plates = (id: string, tall: Length): Node<IAutoMovieModelElement> => ({
     id,
-    color: "#55595f",
+    color: colors.stack,
     shape: {
       type: "box",
       width: q("stackWidth"),
@@ -112,9 +111,9 @@ export function createLeverMachine(
       `arm-${name}`, at(scaled(side, inner), q("pivotHeight"), q("pivotAhead")), tip(scaled(side, inner)),
     )),
     ...(end.type === "roller"
-      ? [round("roller", PAD, scaled(0.5, q("roller")), tip(scaled(-1, inner)), tip(inner))]
+      ? [round("roller", colors.pads, scaled(0.5, q("roller")), tip(scaled(-1, inner)), tip(inner))]
       : sides.map(({ name, side }) => round(
-          `handle-${name}`, PAD, scaled(0.5, q("handleDiameter")),
+          `handle-${name}`, colors.pads, scaled(0.5, q("handleDiameter")),
           tip(scaled(side, difference(inner, q("handleLength")))), tip(scaled(side, inner)),
         ))),
   ];
@@ -253,13 +252,13 @@ export function createLeverMachine(
           at(scaled(side, outer), half, q("pivotAhead")), at(scaled(side, outer), q("pivotHeight"), q("pivotAhead")),
         ),
         round(
-          `axle-${name}`, BRIGHT, scaled(0.5, q("axle")),
+          `axle-${name}`, colors.metal, scaled(0.5, q("axle")),
           at(scaled(side, difference(inner, half)), q("pivotHeight"), q("pivotAhead")),
           at(scaled(side, sum(outer, half)), q("pivotHeight"), q("pivotAhead")),
         ),
         beam(`upright-${name}`, at(scaled(side, upright), half, rear), at(scaled(side, upright), beamed, rear)),
         round(
-          `rod-${name}`, BRIGHT, scaled(0.5, q("rod")),
+          `rod-${name}`, colors.metal, scaled(0.5, q("rod")),
           at(scaled(side * 0.5, q("rodSpacing")), tube, rear),
           at(scaled(side * 0.5, q("rodSpacing")), difference(q("top"), tube), rear),
         ),
@@ -272,9 +271,9 @@ export function createLeverMachine(
       ...(lap === undefined
         ? []
         : [
-            round("lap-roller", PAD, scaled(0.5, q("lap")), at(scaled(-1, lapX), lapY, lapZ), at(lapX, lapY, lapZ)),
+            round("lap-roller", colors.pads, scaled(0.5, q("lap")), at(scaled(-1, lapX), lapY, lapZ), at(lapX, lapY, lapZ)),
             ...sides.map(({ name, side }) => round(
-              `lap-post-${name}`, STEEL, scaled(0.5, q("lapPost")),
+              `lap-post-${name}`, colors.frame, scaled(0.5, q("lapPost")),
               at(scaled(side, lapX), 0, lapZ), at(scaled(side, lapX), lapY, lapZ),
             )),
           ]),
@@ -320,11 +319,11 @@ export function createLeverMachine(
     // coupling. The stack does not pull the lever back.
     lines: [
       {
-        id: "cable-stack", color: BRIGHT, radius: scaled(0.5, q("cable")),
+        id: "cable-stack", color: colors.metal, radius: scaled(0.5, q("cable")),
         from: { part: "stack-lifted", align: { y: "max" } }, to: at(0, beamed, rear),
       },
       {
-        id: "cable-lever", color: BRIGHT, radius: scaled(0.5, q("cable")),
+        id: "cable-lever", color: colors.metal, radius: scaled(0.5, q("cable")),
         from: at(scaled(0.5, q("stackWidth")), beamed, rear), to: { part: "axle-left" },
       },
     ],

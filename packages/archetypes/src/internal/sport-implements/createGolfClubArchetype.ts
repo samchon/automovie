@@ -12,6 +12,7 @@ import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** Declare a golf club. */
 export function createGolfClubArchetype(
@@ -90,7 +91,11 @@ export function createGolfClubArchetype(
       },
       kind === undefined ? GOLF_CLUB_SHAFT : GOLF_CLUB_REFERENCE[kind],
     ),
-    { ...params, back, color: params.color ?? head?.color ?? "#b8bcc2" },
+    {
+      ...params,
+      back,
+      colors: { ...SPORT_COLORS.golfClub, ...(head && { head: head.color }), ...params.colors },
+    },
   );
 }
 

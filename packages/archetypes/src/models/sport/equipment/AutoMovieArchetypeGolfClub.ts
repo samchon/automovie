@@ -9,6 +9,7 @@ import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BA
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A golf club: a driver, an iron or a putter. */
 export namespace AutoMovieArchetypeGolfClub {
@@ -90,6 +91,18 @@ export namespace AutoMovieArchetypeGolfClub {
   > = GOLF_CLUB_REFERENCE;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the color of its `kind` stands before that of `COLORS`.
+   * - `shaft`: the shaft and the hosel.
+   * - `grip`: the grip.
+   */
+  export type Colored = "head" | "shaft" | "grip";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.golfClub;
+
+  /**
    * The parameters: the club's measured head, shaft and grip, and its angles.
    *
    * A club without a `kind` is its author's own, such as a wedge or a wood, and its
@@ -97,6 +110,9 @@ export namespace AutoMovieArchetypeGolfClub {
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;
@@ -116,8 +132,6 @@ export namespace AutoMovieArchetypeGolfClub {
      */
     back?: "upright" | "leaning";
 
-    /** The head's colour, `#rrggbb`; the kind's when absent, and steel without one. */
-    color?: string;
 
     /** Whose club, by the hand that is lower on the grip; `right` when absent. */
     hand?: "right" | "left";

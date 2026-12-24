@@ -9,6 +9,7 @@ import type {
 import { STILL_RINGS_BANDS } from "../../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { createStillRingsArchetype } from "../../internal/suspended-apparatus/createStillRingsArchetype";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
 /** The still rings of men's gymnastics: two wooden rings on straps under a tall frame. */
 export namespace AutoMovieArchetypeStillRings {
@@ -105,8 +106,22 @@ export namespace AutoMovieArchetypeStillRings {
     | "guySpan" | "guyDepth" | "guyDiameter"
     | "swing" | "sway";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rings`, `straps`, `cables`: each its own.
+   * - `frame`, `feet`, `guys`: the posts with the beam and the braces, their feet, and the wires.
+   */
+  export type Colored = "frame" | "feet" | "cables" | "straps" | "rings" | "guys";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.stillRings;
+
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** Installed assembly, including both hanging sets, in kilograms. */

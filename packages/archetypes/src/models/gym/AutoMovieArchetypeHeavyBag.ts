@@ -7,6 +7,7 @@ import type {
 
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A hanging heavy bag, also called a punching bag or sandbag. */
 export namespace AutoMovieArchetypeHeavyBag {
@@ -68,11 +69,24 @@ export namespace AutoMovieArchetypeHeavyBag {
     Record<Dimension, AutoMovieModelUnit>
   > = HEAVY_BAG_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bag`, `chain`: each its own.
+   */
+  export type Colored = "chain" | "bag";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.heavyBag;
+
   /** Measurements of the installed apparatus. */
   export interface IParams extends Record<
     "height" | "diameter" | "mass",
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The chain it hangs on; hung straight from its top when absent. */

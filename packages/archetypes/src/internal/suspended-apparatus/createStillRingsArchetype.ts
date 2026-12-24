@@ -23,7 +23,7 @@ export function createStillRingsArchetype(
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
 > {
-  const { id, location, webbing, ...fixed } = params;
+  const { id, location, colors, webbing, ...fixed } = params;
   return declareStillRings(withReference<AutoMovieArchetypeStillRings.Dimension>({
     family: "stillRings",
     units: STILL_RINGS_UNITS,
@@ -40,5 +40,5 @@ export function createStillRingsArchetype(
       swing: TRAVEL,
       sway: TRAVEL,
     },
-  }, STILL_RINGS_REFERENCE), { id, location, webbing });
+  }, STILL_RINGS_REFERENCE), { id, location, colors, webbing });
 }

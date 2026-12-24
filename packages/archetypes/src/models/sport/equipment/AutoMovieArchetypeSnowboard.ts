@@ -7,6 +7,7 @@ import type {
 import { SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
 import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
 export namespace AutoMovieArchetypeSnowboard {
@@ -118,8 +119,23 @@ export namespace AutoMovieArchetypeSnowboard {
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = SNOWBOARD_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `deck`: the board.
+   * - `pads`: what the feet stand on.
+   * - `straps`: the straps and the highbacks.
+   */
+  export type Colored = "deck" | "pads" | "straps";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.snowboard;
+
   /** The author states the mass and the outline's sizes, in metres. */
   export interface IParams extends Partial<Record<Shape, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The board's whole mass with its bindings, kilograms. */

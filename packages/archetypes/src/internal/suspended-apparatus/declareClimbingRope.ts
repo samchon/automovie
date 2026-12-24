@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * A rope hung from an overhead anchor.
@@ -22,6 +23,7 @@ export function declareClimbingRope(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeClimbingRope.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SUSPENDED_COLORS.climbingRope, ...params.colors };
   const anchor = quantity<Dimension>("anchor");
   const length = quantity<Dimension>("length");
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
@@ -29,7 +31,6 @@ export function declareClimbingRope(
   const limp = params.matter !== undefined;
   // What of the length does not hang, the hanging part ending on the tail's axis.
   const rest = sum(difference(length, anchor), radius);
-  const color = "#c9a96e";
   const foot = lies ? radius : difference(anchor, length);
   const hinges = [
     { id: "swing", out: { x: 1, y: 0, z: 0 }, rides: null },
@@ -42,7 +43,7 @@ export function declareClimbingRope(
     parts: [
       {
         id: "rope",
-        color,
+        color: colors.rope,
         shape: lies && limp
           ? {
               type: "path",
@@ -60,7 +61,7 @@ export function declareClimbingRope(
       ...(lies && !limp
         ? [{
             id: "tail",
-            color,
+            color: colors.rope,
             shape: {
               type: "strut" as const,
               radius,

@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and a
@@ -24,6 +25,7 @@ export function declarePoloMallet(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePoloMallet.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.poloMallet, ...params.colors };
   const headLength = quantity<Dimension>("headLength");
   const headDiameter = quantity<Dimension>("headDiameter");
   const length = quantity<Dimension>("length");
@@ -65,13 +67,13 @@ export function declarePoloMallet(
     parts: [
       {
         id: "head",
-        color: "#d9c7a0",
+        color: colors.head,
         density: params.headDensity,
         shape: { type: "strut", radius, round: true, from: end(-1), to: end(1) },
       },
       {
         id: "shaft",
-        color: "#c8a86b",
+        color: colors.cane,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("caneDiameter")),
@@ -81,7 +83,7 @@ export function declarePoloMallet(
       },
       {
         id: "grip",
-        color: "#2b2622",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: scaled(0.5, gripDiameter),
@@ -92,7 +94,7 @@ export function declarePoloMallet(
       {
         // A square loop hanging by one corner down the back of the grip.
         id: "sling",
-        color: "#4a3b2a",
+        color: colors.sling,
         shape: {
           type: "path",
           radius: scaled(0.5, slingDiameter),

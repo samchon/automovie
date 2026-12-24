@@ -15,6 +15,7 @@ import { touching } from "../contact-surfaces/touching";
 import { TRAP_BAR_UNITS } from "./TRAP_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A hexagon to stand in, with a sleeve on either point and a handle across it at
@@ -27,8 +28,8 @@ export function createTrapBar(
   params: AutoMovieArchetypeTrapBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#2f3236";
-  const sleeves = declareBarSleeves(params.discs !== undefined);
+  const colors = { ...STRENGTH_COLORS.trapBar, ...params.colors };
+  const sleeves = declareBarSleeves(params.discs !== undefined, colors);
   const drawn = drawBarSleeves(params);
   const raised = params.raise !== undefined;
   const point = scaled(0.5, quantity<Dimension>("between"));
@@ -46,7 +47,7 @@ export function createTrapBar(
     id: string, radius: Length, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: STEEL,
+    color: colors.frame,
     shape: { type: "strut", radius, from, to, round: true },
   });
   const ends = [

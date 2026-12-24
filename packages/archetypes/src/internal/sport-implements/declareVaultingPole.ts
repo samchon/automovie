@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The longest link of the vaulting pole's chain, metres: Godot's even-length
@@ -42,6 +43,7 @@ export function declareVaultingPole(
   AutoMovieArchetypeVaultingPole.Affordance,
   AutoMovieArchetypeVaultingPole.Dimension
 > {
+  const colors = { ...SPORT_COLORS.vaultingPole, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const hold = { dimension: "hold" } as const;
@@ -92,7 +94,7 @@ export function declareVaultingPole(
     parts: [
       {
         id: "link",
-        color: "#d8c23a",
+        color: colors.pole,
         shape: {
           type: "strut",
           radius,

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArc
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A bed hung by a row of springs along each side inside a frame of four rails on
@@ -19,13 +20,14 @@ import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
  */
 export function declareTrampoline(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTrampoline.Dimension>,
-  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id" | "cloth"> & {
+  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id" | "cloth" | "colors"> & {
     readonly springs: AutoMovieArchetypeTrampoline.ISprings;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.trampoline, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -73,7 +75,7 @@ export function declareTrampoline(
       index,
     ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeTrampoline.Dimension> => ({
       id: `spring-${name}-${index + 1}`,
-      color: "#c3c7cc",
+      color: colors.springs,
       radius: SPRING,
       from: {
         part: "bed",
@@ -110,7 +112,7 @@ export function declareTrampoline(
     parts: [
       {
         id: "bed",
-        color: "#1d1d1f",
+        color: colors.bed,
         shape: { type: "box", width, height: bedThickness, depth: length },
         ...sheetOf(cloth, "z", edges.map(({ id }) => id)),
       },
@@ -119,7 +121,7 @@ export function declareTrampoline(
           { name, from, to },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: `rail-${name}`,
-          color: "#3c6fb4",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: railRadius,
@@ -133,7 +135,7 @@ export function declareTrampoline(
           { name, x, z, out },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: name,
-          color: "#3c6fb4",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: railRadius,

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { createIcePatchArchetype } from "../../../internal/sport-implements/createIcePatchArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A level patch of ice with a finite contact surface. */
 export namespace AutoMovieArchetypeIcePatch {
@@ -26,8 +27,21 @@ export namespace AutoMovieArchetypeIcePatch {
   /** Slab dimensions in metres and its compiler-derived mass in kilograms. */
   export type Dimension = "width" | "length" | "thickness" | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `ice`: the sheet.
+   */
+  export type Colored = "ice";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.icePatch;
+
   /** The rectangular footprint and scene identity. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Unique scene prop id. */
     id?: string;

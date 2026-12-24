@@ -7,6 +7,7 @@ import type {
 import { PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "../../../internal/sport-implements/PADEL_COURT_UNITS";
 import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A padel court with its glass walls, mesh fences and net. */
 export namespace AutoMovieArchetypePadelCourt {
@@ -103,8 +104,23 @@ export namespace AutoMovieArchetypePadelCourt {
   export const REFERENCE: Readonly<Record<Shape, number>> =
     PADEL_COURT_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `net`, `band`: the net and the tape along its top.
+   * - `glass`: the walls.
+   * - `steel`: the frame, the fence and the net's posts.
+   */
+  export type Colored = "net" | "band" | "glass" | "steel";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.padelCourt;
+
   /** The author states the mass, and any size other than the rule's. */
   export interface IParams extends Partial<Record<Shape, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The whole mass of walls, fence, frame and net, kilograms. */

@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
   export function create(
     params: Pick<
       AutoMovieArchetypeJumpRope.IParams,
-      "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass"
+      "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass" | "colors"
     >,
     seed?: number,
   ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {

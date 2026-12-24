@@ -7,15 +7,17 @@ import type {
 
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /** A weighted base running from the origin along Z, with two upright poles. */
 export function declareSled(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeSled.Dimension>,
-  params: Pick<AutoMovieArchetypeSled.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeSled.IParams, "id" | "location" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSled.Affordance,
   AutoMovieArchetypeSled.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.sled, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -36,7 +38,7 @@ export function declareSled(
     parts: [
       {
         id: "base",
-        color: "#2c2f33",
+        color: colors.base,
         shape: { type: "box", width, height: base, depth: length },
       },
       ...sides.map(
@@ -45,7 +47,7 @@ export function declareSled(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
           id: `${name}Pole`,
           mass: poleMass,
-          color: "#8a8d91",
+          color: colors.poles,
           shape: {
             type: "strut",
             radius: { operator: "*", left: 0.5, right: pole },

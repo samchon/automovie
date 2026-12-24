@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * Two wooden rings on straps and cables, each swinging every way from a frame's
@@ -23,11 +24,12 @@ import { cordOf } from "../yielding-parts/cordOf";
  */
 export function declareStillRings(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,
-  params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id" | "webbing">,
+  params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id" | "webbing" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
 > {
+  const colors = { ...SUSPENDED_COLORS.stillRings, ...params.colors };
   const diameter = { dimension: "diameter" } as const;
   const innerHeight = { dimension: "innerHeight" } as const;
   const strapLength = { dimension: "strapLength" } as const;
@@ -85,7 +87,7 @@ export function declareStillRings(
     parts: [
       {
         id: "beam",
-        color: "#929ba2",
+        color: colors.frame,
         shape: {
           type: "box", width: quantity("beamLength"), height: quantity("beamHeight"), depth: quantity("beamDepth"),
         },
@@ -95,12 +97,12 @@ export function declareStillRings(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           id: `${name}-post`,
-          color: "#929ba2",
+          color: colors.frame,
           shape: { type: "box", width: post, height: { operator: "-", left: pivot, right: footHeight }, depth: post },
         },
         {
           id: `${name}-foot`,
-          color: "#626d75",
+          color: colors.feet,
           shape: { type: "box", width: quantity("footWidth"), height: footHeight, depth: quantity("footDepth") },
         },
         ...[-1, 1].map(
@@ -108,7 +110,7 @@ export function declareStillRings(
             side: number,
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension> => ({
             id: `${name}-brace-${side}`,
-            color: "#929ba2",
+            color: colors.frame,
             shape: {
               type: "strut",
               radius: brace,
@@ -132,7 +134,7 @@ export function declareStillRings(
         {
           id: `${name}-cable`,
           mass: cableMass,
-          color: "#45474b",
+          color: colors.cables,
           shape: {
             type: "strut",
             radius: cable,
@@ -143,7 +145,7 @@ export function declareStillRings(
         {
           id: `${name}-strap`,
           mass: strapMass,
-          color: "#62646b",
+          color: colors.straps,
           shape: slack
             ? {
                 type: "path",
@@ -165,7 +167,7 @@ export function declareStillRings(
         {
           id: `${name}-ring`,
           mass: ringMass,
-          color: "#b58755",
+          color: colors.rings,
           shape: {
             type: "torus",
             radius,
@@ -224,7 +226,7 @@ export function declareStillRings(
           [way, ahead],
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeStillRings.Dimension> => ({
           id: `${name}-guy-${way}`,
-          color: "#8b9096",
+          color: colors.guys,
           radius: guy,
           from: { part: "beam", align: { x: end, y: "max" } },
           to: {

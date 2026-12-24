@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** Rods a circle of rope is drawn with. */
 const LARIAT_SEGMENTS: number = 16;
@@ -34,12 +35,12 @@ export function declareLariat(
   AutoMovieArchetypeLariat.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.lariat, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const loop = quantity<Dimension>("loop");
   const slack = quantity<Dimension>("slack");
   const coilRadius = quantity<Dimension>("coilRadius");
   const holdLength = quantity<Dimension>("holdLength");
-  const rope: string = "#c9b48a";
   const radius = scaled(0.5, diameter);
   const close = quantity<Dimension>("close");
   const { matter } = params;
@@ -58,7 +59,7 @@ export function declareLariat(
     parts: [
       {
         id: "loop",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "torus",
           radius: scaled(0.5, loop),
@@ -69,7 +70,7 @@ export function declareLariat(
       },
       {
         id: "hondo",
-        color: "#b09a70",
+        color: colors.hondo,
         shape: {
           type: "torus",
           radius: scaled(0.5, difference(quantity<Dimension>("hondoLength"), diameter)),
@@ -79,7 +80,7 @@ export function declareLariat(
       },
       {
         id: "spoke",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "strut",
           radius,
@@ -99,7 +100,7 @@ export function declareLariat(
       {
         // The tail, wound in whole turns that lie one on another.
         id: "coil",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "torus",
           radius: coilRadius,
@@ -175,7 +176,7 @@ export function declareLariat(
         {
           // The rope that the loop has given, inside the spoke while there is none.
           id: "given",
-          color: rope,
+          color: colors.rope,
           radius: scaled(0.45, diameter),
           from: { part: "hondo", align: { z: "max" }, axes: "model" },
           to: { part: "spoke" },

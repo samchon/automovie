@@ -7,6 +7,7 @@ import type {
 import { GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
 import { GOLF_TEE_UNITS } from "../../../internal/sport-implements/GOLF_TEE_UNITS";
 import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A golf tee planted in the turf. */
 export namespace AutoMovieArchetypeGolfTee {
@@ -60,8 +61,21 @@ export namespace AutoMovieArchetypeGolfTee {
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = GOLF_TEE_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `tee`: all of it.
+   */
+  export type Colored = "tee";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.golfTee;
+
   /** The tee's sizes and identity. */
   export interface IParams extends Partial<Record<Shape, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Wood density in kilograms per cubic metre. */
     density: number;

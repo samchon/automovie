@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
 import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A round bar along X, level between two uprights.
@@ -31,6 +32,7 @@ export function declarePullUpBar(
   guyed: boolean,
   sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePullUpBar.Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.pullUpBar, ...params.colors };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
@@ -66,7 +68,7 @@ export function declarePullUpBar(
     parts: [
       {
         id: "bar",
-        color: "#b8bcc2",
+        color: colors.bar,
         shape: {
           type: "strut",
           radius,
@@ -77,7 +79,7 @@ export function declarePullUpBar(
       ...uprights.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
         {
           id: `upright-${name}`,
-          color: "#5a5f66",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: upright,
@@ -87,7 +89,7 @@ export function declarePullUpBar(
         },
         {
           id: `plate-${name}`,
-          color: "#5a5f66",
+          color: colors.frame,
           shape: { type: "box", width: plate, height: plateThickness, depth: plate },
         },
       ]),
@@ -103,7 +105,7 @@ export function declarePullUpBar(
             [way, ahead],
           ): Node<IAutoMovieModelLine> => ({
             id: `guy-${name}-${way}`,
-            color: "#8b9096",
+            color: colors.guys,
             radius: guy,
             from: { part: `upright-${name}`, align: { y: "max" } },
             to: {

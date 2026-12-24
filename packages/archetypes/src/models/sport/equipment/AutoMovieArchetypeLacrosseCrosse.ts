@@ -10,6 +10,7 @@ import { LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROS
 import { LACROSSE_CROSSE_REFERENCE } from "../../../internal/sport-implements/LACROSSE_CROSSE_REFERENCE";
 import { LACROSSE_CROSSE_UNITS } from "../../../internal/sport-implements/LACROSSE_CROSSE_UNITS";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A lacrosse stick or crosse with its netted head. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -89,12 +90,25 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     | `lace${number}`;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `rim`, `mesh`: each its own.
+   */
+  export type Colored = "mesh" | "shaft" | "rim";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.lacrosseCrosse;
+
+  /**
    * The identifier, the measured weight and shaft, the measured mesh, and any size
    * stated in place of its reference.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `lacrosseCrosse` when absent. */

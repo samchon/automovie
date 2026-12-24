@@ -9,6 +9,7 @@ import type {
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { TRAMPOLINE_UNITS } from "../../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../../internal/training-apparatus/createTrampolineArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A trampoline to jump on: a gymnastics or garden bed that springs hold in a frame on legs. */
 export namespace AutoMovieArchetypeTrampoline {
@@ -74,8 +75,22 @@ export namespace AutoMovieArchetypeTrampoline {
     end: number;
   }
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bed`, `springs`: each its own.
+   * - `frame`: the rails and the legs.
+   */
+  export type Colored = "springs" | "bed" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.trampoline;
+
   /** The parameters, and any free dimension stated in place of a drawn one. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
     railRadius: number;

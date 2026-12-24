@@ -8,6 +8,7 @@ import type {
 
 import { FLOOR_SLIDER_UNITS } from "../../internal/strength-equipment/FLOOR_SLIDER_UNITS";
 import { createFloorSlider } from "../../internal/strength-equipment/createFloorSlider";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** One disc that a foot or a hand slides over the floor on. */
 export namespace AutoMovieArchetypeFloorSlider {
@@ -45,8 +46,22 @@ export namespace AutoMovieArchetypeFloorSlider {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `plate`: what slides.
+   * - `pad`: what the hand or the foot stands on.
+   */
+  export type Colored = "plate" | "pad";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.floorSlider;
+
   /** One slider. Lengths are in metres. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `floorSlider` when absent. */
@@ -72,8 +87,5 @@ export namespace AutoMovieArchetypeFloorSlider {
 
     /** Measured friction of the underside on the floors it is used on. */
     friction?: readonly IAutoMovieModelFriction[];
-
-    /** Flat sRGB swatch of the plate; red when absent. */
-    color?: string;
   }
 }

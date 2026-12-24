@@ -6,6 +6,7 @@ import type {
 
 import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
 import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A wing chun wooden dummy, the armed post of martial arts training. */
 export namespace AutoMovieArchetypeWoodenDummy {
@@ -92,11 +93,25 @@ export namespace AutoMovieArchetypeWoodenDummy {
     Record<Dimension, AutoMovieModelUnit>
   > = WOODEN_DUMMY_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wood`: the trunk, the arms, the leg and the slats.
+   * - `posts`: the two posts that the slats stand on.
+   */
+  export type Colored = "posts" | "wood";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.woodenDummy;
+
   /** Measurements of the installed apparatus. */
   export interface IParams
     extends Record<
       Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "give" | "play">, number
     > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** How far the trunk reaches below the leg's axis, metres; the leg's radius when absent. */

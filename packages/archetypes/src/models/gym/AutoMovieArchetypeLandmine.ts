@@ -6,6 +6,7 @@ import type {
 
 import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
 import { createLandmine } from "../../internal/strength-equipment/createLandmine";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A pivot on the floor that holds one end of a barbell. */
 export namespace AutoMovieArchetypeLandmine {
@@ -57,8 +58,22 @@ export namespace AutoMovieArchetypeLandmine {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `base`: the plate and its post.
+   * - `arm`: the arm and the tube that takes the bar.
+   */
+  export type Colored = "arm" | "base";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.landmine;
+
   /** One landmine. Lengths are in metres and angles in degrees. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `landmine` when absent. */

@@ -8,6 +8,7 @@ import type {
 import { POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
 import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The mallet a polo player strikes the ball with from the saddle. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -55,8 +56,21 @@ export namespace AutoMovieArchetypePoloMallet {
     | "slingHeight"
     | "slingDiameter"
     | "mass";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`, `cane`, `grip`, `sling`: each its own.
+   */
+  export type Colored = "head" | "cane" | "grip" | "sling";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.poloMallet;
+
   /** The parameters: the sizes of one mallet, as its author measured it. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;

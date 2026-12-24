@@ -8,6 +8,7 @@ import type {
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
 /** The parallel bars of men's gymnastics, or a gym's dip station. */
 export namespace AutoMovieArchetypeParallelBars {
@@ -45,6 +46,17 @@ export namespace AutoMovieArchetypeParallelBars {
     | "rise" | "posts" | "upright" | "top" | "girder" | "foot" | "sag";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `bars`: what the hands take.
+   * - `frame`: what they stand on.
+   */
+  export type Colored = "bars" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.parallelBars;
+
+  /**
    * The parameters: the kind and its dimensions. The norm's measure holds for each
    * size of gymnastics' bars left out. Other bars state their `length`,
    * `diameter`, `posts` and either `height` or `top`.
@@ -55,6 +67,9 @@ export namespace AutoMovieArchetypeParallelBars {
    * rails give.
    */
   export type IParams = {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;

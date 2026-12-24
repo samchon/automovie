@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A rail on two feet with a sliding seat, a flywheel housing at the front, two
@@ -28,6 +29,7 @@ export function declareRowingMachine(
   AutoMovieArchetypeRowingMachine.Affordance,
   AutoMovieArchetypeRowingMachine.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.rowingMachine, ...params.colors };
   type Dimension = AutoMovieArchetypeRowingMachine.Dimension;
   type Id = AutoMovieArchetypeRowingMachine.Affordance;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
@@ -115,7 +117,7 @@ export function declareRowingMachine(
     parts: [
       {
         id: "rail",
-        color: "#2c2f33",
+        color: colors.rail,
         shape: {
           type: "box",
           width: rail,
@@ -126,7 +128,7 @@ export function declareRowingMachine(
       ...feet.map(
         ({ name }): Part => ({
           id: name,
-          color: "#2c2f33",
+          color: colors.rail,
           shape: {
             type: "box",
             width,
@@ -137,7 +139,7 @@ export function declareRowingMachine(
       ),
       {
         id: "seat",
-        color: "#1d1f22",
+        color: colors.seat,
         shape: {
           type: "box",
           width: seatWidth,
@@ -147,7 +149,7 @@ export function declareRowingMachine(
       },
       {
         id: "flywheel",
-        color: "#3a3d42",
+        color: colors.housing,
         shape: fan === undefined
           ? { type: "box", width: caseWidth, height: caseHeight, depth: caseDepth }
           : {
@@ -161,8 +163,8 @@ export function declareRowingMachine(
       },
       ...(fan === undefined ? [] : [
         ...([
-          ["fan", "#8a8d91", fanRadius, scaled(-0.5, fanThickness), scaled(0.5, fanThickness)],
-          ["fanAxle", "#55595f", stayRadius, scaled(-1, stayAt), stayAt],
+          ["fan", colors.fan, fanRadius, scaled(-0.5, fanThickness), scaled(0.5, fanThickness)],
+          ["fanAxle", colors.metal, stayRadius, scaled(-1, stayAt), stayAt],
         ] as const).map(([id, color, radius, from, to]): Part => ({
           id, color,
           shape: {
@@ -174,7 +176,7 @@ export function declareRowingMachine(
         ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map((
           [id, sign],
         ): Part => ({
-          id, color: "#55595f",
+          id, color: colors.metal,
           shape: {
             type: "strut", radius: stayRadius,
             from: { ...axle, offset: { z: axle.offset.z, x: scaled(sign, stayAt) } },
@@ -185,7 +187,7 @@ export function declareRowingMachine(
       ...plates.map(
         ({ name }): Part => ({
           id: `${name}Plate`,
-          color: "#55595f",
+          color: colors.metal,
           shape: {
             type: "box",
             width: plateWidth,
@@ -196,7 +198,7 @@ export function declareRowingMachine(
       ),
       {
         id: "handle",
-        color: "#1d1f22",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.5, right: grip },
@@ -253,7 +255,7 @@ export function declareRowingMachine(
     // The chain runs from the handle into the housing, level with the handle at rest.
     lines: [
       {
-        id: "chain", color: "#a9adb3",
+        id: "chain", color: colors.chain,
         radius: scaled(0.5, quantity<Dimension>("chain")),
         from: { part: "handle" },
         to: {

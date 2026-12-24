@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A cabinet with a bag hung in each of its six holes, the bed on it cut back at
@@ -22,12 +23,11 @@ export function declareCueTable(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeCueTable.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCueTable.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.cueTable, ...params.colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const rail = { dimension: "rail" } as const;
   const mass = { dimension: "mass" } as const;
-  const cloth: string = "#3b6e3b";
-  const wood: string = "#5a3a22";
   // The mouth lies at 45 degrees across the square corner it cuts.
   const corner = { dimension: "cut" } as const;
   const side = quantity<Dimension>("sideMouth");
@@ -141,7 +141,7 @@ export function declareCueTable(
       {
         // Seen from above, with a hole through it at every pocket.
         id: "cabinet",
-        color: "#28352b",
+        color: colors.cabinet,
         shape: {
           type: "extrusion",
           outer: [
@@ -164,7 +164,7 @@ export function declareCueTable(
       ...pockets.flatMap(([name]): Node<IAutoMovieModelElement>[] => [
         {
           id: `${name}BagFloor`,
-          color: "#1b1512",
+          color: colors.bags,
           surface: "leather",
           shape: {
             type: "tube",
@@ -176,7 +176,7 @@ export function declareCueTable(
         },
         {
           id: `${name}Bag`,
-          color: "#1b1512",
+          color: colors.bags,
           surface: "leather",
           shape: {
             type: "tube",
@@ -189,7 +189,7 @@ export function declareCueTable(
       ]),
       {
         id: "bed-center",
-        color: cloth,
+        color: colors.cloth,
         shape: { type: "box", width: across, height: drop, depth: length },
       },
       ...quarters.flatMap((
@@ -197,12 +197,12 @@ export function declareCueTable(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension>[] => [
         {
           id: quarter.bed,
-          color: cloth,
+          color: colors.cloth,
           shape: { type: "box", width: corner, height: drop, depth: run },
         },
         {
           id: quarter.rail,
-          color: wood,
+          color: colors.rails,
           shape: { type: "box", width: rail, height: upstand, depth: run },
         },
       ]),
@@ -211,7 +211,7 @@ export function declareCueTable(
           { name },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension> => ({
           id: name,
-          color: wood,
+          color: colors.rails,
           shape: { type: "box", width: across, height: upstand, depth: rail },
         }),
       ),

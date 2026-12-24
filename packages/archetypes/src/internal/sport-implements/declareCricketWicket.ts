@@ -14,13 +14,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The stumps' colour, and the bails'. */
-const ASH: string = "#ead5ad";
 
 /**
  * One side of a stump's domed top beside the groove, as shares of the stump's
@@ -53,6 +51,7 @@ export function declareCricketWicket(
   AutoMovieArchetypeCricketWicket.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.cricketWicket, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
   const groove = quantity<Dimension>("groove");
@@ -105,7 +104,7 @@ export function declareCricketWicket(
         {
           // Up to the bottom of the groove.
           id: name,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius,
@@ -125,7 +124,7 @@ export function declareCricketWicket(
         ...cheeks.map(
           ({ name: side, sign }): Node<IAutoMovieModelElement> => ({
             id: name + side,
-            color: ASH,
+            color: colors.wood,
             shape: {
               type: "loft",
               outer: [DOME_FOOT, DOME_TOP].map((section, level) =>
@@ -144,7 +143,7 @@ export function declareCricketWicket(
       ): Node<IAutoMovieModelElement>[] => [
         {
           id: name,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius: scaled(0.5, quantity<Dimension>("barrelDiameter")),
@@ -154,7 +153,7 @@ export function declareCricketWicket(
         },
         {
           id: `${name}Spigot`,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius: spigot,

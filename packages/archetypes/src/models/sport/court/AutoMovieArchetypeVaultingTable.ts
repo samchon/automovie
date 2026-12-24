@@ -9,6 +9,7 @@ import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTIN
 import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The vaulting table or horse a gymnast's hands push off from. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -48,10 +49,24 @@ export namespace AutoMovieArchetypeVaultingTable {
     | "mass";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `top`: the padded top.
+   * - `frame`: the column and the base.
+   */
+  export type Colored = "top" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.vaultingTable;
+
+  /**
    * The parameters: the kind, and any free dimension stated in place of a drawn
    * one, inside the norm's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     frameDensity: number;
@@ -63,8 +78,6 @@ export namespace AutoMovieArchetypeVaultingTable {
     kind?: Kind;
 
 
-    /** The top's colour, `#rrggbb`; an authored blue when absent. */
-    color?: string;
 
     /** The model's id, unique in a scene; `vaultingTable` when absent. */
     id?: string;

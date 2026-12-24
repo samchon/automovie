@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipmen
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A limp strip that hangs down along -Y from its socket at the origin, as equal
@@ -19,6 +20,7 @@ export function declareFootballFlag(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeFootballFlag.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.footballFlag, ...params.colors };
   const lengths = params.lengths ?? 5;
   const thickness = quantity<Dimension>("thickness");
   const height = scaled(1 / lengths, quantity<Dimension>("length"));
@@ -38,7 +40,7 @@ export function declareFootballFlag(
     parts: strips.map(
       (id): Node<IAutoMovieModelElement> => ({
         id,
-        color: "#e8452c",
+        color: colors.flag,
         shape: {
           type: "box",
           width: quantity<Dimension>("width"),

@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A level wire along X between two posts that stand just outside its span.
@@ -18,11 +19,12 @@ import { saggingBar } from "../rig-ties/saggingBar";
  */
 export function declareTightrope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTightrope.Dimension>,
-  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id" | "sag">,
+  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id" | "sag" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.tightrope, ...params.colors };
   const height = { dimension: "height" } as const;
   const span = { dimension: "span" } as const;
   const diameter = { dimension: "diameter" } as const;
@@ -48,7 +50,7 @@ export function declareTightrope(
     parts: [
       {
         id: "wire",
-        color: "#c8c3b8",
+        color: colors.wire,
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.5, right: diameter },
@@ -63,7 +65,7 @@ export function declareTightrope(
         { id, side },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
         id,
-        color: "#6b5a46",
+        color: colors.posts,
         shape: {
           type: "strut",
           radius: postRadius,

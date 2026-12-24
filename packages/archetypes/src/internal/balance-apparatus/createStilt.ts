@@ -14,7 +14,7 @@ export function createStilt(
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
-  const { id, location, strap, brace, ...sizes } = params;
+  const { id, location, colors, strap, brace, ...sizes } = params;
   return declareStilt({
     family: "stilt",
     units: STILT_UNITS,
@@ -61,7 +61,7 @@ export function createStilt(
         { terms: { width: 1, strapThickness: -2 }, minimum: 0, reason: "A foot fits between the strap's two ends." },
       ]),
     ],
-  }, { id, location, strap, brace });
+  }, { id, location, colors, strap, brace });
 }
 
 /** Authored part of the circle that a cuff leaves open where its author states none, degrees. */

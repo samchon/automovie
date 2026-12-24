@@ -6,6 +6,7 @@ import type {
 
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
@@ -79,8 +80,22 @@ export namespace AutoMovieArchetypeResistanceBand {
   /** The parameters of a loop, or of a tube, which has handles. */
   export type IParams = ILoopParams | ITubeParams;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `band`: the elastic.
+   * - `handles`: a tube's handles and their straps.
+   */
+  export type Colored = "band" | "handles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.resistanceBand;
+
   /** What both state. Lengths are in metres. */
   export interface ICommonParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `resistanceBand` when absent. */
@@ -94,9 +109,6 @@ export namespace AutoMovieArchetypeResistanceBand {
      * `stretch` of the band back in proportion. Absent, that force is unknown.
      */
     pull?: number;
-
-    /** Flat sRGB swatch of the elastic; black when absent. */
-    color?: string;
   }
 
   /** A closed flat band. */

@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
 type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
@@ -35,6 +36,7 @@ export function declareLacrosseCrosse(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeLacrosseCrosse.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.lacrosseCrosse, ...params.colors };
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -50,7 +52,7 @@ export function declareLacrosseCrosse(
   const strings: Node<IAutoMovieModelElement>[] = CORNERS.map(
     (angle, index) => ({
       id: `mesh-${index}`,
-      color: "#aeb2b0",
+      color: colors.mesh,
       shape: {
         type: "strut",
         radius: string,
@@ -61,7 +63,7 @@ export function declareLacrosseCrosse(
   );
   const bag: Node<IAutoMovieModelElement> = {
     id: "pocket-mesh",
-    color: "#aeb2b0",
+    color: colors.mesh,
     shape: {
       type: "loft",
       closed: true,
@@ -96,7 +98,7 @@ export function declareLacrosseCrosse(
     parts: [
       {
         id: "shaft",
-        color: "#28323d",
+        color: colors.shaft,
         shape: {
           type: "strut",
           radius: scaled(0.5, depth),
@@ -108,7 +110,7 @@ export function declareLacrosseCrosse(
       {
         // Rounded bars from the throat, the lowest resting on the floor.
         id: "rim",
-        color: "#d2d2cb",
+        color: colors.rim,
         shape: {
           type: "path",
           radius: rim,

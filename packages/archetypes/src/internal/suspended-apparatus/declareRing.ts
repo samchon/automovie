@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * A square raised platform with a post at each corner and ropes round it at the
@@ -22,12 +23,13 @@ import { saggingBar } from "../rig-ties/saggingBar";
  */
 export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
-  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location" | "give">,
+  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location" | "give" | "colors">,
   levels: readonly number[],
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
+  const colors = { ...SUSPENDED_COLORS.ring, ...params.colors };
   const size = { dimension: "size" } as const;
   const platform = { dimension: "platform" } as const;
   const topRope = { dimension: "topRope" } as const;
@@ -113,7 +115,7 @@ export function declareRing(
     parts: [
       {
         id: "platform",
-        color: "#3a3d42",
+        color: colors.platform,
         shape: {
           type: "box",
           width: deck,
@@ -126,7 +128,7 @@ export function declareRing(
           corner,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
           id: `${corner.id}Post`,
-          color: "#c9ccd1",
+          color: colors.posts,
           shape: {
             type: "strut",
             radius: { operator: "*", left: 0.5, right: postDiameter },
@@ -144,7 +146,7 @@ export function declareRing(
           return [
             ...sides.map((side) => ({
               id: `${side.name}Rope${index + 1}`,
-              color: "#b22222",
+              color: colors.ropes,
               shape: {
                 type: "strut" as const,
                 radius: scaled(0.5, rope),
@@ -154,7 +156,7 @@ export function declareRing(
             })),
             ...corners.map((corner) => ({
               id: `${corner.id}Tie${index + 1}`,
-              color: "#c9ccd1",
+              color: colors.posts,
               shape: {
                 type: "strut" as const,
                 radius: scaled(0.5, rope),

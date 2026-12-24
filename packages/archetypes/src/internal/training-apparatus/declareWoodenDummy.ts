@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * An upright trunk with two upper arms, a middle arm below them and one leg
@@ -28,11 +29,12 @@ import { saggingBar } from "../rig-ties/saggingBar";
  */
 export function declareWoodenDummy(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWoodenDummy.Dimension>,
-  params: Pick<AutoMovieArchetypeWoodenDummy.IParams, "id" | "location" | "mount" | "play">,
+  params: Pick<AutoMovieArchetypeWoodenDummy.IParams, "id" | "location" | "mount" | "play" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.woodenDummy, ...params.colors };
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
   const arm = { dimension: "arm" } as const;
@@ -46,7 +48,6 @@ export function declareWoodenDummy(
   const root = { dimension: "root" } as const;
   const tip = { dimension: "tip" } as const;
   const kneeReach = { dimension: "kneeReach" } as const;
-  const color = "#7a4a26";
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const middle = { operator: "-", left: shoulder, right: upperDrop } as const;
   const knee = { operator: "-", left: middle, right: lowerDrop } as const;
@@ -73,12 +74,12 @@ export function declareWoodenDummy(
   ] as const;
   const mounting: Node<IAutoMovieModelElement>[] = mount === undefined ? [] : [
     ...slats.map(([id]): Node<IAutoMovieModelElement> => ({
-      id, color,
+      id, color: colors.wood,
       shape: { type: "box", width: sum(span, post), height: quantity<Dimension>("slat"), depth: quantity<Dimension>("slatDepth") },
     })),
     // Each post ends level with the upper slat's top.
     ...posts.map(([id]): Node<IAutoMovieModelElement> => ({
-      id, color: "#5b3a20",
+      id, color: colors.posts,
       shape: { type: "box", width: post, height: sum(quantity<Dimension>("mountUpper"), scaled(0.5, quantity<Dimension>("slat"))), depth: post },
     })),
   ];
@@ -107,7 +108,7 @@ export function declareWoodenDummy(
     parts: [
       {
         id: "trunk",
-        color,
+        color: colors.wood,
         shape: {
           type: "cylinder",
           radius,
@@ -119,7 +120,7 @@ export function declareWoodenDummy(
           { name, from, to, y },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWoodenDummy.Dimension> => ({
           id: name,
-          color,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius: armRadius,
@@ -130,7 +131,7 @@ export function declareWoodenDummy(
       ),
       {
         id: "legUpper",
-        color,
+        color: colors.wood,
         shape: {
           type: "strut",
           radius: legRadius,
@@ -140,7 +141,7 @@ export function declareWoodenDummy(
       },
       {
         id: "legLower",
-        color,
+        color: colors.wood,
         shape: {
           type: "strut",
           radius: legRadius,

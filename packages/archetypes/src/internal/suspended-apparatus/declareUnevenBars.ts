@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * A low and a high bar whose inner diagonal decides how far apart they stand.
@@ -23,11 +24,12 @@ import { saggingBar } from "../rig-ties/saggingBar";
  */
 export function declareUnevenBars(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeUnevenBars.Dimension>,
-  params: Pick<AutoMovieArchetypeUnevenBars.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeUnevenBars.IParams, "location" | "id" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUnevenBars.Affordance,
   AutoMovieArchetypeUnevenBars.Dimension
 > {
+  const colors = { ...SUSPENDED_COLORS.unevenBars, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const lowHeight = { dimension: "lowHeight" } as const;
@@ -124,7 +126,7 @@ export function declareUnevenBars(
           side,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
           id: `foot-${side.name}`,
-          color: "#535969",
+          color: colors.feet,
           shape: {
             type: "plate",
             width: quantity("footWidth"),
@@ -140,7 +142,7 @@ export function declareUnevenBars(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension>[] => [
         {
           id: bar.id,
-          color: "#b8905d",
+          color: colors.bars,
           shape: {
             type: "strut",
             radius,
@@ -153,7 +155,7 @@ export function declareUnevenBars(
             side,
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
             id: `${bar.id}-post-${side.name}`,
-            color: "#8a9399",
+            color: colors.posts,
             shape: {
               type: "strut",
               radius: scaled(0.5, quantity("post")),
@@ -176,7 +178,7 @@ export function declareUnevenBars(
         side,
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeUnevenBars.Dimension> => ({
         id: `guy-${bar.id}-${side.name}`,
-        color: "#8b9096",
+        color: colors.guys,
         radius: guy,
         from: { part: `${bar.id}-post-${side.name}`, align: { y: "max" } },
         to: {

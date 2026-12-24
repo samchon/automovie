@@ -10,6 +10,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { POGO_STICK_UNITS } from "./POGO_STICK_UNITS";
+import { POGO_STICK_COLORS } from "./POGO_STICK_COLORS";
 
 type Dimension = AutoMovieArchetypePogoStick.Dimension;
 
@@ -24,7 +25,8 @@ export function createPogoStickArchetype(
   params: AutoMovieArchetypePogoStick.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePogoStick.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors: stated, ...fixed } = params;
+  const colors = { ...POGO_STICK_COLORS, ...stated };
   const leg = { dimension: "leg" } as const;
   const compression = { dimension: "compression" } as const;
   const stemLength = { dimension: "stemLength" } as const;
@@ -106,16 +108,16 @@ export function createPogoStickArchetype(
         "barrel",
         radius,
         barrel,
-        "#c2382e",
+        colors.barrel,
         scaled(0.5, { dimension: "boreDiameter" }),
       ),
-      rodPart<Dimension>("stem", radius, {}, { y: stemLength }, "#c2382e", false),
+      rodPart<Dimension>("stem", radius, {}, { y: stemLength }, colors.barrel, false),
       rodPart<Dimension>(
         "handle",
         scaled(0.5, handleDiameter),
         { x: scaled(-1, half), y: stemLength },
         { x: half, y: stemLength },
-        "#24262a",
+        colors.grips,
         false,
       ),
       ...(["left", "right"] as const).map((side) =>
@@ -124,7 +126,7 @@ export function createPogoStickArchetype(
           pedalLength,
           pedalThickness,
           pedalDepth,
-          "#24262a",
+          colors.grips,
         ),
       ),
       rodPart<Dimension>(
@@ -132,7 +134,7 @@ export function createPogoStickArchetype(
         scaled(0.5, shaftDiameter),
         { y: shaftBottom },
         { y: shaftTop },
-        "#b9bcc2",
+        colors.shaft,
         false,
       ),
       {
@@ -140,7 +142,7 @@ export function createPogoStickArchetype(
           "foot",
           scaled(0.5, { dimension: "footDiameter" }),
           footHeight,
-          "#1b1b1d",
+          colors.foot,
         ),
         surface: "rubber",
       },

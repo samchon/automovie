@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * Four walls round the floor, the front one at +Z to its out line and the sides
@@ -23,6 +24,7 @@ export function declareSquashCourt(
   AutoMovieArchetypeSquashCourt.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.squashCourt, ...params.colors };
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
   const front = scaled(0.5, quantity<Dimension>("length"));
@@ -30,7 +32,6 @@ export function declareSquashCourt(
   const frontLine = quantity<Dimension>("front");
   const backLine = quantity<Dimension>("back");
   const outer = sum(width, scaled(2, thickness));
-  const plaster: string = "#f4f4f0";
   // The left is a player's who faces the front wall.
   const sides = [
     { name: "leftWall", side: 1 },
@@ -45,19 +46,19 @@ export function declareSquashCourt(
     parts: [
       {
         id: "frontWall",
-        color: plaster,
+        color: colors.walls,
         shape: { type: "box", width: outer, height: frontLine, depth: thickness },
       },
       {
         id: "backWall",
-        color: plaster,
+        color: colors.walls,
         shape: { type: "box", width: outer, height: backLine, depth: thickness },
       },
       ...sides.map(
         // Its outline runs from the back of the court (-X) to the front.
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: plaster,
+          color: colors.walls,
           shape: {
             type: "extrusion",
             outer: [
@@ -72,7 +73,7 @@ export function declareSquashCourt(
       ),
       {
         id: "tin",
-        color: "#c0392b",
+        color: colors.tin,
         shape: {
           type: "box",
           width,

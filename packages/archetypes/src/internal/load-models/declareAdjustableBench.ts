@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * A back pad and a seat pad, each turning on an axle of its own, over a base of
@@ -28,6 +29,7 @@ export function declareAdjustableBench(
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
+  const colors = { ...LOAD_COLORS.bench, ...params.colors };
   type Dimension = AutoMovieArchetypeBench.Dimension;
   type Id = AutoMovieArchetypeBench.Affordance;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
@@ -35,8 +37,6 @@ export function declareAdjustableBench(
   type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Id>, Dimension>;
   type Line = IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension>;
   type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>;
-  const STEEL = "#3a3d42";
-  const PAD = "#1f2124";
   const back = { dimension: "back" } as const;
   const seat = { dimension: "seat" } as const;
   const width = { dimension: "width" } as const;
@@ -119,16 +119,16 @@ export function declareAdjustableBench(
     name: "adjustable weight bench",
     draw,
     parts: [
-      { id: "back-pad", color: PAD, shape: { type: "box", width, height: pad, depth: back }, ...gives },
-      { id: "seat-pad", color: PAD, shape: { type: "box", width, height: pad, depth: seat }, ...gives },
+      { id: "back-pad", color: colors.pads, shape: { type: "box", width, height: pad, depth: back }, ...gives },
+      { id: "seat-pad", color: colors.pads, shape: { type: "box", width, height: pad, depth: seat }, ...gives },
       ...feet.map(({ name, span }): Part => ({
         id: name,
-        color: STEEL,
+        color: colors.frame,
         shape: { type: "box", width: span, height: tube, depth: tube },
       })),
       {
         id: "spine",
-        color: STEEL,
+        color: colors.frame,
         shape: {
           type: "box",
           width: tube,
@@ -138,7 +138,7 @@ export function declareAdjustableBench(
       },
       {
         id: "post",
-        color: STEEL,
+        color: colors.frame,
         shape: {
           type: "box",
           width: tube,
@@ -146,12 +146,12 @@ export function declareAdjustableBench(
           depth: tube,
         },
       },
-      { id: "yoke", color: STEEL, shape: { type: "box", width: outer, height: tube, depth: tube } },
+      { id: "yoke", color: colors.frame, shape: { type: "box", width: outer, height: tube, depth: tube } },
       ...sides.flatMap(({ name }): Part[] => [
-        { id: `riser-${name}`, color: STEEL, shape: { type: "box", width: tube, height: swept, depth: tube } },
+        { id: `riser-${name}`, color: colors.frame, shape: { type: "box", width: tube, height: swept, depth: tube } },
         {
           id: `arm-${name}`,
-          color: STEEL,
+          color: colors.frame,
           shape: {
             type: "box",
             width: tube,
@@ -162,7 +162,7 @@ export function declareAdjustableBench(
       ]),
       ...axles.map(({ name, z }): Part => ({
         id: name,
-        color: "#b8bcc2",
+        color: colors.metal,
         shape: {
           type: "strut",
           radius: thin,
@@ -174,7 +174,7 @@ export function declareAdjustableBench(
         ? [
             {
               id: "roller",
-              color: PAD,
+              color: colors.pads,
               shape: {
                 type: "strut",
                 radius: { operator: "*", left: 0.5, right: rollerDiameter },
@@ -190,7 +190,7 @@ export function declareAdjustableBench(
             } satisfies Part,
             {
               id: "roller-post",
-              color: STEEL,
+              color: colors.frame,
               shape: {
                 type: "strut",
                 radius: thin,
@@ -280,7 +280,7 @@ export function declareAdjustableBench(
     lines: [
       {
         id: "back-support",
-        color: "#b8bcc2",
+        color: colors.metal,
         radius: thin,
         from: { part: null, offset: { y: tube, z: { operator: "*", left: -1, right: { dimension: "propFoot" } } } },
         to: {
@@ -292,7 +292,7 @@ export function declareAdjustableBench(
       {
         // Halfway between the seat's axle and its front edge.
         id: "seat-support",
-        color: "#b8bcc2",
+        color: colors.metal,
         radius: thin,
         from: { part: "yoke", align: { z: "max" } },
         to: {

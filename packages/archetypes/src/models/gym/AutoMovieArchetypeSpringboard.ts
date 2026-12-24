@@ -8,6 +8,7 @@ import type {
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** The springboard a gymnast takes off from at the vault. */
 export namespace AutoMovieArchetypeSpringboard {
@@ -64,8 +65,21 @@ export namespace AutoMovieArchetypeSpringboard {
     Record<Dimension, AutoMovieModelUnit>
   > = SPRINGBOARD_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `board`, `base`, `springs`: each its own.
+   */
+  export type Colored = "springs" | "board" | "base";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.springboard;
+
   /** The parameters: the mass, and any figure in place of the norm's. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
 

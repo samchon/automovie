@@ -6,6 +6,7 @@ import type {
 
 import { SUSPENSION_TRAINER_UNITS } from "../../internal/strength-equipment/SUSPENSION_TRAINER_UNITS";
 import { createSuspensionTrainer } from "../../internal/strength-equipment/createSuspensionTrainer";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** Two straps with handles and foot loops, hung from one place overhead. */
 export namespace AutoMovieArchetypeSuspensionTrainer {
@@ -68,8 +69,21 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `straps`, `handles`: each its own.
+   */
+  export type Colored = "handles" | "straps";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.suspensionTrainer;
+
   /** One trainer. Lengths are in metres. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `suspensionTrainer` when absent. */
@@ -107,8 +121,5 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
 
     /** The whole trainer, kilograms. */
     mass: number;
-
-    /** Flat sRGB swatch of the webbing; black when absent. */
-    color?: string;
   }
 }

@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { declareSwivel } from "./declareSwivel";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * One column with its weight stack, its pulley and the handle that hangs from
@@ -34,8 +35,7 @@ export function declareCableColumn(
   ids: ICableColumnIds,
   x: Length,
 ): ICableMachineForm {
-  const STEEL = "#3a3d42";
-  const BRIGHT = "#b8bcc2";
+  const colors = { ...STRENGTH_COLORS.cableMachine, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const width = quantity<Dimension>("width");
@@ -67,7 +67,7 @@ export function declareCableColumn(
 
   const post = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
     id: id(part),
-    color: STEEL,
+    color: colors.frame,
     shape: {
       type: "box",
       width: tube,
@@ -77,7 +77,7 @@ export function declareCableColumn(
   });
   const beam = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
     id: id(part),
-    color: STEEL,
+    color: colors.frame,
     shape: { type: "box", width: tube, height: tube, depth },
   });
   const plates = (
@@ -85,7 +85,7 @@ export function declareCableColumn(
     tall: Length,
   ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
     id: id(part),
-    color: "#55595f",
+    color: colors.stack,
     shape: {
       type: "box",
       width: stackWidth,
@@ -100,7 +100,7 @@ export function declareCableColumn(
     const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
     return {
       id: id(part),
-      color: BRIGHT,
+      color: colors.metal,
       shape: {
         type: "strut",
         radius: scaled(0.5, quantity<Dimension>("rod")),
@@ -139,21 +139,21 @@ export function declareCableColumn(
       ...["foot-front", "foot-rear"].map((
         part,
       ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-        id: id(part), color: STEEL,
+        id: id(part), color: colors.frame,
         shape: { type: "box", width, height: tube, depth: tube },
       })),
       rod("rod-left", 1), rod("rod-right", -1),
       ...(whole ? [] : [plates("stack-resting", resting)]),
       plates("stack-lifted", lifted),
       {
-        id: id("carriage"), color: BRIGHT,
+        id: id("carriage"), color: colors.metal,
         shape: {
           type: "box", width: tube,
           height: quantity<Dimension>("carriageHeight"), depth: quantity<Dimension>("carriageDepth"),
         },
       },
       {
-        id: id("pulley-arm"), color: BRIGHT,
+        id: id("pulley-arm"), color: colors.metal,
         shape: {
           type: "strut", radius: scaled(0.5, quantity<Dimension>("pulleyArm")),
           from: { part: id("carriage"), align: { z: "min" } },
@@ -161,7 +161,7 @@ export function declareCableColumn(
         },
       },
       {
-        id: id("pulley"), color: "#1d1f22",
+        id: id("pulley"), color: colors.handle,
         shape: {
           type: "strut", radius: scaled(0.5, pulley),
           from: { part: null, offset: { ...axle, x: sum(x, scaled(-0.5, quantity<Dimension>("pulleyWidth"))) } },
@@ -169,7 +169,7 @@ export function declareCableColumn(
         },
       },
       {
-        id: id("handle"), color: "#1d1f22",
+        id: id("handle"), color: colors.handle,
         shape: {
           type: "strut", radius: scaled(0.5, handleDiameter),
           from: { part: null, offset: { ...held, x: sum(x, scaled(-0.5, handleLength)) } },
@@ -251,22 +251,22 @@ export function declareCableColumn(
     // stack follows the handle by a ratio and does not pull it back.
     lines: [
       {
-        id: id("cable-stack"), color: BRIGHT, radius: cable,
+        id: id("cable-stack"), color: colors.metal, radius: cable,
         from: { part: id("stack-lifted"), align: { y: "max" } },
         to: { part: id("top"), align: { y: "min" } },
       },
       {
-        id: id("cable-top"), color: BRIGHT, radius: cable,
+        id: id("cable-top"), color: colors.metal, radius: cable,
         from: { part: id("top"), align: { y: "min", z: "min" } },
         to: { part: id("pulley") },
       },
-      { id: id("cable-hand"), color: BRIGHT, radius: cable, from: { part: id("pulley") }, to: end },
+      { id: id("cable-hand"), color: colors.metal, radius: cable, from: { part: id("pulley") }, to: end },
       ...(params.yoke === undefined
         ? []
         : (["min", "max"] as const).map((
           side,
         ): ICableMachineForm.Node<IAutoMovieModelLine> => ({
-            id: id(`yoke-${side}`), color: "#1d1f22", radius: cable,
+            id: id(`yoke-${side}`), color: colors.handle, radius: cable,
             from: end, to: { part: id("handle"), align: { y: side } },
           }))),
     ],

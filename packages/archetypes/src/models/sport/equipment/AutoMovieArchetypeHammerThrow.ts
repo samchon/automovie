@@ -9,6 +9,7 @@ import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_TH
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Declares the hammer of the hammer throw, a metal head on a wire. */
 export namespace AutoMovieArchetypeHammerThrow {
@@ -61,10 +62,23 @@ export namespace AutoMovieArchetypeHammerThrow {
   > = HAMMER_THROW_REFERENCE;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `head`, `wire`, `handle`: each its own.
+   */
+  export type Colored = "head" | "wire" | "handle";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.hammerThrow;
+
+  /**
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     handleDiameter: number;
     handleWidth: number;

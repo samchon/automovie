@@ -13,7 +13,7 @@ export function createTightrope(
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
-  const { id, location, ...fixed } = params;
+  const { id, location, colors, ...fixed } = params;
   return declareTightrope(
     {
       family: "tightrope",
@@ -30,6 +30,6 @@ export function createTightrope(
         ...(params.sag === undefined ? {} : { sag: "The wire gives under its walker." }),
       }),
     },
-    { id, location },
+    { id, location, colors },
   );
 }

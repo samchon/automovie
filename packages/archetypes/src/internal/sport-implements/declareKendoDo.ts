@@ -12,6 +12,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The do: a rigid plate bent round the trunk's front and flanks, and the padded
@@ -20,6 +21,7 @@ import { kendoPad } from "./kendoPad";
 export function declareKendoDo(
   params: AutoMovieArchetypeKendoDo.IParams,
 ): IKendoPiece<AutoMovieArchetypeKendoDo.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoDo, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -58,13 +60,13 @@ export function declareKendoDo(
     parts: [
       {
         id: "plate",
-        color: "#2b1d1a",
+        color: colors.plate,
         density: params.densities?.plate ?? KENDO_ARMOUR_DENSITIES.plate,
         shape: { type: "extrusion", outer: band(0, 180), depth: plateHeight },
       },
       {
         id: "chest",
-        ...kendoPad(params),
+        ...kendoPad(params, colors.pad),
         shape: {
           type: "extrusion",
           outer: band(difference(90, chest), sum(90, chest)),

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /** A padded top on four legs. */
 export function declareBench(
@@ -17,6 +18,7 @@ export function declareBench(
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
+  const colors = { ...LOAD_COLORS.bench, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -41,7 +43,7 @@ export function declareBench(
     parts: [
       {
         id: "pad",
-        color: "#2c2f33",
+        color: colors.pads,
         shape: { type: "box", width, height: pad, depth: length },
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
@@ -60,7 +62,7 @@ export function declareBench(
         };
         return {
           id: `leg-${name}`,
-          color: "#b8bcc2",
+          color: colors.metal,
           shape: {
             type: "strut",
             radius: leg,

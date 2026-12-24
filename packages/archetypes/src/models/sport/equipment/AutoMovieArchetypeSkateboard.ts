@@ -8,6 +8,7 @@ import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD
 import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
 import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A skateboard with its trucks and wheels. */
 export namespace AutoMovieArchetypeSkateboard {
@@ -159,6 +160,16 @@ export namespace AutoMovieArchetypeSkateboard {
   >;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `deck`, `trucks`, `wheels`: each its own.
+   */
+  export type Colored = "deck" | "trucks" | "wheels";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.skateboard;
+
+  /**
    * The parameters: the deck, the weight and any size the author states. A
    * `specimen` states its `width`, `length` and `wheelbase`; a read deck brings
    * its own.
@@ -166,6 +177,9 @@ export namespace AutoMovieArchetypeSkateboard {
   export interface IParams extends Partial<
     Record<Free | "width" | "length" | "wheelbase", number>
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
     tread: number;

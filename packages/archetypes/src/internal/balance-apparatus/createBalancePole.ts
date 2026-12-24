@@ -14,7 +14,7 @@ export function createBalancePole(
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
-  const { id, location, ...fixed } = params;
+  const { id, location, colors, ...fixed } = params;
   return declareBalancePole({
     family: "balancePole",
     units: BALANCE_POLE_UNITS,
@@ -32,5 +32,5 @@ export function createBalancePole(
       }),
       hand: { ...authoredLimit<AutoMovieArchetypeBalancePole.Dimension>("m", "The two hands lie beside each other."), maximum: "grip" },
     },
-  }, { id, location, drop: params.drop });
+  }, { id, location, colors, drop: params.drop });
 }

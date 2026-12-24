@@ -8,6 +8,7 @@ import type {
 import { KENDO_MEN_REFERENCE } from "../../../internal/sport-implements/KENDO_MEN_REFERENCE";
 import { KENDO_MEN_UNITS } from "../../../internal/sport-implements/KENDO_MEN_UNITS";
 import { createKendoMen } from "../../../internal/sport-implements/createKendoMen";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The men, the helmet of kendo armour, with its grille, shoulder flaps and throat flap. */
 export namespace AutoMovieArchetypeKendoMen {
@@ -93,8 +94,22 @@ export namespace AutoMovieArchetypeKendoMen {
   /** What a size is that neither its author nor a share of the piece gives. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_MEN_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `grille`: the bars before the face.
+   * - `pad`: the quilted shell and its flaps.
+   */
+  export type Colored = "grille" | "pad";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.kendoMen;
+
   /** The parameters. A lesser size follows the outer ones when absent. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     width: number;
     height: number;

@@ -6,6 +6,7 @@ import type {
 
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
 /** A dumbbell: a short handle between two weights, for one hand. */
 export namespace AutoMovieArchetypeDumbbell {
@@ -52,8 +53,21 @@ export namespace AutoMovieArchetypeDumbbell {
     Record<Dimension, AutoMovieModelUnit>
   > = DUMBBELL_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `handle`, `heads`: each its own.
+   */
+  export type Colored = "handle" | "heads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.dumbbell;
+
   /** The parameters: the measured handle, mass and head proportions. */
   export interface IParams extends Record<Dimension, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `dumbbell` when absent. */

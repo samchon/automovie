@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { CURL_BAR_UNITS } from "./CURL_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A bar bent into a shallow W, with a slanted grip on either side of each bend.
@@ -25,8 +26,9 @@ export function createCurlBar(
   params: AutoMovieArchetypeCurlBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.curlBar, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
-  const sleeves = declareBarSleeves(params.discs !== undefined);
+  const sleeves = declareBarSleeves(params.discs !== undefined, colors);
   const drawn = drawBarSleeves(params);
   const first = scaled(0.5, quantity<Dimension>("middle"));
   const second = sum(first, quantity<Dimension>("inner"));
@@ -56,7 +58,7 @@ export function createCurlBar(
     vanish?: true,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: "#b8bcc2",
+    color: colors.bar,
     shape: {
       type: "strut",
       radius: scaled(0.5, diameter),

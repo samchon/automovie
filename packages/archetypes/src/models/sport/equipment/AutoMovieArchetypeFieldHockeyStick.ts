@@ -7,6 +7,7 @@ import type {
 import { FIELD_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
 import { FIELD_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_UNITS";
 import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Declares a field hockey stick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
@@ -77,6 +78,17 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
   export type Affordance = "blade" | "grip";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `stick`: the head and the shaft.
+   * - `grip`: the tape round the handle.
+   */
+  export type Colored = "grip" | "stick";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.fieldHockeyStick;
+
+  /**
    * The identifier, the measured weight and head, and any size stated in place of
    * its reference. The edges are half of the stick's depth and the back's flat is
    * half of its breadth, where the author states neither.
@@ -84,6 +96,9 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "across" | "gauge">, number>
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `fieldHockeyStick` when absent. */

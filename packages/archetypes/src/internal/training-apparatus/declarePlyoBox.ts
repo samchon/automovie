@@ -9,17 +9,18 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /** A closed box of wooden boards on the floor, stepped or jumped onto. */
 export function declarePlyoBox(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePlyoBox.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePlyoBox.Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.plyoBox, ...params.colors };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const board = quantity<Dimension>("board");
-  const color = "#c9a36b";
   const inside = (outer: Length) => difference(outer, scaled(2, board));
   const ring = (
     x: Length, y: Length,
@@ -42,7 +43,7 @@ export function declarePlyoBox(
     parts: [
       {
         // The four sides, standing round the lid and the bottom.
-        id: "box", color,
+        id: "box", color: colors.box,
         shape: {
           type: "extrusion",
           outer: ring(width, depth),
@@ -51,7 +52,7 @@ export function declarePlyoBox(
         },
       },
       ...panels.map(({ id }) => ({
-        id, color,
+        id, color: colors.box,
         shape: { type: "box" as const, width: inside(width), height: board, depth: inside(depth) },
       })),
     ],

@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A cylinder hanging from its hook at the origin, straight or on the strands of
@@ -20,8 +21,9 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareHeavyBag(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<AutoMovieArchetypeHeavyBag.IParams, "id" | "location" | "chain" | "squeeze">,
+  params: Pick<AutoMovieArchetypeHeavyBag.IParams, "id" | "location" | "chain" | "squeeze" | "colors">,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.heavyBag, ...params.colors };
   const { chain, squeeze } = params;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
@@ -31,7 +33,7 @@ export function declareHeavyBag(
     ? []
     : Array.from({ length: count }, (_, index): Node<IAutoMovieModelElement> => ({
         id: `chain-${index + 1}`,
-        color: "#a9adb3",
+        color: colors.chain,
         surface: "steel",
         shape: {
           type: "strut",
@@ -76,7 +78,7 @@ export function declareHeavyBag(
     parts: [
       {
         id: "bag",
-        color: "#2b2b2e",
+        color: colors.bag,
         shape: { type: "cylinder", radius: scaled(0.5, diameter), height },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },

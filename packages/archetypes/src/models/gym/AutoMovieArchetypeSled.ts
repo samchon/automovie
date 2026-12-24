@@ -7,6 +7,7 @@ import type {
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A push sled, also called a prowler, with two poles to push it by. */
 export namespace AutoMovieArchetypeSled {
@@ -84,6 +85,16 @@ export namespace AutoMovieArchetypeSled {
   > = SLED_MODELS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `base`, `poles`: each its own.
+   */
+  export type Colored = "base" | "poles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.sled;
+
+  /**
    * The measured push poles and base, metres and kilograms, and the author's own
    * sizes in place of the named sled's.
    */
@@ -91,6 +102,9 @@ export namespace AutoMovieArchetypeSled {
     extends
       Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
       Partial<Record<"length" | "width" | "height" | "mass", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /**
      * Rogue's sled, which gives the length, width, height and mass the author

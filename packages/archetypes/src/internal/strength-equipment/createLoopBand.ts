@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A closed flat band: two bends with an upper and a lower run between them.
@@ -25,6 +26,7 @@ export function createLoopBand(
   params: AutoMovieArchetypeResistanceBand.ILoopParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.resistanceBand, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -33,7 +35,6 @@ export function createLoopBand(
   const outside = sum(inside, thickness);
   /** From a bend's axis to the middle of either run. */
   const run = sum(inside, scaled(0.5, thickness));
-  const color = params.color ?? "#1f2124";
   const ends = [
     {
       part: "bend-near",
@@ -94,7 +95,7 @@ export function createLoopBand(
     },
     parts: ends.map(({ part, arc }): Node<IAutoMovieModelElement> => ({
       id: part,
-      color,
+      color: colors.band,
       surface: "rubber",
       shape: {
         type: "tube",
@@ -143,7 +144,7 @@ export function createLoopBand(
     }),
     lines: runs.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `run-${name}`,
-      color,
+      color: colors.band,
       section: { width, thickness, across: { x: 1, y: 0, z: 0 } },
       from: { part: "bend-near", axes: "model", offset: { y: scaled(side, run) } },
       to: { part: "bend-far", axes: "model", offset: { y: scaled(side, run) } },

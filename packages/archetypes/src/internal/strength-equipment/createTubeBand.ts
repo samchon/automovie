@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * An elastic tube held at its middle, with a handle on a strap at either end.
@@ -24,6 +25,7 @@ export function createTubeBand(
   params: AutoMovieArchetypeResistanceBand.ITubeParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.resistanceBand, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const strap = quantity<Dimension>("strap");
@@ -37,7 +39,6 @@ export function createTubeBand(
     right: scaled(0.5, handleDiameter),
   } as const;
   const reach = sum(scaled(0.5, length), strap);
-  const color = params.color ?? "#1f2124";
   const halves = [
     {
       name: "left",
@@ -94,7 +95,7 @@ export function createTubeBand(
     },
     parts: halves.map(({ name, side }): Node<IAutoMovieModelElement> => ({
       id: `handle-${name}`,
-      color: "#2c2f33",
+      color: colors.handles,
       shape: {
         type: "strut",
         radius: scaled(0.5, handleDiameter),
@@ -140,14 +141,14 @@ export function createTubeBand(
     lines: halves.flatMap(({ name, side }): Node<IAutoMovieModelLine>[] => [
       {
         id: `tube-${name}`,
-        color,
+        color: colors.band,
         radius,
         from: { part: null, offset: { y: level } },
         to: { part: `handle-${name}`, axes: "model", offset: { x: scaled(-side, strap) } },
       },
       ...(["min", "max"] as const).map((end): Node<IAutoMovieModelLine> => ({
         id: `strap-${name}-${end}`,
-        color: "#2c2f33",
+        color: colors.handles,
         radius: scaled(0.5, quantity<Dimension>("strapDiameter")),
         from: { part: `handle-${name}`, axes: "model", offset: { x: scaled(-side, strap) } },
         to: { part: `handle-${name}`, align: { y: end } },

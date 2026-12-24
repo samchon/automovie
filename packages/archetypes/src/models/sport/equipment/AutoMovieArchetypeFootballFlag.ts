@@ -6,6 +6,7 @@ import type {
 
 import { FOOTBALL_FLAG_BANDS } from "../../../internal/sport-implements/FOOTBALL_FLAG_BANDS";
 import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** One flag of flag football, the strip that hangs from a player's belt. */
 export namespace AutoMovieArchetypeFootballFlag {
@@ -56,10 +57,23 @@ export namespace AutoMovieArchetypeFootballFlag {
     FOOTBALL_FLAG_BANDS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `flag`: the strip.
+   */
+  export type Colored = "flag";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.footballFlag;
+
+  /**
    * The author states the mass. A size left out is the middle of the rules'
    * range.
    */
   export interface IParams extends Partial<Record<Size, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** How far the strip turns at a hinge either way, degrees; 80 when absent. */

@@ -5,12 +5,14 @@ import type {
 
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** A level slab of freshwater ice with its upper face at Y = 0. */
 export function declareIcePatch(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeIcePatch.Dimension>,
   params: AutoMovieArchetypeIcePatch.IParams,
 ): IAutoMovieModelDeclaration<"top", AutoMovieArchetypeIcePatch.Dimension> {
+  const colors = { ...SPORT_COLORS.icePatch, ...params.colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -23,7 +25,7 @@ export function declareIcePatch(
     parts: [
       {
         id: "ice",
-        color: "#b6d7eb",
+        color: colors.ice,
         surface: "ice",
         shape: { type: "box", width, height: thickness, depth: length },
       },

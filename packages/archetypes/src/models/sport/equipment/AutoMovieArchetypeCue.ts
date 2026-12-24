@@ -11,6 +11,7 @@ import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE"
 import { CUE_SHAFTS } from "../../../internal/sport-implements/CUE_SHAFTS";
 import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
 import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Declares a pool cue of two pieces. */
 export namespace AutoMovieArchetypeCue {
@@ -115,10 +116,25 @@ export namespace AutoMovieArchetypeCue {
   > = CUE_SHAFTS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `butt`, `shaft`: the two lengths.
+   * - `joint`, `pin`: the collars where they meet, and the screw between them.
+   * - `ferrule`, `tip`: the end at the ball.
+   */
+  export type Colored = "butt" | "joint" | "pin" | "shaft" | "ferrule" | "tip";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cue;
+
+  /**
    * The parameters: the butt, the shaft, and any free dimension the author states.
    * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Viking's butt size, which sets `butt`; drawn from the seed when absent. */
     buttSize?: Butt | "specimen";

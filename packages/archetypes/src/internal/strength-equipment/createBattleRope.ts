@@ -15,6 +15,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
 import { declareSwivel } from "./declareSwivel";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * One rope round an anchor, its two halves lying on the floor toward `-Z` with a
@@ -24,7 +25,7 @@ export function createBattleRope(
   params: AutoMovieArchetypeBattleRope.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const ROPE = params.color ?? "#1f2124";
+  const colors = { ...STRENGTH_COLORS.battleRope, ...params.colors };
   const height = quantity<Dimension>("height");
   const reach = quantity<Dimension>("reach");
   const hand = quantity<Dimension>("hand");
@@ -107,7 +108,7 @@ export function createBattleRope(
     },
     parts: [
       {
-        id: "bight", color: ROPE,
+        id: "bight", color: colors.rope,
         shape: {
           type: "strut", radius,
           from: { part: null, offset: { x: scaled(-1, round), y: height } },
@@ -115,7 +116,7 @@ export function createBattleRope(
         },
       },
       ...sides.map(({ name, side }): Node<IAutoMovieModelElement> => ({
-        id: `handle-${name}`, color: "#3a3d42", surface: "rubber",
+        id: `handle-${name}`, color: colors.handles, surface: "rubber",
         shape: {
           type: "strut", radius: level,
           from: { part: null, offset: { x: scaled(side, apart), y: level, z: front } },
@@ -146,7 +147,7 @@ export function createBattleRope(
     ]),
     // Without its matter a half is one straight cord, which is only shown as slack.
     lines: sides.map(({ name, side }): Node<IAutoMovieModelLine> => ({
-      id: `rope-${name}`, color: ROPE, radius,
+      id: `rope-${name}`, color: colors.rope, radius,
       length: difference(quantity<Dimension>("half"), hand),
       ...(params.matter === undefined ? {} : { matter: params.matter }),
       from: { part: null, offset: { x: scaled(side, round), y: height } },

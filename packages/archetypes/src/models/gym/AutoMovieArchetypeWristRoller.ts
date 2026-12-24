@@ -6,6 +6,7 @@ import type {
 
 import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
 import { createWristRoller } from "../../internal/strength-equipment/createWristRoller";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A bar that both hands turn to wind up a strap with a load on it. */
 export namespace AutoMovieArchetypeWristRoller {
@@ -57,8 +58,22 @@ export namespace AutoMovieArchetypeWristRoller {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bar`: the bar and the clip under it.
+   * - `grips`, `strap`: each its own.
+   */
+  export type Colored = "bar" | "grips" | "strap";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.wristRoller;
+
   /** One wrist roller. Lengths are in metres. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `wristRoller` when absent. */

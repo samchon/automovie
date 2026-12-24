@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * An arched deck over a base, sprung between them, that a vaulter runs up along
@@ -24,8 +25,9 @@ import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
  */
 export function declareSpringboard(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<AutoMovieArchetypeSpringboard.IParams, "location" | "id" | "springs" | "rows" | "press">,
+  params: Pick<AutoMovieArchetypeSpringboard.IParams, "location" | "id" | "springs" | "rows" | "press" | "colors">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSpringboard.Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.springboard, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -60,7 +62,7 @@ export function declareSpringboard(
           const z = sum(back, scaled(share, crest));
           return {
             id: `spring-${row + 1}-${index + 1}`,
-            color: "#8b9096",
+            color: colors.springs,
             radius: scaled(0.5, quantity<Dimension>("spring")),
             from: { part: null, offset: { x, y: base, z } },
             to: {
@@ -83,12 +85,12 @@ export function declareSpringboard(
     parts: [
       {
         id: "board",
-        color: "#c9b48a",
+        color: colors.board,
         shape: { type: "extrusion", outer: [...face(deck).reverse(), ...face(0)], depth: width },
       },
       {
         id: "base",
-        color: "#8a6f45",
+        color: colors.base,
         shape: { type: "box", width, height: base, depth: quantity<Dimension>("baseLength") },
       },
     ],

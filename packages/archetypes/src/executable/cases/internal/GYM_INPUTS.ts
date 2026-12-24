@@ -69,7 +69,7 @@ export const GYM_INPUTS = {
     },
     tube: {
       length: 1.2, stretch: 0.9, diameter: 0.012, handleLength: 0.13,
-      handleDiameter: 0.032, strap: 0.12, mass: 0.35, color: "#2f7d4f",
+      handleDiameter: 0.032, strap: 0.12, mass: 0.35, colors: { band: "#2f7d4f" },
     },
   },
   /**

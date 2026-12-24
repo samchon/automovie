@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
@@ -23,6 +24,7 @@ export function declareJavelin(
   AutoMovieArchetypeJavelin.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.javelin, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const balance = quantity<Dimension>("balance");
@@ -48,7 +50,7 @@ export function declareJavelin(
     parts: [
       {
         id: "head",
-        color: "#8d9197",
+        color: colors.head,
         surface: "steel",
         shape: {
           type: "tube",
@@ -61,7 +63,7 @@ export function declareJavelin(
       },
       {
         id: "shaft",
-        color: "#c9ccd1",
+        color: colors.shaft,
         shape: {
           type: "tube",
           stations: [
@@ -73,7 +75,7 @@ export function declareJavelin(
       },
       {
         id: "tail",
-        color: "#c9ccd1",
+        color: colors.shaft,
         shape: {
           type: "tube",
           stations: [
@@ -86,7 +88,7 @@ export function declareJavelin(
       },
       {
         id: "cord",
-        color: "#2c2f33",
+        color: colors.cord,
         density: 0,
         shape: {
           type: "strut",

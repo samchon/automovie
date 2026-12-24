@@ -16,7 +16,7 @@ export function createUnevenBarsArchetype(
   AutoMovieArchetypeUnevenBars.Affordance,
   AutoMovieArchetypeUnevenBars.Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
   return declareUnevenBars(withReference<AutoMovieArchetypeUnevenBars.Dimension>({
     family: "unevenBars",
     units: UNEVEN_BARS_UNITS,
@@ -30,5 +30,5 @@ export function createUnevenBarsArchetype(
     constraints: [
       { terms: { between: 1, length: -1 }, maximum: 0, reason: "The posts stand under the rail." },
     ],
-  }, UNEVEN_BARS_REFERENCE), { location, id });
+  }, UNEVEN_BARS_REFERENCE), { location, id, colors });
 }

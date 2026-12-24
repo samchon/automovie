@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A blade standing on its toe, with a rounded face, a spine that swells toward
@@ -23,6 +24,7 @@ export function declareCricketBat(
   AutoMovieArchetypeCricketBat.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.cricketBat, ...params.colors };
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -39,7 +41,7 @@ export function declareCricketBat(
     parts: [
       {
         id: "blade",
-        color: "#e8d3a1",
+        color: colors.blade,
         shape: {
           type: "loft",
           outer: [
@@ -62,7 +64,7 @@ export function declareCricketBat(
       },
       {
         id: "handle",
-        color: "#1d1d1d",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: scaled(0.5, grip),

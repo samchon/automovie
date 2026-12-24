@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { touching } from "../contact-surfaces/touching";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * A round body with a level handle on two horns over its top.
@@ -22,6 +23,7 @@ export function declareKettlebell(
   AutoMovieArchetypeKettlebell.Affordance,
   AutoMovieArchetypeKettlebell.Dimension
 > {
+  const colors = { ...LOAD_COLORS.kettlebell, ...params.colors };
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
   const handleDiameter = { dimension: "handleDiameter" } as const;
@@ -63,12 +65,12 @@ export function declareKettlebell(
     parts: [
       {
         id: "body",
-        color: "#ecbe23",
+        color: colors.body,
         shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: diameter } },
       },
       ...(params.base === undefined ? [] : [{
         id: "foot",
-        color: "#ecbe23",
+        color: colors.body,
         shape: {
           type: "strut" as const,
           radius: { operator: "*", left: 0.5, right: base } as const,
@@ -87,7 +89,7 @@ export function declareKettlebell(
       } satisfies Part]),
       {
         id: "handle",
-        color: "#b8bcc2",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: slim,
@@ -100,7 +102,7 @@ export function declareKettlebell(
           { name, edge, side },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
           id: `horn-${name}`,
-          color: "#b8bcc2",
+          color: colors.handle,
           shape: {
             type: "strut",
             radius: slim,

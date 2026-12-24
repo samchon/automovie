@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
 import { flexingDeck } from "./flexingDeck";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
@@ -24,6 +25,7 @@ export function declareSki(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSki.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSki.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.ski, ...params.colors };
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
   const endThickness = quantity<Dimension>("endThickness");
@@ -97,7 +99,7 @@ export function declareSki(
     parts: [
       {
         id: "ski",
-        color: "#d6202b",
+        color: colors.ski,
         shape: {
           type: "loft",
           outer: [
@@ -123,7 +125,7 @@ export function declareSki(
       },
       ...pieces.map(({ id }) => ({
         id,
-        color: "#25282d",
+        color: colors.binding,
         shape: {
           type: "box" as const,
           width: quantity<Dimension>("bindingWidth"),

@@ -8,6 +8,7 @@ import { CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRI
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
 import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A cricket wicket: three stumps with two bails on them. */
 export namespace AutoMovieArchetypeCricketWicket {
@@ -99,8 +100,21 @@ export namespace AutoMovieArchetypeCricketWicket {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CRICKET_WICKET_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wood`: the stumps and the bails.
+   */
+  export type Colored = "wood";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketWicket;
+
   /** The parameters: the kind, and any dimension that kind leaves open. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which wicket; `senior` when absent. */

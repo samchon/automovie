@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * Two steel runners that curl up at the front, three knees on each, the birch
@@ -21,6 +22,7 @@ export function declareRunnerSled(
   AutoMovieArchetypeRunnerSled.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.runnerSled, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -60,7 +62,7 @@ export function declareRunnerSled(
       ...sides.flatMap(({ name, end, in: inward }) => [
         {
           id: `${name}Runner`,
-          color: RED,
+          color: colors.runners,
           surface: "steel" as const,
           shape: {
             type: "box" as const,
@@ -71,7 +73,7 @@ export function declareRunnerSled(
         },
         {
           id: `${name}Curl`,
-          color: RED,
+          color: colors.runners,
           surface: "steel" as const,
           shape: {
             type: "strut" as const,
@@ -87,7 +89,7 @@ export function declareRunnerSled(
       ]),
       ...knees.map(({ name }) => ({
         id: name,
-        color: RED,
+        color: colors.runners,
         shape: {
           type: "box" as const,
           width: runnerWidth,
@@ -97,13 +99,13 @@ export function declareRunnerSled(
       })),
       {
         id: "deck",
-        color: BIRCH,
+        color: colors.wood,
         surface: "wood",
         shape: { type: "box", width, height: deckThickness, depth: run },
       },
       {
         id: "steeringBar",
-        color: BIRCH,
+        color: colors.wood,
         surface: "wood",
         shape: {
           type: "box",
@@ -212,6 +214,3 @@ export function declareRunnerSled(
 }
 
 type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
-const RED: string = "#b3261e";
-
-const BIRCH: string = "#d8b98a";

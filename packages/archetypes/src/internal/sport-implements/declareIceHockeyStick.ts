@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeIceHockeyStick.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -29,6 +30,7 @@ export function declareIceHockeyStick(
   AutoMovieArchetypeIceHockeyStick.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.iceHockeyStick, ...params.colors };
   const head = quantity<Dimension>("head");
   const reach = quantity<Dimension>("reach");
   const depth = quantity<Dimension>("depth");
@@ -46,7 +48,7 @@ export function declareIceHockeyStick(
     parts: [
       {
         id: "blade",
-        color: "#1d1d1d",
+        color: colors.blade,
         shape: {
           type: "bar",
           length: reach,
@@ -58,7 +60,7 @@ export function declareIceHockeyStick(
       },
       {
         id: "shaft",
-        color: "#d8d8d8",
+        color: colors.shaft,
         shape: {
           type: "box",
           width: quantity<Dimension>("width"),
@@ -68,7 +70,7 @@ export function declareIceHockeyStick(
       },
       {
         id: "heel",
-        color: "#1d1d1d",
+        color: colors.blade,
         shape: {
           type: "convex",
           points: SIDES.flatMap((across) =>

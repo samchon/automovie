@@ -8,6 +8,7 @@ import { LEVER_MACHINE_UNITS } from "../../internal/strength-equipment/LEVER_MAC
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
 import { createLeverMachine } from "../../internal/strength-equipment/createLeverMachine";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A machine whose lever, turning on one axis, lifts a weight stack. */
 export namespace AutoMovieArchetypeLeverMachine {
@@ -73,8 +74,24 @@ export namespace AutoMovieArchetypeLeverMachine {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the beams and the arms.
+   * - `metal`: the axles, the rods and the cables.
+   * - `pads`: the seat, the rollers and the handles.
+   * - `stack`: the plates that are lifted.
+   */
+  export type Colored = "stack" | "frame" | "metal" | "pads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.leverMachine;
+
   /** One lever machine. Lengths are in metres and angles in degrees. */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `leverMachine` when absent. */

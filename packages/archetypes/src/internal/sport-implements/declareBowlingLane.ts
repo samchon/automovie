@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A lane with the foul line at Z = 0, the approach along -Z and the first pin
@@ -26,6 +27,7 @@ export function declareBowlingLane(
   AutoMovieArchetypeBowlingLane.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.bowlingLane, ...params.colors };
   const width = quantity<Dimension>("width");
   const spacing = quantity<Dimension>("spacing");
   const head = quantity<Dimension>("headpin");
@@ -83,7 +85,7 @@ export function declareBowlingLane(
     parts: [
       {
         id: "approach",
-        color: "#b68b52",
+        color: colors.approach,
         shape: {
           type: "box",
           width: across,
@@ -93,25 +95,25 @@ export function declareBowlingLane(
       },
       {
         id: "foulLine",
-        color: "#24201e",
+        color: colors.foulLine,
         shape: { type: "box", width: across, height, depth: line },
       },
       {
         id: "lane",
-        color: "#d8ad67",
+        color: colors.lane,
         shape: { type: "box", width, height, depth: length },
       },
       ...gutters.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#51555b",
+          color: colors.gutters,
           shape: { type: "box", width: gutter, height, depth: length },
         }),
       ),
       ...pins.map(
         ({ name, foot }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#7a5d39",
+          color: colors.pins,
           shape: {
             type: "strut",
             radius: quantity<Dimension>("spot"),

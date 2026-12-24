@@ -8,6 +8,7 @@ import type {
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
 /** A weightlifting barbell: the long steel bar that weight plates slide onto. */
 export namespace AutoMovieArchetypeBarbell {
@@ -58,11 +59,24 @@ export namespace AutoMovieArchetypeBarbell {
     | "between" | "shoulder" | "sleeve" | "whip";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `sleeves`, `discs`: each its own.
+   */
+  export type Colored = "shaft" | "sleeves" | "discs";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.barbell;
+
+  /**
    * The parameters. A bar of a `kind` takes its length, diameter and mass from the
    * rules where the author states none. A bar without one is its author's own, who
    * states all three.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Distance between grip centres and length of each occupied grip, metres. */
     grip: number;

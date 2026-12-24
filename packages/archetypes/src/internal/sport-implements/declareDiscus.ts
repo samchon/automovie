@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A disc lying flat on the floor, level across its middle and tapering straight
@@ -21,6 +22,7 @@ export function declareDiscus(
   AutoMovieArchetypeDiscus.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.discus, ...params.colors };
   const thickness = quantity<Dimension>("thickness");
   const mass = quantity<Dimension>("mass");
   const flat = scaled(0.5, quantity<Dimension>("flat"));
@@ -38,7 +40,7 @@ export function declareDiscus(
     parts: [
       {
         id: "disc",
-        color: "#8a8d91",
+        color: colors.disc,
         shape: {
           type: "tube",
           stations: [
@@ -52,7 +54,7 @@ export function declareDiscus(
       {
         // Its outer half stands clear of the body as the round edge.
         id: "rim",
-        color: "#c3c7cc",
+        color: colors.rim,
         surface: "steel",
         density: quantity<Dimension>("rimDensity"),
         shape: { type: "torus", radius: seat, tube: bar },

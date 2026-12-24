@@ -18,8 +18,12 @@ import type { BarSleeveDimension } from "./BarSleeveDimension";
  * the loose plates on it.
  *
  * @param loaded Whether each sleeve carries a stack of discs of its own.
+ * @param colors What the sleeves and the discs are colored.
  */
-export function declareBarSleeves(loaded: boolean): {
+export function declareBarSleeves(
+  loaded: boolean,
+  colors: Readonly<Record<"sleeves" | "discs", string>>,
+): {
   readonly parts: readonly Node<IAutoMovieModelElement>[];
   readonly connections: readonly Node<IAutoMovieModelConnection>[];
   readonly joints: readonly Node<IAutoMovieModelJoint<BarSleeveAffordance>>[];
@@ -41,7 +45,7 @@ export function declareBarSleeves(loaded: boolean): {
   return {
     parts: [
       ...sides.map(({ name, side }): Node<IAutoMovieModelElement> => ({
-        id: `sleeve-${name}`, color: "#b8bcc2",
+        id: `sleeve-${name}`, color: colors.sleeves,
         shape: {
           type: "strut", radius,
           from: { part: null, offset: { x: scaled(side, inner) } },
@@ -49,7 +53,7 @@ export function declareBarSleeves(loaded: boolean): {
         },
       })),
       ...discs.map(({ name }): Node<IAutoMovieModelElement> => ({
-        id: `discs-${name}`, color: "#2c2f33", mass: quantity<Dimension>("load"),
+        id: `discs-${name}`, color: colors.discs, mass: quantity<Dimension>("load"),
         shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: stack }] },
       })),
     ],

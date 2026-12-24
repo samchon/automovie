@@ -8,6 +8,7 @@ import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CA
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A skipping rope, laid straight or opened into a loop that turns. */
 export namespace AutoMovieArchetypeJumpRope {
@@ -93,10 +94,23 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_HANDLES;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `cord`, `handles`: each its own.
+   */
+  export type Colored = "cord" | "handles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.jumpRope;
+
+  /**
    * The parameters: the rope's mass, a named cable and handle or the author's own
    * lengths in their place, metres.
    */
   export interface IParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Weighed mass of both handles and the installed cable, kilograms. */
     mass: number;

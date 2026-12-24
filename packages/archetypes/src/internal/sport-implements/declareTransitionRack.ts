@@ -9,11 +9,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * Frame colour.
  */
-const TRANSITION_RACK_STEEL: string = "#9aa1a6";
 
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(
@@ -23,6 +23,7 @@ export function declareTransitionRack(
   AutoMovieArchetypeTransitionRack.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.transitionRack, ...params.colors };
   const length = quantity<Dimension>("length");
   const bar = quantity<Dimension>("barDiameter");
   const radius = scaled(0.5, bar);
@@ -47,7 +48,7 @@ export function declareTransitionRack(
     parts: [
       {
         id: "bar",
-        color: TRANSITION_RACK_STEEL,
+        color: colors.frame,
         shape: {
           type: "strut",
           radius,
@@ -61,7 +62,7 @@ export function declareTransitionRack(
             { name: way, side },
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
             id: `${name}-${way}`,
-            color: TRANSITION_RACK_STEEL,
+            color: colors.frame,
             shape: {
               type: "strut",
               radius: leg,

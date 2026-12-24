@@ -6,12 +6,14 @@ import type {
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { touching } from "../contact-surfaces/touching";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /** A round barrel along Z that takes the cord at its `+Z` tip. */
 export function declareJumpRopeHandle(
   draw: IAutoMovieModelDraw<JumpRopeHandleDimension>,
-  params: Pick<AutoMovieArchetypeJumpRope.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeJumpRope.IParams, "id" | "location" | "colors">,
 ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
+  const colors = { ...TRAINING_COLORS.jumpRope, ...params.colors };
   const length = { dimension: "handleLength" } as const;
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const radius = { operator: "*", left: 0.5, right: gripDiameter } as const;
@@ -24,7 +26,7 @@ export function declareJumpRopeHandle(
     parts: [
       {
         id: "barrel",
-        color: "#2c2f33",
+        color: colors.handles,
         shape: {
           type: "strut",
           radius,

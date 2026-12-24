@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { LANDMINE_UNITS } from "./LANDMINE_UNITS";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A tube on a pivot that holds one end of a bar.
@@ -19,7 +20,7 @@ export function createLandmine(
   params: AutoMovieArchetypeLandmine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#2f3236";
+  const colors = { ...STRENGTH_COLORS.landmine, ...params.colors };
   const plate = quantity<Dimension>("plate");
   const pivot = quantity<Dimension>("pivot");
   const depth = quantity<Dimension>("depth");
@@ -77,25 +78,25 @@ export function createLandmine(
     },
     parts: [
       {
-        id: "plate", color: STEEL,
+        id: "plate", color: colors.base,
         shape: { type: "box", width: plate, height: quantity<Dimension>("plateThickness"), depth: plate },
       },
       {
-        id: "post", color: STEEL,
+        id: "post", color: colors.base,
         shape: {
           type: "strut", radius: stem,
           from: { part: "plate", align: { y: "max" } }, to: { part: null, offset: { y: pivot } },
         },
       },
       {
-        id: "arm", color: "#b8bcc2",
+        id: "arm", color: colors.arm,
         shape: {
           type: "strut", radius: stem,
           from: { part: null, offset: { y: pivot } }, to: { part: null, offset: { y: pivot, z: back } },
         },
       },
       {
-        id: "tube", color: "#b8bcc2",
+        id: "tube", color: colors.arm,
         shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: depth }] },
       },
     ],

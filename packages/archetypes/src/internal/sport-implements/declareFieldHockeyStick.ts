@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A stick flat at the front and rounded behind, whose head is bent into a J: a
@@ -25,7 +26,7 @@ export function declareFieldHockeyStick(
   AutoMovieArchetypeFieldHockeyStick.Affordance,
   Dimension
 > {
-  const color: string = "#2b5797";
+  const colors = { ...SPORT_COLORS.fieldHockeyStick, ...params.colors };
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -46,7 +47,7 @@ export function declareFieldHockeyStick(
     from: number,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color,
+    color: colors.stick,
     shape: {
       type: "tube",
       stations: [
@@ -75,12 +76,12 @@ export function declareFieldHockeyStick(
       quarter("toe", 90),
       {
         id: "heel",
-        color,
+        color: colors.stick,
         shape: { type: "loft", outer: [broad(bend), broad(head)] },
       },
       {
         id: "shaft",
-        color,
+        color: colors.stick,
         shape: {
           type: "loft",
           outer: [
@@ -91,7 +92,7 @@ export function declareFieldHockeyStick(
       },
       {
         id: "handle",
-        color: "#1d1d1d",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: scaled(0.5, grip),

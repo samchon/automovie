@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A beam along Z, widest at the middle of its depth, on two floor stands.
@@ -21,11 +22,12 @@ import { touching } from "../contact-surfaces/touching";
  */
 export function declareBalanceBeam(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalanceBeam.Dimension>,
-  params: Pick<AutoMovieArchetypeBalanceBeam.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeBalanceBeam.IParams, "location" | "id" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalanceBeam.Affordance,
   AutoMovieArchetypeBalanceBeam.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.balanceBeam, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -84,7 +86,7 @@ export function declareBalanceBeam(
     parts: [
       {
         id: "beam",
-        color: "#ccaa79",
+        color: colors.beam,
         shape: {
           type: "extrusion",
           outer: outline,
@@ -95,7 +97,7 @@ export function declareBalanceBeam(
         { name },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension> => ({
         id: `pad-${name}`,
-        color: "#b08a58",
+        color: colors.pads,
         surface: "foam",
         shape: { type: "extrusion", outer: outline, depth: padding },
       })),
@@ -104,12 +106,12 @@ export function declareBalanceBeam(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension>[] => [
         {
           id: `foot-${name}`,
-          color: "#484e5b",
+          color: colors.feet,
           shape: { type: "box", width: baseWidth, height: base, depth: quantity("baseDepth") },
         },
         {
           id: `stand-${name}`,
-          color: "#636d82",
+          color: colors.stands,
           shape: {
             type: "box",
             width: postWidth,
@@ -122,7 +124,7 @@ export function declareBalanceBeam(
             [way, side],
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension> => ({
             id: `brace-${name}-${way}`,
-            color: "#636d82",
+            color: colors.stands,
             shape: {
               type: "strut",
               radius: brace,

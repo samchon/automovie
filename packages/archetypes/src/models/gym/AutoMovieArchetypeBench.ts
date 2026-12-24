@@ -9,6 +9,7 @@ import type {
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
 /** A weight bench, flat or adjustable, to lie or sit on for a press. */
 export namespace AutoMovieArchetypeBench {
@@ -82,8 +83,23 @@ export namespace AutoMovieArchetypeBench {
   /** The parameters of a flat bench, or of an adjustable one, which has a `back`. */
   export type IParams = IFlatParams | IAdjustableParams;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pads`: what the body lies on.
+   * - `frame`: an adjustable bench's beams.
+   * - `metal`: its axles and supports, and a flat bench's legs.
+   */
+  export type Colored = "metal" | "frame" | "pads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.bench;
+
   /** What both state. Lengths are in metres. */
   export interface ICommonParams {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `bench` when absent. */

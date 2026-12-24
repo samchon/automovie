@@ -6,10 +6,9 @@ import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeKendoMen.Dimension;
-
-const GRILLE: string = "#a7abb0";
 
 const HANDS = [
   { name: "Left", side: 1 },
@@ -25,6 +24,7 @@ const HANDS = [
 export function declareKendoMen(
   params: AutoMovieArchetypeKendoMen.IParams,
 ): IKendoPiece<AutoMovieArchetypeKendoMen.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoMen, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -43,9 +43,9 @@ export function declareKendoMen(
   const front = difference(scaled(0.5, depth), bar);
   const beside = difference(scaled(0.5, width), bar);
   const step = scaled(1 / bars, grilleHeight);
-  const padded = kendoPad(params);
+  const padded = kendoPad(params, colors.pad);
   const metal = {
-    color: GRILLE,
+    color: colors.grille,
     density: params.densities?.grille ?? KENDO_ARMOUR_DENSITIES.grille,
   };
   return {

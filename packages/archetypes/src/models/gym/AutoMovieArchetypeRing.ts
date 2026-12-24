@@ -6,6 +6,7 @@ import type {
 
 import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
 import { createRingArchetype } from "../../internal/suspended-apparatus/createRingArchetype";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
 /** A boxing, kickboxing or wrestling ring: a raised canvas inside ropes on four posts. */
 export namespace AutoMovieArchetypeRing {
@@ -80,11 +81,25 @@ export namespace AutoMovieArchetypeRing {
   > = RING_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `platform`, `ropes`: each its own.
+   * - `posts`: the corner posts and what ties the ropes to them.
+   */
+  export type Colored = "platform" | "posts" | "ropes";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.ring;
+
+  /**
    * The parameters. A size left out is that of the AIBA's guide to ring makers: 6.1 m
    * inside the ropes, the canvas 1 m high with an apron of 85 cm, the posts 35 cm in
    * from its edge and ropes of 4 cm at 40, 70, 100 and 130 cm.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     postDiameter: number;
     mass: number;

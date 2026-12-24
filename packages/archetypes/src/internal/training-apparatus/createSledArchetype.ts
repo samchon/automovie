@@ -14,7 +14,7 @@ export function createSledArchetype(
   params: AutoMovieArchetypeSled.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSled.Affordance, Dimension> {
-  const { id, location, model, ...fixed } = params;
+  const { id, location, colors, model, ...fixed } = params;
   return declareSled({
     family: "sled",
     units: SLED_UNITS,
@@ -38,5 +38,5 @@ export function createSledArchetype(
         mass: "The empty sled is weighed.",
       }),
     },
-  }, { id, location });
+  }, { id, location, colors });
 }

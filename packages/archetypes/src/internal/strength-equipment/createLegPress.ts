@@ -16,6 +16,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { LEG_PRESS_UNITS } from "./LEG_PRESS_UNITS";
 import { declareMachineSeat } from "./declareMachineSeat";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A sled on two sloped rails before a seat, with a plate for the feet and a peg
@@ -27,14 +28,14 @@ export function createLegPress(
   params: AutoMovieArchetypeLegPress.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#3a3d42";
+  const colors = { ...STRENGTH_COLORS.legPress, ...params.colors };
   const q = quantity<Dimension>;
   const { seat, back, plate, pegs, holds, discs } = params;
   const loaded = discs !== undefined;
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const section = { width: tube, depth: tube } as const;
-  const form = declareMachineSeat({ back: true, holds: true });
+  const form = declareMachineSeat({ back: true, holds: true }, colors);
   const middle = scaled(-0.5, q("seatDepth"));
   const halfPlate = scaled(0.5, q("plateWidth"));
   const seated = loaded ? sum(halfPlate, q("stack")) : halfPlate;
@@ -68,7 +69,7 @@ export function createLegPress(
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: STEEL,
+    color: colors.frame,
     shape: { type: "strut", section, from, to },
   });
   const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
@@ -80,7 +81,7 @@ export function createLegPress(
 
   const sled: Node<IAutoMovieModelElement>[] = [
     {
-      id: "foot-plate", color: "#55595f", surface: "steel",
+      id: "foot-plate", color: colors.footPlate, surface: "steel",
       shape: { type: "box", width: q("plateWidth"), height: q("plateHeight"), depth: q("plateThickness") },
     },
     ...sides.map(({ name, side }) => beam(
@@ -89,7 +90,7 @@ export function createLegPress(
       railed(scaled(side, gauge), tube, sum(q("start"), q("carriage"))),
     )),
     {
-      id: "pegs", color: "#b8bcc2",
+      id: "pegs", color: colors.pegs,
       shape: {
         type: "strut", radius: scaled(0.5, q("peg")),
         from: railed(
@@ -109,7 +110,7 @@ export function createLegPress(
         };
         return {
           id: `discs-${name}`,
-          color: "#2c2f33",
+          color: colors.discs,
           mass: q("load"),
           shape: {
             type: "tube",

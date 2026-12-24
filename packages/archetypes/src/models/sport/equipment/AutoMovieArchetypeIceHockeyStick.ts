@@ -9,6 +9,7 @@ import { ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_H
 import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_REFERENCE";
 import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_UNITS";
 import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Declares an ice hockey stick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
@@ -77,12 +78,26 @@ export namespace AutoMovieArchetypeIceHockeyStick {
   export type Affordance = "blade" | "grip";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade and its heel.
+   * - `shaft`: the shaft.
+   */
+  export type Colored = "blade" | "shaft";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.iceHockeyStick;
+
+  /**
    * The identifier, the measured weight and blade, the side the player shoots
    * from, and any size stated in place of its reference.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "lean">, number>
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `iceHockeyStick` when absent. */

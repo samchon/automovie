@@ -6,6 +6,7 @@ import type {
 
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A plyo box to jump or step onto. */
 export namespace AutoMovieArchetypePlyoBox {
@@ -48,8 +49,21 @@ export namespace AutoMovieArchetypePlyoBox {
     Record<Dimension, AutoMovieModelUnit>
   > = PLYO_BOX_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `box`: all of it.
+   */
+  export type Colored = "box";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.plyoBox;
+
   /** Where the box is declared, its sizes and its mass. */
   export interface IParams extends Record<Exclude<Dimension, "board">, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
 
     /** Thickness of the boards, metres; 3/4 inch when absent. */

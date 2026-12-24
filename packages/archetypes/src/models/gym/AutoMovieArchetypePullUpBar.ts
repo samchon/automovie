@@ -8,6 +8,7 @@ import type {
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A bar on two posts to hang or swing from: a pull-up bar or a horizontal bar. */
 export namespace AutoMovieArchetypePullUpBar {
@@ -78,6 +79,18 @@ export namespace AutoMovieArchetypePullUpBar {
   > = PULL_UP_BAR_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `bar`: what the hands take.
+   * - `frame`: the uprights and their plates.
+   * - `guys`: the wires.
+   */
+  export type Colored = "bar" | "frame" | "guys";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.pullUpBar;
+
+  /**
    * The parameters: the kind and its dimensions.
    *
    * A bar without a kind is a pull-up bar.
@@ -86,6 +99,9 @@ export namespace AutoMovieArchetypePullUpBar {
    * height is stated by the bar's axis or by its upper edge.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Radius of either post in metres. */

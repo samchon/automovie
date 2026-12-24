@@ -6,6 +6,7 @@ import type {
 
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 
 /** A tightrope, high wire or slackline between two posts. */
 export namespace AutoMovieArchetypeTightrope {
@@ -59,8 +60,21 @@ export namespace AutoMovieArchetypeTightrope {
     Record<Dimension, AutoMovieModelUnit>
   > = TIGHTROPE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wire`, `posts`: each its own.
+   */
+  export type Colored = "wire" | "posts";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.tightrope;
+
   /** Measurements of one specimen. */
   export interface IParams extends Record<Exclude<Dimension, "sag">, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Greatest sag of the wire's middle, metres; absent, the wire stays straight. */
     sag?: number;

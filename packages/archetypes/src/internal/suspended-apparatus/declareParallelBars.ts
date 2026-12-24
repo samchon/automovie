@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
 import type { IParallelBarsForm } from "./IParallelBarsForm";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * Two level bars side by side, each on two uprights that stand on a girder.
@@ -28,13 +29,13 @@ export function declareParallelBars(
   form: IParallelBarsForm,
   sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
+  const colors = { ...SUSPENDED_COLORS.parallelBars, ...params.colors };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const spacing = quantity<Dimension>("spacing");
   const posts = quantity<Dimension>("posts");
   const girder = quantity<Dimension>("girder");
-  const frame = "#5a5f66";
   const sides = [
     { name: "left", bar: "barLeft", side: 1 },
     { name: "right", bar: "barRight", side: -1 },
@@ -71,7 +72,7 @@ export function declareParallelBars(
         return [
           {
             id: `bar-${name}`,
-            color: "#c9a36b",
+            color: colors.bars,
             shape: {
               ...(form.oval ? { type: "oval" as const, across, along } :
                 { type: "strut" as const, radius: across }),
@@ -81,12 +82,12 @@ export function declareParallelBars(
           },
           {
             id: `girder-${name}`,
-            color: frame,
+            color: colors.frame,
             shape: { type: "box", width: girder, height: girder, depth: sum(posts, scaled(2, girder)) },
           },
           ...ends.map(({ name: end, ahead }): Node<IAutoMovieModelElement> => ({
             id: `upright-${name}-${end}`,
-            color: frame,
+            color: colors.frame,
             shape: {
               type: "strut",
               radius: quantity<Dimension>("upright"),
@@ -101,7 +102,7 @@ export function declareParallelBars(
           ...(form.feet
             ? ends.map(({ name: end }): Node<IAutoMovieModelElement> => ({
                 id: `foot-${name}-${end}`,
-                color: frame,
+                color: colors.frame,
                 shape: { type: "box", width: quantity<Dimension>("foot"), height: girder, depth: girder },
               }))
             : []),
@@ -111,7 +112,7 @@ export function declareParallelBars(
         ? []
         : ends.map(({ name }): Node<IAutoMovieModelElement> => ({
             id: `crossbar-${name}`,
-            color: frame,
+            color: colors.frame,
             shape: { type: "box", width: difference(spacing, girder), height: girder, depth: girder },
           }))),
     ],

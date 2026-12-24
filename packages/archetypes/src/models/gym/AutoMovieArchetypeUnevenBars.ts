@@ -8,6 +8,7 @@ import type {
 import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
 /** The uneven bars of women's gymnastics: a low and a high rail on guyed posts. */
 export namespace AutoMovieArchetypeUnevenBars {
@@ -73,8 +74,22 @@ export namespace AutoMovieArchetypeUnevenBars {
     | "between" | "post" | "foot" | "footWidth" | "overhang"
     | "guySpan" | "guyDepth" | "guyDiameter" | "sag";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bars`, `posts`, `feet`: each its own.
+   * - `guys`: the wires.
+   */
+  export type Colored = "feet" | "bars" | "posts" | "guys";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.unevenBars;
+
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Model id, defaulting to the producer id. */

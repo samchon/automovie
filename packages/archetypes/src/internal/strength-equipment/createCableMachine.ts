@@ -16,12 +16,14 @@ import type { ICableMachineForm } from "./ICableMachineForm";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareCableColumn } from "./declareCableColumn";
 import { declareCableSeat } from "./declareCableSeat";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /** Declare a cable machine of one column or two, with or without a seat. */
 export function createCableMachine(
   params: AutoMovieArchetypeCableMachine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.cableMachine, ...params.colors };
   const { seat, spacing } = params;
   const { knees, plates } = seat ?? {};
   const q = quantity<Dimension>;
@@ -61,7 +63,7 @@ export function createCableMachine(
   const names = spacing === undefined ? [""] : ["-left", "-right"];
   const forms = seat === undefined
     ? columns
-    : [...columns, declareCableSeat(seat)];
+    : [...columns, declareCableSeat(seat, colors)];
   /** The lesser sizes, which follow the frame where the author states none. */
   const lesser = {
     rodSpacing: params.rodSpacing,
@@ -216,7 +218,7 @@ export function createCableMachine(
       ...(spacing === undefined
         ? []
         : [{
-            id: "crossbeam", color: "#3a3d42",
+            id: "crossbeam", color: colors.frame,
             shape: {
               type: "box" as const, width: difference(q("spacing"), q("tube")),
               height: q("tube"), depth: q("tube"),

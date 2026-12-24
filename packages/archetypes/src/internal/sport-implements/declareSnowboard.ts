@@ -14,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
 import { flexingDeck } from "./flexingDeck";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
@@ -27,6 +28,7 @@ export function declareSnowboard(
   AutoMovieArchetypeSnowboard.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.snowboard, ...params.colors };
   const length = quantity<Dimension>("length");
   const waist = quantity<Dimension>("waist");
   const hip = quantity<Dimension>("hip");
@@ -102,7 +104,7 @@ export function declareSnowboard(
     parts: [
       {
         id: "deck",
-        color: "#35999e",
+        color: colors.deck,
         shape: {
           type: "loft",
           outer: [
@@ -119,7 +121,7 @@ export function declareSnowboard(
       ...bindings.flatMap(({ name, side }) => [
         {
           id: name,
-          color: "#25384a",
+          color: colors.pads,
           shape: {
             type: "box" as const,
             width: waist,
@@ -129,7 +131,7 @@ export function declareSnowboard(
         },
         {
           id: `${side}-highback`,
-          color: "#1c2a37",
+          color: colors.straps,
           shape: {
             type: "box" as const,
             width: quantity<Dimension>("backThickness"),
@@ -140,7 +142,7 @@ export function declareSnowboard(
         {
           // A band over the instep between two half ellipses.
           id: `${side}-strap`,
-          color: "#1c2a37",
+          color: colors.straps,
           shape: {
             type: "extrusion" as const,
             outer: [arch(0, 0, 180), arch(strap, 180, 0)],

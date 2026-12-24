@@ -14,7 +14,7 @@ import { declareJumpRopeHandle } from "./declareJumpRopeHandle";
 export function createJumpRopeHandleArchetype(
   params: Pick<
     AutoMovieArchetypeJumpRope.IParams,
-    "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass"
+    "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass" | "colors"
   >,
   seed?: number,
 ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {

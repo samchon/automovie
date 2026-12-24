@@ -7,6 +7,7 @@ import type {
 
 import { CLIMBING_ROPE_UNITS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../../internal/suspended-apparatus/createClimbingRope";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
 /** A thick rope hung from overhead that a body climbs or swings on: a gym rope or a fast rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -64,8 +65,21 @@ export namespace AutoMovieArchetypeClimbingRope {
     Record<Dimension, AutoMovieModelUnit>
   > = CLIMBING_ROPE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rope`: all of it.
+   */
+  export type Colored = "rope";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.climbingRope;
+
   /** Measurements of one specimen. */
   export interface IParams extends Record<Dimension, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** What was measured of the whole rope's section; absent, the rope stays straight. */
     matter?: IAutoMovieModelLine.IMatter;

@@ -6,6 +6,7 @@ import type {
 
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
 /** A kettlebell: a cast weight with a loop handle on its top. */
 export namespace AutoMovieArchetypeKettlebell {
@@ -62,8 +63,22 @@ export namespace AutoMovieArchetypeKettlebell {
     Record<Dimension, AutoMovieModelUnit>
   > = KETTLEBELL_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the bell and its foot.
+   * - `handle`: the handle and its horns.
+   */
+  export type Colored = "body" | "handle";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.kettlebell;
+
   /** The parameters: the measured body and handle, and any size in place of the published. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Measured body diameter and clear span between horns in metres. */
     diameter: number;

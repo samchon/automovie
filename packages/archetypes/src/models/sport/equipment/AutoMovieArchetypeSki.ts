@@ -10,6 +10,7 @@ import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE";
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
 import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** One alpine ski with its binding, for downhill skiing. */
 export namespace AutoMovieArchetypeSki {
@@ -135,10 +136,24 @@ export namespace AutoMovieArchetypeSki {
   > = SKI_LENGTHS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `ski`: the ski.
+   * - `binding`: the toe piece and the heel piece.
+   */
+  export type Colored = "ski" | "binding";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.ski;
+
+  /**
    * The parameters: the length and any size the author states. A `specimen`
    * states its `length`; a listed size brings its own.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** LINE Blend's size or `specimen`; a listed one, drawn from the seed, when absent. */
     size?: Length | "specimen";

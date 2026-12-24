@@ -6,6 +6,7 @@ import type {
 
 import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 
 /** The long pole a tightrope walker balances with. */
 export namespace AutoMovieArchetypeBalancePole {
@@ -51,11 +52,24 @@ export namespace AutoMovieArchetypeBalancePole {
     Record<Dimension, AutoMovieModelUnit>
   > = BALANCE_POLE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pole`: all of it.
+   */
+  export type Colored = "pole";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.balancePole;
+
   /** Measurements of one specimen. */
   export interface IParams
     extends
       Record<Exclude<Dimension, "drop">, number>,
       Partial<Record<"drop", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `balancePole` when absent. */
     id?: string;

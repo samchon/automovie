@@ -8,6 +8,7 @@ import type {
 import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A lariat, lasso or catch rope: a loop that runs through an eye, with its coiled tail. */
 export namespace AutoMovieArchetypeLariat {
@@ -51,8 +52,22 @@ export namespace AutoMovieArchetypeLariat {
     | "holdLength"
     | "close"
     | "mass";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rope`: the loop, the spoke and the coils.
+   * - `hondo`: the eye.
+   */
+  export type Colored = "hondo" | "rope";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.lariat;
+
   /** The parameters: the rope and how it is held, as its author measured it. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "close">, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     length: number;
     diameter: number;

@@ -7,6 +7,7 @@ import type {
 import { POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
 import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
 import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
+import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
 
 /** Declares a pogo stick whose tip slides against its spring. */
 export namespace AutoMovieArchetypePogoStick {
@@ -82,11 +83,26 @@ export namespace AutoMovieArchetypePogoStick {
     | "pedalThickness"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `barrel`: the barrel and the stem over it.
+   * - `grips`: the crossbar and the footrests.
+   * - `shaft`, `foot`: each its own.
+   */
+  export type Colored = "barrel" | "grips" | "shaft" | "foot";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = POGO_STICK_COLORS;
+
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
     extends
       Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
       Partial<Record<"boreDiameter" | "gripLength", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
