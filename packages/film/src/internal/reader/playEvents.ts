@@ -1,5 +1,7 @@
 import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
 
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
@@ -24,7 +26,12 @@ export function playEvents(
   const interval: IAutoMovieMotionInterval = { start, end };
   let reader: IAutoMoviePerformanceReader;
   if (prepared) reader = prepared.reader;
-  else {
+  else if (!binding.performance) {
+    // @todo Read the events of a staging without preparing its picture. A list of
+    // the events of a sequence with a staged scene waits for it.
+    const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.events of a staged scene", { shot: binding.shot.id }).errors;
+    return { success: false, value: null, errors: [{ ...error!, kind: "service", segments: ["scene", "staging"] }] };
+  } else {
     const joints: Set<string> = new Set();
     for (const event of binding.shot.events ?? [])
       for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);

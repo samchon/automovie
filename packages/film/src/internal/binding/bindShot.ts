@@ -1,14 +1,18 @@
 import type {
   AutoMovieFilmFindingKind, IAutoMovieCompilerFinding, IAutoMovieCompilerMotion,
   IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
-  IAutoMovieFilmShotKey, IAutoMovieShot,
+  IAutoMovieFilmShotKey, IAutoMovieShot, IAutoMovieStagedBody, IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
+import { causedFinding } from "../diagnostics/causedFinding";
 import { filmFinding } from "../diagnostics/filmFinding";
+import { refuse } from "../diagnostics/refuse";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISourceEvent } from "../edit-clock/ISourceEvent";
 import { displayTime } from "../edit-clock/displayTime";
 import { subtractTime } from "../edit-clock/subtractTime";
+import { absentSpans } from "../staged/absentSpans";
+import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { IFilmResult } from "./IFilmResult";
 import { projectShot } from "./projectShot";
@@ -28,21 +32,33 @@ export function bindShot(
       return "domain" in value ? { success: false, value: null, errors: [value] } : { success: true, value };
     });
   if (!projected.success) return projected;
-  const { performance, shot } = projected.value;
+  const { performance, staging, shot } = projected.value;
+  let compiled: IAutoMovieStagingCompilation | null = null;
+  if (staging) {
+    const result: ReturnType<typeof request.staging.compile> = request.staging.compile({ staging: staging.selection });
+    if (!result.success) return { success: false, value: null, errors: result.errors.map((cause) =>
+      causedFinding("film.bind", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], staging.selection.id, cause)) };
+    compiled = result.value;
+  }
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   function fault(path: (string | number)[], value: unknown, reason: string): void {
-    errors.push(filmFinding("film.bind", "edit", path, value, "A unique address inside the performance",
-      reason, "Use available performers and increasing source bounds, with distinct region and event ids."));
+    errors.push(filmFinding("film.bind", "edit", path, value, "A unique address inside the scene",
+      reason, "Use available performers or bodies and increasing source bounds, with distinct region and event ids."));
   }
-  function resolve(bound: Parameters<typeof resolveBound>[2], path: (string | number)[]): IRatio | null {
+  const declared: Parameters<typeof resolveBound>[1] = (bound): ReturnType<Parameters<typeof resolveBound>[1]> => {
+    if (compiled) return stagedBound(compiled, bound);
+    if (bound.type === "moment") return refuse("film.bind", "edit", [], bound, "An instant, a cue, a second or a frame",
+      "The scene names a performance, which declares no moment.", "Name an instant or a cue of the performance.");
+    return request.motion.query.instant(performance!, bound);
+  };
+  function resolve(bound: Parameters<typeof resolveBound>[0], path: (string | number)[]): IRatio | null {
     const before: number = errors.length;
-    const time: IRatio | null = resolveBound(request.motion.query, performance, bound, (findings): void => {
+    const time: IRatio | null = resolveBound(bound, declared, (findings): void => {
       for (const failure of findings) {
-        const finding = filmFinding("film.bind", "edit", path, bound, failure.expected, failure.reason, failure.fix);
-        errors.push(failure.domain === "compiler" ? {
-          ...finding, causes: [failure], sources: failure.sources, iterations: failure.iterations,
-          ...(failure.feasible ? { feasible: failure.feasible } : {}),
-        } : { ...finding, sources: failure.sources, iterations: failure.iterations });
+        if (failure.domain === "compiler" && failure.producer !== "film.bind")
+          errors.push(causedFinding("film.bind", "edit", path, bound, failure));
+        else errors.push({ ...filmFinding("film.bind", "edit", path, bound, failure.expected, failure.reason, failure.fix),
+          sources: failure.sources, iterations: failure.iterations });
       }
     });
     if (!time && errors.length === before) fault(path, bound, "Invalid or unrepresentable film instant.");
@@ -77,10 +93,21 @@ export function bindShot(
     if (a < b && b - a < Infinity) {
       // Valid positive shot interval.
     } else fault(["source"], shot.source, "Empty or reversed source.");
-    for (const performer of subjects) {
-      const extent: ReturnType<IAutoMovieCompilerMotion["query"]["extent"]> = request.motion.query.extent(performance, performer);
+    if (compiled) {
+      const { interval, bodies } = compiled.motion;
+      if (a < interval.start || b > interval.end) fault(["source"], staging!.selection.id,
+        `The shot runs from ${a} s to ${b} s, and the staging from ${interval.start} s to ${interval.end} s.`);
+      else for (const subject of subjects) {
+        // An unknown subject has its own finding.
+        const body: IAutoMovieStagedBody | undefined = bodies.find(({ id }): boolean => id === subject);
+        const gaps: ReturnType<typeof absentSpans> = body ? absentSpans(body.exists, { start: a, end: b }) : [];
+        if (gaps.length) fault(["source"], subject, `The framed body does not exist from ${
+          gaps.map(({ start: from, end: to }): string => `${from} s to ${to} s`).join(" and from ")}.`);
+      }
+    } else for (const performer of subjects) {
+      const extent: ReturnType<IAutoMovieCompilerMotion["query"]["extent"]> = request.motion.query.extent(performance!, performer);
       if (!extent.success || a < extent.value.start || b > extent.value.end)
-        fault(["source"], performer ?? performance.id, "The requested source exceeds the available interval.");
+        fault(["source"], performer ?? performance!.id, "The requested source exceeds the available interval.");
     }
     if (shot.solve.type === "hold" && (shot.solve.seconds < a || shot.solve.seconds > b))
       fault(["solve", "seconds"], shot.solve.seconds, "The held solve is outside the shot.");

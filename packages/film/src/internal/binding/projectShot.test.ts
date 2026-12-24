@@ -16,9 +16,13 @@ function bind(
   performance: Pick<IAutoMovieMotionPerformance, "performers" | "props">,
   shared: readonly { type: string; id: string }[] = [],
 ): Omit<IBinding, "range"> {
-  const members: readonly { type: string; id: string }[] = [
-    shot, scene, { type: "performance", id: "work", ...performance }, ...shared,
-  ];
+  const result = project([shot, scene, { type: "performance", id: "work", ...performance }, ...shared]);
+  assert.ok(!("domain" in result));
+  return result;
+}
+
+/** Project the shot of a module that holds the given declarations. */
+function project(members: readonly { type: string; id: string }[]): ReturnType<typeof projectShot> {
   const context = {
     index: () => [],
     member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
@@ -26,9 +30,7 @@ function bind(
       return found && { field: (name: string) => ({ value: (found as unknown as Record<string, unknown>)[name] }) };
     },
   } as unknown as IAutoMovieCompilerQueryContext;
-  const result = projectShot(context, { target: "shot", id: "wide" });
-  assert.ok(!("domain" in result));
-  return result;
+  return projectShot(context, { target: "shot", id: "wide" });
 }
 
 type Spawned = Extract<IAutoMovieMotionPerformance.IPerformer["source"], { type: "spawn" }>["subject"];
@@ -63,4 +65,34 @@ test("a placed performer and a prop without a subject name no model of their own
     props: [{ id: "mark" }] as unknown as NonNullable<IAutoMovieMotionPerformance["props"]>,
   });
   assert.deepEqual([performers, props, models], [["door"], ["mark"], []]);
+});
+
+const tolerance = { distance: 0.001, angle: 0.1, time: 0.001 };
+const staged = { type: "scene", id: "yard", name: null, environment: { type: "reference", target: "environment", id: "court" },
+  staging: { type: "reference", target: "staging", id: "work" } };
+const door = { path: ["gate", "door"], iterations: [2] };
+const staging = { type: "staging", id: "work", tolerance, bodies: [
+  { id: "first", rig: { type: "reference", target: "model", id: "shared" } },
+  { id: "second", rig: { type: "rig", id: "own" } },
+  { id: "third", rig: { type: "reference", target: "environment", id: "court" }, replaces: door },
+] };
+
+test("every body of a staging is a subject, and one with a pictured declaration has a model", (): void => {
+  const result = project([shot, staged, staging, { type: "environment", id: "court" }, { type: "model", id: "shared" }]);
+  assert.ok(!("domain" in result));
+  assert.equal(result.performance, null);
+  assert.deepEqual(result.environment, { target: "environment", id: "court", scope: [] });
+  assert.deepEqual([result.performers, result.props], [["first", "second", "third"], []]);
+  assert.deepEqual(result.models, [{ id: "first", selection: { target: "model", id: "shared", scope: [] } }]);
+  assert.deepEqual(result.staging, { selection: { target: "staging", id: "work", scope: [] }, tolerance,
+    replaces: new Map([["third", door]]) });
+});
+
+test("a staged scene names the staging or the environment that is absent", (): void => {
+  const alone = project([shot, staged]);
+  assert.ok("domain" in alone);
+  assert.deepEqual([alone.segments, alone.value], [["scene", "staging"], "work"]);
+  const bare = project([shot, staged, staging]);
+  assert.ok("domain" in bare);
+  assert.deepEqual([bare.segments, bare.value], [["scene", "environment"], "court"]);
 });

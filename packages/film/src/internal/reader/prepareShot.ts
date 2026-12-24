@@ -5,6 +5,8 @@ import type {
   IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
@@ -51,6 +53,12 @@ export function prepareShot(
     return refuse("film.prepare", field === "lens" || field === "exposure" || field === "focus" ? "optics" :
       field === "clearance" ? "clearance" : "framing", [field], shot.id,
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
+  }
+  if (!performance) {
+    // @todo Prepare the bodies of a staging in place of a performance. Every view,
+    // check, event and sound of a staged scene waits for it.
+    const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.prepare of a staged scene", { shot: shot.id }).errors;
+    return { success: false, value: null, errors: [{ ...error!, kind: "service", segments: ["scene", "staging"] }] };
   }
   if (clearance.radius <= 0) return fault("clearance", "Invalid camera radius.");
   const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
