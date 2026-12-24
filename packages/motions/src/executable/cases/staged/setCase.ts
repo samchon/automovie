@@ -74,8 +74,8 @@ export namespace setCase {
     /** Where the hips are. `null`, the weight and the feet say it, as in a flight. */
     readonly hips: footing.IShift | null;
 
-    /** How far the chest is to the left and ahead, which says how the trunk leans. Upright over the hips when absent. */
-    readonly chest?: Omit<footing.IShift, "y">;
+    /** How far the chest is to the left and ahead, which says how the trunk leans. Upright over the hips when absent. `null`, joints say it. */
+    readonly chest?: Omit<footing.IShift, "y"> | null;
 
     /** Position at which hips, chest and feet set out, such as the landing before. They pass on from where they were led last when absent. */
     readonly sets?: string;
