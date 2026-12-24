@@ -47,7 +47,7 @@ Endpoint errors of at most e pixels give a span error of at most 2e, so two cand
 
 ## Compare in both directions
 
-Compare every reconstruction with its retained source under [comparison and correction](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#comparison-and-correction).
+Follow [comparison and correction](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#comparison-and-correction).
 
 Regenerate accepted parameters through the public path and measure them again independently. Edit a parameter, restore it and compare the result with the original, so that an edit leaves no residue.
 

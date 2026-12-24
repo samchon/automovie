@@ -5,7 +5,7 @@ description: Defines what a recovered observation measures, its frame, scale and
 
 # Measurement
 
-A recovered value is an observation under stated conditions. Record those conditions with it, and never let a default, an assumption or a fit pose as a measurement.
+Record the conditions of an observation with its value, and never let a default, an assumption or a fit pose as a measurement.
 
 ## Frames and units
 
@@ -33,7 +33,7 @@ A ruler at unknown depth fixes no scale. Without a metric anchor, hold stature a
 
 ## Provenance
 
-Record two properties for every field: where its value came from, such as a given, fitted, defaulted or manually edited value, and whether the evidence supports it or leaves it ambiguous, excluded, unsupported or inconsistent. A missing optional field stays absent in the editable record. Let the resolver derive defaulted fields and record their dependence on other controls.
+Record two properties for every field: where its value came from, such as a given, fitted, defaulted or manually edited value, and whether the evidence supports it or leaves it ambiguous, excluded, unsupported or inconsistent. A missing optional field stays absent in the editable record.
 
 A detector score is a relative weight, never an error bound. Mark an absent score as absent.
 

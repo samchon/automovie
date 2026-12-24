@@ -44,10 +44,6 @@ Evaluate the actual decrease with the full robust cost. Reject invalid geometry,
 
 Factor the undamped design once per accepted state, in column-scaled coordinates, and reuse the factorization for every damped retry. Relinearize only after an accepted step. Predict the decrease from the identically weighted rows without damping and reject a nonpositive prediction.
 
-### Relative pair, resection and map
-
-Pass `withinPixelLimit` when every observation must keep the pixel limit. Read `pixelLimit` of the report: `gapPx2` says how much a better map could still gain.
-
 ### Metaball
 
 Update the centre and radius of one ball at a time, and accept only a strict decrease of the whole component's cost.
@@ -66,10 +62,8 @@ Admit a lens only on a disk where a sufficient bound, evaluated with outward rou
 
 ## Limits and cancellation
 
-Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. When a limit is reached, report it with the reached confidence or the last change and keep what was found. Never count arithmetic by hand.
+Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. When a limit is reached, report it with the reached confidence or the last change and keep what was found.
 
 Offer totals of a whole run and memory limits as optional fields without a built-in number. A total stops the run at the same step on every machine, which a clock does not. Check it before the step it counts.
 
-Time is the caller's. Poll cancellation once for each trial, iteration, track and view. On a stop, return a typed diagnostic with the observations already completed and the last committed map or accepted metaball field, and name every view that was not tried. Claim no pose that has not passed its checks. A refused lens calibration returns no lens.
-
-State the bytes of large matrices by a function of the sizes that a test compares with the arrays really allocated.
+Time is the caller's. Poll cancellation once for each trial, iteration, track and view. On a stop, return a typed diagnostic with the observations already completed and the last committed map or accepted metaball field, and name every view that was not tried. Claim no pose that has not passed its checks.

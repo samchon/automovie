@@ -5,8 +5,6 @@ description: Turns a registered mesh into saved curve, chart and metaball coeffi
 
 # Reconstruction
 
-The saved coefficients define the recovered model.
-
 ## Observe sections
 
 Cut the frozen registered millimetre mesh at distinct physical planes, in the requested order, and keep each loop's winding and cross-section correspondence. Open contacts, local failures and unsupported slab evidence make the result partial. They never drop silently.
@@ -21,9 +19,7 @@ Break a span at every feature the approximation must not smooth over: span seams
 
 Represent a section by the fewest cubic pieces that keep its form. Take one-sided derivatives at each break and check samples excluded from the fit. Turn cuts into loft input under [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles).
 
-Keep a compact refit of a smooth chart only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
-
-Qualified pieces survive an undecided interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no pieces.
+Keep a compact refit of a smooth chart only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. When an interval stays undecided or a work limit stops the refinement, keep the qualified pieces and record the omitted intervals.
 
 ## Fit rounded volumes
 
@@ -39,6 +35,4 @@ Keep saved inputs immutable. A replacement curve binds to the verified hashes of
 
 ## Replay in metres
 
-Apply the [unit conversion](../measurement/SKILL.md#frames-and-units) of the saved artifact at realization. A generated mesh exists only when triangles were emitted.
-
-Unsupported coverage gives a partial model. Admission and callback failures return diagnostics without one. Cancellation keeps geometry that was already generated and marks the result cancelled.
+Apply the [unit conversion](../measurement/SKILL.md#frames-and-units) of the saved artifact at realization. Unsupported coverage gives a partial model. Cancellation keeps the geometry already generated and marks the result cancelled.

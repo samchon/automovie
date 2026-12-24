@@ -1,6 +1,6 @@
 # Recovery
 
-`@automovie/recovery` turns external observations into explicitly qualified, editable model inputs. It reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. Keep contracts in `@automovie/interface` and file publication and command dispatch in the production's tool. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages) and [mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md) rules.
+`@automovie/recovery` turns external observations into explicitly qualified, editable model inputs. It reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. File publication and command dispatch belong to the production's tool. Follow the [mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md) rules.
 
 | Task | Skill |
 | --- | --- |
@@ -11,7 +11,7 @@
 
 ## Code
 
-Return recovered geometry and editable parameters as data. Callers pass them to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for model admission, physical properties, Human generation and reuse. Depend at runtime only on `interface` and `geometry`. Use the compiler SDK only in tests. Keep `three` out of `src/`. Follow the [algorithm rules](../../.agents/skills/development/implementation.md#algorithms).
+Return recovered geometry and editable parameters as data. Callers pass them to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for model admission, physical properties, Human generation and reuse. Depend at runtime only on `interface` and `geometry`. Use the compiler SDK only in tests.
 
 ## Photos
 
@@ -19,8 +19,8 @@ Bundle browser workers through [the asset build](scripts/preparePhotoAssets.ts).
 
 ## Face coefficient reproduction
 
-When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the HM08 design](src/internal/photo-training/mpfb/HM08_BODY_DESIGN.ts) names. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
+When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the HM08 design](src/internal/photo-training/mpfb/HM08_BODY_DESIGN.ts) names.
 
 ## Verify
 
-Test both the package root and the `./photo` entry under [testing](../../.agents/skills/development/testing/SKILL.md).
+Test both the package root and the `./photo` entry.
