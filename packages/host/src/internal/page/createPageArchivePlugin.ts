@@ -51,14 +51,15 @@ import { verifyPageArchive } from "./verifyPageArchive";
  * Install the same loopback archive store for both Vite page hosts.
  *
  * `/__automovie/archive/<producer>` keeps the archives of any producer: `GET`
- * and `PUT` under `/<version>/<hash>`, and `POST` to `/prepare` for one that a
- * Node child makes from an entry module. `/__automovie/human-skin` is the same
- * store of the producer `human-skin` under its first address.
+ * and `PUT` under `/<version>/<hash>`, `POST` to `/prepare` for one that a
+ * Node child makes from an entry module, and `POST` to `/resolved` for one made
+ * from a resolved input alone. `/__automovie/human-skin` is the same store of
+ * the producer `human-skin` under its first address.
  *
- * `/__automovie/skin/prepare` takes a resolved input in place of an entry. The
- * module that the producer's record names makes the archive and judges the
- * input, and the compiler shares and stores the result. Neither path retries a
- * refusal through the other.
+ * For a resolved input, the module that the producer's record names makes the
+ * archive and judges the input, and the compiler shares and stores the result.
+ * A producer without such a module answers with that error. Neither path
+ * retries a refusal through the other.
  *
  * An archive that this server serves or stores stays in use until it closes.
  * After each stored archive the store is trimmed to `automovie.archives`.
@@ -133,11 +134,6 @@ export function createPageArchivePlugin(
 
   function configure(server: IPageArchiveServer): void {
     server.middlewares.use(
-      "/__automovie/skin/prepare",
-      (req: IncomingMessage, res: ServerResponse): void =>
-        admit(req, res, "resolved", HUMAN_SKIN_PRODUCER),
-    );
-    server.middlewares.use(
       "/__automovie/human-skin/prepare",
       (req: IncomingMessage, res: ServerResponse): void =>
         admit(req, res, true, HUMAN_SKIN_PRODUCER),
@@ -157,7 +153,7 @@ export function createPageArchivePlugin(
         if (producer === null) {
           res.statusCode = 403;
           res.end();
-        } else admit(req, res, rest === "/prepare", producer, rest);
+        } else admit(req, res, rest === "/resolved" ? "resolved" : rest === "/prepare", producer, rest);
       },
     );
   }

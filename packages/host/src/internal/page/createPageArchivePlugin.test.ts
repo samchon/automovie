@@ -189,7 +189,7 @@ describe("createPageArchivePlugin", () => {
         onPrepare: (): void => { ++runs; },
       });
       try {
-        const target: string = "/__automovie/skin/prepare";
+        const target: string = "/__automovie/archive/human-skin/resolved";
         const headers = writeHeaders(server.port);
         const body: string = JSON.stringify({
           version: VERSION,
@@ -213,6 +213,11 @@ describe("createPageArchivePlugin", () => {
         const [error] = JSON.parse(failed.body.toString());
         assert.equal(error.kind, "run");
         assert.match(error.reason, /^build: /u);
+        // Any producer has the route, and one without a module of its own is told so by its name.
+        const other: IReply = await server.request("POST", "/__automovie/archive/cloth-bake/resolved", { headers, body });
+        assert.equal(other.status, 500);
+        assert.match(JSON.parse(other.body.toString())[0].reason, /cloth-bake has no module for a resolved input/u);
+        assert.equal((await server.request("POST", "/__automovie/archive/Cloth/resolved", { headers, body })).status, 403);
         assert.equal(runs, 0);
         assert.equal(fs.existsSync(storeFile(root)), false);
         await server.stop();
