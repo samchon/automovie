@@ -28,8 +28,8 @@ export namespace AutoMoviePhysicsLooseFollowing {
    *
    * A point of a part that hangs on a link goes where that link carries the rest shape. A limp part turns until it hangs down,
    * and a stiff one keeps its shape, by the ratio of its weight to its bending. Where the carrier gains speed or turns, the
-   * point stays behind and comes back without swinging over, slower the farther it is from what holds it: as a pendulum of
-   * that length, or late by the time that the rig states as `lag`. It keeps its distance from the next point toward what holds it,
+   * point stays behind and comes back without swinging over, slower the farther it is from what holds it, as a pendulum of
+   * that length. It keeps its distance from the next point toward what holds it,
    * and stays out of the solids that are given.
    *
    * Nothing is searched and no step depends on a miss. One pass over the points is made for each sixtieth of a second, so the
