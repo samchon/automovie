@@ -7,8 +7,6 @@ description: Defines what a recovered observation measures, its frame, scale and
 
 Never let a default, an assumption or a fit pose as a measurement. Record for every field where its value came from and whether the evidence supports it.
 
-## Frames and units
-
 - Observe registered geometry, section curves and chart controls in millimetres, and convert them once at reconstruction. Fit and save metaball fields and image lofts in metres.
 - Map every image transform back to the oriented original, and keep anatomical left and right through mirroring.
 - A pinhole chart uses integer pixel centres, so subtract half a pixel from edge coordinates, including the principal point. An orthographic image chart uses edge coordinates.
@@ -26,7 +24,7 @@ Name the source of every scale:
 
 - A span never measures the scale it establishes, and a ruler at unknown depth fixes none.
 - Without a metric anchor, refit at each trial stature across the feasible range and report only that range.
-- Leave out an invalid reference and name it. Never present another scale as that reference. Replacing a reference invalidates every estimate derived from it.
+- Leave out an invalid reference and name it. Never present another scale as that reference.
 
 ## Silhouettes and portraits
 

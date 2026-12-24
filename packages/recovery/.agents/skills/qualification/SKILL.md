@@ -7,18 +7,13 @@ description: Decides what a fitted or reconstructed result may claim, from held-
 
 A converged fit proves only that the solver stopped. Check every claim apart from the cost that produced it.
 
-## Report what was established
-
 - Work on the observations that can be used, and name each one left out with its place.
 - When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left.
 - Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`.
 - Never fill a missing domain with a default or a neighbour's value.
+- Separate validation views or corners before the first fit, and score the result on them without refitting the lens. Without held-out evidence the error is `null`, never zero.
 
-## Hold out before fitting
-
-Separate validation views or corners before the first fit. Score an accepted result on them without refitting the lens, and never discard a held-out error. An error beyond the tolerance is a finding beside the result. Without held-out evidence the error is `null`, never zero.
-
-### Learned corrections
+## Learned corrections
 
 - Split the validation faces before training. Use one half to choose which corrections to enable, and report error on the other half and on the boundary faces separately.
 - Enable a correction only when it beats both the uncorrected projection and the training-mean correction.
@@ -31,7 +26,7 @@ A field change is detectable when no admitted nuisance change can hide it. Use o
 
 Bound the smallest residual that nuisance changes can leave, from below by a dual projection under [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf) and from above by the bounded least-squares fit after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf). A lower bound above the threshold certifies separation, an upper bound at or below it proves a compensation, and anything else is undecided. Rank and condition numbers prove neither.
 
-Two spans whose endpoints err by at most e pixels separate only when their projected difference exceeds 4e. Upsampling a crop adds no detail.
+Two spans whose endpoints err by at most e pixels separate only when their projected difference exceeds 4e.
 
 ## Compare
 
