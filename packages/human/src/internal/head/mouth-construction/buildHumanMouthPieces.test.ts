@@ -1,15 +1,15 @@
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
-import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
 import { buildHumanMouthPieces } from "./buildHumanMouthPieces";
+import { sketchHumanGum } from "./sketchHumanGum";
+import { sketchHumanTongue } from "./sketchHumanTongue";
+import { sketchHumanTooth } from "./sketchHumanTooth";
 
 type IPiece = ReturnType<typeof buildHumanMouthPieces>[number];
-
-const MOUTH: IAutoMovieHumanOralAnatomy = createHumanSkinTubeFace().mouth;
-const PIECES: readonly IPiece[] = buildHumanMouthPieces(MOUTH);
-const piece = (name: string): IPiece => PIECES.find((p) => p.name === name)!;
 
 /** Least and greatest coordinate along an axis, millimetres. */
 function span({ positions }: IPiece, axis: number, keep: (v: number) => boolean = () => true): [number, number] {
@@ -19,68 +19,88 @@ function span({ positions }: IPiece, axis: number, keep: (v: number) => boolean 
   return [low, high];
 }
 
-test("every piece is closed, turned outward and lies about the midline", (): void => {
-  assert.deepEqual(PIECES.map(({ name }) => name).sort(), [
-    "mouth.gum.lower", "mouth.gum.upper", "mouth.teeth.lower", "mouth.teeth.upper", "mouth.tongue",
-  ]);
-  for (const { name, positions, indices } of PIECES) {
-    const edges: Map<string, number> = new Map();
-    let volume: number = 0;
-    for (let i = 0; i < indices.length; i += 3) {
-      const corners: number[] = [0, 1, 2].map((k) => indices[i + k]!);
-      for (const [k, a] of corners.entries()) {
-        const b: number = corners[(k + 1) % 3]!;
-        const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
-        edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+/** The finest cells of a tooth's mesh, millimetres. */
+function detailOf(node: AutoMovieGeometryLoftAssembly.INode): number {
+  return node.type === "part" ? node.sketch.detail : detailOf(node.children[0]!);
+}
+
+describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name, face): void => {
+  const MOUTH: IAutoMovieHumanOralAnatomy = face.mouth;
+  const PIECES: readonly IPiece[] = buildHumanMouthPieces(MOUTH);
+  const piece = (name: string): IPiece => PIECES.find((p) => p.name === name)!;
+  /** The mesh cells of the pieces, millimetres: a surface lies where its law puts it to a share of these. */
+  const TONGUE: number = sketchHumanTongue(MOUTH.tongue).detail;
+  const gumOf = (jaw: "upper" | "lower"): number =>
+    sketchHumanGum(MOUTH.teeth.filter((t) => t.jaw === jaw && t.neck[2] > 0)).detail;
+  const CELLS: Readonly<Record<string, number>> = {
+    "mouth.gum.upper": gumOf("upper"), "mouth.gum.lower": gumOf("lower"), "mouth.tongue": TONGUE,
+  };
+
+  test("every piece is closed, turned outward and lies about the midline", (): void => {
+    assert.deepEqual(PIECES.map(({ name }) => name).sort(), [
+      "mouth.gum.lower", "mouth.gum.upper", "mouth.teeth.lower", "mouth.teeth.upper", "mouth.tongue",
+    ]);
+    for (const { name, positions, indices } of PIECES) {
+      const edges: Map<string, number> = new Map();
+      let volume: number = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const corners: number[] = [0, 1, 2].map((k) => indices[i + k]!);
+        for (const [k, a] of corners.entries()) {
+          const b: number = corners[(k + 1) % 3]!;
+          const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
+          edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+        }
+        const [a, b, c] = corners.map((v) => positions.slice(3 * v, 3 * v + 3)) as [number[], number[], number[]];
+        volume += a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!)
+          + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!);
       }
-      const [a, b, c] = corners.map((v) => positions.slice(3 * v, 3 * v + 3)) as [number[], number[], number[]];
-      volume += a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!)
-        + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!);
+      assert.ok([...edges.values()].every((count) => count === 0), name);
+      assert.ok(volume > 0, name);
+      const [left, right] = span(piece(name), 2);
+      // The teeth of one side reflect the other's. A piece across the midline is meshed as a whole.
+      assert.ok(Math.abs(left + right) <= (CELLS[name] ?? 0) / 4 + 1e-9, `${name} spans ${left} to ${right} mm`);
     }
-    assert.ok([...edges.values()].every((count) => count === 0), name);
-    assert.ok(volume > 0, name);
-    const [left, right] = span(piece(name), 2);
-    assert.ok(Math.abs(left + right) < 0.2, `${name} spans ${left} to ${right} mm`);
-  }
-});
+  });
 
-test("every tooth is a solid of its own with its placed tip or a fossa", (): void => {
-  for (const jaw of ["upper", "lower"] as const) {
-    const teeth: IPiece = piece(`mouth.teeth.${jaw}`);
-    const group: number[] = Array.from({ length: teeth.positions.length / 3 }, (_, v) => v);
-    const root = (v: number): number => (group[v] === v ? v : (group[v] = root(group[v]!)));
-    for (let i = 0; i < teeth.indices.length; i += 3)
-      for (const k of [1, 2]) group[root(teeth.indices[i]!)] = root(teeth.indices[i + k]!);
-    const placed = MOUTH.teeth.filter((tooth) => tooth.jaw === jaw);
-    const solids: number[] = [...new Set(group.map((_, v) => root(v)))];
-    assert.equal(solids.length, placed.length);
-    // A front tooth reaches its tip to a mesh cell. A back one has its fossa there.
-    for (const { name, neck, axis, crown } of placed) {
-      const tip: number[] = neck.map((x, a) => x + axis[a]! * crown.height);
-      const gap: number = Math.min(...group.map((_, v) =>
-        Math.hypot(...tip.map((x, a) => 1000 * teeth.positions[3 * v + a]! - x))));
-      const front: boolean = crown.kind === "incisor" || crown.kind === "canine";
-      assert.equal(gap < 0.6, front, `${name}: ${gap} mm from the tip`);
+  test("every tooth is a solid of its own with its placed tip or a fossa", (): void => {
+    for (const jaw of ["upper", "lower"] as const) {
+      const teeth: IPiece = piece(`mouth.teeth.${jaw}`);
+      const group: number[] = Array.from({ length: teeth.positions.length / 3 }, (_, v) => v);
+      const root = (v: number): number => (group[v] === v ? v : (group[v] = root(group[v]!)));
+      for (let i = 0; i < teeth.indices.length; i += 3)
+        for (const k of [1, 2]) group[root(teeth.indices[i]!)] = root(teeth.indices[i + k]!);
+      const placed = MOUTH.teeth.filter((tooth) => tooth.jaw === jaw);
+      const solids: number[] = [...new Set(group.map((_, v) => root(v)))];
+      assert.equal(solids.length, placed.length);
+      // A front tooth reaches its tip to a mesh cell. A back one has its fossa there.
+      const cell: number = Math.max(...placed.map((tooth) => detailOf(sketchHumanTooth(tooth))));
+      for (const { name, neck, axis, crown } of placed) {
+        const tip: number[] = neck.map((x, a) => x + axis[a]! * crown.height);
+        const gap: number = Math.min(...group.map((_, v) =>
+          Math.hypot(...tip.map((x, a) => 1000 * teeth.positions[3 * v + a]! - x))));
+        const front: boolean = crown.kind === "incisor" || crown.kind === "canine";
+        assert.equal(gap < cell, front, `${name}: ${gap} mm from the tip`);
+      }
     }
-  }
-});
+  });
 
-test("a crown leaves the gum and the tongue rests behind the lower teeth", (): void => {
-  for (const [jaw, sign] of [["upper", -1], ["lower", 1]] as const) {
-    const gum: IPiece = piece(`mouth.gum.${jaw}`);
-    for (const tooth of MOUTH.teeth.filter((t) => t.jaw === jaw && t.neck[2] > 0)) {
-      const beside = (i: number): boolean => Math.hypot(
-        1000 * gum.positions[i]! - tooth.neck[0], 1000 * gum.positions[i + 2]! - tooth.neck[2],
-      ) < tooth.crown.width / 4;
-      const crest: number = sign * (sign > 0 ? span(gum, 1, beside)[1] : span(gum, 1, beside)[0]);
-      const rise: number = crest - sign * tooth.neck[1];
-      assert.ok(rise > -1 && rise < tooth.crown.height / 2, `${tooth.name}: gum rises ${rise} mm`);
+  test("a crown leaves the gum and the tongue rests behind the lower teeth", (): void => {
+    for (const [jaw, sign] of [["upper", -1], ["lower", 1]] as const) {
+      const gum: IPiece = piece(`mouth.gum.${jaw}`);
+      for (const tooth of MOUTH.teeth.filter((t) => t.jaw === jaw && t.neck[2] > 0)) {
+        const beside = (i: number): boolean => Math.hypot(
+          1000 * gum.positions[i]! - tooth.neck[0], 1000 * gum.positions[i + 2]! - tooth.neck[2],
+        ) < tooth.crown.width / 4;
+        const crest: number = sign * (sign > 0 ? span(gum, 1, beside)[1] : span(gum, 1, beside)[0]);
+        const rise: number = crest - sign * tooth.neck[1];
+        assert.ok(rise > -CELLS[gum.name]! && rise < tooth.crown.height / 2, `${tooth.name}: gum rises ${rise} mm`);
+      }
     }
-  }
-  const tongue: IPiece = piece("mouth.tongue");
-  const [back, tip] = span(tongue, 0);
-  assert.ok(Math.abs(tip - MOUTH.tongue.tip) < 0.6 && Math.abs(back - MOUTH.tongue.back) < 0.6);
-  const [floor, dorsum] = span(tongue, 1);
-  assert.ok(floor > MOUTH.cavity[0]!.y - MOUTH.cavity[0]!.down);
-  assert.ok(dorsum < MOUTH.palate[1]);
+    const tongue: IPiece = piece("mouth.tongue");
+    const [back, tip] = span(tongue, 0);
+    assert.ok(Math.abs(tip - MOUTH.tongue.tip) < TONGUE / 2 && Math.abs(back - MOUTH.tongue.back) < TONGUE / 2);
+    const [floor, dorsum] = span(tongue, 1);
+    assert.ok(floor > MOUTH.cavity[0]!.y - MOUTH.cavity[0]!.down);
+    assert.ok(dorsum < MOUTH.palate[1]);
+  });
 });

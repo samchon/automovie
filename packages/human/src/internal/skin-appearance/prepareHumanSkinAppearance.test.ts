@@ -168,6 +168,19 @@ test("omitted groups keep the prepared appearance without scanning the surface",
   assert.deepEqual(profile, { regions: 0, tones: 0, irises: 0 });
 });
 
+test("more melanin is darker in every channel, whatever its kind", (): void => {
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(fixture().skin);
+  for (const share of [0, 0.7, 1]) {
+    let lighter: readonly number[] = [1, 1, 1];
+    for (const melanin of [0, 0.02, 0.1, 0.25, 0.43]) {
+      const { base }: IHumanSkinPaint = read(pigment(melanin, "brown", share))!;
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(base![k]! < lighter[k]!, `${share} ${melanin} ${k}`);
+      lighter = [...base!];
+    }
+  }
+});
+
 test("a changed base keeps the oral lining's drawn colour", (): void => {
   const { skin, at }: IFixture = fixture();
   const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);

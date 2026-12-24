@@ -1,38 +1,26 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
-import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
 import { readHumanTongueSection } from "./readHumanTongueSection";
 
-test("the free blade leaves the floor without a vertical step", (): void => {
-  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
-  const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
-  for (const lift of [6, 10]) {
-    const fitted: IAutoMovieHumanTongueRest = { ...tongue, tipTop: tongue.floor + lift };
-    const sections: IHumanTongueSection[] = humanTongueSections(fitted).filter(
-      (s: IHumanTongueSection): boolean => held.has(s.share),
-    );
-    const limit: number = 3.601 * lift;
-    let bottom: number = sections[0]!.centre - sections[0]!.down;
-    for (let i: number = 1; i < sections.length; ++i) {
-      const section: IHumanTongueSection = sections[i]!;
-      const next: number = section.centre - section.down;
-      const distance: number = section.share - sections[i - 1]!.share;
-      const rise: number = next - bottom;
-      assert.ok(rise <= limit * distance, `rise ${rise} mm at ${section.share} with lift ${lift} mm`);
-      bottom = next;
-    }
-  }
-});
+/** The same tongue of another size. */
+function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHumanTongueRest {
+  return {
+    back: size * tongue.back, tip: size * tongue.tip, floor: size * tongue.floor,
+    tipTop: size * tongue.tipTop, dorsum: size * tongue.dorsum, molars: size * tongue.molars,
+    margin: tongue.margin.map(([x, half]): [number, number] => [size * x, size * half]),
+  };
+}
 
-test("a raised blade keeps its underside below the widest point", (): void => {
-  const tongue: IAutoMovieHumanTongueRest = {
+test.each([0.8, 1, 1.2])("a raised blade of size %s keeps its underside below the widest point", (size: number): void => {
+  const tongue: IAutoMovieHumanTongueRest = resize({
     back: 0,
     tip: 50,
     floor: 0,
@@ -40,9 +28,9 @@ test("a raised blade keeps its underside below the widest point", (): void => {
     dorsum: 20,
     molars: 32.5,
     margin: [[4, 17], [47, 8]],
-  };
-  for (const molars of [tongue.molars, 20])
-    for (const tipTop of [tongue.tipTop, 10, 4, tongue.floor]) {
+  }, size);
+  for (const molars of [tongue.molars, 20 * size])
+    for (const tipTop of [tongue.tipTop, 10 * size, 4 * size, tongue.floor]) {
       const sections: IHumanTongueSection[] = humanTongueSections({ ...tongue, molars, tipTop });
       for (const section of sections.slice(1, -1)) {
         const { centre, down, up, share }: IHumanTongueSection = section;
@@ -52,47 +40,11 @@ test("a raised blade keeps its underside below the widest point", (): void => {
     }
 });
 
-test("the incisor must leave room for a free blade", (): void => {
-  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
-  assert.throws(
-    (): IHumanTongueSection[] => humanTongueSections({ ...tongue, tipTop: tongue.floor - 1 }),
-    /floor/u,
-  );
-  assert.throws(
-    (): IHumanTongueSection[] => humanTongueSections({ ...tongue, molars: tongue.tip }),
-    /molar/u,
-  );
-});
-
-test("bounds every held tongue section half width by its lingual support minus clearance within 1e-9 m", (): void => {
-  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
-  const sections: IHumanTongueSection[] = humanTongueSections(tongue);
-  const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
-  const length: number = tongue.tip - tongue.back;
-  const { margin } = tongue;
-  const clearance: number = HUMAN_MOUTH_PRIOR_MUCOSA;
-  for (const s of sections) {
-    if (!held.has(s.share)) continue;
-    const x: number = tongue.back + s.share * length;
-    if (x < margin[0]![0] || x > margin.at(-1)![0]) continue;
-    let k: number = 0;
-    while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
-    const [x0, z0]: [number, number] = margin[k]!;
-    const [x1, z1]: [number, number] = margin[k + 1]!;
-    const bound: number = z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
-    // Tolerance is 1e-9 m = 1e-6 mm.
-    assert.ok(
-      s.half <= bound - clearance + 1e-6,
-      `share ${s.share} (x=${x.toFixed(2)}): half ${s.half} exceeds bound - clearance ${(bound - clearance)} mm`,
-    );
-  }
-});
-
-test("keeps a non-increasing anterior width scale when a mid-blade lingual bound clamps the tongue", (): void => {
-  // Narrow the lingual bound sharply at the premolar region (x = 30..36 mm) while
-  // leaving the anterior region (x = 40..49 mm) wider; clamping must not leave
+test.each([0.8, 1, 1.2])("keeps a non-increasing anterior width scale when a mid-blade lingual bound clamps a tongue of size %s", (size: number): void => {
+  // Narrow the lingual bound sharply at the premolars while leaving the
+  // region ahead of them wider; clamping must not leave
   // an anterior section wider in law-ratio than the clamped section behind it.
-  const tongue: IAutoMovieHumanTongueRest = {
+  const tongue: IAutoMovieHumanTongueRest = resize({
     back: 0,
     tip: 50,
     floor: 0,
@@ -106,7 +58,7 @@ test("keeps a non-increasing anterior width scale when a mid-blade lingual bound
       [40, 14.5],
       [48, 12],
     ],
-  };
+  }, size);
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const byShare: Map<number, IHumanTongueSection> = new Map(
     sections.map((s): [number, IHumanTongueSection] => [s.share, s]),
@@ -125,17 +77,84 @@ test("keeps a non-increasing anterior width scale when a mid-blade lingual bound
   }
 });
 
-test("closes each end of the tongue round over its point", (): void => {
-  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
-  const sections: IHumanTongueSection[] = humanTongueSections(tongue);
-  for (const end of [0, 1]) {
-    const held: IHumanTongueSection = sections.at(end === 0 ? 1 : -2)!;
-    const span: number = Math.abs(held.share - end);
-    const at = (share: number): number =>
-      readHumanTongueSection(sections, end === 0 ? share * span : 1 - share * span).half;
-    assert.equal(at(0), 0);
-    // A circle's chord grows with the square root of the depth from its pole.
-    assert.ok(Math.abs(at(0.0004) / at(0.0001) - 2) < 1e-3);
-    assert.ok(Math.abs(at(1) - held.half) < 1e-9 * held.half);
-  }
+describe.each(Object.entries(HUMAN_TEST_FACES))("the tongue of a %s face", (_name, face): void => {
+  const tongue: IAutoMovieHumanTongueRest = face.mouth.tongue;
+
+  test("the free blade leaves the floor without a vertical step", (): void => {
+    const { shares, bottom: bottoms, tip } = HUMAN_MOUTH_PRIOR_TONGUE;
+    const held: Set<number> = new Set(shares);
+    const height: number = tongue.dorsum - tongue.floor;
+    // The steepest rise of the law's own underside from one section to the next.
+    const steepest: number = Math.max(...bottoms.slice(1).map((bottom: number, i: number): number =>
+      (bottom - bottoms[i]!) / (shares[i + 1]! - shares[i]!)));
+    // The tip under its place in the law, on it and over it.
+    for (const share of [tip / 2, tip, 1.5 * tip]) {
+      const lift: number = share * height;
+      const fitted: IAutoMovieHumanTongueRest = { ...tongue, tipTop: tongue.floor + lift };
+      const sections: IHumanTongueSection[] = humanTongueSections(fitted).filter(
+        (s: IHumanTongueSection): boolean => held.has(s.share),
+      );
+      // A lowered blade takes its underside down in proportion. A raised one adds a
+      // smooth step from the molars on, whose greatest slope is 15/8 of its rise over its length.
+      const limit: number = steepest * height * Math.min(1, share / tip) +
+        Math.max(0, lift - tip * height) * (15 / 8) * (tongue.tip - tongue.back) / (tongue.tip - tongue.molars);
+      let bottom: number = sections[0]!.centre - sections[0]!.down;
+      for (let i: number = 1; i < sections.length; ++i) {
+        const section: IHumanTongueSection = sections[i]!;
+        const next: number = section.centre - section.down;
+        const distance: number = section.share - sections[i - 1]!.share;
+        const rise: number = next - bottom;
+        assert.ok(rise <= limit * distance + 1e-9, `rise ${rise} mm at ${section.share} with lift ${lift} mm`);
+        bottom = next;
+      }
+    }
+  });
+
+  test("the incisor must leave room for a free blade", (): void => {
+    assert.throws(
+      (): IHumanTongueSection[] => humanTongueSections({ ...tongue, tipTop: tongue.floor - 1 }),
+      /floor/u,
+    );
+    assert.throws(
+      (): IHumanTongueSection[] => humanTongueSections({ ...tongue, molars: tongue.tip }),
+      /molar/u,
+    );
+  });
+
+  test("bounds every held tongue section half width by its lingual support minus clearance within 1e-9 m", (): void => {
+    const sections: IHumanTongueSection[] = humanTongueSections(tongue);
+    const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
+    const length: number = tongue.tip - tongue.back;
+    const { margin } = tongue;
+    const clearance: number = HUMAN_MOUTH_PRIOR_MUCOSA;
+    for (const s of sections) {
+      if (!held.has(s.share)) continue;
+      const x: number = tongue.back + s.share * length;
+      if (x < margin[0]![0] || x > margin.at(-1)![0]) continue;
+      let k: number = 0;
+      while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
+      const [x0, z0]: [number, number] = margin[k]!;
+      const [x1, z1]: [number, number] = margin[k + 1]!;
+      const bound: number = z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+      // Tolerance is 1e-9 m = 1e-6 mm.
+      assert.ok(
+        s.half <= bound - clearance + 1e-6,
+        `share ${s.share} (x=${x.toFixed(2)}): half ${s.half} exceeds bound - clearance ${(bound - clearance)} mm`,
+      );
+    }
+  });
+
+  test("closes each end of the tongue round over its point", (): void => {
+    const sections: IHumanTongueSection[] = humanTongueSections(tongue);
+    for (const end of [0, 1]) {
+      const held: IHumanTongueSection = sections.at(end === 0 ? 1 : -2)!;
+      const span: number = Math.abs(held.share - end);
+      const at = (share: number): number =>
+        readHumanTongueSection(sections, end === 0 ? share * span : 1 - share * span).half;
+      assert.equal(at(0), 0);
+      // A circle's chord grows with the square root of the depth from its pole.
+      assert.ok(Math.abs(at(0.0004) / at(0.0001) - 2) < 1e-3);
+      assert.ok(Math.abs(at(1) - held.half) < 1e-9 * held.half);
+    }
+  });
 });
