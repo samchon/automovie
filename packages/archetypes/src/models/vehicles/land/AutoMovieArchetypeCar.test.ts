@@ -53,13 +53,13 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
   test("paints each part in its author's color", () => {
     const declaration = AutoMovieArchetypeCar.create({
       ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
-      build: { bodyColor: "#a83c32", doorColor: "#124155" },
+      colors: { body: "#a83c32", doors: "#124155" },
     }, 3);
     const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
     assert.equal(color("roof"), "#a83c32");
     assert.equal(color("bonnet-lid"), "#a83c32");
     assert.equal(color("door-driver"), "#124155");
-    assert.equal(color("cushion-driver"), AutoMovieArchetypeCar.BUILD.seatColor);
+    assert.equal(color("cushion-driver"), AutoMovieArchetypeCar.COLORS.seats);
   });
 
   test("leaves the room under the bonnet empty without an engine", () => {

@@ -10,6 +10,7 @@ import { RIDE_PLATFORM } from "../internal/environment-declaration/RIDE_PLATFORM
 import { RIDE_RAIL } from "../internal/environment-declaration/RIDE_RAIL";
 import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
 import { COASTER_CAR_BUILD } from "../internal/ride-vehicles/COASTER_CAR_BUILD";
+import { COASTER_CAR_COLORS } from "../internal/ride-vehicles/COASTER_CAR_COLORS";
 import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
 /** An amusement ride on a banked track: its cars, rails and waiting platforms. */
@@ -204,6 +205,9 @@ export namespace AutoMovieArchetypeEnvironmentRide {
 
     /** How the car is built, over {@link CAR_BUILD}. */
     build?: Partial<ICarBuild>;
+
+    /** What differs from {@link CAR_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CarColored, string>>>;
   }
 
   /** How a coaster car is built, metres unless stated. */
@@ -238,22 +242,27 @@ export namespace AutoMovieArchetypeEnvironmentRide {
      * how far they lean back over the rider, and how far they turn, degrees.
      */
     lap: { beside: number; ahead: number; over: number; turn: number };
-
-    /** Color of the chassis, the floor and the panels, as `#rrggbb`. */
-    shellColor: string;
-
-    /** Color of the seat, its back and the lap bar's grip. */
-    upholsteryColor: string;
-
-    /** Color of the axles and the lap bar's arms. */
-    steelColor: string;
-
-    /** Color of the wheels. */
-    wheelColor: string;
   }
 
   /** The build of a car whose author states none; all of it is authored. */
   export const CAR_BUILD: Readonly<ICarBuild> = COASTER_CAR_BUILD;
+
+  /**
+   * The parts of a car that have a color of their own:
+   *
+   * - `shell`: the chassis, the floor and the panels.
+   * - `upholstery`: the seat, its back and the lap bar's grip.
+   * - `steel`: the axles and the lap bar's arms.
+   * - `wheels`: their own.
+   */
+  export type CarColored =
+    | "shell"
+    | "upholstery"
+    | "steel"
+    | "wheels";
+
+  /** The authored colors of a car whose author states none. */
+  export const CAR_COLORS: Readonly<Record<CarColored, string>> = COASTER_CAR_COLORS;
 
   /**
    * Make a single-seat amusement ride car with a level side threshold.

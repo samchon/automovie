@@ -7,6 +7,7 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
 
 /**
@@ -35,6 +36,7 @@ export function declareStopButton(pole: {
     ...STANDING_BUILD,
     ...pole.fittings.build,
   };
+  const colors = { ...STANDING_COLORS, ...pole.fittings.colors };
   const { housing, below, bezel, cap, press } = build.button;
   const face: number = radius + housing.depth;
   const place = (x: number) =>
@@ -54,7 +56,7 @@ export function declareStopButton(pole: {
           height: housing.height,
           depth: housing.width,
         },
-        color: build.housingColor,
+        color: colors.housing,
       },
       {
         id: "stop-bezel",
@@ -67,7 +69,7 @@ export function declareStopButton(pole: {
             inner: bezel.inner,
           })),
         },
-        color: build.bezelColor,
+        color: colors.bezel,
       },
       {
         id: "stop-button",
@@ -77,7 +79,7 @@ export function declareStopButton(pole: {
           from: place(face + cap.back),
           to: place(face + cap.face),
         },
-        color: build.buttonColor,
+        color: colors.button,
       },
     ],
     connections: [

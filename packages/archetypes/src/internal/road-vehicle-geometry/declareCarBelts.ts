@@ -86,7 +86,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
           facing: { out: UP, along: { x: 1, y: 0, z: 0 } },
         },
         by: { y: "max" as const },
-        color: l.build.buckleButtonColor,
+        ...l.looks.buckle,
       },
     ]),
   );

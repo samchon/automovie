@@ -14,8 +14,4 @@ export const COASTER_CAR_BUILD: Readonly<AutoMovieArchetypeEnvironmentRide.ICarB
   wheelbase: 0.64,
   bar: 0.02,
   lap: { beside: 0.03, ahead: 0.32, over: 0.05, turn: 60 },
-  shellColor: "#a52026",
-  upholsteryColor: "#393b43",
-  steelColor: "#8a8d91",
-  wheelColor: "#24262a",
 };

@@ -16,6 +16,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
+import { AIRCRAFT_COLORS } from "./AIRCRAFT_COLORS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
 import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareAircraftCabin } from "./declareAircraftCabin";
@@ -48,11 +49,12 @@ export function createAircraft(
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
-  const { location, id, sizes, build: stated, ...fixed } = params;
+  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeAircraft.IBuild = {
     ...AIRCRAFT_BUILD,
     ...stated,
   };
+  const colors = { ...AIRCRAFT_COLORS, ...painted };
   const { propeller: airscrew, wheelbase } = build;
   const length = { dimension: "length" } as const;
   const span = { dimension: "span" } as const;
@@ -175,7 +177,7 @@ export function createAircraft(
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, { operator: "*", left: form.cowlHalfWidthRatio, right: half }),
         ],
       },
-      color: build.bodyColor,
+      color: colors.body,
     },
     {
       // From the cabin's back to the tail, its floor rising.
@@ -192,12 +194,12 @@ export function createAircraft(
           ),
         ],
       },
-      color: build.bodyColor,
+      color: colors.body,
     },
     {
       id: "spinner",
       shape: { type: "sphere", radius: form.spinnerRadius },
-      color: build.spinnerColor,
+      color: colors.spinner,
     },
   ];
   const boxes: Bind<IBoxRow>[] = [
@@ -213,7 +215,7 @@ export function createAircraft(
         size: [form.bladeChord, airscrew.diameter / 2, form.bladeThickness],
         on: { part: "spinner" },
         by: { y: root },
-        color: build.bladeColor,
+        color: colors.blades,
       }),
     ),
   ];
@@ -264,7 +266,7 @@ export function createAircraft(
             z: strut,
           },
         },
-        color: build.strutColor,
+        color: colors.struts,
       },
       {
         id: `${side}-gear-leg`,
@@ -274,7 +276,7 @@ export function createAircraft(
           offset: { x: { operator: "*", left: sign, right: half }, y: bottom },
         },
         to: { part: `${side}-wheel`, align: { y: "min" } },
-        color: build.strutColor,
+        color: colors.struts,
       },
       {
         id: `${side}-wheel`,
@@ -293,7 +295,7 @@ export function createAircraft(
             y: form.mainTyreRadius,
           },
         },
-        color: build.tyreColor,
+        color: colors.tyres,
       },
     ]),
     {
@@ -309,7 +311,7 @@ export function createAircraft(
         },
       },
       to: { part: "nose-wheel" },
-      color: build.strutColor,
+      color: colors.struts,
     },
     {
       id: "nose-wheel",
@@ -322,7 +324,7 @@ export function createAircraft(
         part: null,
         offset: { x: halfTyre, y: form.noseTyreRadius, z: wheelbase },
       },
-      color: build.tyreColor,
+      color: colors.tyres,
     },
   ];
   const hub: Bind<IAutoMovieModelConnection["parent"]> = {
@@ -332,6 +334,7 @@ export function createAircraft(
   const placed = declareBoxes<AutoMovieArchetypeAircraft.Dimension>(boxes);
   const cabin = declareAircraftCabin({
     build,
+    colors,
     firewall,
     lead,
     trail,
@@ -343,6 +346,7 @@ export function createAircraft(
   });
   const surfaces = declareAircraftSurfaces({
     build,
+    color: colors.body,
     roof,
     trail,
     tail,

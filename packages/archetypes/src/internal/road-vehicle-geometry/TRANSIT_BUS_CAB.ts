@@ -45,5 +45,4 @@ export const TRANSIT_BUS_CAB: Readonly<AutoMovieArchetypeTransitBus.ICab> = {
     backThickness: 0.08,
     pedestal: { width: 0.288, depth: 0.27 },
   },
-  seatColor: "#3a4046",
 };

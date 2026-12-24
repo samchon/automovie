@@ -20,6 +20,7 @@ const SIDES = [
  */
 export function declareAircraftSurfaces(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
+  color: string;
 
   roof: AircraftLength;
   trail: AircraftLength;
@@ -27,8 +28,8 @@ export function declareAircraftSurfaces(props: {
   tailTop: AircraftLength;
   fin: AircraftLength;
 }): IAircraftPieces {
-  const { build, roof, trail, tail, tailTop, fin } = props;
-  const { edge, bodyColor: color } = build;
+  const { build, color, roof, trail, tail, tailTop, fin } = props;
+  const { edge } = build;
   const thin: number = 0.5 * edge;
   const { gap, flap, aileron, elevator, rudder } = build.surfaces;
   const length = quantity<Dimension>("length");

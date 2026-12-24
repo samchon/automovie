@@ -7,6 +7,7 @@ import type {
 
 import { HELICOPTER_BANDS } from "../../../internal/helicopter-geometry/HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "../../../internal/helicopter-geometry/HELICOPTER_BUILD";
+import { HELICOPTER_COLORS } from "../../../internal/helicopter-geometry/HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "../../../internal/helicopter-geometry/HELICOPTER_UNITS";
 import { createHelicopter } from "../../../internal/helicopter-geometry/createHelicopter";
 
@@ -148,6 +149,9 @@ export namespace AutoMovieArchetypeHelicopter {
 
     /** What the helicopter is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a helicopter is made to, metres unless stated. */
@@ -292,28 +296,31 @@ export namespace AutoMovieArchetypeHelicopter {
       depth: number;
       base: number;
     };
-
-    /** The colour of the shell. */
-    bodyColor: string;
-
-    /** The colour of skids, mast, hub and handles. */
-    trimColor: string;
-
-    /** The colour of both rotors' blades. */
-    bladeColor: string;
-
-    /** The colour of the panes. */
-    glassColor: string;
-
-    /** The colour of the seats. */
-    seatColor: string;
-
-    /** The colour of the console and the controls. */
-    controlColor: string;
   }
 
   /** The build a helicopter takes where the author states none. */
   export const BUILD: Readonly<IBuild> = HELICOPTER_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the shell.
+   * - `trim`: the skids, the mast, the hub, the handles and the seat bases.
+   * - `blades`: those of both rotors.
+   * - `glass`: the panes.
+   * - `controls`: the console and what the pilot moves.
+   * - `seats`: their own.
+   */
+  export type Colored =
+    | "body"
+    | "trim"
+    | "blades"
+    | "glass"
+    | "seats"
+    | "controls";
+
+  /** The authored colors of a helicopter whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HELICOPTER_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

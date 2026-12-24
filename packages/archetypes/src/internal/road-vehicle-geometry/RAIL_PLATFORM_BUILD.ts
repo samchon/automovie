@@ -23,6 +23,4 @@ export const RAIL_PLATFORM_BUILD: Readonly<AutoMovieArchetypeRailPlatform.IBuild
     depth: 11 * FOOT,
     strip: FOOT,
     density: MATERIAL_DENSITIES.concrete,
-    stripColor: "#e4b63a",
-    deckColor: "#a6a29b",
   };

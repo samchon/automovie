@@ -7,6 +7,7 @@ import type {
 
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "../../../internal/aircraft-geometry/AIRCRAFT_BUILD";
+import { AIRCRAFT_COLORS } from "../../../internal/aircraft-geometry/AIRCRAFT_COLORS";
 import { AIRCRAFT_UNITS } from "../../../internal/aircraft-geometry/AIRCRAFT_UNITS";
 import { createAircraft } from "../../../internal/aircraft-geometry/createAircraft";
 
@@ -153,6 +154,9 @@ export namespace AutoMovieArchetypeAircraft {
 
     /** What the aircraft is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What an aircraft is made to, metres unless stated. */
@@ -256,23 +260,6 @@ export namespace AutoMovieArchetypeAircraft {
 
     /** The small parts of the cabin. */
     fittings: IFittings;
-
-    /** The colours of the skin, and of the struts and gear legs. */
-    bodyColor: string;
-    strutColor: string;
-
-    /** The colours of the tyres, the propeller's blades and its spinner. */
-    tyreColor: string;
-    bladeColor: string;
-    spinnerColor: string;
-
-    /** The colours of the glazing, and of door handles and seat bases. */
-    glassColor: string;
-    trimColor: string;
-
-    /** The colours of the seats, and of the panel and the controls. */
-    seatColor: string;
-    controlColor: string;
   }
 
   /** The small parts of a cabin, metres unless stated. */
@@ -352,6 +339,31 @@ export namespace AutoMovieArchetypeAircraft {
 
   /** The build an aircraft takes where the author states none. */
   export const BUILD: Readonly<IBuild> = AIRCRAFT_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the skin.
+   * - `struts`: the wing's struts and the gear legs.
+   * - `blades`, `spinner`: the propeller.
+   * - `glass`: the windshield and the windows.
+   * - `trim`: the door handles and the seat bases.
+   * - `controls`: the panel and what the pilot moves.
+   * - `tyres`, `seats`: each its own.
+   */
+  export type Colored =
+    | "body"
+    | "struts"
+    | "tyres"
+    | "blades"
+    | "spinner"
+    | "glass"
+    | "trim"
+    | "seats"
+    | "controls";
+
+  /** The authored colors of an aircraft whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = AIRCRAFT_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

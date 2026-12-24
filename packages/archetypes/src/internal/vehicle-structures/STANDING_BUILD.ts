@@ -20,9 +20,4 @@ export const STANDING_BUILD: Readonly<IStandingFittings.IBuild> = {
     cap: { radius: 0.02, back: 0.006, face: 0.015 },
     press: 0.004,
   },
-  railColor: "#bfc8ce",
-  strapColor: "#2d343a",
-  housingColor: "#e5b229",
-  bezelColor: "#2d343a",
-  buttonColor: "#c23b30",
 };

@@ -8,6 +8,7 @@ import type {
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
+import { CAR_COLORS } from "../../../internal/road-vehicle-geometry/CAR_COLORS";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
 import { CAR_READINGS } from "../../../internal/road-vehicle-geometry/CAR_READINGS";
 import { CAR_RECIPE_UNITS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_UNITS";
@@ -498,13 +499,37 @@ export namespace AutoMovieArchetypeCar {
   > = CAR_BANDS;
 
   /**
-   * What the car is built to beside its dimensions: thicknesses, fittings,
-   * controls and colours, metres unless stated.
+   * What the car is built to beside its dimensions: thicknesses, fittings and
+   * controls, metres unless stated.
    */
   export type IBuild = ICarBuild;
 
   /** The build a car takes where the author states none. */
   export const BUILD: Readonly<IBuild> = CAR_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `metal`: the handles, the hub caps, the levers and the steering wheel's spoke.
+   * - `trim`: the steering wheel, the pedals, the console and the wheelhouses.
+   * - `column`: the steering column and the pedals' guides.
+   * - `buckleButtons`: what opens a belt's buckle.
+   * - `body`, `doors`, `glass`, `seats`, `tyres`, `engine`: each its own.
+   */
+  export type Colored =
+    | "body"
+    | "doors"
+    | "glass"
+    | "seats"
+    | "metal"
+    | "trim"
+    | "column"
+    | "tyres"
+    | "engine"
+    | "buckleButtons";
+
+  /** The authored colors of a car whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAR_COLORS;
 
   /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
@@ -582,5 +607,8 @@ export namespace AutoMovieArchetypeCar {
 
     /** Replaces figures of {@link BUILD}, each group of them whole. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

@@ -38,9 +38,4 @@ export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
   },
   engine: { mouth: 0.3, throat: 0.12, length: 0.5, wall: 0.02, height: 1.2 },
   density: MATERIAL_DENSITIES.aluminium,
-  hullColor: "#aab6bb",
-  deckColor: "#64717a",
-  hatchColor: "#d18a47",
-  glassColor: "#284955",
-  railColor: "#dfb144",
 };

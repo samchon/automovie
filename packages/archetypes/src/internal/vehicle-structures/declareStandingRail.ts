@@ -8,6 +8,7 @@ import type {
 import { touching } from "../contact-surfaces/touching";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
 
 /**
@@ -45,13 +46,14 @@ export function declareStandingRail(rail: {
 } {
   const { x, start, end, height, ceiling, radius } = rail;
   const { straps } = rail.fittings;
-  const { strap, railColor, strapColor }: IStandingFittings.IBuild = {
+  const { strap }: IStandingFittings.IBuild = {
     ...STANDING_BUILD,
     ...rail.fittings.build,
   };
   const { drop, bar, half, shoulder, top, crown, band, collar: ring, swing } = strap;
-  const steel = { color: railColor };
-  const dark = { color: strapColor };
+  const colors = { ...STANDING_COLORS, ...rail.fittings.colors };
+  const steel = { color: colors.rail };
+  const dark = { color: colors.straps };
   const at = { part: null, offset: { x, y: height, z: start } } as const;
   const collar: number = radius + ring.fit + ring.wall;
   return {

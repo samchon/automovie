@@ -72,13 +72,4 @@ export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
       turn: 45,
     },
   },
-  bodyColor: "#ecebe6",
-  strutColor: "#b9b9b4",
-  tyreColor: "#1d1d1d",
-  bladeColor: "#2b2b2b",
-  spinnerColor: "#9b2328",
-  glassColor: "#a9c4d6",
-  trimColor: "#55595f",
-  seatColor: "#7d7468",
-  controlColor: "#26282b",
 };

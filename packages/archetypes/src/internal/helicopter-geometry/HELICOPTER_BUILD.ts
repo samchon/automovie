@@ -70,10 +70,4 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
     travel: 0.07,
   },
   console: { ahead: 0.4, width: 0.2, height: 0.6, depth: 0.12, base: 0.11 },
-  bodyColor: "#efeee9",
-  trimColor: "#8e8f8b",
-  bladeColor: "#34363a",
-  glassColor: "#a9c4d6",
-  seatColor: "#7d7468",
-  controlColor: "#26282b",
 };

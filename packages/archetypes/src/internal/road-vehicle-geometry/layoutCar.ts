@@ -10,7 +10,6 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLayout } from "./ICarLayout";
 import type { ICarTraits } from "./ICarTraits";
-import { lookCar } from "./lookCar";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 /** The references that a car's dimensions fix, and its stations as places. */
@@ -19,6 +18,7 @@ export function layoutCar(
   side: ICarLayout["side"],
   d: ICarLayout["d"],
   build: ICarBuild,
+  looks: ICarLayout["looks"],
 ): ICarLayout {
   const { rows, rear: behind, parted } = body;
   // A sliding door's step is the floor behind it.
@@ -89,7 +89,7 @@ export function layoutCar(
     side,
     d,
     build,
-    looks: lookCar(build),
+    looks,
     half,
     floor,
     belt,

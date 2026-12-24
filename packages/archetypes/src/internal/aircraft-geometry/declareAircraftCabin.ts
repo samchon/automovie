@@ -38,6 +38,7 @@ const SIDEWAYS = { y: -90 } as const;
  */
 export function declareAircraftCabin(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
+  colors: Readonly<Record<AutoMovieArchetypeAircraft.Colored, string>>;
   firewall: AircraftLength;
   lead: AircraftLength;
   trail: AircraftLength;
@@ -47,12 +48,12 @@ export function declareAircraftCabin(props: {
   cowl: AircraftLength;
   half: AircraftLength;
 }): IAircraftPieces {
-  const { build, firewall, lead, trail, bottom, roof, cowl, half } = props;
+  const { build, colors, firewall, lead, trail, bottom, roof, cowl, half } = props;
   const { skin, door, seat, panel, yoke, pedals, fittings } = build;
-  const { bodyColor: color, glassColor: glass } = build;
-  const trim = { color: build.trimColor };
-  const dark = { color: build.controlColor };
-  const cloth = { color: build.seatColor, surface: "fabric" } as const;
+  const { body: color, glass } = colors;
+  const trim = { color: colors.trim };
+  const dark = { color: colors.controls };
+  const cloth = { color: colors.seats, surface: "fabric" } as const;
   const parts: IAircraftPieces["parts"] = [];
   const connections: IAircraftPieces["connections"] = [];
   const joints: IAircraftPieces["joints"] = [];

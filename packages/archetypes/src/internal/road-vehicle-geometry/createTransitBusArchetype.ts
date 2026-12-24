@@ -21,6 +21,7 @@ import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_CAB } from "./TRANSIT_BUS_CAB";
+import { TRANSIT_BUS_COLORS } from "./TRANSIT_BUS_COLORS";
 import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";
@@ -40,10 +41,10 @@ export function createTransitBusArchetype(
   AutoMovieArchetypeTransitBus.Affordance,
   BusDimension
 > {
-  const bus: ITransitBusPlan = planTransitBus({
-    ...TRANSIT_BUS,
-    ...params.build,
-  });
+  const bus: ITransitBusPlan = planTransitBus(
+    { ...TRANSIT_BUS, ...params.build },
+    { ...TRANSIT_BUS_COLORS, ...params.colors },
+  );
   const { door: leaf, pole, overhead, reader: taps, seat, rows } = bus;
   const { parts, connections } = declareBoxes<BusDimension>([
     ...shell(bus),
@@ -731,7 +732,7 @@ function bars(bus: ITransitBusPlan): IBarRow[] {
       radius: 0.5 * diameter,
       from: { part: "deck", align: { y: "max" }, offset: at },
       to: { part: "roof", align: { y: "min" }, offset: at },
-      color: bus.poleColor,
+      ...bus.poles,
     };
   });
 }

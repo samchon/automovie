@@ -69,8 +69,4 @@ export const RAIL_CARRIAGE_BUILD: Readonly<AutoMovieArchetypeRailCarriage.IBuild
   mass: 65_000 * POUND,
   // 8 mm of glass in a wall of 40.
   glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.008 / 0.04),
-  bodyColor: "#bfc8ce",
-  underColor: "#363d46",
-  glassColor: "#526d7e",
-  seatColor: "#326878",
 };

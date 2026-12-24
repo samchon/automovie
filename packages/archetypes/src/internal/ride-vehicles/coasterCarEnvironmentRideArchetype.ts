@@ -18,6 +18,7 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
+import { COASTER_CAR_COLORS } from "./COASTER_CAR_COLORS";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
 import { sitting } from "../contact-surfaces/sitting";
@@ -35,9 +36,11 @@ export function coasterCarEnvironmentRideArchetype(
   AutoMovieArchetypeEnvironmentRide.CarAffordance,
   Dimension
 > {
-  const { mass, restraint: held, build: made, ...fixed } = car;
+  const { mass, restraint: held, build: made, colors: painted, ...fixed } = car;
   const build = { ...COASTER_CAR_BUILD, ...made };
-  const { shell, upholstery, steel } = looksOf(build);
+  const colors = { ...COASTER_CAR_COLORS, ...painted };
+  const looks = looksOf(colors);
+  const { shell, upholstery, steel } = looks;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const floorHeight = quantity<Dimension>("floorHeight");
@@ -114,7 +117,7 @@ export function coasterCarEnvironmentRideArchetype(
     },
   }));
   const restraint: Form | undefined =
-    held === true ? declareLapBar(build) : undefined;
+    held === true ? declareLapBar(build, looks) : undefined;
   return {
     type: "model",
     location,
@@ -128,7 +131,7 @@ export function coasterCarEnvironmentRideArchetype(
       ...parts,
       ...wheels.map(({ id: name }) => ({
         id: name,
-        color: build.wheelColor,
+        color: colors.wheels,
         density: MATERIAL_DENSITIES.nylon,
         shape: { type: "cylinder" as const, radius, height: wheelWidth },
       })),
@@ -181,19 +184,21 @@ type Form = Pick<
 >;
 
 /** What a car's shell, its upholstery and its steel look like and weigh. */
-const looksOf = (build: AutoMovieArchetypeEnvironmentRide.ICarBuild) =>
+const looksOf = (
+  colors: Readonly<Record<AutoMovieArchetypeEnvironmentRide.CarColored, string>>,
+) =>
   ({
     shell: {
-      color: build.shellColor,
+      color: colors.shell,
       roughness: 0.45,
       density: MATERIAL_DENSITIES.epoxyGlassFibre,
     },
     upholstery: {
-      color: build.upholsteryColor,
+      color: colors.upholstery,
       roughness: 0.87,
       density: MATERIAL_DENSITIES.foamRubber,
     },
-    steel: { color: build.steelColor, density: MATERIAL_DENSITIES.steel },
+    steel: { color: colors.steel, density: MATERIAL_DENSITIES.steel },
   }) as const;
 
 /** The room that a car's wheels, its seat and its way in leave one another. */
@@ -255,9 +260,9 @@ const WHEELS = [
  */
 function declareLapBar(
   build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+  { upholstery, steel }: ReturnType<typeof looksOf>,
 ): Form {
   const { bar, lap: arms } = build;
-  const { upholstery, steel } = looksOf(build);
   const floor = quantity<Dimension>("floorHeight");
   const aside = scaled(-1, quantity<Dimension>("seatAside"));
   const lap = sum(

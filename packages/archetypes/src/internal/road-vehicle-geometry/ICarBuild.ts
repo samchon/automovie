@@ -3,7 +3,7 @@ import type { ICarRecipeHandle } from "./ICarRecipeHandle";
 
 /**
  * What a car is built to where neither its model nor its dimensions say more:
- * thicknesses, fittings, controls and colours. Metres unless stated.
+ * thicknesses, fittings and controls. Metres unless stated.
  */
 export interface ICarBuild {
   /** The body's sheets. */
@@ -353,23 +353,4 @@ export interface ICarBuild {
    * are beside the body, whose density is 1.
    */
   density: { glass: number; cloth: number; metal: number; tyre: number; engine: number };
-
-  bodyColor: string;
-  doorColor: string;
-  glassColor: string;
-  seatColor: string;
-
-  /** The handles, hub caps, levers and the steering wheel's spoke. */
-  metalColor: string;
-
-  /** The steering wheel, the pedals, the console and the wheelhouses. */
-  trimColor: string;
-
-  /** The steering column and the pedals' guides. */
-  columnColor: string;
-  tyreColor: string;
-  engineColor: string;
-
-  /** The button that opens a belt's buckle. */
-  buckleButtonColor: string;
 }

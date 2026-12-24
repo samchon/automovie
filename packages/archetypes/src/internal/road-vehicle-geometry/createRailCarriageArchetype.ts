@@ -17,6 +17,7 @@ import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
+import { RAIL_CARRIAGE_COLORS } from "./RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
@@ -40,7 +41,10 @@ export function createRailCarriageArchetype(
   params: AutoMovieArchetypeRailCarriage.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, RailDimension> {
-  const plan: IPlan = planOf({ ...RAIL_CARRIAGE_BUILD, ...params.build });
+  const plan: IPlan = planOf(
+    { ...RAIL_CARRIAGE_BUILD, ...params.build },
+    { ...RAIL_CARRIAGE_COLORS, ...params.colors },
+  );
   const { door, seat, pole, overhead, aisle } = plan;
   const { parts, connections } = declareBoxes<RailDimension>([
     ...shell(plan),
@@ -239,13 +243,17 @@ interface IPlan extends Build {
   /** The stretches of a side's wall between its doorways. */
   runs: readonly (readonly [number, number])[];
 
-  /** The looks of the body, of what is under it and of the glazing. */
+  /** The looks of the body, of what is under it, of the glazing and of the seats. */
   steel: { color: string; surface: "steel" };
   dark: { color: string };
   glass: { color: string; density: number };
+  cloth: { color: string };
 }
 
-function planOf(build: Build): IPlan {
+function planOf(
+  build: Build,
+  colors: Readonly<Record<AutoMovieArchetypeRailCarriage.Colored, string>>,
+): IPlan {
   const { door, seat } = build;
   const half: number = 0.5 * build.width;
   const end: number = 0.5 * build.length - build.coupler.length;
@@ -260,9 +268,10 @@ function planOf(build: Build): IPlan {
       [door.leaf, door.pitch - door.leaf],
       [door.pitch + door.leaf, end],
     ],
-    steel: { color: build.bodyColor, surface: "steel" },
-    dark: { color: build.underColor },
-    glass: { color: build.glassColor, density: build.glassDensity },
+    steel: { color: colors.body, surface: "steel" },
+    dark: { color: colors.under },
+    glass: { color: colors.glass, density: build.glassDensity },
+    cloth: { color: colors.seats },
   };
 }
 
@@ -520,7 +529,7 @@ function seats(plan: IPlan): RailBoxRow[] {
     left: { dimension: "seatHeight" },
     right: seat.pad,
   };
-  const look = { color: plan.seatColor };
+  const look = plan.cloth;
   const width: number = 2 * seat.width;
   const inset: number = 2 * door.leaf + seat.behindDoor;
   return (

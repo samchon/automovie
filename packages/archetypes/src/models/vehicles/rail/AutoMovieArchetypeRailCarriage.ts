@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
+import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 import type { RailCarriageDoorId } from "../../../internal/road-vehicle-geometry/RailCarriageDoorId";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
@@ -116,18 +117,6 @@ export namespace AutoMovieArchetypeRailCarriage {
 
     /** Density of the glazing with its frame against the body's, which is 1. */
     glassDensity: number;
-
-    /** The colour of the body, the doors and the poles. */
-    bodyColor: string;
-
-    /** The colour of the floor, the seat bases and all that is under the car. */
-    underColor: string;
-
-    /** The colour of the glass. */
-    glassColor: string;
-
-    /** The colour of the seats. */
-    seatColor: string;
   }
 
   /** A doorway closed by two leaves that slide between skin and liner. */
@@ -305,6 +294,9 @@ export namespace AutoMovieArchetypeRailCarriage {
     /** Replaces figures of `BUILD`. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Adds an overhead rail with this many hanging straps, and a stop button on
      * the pole inside the principal doorway. Absent: the poles alone.
@@ -346,6 +338,22 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** What the car is built to where `build` says nothing. */
   export const BUILD: Readonly<IBuild> = RAIL_CARRIAGE_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the body, the doors and the poles.
+   * - `under`: the floor, the seat bases and all that is under the car.
+   * - `glass`, `seats`: each its own.
+   */
+  export type Colored =
+    | "body"
+    | "under"
+    | "glass"
+    | "seats";
+
+  /** The authored colors of a car whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = RAIL_CARRIAGE_COLORS;
 
   /** Outside width and floor height above rail in metres, reference §II.C.3. */
   export const REFERENCE: Readonly<IReference> = RAIL_CARRIAGE_REFERENCE;

@@ -12,8 +12,26 @@ export interface IStandingFittings {
 
   /** What the straps and the stop button are made to, over the usual ones. */
   build?: Partial<IStandingFittings.IBuild>;
+
+  /** What differs from the usual colors, as `#rrggbb`. */
+  colors?: Readonly<Partial<Record<IStandingFittings.Colored, string>>>;
 }
 export namespace IStandingFittings {
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rail`: the overhead rail and its hangers.
+   * - `straps`: their collars, bands and loops.
+   * - `housing`, `bezel`, `button`: the box of the stop button, the ring round it
+   *   and the button.
+   */
+  export type Colored =
+    | "rail"
+    | "straps"
+    | "housing"
+    | "bezel"
+    | "button";
+
   /** What straps and stop button are made to, metres unless stated. */
   export interface IBuild {
     /** A strap that hangs from the rail. */
@@ -21,21 +39,6 @@ export namespace IStandingFittings {
 
     /** The stop button on its pole. */
     button: IButton;
-
-    /** The colour of the overhead rail and its hangers. */
-    railColor: string;
-
-    /** The colour of the straps. */
-    strapColor: string;
-
-    /** The colour of the button's housing. */
-    housingColor: string;
-
-    /** The colour of the ring round the button. */
-    bezelColor: string;
-
-    /** The button's colour. */
-    buttonColor: string;
   }
 
   /** A collar on the rail, a band and a loop handle. */

@@ -45,6 +45,7 @@ const SIDEWAYS = { y: -90 } as const;
  */
 export function declareHelicopterCabin(props: {
   build: AutoMovieArchetypeHelicopter.IBuild;
+  colors: Readonly<Record<AutoMovieArchetypeHelicopter.Colored, string>>;
   back: HelicopterLength;
   shoulder: HelicopterLength;
   floor: HelicopterLength;
@@ -53,9 +54,8 @@ export function declareHelicopterCabin(props: {
   /** The foremost section. */
   nose: IRib;
 }): IHelicopterPieces {
-  const { build, back, shoulder, roof, half, nose } = props;
+  const { build, colors, back, shoulder, roof, half, nose } = props;
   const { skin, glass, door, handle, seat, cyclic, collective, pedals } = build;
-  const { bodyColor, trimColor, glassColor, seatColor, controlColor } = build;
   const parts: IHelicopterPieces["parts"] = [];
   const connections: IHelicopterPieces["connections"] = [];
   const joints: IHelicopterPieces["joints"] = [];
@@ -78,7 +78,7 @@ export function declareHelicopterCabin(props: {
   const bar = (id: string, radius: number, from: Spot, to: Spot): void => {
     parts.push({
       id,
-      color: controlColor,
+      color: colors.controls,
       shape: {
         type: "strut",
         radius,
@@ -103,21 +103,21 @@ export function declareHelicopterCabin(props: {
     [breadth, skin, run],
     { y: props.floor, z: back },
     { y: "min", z: "min" },
-    { color: bodyColor },
+    { color: colors.body },
   );
   box(
     "cabin-roof",
     [breadth, skin, run],
     { y: roof, z: back },
     { y: "max", z: "min" },
-    { color: bodyColor },
+    { color: colors.body },
   );
   box(
     "cabin-back",
     [breadth, difference<Dimension>(ceiling, ground), skin],
     { y: ground, z: back },
     { y: "min", z: "min" },
-    { color: bodyColor },
+    { color: colors.body },
   );
   const ribs: readonly IRib[] = [
     { z: shoulder, half, low: props.floor, high: roof },
@@ -140,8 +140,8 @@ export function declareHelicopterCabin(props: {
     });
   const brim = waistOf(nose.low, nose.high);
   for (const [id, face, upper, wall, color] of [
-    ["nose-shell", "nose-plate", false, skin, bodyColor],
-    ["windshield", "nose-pane", true, glass, glassColor],
+    ["nose-shell", "nose-plate", false, skin, colors.body],
+    ["windshield", "nose-pane", true, glass, colors.glass],
   ] as const) {
     parts.push({
       id,
@@ -233,7 +233,7 @@ export function declareHelicopterCabin(props: {
       frame(back, shoulder, props.floor, roof, 0),
       rows.map(({ end, hinge }) => frame(end, hinge, low, high, 0)),
       skin,
-      bodyColor,
+      colors.body,
     );
 
     for (const { row, id: at, hinge, end, width, brow } of rows) {
@@ -245,9 +245,9 @@ export function declareHelicopterCabin(props: {
         frame(end, hinge, low, high, door.play),
         [pane],
         skin,
-        bodyColor,
+        colors.body,
       );
-      plate(`${name}-window`, pane, [], glass, glassColor);
+      plate(`${name}-window`, pane, [], glass, colors.glass);
       const grasp = {
         y: difference<Dimension>(waist, handle.below),
         z: sum<Dimension>(end, handle.inset),
@@ -259,7 +259,7 @@ export function declareHelicopterCabin(props: {
         { x, ...grasp },
         { x: outer },
         {
-          color: trimColor,
+          color: colors.trim,
         },
       );
       box(
@@ -268,7 +268,7 @@ export function declareHelicopterCabin(props: {
         { x: lining, ...grasp },
         { x: inner },
         {
-          color: trimColor,
+          color: colors.trim,
         },
       );
       joints.push({
@@ -328,7 +328,7 @@ export function declareHelicopterCabin(props: {
         [seat.width, seat.cushion, seat.depth],
         { x: place, y: top, z: brow },
         { y: "max", z: "max" },
-        { color: seatColor, surface: "fabric" },
+        { color: colors.seats, surface: "fabric" },
       );
       box(
         `${chair}-base`,
@@ -339,7 +339,7 @@ export function declareHelicopterCabin(props: {
           z: difference<Dimension>(brow, 0.5 * seat.depth),
         },
         { y: "min" },
-        { color: trimColor },
+        { color: colors.trim },
       );
       box(
         `${chair}-back`,
@@ -350,7 +350,7 @@ export function declareHelicopterCabin(props: {
           z: difference<Dimension>(brow, seat.depth),
         },
         { y: "min", z: "max" },
-        { color: seatColor, surface: "fabric" },
+        { color: colors.seats, surface: "fabric" },
       );
       sites.push(sitting({
         id: `${side}${row}Seat`,
@@ -420,7 +420,7 @@ export function declareHelicopterCabin(props: {
           z: sum<Dimension>(brow, pedals.ahead),
         },
         { z: "min" },
-        { color: controlColor },
+        { color: colors.controls },
       );
       sites.push({
         id: `${side}Seat${foot === "left" ? "Left" : "Right"}Pedal`,
@@ -529,7 +529,7 @@ export function declareHelicopterCabin(props: {
       z: sum<Dimension>(rows[0].brow, build.console.ahead),
     },
     { y: "min", z: "min" },
-    { color: controlColor },
+    { color: colors.controls },
   );
   return { parts, connections, joints, sites };
 }

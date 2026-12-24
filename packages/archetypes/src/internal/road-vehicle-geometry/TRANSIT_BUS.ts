@@ -92,9 +92,4 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
   mass: 27_750 * AutoMovieArchetypeUnits.POUND,
   // 6 mm of glass in a wall of 75.
   glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.006 / 0.075),
-  bodyColor: "#bfcccf",
-  darkColor: "#2d343a",
-  glassColor: "#48616d",
-  seatColor: "#306f80",
-  poleColor: "#e5b229",
 };

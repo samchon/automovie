@@ -12,6 +12,7 @@ import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
 import { CAR_BUILD } from "./CAR_BUILD";
 import { CAR_CLASSES } from "./CAR_CLASSES";
+import { CAR_COLORS } from "./CAR_COLORS";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { CAR_SIZES } from "./CAR_SIZES";
@@ -33,6 +34,7 @@ import { layoutCar } from "./layoutCar";
 import { limitCarSizes } from "./limitCarSizes";
 import { listCarConstraints } from "./listCarConstraints";
 import { listCarSizes } from "./listCarSizes";
+import { lookCar } from "./lookCar";
 import { referCarBody } from "./referCarBody";
 import { tieCarCatches } from "./tieCarCatches";
 import { traitCarBody } from "./traitCarBody";
@@ -161,6 +163,7 @@ export function createCarArchetype(
       mass: { dimension: "mass" },
     },
     build,
+    lookCar(build, { ...CAR_COLORS, ...params.colors }),
   );
   const groups: readonly ICarGroup[] = [
     declareCarShell(layout, engine),

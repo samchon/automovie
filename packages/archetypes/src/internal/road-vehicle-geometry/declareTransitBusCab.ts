@@ -31,8 +31,7 @@ export function declareTransitBusCab(
   sites: readonly IAutoMovieModelSite<Affordance>[];
 }> {
   const { platform, wheel, seat, across, pedals } = cab;
-  const { dark } = bus;
-  const look = { color: cab.seatColor };
+  const { dark, driver: look } = bus;
   const top: number = bus.floor + platform.height;
   const behind: number = bus.axle.front + bus.arch.front;
   const centre: number = bus.axle.front + wheel.ahead;

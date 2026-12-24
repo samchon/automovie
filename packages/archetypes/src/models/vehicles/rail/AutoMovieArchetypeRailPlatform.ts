@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { RAIL_PLATFORM_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
+import { RAIL_PLATFORM_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_COLORS";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 
 /** Constructs a station platform beside a rail vehicle. */
@@ -26,6 +27,9 @@ export namespace AutoMovieArchetypeRailPlatform {
 
     /** Replaces figures of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What the platform is built to, metres unless stated. */
@@ -50,16 +54,23 @@ export namespace AutoMovieArchetypeRailPlatform {
 
     /** Density of the platform, kilograms per cubic metre. */
     density: number;
-
-    /** The colour of the edge strip. */
-    stripColor: string;
-
-    /** The colour of the deck behind it. */
-    deckColor: string;
   }
 
   /** What the platform is built to where `build` says nothing. */
   export const BUILD: Readonly<IBuild> = RAIL_PLATFORM_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `strip`: the strip along the edge.
+   * - `deck`: the platform behind it.
+   */
+  export type Colored =
+    | "strip"
+    | "deck";
+
+  /** The authored colors of a platform whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = RAIL_PLATFORM_COLORS;
 
   /**
    * One stretch of a level-boarding platform. Its origin and axes are those of

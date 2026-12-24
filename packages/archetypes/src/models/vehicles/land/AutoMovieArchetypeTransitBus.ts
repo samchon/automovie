@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
+import { TRANSIT_BUS_COLORS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_COLORS";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
@@ -77,6 +78,9 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /** How the bus is made; a group left out is as in the 40-foot bus. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
@@ -177,15 +181,6 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /** The glazing's density as a share of the body's. */
     glassDensity: number;
-
-    /** The colours of the body and hubs, and of floor, bumpers and tyres. */
-    bodyColor: string;
-    darkColor: string;
-
-    /** The colours of the glazing, the seats and the stanchions. */
-    glassColor: string;
-    seatColor: string;
-    poleColor: string;
   }
 
   /** The closed box over each wheel, metres. */
@@ -352,10 +347,27 @@ export namespace AutoMovieArchetypeTransitBus {
       backThickness: number;
       pedestal: { width: number; depth: number };
     };
-
-    /** The colour of the driver's seat. */
-    seatColor: string;
   }
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the body and the wheels' hubs.
+   * - `dark`: the floor, the bumpers, the tyres and the driver's controls.
+   * - `glass`: the glazing.
+   * - `poles`: the stanchions beside the doorways.
+   * - `seats`, `driverSeat`: those of the passengers and the driver's.
+   */
+  export type Colored =
+    | "body"
+    | "dark"
+    | "glass"
+    | "seats"
+    | "poles"
+    | "driverSeat";
+
+  /** The authored colors of a bus whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRANSIT_BUS_COLORS;
 
   /** The clear span in metres between the innermost seat edges. */
   export type Dimension = "aisleWidth";
