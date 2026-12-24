@@ -152,7 +152,7 @@ export namespace AutoMovieCompilerStagingCompilation {
             success: false,
             errors: drawn.success ? [] : drawn.errors,
             ...(drawn.warnings && { warnings: drawn.warnings }),
-            value: [],
+            value: null,
           };
         const { compilation: { motion }, timed } = value;
         const { second, side } = request;
