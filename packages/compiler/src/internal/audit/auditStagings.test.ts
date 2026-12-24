@@ -92,6 +92,17 @@ describe("auditStagings", () => {
     );
   });
 
+  test("fails a jump that the compiler found in the body of a ball or of a door", () => {
+    const jumps: readonly IAutoMovieCompilerFinding[] = ["the place of the root of ball", "the coordinate hinge of door"].map((what, body) =>
+      finding("conflict", ["bodies", body], [], [1, 0, 0.25], "An event that explains the jump", `The value of ${what} jumps by 0.25 at 1 s.`, "Begin where it ends."));
+    const found: IAutoMovieStagingAudit = auditStagings([{ success: false, value: compilation({}), errors: jumps }]);
+    assert.equal(found.state, "failed");
+    assert.deepEqual(
+      found.items.map(({ staging, state, judged }) => [staging, state, judged.entry]),
+      jumps.map((jump) => ["yard", "failed", jump]),
+    );
+  });
+
   test("judges all stagings of a film as one", () => {
     const held = { success: true, value: compilation({ statements: [statement([MET])] }) } as const;
     const slid = { success: true, value: compilation({ statements: [statement([MISSED])] }) } as const;

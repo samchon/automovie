@@ -10,7 +10,9 @@ import type {
  * Judge everything that some stagings declare by what their compilations tell.
  *
  * Nothing is measured here. The compiler has read the finished motion already, so contacts,
- * holds, supports, distances and limits of every body come from its report.
+ * holds, supports, distances and limits of every body come from its report. A place, a turn or
+ * a rate that jumps where nothing is stated is an error of the compilation, because its writer
+ * compares both sides of every piece of every body.
  */
 export function auditStagings(
   compiled: readonly IAutoMovieResult<

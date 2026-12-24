@@ -62,8 +62,8 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   /**
    * Judge whether everything that a film declares about its movement holds in what is played:
-   * demands, contacts, holds, supports, distances and the limits of the rigs, for bodies of
-   * every kind.
+   * demands, contacts, holds, supports, distances, the limits of the rigs, and jumps of a
+   * place, a turn or a rate that nothing states, for bodies of every kind.
    *
    * It reads the results of `staging.compile` and measures nothing again. A miss fails, what
    * nobody could decide or test is unverified, and only what holds passes. A wish is not
