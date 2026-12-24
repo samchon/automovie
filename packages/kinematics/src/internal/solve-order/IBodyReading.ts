@@ -1,4 +1,4 @@
-/** One body that needs the movement of another one for a time. */
+/** One body that needs the movement of another one for a time. A request of loose things counts as a body behind all others. */
 export interface IBodyReading {
   /** Number of the body that reads. */
   readonly reader: number;

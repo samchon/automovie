@@ -24,7 +24,7 @@ import { readSet } from "./readSet";
  * on a body changes it only behind the moment at which it begins. What hangs on a contact
  * whose second is still to be found is left out, as if nobody came.
  */
-export function findBodyReadings({ staging, schedule, reads, open: contacts }: AutoMovieKinematicsStretchOrder.IProps): IBodyReadings {
+export function findBodyReadings({ staging, schedule, reads, open: contacts, requests = [] }: AutoMovieKinematicsStretchOrder.IProps): IBodyReadings {
   const { bodies, statements } = staging;
   const { seconds } = schedule;
   const roots: Int32Array = numberUnknowns(staging);
@@ -37,10 +37,12 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts }: A
   const isHanging = ({ from }: IAutoMovieResolvedStatement): boolean => hanging.some((one): boolean => one.has(from));
 
   const readings: IBodyReading[] = [];
+  const movedFor: Map<number, readonly number[]> = new Map<number, readonly number[]>();
   addStarts();
   addInfluences();
   addSets(activeSets(intervals.map((one, statement: number): IAutoMovieMotionInterval | null =>
     (statements[statement]!.statement.type === "influence" || isHanging(statements[statement]!) ? null : one)), late));
+  requests.forEach(addRequest);
   return { readings, waits: contacts.map(waitFor) };
 
   /** What begins together is placed from the declared starts, without a movement. */
@@ -97,10 +99,25 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts }: A
       running = next;
       for (const statement of set.statements) if (seen.has(statement) === false) {
         seen.add(statement);
+        movedFor.set(statement, now.movers.get(statement) ?? []);
         addKept(statement, set, now);
       }
     }
     readings.push(...running.values());
+  }
+
+  /** Loose things read what leads them all the time, and what moves for a statement on them reads them while it holds. */
+  function addRequest({ leaders, readers, from, to }: AutoMovieKinematicsStretchOrder.IRequest, request: number): void {
+    const own: number = bodies.length + request;
+    const end: number = Number.isNaN(seconds[to]!) ? seconds[1]! : seconds[to]!;
+    for (const body of leaders) readings.push({ reader: own, body, from: seconds[from]!, to: end, closed: true, at: null, mutual: false });
+    for (const statement of readers) {
+      const interval: IAutoMovieMotionInterval | null = intervals[statement]!;
+      const one: IAutoMovieResolvedStatement = statements[statement]!;
+      if (interval === null || isHanging(one)) continue;
+      for (const reader of one.statement.type === "influence" ? pushedBodies(one) : movedFor.get(statement) ?? [])
+        readings.push({ reader, body: own, from: interval.start, to: interval.end, closed: late.has(statement) === false, at: null, mutual: false });
+    }
   }
 
   /** What a statement keeps from before. A value of a later moment is found ahead of all movements. */
