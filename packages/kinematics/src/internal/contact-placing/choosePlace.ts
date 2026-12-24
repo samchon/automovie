@@ -9,11 +9,14 @@ import type { INearestPlace } from "./INearestPlace";
 import type { IPlaceShape } from "./IPlaceShape";
 import type { IPlanePoint } from "./IPlanePoint";
 import type { IReachSpot } from "./IReachSpot";
+import type { ITakenPlace } from "./ITakenPlace";
 import { borderShapes } from "./borderShapes";
 import { excessOver } from "./excessOver";
 import { nearestPlace } from "./nearestPlace";
 import { reachShapes } from "./reachShapes";
 import { readOutline } from "./readOutline";
+import { takenShapes } from "./takenShapes";
+import { turnOutline } from "./turnOutline";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 
@@ -39,28 +42,29 @@ interface IBorder {
  * its origin and a warning. The farthest place from a joint that passes on a straight way
  * is at one of both ends of the contact, and the nearest one about its middle.
  *
+ * What stands there already keeps its place, and the end goes beside it by the least way. Only where
+ * no place beside it is left, both stand on each other, and that is told.
+ *
  * Where no place serves all of it, the nearest one that asks for the least longer chain is given,
  * then one without the reach, then one without the stated limits, and what is missing is told. So
  * there always is a place.
  *
  * @param limits Lines by which the relation limits the place itself.
  * @param yaw Turn of the end about the normal of the ground, radians.
+ * @param taken Where others stand on the same ground.
  * @param tolerance Metres that count as none.
  */
 export function choosePlace(
   staging: IAutoMovieResolvedStaging, statement: number, { tip, ground, end }: IContactSides, faces: boolean,
   wanted: IPlanePoint, yaw: number, spots: readonly IReachSpot[], reach: AutoMovieKinematicsReach.IReach,
-  limits: readonly IPlaceShape[], aside: IPlanePoint, tolerance: number, findings: StagedFinding[],
+  limits: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly ITakenPlace[], tolerance: number, findings: StagedFinding[],
 ): INearestPlace {
   const name: string = staging.statements[statement]!.address.path.join("/");
   const tell = (finding: Parameters<typeof refuseWay>[1], severity: StagedFinding["severity"] = "error"): void => {
     findings.push(...refuseWay(PRODUCER, finding, ["statements", statement]).errors.map((one) => ({ ...one, severity })));
   };
-  const [sine, cosine] = [AutoMovieGeometryMath.sin(yaw), AutoMovieGeometryMath.cos(yaw)];
-  const corners: readonly IPlanePoint[] = (readOutline(staging, tip, tolerance)?.flat() ?? [ORIGIN]).map(({ x, z }) => {
-    const across: number = faces ? -z : z;
-    return { x: cosine * x + sine * across, z: cosine * across - sine * x };
-  });
+  const shapes: readonly (readonly IPlanePoint[])[] = (readOutline(staging, tip, tolerance) ?? [[ORIGIN]]).map((part) => turnOutline(part, faces, yaw));
+  const corners: readonly IPlanePoint[] = shapes.flat();
   const parts = readOutline(staging, ground, tolerance);
   const owner = ground.type === "fixed" && ground.body !== -1 ? staging.bodies[ground.body]! : null;
   const by: IAutoMovieStagingOpponent = {
@@ -71,16 +75,27 @@ export function choosePlace(
     ? parts.map((part) => ({ whole: borderShapes(part, part.length > 2 ? corners : [ORIGIN], by), origin: borderShapes(part, [ORIGIN], by) }))
     : [{ whole: [], origin: [] }];
   const { id, rig } = staging.bodies[tip.body]!;
-  const find = (side: keyof IBorder, more: readonly IPlaceShape[]): INearestPlace | null =>
+  const areas: readonly (readonly IPlaceShape[])[] = takenShapes(taken, shapes);
+  const find = (side: keyof IBorder, more: readonly IPlaceShape[], beside: typeof areas = []): INearestPlace | null =>
     borders.reduce<INearestPlace | null>((best, border) => {
-      const found: INearestPlace | null = nearestPlace(wanted, [...more, ...border[side]], aside);
+      const found: INearestPlace | null = nearestPlace(wanted, [...more, ...border[side]], aside, beside);
       return found && (!best || found.moved < best.moved) ? found : best;
     }, null);
   const reached = (grown: number): readonly IPlaceShape[] => [...reachShapes(spots, reach, grown, id, rig.rig.ends![end]!.id), ...limits];
 
-  const inside: INearestPlace | null = find("whole", reached(0));
+  const inside: INearestPlace | null = find("whole", reached(0), areas);
   if (inside) return inside;
-  const partly: INearestPlace | null = find("origin", reached(0));
+  const beside: INearestPlace | null = areas.length ? find("origin", reached(0), areas) : null;
+  const above: INearestPlace | null = beside === null && areas.length ? find("whole", reached(0)) : null;
+  const partly: INearestPlace | null = beside ?? above ?? find("origin", reached(0));
+  if (beside === null && partly !== null && areas.length)
+    tell({
+      kind: "conflict",
+      value: name,
+      expected: "A ground with room beside what stands on it",
+      reason: `The chain of ${name} reaches no place beside what other statements have set on its ground, so it stands where they do.`,
+      fix: "Let one of them rest elsewhere or at another time, or let the carrier pass nearer to free ground.",
+    });
   if (partly) {
     const over: number = corners.reduce((most, corner) => Math.max(most, borders.reduce((least, { origin }) => Math.min(
       least, origin.reduce((far, side) => Math.max(far, excessOver(side, { x: partly.x + corner.x, z: partly.z + corner.z })), 0),

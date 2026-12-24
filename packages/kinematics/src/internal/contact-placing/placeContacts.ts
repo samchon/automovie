@@ -4,49 +4,109 @@ import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovie
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IContactSpan } from "./IContactSpan";
+import type { ISettledContact } from "./ISettledContact";
+import type { IStandingContact } from "./IStandingContact";
 import type { RelationDirection } from "./RelationDirection";
 import type { RelationStatement } from "./RelationStatement";
 import { listContactSpans } from "./listContactSpans";
 import { listDirections } from "./listDirections";
 import { placeContact } from "./placeContact";
+import { readStanding } from "./readStanding";
 import { sameFrame } from "./sameFrame";
+import { startContact } from "./startContact";
 
-/** One relation with the values that it keeps. */
-interface ISettled {
-  readonly span: IContactSpan;
-  readonly place: AutoMovieKinematicsContactPlacing.IPlace;
+/**
+ * Contacts that keep one place, because each goes on where the last one ended. The first of them
+ * decides it for all.
+ */
+interface IRow {
+  readonly spans: readonly IContactSpan[];
+
+  /** Seconds from the begin of its first one to the end of its last one. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Something that stands, with the seconds in which it does. */
+interface IHeld {
+  readonly span: Omit<IContactSpan, "statement">;
+  readonly standing: IStandingContact;
 }
 
 /**
- * Choose the values of every relation that rests, in the order of time, so that a contact
- * which goes on under another statement keeps its place. Each of them gets a place, and what is
- * wrong with it is told. The answers and all findings stand in the order of the staging.
+ * Choose the values of every relation that rests. Each of them gets a place, and what is wrong with
+ * it is told. The answers and all findings stand in the order of the staging.
+ *
+ * What cannot give way is settled first: relations with stated numbers, and those in which a body
+ * begins. The others follow in the order of their statements, and each goes beside what is
+ * settled. A contact that goes on under another statement keeps its place, so it gives way for the
+ * time of both.
  */
 export function placeContacts(
   props: AutoMovieKinematicsContactPlacing.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsContactPlacing.IPlace[], readonly AutoMovieKinematicsContactPlacing.IPlace[]> {
-  const { statements } = props.staging;
-  const settled: ISettled[] = [];
-  const told: (readonly [statement: number, finding: StagedFinding])[] = [];
-  for (const span of listContactSpans(props)) {
-    const { statement } = span;
-    const before: ISettled | undefined = settled.find((one) => one.span.to === span.from && one.span.from < span.from
-      && [0, 1].every((side) => sameFrame(statements[one.span.statement]!.frames[side]!, statements[statement]!.frames[side]!))
-      && restsAlike(one.span.statement, statement));
-    if (before) {
-      settled.push({ span, place: { ...before.place, statement } });
-      continue;
-    }
-    const findings: StagedFinding[] = [];
-    settled.push({ span, place: placeContact(props, span, findings) });
-    told.push(...findings.map((one) => [statement, one] as const));
-  }
-  return answerWith(settled.map(({ place }) => place).sort((a, b) => a.statement - b.statement), told.sort((a, b) => a[0] - b[0]).map(([, finding]) => finding));
+  const { staging, schedule } = props;
+  const { statements } = staging;
+  const spans: readonly IContactSpan[] = listContactSpans(props);
+  const rests = ({ statement }: IContactSpan): boolean => directionsOf(statement).some(({ type }) => type === "rested");
+  const rows: readonly IRow[] = joinRows(spans.filter(rests));
+  if (rows.length === 0) return { success: true, value: [] };
 
-  /** Whether two relations meet alike and let the same directions rest, so that one value serves both. */
-  function restsAlike(one: number, other: number): boolean {
-    const [a, b] = [statements[one]!.statement as RelationStatement, statements[other]!.statement as RelationStatement];
-    const next: readonly RelationDirection[] = listDirections(b);
-    return a.meet === b.meet && listDirections(a).every(({ type }, index) => (type === "rested") === (next[index]!.type === "rested"));
+  const held: IHeld[] = spans.filter((span) => !rests(span)).flatMap((span) => {
+    const standing: IStandingContact | null = readStanding(staging, schedule, span);
+    return standing ? [{ span, standing }] : [];
+  });
+  const settled: AutoMovieKinematicsContactPlacing.IPlace[] = [];
+  const told: (readonly [statement: number, finding: StagedFinding])[] = [];
+  const settle = (row: IRow, { place, heading }: ISettledContact): void => {
+    for (const { statement } of row.spans) settled.push({ ...place, statement });
+    const standing: IStandingContact | null = readStanding(staging, schedule, row.spans[0]!, place.values, heading);
+    if (standing) held.push({ span: row, standing });
+  };
+  const open: readonly IRow[] = rows.filter((row) => {
+    const place: AutoMovieKinematicsContactPlacing.IPlace | null = startContact(props, row.spans[0]!);
+    if (place) settle(row, { place, heading: Number.NaN });
+    return place === null;
+  });
+  for (const row of open) {
+    const findings: StagedFinding[] = [];
+    const span: IContactSpan = row.spans[0]!;
+    // Two that only follow each other share one second and no time.
+    const beside: readonly IStandingContact[] = held
+      .filter((one) => (one.span.from < row.to && row.from < one.span.to) || (one.span.from === row.from && one.span.to === row.to))
+      .map(({ standing }) => standing);
+    settle(row, placeContact(props, span, beside, findings));
+    told.push(...findings.map((one) => [span.statement, one] as const));
+  }
+  return answerWith(settled.sort((a, b) => a.statement - b.statement), told.sort((a, b) => a[0] - b[0]).map(([, finding]) => finding));
+
+  function directionsOf(statement: number): readonly RelationDirection[] {
+    return listDirections(statements[statement]!.statement as RelationStatement);
+  }
+
+  /** Join what goes on under another statement, in the order of the first statement of each row. */
+  function joinRows(all: readonly IContactSpan[]): readonly IRow[] {
+    const joined: IContactSpan[][] = [];
+    for (const span of all) {
+      const before: IContactSpan[] | undefined = joined.find((row) => goesOn(row.at(-1)!, span));
+      if (before) before.push(span);
+      else joined.push([span]);
+    }
+    return joined
+      .map((row): IRow => ({ spans: row, from: row[0]!.from, to: row.at(-1)!.to }))
+      .sort((a, b) => Math.min(...a.spans.map(({ statement }) => statement)) - Math.min(...b.spans.map(({ statement }) => statement)));
+  }
+
+  /**
+   * Whether a contact begins where another one of the same frames ends, meets alike and lets the same
+   * directions rest, so that one value serves both.
+   */
+  function goesOn(one: IContactSpan, next: IContactSpan): boolean {
+    if (one.to !== next.from || one.from >= next.from) return false;
+    const [a, b] = [statements[one.statement]!, statements[next.statement]!];
+    const directions: readonly RelationDirection[] = directionsOf(next.statement);
+    return [0, 1].every((side) => sameFrame(a.frames[side]!, b.frames[side]!))
+      && (a.statement as RelationStatement).meet === (b.statement as RelationStatement).meet
+      && directionsOf(one.statement).every(({ type }, index) => (type === "rested") === (directions[index]!.type === "rested"));
   }
 }

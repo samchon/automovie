@@ -57,6 +57,12 @@ export namespace AutoMovieKinematicsContactPlacing {
    * border of the surface is moved by the least distance. A stated moment is compared in
    * place of the middle. Of two ends that meet, the second stands on the first.
    *
+   * Two things do not stand at one place of a surface at a time. The statement that comes
+   * first keeps its place, as does one with a stated place and one in which a body
+   * begins, and the other goes beside it by the least distance that keeps both outlines
+   * apart. Where its chain reaches no free place, both stand on each other, with a
+   * `conflict`. What one chain carries does not give way to itself.
+   *
    * So a contact stands still from its begin to its end, and the steps follow
    * from the way, from the times and from the rig. No length of a step is stated
    * anywhere. Every relation that rests gets its values. A frame without a rest place keeps
@@ -64,11 +70,10 @@ export namespace AutoMovieKinematicsContactPlacing {
    * surface lies within reach, the one that is missed the least is given, and `missed` tells
    * the distance.
    *
-   * The cost grows with the relations that rest.
+   * The cost grows with the relations that rest, and with the others on the same surface at
+   * the same time.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlace[], readonly IPlace[]> {
-    // @todo Move an end off the places that other relations have taken on the same
-    // surface at a common time. Two ends that rest at one place need it.
     return placeContacts(props);
   }
 }

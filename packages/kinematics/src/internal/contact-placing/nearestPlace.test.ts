@@ -50,6 +50,38 @@ describe("The nearest allowed place in a plane", (): void => {
     assert.ok(empty < 150);
   });
 
+  test("no free point of a grid is nearer with taken areas, and no answer lies in one of them", (): void => {
+    const random = draw(5);
+    for (let round: number = 0; round < 300; ++round) {
+      const shapes: readonly IPlaceShape[] = [
+        { type: "inside", x: 0.3 * random(), z: 0.3 * random(), size: 0.9 + 0.3 * random(), by: named("reach") },
+        ...borderShapes(square, [{ x: 0, z: 0 }], named("border")),
+      ];
+      const taken: readonly (readonly IPlaceShape[])[] = Array.from({ length: round % 4 }, (_, index) => {
+        const [x, z, angle] = [0.7 * random(), 0.7 * random(), 3 * random()];
+        const [wide, deep] = [0.3 + 0.2 * random(), 0.3 + 0.2 * random()];
+        const outline: readonly IPlanePoint[] = square.map((corner) => ({
+          x: x + Math.cos(angle) * wide * corner.x + Math.sin(angle) * deep * corner.z, z: z - Math.sin(angle) * wide * corner.x + Math.cos(angle) * deep * corner.z,
+        }));
+        return borderShapes(outline, [{ x: 0, z: 0 }], named(`taken-${index}`));
+      });
+      const outside = (area: readonly IPlaceShape[], place: IPlanePoint): number => Math.max(...area.map((edge) => excessOver(edge, place)));
+      const wanted: IPlanePoint = { x: random(), z: random() };
+      const found: INearestPlace | null = nearestPlace(wanted, shapes, aside, taken);
+      let least: number = Number.POSITIVE_INFINITY;
+      for (let column: number = 0; column <= 80; ++column)
+        for (let row: number = 0; row <= 80; ++row) {
+          const place: IPlanePoint = { x: column / 40 - 1, z: row / 40 - 1 };
+          if (shapes.every((shape) => excessOver(shape, place) <= 0) && taken.every((area) => outside(area, place) >= 0))
+            least = Math.min(least, Math.hypot(place.x - wanted.x, place.z - wanted.z));
+        }
+      if (found) {
+        assert.ok(shapes.every((shape) => excessOver(shape, found) <= 1e-11) && taken.every((area) => outside(area, found) >= -1e-11));
+        assert.ok(found.moved <= least + 1e-11);
+      } else assert.equal(least, Number.POSITIVE_INFINITY);
+    }
+  });
+
   test("an allowed place stays, and a moved one names what it broke", (): void => {
     const shapes: readonly IPlaceShape[] = [
       { type: "inside", x: 0, z: 0, size: 2, by: named("reach") }, ...borderShapes(square, [{ x: 0, z: 0 }], named("border")),
