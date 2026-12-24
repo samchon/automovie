@@ -152,7 +152,7 @@ export function observeRecoveryOpenContinuation(
     );
   }
   function plain(contours: readonly IRecoveryLevelContour[]): IRecutContour[] {
-    return contours.map(({ closed, points, faces }: IRecoveryLevelContour): IRecutContour => ({ closed, pts: points, faces }));
+    return contours.map(({ closed, points, rims, faces }: IRecoveryLevelContour): IRecutContour => ({ closed, pts: points, rims, faces }));
   }
   /** Cut a saved station again, and find its open curves. */
   function recut(level: number, curves: readonly IAutoMovieCubicBezierCurve64[]): IRecut {
@@ -261,13 +261,18 @@ export function observeRecoveryOpenContinuation(
         continue;
       }
       const { ordinal }: NonNullable<typeof arc> = arc;
+      const [first, last]: [number, number][] = contour.rims === undefined
+        ? []
+        : points[0] === contour.pts[0]
+          ? contour.rims
+          : [contour.rims[1], contour.rims[0]];
       found.add(ordinal);
       row.ordinals.push(ordinal);
       row.arcs.push({
         faces: support,
         ends: [
-          { a: points[0]!.a, b: points[0]!.b },
-          { a: points.at(-1)!.a, b: points.at(-1)!.b },
+          { a: points[0]!.a, b: points[0]!.b, rim: first },
+          { a: points.at(-1)!.a, b: points.at(-1)!.b, rim: last },
         ],
       });
       for (
@@ -342,10 +347,10 @@ export function observeRecoveryOpenContinuation(
         j < events.length && events[j]!.level <= afterMm;
         j++
       ) {
-        const { vertex, level: at, lower: under, upper: over, flat, manifold, border }: IAutoMovieMeshCriticalVertex = events[j]!;
+        const { vertex, level: at, lower: under, upper: over, flat, manifold, border, planar }: IAutoMovieMeshCriticalVertex = events[j]!;
         const inside: boolean = at > beforeMm && at < afterMm,
           point: boolean = !flat && (under === 0 || over === 0);
-        if ((!manifold && !border) || (inside && !corners.has(vertex) && (point || changesAt(at))))
+        if ((!manifold && !border && !planar) || (inside && !corners.has(vertex) && (point || changesAt(at))))
           defects.push(vertexFaces.get(vertex) ?? new Set());
       }
       const observed: ReturnType<(typeof open)["value"]> = open.value({
@@ -429,6 +434,9 @@ function opposes(a: IAutoMovieCubicBezierCurve64, b: IAutoMovieCubicBezierCurve6
 }
 
 interface IRecutContour extends IAutoMovieMeshPlaneContour {
+  /** The border edges over which it leaves the mesh, where the cut knows them. */
+  rims?: IRecoveryLevelContour["rims"];
+
   /** The faces it runs through, where the cut knows them. */
   faces?: ReadonlySet<number>;
 }

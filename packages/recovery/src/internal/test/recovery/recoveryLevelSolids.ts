@@ -1,6 +1,6 @@
-/** Closed meshes with outward faces that hold every way a swept curve can change. */
+/** Meshes with outward faces that hold every way a swept curve can change. */
 export namespace recoveryLevelSolids {
-  /** A closed mesh with outward faces, in millimetres. */
+  /** A mesh with outward faces, in millimetres. */
   export interface ISolid {
     vertices: [number, number, number][];
     triangles: [number, number, number][];
@@ -40,6 +40,35 @@ export namespace recoveryLevelSolids {
           if (!inside(i, j, k - 1)) quad(at(i, j, k), at(i, j + 1, k), at(i + 1, j + 1, k), at(i + 1, j, k));
         }
     return solid;
+  }
+
+  /** A cube of 40 mm without one triangle of a side, which leaves a hole that ends in a point. */
+  export function pierced(end: "above" | "below"): ISolid {
+    const lines: number[] = [0, 10, 30, 40];
+    const { vertices, triangles }: ISolid = grid(lines, lines, lines, () => true);
+    return {
+      vertices,
+      triangles: triangles.filter((t: readonly number[]): boolean => {
+        const corners: [number, number, number][] = t.map((i: number): [number, number, number] => vertices[i]!);
+        const low: number = corners.filter(([, , z]): boolean => z === 10).length;
+        return !(
+          corners.every(([x, y, z]): boolean => x === 40 && (y === 10 || y === 30) && (z === 10 || z === 30)) &&
+          low === (end === "above" ? 2 : 1)
+        );
+      }),
+    };
+  }
+
+  /** A cube of 40 mm with a triangle that stands out from the line between two points of a side. */
+  export function flapped(from: [number, number, number], to: [number, number, number], tip: [number, number, number]): ISolid {
+    const lines: number[] = [0, 10, 30, 40];
+    const { vertices, triangles }: ISolid = grid(lines, lines, lines, () => true);
+    const at = (p: readonly number[]): number =>
+      vertices.findIndex((q: readonly number[]): boolean => q.every((x: number, k: number): boolean => x === p[k]));
+    return {
+      vertices: [...vertices, tip],
+      triangles: [...triangles, [at(from), at(to), vertices.length]],
+    };
   }
 
   /** A torus around the z axis, turned a little so that no corner lies on an axis. */

@@ -199,6 +199,10 @@ export function prepareRecoveryOpenSlabGraph(
           active.push(ei);
       }
     }
+    /** The place of each border edge among the active ones. */
+    const slots: Map<number, number> = new Map(
+      active.map((at: number, slot: number): [number, number] => [boundary[at]!.key, slot]),
+    );
     // Where an edge meets a cut in a vertex of its own, that vertex.
     const landings: Map<string, number> = new Map();
     const parent: number[] = createDisjointSet(active.length);
@@ -305,12 +309,17 @@ export function prepareRecoveryOpenSlabGraph(
       side: "before" | "after",
       faces: ReadonlySet<number>,
     ): number | undefined {
+      // Both ends of an arc can lie in one vertex; the border edge tells its path.
+      const crossed: number | undefined = end.rim === undefined
+        ? undefined
+        : slots.get(keyRecoveryMeshEdge(...end.rim));
+      if (crossed !== undefined) return ordinal.get(findDisjointSet(parent, crossed));
       const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${keyRecoveryMeshEdge(end.a, end.b)}`}`;
-      const slots: number[] = contacts.get(key) ?? [];
+      const near: number[] = contacts.get(key) ?? [];
       // Several border paths can end in one vertex; the arc's own face tells its path.
-      const own: number[] = slots.filter((slot: number): boolean => faces.has(boundary[active[slot]!]!.face));
+      const own: number[] = near.filter((slot: number): boolean => faces.has(boundary[active[slot]!]!.face));
       const found: Set<number> = new Set(
-        (own.length > 0 ? own : slots).map(
+        (own.length > 0 ? own : near).map(
           (slot: number): number => ordinal.get(findDisjointSet(parent, slot))!,
         ),
       );

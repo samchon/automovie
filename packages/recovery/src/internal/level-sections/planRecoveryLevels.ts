@@ -33,8 +33,9 @@ import { traceRecoveryLevelBorders } from "./traceRecoveryLevelBorders";
  * before it.
  *
  * A vertex whose faces form neither a closed nor an open fan spoils the slab
- * around it. Where the capacity allows, that slab ends half way to the
- * neighbouring heights.
+ * around it, unless only edges and faces at its own height are irregular, which
+ * the two cuts there take in. Where the capacity allows, that slab ends half
+ * way to the neighbouring heights.
  *
  * @param input The mesh, its heights and the caller's step, tolerance and
  *   capacity.
@@ -164,7 +165,7 @@ export function planRecoveryLevels(input: {
   const tips: IAutoMovieMeshCriticalVertex[] = [],
     unresolved: IAutoMovieMeshCriticalVertex[] = [];
   for (const event of input.criticals) {
-    if (!event.manifold && !event.border) unresolved.push(event);
+    if (!event.manifold && !event.border && !event.planar) unresolved.push(event);
     else if (!event.flat && (event.lower === 0 || event.upper === 0)) {
       tips.push(event);
       let nearest: number = event.lower === 0 ? Infinity : -Infinity;

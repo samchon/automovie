@@ -32,4 +32,12 @@ export interface IAutoMovieMeshCriticalVertex {
    * surface at the vertex.
    */
   border: boolean;
+
+  /**
+   * Whether the mesh is no surface at the vertex only through what lies at its
+   * own height, such as an edge there with three faces. Cuts from below and from
+   * above are then still those of a surface. False where `manifold` or `border`
+   * is true.
+   */
+  planar: boolean;
 }

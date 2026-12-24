@@ -25,5 +25,13 @@ export namespace IAutoMovieRecoveryOpenArcIncidence {
 
     /** Second original edge-end vertex address. */
     b: number;
+
+    /**
+     * The two vertex addresses of the border edge over which the arc leaves the
+     * source here. Where both ends of an arc lie in one vertex, as at the corner
+     * of a hole, only this tells which border path each end follows. Omitted
+     * when the cut does not know it.
+     */
+    rim?: readonly [number, number];
   }
 }
