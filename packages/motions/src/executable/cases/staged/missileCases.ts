@@ -36,7 +36,7 @@ import { tumbleWay } from "./tumbleWay";
  * One throw out of a stride for things that differ in the way of the hand, the grip and the release:
  * a javelin that flies far, a stone at a mark, and a grenade in a high arc to a place on the ground.
  *
- * All metres, degrees, seconds and speeds are chosen for the grown person of the cases.
+ * All sizes, degrees, seconds and speeds are chosen.
  */
 export function missileCases(): readonly IStagedCase[] {
   return [...SIDES.flatMap(javelin), ...SIDES.flatMap(stone), grenade("right")];

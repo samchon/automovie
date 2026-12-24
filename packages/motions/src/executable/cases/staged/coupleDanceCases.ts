@@ -25,7 +25,7 @@ import { propAct } from "./propAct";
  * Dances of two who face each other, `a` who leads and `b` who goes backward where `a` goes ahead:
  * a waltz, a salsa and slow dances, and the turning waltz of `a` alone.
  *
- * All metres and degrees are chosen for the grown persons of the cases.
+ * All sizes and degrees are chosen.
  */
 export function coupleDanceCases(): readonly IStagedCase[] {
   return [waltz(), smallFollower(), alone(), salsa(), ...stopped(), swaying(), cheeks("right"), cheeks("left")];

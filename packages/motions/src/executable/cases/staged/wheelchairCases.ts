@@ -104,7 +104,7 @@ function turned(): IStagedCase {
 /** Both levers go ahead under the palms until the shoes are on the tyres. */
 function locked(): IStagedCase {
   return ridden("wheelchair-locks", {
-    seconds: 2.8,
+    seconds: 2.8, free: true,
     does: () => [
       thingStays("chair"),
       ...SIDES.flatMap((side) => [
@@ -162,13 +162,13 @@ function transferred(way: "out" | "in"): IStagedCase {
   });
 }
 
-/** Somebody sits in the chair with both soles on its plates. */
-function ridden(name: string, { seconds, does }: { readonly seconds: number; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
+/** Somebody sits in the chair with both soles on its plates. The hands stay cupped for the rims unless they are `free`. */
+function ridden(name: string, { seconds, free = false, does }: { readonly seconds: number; readonly free?: boolean; readonly does: () => readonly IAutoMovieStagingStatement[] }): IStagedCase {
   return companyCase(name, {
     seconds, persons: [], things: (person) => [chair(false), placeOnSeat({ person, seat: CHAIR.seat, back: CHAIR.back, sole: 0.4, ahead: 20 })],
     does: () => [
       sits(), ...rollsOn("chair", ["leftSpin", "rightSpin", "leftCasterSpin", "rightCasterSpin"]),
-      ...(name === "wheelchair-locks" ? [] : SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.cupped, 0.6, null))), ...does(),
+      ...(free ? [] : SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.cupped, 0.6, null))), ...does(),
     ],
   });
 }

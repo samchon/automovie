@@ -37,7 +37,7 @@ import { shoulders } from "../../../internal/expression/shoulders";
  * Dances of one person over two bars: at a party and in a club, a head that bobs, hip hop, pop, a
  * celebration with hops and a turn, and a charleston. The first beat comes 0.8 s after the begin.
  *
- * All metres and degrees are chosen for the grown person of the cases.
+ * All degrees and shares of the limbs are chosen.
  */
 export function danceCases(): readonly IStagedCase[] {
   return [

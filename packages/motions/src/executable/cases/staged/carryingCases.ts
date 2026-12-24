@@ -47,7 +47,7 @@ export function carryingCases(): readonly IStagedCase[] {
     carried("carry-box", CARTON), carried("carry-tray", TRAY), carried("carry-generic-box", PLAIN), carried("carry-walk-with-load", CARTON), carried("carry-walk-with-load-heavy", HEAVY),
     raised(), lowered("right"), lowered("left"), slid(), turned(), hangs(false), hangs(true),
     pushed("push", { way: 1 }), pushed("pull", { way: -1 }), pushed("drag", { way: 1, behind: true }), pushed("heavy", { way: 1, mass: 60 }), pressed(),
-    dropped("release-held-ball"), dropped("release-dropped-cup"),
+    droppedBall(), droppedCup(),
   ];
 }
 
@@ -268,19 +268,27 @@ function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
   return { ...join, a, b: facing(b) };
 }
 
+/** A ball under the palm. */
+function droppedBall(): IStagedCase {
+  const { a, b } = gripOf({ on: onPart("ball"), out: AXES.up, fingers: AXES.ahead, before: { y: 0.035, z: 0.03 } });
+  return dropped("release-held-ball", "ball", { a: b, b: a }, { boxes: [stick.loose(placeBox({ id: "ball", half: { x: 0.035, y: 0.035, z: 0.035 }, mass: 0.145, at: HELD }))] });
+}
+
+/** A cup in the fist. */
+function droppedCup(): IStagedCase {
+  return dropped("release-dropped-cup", "cup", barGrip.join("right", { on: upright(shifted(onPart("cup"), { y: 0.03 })), radius: 0.035, hold: "firm" }), {
+    things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "cup", kind: "cup" }), at: HELD }))],
+  });
+}
+
 /** The hand opens, and what it held falls to the ground. */
-function dropped(name: string): IStagedCase {
-  const cup: boolean = name === "release-dropped-cup";
-  const thing = cup ? "cup" : "ball";
-  const grip = cup ? barGrip.join("right", { on: upright(shifted(onPart("cup"), { y: 0.03 })), radius: 0.035, hold: "firm" })
-    : gripOf({ on: onPart("ball"), out: AXES.up, fingers: AXES.ahead, before: { y: 0.035, z: 0.03 } });
+function dropped(name: string, thing: string, grip: IAutoMovieMotionJoin, there: Pick<companyCase.ICompany, "boxes" | "things">): IStagedCase {
   return companyCase(name, {
-    seconds: 1.4, boxes: cup ? [] : [stick.loose(placeBox({ id: "ball", half: { x: 0.035, y: 0.035, z: 0.035 }, mass: 0.145, at: HELD }))],
-    things: () => (cup ? [inHand.placed(placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "cup", kind: "cup" }), at: HELD }))] : []),
+    ...there, seconds: 1.4,
     does: () => [
-      inHand.holds(thing, cup ? grip : { a: grip.b, b: grip.a }, at("lets/begin")),
+      inHand.holds(thing, grip, at("lets/begin")),
       AutoMovieMotionPropActs.release({
-        id: "lets", location: here(), from: at(STAGE_START.id, 0.4), grip: { ...(cup ? grip : { a: grip.b, b: grip.a }), lead: 0 }, lets: 0.1,
+        id: "lets", location: here(), from: at(STAGE_START.id, 0.4), grip: { ...grip, lead: 0 }, lets: 0.1,
         opens: { bends: digitBends("a", "right", "flat"), arrives: 0.12 }, after: 0.3, stance: UNSTATED,
       }),
       promised("it has fallen", here(), at("lets/end"), { type: "distance", from: onPart(thing), to: held(onPart(thing), at("lets/begin")), along: AXES.up }, { least: 0.2 }),

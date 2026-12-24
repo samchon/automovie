@@ -23,7 +23,7 @@ import { setCase } from "./setCase";
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 
-/** Holds and slow exercises of the trunk. All metres and degrees are chosen for the grown person of the cases. */
+/** Holds and slow exercises of the trunk. All degrees and shares of the limbs are chosen. */
 export function trunkHoldCases(): readonly IStagedCase[] {
   return [forearmPlank(), hollowHold(), ...SIDES.map(deadBug), superman(), benchDip("", { y: -0.66, z: -0.09 }, -0.118, [70, 110]), benchDip("-shallow", { y: -0.49, z: -0.09 }, -0.14, [30, 65])];
 }

@@ -24,7 +24,7 @@ import { standingCase } from "./standingCase";
 type IPlace = AutoMovieMotionReach.IRepeat.IPlace;
 type ITouch = AutoMovieMotionReach.IRepeat.ITouch;
 
-/** Balls that go round between both hands. All metres and seconds are chosen for the grown person of the cases. */
+/** Balls that go round between both hands. All sizes and seconds are chosen. */
 export function jugglingCases(): readonly IStagedCase[] {
   return [twoBalls()];
 }

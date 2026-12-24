@@ -40,7 +40,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  * the digits roll is led through its turn.
  */
 export function fingerCases(): readonly IStagedCase[] {
-  return [turnsPage("right"), turnsPage("left"), lays("finger-deal-card", 1), lays("finger-count-money", 1), lays("finger-count-money-pile", 2), ...regrasps(), passes(), ...types()];
+  return [turnsPage("right"), turnsPage("left"), lays("finger-deal-card", 1, true), lays("finger-count-money", 1, false), lays("finger-count-money-pile", 2, false), ...regrasps(), passes(), ...types()];
 }
 
 /** The leaf of a closed book is pinched at its edge and turned over the spine. */
@@ -58,17 +58,16 @@ function turnsPage(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
-/** Cards or notes that are taken from where they lie and laid down one after the other, the second on the first. */
-function lays(name: string, count: 1 | 2): IStagedCase {
+/** Cards, or else notes, that are taken from where they lie and laid down one after the other, the second on the first. */
+function lays(name: string, count: 1 | 2, card: boolean): IStagedCase {
   const pieces: readonly string[] = ["first", "second"].slice(0, count);
-  const card: boolean = name === "finger-deal-card";
   const lies = (index: number): IAutoMovieVector3 => ({ x: 0.05 - 0.2 * index, y: 0.95, z: 0.32 });
   const model = (id: string, index: number): IPlacedModel => placeModel({
     at: lies(index),
     declaration: card ? AutoMovieArchetypePlayingCard.create({ location: here(), id, thickness: 0.0003, mass: 0.0018 }) : AutoMovieArchetypeBanknote.create({ location: here(), id }),
   });
   const takes = (id: string, index: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.pickUp({
-    id: `takes ${id}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`${name === "finger-deal-card" ? "deals" : "counts"} ${pieces[index - 1]}/end`),
+    id: `takes ${id}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`${card ? "deals" : "counts"} ${pieces[index - 1]}/end`),
     support: { a: worldAt(lies(index)), b: facing(onPart(id)), clear: 0.03 }, grip: gripOf({ on: onPart(id, "top"), out: AXES.up, fingers: AXES.ahead }), arrives: 0.5, loads: 0.12,
     closes: graspOf({ on: id, digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: at(`${card ? "deals" : "counts"} ${id}/${card ? "leaves" : "way/counts0/leaves"}`), carry: null, stays: null, stance: UNSTATED,
   });

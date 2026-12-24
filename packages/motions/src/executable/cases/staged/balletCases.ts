@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -26,12 +26,12 @@ import { stanceWay } from "./stanceWay";
  * Figures of ballet: a small and a deep bend of the turned-out knees, a rise onto the balls of the
  * feet, turns on one foot with a head that stays on its spot, and a leg held up behind.
  *
- * All metres and degrees are chosen for the grown person of the cases.
+ * All degrees and shares of the limbs are chosen.
  *
  * The heels of the first position stand side by side at stated places, a hand's breadth apart at most.
  */
 export function balletCases(): readonly IStagedCase[] {
-  return [bent("plie", FIRST, -0.14, 0.12), bent("grand-plie", SECOND, -0.43, 0.22), rises(), pirouette("", "right", 2), pirouette("-left", "left", 1), arabesque()];
+  return [bent("plie", FIRST, -0.14, 0.12, [seen.apart("leftHeel", "rightHeel", "set/straighten", { most: limbs.leg(0.129) })]), bent("grand-plie", SECOND, -0.43, 0.22), rises(), pirouette("", "right", 2), pirouette("-left", "left", 1), arabesque()];
 }
 
 /** Both feet turned out by 45 degrees, heel beside heel, and more than a foot apart. */
@@ -46,8 +46,8 @@ const BEFORE: handAt.IPlace = { ...limbs.reach(0.138, 0.086, 0.621), fingers: { 
 const OVER: handAt.IPlace = { ...limbs.reach(0.207, 1.069, 0.241), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: AXES.down };
 const placed = (place: handAt.IPlace) => ({ arms: [0, 5] as const, hands: onSides({ at: place, fingers: FINGERS.eased }) });
 
-/** The hips sink straight between feet that stay flat, and come up again. */
-function bent(name: string, stance: IStance, sinks: number, opens: number): IStagedCase {
+/** The hips sink straight between feet that stay flat, and come up again. `also` is what this bend promises beside that. */
+function bent(name: string, stance: IStance, sinks: number, opens: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
   const way = stanceWay.into({ ...stance, pose: { hips: {}, ...placed(LOW) } });
   return setCase(`dance-ballet-${name}`, {
     positions: [...way.positions, { name: "sink", arrives: 0.4, hips: {}, ...placed(LOW) }, { name: "straighten", arrives: 1.3, hips: limbs.legs({ y: sinks }), ...placed(OPEN) }, { name: "straight", arrives: 1.3, hips: {}, ...placed(LOW) }, { name: "stood", arrives: 0.3, hips: {}, ...placed(LOW) }],
@@ -61,7 +61,7 @@ function bent(name: string, stance: IStance, sinks: number, opens: number): ISta
           seen.past(`${side}LowerLeg`, `${side}Heel`, out, "set/straighten", { least: opens }), seen.past(`${side}ToePads`, `${side}Heel`, out, "set/straighten", { least: limbs.leg(0.087) }), seen.moved(`${side}Sole`, "set/sink", "set/stood", { most: limbs.leg(0.021) }),
         ];
       }),
-      ...(name === "plie" ? [seen.apart("leftHeel", "rightHeel", "set/straighten", { most: limbs.leg(0.129) })] : []),
+      ...also,
     ],
   });
 }

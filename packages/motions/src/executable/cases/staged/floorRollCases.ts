@@ -25,7 +25,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * Rolls on the ground: about the own length, from the back to another side, and over the head.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases.
+ * All degrees, seconds and shares of the limbs are chosen.
  */
 export function floorRollCases(): readonly IStagedCase[] {
   return [

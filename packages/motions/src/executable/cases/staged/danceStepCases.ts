@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -24,14 +24,14 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * Figures of a dance on the spot, one step or sway for each beat of 0.5 seconds. Moment `beat<n>`
  * is that of beat `n`, counted from 1.
  *
- * All metres and degrees are chosen for the grown person of the cases.
+ * All degrees and shares of the limbs are chosen.
  */
 export function danceStepCases(): readonly IStagedCase[] {
   return [
     // Out to the right and closed, back to the left and closed.
     stepped("step-touch", [["right", -0.27, 0], ["left", -0.27, 0], ["left", 0, 0], ["right", 0, 0]]),
     stepped("box-step", [["left", 0, 0.27], ["right", 0.16, 0.27], ["left", 0.16, 0.27], ["right", 0.16, 0], ["left", 0, 0], ["right", 0, 0]]),
-    planted("bounce", limbs.legs({ y: -0.054 }), {}), planted("sway", limbs.legs({ x: -0.054, y: -0.011 }), limbs.legs({ x: 0.054, y: -0.011 })), spin("spin"), spin("underarm-turn"),
+    bounces(), sways(), spin("spin", false), spin("underarm-turn", true),
   ];
 }
 
@@ -85,25 +85,31 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
   });
 }
 
-/** Both feet stay, and the hips go to and fro on the beats. */
-function planted(name: string, one: footing.IShift, two: footing.IShift): IStagedCase {
-  const counts: readonly number[] = [1, 2, 3, 4];
+/** The hips sink on every beat and rise between the beats. */
+function bounces(): IStagedCase {
+  return planted("bounce", COUNTS.flatMap((n): readonly setCase.IPosition[] => [
+    { name: `up${n}`, arrives: BEAT / 2, hips: {}, arms: [0, 45] }, { name: `beat${n}`, arrives: BEAT / 2, hips: limbs.legs({ y: -0.054 }), arms: [12, 60] },
+  ]), COUNTS.map((n) => seen.moved("hips", `set/up${n}`, `set/beat${n}`, { least: limbs.leg(-0.075), most: limbs.leg(-0.033) }, seen.UP)));
+}
+
+/** The hips go to the right on one beat and to the left on the next one. */
+function sways(): IStagedCase {
+  return planted("sway", COUNTS.map((n): setCase.IPosition => ({
+    name: `beat${n}`, arrives: BEAT, hips: limbs.legs({ x: n % 2 === 1 ? -0.054 : 0.054, y: -0.011 }), arms: n % 2 === 1 ? [-8, 45] : [14, 50],
+  })), [2, 3, 4].map((n) => seen.moved("hips", `set/beat${n - 1}`, `set/beat${n}`, n % 2 === 0 ? { least: limbs.leg(0.033) } : { most: limbs.leg(-0.033) }, seen.LEFT)));
+}
+
+/** Both feet stay while the hips go through the positions, and then the person stands. */
+function planted(name: string, positions: readonly setCase.IPosition[], also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return setCase(`exercise-dance-${name}`, {
-    positions: [
-      ...counts.flatMap((n): readonly setCase.IPosition[] => name === "bounce"
-        ? [{ name: `up${n}`, arrives: BEAT / 2, hips: two, arms: [0, 45] }, { name: `beat${n}`, arrives: BEAT / 2, hips: one, arms: [12, 60] }]
-        : [{ name: `beat${n}`, arrives: BEAT, hips: n % 2 === 1 ? one : two, arms: n % 2 === 1 ? [-8, 45] : [14, 50] }]),
-      { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] },
-    ],
+    positions: [...positions, { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] }],
     contacts: SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
-    also: name === "bounce" ? counts.map((n) => seen.moved("hips", `set/up${n}`, `set/beat${n}`, { least: limbs.leg(-0.075), most: limbs.leg(-0.033) }, seen.UP))
-      : [2, 3, 4].map((n) => seen.moved("hips", `set/beat${n - 1}`, `set/beat${n}`, n % 2 === 0 ? { least: limbs.leg(0.033) } : { most: limbs.leg(-0.033) }, seen.LEFT)),
+    also,
   });
 }
 
-/** A whole turn to the left on the ball of the left foot in two beats, with the right foot drawn up, and the right foot set down on the fourth. */
-function spin(name: string): IStagedCase {
-  const arched: boolean = name === "underarm-turn";
+/** A whole turn to the left on the ball of the left foot in two beats, with the right foot drawn up, and the right foot set down on the fourth. `arched`: under the raised right arm. */
+function spin(name: string, arched: boolean): IStagedCase {
   const drawn: IAutoMovieMotionPlacing = { frame: onPart("a", "rightFoot"), in: onPart("a"), place: limbs.legs({ x: -0.065, y: -0.591, z: 0.215 }), spread: { distance: 0.04, angle: 20 } };
   /** The hips over the ball of the left foot, facing so many degrees to the left of where they faced. */
   const over = (degrees: number, y: number): IAutoMovieMotionPlacing => ({
@@ -147,6 +153,7 @@ function out(side: AutoMovieHumanSide): number {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const PARTS = ["Heel", "ToePads"] as const;
+const COUNTS: readonly number[] = [1, 2, 3, 4];
 const SOFT = [5, 45] as const;
 
 /** Seconds of a beat. */
