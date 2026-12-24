@@ -1,20 +1,20 @@
-import type { IAutoMovieProductionFrameRate } from "../production";
-import type { IAutoMovieSequenceClipKey } from "./IAutoMovieSequenceClipKey";
+import type { IAutoMovieSequence } from "./IAutoMovieSequence";
+import type { IAutoMovieSequenceClip } from "./IAutoMovieSequenceClip";
 import type { IAutoMovieSequenceDisplayGap } from "./IAutoMovieSequenceDisplayGap";
 import type { IAutoMovieSequenceDisplayPlay } from "./IAutoMovieSequenceDisplayPlay";
+import type { IAutoMovieSequenceLayer } from "./IAutoMovieSequenceLayer";
+import type { IAutoMovieSequenceShot } from "./IAutoMovieSequenceShot";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
 
 /**
- * Resolved edit shared by playback and exchange, independent of rendered frames.
+ * The times that follow from a declared sequence, for playback and exchange.
  *
- * @todo Waits for the compiler to publish a compiled scene and a compiled edit
- *   in the form that the drawing and the exchange read. Then that published
- *   form replaces this type.
+ * Nobody writes one: the film lays it out from {@link IAutoMovieSequence}, whose
+ * trims, events, rates and transitions it turns into seconds. A field that is only
+ * passed on has the type and the meaning that the declaration gives it.
  */
-export interface IAutoMovieSequenceDisplay {
-  readonly id: string;
-  readonly name: string | null;
-  readonly rate: IAutoMovieProductionFrameRate;
+export interface IAutoMovieSequenceDisplay
+  extends Pick<IAutoMovieSequence, "id" | "name" | "rate"> {
   /** Half-open output span in production seconds, starting at zero. */
   readonly duration: number;
   readonly entries: readonly IAutoMovieSequenceDisplay.IEntry[];
@@ -30,17 +30,14 @@ export namespace IAutoMovieSequenceDisplay {
   export type IEntry = IAutoMovieSequenceDisplayPlay | IAutoMovieSequenceDisplayGap;
 
   /** One level above the entries. */
-  export interface ILayer {
-    readonly id: string;
+  export interface ILayer extends Pick<IAutoMovieSequenceLayer, "id"> {
     /** Clips in playback order that do not overlap. */
     readonly clips: readonly IAutoMovieSequenceDisplay.IClip[];
   }
 
   /** A play above the entries, with the part of the picture that it covers. */
-  export interface IClip extends IAutoMovieSequenceDisplayPlay {
-    /** Coverage over the clip, as declared. Omitted, it covers all under it. */
-    readonly weights?: readonly IAutoMovieSequenceClipKey[];
-  }
+  export interface IClip
+    extends IAutoMovieSequenceDisplayPlay, Pick<IAutoMovieSequenceClip, "weights"> {}
 
   export interface ISpan {
     readonly entryId: string;
@@ -52,14 +49,8 @@ export namespace IAutoMovieSequenceDisplay {
     readonly activeEnd: number;
   }
 
-  export interface IPlay {
+  export interface IPlay extends Pick<IAutoMovieSequenceShot, "playbackRate"> {
     readonly shotId: string;
-    /**
-     * Source seconds per production second.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly playbackRate: number;
     /** Central shot-local seconds before extending either handle. */
     readonly central: IAutoMovieSequenceDisplay.IRange;
     /** Whole visible source including both handles. */
