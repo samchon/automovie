@@ -16,7 +16,6 @@ export const WATERCRAFT_INPUTS = {
       beam: 4.4,
       draft: 0.8,
       freeboard: 0.65,
-      mass: 8000,
     },
     squareSail: {
       kind: "squareSail",
@@ -24,7 +23,6 @@ export const WATERCRAFT_INPUTS = {
       beam: 9,
       draft: 2.4,
       freeboard: 2.5,
-      mass: 200000,
     },
     wheelhouse: {
       kind: "wheelhouse",
@@ -32,7 +30,6 @@ export const WATERCRAFT_INPUTS = {
       beam: 5.4,
       draft: 1.1,
       freeboard: 1,
-      mass: 24000,
     },
   },
 } as const;
