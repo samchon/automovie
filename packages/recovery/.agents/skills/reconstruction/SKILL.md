@@ -5,34 +5,12 @@ description: Turns a registered mesh into saved curve, chart and metaball coeffi
 
 # Reconstruction
 
-## Observe sections
+Report open contacts, local failures and unsupported coverage as a partial result. They never drop silently.
 
-Cut the frozen registered millimetre mesh at distinct physical planes, in the requested order, and keep each loop's winding and cross-section correspondence. Open contacts, local failures and unsupported slab evidence make the result partial. They never drop silently.
+- **Sections:** cut the frozen registered mesh at distinct physical planes and keep each loop's winding and correspondence. Cut a height where the curves change from below and from above, and fill what lies between in its plane.
+- **Curves:** represent a section by the fewest cubic pieces that keep its form, under [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles). Break at every feature the approximation must not smooth over. Use Hermite when a later edit or smooth join needs the endpoint derivatives, and Bernstein otherwise.
+- **Charts:** keep a compact refit only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections.
+- **Rounded volumes:** fit each component that is one closed, outward, non-self-crossing shell, and record any other as invalid. The residual of the fit is in density, so measure millimetres on the regenerated mesh.
+- **Shared boundaries:** give each exactly one owner. Adjacent charts reuse it and never refit it. Report conflicting incidence instead of averaging the claims.
 
-In an automatic sweep, cut each height where the curves change twice, as the limit from below and from above, and fill what lies between the two in its plane. Count heights that differ only by rounding as equal. Record a vertex whose faces do not form one closed fan as a topology gap.
-
-Choose the cubic basis by what must survive editing. Bernstein is the default. Hermite preserves physical span widths and records endpoint derivatives, so use it when a later edit or a smooth join needs those values.
-
-Break a span at every feature the approximation must not smooth over: span seams, stationary points and coordinate extrema always break, and curvature zeros break unless both velocity components are constant to working precision. Root candidates are numerical and do not certify that every feature was found.
-
-## Approximate curves
-
-Represent a section by the fewest cubic pieces that keep its form. Take one-sided derivatives at each break and check samples excluded from the fit. Turn cuts into loft input under [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles).
-
-Keep a compact refit of a smooth chart only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. When an interval stays undecided or a work limit stops the refinement, keep the qualified pieces and record the omitted intervals.
-
-## Fit rounded volumes
-
-Admit each component only as one closed, outward, non-self-crossing shell. Record an inadmissible component as invalid and fit the others.
-
-Place every seed and every moved centre inside the shell. Coverage is the area share of sampled probes whose inner and outer points fall on the correct sides of the field. The fit meets tolerance only at full coverage. Its residual is in density, not distance, so measure millimetres on the regenerated mesh.
-
-## Own each boundary once
-
-A shared boundary has exactly one owner, a complete cubic, and its endpoint names keep their saved values. Adjacent charts reuse it and never refit it. Corner coefficients must match exactly and native parents stay unchanged. Report conflicting incidence as a local diagnostic instead of averaging the claims.
-
-Keep saved inputs immutable. A replacement curve binds to the verified hashes of the artifacts it extends. A hash, identity or ownership conflict throws before anything is published.
-
-## Replay in metres
-
-Apply the [unit conversion](../measurement/SKILL.md#frames-and-units) of the saved artifact at realization. Unsupported coverage gives a partial model. Cancellation keeps the geometry already generated and marks the result cancelled.
+Keep saved inputs immutable. A replacement curve binds to the verified hashes of the artifacts it extends, and a conflict throws before anything is published.
