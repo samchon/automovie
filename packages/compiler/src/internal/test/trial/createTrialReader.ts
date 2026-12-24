@@ -21,6 +21,9 @@ import { listStatements } from "./listStatements";
 import { listWeights } from "./listWeights";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
+/** Write what was found, one finding to a line, with everything it states. */
+const linesOf = (findings: readonly object[]): string => findings.map((finding) => JSON.stringify(finding)).join("\n");
+
 /** Compile a staging of the trial in a session of its own and open what it gives. */
 export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
   const db = createDatabase();
@@ -30,10 +33,10 @@ export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
   });
   const compiled = read(db, (context) => run(context, { staging }));
   db.close();
-  assert.ok(compiled.success, `${staging.id} is refused`);
+  if (!compiled.success) assert.fail(`${staging.id} is refused:\n${linesOf(compiled.errors)}`);
   const motion: IAutoMovieStagedMotion = compiled.value.motion;
   const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  assert.ok(prepared.success, `${staging.id} cannot be played`);
+  if (!prepared.success) assert.fail(`${staging.id} cannot be played:\n${linesOf(prepared.errors)}`);
   const player: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = prepared.value;
 
   // Several names are read at one second, so the newest sample stays.
