@@ -512,7 +512,7 @@ export function prepareRenderContact(
     }
 
     /**
-     * Displace the drawn rest shape by the skin's corrective network and the
+     * Displace the drawn rest shape by the skin's folds and the
      * fairing of its folds, which vanish at the rest pose, and return the
      * displacements for the contact projection that starts from the same
      * surface.
@@ -802,7 +802,7 @@ export function prepareRenderContact(
     function keep(result: IContactPoseResult): void {
       const oldest: IContactPoseResult | undefined =
         kept.length === KEPT_POSES ? kept.pop() : undefined;
-      // The network writes every pose into one buffer.
+      // The folds write every pose into one buffer.
       if (result.offsets !== undefined) {
         const copy: Float64Array =
           oldest?.offsets ?? new Float64Array(result.offsets.length);

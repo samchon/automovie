@@ -1,15 +1,15 @@
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 
 /**
- * Prepare the rest surface that a skin's corrective network displaces.
+ * Prepare the rest surface that a skin's folds displace.
  *
  * NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/body/soma.py`, `SOMALayer.pose`,
- * adds the network's displacements to the rest shape before it blends the
+ * adds the folds' displacements to the rest shape before it blends the
  * joints. The shader turns the normals with the joints, so the caller supplies
  * rest normals that arrive as those of the posed surface
  * (`AutoMovieGeometrySkinning.prepareSkinNormals`).
  *
- * @param moved The vertices the network can move, increasing.
+ * @param moved The vertices a fold can move, increasing.
  * @param indices The mesh's triangles, or null for consecutive vertices.
  * @param vertexCount The mesh's vertices.
  * @param smooth The first vertex of each vertex's smooth point

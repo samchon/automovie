@@ -1,9 +1,9 @@
 /**
- * The rest surface a skin's corrective network leaves at one pose, in source
+ * The rest surface a skin's folds leave at one pose, in source
  * mesh vertex order. Every buffer is reused across poses.
  */
 export interface ICorrectedRestSurface {
-  /** Vertices whose position or normal the network can change, increasing. */
+  /** Vertices whose position or normal a fold can change, increasing. */
   readonly vertices: Int32Array;
 
   /** Rest positions plus the pose's displacements, xyz per source vertex. */
@@ -21,7 +21,7 @@ export interface ICorrectedRestSurface {
   /**
    * Add one pose's displacements to the rest shape, or none to restore it.
    *
-   * @param offsets xyz per source vertex, zero where the network moves nothing.
+   * @param offsets xyz per source vertex, zero where no fold moves the skin.
    * @param shade Writes the normals of `vertices` under the displacements. It is
    *   not called without them.
    */

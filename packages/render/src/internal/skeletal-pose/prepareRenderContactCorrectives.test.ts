@@ -10,8 +10,8 @@ import type {
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -27,76 +27,41 @@ import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
 import { readContactPoseKey } from "./readContactPoseKey";
 
-const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-/** The rings around the hinge, which the network moves. */
+/** The rings around the hinge, which the fold moves. */
 const MOVED: readonly number[] = Array.from(
   { length: 16 * 5 },
   (_: unknown, i: number): number => 16 * 6 + i,
 );
 
-/**
- * A network of two opposite units on one triangle, so either sense of a bend
- * moves the surface and neither moves it at rest. Its fold evens the rings
- * around the hinge.
- */
+/** A fold around the hinge, which a bend to any side works and a twist does not. */
 function correctives(): IAutoMovieMeshSkinCorrectives {
-  const inputs: number[] = [1, 2, 3, 4, 5];
   return {
-    network: {
-      vertices: 3,
-      hidden: {
-        starts: Uint32Array.of(0, 5, 10),
-        columns: Uint32Array.of(...inputs, ...inputs),
-        values: Float32Array.of(1, -0.5, 0.7, -0.4, 0.9, -1, 0.5, -0.7, 0.4, -0.9),
-      },
-      output: {
-        starts: Uint32Array.of(0, 4, 7),
-        columns: Uint32Array.of(0, 4, 7, 8, 1, 3, 6),
-        values: Float32Array.of(0.04, 0.02, -0.03, 0.02, 0.03, 0.02, -0.04),
-      },
-      blend: {
-        starts: Uint32Array.of(0, 1, 2, 3),
-        columns: Uint32Array.of(0, 1, 0),
-        values: Float32Array.of(1, 1, 1),
-      },
-    },
-    joints: [{ bone: "spine", parent: "hips", before: STILL, after: STILL }],
-    swings: [],
-    turns: [0, 0, 0, 1, 0, 0, 0, 1],
-    carriers: ["hips", "spine"],
     moved: [...MOVED],
-    places: {
-      starts: Uint32Array.from(
-        { length: MOVED.length + 1 },
-        (_: unknown, i: number): number => 3 * i,
-      ),
-      columns: Uint32Array.from(MOVED.flatMap((): number[] => [0, 1, 2])),
-      values: Float32Array.from(
-        MOVED.flatMap((v: number): number[] => {
-          const a: number = (v % 16) / 16;
-          const b: number = (1 - a) * ((v % 5) / 5);
-          return [a, b, 1 - a - b];
-        }),
-      ),
-    },
-    folds: {
-      passes: 4,
-      places: [
-        {
-          center: { x: 0, y: 1, z: 0 },
-          radius: { x: 1, y: 0.4, z: 1 },
-          share: 0.6,
-          swings: [
-            { bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } },
-          ],
-          from: 0.1,
-          to: 0.6,
-        },
-      ],
-    },
+    folds: [
+      {
+        center: { x: 0, y: 1, z: 0 },
+        radius: { x: 1, y: 0.4, z: 1 },
+        share: 0.6,
+        passes: 4,
+        swings: [
+          { x: 1, y: 0, z: 0 },
+          { x: -1, y: 0, z: 0 },
+          { x: 0, y: 0, z: 1 },
+          { x: 0, y: 0, z: -1 },
+        ].map(
+          (toward: IAutoMovieVector3): IAutoMovieMeshSkinCorrectives.ISwing => ({
+            bone: "spine",
+            parent: "hips",
+            axis: { x: 0, y: 1, z: 0 },
+            toward,
+          }),
+        ),
+        from: 0.1,
+        to: 0.6,
+      },
+    ],
   };
 }
-
 function meshOf(model: IAutoMovieModel): IAutoMovieMesh {
   const { geometry } = model.parts[0]!;
   assert.equal(geometry.type, "mesh");
@@ -290,7 +255,7 @@ describe("prepareCorrectedRestSurface", (): void => {
   });
 });
 
-describe("a drawn skin with a corrective network", (): void => {
+describe("a drawn skin with a fold", (): void => {
   test.each([undefined, "dual-quaternion"] as const)(
     "draws what the CPU evaluator places by %s blending",
     (method): void => {
@@ -305,7 +270,7 @@ describe("a drawn skin with a corrective network", (): void => {
           [70, 0],
           [-50, 30],
           [0, 0],
-          [20, -60],
+          [60, -60],
         ] as const) {
           const pose: IAutoMoviePose = poseOf(model, flexion, twist);
           instance.applyPose(pose);
@@ -324,7 +289,7 @@ describe("a drawn skin with a corrective network", (): void => {
               Array.from(Float32Array.from(mesh.normals!)),
             );
           } else {
-            assert.ok(reach > 0.005, `the network moves ${reach} m`);
+            assert.ok(reach > 0.005, `the fold moves ${reach} m`);
             judgeShading(model, pose, expected, normals);
             assert.ok(
               MOVED.some(
@@ -382,7 +347,7 @@ describe("a drawn skin with a corrective network", (): void => {
   test("evens the folds a bend works and leaves a twist alone", (): void => {
     const model: IAutoMovieModel = createModel();
     const plain: IAutoMovieModel = createModel(undefined, (): void => undefined);
-    delete meshOf(plain).skin!.correctives!.folds;
+    meshOf(plain).skin!.correctives!.folds = [];
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
@@ -523,15 +488,15 @@ describe("a drawn skin with a corrective network", (): void => {
 
   test("draws either of the two latest poses again without solving it", (): void => {
     const model: IAutoMovieModel = createModel();
-    const network: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
-    const { starts }: IAutoMovieMeshSkinCorrectives.IRows = network.places;
+    const { folds }: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
+    const { from, ...fold }: IAutoMovieMeshSkinCorrectives.IFold = folds[0]!;
     let reads: number = 0;
-    // The evaluator reads the first row's start once per solve.
-    network.places = {
-      ...network.places,
-      get starts(): Uint32Array {
+    // Every solve reads the turn where the fold sets in.
+    folds[0] = {
+      ...fold,
+      get from(): number {
         ++reads;
-        return starts;
+        return from;
       },
     };
     const [drawn, measured, later]: IAutoMoviePose[] = [70, -50, 30].map(
