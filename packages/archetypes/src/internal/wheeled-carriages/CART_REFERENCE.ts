@@ -1,0 +1,64 @@
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+
+/**
+ * Sizes a carrier has where its author states none and its kind's bands publish
+ * none, metres and kilograms.
+ *
+ * - `trolley`: the EL 150 of Wanzl's catalogue of shopping trolleys, p. 29, is
+ *   1029 x 595 x 971 mm on four swivel castors, its basket of 155 litres. The
+ *   basket's depth here holds that volume. The castor's width, trail and height
+ *   over its wheel are the TENTE 8377UOO125P62's 40 mm, 39 mm and 155 less 125
+ *   mm. The other places, the wires, the tubes and the mass are authored.
+ * - `wheelbarrow`: the places of the frame and of the tray's floor, which no maker
+ *   publishes, authored after the picture in the M-130-L4's data sheet.
+ *
+ * @reference [Wanzl shopping trolleys](https://www.wanzl.com/Downloads/Prospekte/Retail/1193_Shopping-trolleys_EN.pdf)
+ * @reference [TENTE 8377UOO125P62](https://docs.rs-online.com/7e03/A700000012773310.pdf)
+ */
+export const CART_REFERENCE: Readonly<
+  Record<
+    AutoMovieArchetypeCart.Kind,
+    Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>
+  >
+> = {
+  trolley: {
+    length: 1.029,
+    width: 0.595,
+    handleHeight: 0.971,
+    handleSpacing: 0.595,
+    gripDiameter: 0.03,
+    mass: 23,
+    basketDepth: 0.3,
+    rimDrop: 0.06,
+    rearGap: 0.15,
+    wire: 0.005,
+    wirePitch: 0.03,
+    frameTube: 0.025,
+    castorInset: 0.1,
+    castorSetback: 0.12,
+    castorWidth: 0.04,
+    castorTrail: 0.039,
+    castorRise: 0.03,
+    castorLeg: 0.01,
+  },
+  wheelbarrow: {
+    handleSpacing: 0.59,
+    trayHeight: 0.32,
+    trayFloorLength: 0.45,
+    trayFloorWidth: 0.35,
+    trayNose: 0.3,
+    trayBehind: 0.275,
+    frameTube: 0.025,
+    frameWall: 0.0015,
+    frameWidth: 0.3,
+    wheelRoom: 0.015,
+    tyreDepth: 0.1,
+    rimWidth: 0.04,
+  },
+  cart: {},
+  rickshaw: {},
+  chariot: {},
+  limber: {},
+  wagon: {},
+  carriage: {},
+};

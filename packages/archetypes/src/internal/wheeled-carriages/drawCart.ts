@@ -6,10 +6,14 @@ import type {
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { withReference } from "../authored-measures/withReference";
+import { CART_CONSTRAINTS } from "./CART_CONSTRAINTS";
 import { CART_KINDS } from "./CART_KINDS";
 import { CART_MODELS } from "./CART_MODELS";
 import { CART_UNITS } from "./CART_UNITS";
 import { CART_BANDS } from "./CART_BANDS";
+import { CART_REFERENCE } from "./CART_REFERENCE";
 import type { ICartFigures } from "./ICartFigures";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -29,14 +33,9 @@ const MASS: IAutoMovieModelLimit<Dimension> = {
   unit: "kg",
   source: "Weigh the empty carrier in kilograms.",
 };
-const HANDLES = {
-  handleHeight: LENGTH,
-  handleSpacing: LENGTH,
-  gripDiameter: LENGTH,
-};
 const LIMITS = {
-  trolley: { ...HANDLES, length: LENGTH, width: LENGTH, mass: MASS },
-  wheelbarrow: HANDLES,
+  trolley: {},
+  wheelbarrow: {},
   cart: {
     girth: LENGTH, seatHeight: LENGTH, mass: MASS,
     saddleBehind: { ...LENGTH, maximum: "buttockLength", open: "both" },
@@ -68,12 +67,13 @@ export function drawCart(
   params: Params,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  return {
+  return withReference<Dimension>({
     family: "cart",
     units: CART_UNITS,
     seed,
     fixed: params,
     limits: LIMITS[kind],
+    constraints: CART_CONSTRAINTS[kind] ?? [],
     choices: {
       kind: {
         value: kind,
@@ -82,16 +82,20 @@ export function drawCart(
         ),
       },
     },
-  };
+  }, CART_REFERENCE[kind]);
 }
 
+/**
+ * One kind's published sizes and catalogue. A kind without read models lets its
+ * author state any of its sizes in place of the published one.
+ */
 function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
   const { figures, castors } = CART_MODELS;
   const models = figures[kind];
   const wheels = castors[kind];
   const { clearance, ...bands } = CART_BANDS[kind];
   return {
-    bands,
+    ...(models === undefined ? statedOrPublished<Dimension>(bands, CART_UNITS, params) : { bands }),
     choices: {
       ...(models === undefined && params.model === undefined ? {} : {
         model: {

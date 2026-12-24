@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "./IBoxRow";
 import { declareBoxes } from "./declareBoxes";
 
@@ -21,10 +23,10 @@ export function declareTrayWalls<D extends string>(tray: {
   rise: Bind<number, D>;
 
   /** Thickness of the walls, metres. */
-  wall: number;
+  wall: Bind<number, D>;
 
   /** What the walls are made of. */
-  finish: Pick<IBoxRow, "color" | "density">;
+  finish: Bind<Pick<IBoxRow, "color" | "density" | "opacity">, D>;
 }) {
   const { floor, width, depth, rise, wall, finish } = tray;
   return declareBoxes<D>([
@@ -47,7 +49,7 @@ export function declareTrayWalls<D extends string>(tray: {
       ] as const
     ).map(([id, z]): Bind<IBoxRow, D> => ({
       id,
-      size: [{ operator: "-", left: width, right: 2 * wall }, rise, wall],
+      size: [difference(width, scaled(2, wall)), rise, wall],
       on: { part: floor, align: { y: "max", z } },
       by: { y: "min", z },
       ...finish,

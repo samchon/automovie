@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An open basket stands over a chassis on four castors, with one push bar that two hands share. The castors neither roll nor swivel, and the trolley declares no running gear.
+A wire basket stands on a tubular chassis over four castors, with one push bar that two hands share. Each castor turns about its pin and rolls, and the rear pair may be fixed. The trolley states no running gear, since the compiler has none for castors that turn freely; `declareCart` names it. The basket's wires are drawn over undrawn panels, since the compiler's `net` neither weighs nor collides; `declareWirePanels` names that.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Basket panels are 6 mm boards at a fifth of solid density, an authored stand-in for wire mesh. Uprights and arms run between named faces, and the basket's depth is the handle height less two authored heights.
+Every size is a dimension the author may state. One left out takes the EL 150's catalogue figure, the castor's data sheet or an authored figure named in `CART_REFERENCE`. A basket panel's density is the share of it that round wires at the stated pitch fill. The compiler keeps the castors apart from one another and from the chassis however they turn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests stand the castors on the floor for each offered wheel, refuse a trolley pulled as a towed cart, and hold the model to the shared laws of mass, surfaces and sites.
+The EL 150 case measures the overall length, the bar's height and each castor on the floor, trailing its pin. A second case turns all four about and measures them again. Other tests refuse the trolley as a towed cart and hold it to the shared laws of mass, surfaces and sites.
 
-- satisfied: false
+- satisfied: true

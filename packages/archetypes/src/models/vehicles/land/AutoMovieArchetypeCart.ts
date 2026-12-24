@@ -346,6 +346,10 @@ export namespace AutoMovieArchetypeCart {
    * - `pintle`: a limber's hook at its rear, which takes a gun's trail.
    * - `leftSpin`, `rightSpin`: a two-wheeled drawn kind's road wheels' roll about
    *   the axle, a positive travel rolling them forward.
+   * - `wheelSpin`: a wheelbarrow's wheel's roll.
+   * - `frontLeftSwivel`, `frontRightSwivel`, `rearLeftSwivel`, `rearRightSwivel`: a
+   *   trolley's castors turning about their upright pins, half a turn each way.
+   *   At rest each trails toward the back, and its wheel's roll rides it.
    * - `frontAxle`: a wagon's or carriage's front axle turning about its pivot
    *   over the axle, positive to the left; the front wheels and drawbar pitch
    *   pivot ride it.
@@ -354,7 +358,7 @@ export namespace AutoMovieArchetypeCart {
    *   degrees are a principal-angle chart, not a measured working limit.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: a
    *   four-wheeled kind's road wheels' roll, the front pair riding
-   *   `frontAxle`.
+   *   `frontAxle`, or a trolley's castor wheels' roll.
    * - `bed`: a wagon body's floor, inside.
    * - `box`: a carriage's box seat at its front, facing forward.
    * - `leftLineGrip`, `rightLineGrip`: where the driving lines are held: a
@@ -382,6 +386,11 @@ export namespace AutoMovieArchetypeCart {
     | "pintle"
     | "leftSpin"
     | "rightSpin"
+    | "wheelSpin"
+    | "frontLeftSwivel"
+    | "frontRightSwivel"
+    | "rearLeftSwivel"
+    | "rearRightSwivel"
     | "frontAxle"
     | "drawbarPitch"
     | "frontLeftSpin"
@@ -416,6 +425,11 @@ export namespace AutoMovieArchetypeCart {
     "pintle",
     "leftSpin",
     "rightSpin",
+    "wheelSpin",
+    "frontLeftSwivel",
+    "frontRightSwivel",
+    "rearLeftSwivel",
+    "rearRightSwivel",
     "frontAxle",
     "drawbarPitch",
     "frontLeftSpin",
@@ -449,7 +463,8 @@ export namespace AutoMovieArchetypeCart {
    * - `wheelbase`: a four-wheeled kind's front axle's pivot to its rear axle.
    * - `handleHeight`: a pushed kind's handle above the floor, a wheelbarrow's at
    *   rest.
-   * - `handleSpacing`: between a wheelbarrow's two handles.
+   * - `handleSpacing`: the length of a trolley's push bar, or between a
+   *   wheelbarrow's two handles.
    * - `gripDiameter`: a pushed kind's handle where the hands hold it.
    * - `wheelDiameter`: a castor or a road wheel.
    * - `track`: between a drawn kind's wheels, centre to centre.
@@ -463,7 +478,8 @@ export namespace AutoMovieArchetypeCart {
    * - `floorHeight`: a carriage body's floor above the ground.
    * - `doorWidth`, `doorHeight`: a carriage's door and the opening it leaves.
    * - `gripHeight`: a rickshaw's shafts above the ground.
-   * - `gripLength`: the run held at the tip of each rickshaw shaft.
+   * - `gripLength`: the run held at the tip of each rickshaw shaft or
+   *   wheelbarrow handle.
    * - `shaftSpacing`: between a rickshaw's two shafts, centre to centre.
    * - `singleTreeAhead`: a cart's single tree ahead of its axle.
    * - `floorWidth`, `floorDepth`: a chariot floor's width across and depth along
@@ -481,6 +497,26 @@ export namespace AutoMovieArchetypeCart {
    * - lineGripHeight and lineGripAhead locate the driving grips above ground
    *   and ahead of a cart's axle or a carriage's front axle.
    * - `lineGripSpacing`: between a carriage's two line grips.
+   * - `basketDepth`: a trolley's basket from its floor to its rim, `rimDrop`
+   *   below the push bar; `rearGap`: from the bar's back to the basket.
+   * - `wire`, `wirePitch`: the thickness of the basket's wires and the most
+   *   between two.
+   * - `frameTube`: the diameter of a pushed kind's chassis tubes; `frameWall`:
+   *   the wall of a wheelbarrow's; `frameWidth`: between its two rails at the
+   *   legs.
+   * - `castorInset`, `castorSetback`: a trolley's castor's pin in from the side
+   *   and from the end of the chassis.
+   * - `castorWidth`, `castorTrail`, `castorRise`, `castorLeg`: a castor wheel's
+   *   width, its axle's distance behind the pin, the room over the wheel up to
+   *   the chassis, and the thickness of a fork leg.
+   * - `trayLength`, `trayDepth`: a wheelbarrow's tray at its brim and from its
+   *   floor to it, the brim as wide as `width`; `trayFloorLength`,
+   *   `trayFloorWidth`: its floor; `trayNose`: the brim's front ahead of the
+   *   floor's; `trayBehind`: the floor's front behind the wheel's axle;
+   *   `trayHeight`: its underside above the ground; `sheet`: its thickness.
+   * - `wheelWidth`, `tyreDepth`, `rimWidth`, `wheelRoom`: a wheelbarrow's tyre
+   *   along the axle, its depth to the rim, the rim along the axle, and the
+   *   room between the tyre and the frame beside it.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -522,6 +558,32 @@ export namespace AutoMovieArchetypeCart {
     | "bedDepth"
     | "frontWheelDiameter"
     | "wheelbase"
+    | "basketDepth"
+    | "rimDrop"
+    | "rearGap"
+    | "wire"
+    | "wirePitch"
+    | "frameTube"
+    | "frameWall"
+    | "frameWidth"
+    | "castorInset"
+    | "castorSetback"
+    | "castorWidth"
+    | "castorTrail"
+    | "castorRise"
+    | "castorLeg"
+    | "trayLength"
+    | "trayDepth"
+    | "trayHeight"
+    | "trayFloorLength"
+    | "trayFloorWidth"
+    | "trayNose"
+    | "trayBehind"
+    | "sheet"
+    | "wheelWidth"
+    | "wheelRoom"
+    | "tyreDepth"
+    | "rimWidth"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -553,6 +615,12 @@ export namespace AutoMovieArchetypeCart {
 
     /** Which castors, for a trolley; drawn from the seed when absent. */
     castor?: Castor;
+
+    /**
+     * Whether a trolley's rear castors swivel as its front ones do, or their
+     * forks are fixed, so that it turns about them; they swivel when absent.
+     */
+    rearCastors?: "swivel" | "fixed";
 
     /**
      * Which read shafts, for a cart whose model offers more than one; drawn

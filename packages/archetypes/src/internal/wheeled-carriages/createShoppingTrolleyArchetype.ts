@@ -1,24 +1,27 @@
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareCastors } from "../vehicle-structures/declareCastors";
 import { declareTrayWalls } from "../vehicle-structures/declareTrayWalls";
+import { declareWirePanels } from "../vehicle-structures/declareWirePanels";
+import { CART_CASTORS } from "./CART_CASTORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
-
-/** Authored thickness of the basket's wire panels, metres. */
-const WIRE: number = 0.006;
+type Dimension = AutoMovieArchetypeCart.Dimension;
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
@@ -28,166 +31,212 @@ export function createShoppingTrolleyArchetype(
   AutoMovieArchetypeShoppingTrolley.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("trolley", params, drawCart("trolley", params, seed), [declareTrolley()]);
+  return declareCart("trolley", params, drawCart("trolley", params, seed), [
+    declareTrolley(params.rearCastors !== "fixed"),
+  ]);
 }
 
 /**
- * A basket over a chassis on four castors, joined by an upright under each
- * rear corner, with an arm on each side to the one push bar across its back.
+ * A wire basket over a tubular chassis on four castors, joined by an upright
+ * under each rear corner, with an arm on each side to the one push bar across its
+ * back.
+ *
+ * @param free Whether the rear castors swivel as the front ones do.
  */
-function declareTrolley(): ICartForm {
-  const d = {
-    handleSpacing: { dimension: "handleSpacing" },
-    gripDiameter: { dimension: "gripDiameter" },
-    handleHeight: { dimension: "handleHeight" },
-    length: { dimension: "length" },
-    wheelDiameter: { dimension: "wheelDiameter" },
-    width: { dimension: "width" },
-  } as const;
-  const grip = { operator: "*", left: 0.5, right: d.gripDiameter } as const;
-  const wheel = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  const half = { operator: "*", left: 0.5, right: d.handleSpacing } as const;
-  const floor = { operator: "+", left: d.wheelDiameter, right: 0.3 } as const;
-  const depth = { operator: "-", left: { operator: "-", left: d.handleHeight, right: 0.08 }, right: floor } as const;
-  const run = { operator: "-", left: d.length, right: 0.15 } as const;
-  const back = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: 0.15 } as const;
-  const bar = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: grip } as const;
-  const steel = { color: "#8a8d91" };
-  // Authored: open wire mesh fills a fifth of its panel.
-  const mesh = { color: "#b9bcc0", density: 0.2 };
-  const walls = declareTrayWalls<AutoMovieArchetypeCart.Dimension>({
+function declareTrolley(free: boolean): ICartForm {
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const handleHeight = quantity<Dimension>("handleHeight");
+  const handleSpacing = quantity<Dimension>("handleSpacing");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const depth = quantity<Dimension>("basketDepth");
+  const gap = quantity<Dimension>("rearGap");
+  const wire = quantity<Dimension>("wire");
+  const pitch = quantity<Dimension>("wirePitch");
+  const tube = quantity<Dimension>("frameTube");
+  const setback = quantity<Dimension>("castorSetback");
+  const grip = scaled(0.5, gripDiameter);
+  const rail = scaled(0.5, tube);
+  // The basket and the chassis run from the front to the gap before the bar.
+  const front = scaled(0.5, length);
+  const back = difference(gap, front);
+  const run = difference(length, gap);
+  // The chassis lies on the castors, and the basket's rim under the bar.
+  const under = sum(quantity<Dimension>("wheelDiameter"), quantity<Dimension>("castorRise"));
+  const deck = sum(under, rail);
+  const beside = difference(scaled(0.5, width), quantity<Dimension>("castorInset"));
+  const rim = difference(difference(handleHeight, grip), quantity<Dimension>("rimDrop"));
+  const floor = difference(rim, depth);
+  const bar = difference(grip, front);
+
+  const steel = { color: "#8a8d91", density: MATERIAL_DENSITIES.steel };
+  // Round wires both ways fill this share of a panel as thick as one of them.
+  const mesh = {
+    color: "#b9bcc0",
+    opacity: 0,
+    density: scaled(
+      (MATERIAL_DENSITIES.steel * Math.PI) / 2,
+      { operator: "/", left: wire, right: pitch } as const,
+    ),
+  };
+  const walls = declareTrayWalls<Dimension>({
     floor: "basket",
-    width: d.width,
+    width,
     depth: run,
-    rise: { operator: "-", left: depth, right: WIRE },
-    wall: WIRE,
+    rise: difference(depth, wire),
+    wall: wire,
     finish: mesh,
   });
-  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
+  const base = declareBoxes<Dimension>([
     {
       id: "basket",
-      size: [d.width, WIRE, run],
+      size: [width, wire, run],
       on: placeCart(0, floor, back),
       by: { y: "min", z: "min" },
       ...mesh,
     },
-    {
-      id: "chassis",
-      size: [d.width, 0.03, run],
-      on: placeCart(0, d.wheelDiameter, back),
-      by: { y: "min", z: "min" },
-      ...steel,
-    },
   ]);
+  const wires = declareWirePanels<Dimension>({
+    wire,
+    pitch,
+    color: mesh.color,
+    panels: [
+      {
+        panel: "basket",
+        across: width,
+        up: run,
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      ...(["leftWall", "rightWall"] as const).map((panel) => ({
+        panel,
+        across: run,
+        up: difference(depth, wire),
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+      })),
+      ...(["frontWall", "backWall"] as const).map((panel) => ({
+        panel,
+        across: difference(width, scaled(2, wire)),
+        up: difference(depth, wire),
+      })),
+    ],
+  });
+  const castors = declareCastors<Dimension, AutoMovieArchetypeCart.Affordance>(
+    CART_CASTORS.map(({ id, side, end, swivel, roll }) => ({
+      id,
+      x: scaled(side, beside),
+      z: end > 0 ? difference(front, setback) : sum(back, setback),
+      under,
+      radius: scaled(0.5, quantity<Dimension>("wheelDiameter")),
+      width: quantity<Dimension>("castorWidth"),
+      trail: quantity<Dimension>("castorTrail"),
+      leg: quantity<Dimension>("castorLeg"),
+      toward: -1,
+      swivel: end > 0 || free ? swivel : null,
+      roll,
+      finish: {
+        tread: { color: "#22262b", density: MATERIAL_DENSITIES.rubber },
+        fork: steel,
+      },
+    })),
+  );
+  const wheels: string[] = CART_CASTORS.map(({ id }) => `castor-${id}`);
+  const rails: string[] = ["rail-left", "rail-right", "rail-front", "rail-rear"];
   return {
     parts: [
-      ...parts,
+      ...base.parts,
       ...walls.parts,
-      ...declareBars<AutoMovieArchetypeCart.Dimension>([
-        ...(["front", "rear"] as const).flatMap((end) =>
-          CART_SIDES.map(({ side, sign }): Bind<IBarRow> => {
-            // Under the chassis, 50 mm in from its side and 125 mm in from its end.
-            const corner: IAutoMovieModelAnchor = {
-              part: "chassis",
-              align: {
-                x: sign > 0 ? "max" : "min",
-                y: "min",
-                z: end === "front" ? "max" : "min",
-              },
-              axes: "model",
-            };
-            const inset = {
-              x: -sign * 0.05,
-              y: { operator: "*", left: -1, right: wheel } as const,
-              z: (end === "front" ? -1 : 1) * 0.125,
-            };
-            return {
-              id: `castor-${end}-${side}`,
-              radius: wheel,
-              from: {
-                ...corner,
-                offset: { ...inset, x: inset.x - 0.015 },
-              },
-              to: { ...corner, offset: { ...inset, x: inset.x + 0.015 } },
-              color: "#22262b",
-            };
-          }),
-        ),
-        ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
-          // A bar's width in from the side, on the faces it joins.
-          const edge = (
-            part: string,
-            y: "min" | "max",
-            z: "min" | "max",
-            ahead: Bind<number>,
-          ): Bind<IAutoMovieModelAnchor> => ({
-            part,
-            align: { x: sign > 0 ? "max" : "min", y, z },
-            axes: "model",
-            offset: { x: { operator: "*", left: { operator: "*", left: -1, right: sign }, right: grip }, z: ahead },
-          });
-          return [
-            {
-              id: `upright-${side}`,
-              radius: grip,
-              from: edge("chassis", "max", "min", grip),
-              to: edge("basket", "min", "min", grip),
-              ...steel,
-            },
-            {
-              id: `arm-${side}`,
-              radius: grip,
-              from: edge(`${side}Wall`, "max", "min", 0),
-              to: {
-                part: "handle",
-                align: { x: sign > 0 ? "max" : "min" },
-                axes: "model",
-                offset: { x: { operator: "*", left: { operator: "*", left: -1, right: sign }, right: grip } },
-              },
-              ...steel,
-            },
-          ];
-        }),
+      ...wires.parts,
+      ...castors.parts,
+      ...declareBars<Dimension>([
+        ...CART_SIDES.map(({ side, sign }): Bind<IBarRow> => ({
+          id: `rail-${side}`,
+          radius: rail,
+          from: placeCart(scaled(sign, beside), deck, back),
+          to: placeCart(scaled(sign, beside), deck, front),
+          ...steel,
+        })),
+        ...(
+          [
+            ["front", difference(front, rail)],
+            ["rear", sum(back, rail)],
+          ] as const
+        ).map(([end, z]): Bind<IBarRow> => ({
+          id: `rail-${end}`,
+          radius: rail,
+          from: placeCart(scaled(-1, beside), deck, z),
+          to: placeCart(beside, deck, z),
+          ...steel,
+        })),
+        ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => [
+          {
+            // Up from the chassis to the basket's floor.
+            id: `upright-${side}`,
+            radius: rail,
+            from: placeCart(scaled(sign, beside), deck, sum(back, rail)),
+            to: placeCart(scaled(sign, beside), floor, sum(back, rail)),
+            ...steel,
+          },
+          {
+            // From the basket's rear corner, a bar's radius in from its side.
+            id: `arm-${side}`,
+            radius: grip,
+            from: placeCart(scaled(sign, difference(scaled(0.5, width), grip)), rim, back),
+            to: placeCart(
+              scaled(sign, difference(scaled(0.5, handleSpacing), grip)),
+              handleHeight,
+              bar,
+            ),
+            ...steel,
+          },
+        ]),
         {
           id: "handle",
           radius: grip,
-          from: placeCart({ operator: "*", left: -1, right: half }, d.handleHeight, bar),
-          to: placeCart(half, d.handleHeight, bar),
+          from: placeCart(scaled(-0.5, handleSpacing), handleHeight, bar),
+          to: placeCart(scaled(0.5, handleSpacing), handleHeight, bar),
           color: "#c0392b",
+          density: MATERIAL_DENSITIES.steel,
         },
       ]),
     ],
-    connections: [...connections, ...walls.connections],
+    connections: [
+      ...base.connections,
+      ...walls.connections,
+      ...wires.connections,
+      ...castors.connections,
+    ],
+    joints: castors.joints,
     sites: [
       {
         id: "handle",
         kind: "bar",
         symmetry: "round",
-        at: placeCart(0, d.handleHeight, bar),
+        at: placeCart(0, handleHeight, bar),
         grip: "power",
-        aperture: d.gripDiameter,
-        length: d.handleSpacing,
+        aperture: gripDiameter,
+        length: handleSpacing,
       },
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Handle` as const,
         kind: "bar" as const,
         symmetry: "round" as const,
-        at: placeCart(
-          { operator: "*", left: { operator: "/", left: sign, right: 2 }, right: half },
-          d.handleHeight,
-          bar,
-        ),
+        at: placeCart(scaled(sign / 4, handleSpacing), handleHeight, bar),
         grip: "power" as const,
-        aperture: d.gripDiameter,
-        length: half,
+        aperture: gripDiameter,
+        length: scaled(0.5, handleSpacing),
       })),
       {
         id: "load",
         kind: "surface",
         at: { part: "basket", align: { y: "max" } },
-        width: { operator: "-", left: d.width, right: 2 * WIRE },
-        depth: { operator: "-", left: run, right: 2 * WIRE },
+        width: difference(width, scaled(2, wire)),
+        depth: difference(run, scaled(2, wire)),
       },
+    ],
+    relations: [
+      // Whichever way each fork has turned.
+      { type: "apart", things: wheels, from: wheels },
+      { type: "apart", things: wheels, from: rails },
     ],
   };
 }

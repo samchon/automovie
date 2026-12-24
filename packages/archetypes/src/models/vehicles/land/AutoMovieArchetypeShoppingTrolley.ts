@@ -7,12 +7,14 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /**
    * Shopping trolley.
    *
-   * A basket on four castors, pushed by the one bar across its back at `-Z`.
+   * A wire basket on four castors, pushed by the one bar across its back at `-Z`.
+   * Each castor turns about its pin to follow the way it is pushed, and its wheel
+   * rolls.
    *
-   * @param params The model's id, which castors, and any free dimension the
-   *   author fixes.
-   * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @param params The model's id, which castors, and any dimension the author
+   *   states. One left out takes a published trolley's.
+   * @param seed Required while the castors' diameter is left open.
+   * @returns A declaration with contact sites and the castors' joints.
    */
   export function create(
     params: AutoMovieArchetypeShoppingTrolley.IParams,
@@ -29,34 +31,37 @@ export namespace AutoMovieArchetypeShoppingTrolley {
    * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
+    | "basketDepth"
+    | "castorInset"
+    | "castorLeg"
+    | "castorRise"
+    | "castorSetback"
+    | "castorTrail"
+    | "castorWidth"
+    | "frameTube"
     | "gripDiameter"
     | "handleHeight"
     | "handleSpacing"
     | "length"
     | "mass"
+    | "rearGap"
+    | "rimDrop"
     | "wheelDiameter"
-    | "width";
+    | "width"
+    | "wire"
+    | "wirePitch";
 
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A trolley has the push bar's
-   * `handle`, `leftHandle` and `rightHandle` and the basket's `load`.
+   * `handle`, `leftHandle` and `rightHandle`, the basket's `load` and its
+   * castors' swivels and spins.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
   /** The model's id, its free dimensions and which castors. */
-  export interface IParams extends Pick<
+  export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    | "location"
-    | "id"
-    | "length"
-    | "width"
-    | "handleHeight"
-    | "handleSpacing"
-    | "gripDiameter"
-    | "mass"
-  > {
-    /** Which castors, by diameter; drawn from the seed when absent. */
-    castor?: AutoMovieArchetypeCart.Castor;
-  }
+    "location" | "id" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
+  >;
 }

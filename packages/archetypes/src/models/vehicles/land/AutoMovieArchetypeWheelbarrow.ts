@@ -7,12 +7,13 @@ export namespace AutoMovieArchetypeWheelbarrow {
   /**
    * Wheelbarrow.
    *
-   * A tray over one front wheel and two legs, with two handles reaching back to
-   * `-Z`. It rests on its wheel and legs.
+   * A tray that opens upward, over one front wheel and two legs, with two handles
+   * reaching back to `-Z`. It rests on its wheel and legs, and the wheel rolls.
    *
-   * @param params The model's id and any free dimension the author fixes.
-   * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @param params The model's id and any dimension the author states. One left out
+   *   takes a published barrow's.
+   * @param seed Not needed: no size is drawn from a range.
+   * @returns A declaration with contact sites and the wheel's joint.
    */
   export function create(
     params: AutoMovieArchetypeWheelbarrow.IParams,
@@ -29,18 +30,35 @@ export namespace AutoMovieArchetypeWheelbarrow {
    * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
+    | "frameTube"
+    | "frameWall"
+    | "frameWidth"
     | "gripDiameter"
+    | "gripLength"
     | "handleHeight"
     | "handleSpacing"
     | "length"
     | "mass"
+    | "rimWidth"
+    | "sheet"
+    | "trayBehind"
+    | "trayDepth"
+    | "trayFloorLength"
+    | "trayFloorWidth"
+    | "trayHeight"
+    | "trayLength"
+    | "trayNose"
+    | "tyreDepth"
     | "wheelDiameter"
+    | "wheelRoom"
+    | "wheelWidth"
     | "width";
 
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A wheelbarrow has the handgrips
-   * `leftHandle` and `rightHandle` and the tray's `load`.
+   * `leftHandle` and `rightHandle`, the tray's `load` and the wheel's
+   * `wheelSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
@@ -50,14 +68,6 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    | "location"
-    | "id"
-    | "length"
-    | "width"
-    | "handleHeight"
-    | "handleSpacing"
-    | "gripDiameter"
-    | "wheelDiameter"
-    | "mass"
+    "location" | "id" | Dimension
   >;
 }

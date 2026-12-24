@@ -21,8 +21,18 @@ function stands(
   };
 }
 
+/** A trolley whose author states no size. */
+function trolley() {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 27, column: 10 },
+    kind: "trolley",
+    castor: "mm125",
+  });
+}
+
 /**
- * A wheelbarrow of the Matador M-130-L4 and the six-mule Army wagon of 1882,
+ * A wheelbarrow of the Matador M-130-L4, one of an author's own sizes, a trolley
+ * of the EL 150's with its castors at rest and turned about, and the six-mule Army wagon of 1882,
  * whose grips, tray, bed and tongue stand where their makers measured them.
  */
 export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -49,22 +59,109 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.038,
       },
       {
-        name: "the tray is as wide as the barrow",
-        read: { type: "extent", along: "x", parts: ["tray"] },
+        name: "the tray's brim is as wide as the barrow",
+        read: { type: "extent", along: "x", parts: ["trayWalls"] },
         equals: 0.59,
         within: 1e-9,
       },
       {
-        name: "a load lies between the tray's walls",
+        name: "a load lies between the walls at the tray's narrower floor",
         read: { type: "size", site: "load", of: "width" },
-        equals: 0.58,
+        equals: 0.35 - 2 * 0.0012,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 88 cm long at its brim",
+        read: { type: "extent", along: "z", parts: ["trayWalls"] },
+        equals: 0.88,
         within: 1e-9,
       },
       {
         name: "the tray is 30 cm deep outside",
-        read: { type: "extent", along: "y", parts: ["tray", "leftWall", "frontWall"] },
+        read: { type: "extent", along: "y", parts: ["tray", "trayWalls"] },
         equals: 0.3,
         within: 1e-9,
+      },
+      stands("the wheel turns about its axle, a radius up", "wheelSpin", "y", 0.2),
+      {
+        name: "the wheel stands on the ground",
+        read: { type: "extent", along: "y", parts: ["wheel"], end: "min" },
+        equals: 0,
+        within: 1e-3,
+      },
+      {
+        name: "the tray slopes over the wheel without meeting it",
+        read: { type: "gap", from: ["wheel"], to: ["trayWalls", "tray"] },
+        least: 0.03,
+      },
+    ],
+  },
+  "cart-wheelbarrow-of-any-size": {
+    create: () =>
+      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 90, column: 7 },
+        kind: "wheelbarrow",
+        length: 1.6,
+        width: 0.68,
+        wheelDiameter: 0.36,
+        trayLength: 0.95,
+        trayFloorLength: 0.5,
+        trayFloorWidth: 0.4,
+        mass: 15,
+      }),
+    promises: [
+      {
+        name: "it is as long as its author states, from the grips to the tyre",
+        read: { type: "extent", along: "z", parts: ["grip-left", "wheel"] },
+        equals: 1.6,
+        within: 1e-3,
+      },
+      {
+        name: "its tray is as wide as its author states",
+        read: { type: "extent", along: "x", parts: ["trayWalls"] },
+        equals: 0.68,
+        within: 1e-9,
+      },
+    ],
+  },
+  "cart-trolley-el-150": {
+    create: () => trolley(),
+    promises: [
+      {
+        name: "it is as long as the catalogue gives it",
+        read: { type: "extent", along: "z", parts: ["handle", "basket"] },
+        equals: 1.029,
+        within: 1e-9,
+      },
+      stands("the push bar is held 97 cm up", "handle", "y", 0.971),
+      {
+        name: "a castor's wheel trails its pin",
+        read: { type: "distance", from: { site: "frontLeftSwivel" }, to: { site: "frontLeftSpin" }, along: "z" },
+        equals: -0.039,
+        within: 1e-9,
+      },
+      {
+        name: "each castor's wheel stands on the floor",
+        each: "castor-",
+        read: { type: "extent", along: "y", parts: ["$"], end: "min" },
+        equals: 0,
+        within: 1e-3,
+      },
+    ],
+  },
+  "cart-trolley-pulled-back": {
+    create: () => trolley(),
+    state: { frontLeftSwivel: 180, frontRightSwivel: 180, rearLeftSwivel: 180, rearRightSwivel: 180 },
+    promises: [
+      {
+        name: "a castor's wheel comes round to the other side of its pin",
+        read: { type: "distance", from: { site: "frontLeftSwivel" }, to: { site: "frontLeftSpin" }, along: "z" },
+        equals: 0.039,
+        within: 1e-9,
+      },
+      {
+        name: "a front castor turned forward stays under the trolley",
+        read: { type: "gap", from: ["castor-front-left"], to: ["castor-rear-left"] },
+        least: 0.3,
       },
     ],
   },

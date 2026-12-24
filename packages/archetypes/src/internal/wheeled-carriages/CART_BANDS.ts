@@ -7,6 +7,7 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_SOURCES } from "./CART_SOURCES";
+import { CART_GRIP } from "./CART_GRIP";
 import { CART_MODELS } from "./CART_MODELS";
 
 /**
@@ -22,6 +23,13 @@ export const CART_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(0.59, 0.59, CART_SOURCES.barrow),
     wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, CART_SOURCES.barrow),
     mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, CART_SOURCES.barrow),
+    handleHeight: AutoMovieArchetypeBand.metres(0.62, 0.62, `${CART_SOURCES.barrow}: its overall height`),
+    gripDiameter: AutoMovieArchetypeBand.metres(0.038, 0.038, `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`),
+    gripLength: AutoMovieArchetypeBand.metres(CART_GRIP, CART_GRIP, `${CART_SOURCES.barrow}: the handgrip M-970-Z RUB`),
+    trayLength: AutoMovieArchetypeBand.metres(0.88, 0.88, `${CART_SOURCES.barrow}: its tray`),
+    trayDepth: AutoMovieArchetypeBand.metres(0.3, 0.3, `${CART_SOURCES.barrow}: its tray`),
+    sheet: AutoMovieArchetypeBand.metres(0.0012, 0.0012, `${CART_SOURCES.barrow}: its tray`),
+    wheelWidth: AutoMovieArchetypeBand.metres(0.1, 0.1, `${CART_SOURCES.barrow}: the wheel M-800-L4`),
   },
   cart: {
     clearance: AutoMovieArchetypeBand.metres(

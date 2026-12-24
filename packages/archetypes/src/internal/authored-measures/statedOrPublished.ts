@@ -1,6 +1,5 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
@@ -19,7 +18,7 @@ import { authoredLimit } from "./authoredLimit";
  * @returns The bands and the limits of a draw or of one of its options.
  */
 export function statedOrPublished<D extends string>(
-  published: Readonly<Partial<Record<D, IAutoMovieModelBand>>>,
+  published: NonNullable<IAutoMovieModelOption<D>["bands"]>,
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   stated: Readonly<Partial<Record<D, number | undefined>>>,
 ): Pick<IAutoMovieModelOption<D>, "bands" | "limits"> {
@@ -27,7 +26,7 @@ export function statedOrPublished<D extends string>(
   return {
     bands: Object.fromEntries(
       keys.flatMap((key) => (stated[key] === undefined ? [[key, published[key]]] : [])),
-    ) as Partial<Record<D, IAutoMovieModelBand>>,
+    ) as NonNullable<IAutoMovieModelOption<D>["bands"]>,
     limits: Object.fromEntries(
       keys.flatMap((key) => (stated[key] === undefined
         ? []
