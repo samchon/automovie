@@ -69,7 +69,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
     const entry: number = production.entryIndex(event.entryId)!;
     const span: ISpan = edit.spans[entry]!;
     if (!heardAt(edit, span, event.frame)) continue;
-    const path: string = `$input.entries[${entry}].events[${JSON.stringify(id)}]`;
+    const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
     const result: ReturnType<typeof occurrenceSound> = occurrenceSound(production.plays.get(event.entryId)!, event, path);
     for (const finding of result.warnings ?? [])
       warnings.push({ ...finding, location: { ...finding.location, filmTime: event.filmSecond } });

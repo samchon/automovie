@@ -6,6 +6,7 @@ import { measureAttention } from "../attention/measureAttention";
 import { measureStagedAttention } from "../attention/measureStagedAttention";
 import { prepareBuildup } from "../buildup/prepareBuildup";
 import { deliveryOperations } from "../delivery/deliveryOperations";
+import { publish } from "../diagnostics/publish";
 import { crop } from "../inspection/crop";
 import { inspectFilm } from "../inspection/inspectFilm";
 import { keypoints } from "../inspection/keypoints";
@@ -14,6 +15,7 @@ import { pinhole } from "../inspection/pinhole";
 import { measureRenderInventory } from "../inventory/measureRenderInventory";
 import { resolveShotLighting } from "../lighting/resolveShotLighting";
 import { boundary } from "../reader/boundary";
+import type { IShotReader } from "../reader/IShotReader";
 import { displayShot } from "../reader/displayShot";
 import { ProductionReader } from "../reader/ProductionReader";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
@@ -21,6 +23,7 @@ import { standalone } from "../reader/standalone";
 import { takeOperations } from "../take/takeOperations";
 import { audioStarts } from "../transport/audioStarts";
 import { playback } from "../transport/playback";
+import type { IFilmResult } from "./IFilmResult";
 import { filmQueries } from "./filmQueries";
 import { sequenceOperations } from "./sequenceOperations";
 
@@ -32,8 +35,8 @@ export function installFilm(
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerFilm => {
     const sequences: ReturnType<typeof sequenceOperations> = sequenceOperations(request, queries);
     function display(...args: Parameters<IAutoMovieCompilerFilm["display"]>): ReturnType<IAutoMovieCompilerFilm["display"]> {
-      const ready: ReturnType<typeof standalone> = standalone(request, queries, ...args);
-      return ready.success ? displayShot(ready.value) : ready;
+      const ready: IFilmResult<IShotReader> = publish<IShotReader>(standalone(request, queries, ...args));
+      return ready.success ? { ...ready, value: displayShot(ready.value) } : ready;
     }
     return {
       clock, crop, pinhole, keypoints, occlusion, boundary, playback, audioStarts, display,
@@ -49,7 +52,10 @@ export function installFilm(
       ...sequences, ...takeOperations(request), ...deliveryOperations(request, clock, queries),
       view(shot, filmSecond, grid): ReturnType<IAutoMovieCompilerFilm["view"]> {
         const prepared: ReturnType<typeof display> = display(shot, grid);
-        return prepared.success ? prepared.value.read(filmSecond) : prepared;
+        if (!prepared.success) return prepared;
+        const view: ReturnType<IAutoMovieCompilerFilm["view"]> = prepared.value.read(filmSecond);
+        const warnings: NonNullable<typeof view.warnings> = [...(prepared.warnings ?? []), ...(view.warnings ?? [])];
+        return warnings.length ? { ...view, warnings } : view;
       },
       inspect(check): ReturnType<IAutoMovieCompilerFilm["inspect"]> {
         return inspectFilm(request, queries, sequences.prepare, check);

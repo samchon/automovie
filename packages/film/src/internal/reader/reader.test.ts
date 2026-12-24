@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pushPosition } from "../camera/pushPosition";
+import { exactSeconds } from "../edit-clock/exactSeconds";
 import { layoutEdit } from "../edit-clock/layoutEdit";
+import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { gridSamples } from "./gridSamples";
 import { readBatch } from "./readBatch";
@@ -48,6 +50,30 @@ test("a gap needs no camera and only a closing left limit exists", (): void => {
   assert.deepEqual(mix, { success: true, value: { events: [] } });
   assert.notEqual(reader.sound().value, mix.value);
   assert.deepEqual(reader.batch([1, 0, 0.5, 0]), [reader.read(1), reader.read(0), reader.read(0.5), reader.read(0)]);
+});
+
+test("a play whose shot cannot be drawn leaves its time and its part of a blend black", (): void => {
+  const play = { type: "play", id: "a", shot: { type: "reference", target: "shot", id: "s" }, trim: { type: "seconds", start: 1, duration: 1 },
+    playbackRate: 1, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.25 } } as const;
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 }, entries: [play, { ...play, id: "b", transition: null }],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(3), events: [] };
+  const edit: ReturnType<typeof layoutEdit> = layoutEdit(sequence, new Map([["a", source], ["b", source]]));
+  assert.ok(edit.success);
+  const drawn = { read: () => ({ success: true, value: { shotId: "s" } }) } as unknown as IShotReader;
+  const reader: ProductionReader = new ProductionReader({ edit: edit.value, sequence, bindings: new Map() }, new Map([["a", drawn]]), []);
+  const black = { type: "gap", entryId: "b", filler: { r: 0, g: 0, b: 0, a: 1, hex: null } };
+  // Half way through the dissolve the drawn play has half of the picture.
+  assert.deepEqual([1, 1.5].map((second) => reader.plan(second).value), [
+    { productionSecond: 1, live: "b", shown: "a", picture: { type: "stack", layers: [
+      { layer: { type: "play", entryId: "a", view: { shotId: "s", shotSecond: 2 } }, weight: 0.5 },
+    ] } },
+    { productionSecond: 1.5, live: "b", shown: null, picture: black },
+  ]);
+  const layer: ReturnType<typeof reader.layer> = reader.layer("b", 1.5);
+  assert.ok(!layer.success);
+  assert.deepEqual(layer.errors.map(({ segments }) => segments), [["entryId"]]);
 });
 
 test("keeps the opening sample apart from the encoded grid", (): void => {

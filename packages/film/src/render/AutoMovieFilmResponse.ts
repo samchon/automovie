@@ -47,9 +47,13 @@ export namespace AutoMovieFilmResponse {
     return resolveFilmLens(input);
   }
 
-  /** Project a compiled film view's solved focus and aperture onto IAutoMovieFilmOptics.ILens. */
+  /**
+   * Project a compiled film view's solved focus and aperture onto IAutoMovieFilmOptics.ILens.
+   *
+   * A `pupilDiameter` of zero draws everything sharp.
+   */
   export function autoMovieFilmLensFromView(
-    view: Pick<IAutoMovieFilmView, "focus" | "settings">,
+    view: Pick<IAutoMovieFilmView, "focus" | "settings"> & Partial<Pick<IAutoMovieFilmView, "pupilDiameter">>,
   ): IAutoMovieFilmOptics.ILens {
     return filmLensFromView(view);
   }

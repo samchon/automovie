@@ -29,7 +29,7 @@ export function inspectSample(
   const { filmSecond, productionSecond, origin } = instant;
   const result: ReturnType<typeof reader.read> = reader.read(filmSecond, origin.type === "terminal" ? "left" : undefined);
   const sample: IAutoMovieCompilerFilm.ISample = { ...instant, result: "undecided", blocker: null, sweep: null };
-  if (!result.success) return sample;
+  if (!result.value) return sample;
   const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
   if (check.check === "exposure") return { ...sample, ...judgeExposure(check, productionSecond ?? filmSecond) };

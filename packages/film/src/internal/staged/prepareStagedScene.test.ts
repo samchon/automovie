@@ -49,7 +49,9 @@ test("every name that does not exist is reported at once, where it was written",
     replaces: new Map([["post", { path: ["gate"], iterations: [1] }]]),
     placements: [{ id: "gate-0", path: ["gate"], iterations: [0], frame: FRAME }],
   });
-  assert.ok(!scene.success);
+  assert.ok(!scene.success && scene.value);
+  // The motion plays on without the features that nothing has.
+  assert.equal(scene.value.motion.bodies[0]!.id, "post");
   assert.deepEqual(scene.errors.map(({ segments }) => segments), [["subjects", 1], ["events", 0, "predicates", 1], ["scene", "staging"]]);
   assert.ok(scene.errors[0]!.reason.includes("top") && scene.errors[1]!.reason.includes("post") && scene.errors[2]!.reason.includes("post"));
 });

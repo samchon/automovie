@@ -66,11 +66,48 @@ test("extends both trims for a dissolve without extending the edit", (): void =>
   assert.equal(activeSpans(result.value, exactSeconds(0.75), false).length, 2);
   assert.equal(activeSpans(result.value, exactSeconds(1.5), false).length, 1);
   assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => row.liveFrames), [[0, 4], [4, 18]]);
-  for (const offset of [0.75, 1.25])
-    assert.equal(layoutEdit({ ...edit, entries: [
-      { ...first, transition: { kind: "fade", inOffset: offset, outOffset: offset } },
-      edit.entries[1]!,
-    ] }, sources).success, false);
+});
+
+test("joins two plays by a hard cut where their sources cannot fill the transition", (): void => {
+  for (const offset of [0.75, 1.25]) {
+    const cut: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [
+      { ...play, transition: { kind: "fade", inOffset: offset, outOffset: offset } }, edit.entries[1]!,
+    ] }, sources);
+    assert.ok(!cut.success && cut.value);
+    assert.deepEqual(cut.errors.map((error) => error.segments), [["entries", 0, "transition"]]);
+    assert.equal(cut.value.display.duration, 4.5);
+    assert.equal(activeSpans(cut.value, exactSeconds(1), false).length, 1);
+  }
+});
+
+test("asks a transition again when the one after it is gone", (): void => {
+  // The second play lasts 1 s. With the handle of 0.25 s after it the first blend of 1.1 s fits.
+  const chain = (inOffset: number): ReturnType<typeof layoutEdit> => {
+    const three: typeof edit = overlapping({ kind: "crossDissolve", inOffset, outOffset: 0.25 });
+    const [a, ...rest] = three.entries as (typeof play)[];
+    return layoutEdit({ ...three, entries: [
+      { ...a!, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 1.1 } }, ...rest,
+    ] }, new Map([...sources, ["c", range]]));
+  };
+  assert.ok(chain(0.1).success);
+  const cut: ReturnType<typeof layoutEdit> = chain(1.5);
+  assert.ok(!cut.success && cut.value);
+  assert.deepEqual(cut.errors.map((error) => error.segments), [["entries", 1, "transition"], ["entries", 0, "transition"]]);
+  assert.deepEqual(cut.value.display.entries.map((entry) => entry.play?.transition), [null, null, null]);
+});
+
+test("plays the rest of an edit whose other entries have no length, no shot or an id twice", (): void => {
+  const filler = { r: 0, g: 0, b: 0, a: 1, hex: null };
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [
+    { type: "gap", id: "none", frames: 0, filler }, { ...play, playbackRate: 0 }, { ...play, id: "lost" },
+    play, { type: "gap", id: "part", frames: 2.4, filler },
+  ] }, sources);
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map((error) => error.segments), [["entries", 0, "frames"], ["entries", 1, "playbackRate"],
+    ["entries", 2, "shot"], ["entries", 3, "id"], ["entries", 4, "frames"]]);
+  // Two seconds of the shot at its own speed, then two frames of a quarter of a second.
+  assert.deepEqual(result.value.display.entries.map(({ entryId, start, end }) => [entryId, start, end]), [["a", 0, 2], ["part", 2, 2.5]]);
+  assert.deepEqual(result.value.spans.map(({ index }): number => index), [1, 4]);
 });
 
 /** Three plays of one second each, whose two blends overlap from 1.25 to 1.75 s. */
@@ -99,7 +136,7 @@ test("mixes three pictures where two dissolves overlap, and their weights add up
   assert.equal(frames[4]!.weights, undefined);
 });
 
-test("takes the weights of a blend from its curve and refuses keys that leave the overlap", (): void => {
+test("takes the weights of a blend from its curve, and those of its kind for a curve that leaves the overlap", (): void => {
   const all: Map<string, ISourceRange> = new Map([...sources, ["c", range]]);
   function curved(curve: readonly { at: number; outgoing: number; incoming: number }[]): ReturnType<typeof layoutEdit> {
     return layoutEdit(overlapping({ kind: "fade", inOffset: 0.75, outOffset: 0.25, curve }), all);
@@ -116,9 +153,10 @@ test("takes the weights of a blend from its curve and refuses keys that leave th
     [{ at: 0, outgoing: 1, incoming: 0.1 }, { at: 1, outgoing: 0, incoming: 1 }],
     [{ at: 0, outgoing: 1, incoming: 0 }, { at: 0, outgoing: 0, incoming: 0 }, { at: 1, outgoing: 0, incoming: 1 }],
   ]) {
-    const refused: ReturnType<typeof layoutEdit> = curved(keys);
-    assert.ok(!refused.success);
-    assert.deepEqual(refused.errors.map((error) => error.segments), [["entries", 1, "transition"]]);
+    const plain: ReturnType<typeof layoutEdit> = curved(keys);
+    assert.ok(!plain.success && plain.value);
+    assert.deepEqual(plain.errors.map((error) => error.segments), [["entries", 1, "transition"]]);
+    assert.deepEqual(plain.value.display.entries[1]!.play!.transition, { kind: "fade", inOffset: 0.75, outOffset: 0.25 });
   }
 });
 
@@ -142,13 +180,17 @@ test("lays clips over plays and gaps by their weights without changing the lengt
   assert.deepEqual(frames[5]!.sources, [{ entryId: "over", shotId: "s", shotSecond: 1.75, filmSecond: 4.75 }]);
   // Without layers the display keeps its form.
   assert.equal(layoutEdit(base, all).value?.display.layers, undefined);
-  for (const [bad, field] of [
-    [{ ...clip, id: "a" }, "id"], [{ ...clip, start: 2 }, "start"], [{ ...clip, start: 1.5 }, "trim"],
-    [{ ...clip, playbackRate: 0 }, "playbackRate"], [{ ...clip, weights: [{ at: 0, weight: 2 }] }, "weights"],
+  // Each faulty clip keeps the part that has a place in the film.
+  for (const [bad, field, laid] of [
+    [{ ...clip, id: "a" }, "id", []], [{ ...clip, start: 2 }, "start", []], [{ ...clip, start: 1.5 }, "trim", [[1.5, 2]]],
+    [{ ...clip, playbackRate: 0 }, "playbackRate", [[0.5, 1.5]]],
+    [{ ...clip, weights: [{ at: 0, weight: 2 }] }, "weights", [[0.5, 1.5]]],
   ] as const) {
-    const refused: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [bad] }] }, all);
-    assert.ok(!refused.success);
-    assert.deepEqual(refused.errors.map((error) => error.segments), [["layers", 0, "clips", 0, field]]);
+    const faulty: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [bad] }] }, all);
+    assert.ok(!faulty.success && faulty.value);
+    assert.deepEqual(faulty.errors.map((error) => error.segments), [["layers", 0, "clips", 0, field]]);
+    assert.deepEqual(faulty.value.layers.map(({ entry }) => [entry.start, entry.end]), laid);
+    if (field === "weights") assert.deepEqual(faulty.value.layers[0]!.weights, [{ at: 0, weight: 1 }]);
   }
 });
 

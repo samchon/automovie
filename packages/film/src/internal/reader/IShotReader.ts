@@ -18,17 +18,19 @@ export namespace IShotReader {
     readonly inputs: ReturnType<typeof frameInputs>;
     readonly stage: IAutoMovieFilmView["environment"];
     readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
+    /** Where the push holds the camera from each second on. Null where it could not place it, so the camera stands as intended. */
     readonly pushes: readonly {
       readonly second: number;
-      readonly position: IAutoMovieVector3;
-      readonly sweep: IAutoMovieCompilerFilm.ISweep;
+      readonly position: IAutoMovieVector3 | null;
+      readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
     }[];
     /** What each subject of a contact sounds as, and whether its size could be measured. */
     readonly contacts: ReadonlyMap<string, {
       readonly participant: IAutoMovieProductionSoundEvent.IContactParticipant;
       readonly measured: boolean;
     }>;
-    read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView>;
+    /** The picture at a film second. Null where the scene has no pose or the camera no place. */
+    read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView, IAutoMovieFilmView | null>;
     /** The camera of `read`. What moves is read only when the camera follows it. */
     camera(second: number, side?: AutoMovieCompilerSide): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
   }

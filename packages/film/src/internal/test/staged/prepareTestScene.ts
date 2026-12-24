@@ -17,7 +17,7 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   readonly replaces?: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
   readonly placements?: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "frame">[];
   readonly radius?: number;
-} = {}): IFilmResult<IStagedScene> {
+} = {}): IFilmResult<IStagedScene, IStagedScene | null> {
   const { subjects = [], events = [], replaces = new Map(), placements = [], radius = null } = options;
   const tolerance: IAutoMovieTolerance = { distance: 5e-3, angle: 0.1, time: 1e-4 };
   const shot: IBinding["shot"] = {

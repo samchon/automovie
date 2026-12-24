@@ -1,7 +1,10 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieProductionReader } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
 
+import type { IFindings } from "../diagnostics/IFindings";
+import { conclude } from "../diagnostics/conclude";
+import { gather } from "../diagnostics/gather";
+import { publish } from "../diagnostics/publish";
 import { refuse } from "../diagnostics/refuse";
-import { playFailure } from "../diagnostics/playFailure";
 import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { ProductionReader } from "../reader/ProductionReader";
 import { playEvents } from "../reader/playEvents";
@@ -18,49 +21,45 @@ export function sequenceOperations(
   function local(input: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerRequest {
     return typeof input !== "string" && input.type === "sequence" ? request.with(input) : request;
   }
-  function bound(input: IAutoMovieCompilerFilm.ISequence, scope: IAutoMovieCompilerRequest): IFilmResult<IBoundEdit> {
+  function bound(input: IAutoMovieCompilerFilm.ISequence, scope: IAutoMovieCompilerRequest): IFilmResult<IBoundEdit, IBoundEdit | null> {
     if (typeof input === "string" || input.type !== "production") return bindEdit(scope, input);
     if (input instanceof ProductionReader) return { success: true, value: input.bound };
     return refuse("film.layout", "stale", ["production"], input.sequenceId,
       "A retained production reader", "Unrecognized production.", "Prepare the original sequence.");
   }
-  function prepare(input: IAutoMovieCompilerFilm.ISequence): IFilmResult<IAutoMovieProductionReader> {
-    if (input instanceof ProductionReader) return { success: true, value: input };
-    const scope: IAutoMovieCompilerRequest = local(input);
-    const selected: IFilmResult<IBoundEdit> = bound(input, scope);
-    return selected.success ? prepareProduction(scope, queries, selected.value) : selected;
+  /** Ask something of an edit, and tell what is wrong with the edit before what is wrong with the answer. */
+  function ask<Value>(
+    input: IAutoMovieCompilerFilm.ISequence,
+    scope: IAutoMovieCompilerRequest,
+    answer: (value: IBoundEdit) => IFilmResult<Value, Value | null>,
+  ): IFilmResult<Value> {
+    const found: IFindings = { errors: [], warnings: [] };
+    const value: IBoundEdit | null = gather(found, bound(input, scope));
+    return publish<Value>(conclude<Value | null>(value && gather(found, answer(value)), found));
   }
   return {
-    prepare,
-    layout(input): ReturnType<IAutoMovieCompilerFilm["layout"]> {
-      const result: IFilmResult<IBoundEdit> = bound(input, local(input));
-      return result.success ? { success: true, value: structuredClone(result.value.edit.display) } : result;
+    prepare(input): ReturnType<IAutoMovieCompilerFilm["prepare"]> {
+      if (input instanceof ProductionReader) return { success: true, value: input };
+      const scope: IAutoMovieCompilerRequest = local(input);
+      return ask<ProductionReader>(input, scope, (value) => prepareProduction(scope, queries, value));
     },
-    schedule(input): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
-      const result: IFilmResult<IBoundEdit> = bound(input, local(input));
-      return result.success ? scheduleEdit(result.value.edit) : result;
-    },
-    anchor(input, second, side): ReturnType<IAutoMovieCompilerFilm["anchor"]> {
-      const result: IFilmResult<IBoundEdit> = bound(input.type === "current" ?
-        { type: "sequence-key", sequenceId: input.sequenceId, scope: input.scope ?? [] } : input.production, request);
-      return result.success ? resolveAnchor(result.value.edit, input.type === "selection" ? input.entry : input.entryId,
-        second, side) : result;
-    },
+    layout: (input) => ask(input, local(input), ({ edit }) => ({ success: true, value: structuredClone(edit.display) })),
+    schedule: (input) => ask(input, local(input), ({ edit }) => scheduleEdit(edit)),
+    anchor: (input, second, side) => ask(input.type === "current" ?
+      { type: "sequence-key", sequenceId: input.sequenceId, scope: input.scope ?? [] } : input.production, request,
+    ({ edit }) => resolveAnchor(edit, input.type === "selection" ? input.entry : input.entryId, second, side)),
     events(input): ReturnType<IAutoMovieCompilerFilm["events"]> {
       if (input instanceof ProductionReader) return { success: true, value: structuredClone(input.events) };
       const scope: IAutoMovieCompilerRequest = local(input);
-      const result: IFilmResult<IBoundEdit> = bound(input, scope);
-      if (!result.success) return result;
-      const events: IAutoMovieCompilerFilm.IEvent[] = [];
-      for (const [index, span] of result.value.edit.spans.entries()) {
-        if (!span.entry.play) continue;
-        const projected: ReturnType<typeof playEvents> = playEvents(scope, result.value.edit,
-          span, result.value.bindings.get(span.entry.entryId)!);
-        if (!projected.success) return playFailure(index, projected);
-        for (const event of projected.value) events.push(event);
-      }
-      return { success: true, value: events.sort((a: IAutoMovieCompilerFilm.IEvent, b: IAutoMovieCompilerFilm.IEvent): number =>
-        a.productionSecond - b.productionSecond) };
+      return ask<IAutoMovieCompilerFilm.IEvent[]>(input, scope, ({ edit, bindings }) => {
+        const found: IFindings = { errors: [], warnings: [] };
+        const events: IAutoMovieCompilerFilm.IEvent[] = [];
+        for (const span of edit.spans)
+          if (span.entry.play)
+            for (const event of gather(found, playEvents(scope, edit, span, bindings.get(span.entry.entryId)!), span.index) ?? [])
+              events.push(event);
+        return conclude<IAutoMovieCompilerFilm.IEvent[] | null>(events.sort((a, b): number => a.productionSecond - b.productionSecond), found);
+      });
     },
   };
 }

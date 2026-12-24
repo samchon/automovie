@@ -28,6 +28,8 @@ export function frameInputs(
     frames.push(frame);
   }
   for (const region of shot.subjects) {
+    // The first region of a repeated id is the one that counts.
+    if (regions.has(region.id)) continue;
     const keys: object[] = [];
     const performer: string = region.performer;
     for (const joint of region.joints ?? []) {

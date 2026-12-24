@@ -12,7 +12,7 @@ export function causedFinding(
 ): IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> {
   return {
     ...filmFinding(producer, kind, segments, value, cause.expected, cause.reason, cause.fix),
-    causes: [cause], sources: cause.sources, iterations: cause.iterations,
+    severity: cause.severity, causes: [cause], sources: cause.sources, iterations: cause.iterations,
     ...(cause.feasible ? { feasible: cause.feasible } : {}),
   };
 }

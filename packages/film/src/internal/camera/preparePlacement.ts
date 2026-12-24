@@ -5,6 +5,10 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
+import type { IFindings } from "../diagnostics/IFindings";
+import { conclude } from "../diagnostics/conclude";
+import { filmFinding } from "../diagnostics/filmFinding";
+import { gather } from "../diagnostics/gather";
 import { refuse } from "../diagnostics/refuse";
 import type { ICameraSample } from "./ICameraSample";
 import type { IKeySegment } from "./IKeySegment";
@@ -21,17 +25,26 @@ import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
 import { regionPoints } from "./regionPoints";
 
+type IPlacementReader = (
+  sample: ICameraSample,
+  parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
+  place: typeof placeCamera,
+) => IAutoMovieResolvedCamera | null;
+
+/**
+ * Bind the placement of a shot, so that each frame only evaluates it.
+ *
+ * Keys that make no way hold the camera at the first of them, and a key without a
+ * place takes that of the nearest key before it, or else after it. Null remains
+ * where no key has a place.
+ */
 export function preparePlacement(
   placement: IBinding["shot"]["placement"],
   inputs: ReturnType<typeof frameInputs>,
   projection: IAutoMovieFilmView.IProjection,
   origin: number,
   interval: readonly [number, number],
-): IFilmResult<(
-  sample: ICameraSample,
-  parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
-  place: typeof placeCamera,
-) => IAutoMovieResolvedCamera | null> {
+): IFilmResult<IPlacementReader, IPlacementReader | null> {
   type IComposition =
     | { readonly type: "single"; readonly region: string; readonly gate: ISingleGate }
     | { readonly type: "pair"; readonly regions: readonly [string, string]; readonly gate: IPairGate };
@@ -92,39 +105,46 @@ export function preparePlacement(
       return key && place(key);
     } };
   }
-  if (placement.type !== "move" && placement.type !== "keys") {
-    const only: IFilmResult<IRead> = station(placement, ["placement"]);
-    if (!only.success) return only;
-    return { success: true, value: (sample, parents, place) => only.value(sample, parents, place, regionsAt(sample)) };
+  const found: IFindings = { errors: [], warnings: [] };
+  /** One station for the whole shot. */
+  function rest(goal: IStation, path: readonly string[]): IFilmResult<IPlacementReader, IPlacementReader | null> {
+    const only: IRead | null = gather(found, station(goal, path));
+    return conclude<IPlacementReader | null>(only &&
+      ((sample, parents, place) => only(sample, parents, place, regionsAt(sample))), found);
   }
+  if (placement.type !== "move" && placement.type !== "keys") return rest(placement, ["placement"]);
 
   const keys: ReturnType<typeof placementKeys> = placementKeys(placement, origin);
   const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(keys);
-  if (!track || keys.some(({ declared }): boolean => declared < 0))
-    return refuse("film.frame", "framing", ["placement"], keys.map(({ declared }): number => declared),
+  if (!track || keys.some(({ declared }): boolean => declared < 0)) {
+    found.errors.push(filmFinding("film.frame", "framing", ["placement"], keys.map(({ declared }): number => declared),
       "Increasing shot seconds and an easing inside its square",
-      "The keys do not span distinct film instants, or an easing leaves the range from 0 to 1.",
-      "Choose nonnegative increasing seconds and control points from 0 to 1.");
+      "The keys do not span distinct film instants, or an easing leaves the range from 0 to 1. The camera stays at the first key.",
+      "Choose nonnegative increasing seconds and control points from 0 to 1."));
+    return keys[0] ? rest(keys[0].goal, keys[0].path) : conclude<IPlacementReader | null>(null, found);
+  }
   // A composition is needed only where the read interval meets one of its two sides.
-  const reads: (IFilmResult<IRead> | null)[] = keys.map(({ goal, path }, i) =>
-    (i === keys.length - 1 || interval[0] < keys[i + 1]!.seconds) && (i === 0 || interval[1] > keys[i - 1]!.seconds) ? station(goal, path) : null);
-  const errors = reads.flatMap((item) => item && !item.success ? item.errors : []);
-  if (errors.length) return { success: false, value: null, errors };
+  const needed: readonly boolean[] = keys.map((_, i): boolean =>
+    (i === keys.length - 1 || interval[0] < keys[i + 1]!.seconds) && (i === 0 || interval[1] > keys[i - 1]!.seconds));
+  const own: readonly (IRead | null)[] = keys.map(({ goal, path }, i) => needed[i] ? gather(found, station(goal, path)) : null);
+  const reads: readonly (IRead | null)[] = own.map((read, i) => !needed[i] ? null :
+    read ?? own.slice(0, i).reverse().find((other) => other !== null) ?? own.slice(i + 1).find((other) => other !== null) ?? null);
+  if (own.every((read): boolean => read === null)) return conclude<IPlacementReader | null>(null, found);
   // OpenSceneGraph 8cead3e3340e src/osg/AnimationPath.cpp:27–84 and
   // include/osg/AnimationPath:84–90 give non-looping segment timing.
   // Blender a9adc6870907 source/blender/blenkernel/intern/constraint.cc:6796–6838
   // blends world poses evaluated at one instant. For rigid poses see
   // blenlib/intern/math_matrix_c.cc:2258–2289 and tests/BLI_math_matrix_test.cc:19–56.
-  return { success: true, value: (sample, parents, place) => {
+  return conclude<IPlacementReader | null>((sample, parents, place) => {
     const regions: IRegions = regionsAt(sample);
     const { from, to, share }: IKeySegment = track(sample.filmSecond, sample.side);
-    const left: IAutoMovieResolvedCamera | null = reads[from]?.value?.(sample, parents, place, regions) ?? null;
+    const left: IAutoMovieResolvedCamera | null = reads[from]?.(sample, parents, place, regions) ?? null;
     if (from === to || !left) return left;
-    const right: IAutoMovieResolvedCamera | null = reads[to]?.value?.(sample, parents, place, regions) ?? null;
+    const right: IAutoMovieResolvedCamera | null = reads[to]?.(sample, parents, place, regions) ?? null;
     if (!right) return null;
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(share);
     // Own-arithmetic overflow check on interpolated camera position.
     if (Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity) return null;
     return { position, rotation: AutoMovieGeometryQuaternion.prepareSlerp(left.rotation, right.rotation)(share) };
-  } };
+  }, found);
 }

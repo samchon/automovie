@@ -42,17 +42,43 @@ test("tracks on different slots of one part run side by side", (): void => {
     { practicalSurfaces: [{ ...material, slot: 0 }, { ...material, slot: 2 }] }, draws, 1);
   assert.ok(both.success);
   assert.deepEqual(both.value(0).map(({ slot }): unknown => slot), [0, 2]);
-  for (const slot of [undefined, 2])
-    assert.equal(practicalMaterials(
-      { practicalSurfaces: [{ ...material, slot: 2 }, { ...material, ...(slot === undefined ? {} : { slot }) }] },
-      draws, 1).success, false);
+  for (const slot of [undefined, 2]) {
+    const taken: ReturnType<typeof practicalMaterials> = practicalMaterials(
+      { practicalSurfaces: [{ ...material, slot: 2 }, { ...material, ...(slot === undefined ? {} : { slot }) }] }, draws, 1);
+    assert.ok(!taken.success);
+    assert.deepEqual(taken.errors.map(({ segments }) => segments), [["practicalSurfaces", 1]]);
+    assert.deepEqual(taken.value(0).map((surface): unknown => surface.slot), [2]);
+  }
 });
 
-test("rejects missing and ambiguous bindings and out-of-range keys", (): void => {
-  assert.equal(practicalMaterials({ practicalSurfaces: [material] }, [], 1).success, false);
-  assert.equal(practicalMaterials({ practicalSurfaces: [material, material] }, draws, 1).success, false);
-  assert.equal(practicalMaterials({ practicalSurfaces: [material] }, draws, 0.5).success, false);
-  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, [], 1).success, false);
-  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic, graphic] }, draws, 1).success, false);
-  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, draws, 0.5).success, false);
+test("leaves out the track without a target and the key without a time, and shows the others", (): void => {
+  const [dark, lit] = material.keys;
+  const [printed, bright] = graphic.keys;
+  // The tracks, the drawn models, the seconds, where each fault is, and what is seen at 0.75 s.
+  for (const [keys, shown, seconds, segments, seen] of [
+    [[material.keys], [], 1, [["practicalSurfaces", 0]], []],
+    [[material.keys, material.keys], draws, 1, [["practicalSurfaces", 1]], ["lit"]],
+    [[material.keys], draws, 0.5, [["practicalSurfaces", 0, "keys", 1]], ["dark"]],
+    [[[lit!]], draws, 1, [["practicalSurfaces", 0, "keys"]], ["lit"]],
+    [[[dark!, { time: 0.5, material: "red" }]], draws, 1, [["practicalSurfaces", 0, "keys", 1]], ["dark"]],
+  ] as const) {
+    const read: ReturnType<typeof practicalMaterials> = practicalMaterials(
+      { practicalSurfaces: keys.map((track) => ({ ...material, keys: [...track] })) }, shown, seconds);
+    assert.ok(!read.success);
+    assert.deepEqual(read.errors.map((error) => error.segments), segments);
+    assert.deepEqual(read.value(0.75).map((surface): string => surface.material), seen);
+  }
+  for (const [keys, shown, seconds, segments, seen] of [
+    [[graphic.keys], [], 1, [["surfaceGraphics", 0]], []],
+    [[graphic.keys, graphic.keys], draws, 1, [["surfaceGraphics", 1]], [1]],
+    [[graphic.keys], draws, 0.5, [["surfaceGraphics", 0, "keys", 1]], [0]],
+    // A key keeps its declared position when one before it cannot be drawn.
+    [[[{ ...printed!, time: -1 }, bright!]], draws, 1, [["surfaceGraphics", 0], ["surfaceGraphics", 0, "keys", 0]], [1]],
+  ] as const) {
+    const read: ReturnType<typeof surfaceGraphics> = surfaceGraphics(
+      { surfaceGraphics: keys.map((track) => ({ ...graphic, keys: [...track] })) }, shown, seconds);
+    assert.ok(!read.success);
+    assert.deepEqual(read.errors.map((error) => error.segments), segments);
+    assert.deepEqual(read.value(0.75).map(({ key }): number => key), seen);
+  }
 });

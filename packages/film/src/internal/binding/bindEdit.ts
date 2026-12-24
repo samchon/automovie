@@ -1,11 +1,15 @@
 import type {
   AutoMovieFilmFindingKind, IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
-  IAutoMovieFilmSequenceKey, IAutoMovieSequence,
+  IAutoMovieFilmSequenceKey, IAutoMovieResult, IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { playFailure } from "../diagnostics/playFailure";
+import type { IFilmFinding } from "../diagnostics/IFilmFinding";
+import type { IFindings } from "../diagnostics/IFindings";
+import { conclude } from "../diagnostics/conclude";
+import { gather } from "../diagnostics/gather";
 import { refuse } from "../diagnostics/refuse";
+import type { IEdit } from "../edit-clock/IEdit";
 import type { ISourceRange } from "../edit-clock/ISourceRange";
 import { layoutEdit } from "../edit-clock/layoutEdit";
 import type { IBinding } from "./IBinding";
@@ -15,10 +19,16 @@ import { bindShot } from "./bindShot";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 
+/**
+ * Bind every shot of a sequence and lay the sequence on the clock of the film.
+ *
+ * A play and a clip whose shot has nothing to draw are left out with their
+ * findings. Null remains where the sequence does not exist or has no length.
+ */
 export function bindEdit(
   request: IAutoMovieCompilerRequest,
   input: string | IAutoMovieFilmSequenceKey | IAutoMovieSequence,
-): IFilmResult<IBoundEdit> {
+): IFilmResult<IBoundEdit, IBoundEdit | null> {
   const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string" ?
     { target: "sequence", id: input } : input.type === "sequence" ?
       { target: "sequence", id: input.id } : { target: "sequence", id: input.sequenceId, scope: input.scope ?? [] };
@@ -48,28 +58,30 @@ export function bindEdit(
         rate: member.field("rate")!.value, entries, ...(layers ? { layers } : {}) } };
     });
   if (!projection.success) return projection;
-  if (!projection.value) return refuse("film.edit", "edit", ["sequence"], selection.id,
+  const sequence: IBoundEdit["sequence"] | null = projection.value;
+  if (!sequence) return refuse("film.edit", "edit", ["sequence"], selection.id,
     "An existing sequence", "The selected edit is absent.", "Choose a sequence in this scope.");
+  const found: IFindings = { errors: [], warnings: [...(projection.warnings ?? [])] };
   const bindings: Map<string, IBinding> = new Map();
-  const ranges: Map<string, ISourceRange> = new Map();
-  const failures: Map<number, ReturnType<typeof playFailure>> = new Map();
+  const ranges: Map<string, ISourceRange | null> = new Map();
+  const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
   let next: number = 0;
-  for (const [index, entry] of projection.value.entries.entries()) {
+  /** The layout plays the first of a repeated id and leaves the others out. */
+  function keep(id: string, binding: IBinding | null): void {
+    if (ranges.has(id)) return;
+    ranges.set(id, binding && binding.range);
+    if (binding) bindings.set(id, binding);
+  }
+  for (const [index, entry] of sequence.entries.entries()) {
     if (entry.type !== "play") continue;
-    const bound: IFilmResult<IBinding> = bindShot(request, selected[next++]!);
-    if (!bound.success) failures.set(index, bound);
-    else {
-      bindings.set(entry.id, bound.value);
-      ranges.set(entry.id, bound.value.range);
-    }
+    const bound: ReturnType<typeof bindShot> = bindShot(request, selected[next++]!);
+    const { value, warnings } = bound;
+    if (!bound.success && !value) failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
+    else gather(found, bound, index);
+    keep(entry.id, value);
   }
-  for (const [i, layer] of (projection.value.layers ?? []).entries()) for (const [j, clip] of layer.clips.entries()) {
-    const bound: IFilmResult<IBinding> = bindShot(request, selected[next++]!);
-    if (!bound.success) return playFailure(["layers", i, "clips", j], bound);
-    bindings.set(clip.id, bound.value);
-    ranges.set(clip.id, bound.value.range);
-  }
-  const result: ReturnType<typeof layoutEdit> = layoutEdit(projection.value, ranges, failures);
-  if (!result.success) return result;
-  return { success: true, value: { sequence: projection.value, edit: result.value, bindings } };
+  for (const [i, layer] of (sequence.layers ?? []).entries()) for (const [j, clip] of layer.clips.entries())
+    keep(clip.id, gather(found, bindShot(request, selected[next++]!), ["layers", i, "clips", j]));
+  const edit: IEdit | null = gather(found, layoutEdit(sequence, ranges, failures));
+  return conclude<IBoundEdit | null>(edit && { sequence, edit, bindings }, found);
 }
