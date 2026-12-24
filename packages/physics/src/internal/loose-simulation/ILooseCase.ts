@@ -2,11 +2,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
+import type { ILooseCurl } from "./ILooseCurl";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseLaw } from "./ILooseLaw";
+import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseSolid } from "./ILooseSolid";
@@ -16,16 +19,25 @@ export interface ILooseCase {
   /** The request. */
   readonly props: AutoMoviePhysicsLooseSimulation.IProps;
 
-  /** The cords in the order of the request. */
+  /** Everything that is made of points: cords, then sheets, then volumes, each in the order of the request. */
+  readonly matters: readonly ILooseMatter[];
+
+  /** The cords among them, with the same numbers. */
   readonly cords: readonly ILooseCord[];
 
-  /** Number of the cord of each point. */
+  /** Whether something is among them that only small steps can move: a sheet, a volume, a cut or a hold with an attitude on points. */
+  readonly sweeps: boolean;
+
+  /** Number of the matter of each point. */
   readonly owners: readonly number[];
 
   /** Kilograms of each point. */
   readonly masses: Float64Array;
 
-  /** Two points of each piece. */
+  /** Rest place of each point on the shape that its rig declares, three numbers each. */
+  readonly rest: Float64Array;
+
+  /** Two points of each piece of a cord. */
   readonly pieces: Uint32Array;
 
   /** Metres of each piece without a pull, as the rig declares it. */
@@ -36,6 +48,12 @@ export interface ILooseCase {
 
   /** Neighbouring pieces that resist a bend: three points and newton metres. */
   readonly bends: readonly (readonly [a: number, b: number, c: number, stiffness: number])[];
+
+  /** The same for cords whose pieces need an attitude: those that are bent at rest, and those whose stress runs ahead. */
+  readonly curls: readonly ILooseCurl[];
+
+  /** Pieces of these that turn with a link. */
+  readonly clamps: readonly ILooseClamp[];
 
   /** Points that a link carries, with their place in it. */
   readonly ties: readonly { readonly point: number; readonly mover: number; readonly at: IAutoMovieVector3 }[];
@@ -67,10 +85,10 @@ export interface ILooseCase {
    */
   readonly links: AutoMoviePhysicsClearancePreparing.IPrepared | null;
 
-  /** Holds with an end on something that is moved here. */
+  /** Holds with an end on something that is moved here: those of the request, then those of rigs. */
   readonly holds: readonly ILooseHold[];
 
-  /** Fields and fluids on cords. */
+  /** Fields and fluids on what is made of points. */
   readonly laws: readonly ILooseLaw[];
 
   /** Metres that count as nothing. */

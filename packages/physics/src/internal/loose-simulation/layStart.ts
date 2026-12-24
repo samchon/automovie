@@ -8,6 +8,7 @@ import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { LOOSE } from "./LOOSE";
+import { layArc } from "./layArc";
 import { layJoints } from "./layJoints";
 import { readEnd } from "./readEnd";
 import { readTies } from "./readTies";
@@ -20,8 +21,10 @@ import { readTies } from "./readTies";
  *
  * A cord lies as its rest shape is carried by the root of its body. If what holds it at that
  * second is elsewhere, each part between two holds hangs in two straight halves that are as
- * long as it is, and what is behind the last hold keeps its shape. Only the place of rest is
- * wanted, and it does not depend on this begin.
+ * long as it is, and what is behind the last hold keeps its shape. One that resists a bend hangs
+ * in an arc of a circle, because two halves folded on each other have no side to which they could
+ * spread. Only the place of rest is wanted. A cord without a resistance to a bend has a single one.
+ * A stiff one that is pressed has several, and gets that on the side of the weight.
  */
 export function layStart(one: ILooseCase, second: number): IAutoMovieStagingResult<Pick<ILooseState, "places" | "speeds" | "rigids" | "turns">> {
   const { cords, props: { bodies, gravity }, masses, holds, lengths, distance, groups, joints, coordinates } = one;
@@ -80,11 +83,13 @@ export function layStart(one: ILooseCase, second: number): IAutoMovieStagingResu
       for (let point: number = from; point < to; ++point) whole += lengths[start + ((point - first) % count)];
       const deep: number = Math.sqrt(Math.max(0, whole * whole - apart * apart)) / 2;
       const down: readonly number[] = sag(chord, apart, [gravity.x, gravity.y, gravity.z]);
+      const arc = cord.bend > 0 ? layArc(whole, apart) : null;
+      const ahead: readonly number[] = apart > 0 ? chord.map((one) => one / apart) : sag(down, 1, [0, 0, 0]);
       let way: number = 0;
       for (let point: number = from; point < to; ++point) {
         const share: number = way / whole;
-        const low: number = 2 * Math.min(share, 1 - share) * deep;
-        for (let axis: number = 0; axis < 3; ++axis) places[3 * (first + ((point - first) % count)) + axis] = a[axis] + share * chord[axis] + low * down[axis];
+        const [along, low]: readonly [number, number] = arc ? arc(way) : [share * apart, 2 * Math.min(share, 1 - share) * deep];
+        for (let axis: number = 0; axis < 3; ++axis) places[3 * (first + ((point - first) % count)) + axis] = a[axis] + along * ahead[axis] + low * down[axis];
         way += lengths[start + ((point - first) % count)];
       }
     }

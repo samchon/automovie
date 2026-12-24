@@ -6,6 +6,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { checkCords } from "./checkCords";
 import { checkReach } from "./checkReach";
+import { endBase } from "./endBase";
 import { isKnownSecond } from "./isKnownSecond";
 import { isQuiet } from "./isQuiet";
 import { listFrames } from "./listFrames";
@@ -26,14 +27,14 @@ import { watchRest } from "./watchRest";
  * something that is known changes.
  *
  * @param begins Whether the state comes without a memory.
- * @returns The frames between each two known seconds.
+ * @returns The frames between each two known seconds, and the state at the end.
  */
 export function runLoose(
   one: ILooseCase,
   given: ILooseState,
   begins: boolean,
   budget: { left: number },
-): IAutoMovieStagingResult<readonly (readonly ILooseFrame[])[]> {
+): IAutoMovieStagingResult<{ readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState }> {
   const seconds: readonly number[] = listKnownSeconds(one);
   const spans: ILooseFrame[][] = [];
   let state: ILooseState = given;
@@ -83,6 +84,7 @@ export function runLoose(
       if (!met.success) return met;
     }
     spans.push(frames);
+    state = { ...state, bases: endBase(one, state.bases, end) };
   }
-  return { success: true, value: spans };
+  return { success: true, value: { spans, state } };
 }

@@ -1,6 +1,10 @@
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import { layAttitudes } from "./layAttitudes";
+import { measurePieces } from "./measurePieces";
+import { readBase } from "./readBase";
+import { readClamps } from "./readClamps";
 import { readMomenta } from "./readMomenta";
 
 /** Share of the tolerance that a touch sinks in under the weight of everything that is loose. */
@@ -17,18 +21,24 @@ const LEVEL: number = 2;
  *
  * @param laid Places and speeds of all points and rigid bodies, and the coordinates of the
  *   loose joints. The friction of these holds them where they are.
+ * @param bases Rest place of each point, as {@link ILooseState.bases}.
  */
 export function createState(
-  { masses, lengths, holds, joints, rigids, solids, distance }: ILooseCase,
+  one: ILooseCase,
   laid: Pick<ILooseState, "places" | "speeds" | "rigids" | "turns">,
   second: number,
+  bases: Float64Array,
 ): ILooseState {
+  const { masses, pieces, holds, joints, rigids, solids, distance } = one;
+  const base: Float64Array = readBase(one, bases, second);
+  const lengths: Float64Array = measurePieces(pieces, base);
+  const attitudes: Float64Array = layAttitudes(one, base, laid.places, readClamps(one, laid.rigids, second, "right"));
   const slots: number = (masses.length + lengths.length) * solids.length;
   const mass: number = masses.reduce((sum, one) => sum + one, 0) + rigids.reduce((sum, one) => sum + one.mass, 0);
   const momenta: Float64Array = readMomenta(rigids, laid.rigids, second);
   return {
     ...laid, before: laid.places, past: laid.speeds, rates: new Float64Array(laid.places.length),
-    lengths: lengths.slice(), pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length)),
+    lengths, bases, attitudes, attitudesBefore: attitudes, swept: null, pulls: new Float64Array(lengths.length + HELD * (holds.length + joints.length)),
     rigidsBefore: laid.rigids, momenta, momentaBefore: momenta, gains: new Float64Array(6 * rigids.length),
     turnsBefore: laid.turns, grips: laid.turns, bonds: new Float64Array(4 * holds.length), spots: [], loosed: new Set(),
     step: 0, calm: 0, level: LEVEL, give: (SINKS * distance) / (mass * FALL),

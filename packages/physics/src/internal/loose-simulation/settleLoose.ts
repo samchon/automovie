@@ -11,8 +11,10 @@ import { LOOSE } from "./LOOSE";
 import { checkCords } from "./checkCords";
 import { checkReach } from "./checkReach";
 import { createState } from "./createState";
+import { endBase } from "./endBase";
 import { layStart } from "./layStart";
 import { prepareSpan } from "./prepareSpan";
+import { readBase } from "./readBase";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
@@ -35,7 +37,11 @@ export function settleLoose(moving: ILooseCase, budget: { left: number }): IAuto
   const one: ILooseCase = standStill(moving, start);
   const laid = layStart(one, start);
   if (!laid.success) return laid;
-  let state: ILooseState = createState(one, laid.value, start);
+  // A part has the shapes that it got before, and stands in the one of this second.
+  let bases: Float64Array = moving.rest;
+  for (const { during: { end } } of moving.props.changes.flatMap((change) => (change.type === "shape" && change.during.end <= start ? [change] : [])).sort((a, b) => a.during.end - b.during.end))
+    bases = endBase(moving, bases, end);
+  let state: ILooseState = createState(one, laid.value, start, readBase(moving, bases, start));
   const prepared = prepareSpan(one, start, start + LONGEST, state);
   if (!prepared.success) return prepared;
   let span: ILooseSpan = prepared.value;
@@ -61,7 +67,7 @@ export function settleLoose(moving: ILooseCase, budget: { left: number }): IAuto
     return {
       success: true,
       value: {
-        ...state, speeds, before: state.places, past: speeds, rates: new Float64Array(speeds.length),
+        ...state, bases, attitudesBefore: state.attitudes, speeds, before: state.places, past: speeds, rates: new Float64Array(speeds.length),
         rigids, rigidsBefore: rigids, momenta, momentaBefore: momenta, gains: new Float64Array(state.gains.length), turnsBefore: state.turns,
         step: 0, calm: 0, rest: state.places, rigidsRest: rigids, since: start,
       },

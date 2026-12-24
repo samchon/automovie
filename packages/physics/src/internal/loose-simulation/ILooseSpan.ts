@@ -26,6 +26,9 @@ export interface ILooseSpan {
   /** Every solid of a rigid body with every solid that it may meet. */
   readonly meets: readonly ILooseMeet[];
 
-  /** Lengths of the pieces at a second when a part gets another rest shape, else `null`. */
-  readonly shape: ((second: number, lengths: Float64Array) => Float64Array) | null;
+  /** Rest places of all points at a second. */
+  readonly base: (second: number) => Float64Array;
+
+  /** Lengths of the pieces at a later second when a part gets another rest shape, else `null`. */
+  readonly shape: ((from: number, second: number, lengths: Float64Array) => Float64Array) | null;
 }

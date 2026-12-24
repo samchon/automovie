@@ -12,6 +12,8 @@ import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addGrips } from "./addGrips";
+import { areaOfContact } from "./areaOfContact";
+import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { pushStuck } from "./pushStuck";
 import { readSpeed } from "./readSpeed";
@@ -131,7 +133,8 @@ export function writeMeets(
   }
   return { hits, lying };
 
-  function push(meet: ILooseMeet, { id, place, normal, depth: whole }: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit {
+  function push(meet: ILooseMeet, contact: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit {
+    const { id, place, normal, depth: whole } = contact;
     const { a, b, rule } = meet;
     const sunk: number = old?.sunk ?? 0;
     const depth: number = whole - sunk;
@@ -142,7 +145,11 @@ export function writeMeets(
     if (opens && strikes)
       return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0], sunk: whole } };
 
-    const press: number = depth / give;
+    const lies = rule.layers.length > 0 ? areaOfContact(contact, depth) : { area: 0, growth: 0 };
+    // A corner that is cut off to nothing bears nothing.
+    const pressed = rule.layers.length > 0 && !(lies.area > 0) ? { force: 0, give: Infinity } : pressMatter(rule, from.give, lies.area, depth);
+    const press: number = pressed.force;
+    const climb: number = 1 / pressed.give + (lies.area > 0 ? (lies.growth * press) / lies.area : 0);
     const friction: number = rule.friction ?? 0;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
     const way: readonly number[] = wayAt(meet, place).map((one, axis) => one + slid[axis]);
@@ -156,7 +163,7 @@ export function writeMeets(
       for (let column: number = 0; column < 3; ++column)
         // The part along the normal is that of the push itself.
         stiffness[3 * row + column] = spring.stiffness[3 * row + column] - own * normal[column]
-          + ((normal[row] + (spring.slips ? friction * spring.along[row] : 0)) * normal[column]) / give;
+          + (normal[row] + (spring.slips ? friction * spring.along[row] : 0)) * normal[column] * climb;
     }
     addGrips(system, gripsAt(meet, place), force, stiffness);
     const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);

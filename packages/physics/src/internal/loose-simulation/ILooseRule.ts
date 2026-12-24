@@ -1,3 +1,5 @@
+import type { IAutoMovieRigMaterial } from "@automovie/interface";
+
 /** What two parts do where they meet, for a while. */
 export interface ILooseRule {
   /** Number of the statement, or -1 when nobody stated anything. */
@@ -17,6 +19,9 @@ export interface ILooseRule {
 
   /** Metres for each newton, or `null` when nothing is known and the steps choose. */
   readonly give: number | null;
+
+  /** Measured layers of both sides that are pressed one behind the other, beside `give`. */
+  readonly layers: readonly IAutoMovieRigMaterial.IPressed[];
 
   /** Newtons against the way through the other, 0 for none. */
   readonly resists: number;

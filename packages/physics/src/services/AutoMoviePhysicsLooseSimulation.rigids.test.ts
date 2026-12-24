@@ -238,6 +238,41 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(Math.abs(found[6]), 1, 1e-5, "it lies flat");
   });
 
+  test("a box and a ball go into a layer as deep as its pressure takes up their weight", (): void => {
+    // 100 pascals at one millimetre, evenly.
+    const steep: number = 1e5;
+    const soft: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }], greatest: 0.05 } };
+    /** Lowest place of a body that is laid on the layer and let go. */
+    function lowest(own: IBody, height: number): number {
+      const { place } = simulate({
+        bodies: [own], start: [at(0, [0, height, 0])], led: [plate(0, soft)], contacts: [answers(0.5)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
+      }).pieces[0];
+      assert.ok(place);
+      const { times, coefficients } = place;
+      let found: number = Infinity;
+      for (let piece: number = 0; piece + 1 < times.length; ++piece)
+        for (let k: number = 0; k <= 20; ++k) {
+          const way: number = ((times[piece + 1] - times[piece]) * k) / 20;
+          const [a, b, c, d] = coefficients.subarray(12 * piece + 4, 12 * piece + 8);
+          found = Math.min(found, a + way * (b + way * (c + way * d)));
+        }
+      return found;
+    }
+    // Nothing takes the energy, so a box goes twice as deep as it would rest.
+    near(0.1 - lowest(crate(0, 2, [0.1, 0.1, 0.1]), 0.1), (2 * 2 * G) / 0.04 / steep, 3e-4, "depth of the box");
+    // A ball is stopped where the layer has taken up what its weight has given.
+    const radius: number = 0.05;
+    const inertia: number = 0.4 * 0.5 * radius * radius;
+    let [low, high]: [number, number] = [0, radius];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const depth: number = (low + high) / 2;
+      if (steep * Math.PI * depth * depth * (radius / 3 - depth / 12) < 0.5 * G) low = depth;
+      else high = depth;
+    }
+    const ball: IBody = free(0, 0.5, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
+  });
+
   test("a link on a loose hinge swings with the period of the elliptic integral", (): void => {
     for (const [length, degrees] of [[0.6, 40], [0.3, 110]]) {
       const angle: number = (degrees * Math.PI) / 180;

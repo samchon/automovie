@@ -18,7 +18,7 @@ type IPrepared = Pick<ILooseCase, "links" | "solids" | "rigids">;
  *
  * @param given The led solids, then those of rigid bodies.
  * @param bodies The rigid bodies without their reach.
- * @param points Radius of the cord of each point.
+ * @param points Radius of the matter of each point.
  * @param pieces Radius and length of each piece.
  */
 export function prepareSolids(

@@ -32,7 +32,7 @@ export function listMatters(
         return refuseInfluence(LOOSE, "reference", [body, part], "the number of a loose part of the rig", `Body ${body} has no loose part ${part}.`, "Name a part that the rig declares.");
       if (matter.type === "joints") continue;
       const { id, damping, rest }: typeof matter = matter;
-      if (!(damping >= 0 && damping < 1))
+      if (damping !== undefined && !(damping >= 0 && damping < 1))
         return refuseInfluence(LOOSE, "range", damping, "a share from 0 up to, but not, 1", `Loose part "${id}" loses ${damping} of its speed in a second.`, "State a share below 1.");
       const { count, cells }: ILooseMesh = createMesh(matter);
       const used: ReadonlySet<number> = new Set(cells);

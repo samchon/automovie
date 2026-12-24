@@ -1,20 +1,22 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import { solveDense } from "../free-flight/solveDense";
-import type { ILooseCord } from "./ILooseCord";
 
 /** Share of its inertia that a line of points gets about itself, so that it has a turn. */
 const LEAST: number = 1 / 1_073_741_824;
 
 /**
- * Take from the speeds of a cord the share that its own damping loses in a step.
+ * Take from the speeds of a piece of matter the share that its own damping loses in a step.
  *
- * Only what is no movement of the cord as a whole is lost, so its fall and its swing stay.
+ * Only what is no movement of the piece as a whole is lost, so its fall and its swing stay.
  *
+ * @param damping Share of a speed that is lost in a second.
+ * @param points The points that hang together.
  * @param led Whether each point is led. Such a point counts and keeps its speed.
  */
-export function dampCord(
-  { cord: { damping }, first, count }: ILooseCord,
+export function dampPoints(
+  damping: number,
+  points: readonly number[],
   masses: Float64Array,
   led: readonly boolean[],
   places: Float64Array,
@@ -25,7 +27,7 @@ export function dampCord(
   let mass: number = 0;
   const centre: number[] = [0, 0, 0];
   const mean: number[] = [0, 0, 0];
-  for (let point: number = first; point < first + count; ++point) {
+  for (const point of points) {
     mass += masses[point];
     for (let axis: number = 0; axis < 3; ++axis) {
       centre[axis] += masses[point] * places[3 * point + axis];
@@ -38,7 +40,7 @@ export function dampCord(
   }
   const inertia: Float64Array = new Float64Array(9);
   const turning: Float64Array = new Float64Array(3);
-  for (let point: number = first; point < first + count; ++point) {
+  for (const point of points) {
     const [x, y, z]: readonly number[] = centre.map((one, axis) => places[3 * point + axis] - one);
     const [u, v, w]: readonly number[] = mean.map((one, axis) => speeds[3 * point + axis] - one);
     const own: number = masses[point];
@@ -53,7 +55,7 @@ export function dampCord(
   for (const k of [0, 4, 8]) inertia[k] += least;
   const [a, b, c] = solveDense(inertia, turning);
   const kept: number = Math3.pow(1 - damping, length);
-  for (let point: number = first; point < first + count; ++point) {
+  for (const point of points) {
     if (led[point]) continue;
     const [x, y, z]: readonly number[] = centre.map((one, axis) => places[3 * point + axis] - one);
     const whole: readonly number[] = [mean[0] + b * z - c * y, mean[1] + c * x - a * z, mean[2] + a * y - b * x];

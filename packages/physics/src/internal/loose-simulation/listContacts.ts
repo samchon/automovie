@@ -37,6 +37,7 @@ export function listContacts(
   const way: readonly [number, number, number] = [normal.x, normal.y, normal.z];
   const single: ILooseContact = {
     id: -1, normal: way, depth: -distance, place: [(pointA.x + pointB.x) / 2, (pointA.y + pointB.y) / 2, (pointA.z + pointB.z) / 2],
+    area: 0, edge: 0, round: 1, radius: a && b ? (a.radius * b.radius) / (a.radius + b.radius || 1) : (a ?? b)?.radius ?? 0,
   };
   if (!a || !b) return [single];
   const [first, second]: readonly IFaced[] = [findFace(a, from, way, 1), findFace(b, to, way, -1)];
@@ -50,6 +51,14 @@ export function listContacts(
     own.map(({ corner, place }, k) => ({ corner, place, before: (k + edges - 1) % edges, behind: k })), face, base.normal, edges);
   const [nx, ny, nz] = base.normal;
   const all: number = edges + face.length;
+  // Area and edge of what is left, whose corners all bear the same part of it.
+  let [double, around]: [number, number] = [0, 0];
+  for (const [k, { place: [x, y, z] }] of kept.entries()) {
+    const [u, v, w]: readonly number[] = kept[(k + 1) % kept.length].place;
+    const [i, j, l]: readonly number[] = kept[0].place;
+    around += Math.sqrt((u - x) ** 2 + (v - y) ** 2 + (w - z) ** 2);
+    double += nx * ((y - j) * (w - l) - (z - l) * (v - j)) + ny * ((z - l) * (u - i) - (x - i) * (w - l)) + nz * ((x - i) * (v - j) - (y - j) * (u - i));
+  }
   const found: ILooseContact[] = kept.map(({ corner, place, before, behind }): ILooseContact => {
     const rise: number = nx * (place[0] - face[0][0]) + ny * (place[1] - face[0][1]) + nz * (place[2] - face[0][2]);
     const depth: number = base.core.radius + top.core.radius - rise;
@@ -60,6 +69,7 @@ export function listContacts(
     return {
       id: 2 * code + (side > 0 ? 1 : 0), depth, normal: [side * nx, side * ny, side * nz],
       place: [place[0] - down * nx, place[1] - down * ny, place[2] - down * nz],
+      area: Math.abs(double) / 2 / kept.length, edge: around / kept.length, round: 1 / kept.length, radius: top.core.radius,
     };
   });
   if (!found.some(({ depth }) => depth >= -distance - NEAR)) found.push(single);

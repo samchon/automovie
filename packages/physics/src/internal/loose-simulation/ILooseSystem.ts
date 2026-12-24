@@ -17,6 +17,9 @@ export interface ILooseSystem {
   /** Node of each piece, or -1 when both of its points are led. */
   readonly pulls: readonly number[];
 
+  /** Node of the twist of each piece, or -1 for one without an attitude or that a link turns. */
+  readonly twists: readonly number[];
+
   /** Node of each hold, or -1 when it does not act. */
   readonly holds: readonly number[];
 

@@ -1,4 +1,5 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseLate } from "./ILooseLate";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
@@ -11,16 +12,22 @@ import { crossPart } from "./crossPart";
  * points between heavy ones stable. A piece that is pressed gets none, since it would push
  * the system away from its answer.
  *
+ * Where the stress runs ahead by `t` over the time `h` of the rate, the piece answers
+ * `(1 + t / h) e - (t / h) e_old`. Divided by `1 + t / h` it is a piece that gives less and whose
+ * length without a pull follows it.
+ *
  * @param lengths Metres of each piece without a pull at the end of the step.
+ * @param late The strains from which the rates count.
  * @reference Tournier, Nesme, Gilles and Faure, Stable constrained dynamics, ACM TOG 34(4),
  *   2015, section 4: the geometric stiffness.
  */
 export function writePulls(
-  { pieces, gives }: ILooseCase,
+  { pieces, gives, owners }: ILooseCase,
   system: ILooseSystem,
   places: Float64Array,
   lengths: Float64Array,
   pulls: Float64Array,
+  late: ILooseLate,
 ): void {
   const { points, pulls: nodes, forces, right, elimination: { starts } } = system;
   for (let piece: number = 0; piece < lengths.length; ++piece) {
@@ -28,10 +35,13 @@ export function writePulls(
     const way: [number, number, number] = [places[3 * b] - places[3 * a], places[3 * b + 1] - places[3 * a + 1], places[3 * b + 2] - places[3 * a + 2]];
     const length: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
     const along: readonly number[] = way.map((one) => one / length);
-    const give: number = gives[piece] * lengths[piece];
+    const own: number = gives[piece] * lengths[piece];
+    const share: number = own > 0 ? late.shares[owners[a]] : 0;
+    const give: number = own / (1 + share);
+    const miss: number = length - lengths[piece] - (share / (1 + share)) * late.pieces[piece];
     const node: number = nodes[piece];
     // Between two led points only a piece that gives has a known pull.
-    if (node < 0) pulls[piece] = give > 0 ? (length - lengths[piece]) / give : 0;
+    if (node < 0) pulls[piece] = give > 0 ? miss / give : 0;
     const pull: number = pulls[piece];
     addForce(forces, a, along, pull);
     addForce(forces, b, along, -pull);
@@ -49,6 +59,6 @@ export function writePulls(
     addBlock(system, points[a], node, along, -1);
     addBlock(system, points[b], node, along, 1);
     addBlock(system, node, node, [1], -give);
-    right[starts[node]] -= length - lengths[piece] - give * pull;
+    right[starts[node]] -= miss - give * pull;
   }
 }

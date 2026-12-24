@@ -1,6 +1,5 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILoosePair } from "./ILoosePair";
@@ -9,7 +8,9 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { listMeets } from "./listMeets";
+import { measurePieces } from "./measurePieces";
 import { prepareSystem } from "./prepareSystem";
+import { readBase } from "./readBase";
 import { readLooseRule } from "./readLooseRule";
 
 /**
@@ -23,7 +24,7 @@ export function prepareSpan(
   one: ILooseCase,
   start: number,
   end: number,
-  { parted }: Pick<ILooseState, "parted">,
+  { parted, bases }: Pick<ILooseState, "parted" | "bases">,
 ): IAutoMovieStagingResult<ILooseSpan> {
   const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties } = one;
   const middle: number = (start + end) / 2;
@@ -46,25 +47,14 @@ export function prepareSpan(
   const meets = listMeets(one, middle);
   if (!meets.success) return meets;
 
-  const shapes = changes.filter((change): change is AutoMoviePhysicsLooseSimulation.IShaped =>
-    change.type === "shape" && change.during.start < end && change.during.end > start);
-  function shape(second: number, lengths: Float64Array): Float64Array {
-    const out: Float64Array = lengths.slice();
-    for (const { part, rest, during } of shapes) {
-      const cord = cords.find((own) => own.part.body === part.body && own.part.loose === part.loose);
-      if (!cord) continue;
-      const share: number = Math.min(1, (second - during.start) / (during.end - during.start));
-      for (let piece: number = cord.start; piece < cord.start + cord.pieces; ++piece) {
-        const [a, b]: [number, number] = [pieces[2 * piece] - cord.first, pieces[2 * piece + 1] - cord.first];
-        let square: number = 0;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const old: number = cord.cord.rest[3 * b + axis] - cord.cord.rest[3 * a + axis];
-          square += (old + share * (rest[3 * b + axis] - rest[3 * a + axis] - old)) ** 2;
-        }
-        out[piece] = Math.sqrt(square);
-      }
-    }
-    return out;
+  function base(second: number): Float64Array {
+    return readBase(one, bases, second);
+  }
+  const shaped: boolean = changes.some((change) => change.type === "shape" && change.during.start < end && change.during.end > start);
+  /** A piece that kept a stretch keeps the same share of it in another rest shape. */
+  function shape(from: number, second: number, lengths: Float64Array): Float64Array {
+    const [before, after]: readonly Float64Array[] = [from, second].map((at) => measurePieces(pieces, base(at)));
+    return lengths.map((length, piece) => (length * after[piece]) / before[piece]);
   }
 
   const acts: readonly boolean[] = holds.map(({ during }, hold) => parted[hold] === 0 && middle >= during.start && middle < during.end);
@@ -77,5 +67,5 @@ export function prepareSpan(
     if (key !== last.key) last = { key, system: prepareSystem(one, acts, couplings) };
     return last.system;
   }
-  return { success: true, value: { start, end, pairs, meets: meets.value, shape: shapes.length > 0 ? shape : null, system, arrange } };
+  return { success: true, value: { start, end, pairs, meets: meets.value, base, shape: shaped ? shape : null, system, arrange } };
 }

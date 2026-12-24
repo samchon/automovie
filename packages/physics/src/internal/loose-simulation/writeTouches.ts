@@ -11,6 +11,8 @@ import type { ILooseTouch } from "./ILooseTouch";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { addGrips } from "./addGrips";
+import { areaOfContact } from "./areaOfContact";
+import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { pushStuck } from "./pushStuck";
 
@@ -32,7 +34,7 @@ import { pushStuck } from "./pushStuck";
  * @param sunk What still overlaps without a push, by slot. It is written.
  */
 export function writeTouches(
-  { pieces, masses, carriers, cords, solids }: ILooseCase,
+  { pieces, masses, lengths, carriers, cords, solids }: ILooseCase,
   system: ILooseSystem,
   pairs: readonly ILoosePair[],
   places: Float64Array,
@@ -107,7 +109,12 @@ export function writeTouches(
       depth = Math.sqrt((spot[0] - x) ** 2 + (spot[1] - y) ** 2 + (spot[2] - z) ** 2);
       anchor = kept;
     } else {
-      const push: number = middle ? 0 : depth / give;
+      // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
+      const long: number = points.length > 1 ? lengths[item - masses.length] : masses[item] / cords[cord].cord.density;
+      const lies = rule.layers.length > 0 && !middle ? areaOfContact({ area: 0, edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
+      const pressed = middle ? { force: 0, give } : pressMatter(rule, from.give, lies.area, depth);
+      const push: number = pressed.force;
+      const climb: number = 1 / pressed.give + (lies.area > 0 ? (lies.growth * push) / lies.area : 0);
       const most: number = middle
         ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
       const kept: [number, number, number] = mark === 1
@@ -128,8 +135,8 @@ export function writeTouches(
           const own: number = spring.stiffness[3 * row] * up[0] + spring.stiffness[3 * row + 1] * up[1] + spring.stiffness[3 * row + 2] * up[2];
           stiffness[3 * row + column] = spring.stiffness[3 * row + column];
           if (middle) continue;
-          stiffness[3 * row + column] += (up[row] * up[column]) / give - own * up[column];
-          if (spring.slips) stiffness[3 * row + column] -= ((rule.friction ?? 0) * spring.along[row] * up[column]) / give;
+          stiffness[3 * row + column] += up[row] * up[column] * climb - own * up[column];
+          if (spring.slips) stiffness[3 * row + column] -= (rule.friction ?? 0) * spring.along[row] * up[column] * climb;
         }
       }
       const moved: readonly number[] = spring.slips

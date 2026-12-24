@@ -8,18 +8,22 @@ import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
+import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseTouch } from "./ILooseTouch";
-import { dampCord } from "./dampCord";
+import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { listCouplings } from "./listCouplings";
 import { listNearPairs } from "./listNearPairs";
+import { measurePieces } from "./measurePieces";
 import { measureStep } from "./measureStep";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
+import { readClamps } from "./readClamps";
+import { readLate } from "./readLate";
 import { readMeets } from "./readMeets";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
@@ -27,7 +31,9 @@ import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
 import { readTies } from "./readTies";
 import { readWetting } from "./readWetting";
+import { turnPieces } from "./turnPieces";
 import { writeBends } from "./writeBends";
+import { writeCurls } from "./writeCurls";
 import { writeHolds } from "./writeHolds";
 import { writeJoints } from "./writeJoints";
 import { writeMeets } from "./writeMeets";
@@ -79,7 +85,7 @@ export function stepLoose(
   end: number,
   opens: boolean,
 ): IAutoMovieStagingResult<ILooseStep | number> {
-  const { cords, masses, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
+  const { cords, masses, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
   const ratio: number = from.step > 0 && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
   const whole: number = 1 + 2 * ratio;
@@ -91,7 +97,9 @@ export function stepLoose(
   const old: Float64Array = look(from.places, from.before);
   const drive: Float64Array = look(from.speeds, from.past);
   const swung: Float64Array = look(from.turns, from.turnsBefore);
-  const lengths: Float64Array = span.shape ? span.shape(end, from.lengths) : from.lengths;
+  const lengths: Float64Array = span.shape ? span.shape(second, end, from.lengths) : from.lengths;
+  const base: Float64Array = span.base(end);
+  const late = readLate(one, from, near, far, reach);
   // A force that jumps at the end belongs to the next step.
   const stop: number = Math3.adjacentFloat64(end, false);
 
@@ -124,6 +132,9 @@ export function stepLoose(
   let holding: readonly ILooseLoad[] = [];
   let turns: Float64Array = from.turns;
   let grips: Float64Array = from.grips;
+  /** Radians by which each piece has turned about itself in this step. */
+  const twisted: Float64Array = new Float64Array(gives.length);
+  let attitudes: Float64Array = from.attitudes;
   let depth: number = 0;
   let change: number = Infinity;
   let grown: number = 0;
@@ -131,6 +142,7 @@ export function stepLoose(
   function follow(): void {
     writeRigidSpeeds(states, from, near, far, reach);
     for (const [solid, { rigid }] of solids.entries()) if (rigid >= 0) frames[solid] = [frames[solid][0], readRigidFrame(rigids, states, rigid, stop)];
+    attitudes = turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
   }
   follow();
   while (change > SETTLED * distance) {
@@ -140,13 +152,14 @@ export function stepLoose(
     system.right.fill(0);
     system.forces.fill(0);
     writeWeights(one, system, places, old, drive, reach, end, wetted);
-    writePulls(one, system, places, lengths, pulls);
+    writePulls(one, system, places, lengths, pulls, late);
     writeBends(one, system, places);
+    const turned: readonly ILooseLoad[] = writeCurls(one, system, places, attitudes, late);
     writeRigids(one, system, states, from, near, far, reach, stop);
     const kept = writeHolds(one, system, places, states, from, pulls, end);
     const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls);
     ({ turns, grips } = joined);
-    holding = [...kept.loads, ...joined.loads];
+    holding = [...kept.loads, ...joined.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
@@ -173,6 +186,12 @@ export function stepLoose(
       // A turn counts as a way by what of both is nothing.
       for (const [k, more] of move.entries()) next = Math.max(next, Math.abs(more) * (k < 3 ? 1 : distance / angle));
     }
+    for (const [piece, node] of system.twists.entries()) {
+      if (node < 0) continue;
+      const more: number = system.right[elimination.starts[node]];
+      twisted[piece] += more;
+      next = Math.max(next, (Math.abs(more) * distance) / angle);
+    }
     for (const [piece, node] of system.pulls.entries()) if (node >= 0) pulls[piece] += system.right[elimination.starts[node]];
     for (const [hold, node] of [...system.holds, ...system.joints].entries())
       if (node >= 0)
@@ -187,8 +206,15 @@ export function stepLoose(
   const led: readonly boolean[] = points.map((node) => node < 0);
   for (const [point, free] of led.entries())
     if (!free) for (let k: number = 3 * point; k < 3 * point + 3; ++k) speeds[k] = (places[k] - old[k]) / reach;
-  for (const cord of cords) dampCord(cord, masses, led, places, speeds, length);
+  for (const { declared: { damping }, first, count } of cords)
+    dampPoints(damping ?? 0, Array.from({ length: count }, (_, k) => first + k), masses, led, places, speeds, length);
 
+  /** Metres by which a pair overlaps beyond what its materials tell. Behind a layer only the firm part does. */
+  function sinks({ kind, give, layers }: ILooseRule, own: number, [x, y, z]: readonly [number, number, number]): number {
+    if (kind === "passes") return 0;
+    if (layers.length > 0) return from.give * Math.sqrt(x * x + y * y + z * z);
+    return give === null ? own : 0;
+  }
   const marks: Uint8Array = new Uint8Array(from.marks.length);
   const anchors: Float64Array = new Float64Array(from.anchors.length);
   const sunk: Float64Array = new Float64Array(from.sunk.length);
@@ -197,12 +223,12 @@ export function stepLoose(
   if (!last.success) return last;
   let waiting: number = 0;
   for (const { slot } of pairs) if (from.marks[slot] === 2 && last.value[waiting++].distance <= 0) marks[slot] = 2;
-  for (const { pair, depth: own, anchor } of touches) {
+  for (const { pair, depth: own, anchor, load: { force } } of touches) {
     marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
     anchors.set(anchor, 3 * pair.slot);
-    if (pair.rule.kind !== "passes" && pair.rule.give === null) depth = Math.max(depth, own);
+    depth = Math.max(depth, sinks(pair.rule, own, force));
   }
-  for (const { meet: { rule }, depth: own } of hits) if (rule.kind !== "passes" && rule.give === null) depth = Math.max(depth, own);
+  for (const { meet: { rule }, depth: own, force } of hits) depth = Math.max(depth, sinks(rule, own, force));
 
   const parted: readonly number[] = holds.flatMap(({ breaks, directions }, hold) => {
     if (system.holds[hold] < 0 || breaks === null) return [];
@@ -267,10 +293,11 @@ export function stepLoose(
     })),
   ].filter(({ mover }) => mover >= 0);
   const lasting: Float64Array = lengths.slice();
-  for (const { start, pieces, cord } of cords) {
+  const long: Float64Array = measurePieces(pieces, places);
+  for (const { start, pieces: own, cord } of cords) {
     if (cord.yields === undefined) continue;
-    for (let piece: number = start; piece < start + pieces; ++piece)
-      lasting[piece] *= Math.max(1, (1 + gives[piece] * pulls[piece]) / (1 + cord.yields));
+    for (let piece: number = start; piece < start + own; ++piece)
+      lasting[piece] *= Math.max(1, long[piece] / lengths[piece] / (1 + cord.yields));
   }
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
@@ -281,7 +308,7 @@ export function stepLoose(
       way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
       work: round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length),
       state: {
-        ...from, places, speeds, lengths: lasting, pulls, marks, anchors, sunk, rates, calm, step: length, parted: gone,
+        ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: length, parted: gone,
         before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
         momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
       },

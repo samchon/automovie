@@ -17,10 +17,11 @@ export interface IAutoMovieRigLooseMatter {
 
   /**
    * Share of a remaining speed that is lost in a second by its own damping.
+   * Absent, it is unknown.
    *
    * @minimum 0
    */
-  readonly damping: number;
+  readonly damping?: number;
 
   /**
    * Seconds by which its stress runs ahead of its strain, as in a Kelvin-Voigt
@@ -56,5 +57,12 @@ export namespace IAutoMovieRigLooseMatter {
 
     /** Numbers of the points. */
     readonly points: Uint32Array;
+
+    /**
+     * Where the link holds the points, as x, y, z in turn, metres, in the frame of the
+     * link. Absent, it holds them where `rest` puts them while every coordinate of the rig
+     * is at rest.
+     */
+    readonly at?: Float64Array;
   }
 }

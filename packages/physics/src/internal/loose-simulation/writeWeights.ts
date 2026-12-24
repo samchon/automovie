@@ -38,7 +38,7 @@ export function writeWeights(
   for (const [point, mass] of masses.entries()) {
     const fall: [number, number, number] = [gravity.x, gravity.y, gravity.z];
     for (const [frame, number] of pulls) {
-      const { law, cords: reached } = laws[number];
+      const { law, matters: reached } = laws[number];
       if (law.type !== "field" || !reached.includes(owners[point])) continue;
       const more: [number, number, number] = readAcceleration(law, second, frame, places.subarray(3 * point, 3 * point + 3));
       for (let axis: number = 0; axis < 3; ++axis) fall[axis] += more[axis];

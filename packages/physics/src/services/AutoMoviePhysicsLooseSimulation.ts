@@ -304,6 +304,12 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Pairs that met without a statement about them, with the numbers of their materials. */
     readonly assumed: readonly IAssumed[];
+
+    /**
+     * Loose parts whose own damping nobody stated. None was taken, so what slows them is
+     * only what they meet and the fluid around them.
+     */
+    readonly undamped: readonly IPart[];
   }
 
   /** What happened at one second. */

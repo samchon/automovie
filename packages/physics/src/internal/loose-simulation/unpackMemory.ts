@@ -15,6 +15,7 @@ import { SPOTS } from "./SPOTS";
 import { createState } from "./createState";
 import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
+import { readStartBases } from "./readStartBases";
 
 /** Numbers with which every memory begins. */
 const HEAD: number = 10;
@@ -49,8 +50,8 @@ export function unpackMemory(
     const name: readonly number[] = part.loose === null ? [part.body] : [part.body, part.loose];
     if (!own)
       return refuseInfluence(LOOSE, "missing", name, "a state of each part", `The begin of ${namePart(part)} is not given.`, "Give a state for it, or let everything settle.");
-    if (own.rest)
-      return refuseInfluence(LOOSE, "unsupported", name, "the lengths in the memory of the state", `The state of ${namePart(part)} brings its own rest shape, which it keeps in its memory.`, "Give the state as it was handed out.");
+    if (own.rest && own.rest.length !== (part.loose === null ? 0 : places))
+      return refuseInfluence(LOOSE, "range", [...name, own.rest.length], part.loose === null ? "no rest shape for links" : `${places} numbers`, `The state of ${namePart(part)} brings a rest shape that does not fit it.`, "Give three numbers for each point of a part, and none for links.");
     if (own.places.length !== places || own.speeds.length !== speeds)
       return refuseInfluence(LOOSE, "range", [own.places.length, own.speeds.length], `${places} numbers for the places and ${speeds} for the speeds`, `The state of ${namePart(part)} does not fit it.`, "Give three numbers for each point, or place, attitude and both speeds of each link.");
     given.push(own);
@@ -61,9 +62,12 @@ export function unpackMemory(
 
   const places: Float64Array = new Float64Array(3 * masses.length);
   const speeds: Float64Array = new Float64Array(3 * masses.length);
+  const shapes: Float64Array = one.rest.slice();
   for (const [cord, { first }] of cords.entries()) {
     places.set(given[cord].places, 3 * first);
     speeds.set(given[cord].speeds, 3 * first);
+    const { rest: shape } = given[cord];
+    if (shape) shapes.set(shape, 3 * first);
   }
   const rigids: Float64Array = new Float64Array(STATE * bodies.length);
   const radians: number = Math3.radians(1);
@@ -85,11 +89,12 @@ export function unpackMemory(
   if (known === 0) {
     const read: readonly (readonly number[])[] = joints.map((joint) => readHinge(one, joint, rigids, turns, second, "right").reading.values);
     for (const [joint, { first }] of joints.entries()) turns.set(read[joint], first);
-    return { success: true, value: createState(one, { places, speeds, rigids, turns }, second) };
+    return { success: true, value: createState(one, { places, speeds, rigids, turns }, second, readStartBases(one, shapes, second)) };
   }
 
-  const state: ILooseState = createState(one, { places, speeds, rigids, turns }, second);
-  const [before, past, rates, rest]: readonly Float64Array[] = [0, 1, 2, 3].map(() => new Float64Array(3 * masses.length));
+  const state: ILooseState = createState(one, { places, speeds, rigids, turns }, second, one.rest);
+  const [attitudes, attitudesBefore]: readonly Float64Array[] = [0, 1].map(() => new Float64Array(4 * gives.length));
+  const [before, past, rates, rest, bases]: readonly Float64Array[] = [0, 1, 2, 3, 4].map(() => new Float64Array(3 * masses.length));
   const [rigidsNow, rigidsBefore, rigidsRest]: readonly Float64Array[] = [0, 1, 2].map(() => new Float64Array(rigids.length));
   const [momenta, momentaBefore]: readonly Float64Array[] = [0, 1].map(() => new Float64Array(MOMENTA * bodies.length));
   const [turnsNow, turnsBefore, grips]: readonly Float64Array[] = [0, 1, 2].map(() => new Float64Array(coordinates));
@@ -115,10 +120,11 @@ export function unpackMemory(
     if (number < cords.length) {
       const { first, count, start, pieces } = cords[number];
       const slots: number = (count + pieces) * solids.length;
-      if (memory.length !== at + 12 * count + 2 * pieces + 5 * slots) return wrong;
-      for (const all of [before, past, rates, rest]) all.set(take(3 * count), 3 * first);
+      if (memory.length !== at + 15 * count + 10 * pieces + 5 * slots) return wrong;
+      for (const all of [before, past, rates, rest, bases]) all.set(take(3 * count), 3 * first);
       state.lengths.set(take(pieces), start);
       state.pulls.set(take(pieces), start);
+      for (const all of [attitudes, attitudesBefore]) all.set(take(4 * pieces), 4 * start);
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.marks.set(take(length * solids.length), from * solids.length);
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.anchors.set(take(3 * length * solids.length), 3 * from * solids.length);
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.sunk.set(take(length * solids.length), from * solids.length);
@@ -143,7 +149,7 @@ export function unpackMemory(
   return {
     success: true,
     value: {
-      ...state, before, past, rates, rest, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,
+      ...state, before, past, rates, rest, bases, attitudes, attitudesBefore, rigids: rigidsNow, rigidsBefore, rigidsRest, momenta, momentaBefore,
       turns: turnsNow, turnsBefore, grips, loosed, spots,
     },
   };

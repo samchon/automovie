@@ -1,4 +1,5 @@
 import type { ILooseSpot } from "./ILooseSpot";
+import type { ILooseSwept } from "./ILooseSwept";
 
 /** Everything that the next step needs. Three numbers for each point unless stated. */
 export interface ILooseState {
@@ -19,6 +20,24 @@ export interface ILooseState {
 
   /** Metres of each piece without a pull. They change when a cord yields or is shaped anew. */
   lengths: Float64Array;
+
+  /**
+   * Rest place of each point, metres. While a part goes over into another rest shape it is the
+   * one from which it went.
+   */
+  bases: Float64Array;
+
+  /**
+   * How each piece of a cord has turned its rest shape into the world, four numbers of a
+   * quaternion. It turns the direction of the piece at rest into the present one.
+   */
+  attitudes: Float64Array;
+
+  /** The same one step before. */
+  attitudesBefore: Float64Array;
+
+  /** What only small steps keep, or `null` while everything is solved directly. */
+  swept: ILooseSwept | null;
 
   /** Newtons of each piece, then six numbers for each hold, then six for each joint. */
   pulls: Float64Array;

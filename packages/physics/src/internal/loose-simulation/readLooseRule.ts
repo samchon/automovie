@@ -28,11 +28,13 @@ export function readLooseRule(
     const { statement, response, resists, breaks } = named;
     if (typeof response !== "string") {
       const { friction, restitution, stated, compliance } = response;
-      return { success: true, value: { statement, kind: "meets", friction, restitution, stated, give: compliance || null, resists: 0, breaks: null } };
+      // A give that the statement does not know is still that of the materials.
+      const soft: Pick<ILooseRule, "give" | "layers"> = compliance === null ? readSoftness(first, second) : { give: compliance || null, layers: [] };
+      return { success: true, value: { statement, kind: "meets", friction, restitution, stated, ...soft, resists: 0, breaks: null } };
     }
     return {
       success: true,
-      value: { statement, kind: response, friction: null, restitution: null, stated: false, give: null, resists: response === "passes" ? resists ?? 0 : 0, breaks },
+      value: { statement, kind: response, friction: null, restitution: null, stated: false, give: null, layers: [], resists: response === "passes" ? resists ?? 0 : 0, breaks },
     };
   }
   const read: (number | null)[] = [];
@@ -43,6 +45,17 @@ export function readLooseRule(
     read.push(value);
   }
   const [friction, restitution]: readonly (number | null)[] = read;
-  const give: number | null = first?.compliance === undefined || second?.compliance === undefined ? null : first.compliance + second.compliance;
-  return { success: true, value: { statement: -1, kind: "meets", friction, restitution, stated: false, give: give || null, resists: 0, breaks: null } };
+  return { success: true, value: { statement: -1, kind: "meets", friction, restitution, stated: false, ...readSoftness(first, second), resists: 0, breaks: null } };
+}
+
+/**
+ * Read by how much both materials give way.
+ *
+ * Beside a measured layer an unknown side counts as firm, because the layer gives far more
+ * than what nobody measured.
+ */
+function readSoftness(first: IAutoMovieRigMaterial | null, second: IAutoMovieRigMaterial | null): Pick<ILooseRule, "give" | "layers"> {
+  const layers: readonly IAutoMovieRigMaterial.IPressed[] = [first?.pressed, second?.pressed].flatMap((layer) => layer ?? []);
+  if (layers.length > 0) return { give: (first?.compliance ?? 0) + (second?.compliance ?? 0) || null, layers };
+  return { give: first?.compliance === undefined || second?.compliance === undefined ? null : first.compliance + second.compliance || null, layers };
 }

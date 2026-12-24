@@ -7,13 +7,14 @@ import { prepareElimination } from "./prepareElimination";
 
 /**
  * Lay out the unknowns: the place of each point that nothing leads, place and attitude of
- * each rigid body, the pull of each piece and joint and the force of each hold that acts.
+ * each rigid body, the twist of each piece with an attitude, the pull of each piece and joint and
+ * the force of each hold that acts.
  *
  * @param acts Whether each hold acts.
  * @param couplings What pushes each other.
  */
 export function prepareSystem(
-  { masses, pieces, bends, ties, holds, rigids: bodies, joints: hinges }: ILooseCase,
+  { masses, pieces, bends, curls, clamps, ties, holds, rigids: bodies, joints: hinges }: ILooseCase,
   acts: readonly boolean[],
   couplings: readonly ILooseCoupling[],
 ): ILooseSystem {
@@ -44,6 +45,15 @@ export function prepareSystem(
     join(points[b], points[c]);
     join(points[a], points[c]);
   }
+  const carried: ReadonlyMap<number, number> = new Map(clamps.map(({ piece, rigid }) => [piece, rigid]));
+  const twists: number[] = pulls.map(() => -1);
+  for (const piece of new Set(curls.flatMap(({ pieces: own }) => own))) if (!carried.has(piece)) twists[piece] = add(1, false);
+  for (const { points: ends, pieces: own } of curls) {
+    const all: readonly number[] = [
+      ...ends.map((point) => points[point]), ...own.map((piece) => twists[piece]), ...own.flatMap((piece) => ((carried.get(piece) ?? -1) < 0 ? [] : [rigids[carried.get(piece)!]])),
+    ];
+    for (const [at, node] of all.entries()) for (const other of all.slice(at + 1)) join(node, other);
+  }
   function nodesOf({ points: own, rigid }: ILooseEnd): readonly number[] {
     return rigid >= 0 ? [rigids[rigid]] : own.map((point) => points[point]).filter((node) => node >= 0);
   }
@@ -69,7 +79,7 @@ export function prepareSystem(
   }
   const elimination = prepareElimination(sizes, conditions, shared);
   return {
-    elimination, points, rigids, joints, pulls, holds: nodes,
+    elimination, points, rigids, joints, pulls, twists, holds: nodes,
     values: new Float64Array(elimination.numbers), right: new Float64Array(elimination.unknowns), forces: new Float64Array(3 * masses.length),
   };
 }

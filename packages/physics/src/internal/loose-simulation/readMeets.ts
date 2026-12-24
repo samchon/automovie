@@ -3,6 +3,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import { FRAME } from "../influence/FRAME";
+import { turnInto } from "../influence/turnInto";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseContact } from "./ILooseContact";
@@ -10,6 +11,7 @@ import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
 import { CORNER } from "./CORNER";
 import { listContacts } from "./listContacts";
+import { outlineCorner } from "./outlineCorner";
 import { placeLooseLinks } from "./placeLooseLinks";
 
 /**
@@ -77,6 +79,7 @@ export function readMeets(
         return {
           id: 2 * corner, depth, normal: [sign * x, sign * y, sign * z],
           place: [pointA.x - (depth / 2) * x, pointA.y - (depth / 2) * y, pointA.z - (depth / 2) * z],
+          ...(meet.rule.layers.length > 0 && depth > 0 ? outlineCorner(core, turnInto(frame, 0, -x, -y, -z))[corner] : { area: 0, edge: 0, round: 0 }), radius: core.radius,
         };
       });
       // The nearest point counts by itself only where no corner is as deep.

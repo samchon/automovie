@@ -14,4 +14,16 @@ export interface ILooseContact {
 
   /** Metres by which both overlap there, negative for a gap. */
   readonly depth: number;
+
+  /** Its part of the flat faces that lie on each other, square metres. */
+  readonly area: number;
+
+  /** Its part of the edge around what touches, metres. A line has one on both of its sides. */
+  readonly edge: number;
+
+  /** Its part of the corners of what touches. 1 when it touches alone. */
+  readonly round: number;
+
+  /** Radius of that edge and of these corners, metres. */
+  readonly radius: number;
 }

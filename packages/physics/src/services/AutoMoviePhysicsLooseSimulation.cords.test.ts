@@ -230,6 +230,120 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     near(-end[0].speeds[1], low, 0.01 * low, "speed");
   });
 
+  test("a cord that is bent at rest keeps its shape and hangs from it as a bent beam", (): void => {
+    const [count, radius, bend, twist, density]: [number, number, number, number, number] = [24, 0.2, 0.01, 0.005, 0.01];
+    const angle: number = Math.PI / 2 / count;
+    // The first piece is clamped. The bend at its end stands for half a piece on both sides of it.
+    const ring: [number, number, number][] = Array.from({ length: count + 2 }, (_, k) => [radius * Math.sin(k * angle), 0, radius * (1 - Math.cos(k * angle))]);
+    const props = { bodies: [body(ring, [0, 1], { bend, twist, density })] };
+    const kept = last(simulate({ ...props, gravity: zero }));
+    for (const [k, value] of ring.flat().entries()) near(kept[k], value, 1e-6, `number ${k} without a weight`);
+    // Moment and twist at an angle from the free end, times those of a unit load there, after Castigliano.
+    let deep: number = 0;
+    const [whole, parts]: [number, number] = [angle * (count + 0.5), 1000];
+    for (let k: number = 0; k < parts; ++k) {
+      const at: number = (whole * (k + 0.5)) / parts;
+      deep += ((1 - Math.cos(at)) * Math.sin(at) / bend + ((at - Math.sin(at)) * (1 - Math.cos(at))) / twist) * (whole / parts);
+    }
+    deep *= density * G * radius ** 4;
+    const found = last(simulate(props));
+    near(-found[found.length - 2], deep, 0.03 * deep, "depth of the end");
+  });
+
+  test("a stiff line between two places that are nearer than it is long lies as an elastica", (): void => {
+    const [count, length, chord]: [number, number, number] = [40, 1, 0.8];
+    // The complete integrals of both kinds: chord / length = 2 E / K - 1, height / length = k / K.
+    function integrals(modulus: number): [number, number] {
+      let [first, second]: [number, number] = [0, 0];
+      for (let k: number = 0; k < 2000; ++k) {
+        const root: number = Math.sqrt(1 - (modulus * Math.sin(((k + 0.5) * Math.PI) / 4000)) ** 2);
+        first += Math.PI / 4000 / root;
+        second += (Math.PI / 4000) * root;
+      }
+      return [first, second];
+    }
+    let [low, high]: [number, number] = [0, 0.9];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const middle: number = (low + high) / 2;
+      const [first, second] = integrals(middle);
+      if ((2 * second) / first - 1 > chord / length) low = middle;
+      else high = middle;
+    }
+    const height: number = (low / integrals(low)[0]) * length;
+    const found = last(simulate({
+      bodies: [body(row(count, length), [], { bend: 0.01, twist: 0.01, fixed: [{ link: "root", points: Uint32Array.of(0, count), at: Float64Array.of(0, 0, 0, chord, 0, 0) }] })], gravity: zero,
+    }));
+    near(found[3 * count], chord, 1e-9, "end");
+    near(Math.sqrt(found[3 * (count / 2) + 1] ** 2 + found[3 * (count / 2) + 2] ** 2), height, 0.01 * height, "height");
+  });
+
+  test("a cord whose stress runs ahead creeps to its length", (): void => {
+    const [length, stretch, retardation, density]: [number, number, number, number] = [1, 10, 1, 0.1];
+    const points = row(20, length, [0, 0, 0], [0, -1, 0]);
+    const whole: number = (density * G * length * length) / 2 / stretch;
+    for (const second of [0.5, 1]) {
+      const found = last(simulate({ bodies: [body(points, [0], { stretch, retardation, density })], start: lay(points), interval: { start: 0, end: second } }));
+      near(-found[found.length - 2] - length, whole * (1 - Math.exp(-second / retardation)), 0.03 * whole, `length after ${second} seconds`);
+    }
+  });
+
+  test("a cord grows by its weight under any gravity", (): void => {
+    for (const gravity of [0, 1.62, 24.8]) {
+      const found = last(simulate({ bodies: [body(row(20, 1, [0, 0, 0], [0, -1, 0]), [0], { stretch: 50 })], gravity: { x: 0, y: -gravity, z: 0 } }));
+      near(-found[found.length - 2], 1 + (0.1 * gravity) / 2 / 50, 0.001, `length at ${gravity}`);
+    }
+  });
+
+  test("a cord sinks into a layer as deep as the layer was pressed in a test", (): void => {
+    const radius: number = 0.004;
+    const points = row(10, 0.4, [0, radius, 0]);
+    // 100 pascals at one millimetre, and three times that at two.
+    const soft: IAutoMovieRigMaterial = { ...material, pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }, { force: 3, depth: 0.002 }], greatest: 0.01 } };
+    const found = last(simulate({ bodies: [body(points, [])], led: [plate(soft)], contacts: [rubs(0.5)] }));
+    let [low, high]: [number, number] = [0, radius];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const depth: number = (low + high) / 2;
+      const segment: number = radius * radius * Math.acos((radius - depth) / radius) - (radius - depth) * Math.sqrt(depth * (2 * radius - depth));
+      const pressure: number = depth < 0.001 ? 1e5 * depth : 100 + 2e5 * (depth - 0.001);
+      if ((segment / depth) * pressure < 0.1 * G) low = depth;
+      else high = depth;
+    }
+    near(radius - found[3 * 5 + 1], low, 2e-4, "depth");
+  });
+
+  test("a cord goes to another rest shape, and a request goes on in the middle of it", (): void => {
+    const count: number = 12;
+    const line = row(count, 0.3);
+    const angle: number = Math.PI / 2 / count;
+    const wide: number = 0.3 / (Math.PI / 2);
+    const bent: number[] = Array.from({ length: count + 1 }, (_, k) => [wide * Math.sin(k * angle), wide * (1 - Math.cos(k * angle)), 0]).flat();
+    const props = {
+      bodies: [body(line, [0, 1], { bend: 0.01, twist: 0.01, damping: 0.9 })], gravity: zero,
+      changes: [{ type: "shape" as const, statement: 4, part: { body: 0, link: null, loose: 0 }, rest: Float64Array.from(bent), during: { start: 0.1, end: 0.4 } }],
+    };
+    const whole = simulate({ ...props, start: lay(line), interval: { start: 0, end: 0.5 } });
+    const first = simulate({ ...props, start: lay(line), interval: { start: 0, end: 0.25 } });
+    const { rest: half } = first.end[0], { rest: full } = whole.end[0];
+    assert.ok(half && full);
+    for (const [k, value] of bent.entries()) {
+      near(full[k], value, 1e-12, "rest shape at the end");
+      near(half[k], (line.flat()[k] + value) / 2, 1e-12, "rest shape in the middle");
+    }
+    assert.deepEqual(simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } }).end, whole.end);
+    // What asks later finds it settled in the new shape, turned by the clamp at its first piece.
+    const later = last(simulate({ ...props, interval: { start: 1, end: 1.25 } }));
+    for (let point: number = 2; point <= count; ++point) {
+      const [now, then]: readonly number[] = [later, bent].map((all) => Math.sqrt(all[3 * point] ** 2 + all[3 * point + 1] ** 2 + all[3 * point + 2] ** 2));
+      near(now, then, 0.003, `distance of point ${point} from the clamp`);
+    }
+  });
+
+  test("a part whose own damping nobody stated is named", (): void => {
+    const points = row(4, 0.2);
+    assert.deepEqual(simulate({ bodies: [body(points, [0])] }).undamped, []);
+    assert.deepEqual(simulate({ bodies: [body(points, [0], { damping: undefined })], start: lay(points) }).undamped, [{ body: 0, link: null, loose: 0 }]);
+  });
+
   test("a request that goes on in a touch gives the bits of one long request", (): void => {
     const points = row(10, 0.4, [0, 0.05, 0]);
     const props = { bodies: [body(points, [], { damping: 0.3 })], led: [plate(material)], contacts: [rubs(0.5)] };
