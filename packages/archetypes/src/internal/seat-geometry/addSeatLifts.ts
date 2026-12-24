@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
-import { FURNITURE_BOARD } from "../furniture-geometry/FURNITURE_BOARD";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
@@ -9,12 +10,6 @@ type Declaration = IAutoMovieModelDeclaration<
   AutoMovieArchetypeSeat.Affordance,
   Dimension
 >;
-
-/** The grip line in from a slab's edge, metres: an authored finger depth. */
-const EDGE: number = 0.03;
-
-/** The middle of a grip in from the corner, metres, clear of a leg: authored. */
-const CORNER: number = 0.1;
 
 /**
  * Adds the corner lift grips to the seats heavy enough to carry between people.
@@ -24,15 +19,16 @@ const CORNER: number = 0.1;
  * its slab, and a sofa on feet by the boards under its front and rear. A sofa
  * flat on the floor has no edge a hand reaches under. One person moves a chair
  * or a stool alone.
- *
- * @param slab Thickness of the seat's slab, metres.
  */
 export function addSeatLifts(
   declaration: Declaration,
   params: AutoMovieArchetypeSeat.IParams,
-  slab: number,
 ): Declaration {
   const { kind } = params;
+  const slab = quantity<Dimension>("slab");
+  const edge = quantity<Dimension>("gripInset");
+  const corner = quantity<Dimension>("gripOffset");
+  const board = quantity<Dimension>("board");
   const sites = (() => {
     switch (kind) {
       case "bench":
@@ -45,8 +41,8 @@ export function addSeatLifts(
             rearRightLift: "seat",
           },
           along: "z",
-          x: EDGE,
-          z: CORNER,
+          x: edge,
+          z: corner,
           aperture: slab,
         });
       case "armchair":
@@ -58,8 +54,8 @@ export function addSeatLifts(
             rearRightLift: "seat",
           },
           along: "x",
-          x: CORNER,
-          z: EDGE,
+          x: corner,
+          z: edge,
           aperture: slab,
         });
       case "sofa":
@@ -73,9 +69,9 @@ export function addSeatLifts(
                 rearRightLift: "board-rear",
               },
               along: "x",
-              x: CORNER,
-              z: FURNITURE_BOARD / 2,
-              aperture: FURNITURE_BOARD,
+              x: corner,
+              z: scaled(0.5, board),
+              aperture: board,
             });
       case "barStool":
       case "dining":

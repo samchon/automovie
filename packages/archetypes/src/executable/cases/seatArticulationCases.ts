@@ -127,10 +127,10 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the recline turns about the seat's rear upper edge",
+        name: "the recline turns on the pin at the middle of the seat's rear",
         read: {
           type: "distance",
-          from: { parts: ["seat"], align: { y: "max", z: "min" } },
+          from: { parts: ["seat"], align: { y: "center", z: "min" } },
           to: { site: "recline" },
         },
         equals: 0,

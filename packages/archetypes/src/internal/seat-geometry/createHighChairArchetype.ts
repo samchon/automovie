@@ -1,34 +1,44 @@
 import type {
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
-import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { foreignLimits } from "../authored-measures/foreignLimits";
+import { withReference } from "../authored-measures/withReference";
+import { HIGH_CHAIR_REFERENCE } from "./HIGH_CHAIR_REFERENCE";
+import { HIGH_CHAIR_TRAY_REFERENCE } from "./HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
+import { declareHighChair } from "./declareHighChair";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;
 
-/** Authored diameter of a leg and thickness of the seat shell, metres. */
-const LEG: number = 0.025;
-const SHELL: number = 0.02;
+const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { seatHeight: 1, shell: -1, leg: -0.5 },
+    minimum: 0,
+    reason: "The legs stand under the seat.",
+  },
+  {
+    terms: { height: 1, seatHeight: -1, sideHeight: -1 },
+    minimum: 0,
+    reason: "The back stands higher than the sides.",
+  },
+];
 
-const LEGS = [
-  ["leg-1", 1, "max", 1, "max"],
-  ["leg-2", -1, "min", 1, "max"],
-  ["leg-3", 1, "max", -1, "min"],
-  ["leg-4", -1, "min", -1, "min"],
-] as const;
-
-const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit: "kg",
-  source: "Supply the measured empty high chair mass in kilograms.",
-};
+const TRAY_FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { seatDepth: 1, trayRoom: -1 },
+    minimum: 0,
+    reason: "The tray lies on the sides before the child.",
+  },
+  {
+    terms: { trayWidth: 1, seatWidth: -1 },
+    minimum: 0,
+    reason: "The tray reaches from side to side.",
+  },
+];
 
 /** A high chair whose legs splay from the seat's corners to its footprint. */
 export function createHighChairArchetype(
@@ -38,112 +48,41 @@ export function createHighChairArchetype(
   AutoMovieArchetypeHighChair.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const height = { dimension: "height" } as const;
-  const seatHeight = { dimension: "seatHeight" } as const;
-  const seatWidth = { dimension: "seatWidth" } as const;
-  const seatDepth = { dimension: "seatDepth" } as const;
-  const back: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "-",
-    left: height,
-    right: seatHeight,
-  };
-  return {
-    type: "model",
-    location: params.location,
-    id: params.id ?? "highChair",
-    name: "high chair",
-    draw: {
-      family: "highChair",
-      units: HIGH_CHAIR_UNITS,
-      seed,
-      fixed: params,
-      bands: HIGH_CHAIR_BANDS,
-      limits: { mass: MASS_LIMIT },
-    },
-    parts: [
-      ...LEGS.map(
-        ([
-          leg,
-          sx,
-          x,
-          sz,
-          z,
-        ]): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
-          id: leg,
-          shape: {
-            type: "strut",
-            radius: LEG / 2,
-            from: {
-              part: null,
-              offset: {
-                x: {
-                  operator: "+",
-                  left: { operator: "*", left: 0.5 * sx, right: width },
-                  right: -0.5 * sx * LEG,
-                },
-                y: LEG / 2,
-                z: {
-                  operator: "+",
-                  left: { operator: "*", left: 0.5 * sz, right: depth },
-                  right: -0.5 * sz * LEG,
-                },
-              },
-            },
-            to: { part: "seat", align: { x, y: "min", z } },
-            round: true,
-          },
-          color: "#d9c7a7",
+  const tray: boolean = params.tray === true;
+  return declareHighChair(
+    params,
+    withReference<Dimension>(
+      {
+        family: "highChair",
+        units: HIGH_CHAIR_UNITS,
+        seed,
+        fixed: params,
+        limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
+          mass: "Weigh the empty high chair.",
         }),
-      ),
-      {
-        id: "seat",
-        shape: {
-          type: "box",
-          width: seatWidth,
-          height: SHELL,
-          depth: seatDepth,
+        constraints: tray ? [...FITS, ...TRAY_FITS] : FITS,
+        choices: {
+          tray: {
+            value: tray ? "with" : "without",
+            options: {
+              with: {
+                limits: tray
+                  ? {}
+                  : foreignLimits<Dimension>(
+                      HIGH_CHAIR_UNITS,
+                      [],
+                      Object.keys(HIGH_CHAIR_TRAY_REFERENCE) as Dimension[],
+                      "A tray has it.",
+                    ),
+              },
+              without: {},
+            },
+          },
         },
-        color: "#f2f2f2",
       },
-      {
-        id: "back",
-        shape: {
-          type: "box",
-          width: seatWidth,
-          height: back,
-          depth: SHELL,
-        },
-        color: "#f2f2f2",
-      },
-    ],
-    connections: [
-      {
-        parent: { part: null, offset: { y: seatHeight } },
-        child: { part: "seat", align: { y: "max" } },
-      },
-      {
-        parent: { part: "seat", align: { y: "max", z: "min" } },
-        child: { part: "back", align: { y: "min", z: "max" } },
-      },
-    ],
-    sites: [
-      {
-        id: "seat",
-        kind: "seat",
-        at: { part: "seat", align: { y: "max", z: "max" } },
-        width: seatWidth,
-        depth: seatDepth,
-      },
-    ],
-    physics: {
-      mass: { dimension: "mass" },
-      material: "composite",
-      acoustic: "plastic",
-    },
-  };
+      tray
+        ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
+        : HIGH_CHAIR_REFERENCE,
+    ),
+  );
 }

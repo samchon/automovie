@@ -1,7 +1,15 @@
+import { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { standsOnFloor } from "./internal/standsOnFloor";
 
 /** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
 const CHAIR: readonly [number, number] = [0.43, 0.457];
@@ -11,6 +19,31 @@ const location = {
   line: 8,
   column: 1,
 } as const;
+
+type Change = Partial<Record<AutoMovieArchetypeSeat.AuthoredDimension, number>>;
+
+/** A one-place seat with a change laid over its display specimen. */
+const single =
+  (kind: "dining" | "office" | "armchair" | "barStool") =>
+  (change: Change = {}) =>
+    AutoMovieArchetypeSeat.create({
+      location,
+      kind,
+      ...FURNITURE_INPUTS.seat[kind],
+      ...change,
+    });
+
+const sofa = (change: Change & { places?: number } = {}) =>
+  AutoMovieArchetypeSeat.create({
+    location,
+    kind: "sofa",
+    ...FURNITURE_INPUTS.seat.sofa,
+    ...change,
+  });
+
+const highChair = (
+  change: Partial<Omit<AutoMovieArchetypeHighChair.IParams, "location">> = {},
+) => AutoMovieArchetypeHighChair.create({ location, mass: 3.25, ...change });
 
 /** A leg's own thickness, metres, which the rim covers. */
 const LEG_DIAMETER: number = 0.04;
@@ -253,4 +286,173 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ] satisfies IArchetypePromise[],
   },
+
+  "seat-dining-own-sizes": {
+    create: () =>
+      single("dining")({
+        seatHeight: 0.4,
+        seatDepth: 0.36,
+        seatWidth: 0.38,
+        backHeight: 0.35,
+        slab: 0.02,
+        panel: 0.02,
+        leg: 0.03,
+        mass: 3.5,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("leg-front-left", "x", "max", 0.19),
+      // The back lies on the whole rear edge of the slab.
+      partReaches("back", "y", "min", 0.38),
+      partReaches("back", "y", "max", 0.75),
+      ...placedAt("back", { x: 0, y: 0.575, z: -0.18 }),
+      ...placedAt("grip", { x: 0, y: 0.74, z: -0.19 }),
+      MASS_PROMISE,
+    ],
+  },
+  "seat-office-own-sizes": {
+    create: () =>
+      single("office")({
+        seatHeight: 0.5,
+        seatDepth: 0.5,
+        seatWidth: 0.52,
+        backHeight: 0.6,
+        slab: 0.06,
+        armHeight: 0.24,
+        armLength: 0.3,
+        base: 0.33,
+        recline: 40,
+        mass: 18,
+      }),
+    state: { recline: 40 },
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("caster-"),
+      partReaches("back-pin", "y", "center", 0.47),
+      ...placedAt("leftArm", { x: 0.285, y: 0.74, z: -0.1 }),
+      {
+        name: "the back leans as far as its author states",
+        read: { type: "angle", from: { site: "back", axis: "y" }, to: "z" },
+        equals: 40,
+        within: 1e-6,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  "seat-armchair-long-arms": {
+    create: () => single("armchair")({ armLength: 0.4, arm: 0.12 }),
+    promises: [
+      RESTING_PROMISE,
+      // From the rear edge at -0.215 m, beside a seat 0.48 m wide.
+      partReaches("arm-left", "z", "max", 0.185),
+      partReaches("arm-left", "x", "max", 0.36),
+      MASS_PROMISE,
+    ],
+  },
+  "seat-sofa-high-feet": {
+    create: () => sofa({ places: 3, seatHeight: 0.46, footHeight: 0.15 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("seat", "x", "max", 0.825),
+      partReaches("board-front", "y", "min", 0.15),
+      partReaches("plinth", "y", "min", 0.19),
+      partReaches("back", "y", "min", 0.19),
+    ],
+  },
+  "seat-bench-eight-places": {
+    create: () =>
+      AutoMovieArchetypeSeat.create({
+        location,
+        kind: "bench",
+        ...FURNITURE_INPUTS.seat.bench,
+        places: 8,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "a pew seats eight side by side",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: { read: { type: "dimension", id: "seatWidth" }, times: 8 },
+        within: 1e-12,
+      },
+    ],
+  },
+  ...refusalCases(single("dining"), {
+    "seat-dining-thick-legs": [
+      { leg: 0.3 },
+      "The left and the right legs stand apart.",
+    ],
+    "seat-dining-footrest": [{ footrestDrop: 0.3 }, OTHER_KIND_REASON],
+  }),
+  ...refusalCases(single("office"), {
+    "seat-office-back-past-level": [
+      { recline: 120 },
+      "The back leans until it lies level.",
+    ],
+    "seat-office-hub-in-the-seat": [
+      { hub: 0.42 },
+      "The column stands between the base and the seat.",
+    ],
+  }),
+  ...refusalCases(single("armchair"), {
+    "seat-armchair-arms-past-the-front": [
+      { armLength: 0.6 },
+      "The arms end before the seat's front edge.",
+    ],
+  }),
+  ...refusalCases(single("barStool"), {
+    "seat-bar-stool-footrest-in-the-seat": [
+      { footrestDrop: 0.02 },
+      "The footrest hangs under the seat.",
+    ],
+  }),
+  ...refusalCases(sofa, {
+    "seat-sofa-without-a-plinth": [
+      { footHeight: 0.3 },
+      "The plinth is hollow between the feet and the seat.",
+    ],
+  }),
+
+  "high-chair-tray-own-sizes": {
+    create: () =>
+      highChair({
+        tray: true,
+        height: 1,
+        seatHeight: 0.6,
+        seatWidth: 0.3,
+        seatDepth: 0.26,
+        sideHeight: 0.2,
+        trayWidth: 0.45,
+        trayDepth: 0.25,
+        trayRoom: 0.16,
+        mass: 4,
+      }),
+    promises: [
+      standsOnFloor("leg-"),
+      partReaches("side-left", "x", "max", 0.17),
+      partReaches("back", "y", "max", 1),
+      ...placedAt("tray", { x: 0, y: 0.815, z: 0.155 }),
+      {
+        name: "the tray lies on both sides",
+        read: { type: "gap", from: ["tray"], to: ["side-left"] },
+        equals: 0,
+        within: 1e-6,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(highChair, {
+    "high-chair-tray-size-without-a-tray": [
+      { trayRoom: 0.1 },
+      OTHER_KIND_REASON,
+    ],
+    "high-chair-tray-past-the-sides": [
+      { tray: true, trayRoom: 0.25 },
+      "The tray lies on the sides before the child.",
+    ],
+    "high-chair-low-back": [
+      { sideHeight: 0.5 },
+      "The back stands higher than the sides.",
+    ],
+  }),
 };

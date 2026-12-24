@@ -1,10 +1,11 @@
 import type {
-  AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
-  IAutoMovieModelBand,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CREATE_SEAT_UNITS } from "../../internal/seat-geometry/CREATE_SEAT_UNITS";
-import { SEAT_BANDS } from "../../internal/seat-geometry/SEAT_BANDS";
+import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
+import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
@@ -26,9 +27,10 @@ export namespace AutoMovieArchetypeSeat {
    *   );
    *   const built = compiler.model.compile(chair);
    *
-   * @param params The required kind, optional scene ID and places, and fixed
-   *   dimensions in their band units.
-   * @param seed Finite numeric seed for omitted dimension draws. An environment may supply it.
+   * @param params The kind and the mass of a place, the places of a bench or a
+   *   sofa and any other size.
+   * @param seed Decides nothing here, since no size is drawn. An environment may
+   *   supply it.
    * @returns The model declaration for compiler.model.
    */
   export function create(
@@ -42,8 +44,7 @@ export namespace AutoMovieArchetypeSeat {
   }
 
   /**
-   * The kinds of seat, each selecting its geometry, dimension bands and seat
-   * contacts:
+   * The kinds of seat, each selecting its geometry, sizes and seat contacts:
    *
    * - `dining`: a dining chair.
    * - `office`: an office chair.
@@ -96,9 +97,9 @@ export namespace AutoMovieArchetypeSeat {
    *   column) with 180 degrees of yaw each way and no stop where the ends meet;
    *   it carries the seat, arms and arm posts, and the back through `recline`,
    *   while the column and the five-star base stay fixed.
-   * - `recline`: an office chair's backrest hinge along `-X` at the lower rear
-   *   edge of the seat, riding `swivel`; its travel leans the back up to 25
-   *   degrees backward and carries the back.
+   * - `recline`: an office chair's backrest hinge along `-X` on the pin at the
+   *   rear of the seat, riding `swivel`; its travel leans the back backward by
+   *   up to `recline`, 25 degrees until stated, and carries the back.
    * - `leftCornerSeat`, `rightCornerSeat`: on the sofa and armchair, seats at
    *   the left (`+X`) and right (`-X`) ends between arm and back, facing
    *   diagonally out of the corner.
@@ -136,7 +137,7 @@ export namespace AutoMovieArchetypeSeat {
     | "backTopDrape";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The sizes an author states, metres unless stated:
    *
    * - `seatHeight`: the sitting surface above the floor.
    * - `seatDepth`: the sitting surface from its front edge to the back; a round
@@ -147,7 +148,25 @@ export namespace AutoMovieArchetypeSeat {
    * - `armHeight`: the armrest pads above the sitting surface.
    * - `footrestDrop`: a bar stool's footrest below the sitting surface.
    * - `footHeight`: a sofa's lower edge above the floor when it stands on feet,
-   *   at least 0.05; absent, it stands flat on the floor.
+   *   at least `handRoom`; absent, it stands flat on the floor.
+   * - `slab`: the seat's thickness, `panel` a back's and the walls of a sofa's
+   *   hollow plinth.
+   * - `leg`: a leg's or a foot's diameter.
+   * - `arm`, `armLength`: an armrest's width and its length from the back, 0.7 of
+   *   the seat's depth until stated.
+   * - `footrest`: the diameter of a bar stool's footrest.
+   * - `lip`, `board`: how far the edge boards of a sofa on feet hang below its
+   *   plinth, and their thickness, which a lifting hand wraps.
+   * - `handRoom`: the room a lifting hand needs under that edge.
+   * - `base`, `hub`: how far an office chair's star base reaches from its column,
+   *   and the height its spokes start at.
+   * - `column`, `spoke`, `post`, `tube`: the diameters of the column, a spoke and
+   *   an arm's post, and the wall of every steel tube.
+   * - `caster`, `casterWidth`: a caster's diameter and width.
+   * - `recline`: how far an office chair's back leans, degrees.
+   * - `gripInset`, `gripOffset`: a lifting hand in from the edge it takes, and its
+   *   middle in from the corner.
+   * - `cornerGap`: how much narrower a corner seat is than the square it fits in.
    * - `mass`: kilograms per place.
    */
   export type AuthoredDimension =
@@ -158,18 +177,39 @@ export namespace AutoMovieArchetypeSeat {
     | "armHeight"
     | "footrestDrop"
     | "footHeight"
+    | "slab"
+    | "panel"
+    | "leg"
+    | "arm"
+    | "armLength"
+    | "footrest"
+    | "lip"
+    | "board"
+    | "handRoom"
+    | "base"
+    | "hub"
+    | "column"
+    | "spoke"
+    | "caster"
+    | "casterWidth"
+    | "post"
+    | "tube"
+    | "recline"
+    | "gripInset"
+    | "gripOffset"
+    | "cornerGap"
     | "mass";
 
   /**
-   * Every dimension: the free ones, and what the compiler measures on a sofa or
+   * Every dimension: the author's, and what the compiler measures on a sofa or
    * armchair, the side of the square between arm and back, `cornerSpan`, and of
    * the largest square turned to face out of that corner, `cornerSide`.
    */
   export type Dimension = AuthoredDimension | "cornerSpan" | "cornerSide";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
-    CREATE_SEAT_UNITS;
+    SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location: IAutoMovieCompilerLocation };
@@ -183,34 +223,36 @@ export namespace AutoMovieArchetypeSeat {
     places?: never;
   }
 
-  /** A bench or sofa with one to four places. */
+  /** A bench or sofa with one to twelve places. */
   export interface ISharedSeatParams extends ISharedParams {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
 
     /**
-     * How many sit side by side, 1 to 4.
+     * How many sit side by side, 1 to 12.
      *
      * @minimum 1
-     * @maximum 4
+     * @maximum 12
      */
     places: number;
   }
 
-  /** The applicable dimension bands and sources for each kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = SEAT_BANDS;
+  /** The sizes each kind has until its author states others. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = SEAT_REFERENCE;
 
   /**
    * The parameters every seat shares: its kind and id, and an
-   * override for any of its dimensions, in that dimension's unit. An override
-   * out of its band is refused, and each dimension left out is drawn from the
-   * seed.
+   * override for any of its dimensions, in that dimension's unit. A size only
+   * another kind has is refused, and each one left out is its reference.
    */
   interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
-    /** Which seat, which sets its contacts and dimension bands. */
+    /** Which seat, which sets its contacts and sizes. */
     kind: Kind;
+
+    /** The empty seat's mass for each of its places, kilograms. */
+    mass: number;
 
     /** The model's id, unique in a scene; `seat` when absent. */
     id?: string;

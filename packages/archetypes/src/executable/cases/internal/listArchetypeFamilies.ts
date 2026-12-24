@@ -151,23 +151,11 @@ const VARIANTS: Readonly<
     moldedCrate: { kind: "moldedCrate" },
     cargoPod: { kind: "cargoPod", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
   },
-  AutoMovieArchetypeSeat: byKind(FURNITURE_INPUTS.seat),
   AutoMovieArchetypeStick: {
     iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
     fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
     lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
     cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
-  },
-  AutoMovieArchetypeTable: {
-    dining: { kind: "dining", mass: 34 },
-    desk: { kind: "desk", mass: 25, length: 1.4 },
-    counter: { kind: "counter", mass: 65, length: 1.8 },
-    coffee: { kind: "coffee", mass: 12, height: 0.43 },
-    bar: { kind: "bar", mass: 79, length: 1.8 },
-    serviceCounter: { kind: "serviceCounter", mass: 62 },
-    workbench: { kind: "workbench", mass: 60 },
-    pupilDesk: { kind: "pupilDesk" },
-    altar: { kind: "altar", mass: 145 },
   },
   AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeWearable: {
@@ -441,9 +429,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeTorch: TORCH_INPUTS,
   AutoMovieArchetypeWeaponRack: COSTUME_INPUTS.weaponRack,
   AutoMovieArchetypeFlower: { mass: 0.00213 },
-  AutoMovieArchetypeHighChair: { mass: 3.25 },
-  AutoMovieArchetypeConsole: { mass: 85 },
-  AutoMovieArchetypeLectern: { mass: 22.5 },
   AutoMovieArchetypeCellFront: MOUNTED_FIXTURE_INPUTS.cellFront,
 };
 

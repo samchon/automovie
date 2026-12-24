@@ -822,8 +822,10 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["back"], align: { y: "max" } },
           along: "y",
         },
+        // The back starts at the seat's underside, one shell below its top.
         equals: {
           read: { type: "extent", parts: ["back"], along: "y" },
+          plus: -0.02,
         },
         within: 1e-9,
       },
@@ -850,7 +852,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         most: { read: { type: "dimension", id: "width" }, times: 0.5 },
         within: 1e-9,
       },
-      liesOn("back", "seat"),
     ],
   },
 };
