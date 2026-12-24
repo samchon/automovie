@@ -105,9 +105,8 @@ export namespace AutoMovieArchetypeResistanceBand {
     mass: number;
 
     /**
-     * Newtons that draw the band to twice its length, as makers state them. The
-     * compiled model reports it, and a staging that draws the band states the
-     * pull of the hands.
+     * Newtons that draw the band to twice its length, as makers state them. It draws the
+     * `stretch` of the band back in proportion. Absent, that force is unknown.
      */
     pull?: number;
 

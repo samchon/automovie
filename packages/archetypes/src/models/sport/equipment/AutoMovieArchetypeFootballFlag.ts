@@ -10,7 +10,7 @@ import { FOOTBALL_FLAG_THICKNESS } from "../../../internal/sport-implements/FOOT
 import { FOOTBALL_FLAG_WIDTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_WIDTH";
 import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
 
-/** Constructs the football flag archetype from its recipe. */
+/** One flag of flag football, the strip that hangs from a player's belt. */
 export namespace AutoMovieArchetypeFootballFlag {
   /**
    * One flag of a flag football belt at the IFAF Flag Football Rules'

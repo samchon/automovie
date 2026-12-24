@@ -132,9 +132,15 @@ export function createLoopBand(
         rides: turns.twist,
       },
     ],
-    // The two ends stand where they are posed and the band is drawn between them.
-    // Nothing pulls them together: `pull` is a figure of the band that moves
-    // nothing.
+    ...(params.pull !== undefined && {
+      // Twice as long, the band pulls with its measured force.
+      rig: {
+        coordinates: [{
+          coordinate: { of: "stretch" },
+          stiffness: { operator: "/", left: quantity<Dimension>("pull"), right: length },
+        }],
+      },
+    }),
     lines: runs.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `run-${name}`,
       color,

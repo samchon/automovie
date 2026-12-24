@@ -13,7 +13,7 @@ import { HURDLE_SHARED } from "../../../internal/track-apparatus/HURDLE_SHARED";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
 import { createHurdleArchetype } from "../../../internal/track-apparatus/createHurdleArchetype";
 
-/** Constructs the hurdle archetype from its recipe. */
+/** One hurdle of a hurdle race. */
 export namespace AutoMovieArchetypeHurdle {
   /**
    * The races, each fixing the top bar's height, and an author's own hurdle:

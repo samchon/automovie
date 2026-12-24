@@ -10,7 +10,7 @@ import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
 
-/** Constructs the parallel bars archetype from its recipe. */
+/** The parallel bars of men's gymnastics, or a gym's dip station. */
 export namespace AutoMovieArchetypeParallelBars {
   /**
    * The kinds of bars:

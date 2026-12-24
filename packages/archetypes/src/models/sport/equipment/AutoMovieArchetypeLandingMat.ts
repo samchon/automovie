@@ -11,7 +11,7 @@ import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDIN
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
 import { createLandingMatArchetype } from "../../../internal/sport-implements/createLandingMatArchetype";
 
-/** Constructs the landing mat archetype from its recipe. */
+/** The thick foam mat a high jumper or a pole vaulter lands on. */
 export namespace AutoMovieArchetypeLandingMat {
   /**
    * A landing mat: the foam bed a high jumper or a pole vaulter comes down on.

@@ -11,11 +11,13 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntil } from "../rig-ties/shutUntil";
 
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
- * and highest under the boot, with a toe and a heel piece on it. The tip is
- * toward -Z.
+ * and highest under the boot, with a toe and a heel piece on it. The heel piece tips
+ * back about its rear edge and lets the boot go. The tip is toward -Z.
  */
 export function declareSki(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -136,6 +138,24 @@ export function declareSki(
       ),
       child: { part: id, align: { y: "min" as const } },
     })),
+    joints: [
+      {
+        id: "heelLift",
+        kind: "hinge",
+        at: {
+          part: "heel-piece",
+          align: { y: "min", z: "max" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: quantity<Dimension>("heelLift"),
+        carries: ["heel-piece"],
+      },
+    ],
+    // Its spring holds the boot down until it is stepped open or thrown off.
+    rig: {
+      channels: [releaseChannel("bindingRelease")],
+      couplings: [shutUntil<Dimension>("heelLift", "bindingRelease", 0)],
+    },
     sites: touching([
       {
         id: "stance",

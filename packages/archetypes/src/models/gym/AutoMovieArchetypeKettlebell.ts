@@ -10,7 +10,7 @@ import { KETTLEBELL_BANDS } from "../../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 
-/** Constructs the kettlebell archetype from its recipe. */
+/** A kettlebell: a cast weight with a loop handle on its top. */
 export namespace AutoMovieArchetypeKettlebell {
   /**
    * A kettlebell: a round body with a handle looped over its top, held in one

@@ -3,19 +3,23 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { STILL_RINGS_BANDS } from "../../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { createStillRingsArchetype } from "../../internal/suspended-apparatus/createStillRingsArchetype";
 
-/** Constructs the still rings archetype from its recipe. */
+/** The still rings of men's gymnastics: two wooden rings on straps under a tall frame. */
 export namespace AutoMovieArchetypeStillRings {
   /**
    * A competition still-rings frame, held to the floor by four cables. Each ring
    * has its own grip and swings fore and aft, sideways and round about its cable's
    * attachment. The model stands on the floor and the two rings sit side by side
    * along X.
+   *
+   * With its `webbing` measured, a strap is limp between its cable's end and its ring,
+   * and `leftLift` and `rightLift` raise a ring that nobody hangs from.
    *
    * @param params Installed masses, optional dimensions and source.
    * @param seed Selects unspecified competition dimensions.
@@ -42,6 +46,10 @@ export namespace AutoMovieArchetypeStillRings {
    * - `leftSway`, `rightSway`: the hinge sideways at the same place, positive
    *   toward `+X`, up to `sway` degrees either way.
    * - `leftTwist`, `rightTwist`: the turn of the ring about its cable.
+   * - `leftLift`, `rightLift`: with `webbing`, how far the ring is lifted along its
+   *   cable's line, metres, up to the strap's length.
+   * - `leftStrapTop`, `rightStrapTop`, `leftStrapFoot`, `rightStrapFoot`: with
+   *   `webbing`, where each strap is fast to its cable and to its ring.
    * - `leftGrip`, `rightGrip`: the bottom of each ring, the tube's axis at the
    *   ring's lowest point, where a hand closes round the tube's diameter
    *   (`diameter`); any turn about it is the same grasp. Each frame is
@@ -57,7 +65,13 @@ export namespace AutoMovieArchetypeStillRings {
     | "leftSway"
     | "rightSway"
     | "leftTwist"
-    | "rightTwist";
+    | "rightTwist"
+    | "leftLift"
+    | "rightLift"
+    | "leftStrapTop"
+    | "rightStrapTop"
+    | "leftStrapFoot"
+    | "rightStrapFoot";
 
   /**
    * Ring bore, wall thickness, lower inner edge above the floor, attachment
@@ -102,6 +116,9 @@ export namespace AutoMovieArchetypeStillRings {
     ringMass: number;
     strapMass: number;
     cableMass: number;
+
+    /** What was measured of a strap's section; absent, the straps stay straight. */
+    webbing?: IAutoMovieModelLine.IMatter;
 
     /** Model id, defaulting to the producer id. */
     id?: string;

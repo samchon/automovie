@@ -4,7 +4,7 @@ import type { JumpRopeHandleDimension } from "../../internal/training-apparatus/
 import { createJumpRopeHandleArchetype } from "../../internal/training-apparatus/createJumpRopeHandleArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
-/** Constructs the jump rope handle archetype from its recipe. */
+/** One handle of a jump rope, where it lies apart from its cord. */
 export namespace AutoMovieArchetypeJumpRopeHandle {
   /**
    * Build one skipping-rope handle in its mounting frame.

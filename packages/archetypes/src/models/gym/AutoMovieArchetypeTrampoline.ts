@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
@@ -10,15 +11,18 @@ import { TRAMPOLINE_MARGIN } from "../../internal/training-apparatus/TRAMPOLINE_
 import { TRAMPOLINE_UNITS } from "../../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../../internal/training-apparatus/createTrampolineArchetype";
 
-/** Constructs the trampoline archetype from its recipe. */
+/** A trampoline to jump on: a gymnastics or garden bed that springs hold in a frame on legs. */
 export namespace AutoMovieArchetypeTrampoline {
   /**
    * A trampoline: a bed hung by springs inside a frame on legs.
    *
    * It stands on the floor with the middle of the bed over the origin, the bed's
    * length along `Z`. `bed` is the bed's middle at rest, `+Y` up: a jumper
-   * bounces anywhere on it. The model's own bed is stiff; the jumping law's
-   * force-deflection relation says how far it gives under the jumper.
+   * bounces anywhere on it.
+   *
+   * With its `cloth` measured the bed is a limp sheet, fast along its edges, that gives
+   * where it is met. Without it the bed goes down level as a whole by the joint `dip`,
+   * which the staging sets, and its springs follow.
    *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
@@ -40,8 +44,15 @@ export namespace AutoMovieArchetypeTrampoline {
    */
   export const MARGIN: number = TRAMPOLINE_MARGIN;
 
-  /** The affordance ids: `bed`, the bed's middle at rest, `+Y` up. */
-  export type Affordance = "bed";
+  /**
+   * The affordance ids:
+   *
+   * - `bed`: the bed's middle at rest, `+Y` up.
+   * - `dip`: without a `cloth`, how far the bed lies below its place at rest, metres.
+   * - `hemLeft`, `hemRight`, `hemFront`, `hemBack`: with a `cloth`, the edges at `+X`,
+   *   `-X`, `+Z` and `-Z` along which it is fast.
+   */
+  export type Affordance = "bed" | "dip" | "hemLeft" | "hemRight" | "hemFront" | "hemBack";
 
   /**
    * The free dimensions, metres unless stated:
@@ -51,9 +62,10 @@ export namespace AutoMovieArchetypeTrampoline {
    * - `length`: the bed's, along.
    * - `bedThickness`: the bed's cloth.
    * - `railRadius`: the frame's round rails and legs.
+   * - `dip`: how far a bed without a `cloth` goes down at most; to the floor when absent.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "width" | "length" | "railRadius" | "bedThickness" | "mass";
+  export type Dimension = "height" | "width" | "length" | "railRadius" | "bedThickness" | "dip" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -78,6 +90,13 @@ export namespace AutoMovieArchetypeTrampoline {
 
     /** The springs; an authored 24 a side and 12 an end when absent. */
     springs?: ISprings;
+
+    /**
+     * What was measured of the bed in its springs: how the cloth and the springs at its
+     * edges give together.
+     */
+    cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** The model's id, unique in a scene; `trampoline` when absent. */
     id?: string;
   }

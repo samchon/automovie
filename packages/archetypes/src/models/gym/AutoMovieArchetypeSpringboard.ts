@@ -9,7 +9,7 @@ import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
 
-/** Constructs the springboard archetype from its recipe. */
+/** The springboard a gymnast takes off from at the vault. */
 export namespace AutoMovieArchetypeSpringboard {
   /**
    * A vault's springboard: a board the gymnast lands on with both feet out of

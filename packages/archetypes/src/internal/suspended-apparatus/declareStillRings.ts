@@ -12,17 +12,18 @@ import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArc
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 
 /**
  * Two wooden rings on straps and cables, each swinging every way from a frame's
  * beam, which four cables hold to the floor.
  *
- * Strap and cable are straight, as a gymnast's weight holds them, so a ring
- * swings and is not lifted.
+ * Strap and cable are straight, as a gymnast's weight holds them. A strap of measured
+ * matter goes slack as its ring is lifted toward the cable's end.
  */
 export function declareStillRings(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,
-  params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id" | "webbing">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
@@ -67,6 +68,7 @@ export function declareStillRings(
     quantity<AutoMovieArchetypeStillRings.Dimension>("guyDiameter"),
   );
   const guyDepth = quantity<AutoMovieArchetypeStillRings.Dimension>("guyDepth");
+  const slack: boolean = params.webbing !== undefined;
   const sections: number = 12;
   const posts = [
     { name: "left", end: "max", side: 1 },
@@ -142,12 +144,23 @@ export function declareStillRings(
           id: `${name}-strap`,
           mass: strapMass,
           color: "#62646b",
-          shape: {
-            type: "box",
-            width: strapWidth,
-            height: strapLength,
-            depth: quantity("strapThickness"),
-          },
+          shape: slack
+            ? {
+                type: "path",
+                points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: strapLength, z: 0 }],
+                section: {
+                  width: strapWidth,
+                  thickness: quantity("strapThickness"),
+                  across: { x: 1, y: 0, z: 0 },
+                },
+              }
+            : {
+                type: "box",
+                width: strapWidth,
+                height: strapLength,
+                depth: quantity("strapThickness"),
+              },
+          ...cordOf(params.webbing, [`${name}StrapTop`, `${name}StrapFoot`]),
         },
         {
           id: `${name}-ring`,
@@ -239,11 +252,27 @@ export function declareStillRings(
           },
           travel,
           reverse: travel,
-          carries: id === `${name}Twist` ? [`${name}-cable`, `${name}-strap`, `${name}-ring`] : [],
+          carries:
+            id === `${name}Twist`
+              ? [`${name}-cable`, `${name}-strap`, ...(slack ? [] : [`${name}-ring`])]
+              : [],
           rides,
         }),
-      )),
-    sites: touching(rings.map(
+      )).concat(slack ? rings.map(({ name, x }) => ({
+        // The ring goes up along its cable's line while the strap folds.
+        id: `${name}Lift` as const,
+        kind: "slider" as const,
+        at: {
+          part: "beam",
+          align: { y: "min" as const },
+          offset: { x },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: strapLength,
+        carries: [`${name}-ring`],
+        rides: `${name}Twist` as const,
+      })) : []),
+    sites: touching([...rings.map(
       ({
         name,
       }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
@@ -253,7 +282,16 @@ export function declareStillRings(
         at: { part: `${name}-ring`, offset: { z: hung }, turn: { x: 90 } },
         aperture: diameter,
       }),
-    )),
+    ), ...(slack ? rings.flatMap(({ name }) => [
+      {
+        id: `${name}StrapTop` as const,
+        at: { part: `${name}-cable`, align: { y: "min" as const } },
+      },
+      {
+        id: `${name}StrapFoot` as const,
+        at: { part: `${name}-ring`, offset: { z: outer }, turn: { x: 90 } },
+      },
+    ]) : [])]),
     physics: { mass, material: "steel" },
   };
 }

@@ -7,7 +7,7 @@ import type {
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
-/** Public operations for Auto Movie Archetype Lacrosse Crosse. */
+/** A lacrosse stick or crosse with its netted head. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
   /**
    * A lacrosse crosse with a mesh pocket, scoop and shaft grip.

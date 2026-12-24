@@ -10,7 +10,7 @@ import { THROWING_CIRCLE_REFERENCE } from "../../../internal/sport-implements/TH
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
 
-/** Constructs the throwing circle archetype from its recipe. */
+/** The circle a shot, discus or hammer is thrown from. */
 export namespace AutoMovieArchetypeThrowingCircle {
   /**
    * The throwing event the circle is laid out for: the shot put, the discus,

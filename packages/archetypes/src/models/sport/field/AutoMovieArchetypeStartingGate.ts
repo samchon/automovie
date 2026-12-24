@@ -8,7 +8,7 @@ import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/START
 import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
 
-/** Constructs the starting gate archetype from its recipe. */
+/** The starting gate of a horse race, a row of stalls with front doors. */
 export namespace AutoMovieArchetypeStartingGate {
   /**
    * A horse-racing starting gate: a row of stalls between padded partitions

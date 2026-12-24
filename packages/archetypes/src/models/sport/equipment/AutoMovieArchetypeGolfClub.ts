@@ -11,7 +11,7 @@ import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLU
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
 
-/** Public operations for Auto Movie Archetype Golf Club. */
+/** A golf club: a driver, an iron or a putter. */
 export namespace AutoMovieArchetypeGolfClub {
   /**
    * The kinds:

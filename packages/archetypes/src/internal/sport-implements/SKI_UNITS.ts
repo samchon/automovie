@@ -24,6 +24,7 @@ export const SKI_UNITS: Readonly<
   bindingLength: "m",
   bindingWidth: "m",
   bindingHeight: "m",
+  heelLift: "degrees",
   linearMass: "kg/m",
   mass: "kg",
 };

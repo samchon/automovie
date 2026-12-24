@@ -10,7 +10,7 @@ import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MA
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
 
-/** Constructs the rowing machine archetype from its recipe. */
+/** A rowing machine or ergometer with a sliding seat and a handle on a chain. */
 export namespace AutoMovieArchetypeRowingMachine {
   /**
    * A rowing machine (an ergometer): a monorail with a sliding seat, a flywheel

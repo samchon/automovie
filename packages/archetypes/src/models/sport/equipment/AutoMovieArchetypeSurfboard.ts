@@ -10,7 +10,7 @@ import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOA
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../../../internal/wearable-geometry/createSurfboardArchetype";
 
-/** Public operations for Auto Movie Archetype Surfboard. */
+/** A surfboard with its fins. */
 export namespace AutoMovieArchetypeSurfboard {
   /**
    * A shortboard lying flat on the ground, its length along `Z` and its nose

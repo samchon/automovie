@@ -7,7 +7,7 @@ import type {
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";
 
-/** Public operations for Auto Movie Archetype Stilt. */
+/** One walking stilt, strapped to the leg of a stilt walker. */
 export namespace AutoMovieArchetypeStilt {
   /**
    * A walking stilt: a foot platform strapped under the foot on an upright pole

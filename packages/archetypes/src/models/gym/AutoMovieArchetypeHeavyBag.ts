@@ -8,7 +8,7 @@ import type {
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
 
-/** Constructs the heavy bag archetype from its recipe. */
+/** A hanging heavy bag, also called a punching bag or sandbag. */
 export namespace AutoMovieArchetypeHeavyBag {
   /**
    * A hanging heavy bag: a cylinder of the drawn height and diameter hanging

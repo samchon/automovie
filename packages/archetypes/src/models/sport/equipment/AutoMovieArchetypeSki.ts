@@ -11,7 +11,7 @@ import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE"
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
 import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
 
-/** Constructs the ski archetype from its recipe. */
+/** One alpine ski with its binding, for downhill skiing. */
 export namespace AutoMovieArchetypeSki {
   /**
    * An alpine ski lying flat on the snow, its tip toward `-Z`.
@@ -21,8 +21,9 @@ export namespace AutoMovieArchetypeSki {
    * meets the snow before and behind, and turns up at both ends. Unloaded it
    * stands on those two places with its middle arched above the snow. Its
    * middle is as thick as Rossignol's patent claims for an alpine ski. A toe and
-   * a heel piece leave a boot's sole between them; they are fixed and do not
-   * release. A size the author does not state is the reference's.
+   * a heel piece leave a boot's sole between them. The heel piece holds the boot until the
+   * channel `bindingRelease` of the staging is above 0, and then tips back by the joint
+   * `heelLift`. A size the author does not state is the reference's.
    *
    * @param params The length and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -52,14 +53,16 @@ export namespace AutoMovieArchetypeSki {
    *   long with `+Y` up and `+X` along the edge, toward the tail on the left
    *   edge and toward the tip on the right; a turning skier sets the ski on one
    *   of them.
+   * - `heelLift`: the heel piece's hinge, degrees from closed.
    */
-  export type Affordance = "stance" | "rest" | "leftEdge" | "rightEdge";
+  export type Affordance = "stance" | "rest" | "leftEdge" | "rightEdge" | "heelLift";
 
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = SKI_REFERENCE;
 
   /**
-   * The sizes that are the reference's unless the author states them, metres:
+   * The sizes that are the reference's unless the author states them, metres unless
+   * stated:
    *
    * - `tip`, `waist`, `tail`: how wide the ski is where it meets the snow in
    *   front, under the boot and where it meets the snow behind.
@@ -73,6 +76,7 @@ export namespace AutoMovieArchetypeSki {
    * - `contact`: how long the base's and the edges' marked places are.
    * - `soleLength`: the boot sole between the binding's two pieces.
    * - `bindingLength`, `bindingWidth`, `bindingHeight`: each of those pieces.
+   * - `heelLift`: how far the heel piece tips back, degrees.
    * - `linearMass`: what the ski weighs for each metre, kilograms. It follows
    *   from `mass` where the author states that.
    */
@@ -93,6 +97,7 @@ export namespace AutoMovieArchetypeSki {
     | "bindingLength"
     | "bindingWidth"
     | "bindingHeight"
+    | "heelLift"
     | "linearMass";
 
   /**

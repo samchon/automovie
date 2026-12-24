@@ -13,7 +13,7 @@ import { JUMP_PIT_SHARED } from "../../../internal/track-apparatus/JUMP_PIT_SHAR
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
 
-/** Constructs the jump pit archetype from its recipe. */
+/** The board and the sand pit of the long jump or the triple jump. */
 export namespace AutoMovieArchetypeJumpPit {
   /**
    * A long or triple jump's take-off board and sand landing area, both flush with

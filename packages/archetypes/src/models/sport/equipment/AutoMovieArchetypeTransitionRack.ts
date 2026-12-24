@@ -8,7 +8,7 @@ import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TR
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
 
-/** Constructs the transition rack archetype from its recipe. */
+/** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
 export namespace AutoMovieArchetypeTransitionRack {
   /**
    * One bay of a triathlon transition rack: a horizontal bar on two A-frame

@@ -8,7 +8,7 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
 
-/** Public operations for Auto Movie Archetype Dumbbell. */
+/** A dumbbell: a short handle between two weights, for one hand. */
 export namespace AutoMovieArchetypeDumbbell {
   /**
    * A dumbbell: a short handle with a steel head at each end, held in one hand.

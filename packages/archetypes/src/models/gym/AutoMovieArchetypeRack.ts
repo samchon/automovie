@@ -10,7 +10,7 @@ import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
 
-/** Public operations for Auto Movie Archetype Rack. */
+/** A squat rack: two uprights with hooks that hold a barbell. */
 export namespace AutoMovieArchetypeRack {
   /**
    * A squat rack: two uprights bored with holes, each with a hook a barbell rests

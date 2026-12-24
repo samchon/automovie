@@ -11,6 +11,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntil } from "../rig-ties/shutUntil";
 
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
@@ -166,6 +168,11 @@ export function declareSnowboard(
       carries: [`${side}-strap`],
       rides: null,
     })),
+    // The ratchet of each buckle holds its closed strap.
+    rig: {
+      channels: bindings.map(({ side }) => releaseChannel(`${side}Buckle`)),
+      couplings: bindings.map(({ side }) => shutUntil<Dimension>(`${side}Strap`, `${side}Buckle`, 0)),
+    },
     sites: touching([
       {
         id: "top",

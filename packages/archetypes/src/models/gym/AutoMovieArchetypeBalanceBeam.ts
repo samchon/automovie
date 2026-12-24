@@ -9,7 +9,7 @@ import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEA
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
 
-/** Constructs the balance beam archetype from its recipe. */
+/** The balance beam of women's gymnastics: a narrow padded beam on two legs. */
 export namespace AutoMovieArchetypeBalanceBeam {
   /**
    * A competition balance beam with a narrow flat bearing surface, shaped sides,

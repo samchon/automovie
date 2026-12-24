@@ -10,7 +10,7 @@ import { EXERCISE_BIKE_FOOTPRINT } from "../../internal/training-apparatus/EXERC
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
 
-/** Constructs the exercise bike archetype from its recipe. */
+/** A stationary exercise bike, also called a spin bike or indoor cycle. */
 export namespace AutoMovieArchetypeExerciseBike {
   /**
    * A stationary exercise bike (an indoor cycle): a frame on a floor base with

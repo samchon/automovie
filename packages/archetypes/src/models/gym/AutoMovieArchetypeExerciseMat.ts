@@ -12,7 +12,7 @@ import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_M
 import { EXERCISE_MAT_UNITS } from "../../internal/training-apparatus/EXERCISE_MAT_UNITS";
 import { createExerciseMat } from "../../internal/training-apparatus/createExerciseMat";
 
-/** Public operations for Auto Movie Archetype Exercise Mat. */
+/** An exercise mat for yoga, stretching or floor work. */
 export namespace AutoMovieArchetypeExerciseMat {
   /**
    * The kinds of mat:

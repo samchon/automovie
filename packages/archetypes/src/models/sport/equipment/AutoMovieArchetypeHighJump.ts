@@ -11,7 +11,7 @@ import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP
 import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
 import { createHighJumpArchetype } from "../../../internal/track-apparatus/createHighJumpArchetype";
 
-/** Constructs the high jump archetype from its recipe. */
+/** The uprights and crossbar of the high jump or the pole vault. */
 export namespace AutoMovieArchetypeHighJump {
   /**
    * The kinds:

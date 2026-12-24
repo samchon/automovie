@@ -14,7 +14,7 @@ import { SQUASH_COURT_UNITS } from "../../../internal/sport-implements/SQUASH_CO
 import { SQUASH_COURT_WIDTH } from "../../../internal/sport-implements/SQUASH_COURT_WIDTH";
 import { createSquashCourtArchetype } from "../../../internal/sport-implements/createSquashCourtArchetype";
 
-/** Constructs the squash court archetype from its recipe. */
+/** A squash court with its four walls, tin and lines. */
 export namespace AutoMovieArchetypeSquashCourt {
   /**
    * A squash court, the World Squash Federation's singles court unless the

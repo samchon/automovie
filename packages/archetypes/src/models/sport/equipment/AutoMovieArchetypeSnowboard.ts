@@ -8,7 +8,7 @@ import { SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOAR
 import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
 import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
 
-/** Constructs the snowboard archetype from its recipe. */
+/** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
 export namespace AutoMovieArchetypeSnowboard {
   /**
    * A snowboard lying on the snow, its nose toward `-Z`.
@@ -49,7 +49,9 @@ export namespace AutoMovieArchetypeSnowboard {
    *   `+X`, socket points at snow level, the edges a turning rider sets the
    *   board on.
    *
-   * `frontStrap` and `rearStrap` are the straps' joints, degrees from closed.
+   * `frontStrap` and `rearStrap` are the straps' joints, degrees from closed. A closed
+   * strap stays shut until the channel `frontBuckle` or `rearBuckle` of the staging is
+   * above 0.
    */
   export type Affordance =
     | "top"

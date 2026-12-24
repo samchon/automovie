@@ -2,6 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { LARIAT_REFERENCE } from "./LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
@@ -31,6 +34,10 @@ export function createLariatArchetype(
           coilRadius: "The tail is wound in a coil.",
           mass: "Weigh the complete rope.",
         }),
+        // Drawn shut, the loop is as small as its eye.
+        laws: {
+          close: scaled(0.5, difference(quantity<Dimension>("loop"), quantity<Dimension>("hondoLength"))),
+        },
         constraints: [
           {
             terms: { hondoLength: 1, diameter: -3 },

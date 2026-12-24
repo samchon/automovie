@@ -14,7 +14,7 @@ import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RU
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBallArchetype } from "../../../internal/seeded-parameters/createBallArchetype";
 
-/** Constructs the ball archetype from its recipe. */
+/** Balls of the ball sports, from a football to a golf ball, and the ice hockey puck. */
 export namespace AutoMovieArchetypeBall {
   /**
    * A ball or puck of any kind, resting on the floor at the origin.

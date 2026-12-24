@@ -9,7 +9,7 @@ import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
 
-/** Constructs the relay baton archetype from its recipe. */
+/** The baton that runners of a relay race hand on. */
 export namespace AutoMovieArchetypeRelayBaton {
   /**
    * A relay baton: a smooth hollow tube of round section.

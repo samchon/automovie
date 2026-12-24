@@ -11,7 +11,7 @@ import { BARBELL_RULE } from "../../internal/load-models/BARBELL_RULE";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 
-/** Constructs the barbell archetype from its recipe. */
+/** A weightlifting barbell: the long steel bar that weight plates slide onto. */
 export namespace AutoMovieArchetypeBarbell {
   /**
    * The kinds of bar, by the IWF's rules:

@@ -9,7 +9,7 @@ import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STAR
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
 
-/** Constructs the starting block archetype from its recipe. */
+/** The starting blocks a sprinter pushes off from. */
 export namespace AutoMovieArchetypeStartingBlock {
   /**
    * A sprinter's starting block: a rail along the lane with a front and a rear

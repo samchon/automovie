@@ -11,7 +11,7 @@ import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARM
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";
 import { KENDO_ARMOUR_FIK_SOURCE } from "../../../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
 
-/** Constructs the kendo armour archetype from its recipe. */
+/** One piece of kendo armour or bogu: helmet, breastplate, glove or waist guard. */
 export namespace AutoMovieArchetypeKendoArmour {
   /**
    * A piece of kendo armour (bogu), worn on one body region: the helmet

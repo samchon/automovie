@@ -11,7 +11,7 @@ import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
 
-/** Constructs the bench archetype from its recipe. */
+/** A weight bench, flat or adjustable, to lie or sit on for a press. */
 export namespace AutoMovieArchetypeBench {
   /**
    * A weight bench, lain on for a press or sat on.

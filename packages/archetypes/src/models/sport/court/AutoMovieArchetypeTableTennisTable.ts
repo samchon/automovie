@@ -12,7 +12,7 @@ import { TABLE_TENNIS_TABLE_UNITS } from "../../../internal/racquet-geometry/TAB
 import { TABLE_TENNIS_TABLE_WIDTH } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_WIDTH";
 import { createTableTennisTableArchetype } from "../../../internal/racquet-geometry/createTableTennisTableArchetype";
 
-/** Constructs the table tennis table archetype from its recipe. */
+/** A table tennis or ping-pong table with its net. */
 export namespace AutoMovieArchetypeTableTennisTable {
   /**
    * A table tennis table, the ITTF Laws' unless the author states other sizes:

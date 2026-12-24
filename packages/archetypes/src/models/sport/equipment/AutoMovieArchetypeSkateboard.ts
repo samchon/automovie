@@ -9,7 +9,7 @@ import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBO
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
 import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
 
-/** Constructs the skateboard archetype from its recipe. */
+/** A skateboard with its trucks and wheels. */
 export namespace AutoMovieArchetypeSkateboard {
   /**
    * A skateboard standing on its wheels, its nose toward `-Z`.

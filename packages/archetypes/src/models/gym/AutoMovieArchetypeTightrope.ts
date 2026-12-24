@@ -7,7 +7,7 @@ import type {
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
 
-/** Public operations for Auto Movie Archetype Tightrope. */
+/** A tightrope, high wire or slackline between two posts. */
 export namespace AutoMovieArchetypeTightrope {
   /**
    * A tightrope or slackline: a wire stretched level between two anchor posts.

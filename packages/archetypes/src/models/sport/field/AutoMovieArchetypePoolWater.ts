@@ -7,7 +7,7 @@ import type {
 import { POOL_WATER_UNITS } from "../../../internal/field-and-court/POOL_WATER_UNITS";
 import { createPoolWaterArchetype } from "../../../internal/field-and-court/createPoolWaterArchetype";
 
-/** Public operations for Auto Movie Archetype Pool Water. */
+/** The water of a swimming pool. */
 export namespace AutoMovieArchetypePoolWater {
   /**
    * A rectangular pool water surface at local Y = 0, with positive Y up. The

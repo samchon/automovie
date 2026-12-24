@@ -14,7 +14,7 @@ import { VAULTING_POLE_TOLERANCE } from "../../../internal/sport-implements/VAUL
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../../../internal/sport-implements/createVaultingPoleArchetype";
 
-/** Constructs the vaulting pole archetype from its recipe. */
+/** The long pole a pole vaulter runs with, plants and bends. */
 export namespace AutoMovieArchetypeVaultingPole {
   /**
    * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box

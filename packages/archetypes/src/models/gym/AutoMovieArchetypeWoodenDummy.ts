@@ -7,7 +7,7 @@ import type {
 import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
 import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
 
-/** Constructs the wooden dummy archetype from its recipe. */
+/** A wing chun wooden dummy, the armed post of martial arts training. */
 export namespace AutoMovieArchetypeWoodenDummy {
   /**
    * A wing chun wooden dummy: an upright trunk with two upper arms, a middle arm

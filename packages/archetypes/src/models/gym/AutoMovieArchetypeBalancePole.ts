@@ -7,7 +7,7 @@ import type {
 import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 
-/** Public operations for Auto Movie Archetype Balance Pole. */
+/** The long pole a tightrope walker balances with. */
 export namespace AutoMovieArchetypeBalancePole {
   /**
    * A wire walker's balancing pole: a long, heavy rod held across the body.

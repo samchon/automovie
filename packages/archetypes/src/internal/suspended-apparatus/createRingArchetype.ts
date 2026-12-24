@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { RING_BANDS } from "./RING_BANDS";
@@ -13,7 +14,7 @@ export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRing.Affordance, Dimension> {
-  const { size, platform, postDiameter, mass, apron, postInset, rope, levels } = params;
+  const { size, platform, postDiameter, mass, apron, postInset, rope, give, levels } = params;
   const stated = {
     size,
     platform,
@@ -22,6 +23,7 @@ export function createRingArchetype(
     apron,
     postInset,
     rope,
+    give,
     topRope: params.topRope ?? (levels === undefined ? undefined : Math.max(...levels)),
   };
   return declareRing(
@@ -62,6 +64,9 @@ function withLimits(
         mass: "Measured mass of the apparatus.",
         postDiameter: "Measured postDiameter of the apparatus.",
       }),
+      ...(stated.give === undefined
+        ? {}
+        : { give: authoredLimit<Dimension>("m", "A rope gives under what leans on it.") }),
     },
   };
 }

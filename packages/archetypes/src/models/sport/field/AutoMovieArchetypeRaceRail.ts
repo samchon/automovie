@@ -8,7 +8,7 @@ import { RACE_RAIL_LAP } from "../../../internal/track-apparatus/RACE_RAIL_LAP";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 
-/** Constructs the race rail archetype from its recipe. */
+/** The white rail round a racecourse for horses. */
 export namespace AutoMovieArchetypeRaceRail {
   /**
    * A racecourse's inner rail round an oval of two straights and two half

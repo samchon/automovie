@@ -8,7 +8,7 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
 
-/** Constructs the plyo box archetype from its recipe. */
+/** A plyo box to jump or step onto. */
 export namespace AutoMovieArchetypePlyoBox {
   /**
    * A plyometric box: a closed wooden box stepped or jumped onto.

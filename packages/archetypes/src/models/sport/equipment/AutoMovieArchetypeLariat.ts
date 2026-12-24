@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
@@ -9,7 +10,7 @@ import { LARIAT_SEGMENTS } from "../../../internal/sport-implements/LARIAT_SEGME
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
 
-/** Public operations for Auto Movie Archetype Lariat. */
+/** A lariat, lasso or catch rope: a loop that runs through an eye, with its coiled tail. */
 export namespace AutoMovieArchetypeLariat {
   /**
    * The affordance ids:
@@ -18,8 +19,12 @@ export namespace AutoMovieArchetypeLariat {
    * - `coils`: the tail the rein hand holds.
    * - `hondo`: the eye the loop runs through.
    * - `loop`: the loop's centre, its `+Y` the loop's normal.
+   * - `close`: without `matter`, how far the hondo has run in and drawn the loop
+   *   smaller, metres of its radius.
+   * - `draw`: how far the hand and the coils went back for it; it follows `close`.
+   * - `eye`, `tail`: with `matter`, where the loop and the spoke are fast to the hondo.
    */
-  export type Affordance = "spoke" | "coils" | "hondo" | "loop";
+  export type Affordance = "spoke" | "coils" | "hondo" | "loop" | "close" | "draw" | "eye" | "tail";
 
   /**
    * The free dimensions, metres unless stated:
@@ -32,6 +37,8 @@ export namespace AutoMovieArchetypeLariat {
    * - `coilRadius`: the coiled tail's, to the rope's middle.
    * - `slack`: from the swinging hand to the coil.
    * - `holdLength`: the rope one hand takes.
+   * - `close`: how far the hondo runs in until the loop is as small as it; it follows
+   *   from both.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -43,9 +50,10 @@ export namespace AutoMovieArchetypeLariat {
     | "coilRadius"
     | "slack"
     | "holdLength"
+    | "close"
     | "mass";
   /** The parameters: the rope and how it is held, as its author measured it. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Exclude<Dimension, "close">, number>> {
     location?: IAutoMovieCompilerLocation;
     length: number;
     diameter: number;
@@ -60,6 +68,8 @@ export namespace AutoMovieArchetypeLariat {
      * @minimum 1
      */
     turns: number;
+    /** What was measured of the rope's section; absent, the rope is stiff. */
+    matter?: IAutoMovieModelLine.IMatter;
     /** The model's id, unique in a scene; `lariat` when absent. */
     id?: string;
   }
@@ -72,8 +82,9 @@ export namespace AutoMovieArchetypeLariat {
    * It lies open on the floor: the loop a circle centred over the origin, the
    * hondo an eye standing across it at its `+Z` point, the spoke running from it
    * along `+Z`, and the coils lying beyond. The loop passes over the eye's lower
-   * strand, so it tips by one rope's thickness over its width. The rope is rigid
-   * here: an act swings, throws and settles the loop by posing it. `spoke` is
+   * strand, so it tips by one rope's thickness over its width. With its
+   * `matter` the rope is limp and swings, flies and settles by its own weight. Without
+   * it an act poses the stiff loop and draws it shut by `close`. `spoke` is
    * the swinging hand's hold, at the spoke's far end where the hand takes loop
    * and spoke together; `coils` is the tail the rein hand holds; `hondo` is the
    * eye; `loop` the loop's centre, its `+Y` the loop's normal.

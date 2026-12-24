@@ -10,7 +10,7 @@ import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BAN
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
 
-/** Constructs the pool edge archetype from its recipe. */
+/** The edge of a swimming pool: its deck and wall, or a starting block to dive from. */
 export namespace AutoMovieArchetypePoolEdge {
   /**
    * The kinds:

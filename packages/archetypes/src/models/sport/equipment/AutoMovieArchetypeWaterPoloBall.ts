@@ -10,7 +10,7 @@ import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_PO
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
 
-/** Constructs the water polo ball archetype from its recipe. */
+/** The ball of water polo, in the men's or the women's size. */
 export namespace AutoMovieArchetypeWaterPoloBall {
   /**
    * A single water polo ball of the men's or the women's regulation size, or of

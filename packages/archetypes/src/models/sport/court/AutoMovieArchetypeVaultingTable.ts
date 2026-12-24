@@ -11,7 +11,7 @@ import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAU
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
 
-/** Constructs the vaulting table archetype from its recipe. */
+/** The vaulting table or horse a gymnast's hands push off from. */
 export namespace AutoMovieArchetypeVaultingTable {
   /**
    * The kinds:

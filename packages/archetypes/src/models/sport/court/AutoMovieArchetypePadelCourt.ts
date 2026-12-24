@@ -13,7 +13,7 @@ import { PADEL_COURT_WALL } from "../../../internal/sport-implements/PADEL_COURT
 import { PADEL_COURT_WIDTH } from "../../../internal/sport-implements/PADEL_COURT_WIDTH";
 import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
 
-/** Constructs the padel court archetype from its recipe. */
+/** A padel court with its glass walls, mesh fences and net. */
 export namespace AutoMovieArchetypePadelCourt {
   /**
    * A padel court, the International Padel Federation's unless the author states

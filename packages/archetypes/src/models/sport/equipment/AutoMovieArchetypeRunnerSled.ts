@@ -9,7 +9,7 @@ import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
 import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
 
-/** Constructs the recreational runner sled a seated rider rides downhill. */
+/** A snow sled on two steel runners that a seated rider steers. */
 export namespace AutoMovieArchetypeRunnerSled {
   /**
    * A steel-runner sled: a birch deck on two runners, with a steering bar ahead

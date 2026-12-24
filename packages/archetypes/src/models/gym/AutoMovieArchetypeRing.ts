@@ -10,7 +10,7 @@ import { RING_GUIDE } from "../../internal/suspended-apparatus/RING_GUIDE";
 import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
 import { createRingArchetype } from "../../internal/suspended-apparatus/createRingArchetype";
 
-/** A roped training ring with a canvas and named corner contacts. */
+/** A boxing, kickboxing or wrestling ring: a raised canvas inside ropes on four posts. */
 export namespace AutoMovieArchetypeRing {
   /**
    * A boxing or kickboxing ring: a square raised platform with a corner post at
@@ -22,6 +22,10 @@ export namespace AutoMovieArchetypeRing {
    * `westRope`) is a bar a fighter leans on or a hand takes, its `+Y` toward
    * the ring's middle; `corner<n>` is the top of each post, counted round from
    * `+X +Z`.
+   *
+   * With a stated `give` the ropes yield. The channels `northRope1Sag` to
+   * `westRope4Sag`, one for each rope and counted as `levels` are, say how many metres
+   * the middle of a rope lies outward from its place at rest, and the staging sets them.
    *
    * @param params Measurements and source for one apparatus.
    * @param seed Selects any unspecified catalogue or regulation dimensions.
@@ -82,10 +86,11 @@ export namespace AutoMovieArchetypeRing {
    * - `postInset`: from the deck's edge in to each post's axis, no more than
    *   `apron`; as much as `apron` puts the posts at the ropes' corners.
    * - `rope`: a rope's thickness.
+   * - `give`: how far the middle of a rope goes outward at most under what leans on it.
    * - `mass`: kilograms.
    */
   export type Dimension =
-    | "size" | "platform" | "topRope" | "postDiameter" | "apron" | "postInset" | "rope" | "mass";
+    | "size" | "platform" | "topRope" | "postDiameter" | "apron" | "postInset" | "rope" | "give" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -97,6 +102,9 @@ export namespace AutoMovieArchetypeRing {
     location?: IAutoMovieCompilerLocation;
     postDiameter: number;
     mass: number;
+
+    /** Greatest give of each rope's middle, metres; absent, the ropes stay straight. */
+    give?: number;
 
     /**
      * Each rope's height above the canvas, metres; the guide's four when absent.

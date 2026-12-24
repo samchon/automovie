@@ -9,7 +9,7 @@ import { POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_M
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
 import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
 
-/** Public operations for Auto Movie Archetype Polo Mallet. */
+/** The mallet a polo player strikes the ball with from the saddle. */
 export namespace AutoMovieArchetypePoloMallet {
   /**
    * The affordance ids:

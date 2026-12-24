@@ -9,7 +9,7 @@ import { BOWLING_LANE_REFERENCE } from "../../../internal/sport-implements/BOWLI
 import { BOWLING_LANE_UNITS } from "../../../internal/sport-implements/BOWLING_LANE_UNITS";
 import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
 
-/** Constructs the bowling lane from its recipe. */
+/** A ten-pin bowling lane with its approach, gutters and pin spots. */
 export namespace AutoMovieArchetypeBowlingLane {
   /**
    * A lane with the foul line at Z=0, the approach along −Z and ten pin spots

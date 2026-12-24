@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 
 /**
  * A square raised platform with a post at each corner and ropes round it at the
@@ -16,11 +17,12 @@ import { touching } from "../contact-surfaces/touching";
  * corners to the posts, which stand farther out; they vanish where a post stands at
  * the corner itself.
  *
- * The ropes stay straight when a body leans on them.
+ * With a stated give each rope runs straight from either corner to what leans on its
+ * middle, as far outward as its own channel says.
  */
 export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
-  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location" | "give">,
   levels: readonly number[],
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
@@ -61,6 +63,7 @@ export function declareRing(
       to: first,
       along: x,
       out: { x: 0, y: 0, z: -1 },
+      lean: -1,
     },
     {
       name: "south",
@@ -68,6 +71,7 @@ export function declareRing(
       to: fourth,
       along: x,
       out: { x: 0, y: 0, z: 1 },
+      lean: 1,
     },
     {
       name: "east",
@@ -75,6 +79,7 @@ export function declareRing(
       to: first,
       along: z,
       out: { x: -1, y: 0, z: 0 },
+      lean: 1,
     },
     {
       name: "west",
@@ -82,13 +87,29 @@ export function declareRing(
       to: second,
       along: z,
       out: { x: 1, y: 0, z: 0 },
+      lean: -1,
     },
   ] as const;
   const highest: number = Math.max(...levels);
+  // A level rope has its own X upward, so a turn about it takes the middle sideways.
+  const gives = params.give === undefined
+    ? []
+    : sides.flatMap(({ name, lean }) =>
+        levels.map((_, index) => saggingBar<AutoMovieArchetypeRing.Dimension>({
+          part: `${name}Rope${index + 1}`,
+          span: size,
+          sag: { dimension: "give" },
+          about: { x: lean, y: 0, z: 0 },
+          wire: true,
+        })));
   return {
     type: "model", location: params.location, id: params.id ?? "ring",
     name: "ring",
     draw,
+    ...(gives.length > 0 && {
+      bends: gives.map(({ bend }) => bend),
+      rig: { channels: gives.flatMap(({ channels }) => channels) },
+    }),
     parts: [
       {
         id: "platform",

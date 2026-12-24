@@ -8,10 +8,8 @@ import type {
 
 import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
@@ -85,14 +83,14 @@ export function createTubeBand(
           strap: "A handle hangs clear of the tube.",
           handleLength: "A hand closes on the handle.",
           handleDiameter: "A hand closes round the handle.",
+          strapDiameter: "The handle hangs on two straps.",
         }),
-        ...statedLimits<Dimension>(params, RESISTANCE_BAND_UNITS, { strapDiameter: "The handle hangs on two straps." }),
         pull: {
           minimum: 0, maximum: null, unit: "N",
           source: "Measured force that draws the tube to twice its length.",
         },
       },
-      laws: openLaws<Dimension>(params, { strapDiameter: scaled(0.5, handleDiameter) }),
+      laws: { strapDiameter: scaled(0.5, handleDiameter) },
     },
     parts: halves.map(({ name, side }): Node<IAutoMovieModelElement> => ({
       id: `handle-${name}`,
@@ -125,8 +123,20 @@ export function createTubeBand(
         rides: twist,
       },
     ]),
-    // A half draws out as a cord that keeps its thickness. Nothing pulls its handle
-    // back: `pull` is a figure of the band that moves nothing.
+    ...(params.pull !== undefined && {
+      // At twice the band's length each half is drawn out by its own.
+      rig: {
+        coordinates: halves.map(({ stretch }) => ({
+          coordinate: { of: stretch },
+          stiffness: {
+            operator: "/",
+            left: quantity<Dimension>("pull"),
+            right: scaled(0.5, length),
+          } as const,
+        })),
+      },
+    }),
+    // A half draws out as a cord that keeps its thickness.
     lines: halves.flatMap(({ name, side }): Node<IAutoMovieModelLine>[] => [
       {
         id: `tube-${name}`,

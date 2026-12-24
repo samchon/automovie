@@ -14,7 +14,7 @@ import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHoc
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
 
-/** Constructs the stick archetype from its recipe. */
+/** The sticks of the stick sports: ice hockey, field hockey, lacrosse and the cricket bat. */
 export namespace AutoMovieArchetypeStick {
   /**
    * Reads a saved stick recipe using its canonical producer.

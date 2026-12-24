@@ -10,7 +10,7 @@ import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
 import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
 
-/** Constructs the cricket wicket from its recipe. */
+/** A cricket wicket: three stumps with two bails on them. */
 export namespace AutoMovieArchetypeCricketWicket {
   /**
    * A cricket wicket at the origin, with three separately named stumps and two

@@ -10,7 +10,7 @@ import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
 
-/** Constructs the rhythmic ball archetype from its recipe. */
+/** The rubber ball of rhythmic gymnastics. */
 export namespace AutoMovieArchetypeRhythmicBall {
   /**
    * A rubber competition ball for rhythmic gymnastics, filled with air: its mass

@@ -12,7 +12,7 @@ import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLO
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
 
-/** Constructs the boxing glove archetype from its recipe. */
+/** One padded boxing glove with its cuff. */
 export namespace AutoMovieArchetypeBoxingGlove {
   /**
    * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff

@@ -10,7 +10,7 @@ import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
 
-/** Constructs the pull up bar archetype from its recipe. */
+/** A bar on two posts to hang or swing from: a pull-up bar or a horizontal bar. */
 export namespace AutoMovieArchetypePullUpBar {
   /**
    * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a

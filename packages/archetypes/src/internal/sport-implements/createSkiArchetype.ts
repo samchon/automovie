@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
+import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { withReference } from "../authored-measures/withReference";
 import { SKI_BANDS } from "./SKI_BANDS";
@@ -34,6 +35,7 @@ export function createSkiArchetype(
             unit: "m",
             source: "The boot stands behind the ski's middle or ahead of it.",
           },
+          heelLift: angleLimit(1, 90, "The heel piece tips back off the boot."),
         },
         // The whole weight or the weight of each metre; the other one follows.
         laws: weighed

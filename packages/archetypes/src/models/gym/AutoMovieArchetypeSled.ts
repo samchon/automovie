@@ -8,7 +8,7 @@ import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
 
-/** Constructs the sled archetype from its recipe. */
+/** A push sled, also called a prowler, with two poles to push it by. */
 export namespace AutoMovieArchetypeSled {
   /**
    * A push sled: a weighted base on the floor with two upright poles a pusher

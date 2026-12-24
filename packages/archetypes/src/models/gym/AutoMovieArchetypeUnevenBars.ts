@@ -9,7 +9,7 @@ import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BAR
 import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
 
-/** Constructs the uneven bars archetype from its recipe. */
+/** The uneven bars of women's gymnastics: a low and a high rail on guyed posts. */
 export namespace AutoMovieArchetypeUnevenBars {
   /**
    * Competition uneven bars at the chosen inner diagonal distance. The bars run

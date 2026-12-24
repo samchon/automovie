@@ -7,7 +7,7 @@ import { PUTTING_GREEN_CUP_DEPTH } from "../../../internal/field-and-court/PUTTI
 import { PUTTING_GREEN_CUP_DIAMETER } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
 
-/** Public operations for Auto Movie Archetype Putting Green. */
+/** A golf green with its hole. */
 export namespace AutoMovieArchetypePuttingGreen {
   /**
    * A square putting green with its cup at the centre, the putting surface at Y
