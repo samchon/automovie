@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { flyBody } from "../internal/free-flight/flyBody";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
 import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
@@ -303,9 +303,6 @@ export namespace AutoMoviePhysicsFlight {
    * touches and with the turns, and not with a frame rate.
    */
   export function fly(props: IProps): IAutoMovieStagingResult<IFlight> {
-    // @todo Fix the begin from the wishes, write the way as a formula, turn the
-    // body by its momentum and stop at the first proven touch. Every body that no
-    // relation holds needs it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsFlight.fly", props);
+    return flyBody(props);
   }
 }

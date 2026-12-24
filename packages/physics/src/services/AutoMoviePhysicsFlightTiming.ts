@@ -1,6 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { timeFlight } from "../internal/free-flight/timeFlight";
 import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 
 /** Tell how long a flight lasts before any other time of a staging is known. */
@@ -46,8 +46,6 @@ export namespace AutoMoviePhysicsFlightTiming {
    * each wish, or of a few flights when forces depend on speed.
    */
   export function time(props: IProps): IAutoMovieStagingResult<ITime> {
-    // @todo Solve the fall for the time under the stated height, speed and
-    // direction. The times of a staging need it before a flight exists.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsFlightTiming.time", props);
+    return timeFlight(props);
   }
 }
