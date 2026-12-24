@@ -13,7 +13,7 @@ import type {
   IAutoMovieStagingMeasure,
 } from "@automovie/interface";
 import type * as motions from "@automovie/motions";
-import type { IAutoMovieMotionStance } from "@automovie/motions";
+import { AutoMovieMotionWalk, type IAutoMovieMotionStance } from "@automovie/motions";
 
 import type { IPlaygroundStaging } from "../../playground/structures/IPlaygroundStaging";
 import type { IScene } from "../structures/IScene";
@@ -71,6 +71,65 @@ export namespace StageBuild {
       id: names.length === 1 ? player : `${player} ${index + 1}`, player, at,
       ...(index > 0 || from === undefined ? {} : { from }), plays: { type: "case", name, person },
     }));
+  }
+
+  /** Somebody who walks, with places on the ground of the part. */
+  export interface IWalker {
+    /** Name in the measured population. */
+    readonly person: string;
+
+    /** Where the walk begins. The middle when absent, and faced along the way without a `yaw`. */
+    readonly from?: IScenePart.IPlace;
+
+    /** Corners of the way. The last one may state the `yaw` to which the person turns there. Nobody goes when absent. */
+    readonly to?: readonly [IScenePart.IPlace, ...IScenePart.IPlace[]];
+
+    /** `walk` when absent. */
+    readonly pace?: keyof typeof PACES;
+  }
+
+  /**
+   * Persons who walk side by side or towards each other, and stand where they come to.
+   *
+   * It joins the acts of a story: the way ends at the stated place whoever walks it, so the part
+   * after it begins there.
+   */
+  export function walks(
+    player: string,
+    walkers: Readonly<Record<string, IWalker>>,
+    at: IScenePart.IPlace = {},
+    from?: number,
+  ): IScenePart {
+    const persons = Object.entries(walkers).map(([subject, { person, from: { x = 0, z = 0, yaw } = {}, to, pace = "walk" }]) => {
+      const faced: number = yaw ?? (to === undefined ? 0 : (Math.atan2((to[0].x ?? 0) - x, (to[0].z ?? 0) - z) * 180) / Math.PI);
+      return { subject, person, x, z, yaw: faced, to, pace };
+    });
+    return {
+      id: `${player} ${Object.keys(walkers).join(" and ")} from ${persons.map(({ x, z }) => `${x} ${z}`).join(", ")}`,
+      player, at, ...(from === undefined ? {} : { from }),
+      plays: {
+        type: "composition", expects: [],
+        composition: {
+          performers: persons.map(({ subject, person, x, z, yaw }) => ({ subject, body: person, x, y: 0, z, yaw })),
+          objects: [],
+          acts: persons.map(({ subject, to, pace, ...stood }) => {
+            if (to === undefined) {
+              const bears = (end: string) => ({ a: on("ground", "top"), b: on(subject, end), hold: KEPT });
+              return act(`${subject} stands`, [subject], "AutoMovieMotionContact", "bear", {
+                ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")], lasts: null, balanced: [subject], pose: UNSTATED,
+              });
+            }
+            const { step, ...gait } = PACES[pace];
+            const [first, ...others] = to.map((corner) => cornerFrom(stood, corner));
+            const ends: number | undefined = to.at(-1)!.yaw;
+            return act(`${subject} walks`, [subject], "AutoMovieMotionWalk", "walk", {
+              body: subject, by: "scene", ...gait,
+              steps: AutoMovieMotionWalk.along({ points: [first!, ...others], step, ...(ends === undefined ? {} : { ends: ends - stood.yaw }) }),
+            });
+          }),
+        },
+      },
+    };
   }
 
   type Motions = typeof motions;
@@ -154,5 +213,23 @@ export namespace StageBuild {
     return { type: "condition", id, location: LOCATION, required: true, when: { type: "moment", at: when }, that: { type: "within", measure, within } };
   }
 }
+
+/** A corner of the ground as whoever stands at a place sees it, to the left and ahead. */
+function cornerFrom(stood: Required<IScenePart.IPlace>, { x = 0, z = 0 }: IScenePart.IPlace): AutoMovieMotionWalk.IPlace {
+  const turned: number = (stood.yaw * Math.PI) / 180;
+  const [aside, ahead] = [x - stood.x, z - stood.z];
+  return { x: aside * Math.cos(turned) - ahead * Math.sin(turned), z: aside * Math.sin(turned) + ahead * Math.cos(turned) };
+}
+
+/** Every direction stays as it is at the begin of the staging. */
+const STOOD = { type: "kept", at: { type: "instant", id: "opens" } } as const;
+const KEPT: IAutoMovieDirections = { x: STOOD, y: STOOD, z: STOOD, turnX: STOOD, turnY: STOOD, turnZ: STOOD };
+
+/** Metres and seconds of a step, chosen for grown persons, since the way is stated in metres. */
+const PACES = {
+  stroll: { step: 0.52, seconds: 0.66, arms: { swings: 0.2 } },
+  walk: { step: 0.65, seconds: 0.54, arms: { swings: 0.31 } },
+  hurry: { step: 0.75, seconds: 0.46, leans: 0.04, arms: { swings: 0.43 } },
+} as const satisfies Record<string, Pick<AutoMovieMotionWalk.IWalk, "seconds" | "leans" | "arms"> & Pick<AutoMovieMotionWalk.IWay, "step">>;
 
 const LOCATION: IAutoMovieCompilerLocation = { file: "gallery/src/scenes/data/StageBuild.ts", line: 1, column: 1 };
