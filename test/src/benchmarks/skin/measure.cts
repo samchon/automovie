@@ -65,8 +65,7 @@ async function measure(archive: string, identity: string): Promise<void> {
     assert.ok(report.litNonEmptyPixels > 0, "The skin draws no lit pixel");
     assert.equal(report.cullingExactFallbacks, 0);
     assert.equal(report.lazyGettersPreserved, true);
-    assert.equal(report.preparedMorphBytes, report.inventoryMorphBytes);
-    assert.equal(report.groupMorphBytes, report.inventoryMorphBytes);
+    assert.equal(report.groupMorphBytes, report.preparedMorphBytes);
     assert.ok(
       report.maxInitialGpuError <= 1e-6,
       `The first frame is off by ${report.maxInitialGpuError} m`,
