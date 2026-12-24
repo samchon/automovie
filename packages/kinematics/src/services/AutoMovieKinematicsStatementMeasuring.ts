@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingRank,
@@ -14,6 +13,8 @@ import type {
   AutoMoviePhysicsClearancePreparing,
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
+
+import { measureStatement } from "../internal/statement-measuring/measureStatement";
 
 /** Tell how far a pose is from what a statement asks. */
 export namespace AutoMovieKinematicsStatementMeasuring {
@@ -214,9 +215,6 @@ export namespace AutoMovieKinematicsStatementMeasuring {
    * over the links above the frames, and one step for each unknown.
    */
   export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
-    // @todo Place the frames of the statement, compare them direction by
-    // direction and give the change with each unknown. Every part that asks
-    // whether something holds needs one and the same answer.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsStatementMeasuring.measure", props);
+    return measureStatement(props);
   }
 }

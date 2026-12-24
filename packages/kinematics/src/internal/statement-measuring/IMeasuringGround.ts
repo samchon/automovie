@@ -1,0 +1,33 @@
+import type { AutoMovieCompilerSide, IAutoMovieResolvedStaging } from "@automovie/interface";
+
+import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import type { IFrameScene } from "../frame-reading/IFrameScene";
+import type { IMeasuringScene } from "./IMeasuringScene";
+import type { StatementAsk } from "./StatementAsk";
+
+/** Everything that stays while a pose of one second is searched. */
+export interface IMeasuringGround {
+  /** The staging that was read. */
+  readonly staging: IAutoMovieResolvedStaging;
+
+  /** The second. */
+  readonly second: number;
+
+  /** From which side it is read. */
+  readonly side: AutoMovieCompilerSide;
+
+  /** The second of each moment. */
+  readonly seconds: Float64Array;
+
+  /** What each statement asks, by its number. */
+  readonly asks: ReadonlyMap<number, readonly StatementAsk[]>;
+
+  /** What frames are placed from beside the links of the pose. */
+  readonly placing: Omit<IFrameScene, "links">;
+
+  /** Poses at other moments, by the number of the moment. */
+  readonly kept: ReadonlyMap<number, IMeasuringScene>;
+
+  /** The solids that keep a distance, or `null`. */
+  readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+}
