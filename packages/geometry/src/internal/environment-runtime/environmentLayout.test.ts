@@ -389,6 +389,12 @@ test("as many groups stand as a room holds, and a piece that overlaps another st
   assert.equal(pieces.faults.length, 1);
   assert.match(pieces.faults[0]!.message, /^b overlaps a by /);
   assert.deepEqual(pieces.state.layout.placements.map(({ frame }) => frame.position.x), [0, 0.25]);
+  // The corner of a turned piece reaches 0.707 m, so at 1.2 m it stands in the other one, and at 1.25 m it does not.
+  const turned = (x: number) => furnish({ pieces: [{ id: "a", model, relation: { type: "at", at: { x: 0, z: 0 } } },
+    { id: "b", model, relation: { type: "at", at: { x, z: 0 }, heading: 45 } }] }).faults.map(({ message }) => message);
+  assert.equal(turned(1.2).length, 1);
+  assert.match(turned(1.2)[0]!, /^b overlaps a by 0.007/);
+  assert.deepEqual(turned(1.25), []);
 });
 
 test("of two features of one name the first stands, and a region past the parcel lies as it is drawn", (): void => {

@@ -12,6 +12,8 @@ import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { partSolids } from "../model-relation/partSolids";
+import { solidCore } from "../model-relation/solidCore";
 import { restExtent } from "../model-runtime/restExtent";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import {
@@ -20,10 +22,12 @@ import {
 } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
+import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IStandingBody } from "./IStandingBody";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
@@ -32,11 +36,14 @@ import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
 import { planOverlap } from "./planOverlap";
 import { planPieces } from "./planPieces";
+import { standingBodies } from "./standingBodies";
+import { supportArea } from "./supportArea";
 
 // Holodeck 362b8ed9 ai2holodeck/generation/floor_objects.py:710-766.
 // Author relations fix orientations. Only repeated groups enumerate slots.
-// A piece that overlaps, leaves the room or fills a free space stands where it is
-// declared, and is reported.
+// Pieces overlap where their solids do, so a stool may stand under a table. What stays
+// free is an area of the floor. A piece that overlaps, leaves the room or fills a free
+// space stands where it is declared, and is reported.
 export function environmentFurnishing(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentFurnishing,
   frame: IAutoMovieRigidTransform, interior?: IAutoMovieVector3[][],
@@ -79,8 +86,6 @@ export function environmentFurnishing(
     "A room needs a floor", undefined, undefined, undefined, undefined, true);
   if (room.type === "room" && !interior)
     throw new EnvironmentFault([...field, "room"], "The room has no floor");
-  if (frame.rotation.x || frame.rotation.z)
-    tell(new EnvironmentFault(field, "Keep the furnished floor level"));
   const outline = room.type === "size"
     ? rectangle(-room.width / 2, -room.depth / 2, room.width, room.depth)
     : interior![0]!;
@@ -90,6 +95,8 @@ export function environmentFurnishing(
   const zones: IZone[] = [];
   const placed: IItem[] = [];
   const extents = new Map<IEnvironmentInput.IModel, Box>();
+  const cores = new Map<IEnvironmentInput.IModel, readonly ISeparationCore[]>();
+  const pairs = new Map<string, readonly [IStandingBody, IStandingBody]>();
   const world = prepareCompose(frame);
   const eps: number = placeWeldDistance([...outline, frame.position]);
   for (const hole of interior?.slice(1) ??
@@ -228,6 +235,28 @@ export function environmentFurnishing(
     const box = restExtent(model.scene.parts);
     extents.set(model, box);
     return box;
+  }
+
+  /** How deep two pieces stand in each other, metres. */
+  function depthOf(a: IItem, b: IItem): number {
+    const key: string = JSON.stringify([a.piece.model, b.piece.model]);
+    let pair = pairs.get(key);
+    if (!pair) {
+      const [own, met] = standingBodies([solidsOf(a.model), solidsOf(b.model)]);
+      pairs.set(key, pair = [own!, met!]);
+    }
+    return pair[0].depth(a.pose, pair[1], b.pose);
+  }
+
+  /** The solids of a model at rest. A model that declares none has the hulls of its parts. */
+  function solidsOf(model: IEnvironmentInput.IModel): readonly ISeparationCore[] {
+    let known = cores.get(model);
+    if (known) return known;
+    const { scene: { parts }, solids } = model;
+    const built = parts.filter(({ id }) => Object.hasOwn(solids, id) && solids[id]!.length);
+    known = (built.length ? built : parts).flatMap((part) => partSolids(part, solids).map(solidCore));
+    cores.set(model, known);
+    return known;
   }
 
   function rectangle(
@@ -459,15 +488,14 @@ export function environmentFurnishing(
           const site = other.model.scene.affordances?.find(
             (s) => s.id === rel.site,
           );
-          if (!site || !["surface", "stack-top"].includes(site.kind) || site.frame.rotation.x || site.frame.rotation.z ||
-            !site.width || !site.depth) throw new RangeError("Name a measured level support on " + rel.piece);
+          const area = site && supportArea(site);
+          if (!site || !area) throw new RangeError("Name a site with an area on " + rel.piece);
           const offset = environmentFrame(
             { x: rel.at?.x ?? 0, z: rel.at?.z ?? 0, y: -box.min.y },
             rel.heading,
           );
-          const bound = placedExtent(box, of(offset.position, offset.rotation));
-          if (Math.max(-bound.min.x, bound.max.x) > site.width / 2 + eps ||
-            Math.max(-bound.min.z, bound.max.z) > site.depth / 2 + eps) note("Outside support " + rel.site);
+          const foot = rectangle(box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z, offset);
+          if (!foot.every(prepareSurfaceContainsPoint(area))) note("Outside support " + rel.site);
           pose =
             prepareCompose(at({ position: site.frame.translation, rotation: site.frame.rotation }))(offset);
           exempt = rel.piece;
@@ -494,7 +522,6 @@ export function environmentFurnishing(
           }
           pose =
             prepareCompose(at(face.frame))(environmentFrame({ x, y: y - other.pose.position.y, z: gap - own.min.z }, turn));
-          if (gap < 0) exempt = rel.piece;
         }
       }
       const item = make(
@@ -578,7 +605,8 @@ export function environmentFurnishing(
         return new EnvironmentFault(path, free.name + " of " + name + " is occupied");
     }
     for (const other of active) {
-      const depth = planOverlap(ring, other.ring);
+      if (planOverlap(ring, other.ring) <= eps) continue;
+      const depth = depthOf(item, other);
       if (depth > eps)
         return new EnvironmentFault(path, name + " overlaps " + other.name + " by " + depth + " m", undefined, fix());
     }

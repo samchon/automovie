@@ -26,7 +26,7 @@ import { rotateVector } from "../rotation/quaternion";
 import { dot } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICarrier } from "./ICarrier";
-import type { ICarrierBox } from "./ICarrierBox";
+import type { IStandingBody } from "./IStandingBody";
 import type { ICarrierHole } from "./ICarrierHole";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { carrierBoxes } from "./carrierBoxes";
@@ -453,7 +453,7 @@ export function environmentCarrier(
     // Half the least side of a car is short enough that no two neighbouring boxes leave a hole.
     const stride: number = sides.length ? Math.min(...sides) / 2 : length;
     const count: number = Math.max(1, Math.ceil(length / stride));
-    const boxes: readonly ICarrierBox[] = carrierBoxes([
+    const boxes: readonly IStandingBody[] = carrierBoxes([
       ...cars.map(({ closed }) => closed),
       ...slabs.map(({ box }) => box),
       ...outlines.map(({ min, max }) => ({ min: { ...min, z: 0 }, max: { ...max, z: length / count } })),
@@ -465,7 +465,7 @@ export function environmentCarrier(
       if (depth > eps) fail(["cars", row.car.id, "rest"], "It stands " + depth + " m in \"" + other.car.id + "\"");
     }
     const worst = slabs.map(() => ({ depth: 0, what: "", at: 0 }));
-    const meet = (at: number, stands_: IAutoMovieRigidTransform, box: ICarrierBox, what: string): void => {
+    const meet = (at: number, stands_: IAutoMovieRigidTransform, box: IStandingBody, what: string): void => {
       for (const [i, slab] of slabs.entries()) {
         const depth: number = box.depth(stands_, boxes[cars.length + i]!, slab.frame);
         if (depth > worst[i]!.depth) worst[i] = { depth, what, at };

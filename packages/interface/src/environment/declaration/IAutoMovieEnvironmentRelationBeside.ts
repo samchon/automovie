@@ -17,7 +17,7 @@ export interface IAutoMovieEnvironmentRelationBeside {
   /**
    * Distance between the two boxes, metres; 0 when absent. A negative one puts
    * the piece under the other, such as a chair's seat under a desk, and the two
-   * then do not count as meeting.
+   * meet only where their solids do.
    */
   gap?: number;
 

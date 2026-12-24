@@ -1,24 +1,19 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieModelPart,
   IAutoMovieModelRelation,
-  IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
-import { identity } from "../rigid-transforms/transform/identity";
-import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
 import type { IRelationBody } from "./IRelationBody";
 import type { IRelationThing } from "./IRelationThing";
-import { findFlatNormal } from "./findFlatNormal";
+import { partSolids } from "./partSolids";
 import { relationEnd } from "./relationEnd";
+import { solidCore } from "./solidCore";
 
 /** Find the solids of a named part, its end, or the face of a named site, at rest. */
 export function relationThing(
@@ -64,43 +59,14 @@ export function relationThing(
   for (const [index, part] of parts.entries()) {
     if (!ids.has(part.id)) continue;
     const joints: readonly string[] = chain(record.links[part.id]);
-    for (const shape of solids(part)) {
+    for (const shape of partSolids(part, record.solids)) {
       const { points, radius } = modelSolidCore(shape);
-      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, core: () => {
-        if (shape.kind !== "hull") return prepareSeparationCore(shape);
-        const hull = readPhysicalShapeHull(shape);
-        // A painted mark is a face without thickness.
-        return hull.faces.length === 0 ? prepareSeparationFace(points, findFlatNormal(points), 0)
-          : prepareSeparationCore({ ...shape, hull });
-      } });
+      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, core: () => solidCore(shape) });
     }
   }
   if (!bodies.length)
     throw new RangeError(`A relation names a missing part ${thing}`);
   return { name: thing, bodies };
-
-  function solids(
-    part: IAutoMovieModelPart,
-  ): readonly IAutoMoviePhysicalShape[] {
-    const built = Object.hasOwn(record.solids, part.id)
-      ? record.solids[part.id]!
-      : [];
-    if (built.length) return built;
-    const { positions } = realizeGeometry(part.geometry, "complete").mesh;
-    const points: IAutoMovieVector3[] = [];
-    for (let k: number = 0; k < positions.length; k += 3)
-      points.push({ x: positions[k]!, y: positions[k + 1]!, z: positions[k + 2]! });
-    const { translation: position, rotation } = part.transform ?? identity();
-    return [
-      {
-        kind: "hull",
-        id: part.id,
-        material: "",
-        points,
-        transform: { position, rotation },
-      },
-    ];
-  }
 
   function chain(joint: string | undefined): readonly string[] {
     const steps: string[] = [];
