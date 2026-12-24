@@ -5,13 +5,13 @@ import type {
 
 import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { interpolateMonotone } from "../mesh-sweep/interpolateMonotone";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
 import type { IHoldSurfaceGirthsLevelResult } from "./IHoldSurfaceGirthsLevelResult";
-import { solveGirthRingSystem } from "./solveGirthRingSystem";
 
 /**
  * Solve radial factors for declared Catmull-Clark limit perimeters.
@@ -319,8 +319,14 @@ export function holdSurfaceGirths(
           jacobian[i * n + j]! += (miss * step[j]!) / length;
       }
     }
-    if (!solveGirthRingSystem(jacobian, residual, step, n))
-      return nearest(best, "the rings are not independent");
+    const system: Float64Array = new Float64Array(n * (n + 1));
+    for (let i: number = 0; i < n; ++i) {
+      system.set(jacobian.subarray(i * n, (i + 1) * n), i * (n + 1));
+      system[i * (n + 1) + n] = residual[i]!;
+    }
+    const solved: Float64Array | null = solveFlatDenseSystem(system, n);
+    if (solved === null) return nearest(best, "the rings are not independent");
+    step.set(solved);
     // A quasi-Newton step of finite residuals can overflow binary64.
     if (step.some(overflowsBinary64))
       return nearest(best, "a step of the common solve overflows");

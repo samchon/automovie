@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { ISurfaceSample } from "./ISurfaceSample";
 import { sampleSurface } from "./sampleSurface";
 
@@ -86,7 +86,8 @@ export function chooseViewpoints(
     ),
     input.spacing,
   );
-  const weights: Float64Array = new Float64Array(3);
+  const nearest: ReturnType<typeof prepareNearestSurfacePoint> =
+    prepareNearestSurfacePoint(positions, indices);
   const facing: number = Math.cos(incidence);
   const shown: number = Math.cos(field);
   const unread: Set<number> = new Set(samples.keys());
@@ -145,21 +146,11 @@ export function chooseViewpoints(
     );
   }
   function clear(eye: AutoMovieVector3Tuple): boolean {
-    for (let triangle: number = 0; triangle < count; ++triangle) {
-      const [a, b, c]: number[] = [0, 1, 2].map(
-        (corner: number): number => 3 * indices[3 * triangle + corner]!,
-      );
-      if (
-        closestPointOnTriangle(
-          eye[0], eye[1], eye[2],
-          positions[a!]!, positions[a! + 1]!, positions[a! + 2]!,
-          positions[b!]!, positions[b! + 1]!, positions[b! + 2]!,
-          positions[c!]!, positions[c! + 1]!, positions[c! + 2]!,
-          weights,
-        ) < clearance * clearance * (1 - RAY_ROUNDING)
-      )
-        return false;
-    }
+    const wall: ReturnType<typeof nearest> = nearest(eye, {
+      within: clearance,
+    });
+    if (wall !== null && wall.distance < clearance * (1 - RAY_ROUNDING))
+      return false;
     return input.stands?.(vectorOf(eye)) ?? true;
   }
 
