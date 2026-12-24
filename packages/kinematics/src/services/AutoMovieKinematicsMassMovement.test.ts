@@ -395,6 +395,9 @@ describe("Movement of a common mass", (): void => {
       start: { centre: { x: 0.02, y: 1, z: 0 }, velocity: still, turning: null, acceleration: null },
     });
     assert.ok(Math.abs(place(masses, 0, 0.6) - 0.02 * Math.cosh(0.6 * Math.sqrt(9.81))) < 3e-3);
+    // A point gives no moment, at no second between the knots either.
+    for (const mass of masses) for (let step: number = 0; step <= 40; step += 1)
+      assert.ok(Math.hypot(...gather(mass, (step / 40) * span(mass)).moment) < 2e-3 * 72 * 9.81);
     assert.ok(untested.some(({ part }) => part === "rest"));
   });
 
