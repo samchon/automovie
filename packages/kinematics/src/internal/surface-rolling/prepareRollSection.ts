@@ -196,7 +196,7 @@ export function prepareRollSection(
       rig,
       want: { velocities: true, derivatives: links },
       pose: {
-        body,
+        ...own,
         root: root.at,
         velocity: root.velocity,
         values,
