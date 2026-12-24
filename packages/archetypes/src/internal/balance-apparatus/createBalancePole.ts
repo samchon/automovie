@@ -27,5 +27,5 @@ export function createBalancePole(
       mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
       hand: { required: true, minimum: 0, maximum: "grip", open: "minimum", unit: "m", source: "Measured hand of the installed apparatus." },
     },
-  }, { id, location });
+  }, { id, location, drop: params.drop });
 }
