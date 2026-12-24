@@ -98,6 +98,26 @@ A cube is drawn along the open direction of its guide and does not leave it side
 
 - satisfied: false
 
+# src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.ram
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+`Contact.hold` keeps the tool in the passage, and two `Reach.bring` lead it to its deepest place and out. A relation guides what it drives, and a meeting lets both touch.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The guide, both places, the seconds, what is driven with its guide and its law, and the stance are parameters. Where the driven thing stays follows from the touch and from its friction.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+An arm goes into a passage, drives a block before it, and comes out while the block stays where it was driven. A tool that is held, a passage of a body that moves, and the stance are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false
+
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.bring
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition

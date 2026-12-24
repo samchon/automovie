@@ -1,4 +1,4 @@
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -13,10 +13,12 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import type { IActParts } from "../../../internal/statement/IActParts";
+import { joined } from "../../../internal/statement/joined";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionImpact } from "../../../primitives/act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -218,6 +220,73 @@ export namespace AutoMovieMotionHandling {
         AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), lasts: at("draws/arrival"), stance: UNSTATED }),
         brought("draws", location, at("begin"), free),
         ...(carry === null ? [] : [brought("carries", location, at("draws/arrival"), carry)]),
+      ],
+    }));
+  }
+
+  /** A held tool that goes into a passage and comes out again. */
+  export interface IRam extends IAutoMovieMotionStart {
+    /**
+     * What guides the tool, such as the mouth of a barrel, `a`, and its working frame, `b`. Its
+     * open directions are those along which the tool goes in.
+     */
+    readonly guide: IAutoMovieMotionJoin;
+
+    /** When the tool is at the mouth, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** Where a frame of the tool is at its deepest, counted from `contact`. */
+    readonly home: AutoMovieMotionReach.IThrough.IPlace;
+
+    /** How long it stays there. */
+    readonly dwell: AutoMovieMotionWhen;
+
+    /** Where a frame of the tool is when it is out again, counted from `leaves`. */
+    readonly out: AutoMovieMotionReach.IThrough.IPlace;
+
+    /** What the tool drives before it and leaves there, such as a charge. `null`, nothing. */
+    readonly pushes: IRam.IPushed | null;
+
+    /** How the body stands when the tool is at the mouth. A step to and fro is an act beside this one. */
+    readonly stance: IAutoMovieMotionStance;
+  }
+  export namespace IRam {
+    /** A loose thing in the passage. */
+    export interface IPushed extends Pick<IAutoMovieMotionImpact, "between" | "law"> {
+      /** The passage, `a`, and the thing in it, `b`. It is free along the passage, and its friction there keeps it where it was left. */
+      readonly guide: IAutoMovieMotionJoin;
+
+      /** Until when the passage guides it. `null`, to the end of the staging. */
+      readonly holds: IAutoMovieInstantReference | null;
+    }
+  }
+
+  /**
+   * Lead a held tool into a passage, up to its end, and out again.
+   *
+   * It swabs or rams a barrel, pricks a vent, cleans a pipe and drives a plug home. A tool that
+   * goes to and fro is several acts. A statement of the author holds the tool.
+   *
+   * @returns The act with the moments `begin`, `contact`, `home`, `leaves` and `end`.
+   */
+  export function ram(props: IRam): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ guide, arrives, home, dwell, out, pushes, stance }) => ({
+      moments: [
+        comes("contact", at("begin"), arrives), comes("home", at("contact"), home.arrives), follows("leaves", at("home"), dwell), comes("end", at("leaves"), out.arrives),
+      ],
+      lasting: [
+        ...(pushes === null ? [] : [
+          joined("pushed", during(at("begin"), pushes.holds), pushes.guide.a, pushes.guide.b, pushes.guide),
+          { type: "meeting" as const, id: "touch", during: during(at("begin"), at("end")), a: pushes.between.a, b: pushes.between.b, law: pushes.law },
+        ]),
+        ...borne(stance, at("end")),
+      ],
+      way: [
+        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), arrives: at("contact"), lasts: at("end"), stance: UNSTATED }),
+        brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
+        brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
+        ...stood(during(at("begin"), at("contact")), at("contact"), stance),
       ],
     }));
   }

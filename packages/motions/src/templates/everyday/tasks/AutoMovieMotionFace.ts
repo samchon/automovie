@@ -10,6 +10,7 @@ import { comes } from "../../../internal/statement/comes";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { leading } from "../../../internal/statement/leading";
+import { presented } from "../../../internal/statement/presented";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -137,7 +138,7 @@ export namespace AutoMovieMotionFace {
         moments: [comes("shown", at("begin"), arrives), comes("leaves", done(works.length, "way/"), lasts), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          shown(props, shows),
+          presented("shows", location, at("begin"), shows, at("shown"), at("leaves")),
           ...helps.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
             AutoMovieMotionContact.hold({ ...join, id: `helps${index}`, location, from: at("begin"), arrives: at("shown"), lasts: at("leaves"), stance: UNSTATED })),
           ...aims.map((aim: IPresent["aims"][number], index: number): StatementDraft =>
@@ -214,14 +215,6 @@ export namespace AutoMovieMotionFace {
         ],
       };
     });
-  }
-
-  /** The thing at its place. */
-  function shown({ location }: IAutoMovieMotionStart, shows: IPlaced | ILaid): StatementDraft {
-    if (shows.type === "laid")
-      return AutoMovieMotionContact.rest({ ...shows.touch, id: "shows", location, from: at("begin"), arrives: at("shown"), lasts: at("leaves"), stance: UNSTATED });
-    const { type: _, ...target } = shows;
-    return brought("shows", location, at("begin"), { ...target, arrives: at("shown"), stance: UNSTATED }, at("leaves"));
   }
 
   /** One work at the thing. */

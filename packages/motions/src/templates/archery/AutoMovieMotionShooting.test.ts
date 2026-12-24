@@ -1,0 +1,129 @@
+import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { onPart } from "../../internal/test/staging/onPart";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { playActs } from "../../internal/test/staging/playActs";
+import { turnedBy } from "../../internal/test/staging/turnedBy";
+import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
+
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const STILL = turnedBy("y", 0);
+const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
+const tip = onPart("arm", "tip");
+
+/** A rail that never moves, with a string that slides along Z and a lever of 0.1 m that turns about X. */
+const WEAPON: IAutoMovieRig = {
+  type: "rig", id: "weapon", location,
+  links: [{ id: "rail", mass: null, solids: [] }, ...["string", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.05, centre: ORIGIN, moments: { x: 0.0001, y: 0.0001, z: 0.0001 }, products: ORIGIN } }))],
+  joints: [
+    {
+      id: "drawn", parent: "rail", child: "string", frame: { position: ORIGIN, rotation: STILL },
+      motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: -0.5, most: 0.4 }, rest: 0 }] },
+    },
+    {
+      id: "trigger", parent: "rail", child: "lever", frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: STILL },
+      motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 40 }, rest: 0 }] },
+    },
+  ],
+  sites: [
+    { id: "nock", surface: { type: "point" }, on: { type: "link", id: "string", frame: { position: ORIGIN, rotation: STILL } } },
+    { id: "pad", surface: { type: "point" }, on: { type: "link", id: "lever", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: STILL } } },
+  ],
+};
+const weapon = (at: IAutoMovieVector3, drawn: number): IAutoMovieStagingBody => ({
+  id: "weapon", location, rig: WEAPON, fixed: true,
+  start: { in: { type: "world" }, place: { position: at, rotation: STILL }, values: [{ of: "drawn", value: drawn }, { of: "trigger", value: 0 }] },
+});
+const cord = { body: "weapon", of: "drawn" };
+const bolt = (at: IAutoMovieVector3) => placeBox({ id: "bolt", half: { x: 0.01, y: 0.01, z: 0.01 }, mass: 0.05, at });
+const alone = { keeps: [], trigger: null, drives: [], shots: [], kicks: [], springs: [], recovers: [], stance: UNSTATED };
+
+describe("Things that are shot", (): void => {
+  test("an end takes the string, draws it to its anchor and lets it go", (): void => {
+    const anchor: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.45 };
+    const raised: IAutoMovieVector3 = { x: 0.4, y: 1, z: 0.5 };
+    const played = playActs({
+      seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }), weapon({ x: 0, y: 0.9, z: 0.7 }, 0)],
+      statements: [AutoMovieMotionShooting.drawBow({
+        id: "draws", location, from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.6,
+        anchors: [{ type: "placed", end: tip, target: worldAt(anchor) }], pulls: 0.8,
+        raises: [{ end: onPart("other", "tip"), target: worldAt(raised), arrives: 0.7, stance: UNSTATED }], aims: [], lasts: 0.5,
+        holds: { type: "instant", id: "draws/end" }, stance: UNSTATED,
+      })],
+    });
+    for (const [name, second] of [["contact", 0.6], ["drawn", 1.4], ["end", 1.9]] as const) assertNear(played.second(`draws/${name}`), second, name);
+    for (const second of [0.6, 0.9, 1.2, 1.4, 1.7, 1.9]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("weapon", "nock", second, "left").position), 0, `it has the string at ${second}`);
+    assertNear(played.value("weapon", "drawn", 0.3), 0, "the string rests before");
+    for (const second of [1.4, 1.65, 1.9]) assertNear(played.value("weapon", "drawn", second), -0.25, `the string is drawn at ${second}`);
+    for (const second of [0.7, 1.3, 1.9]) assertNear(distanceOf(played.frame("other", "tip", second).position, raised), 0, `the other end stays raised at ${second}`);
+  });
+
+  test("a string sends its shot off with its own speed", (): void => {
+    const rest: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const played = playActs({
+      seconds: 1.5, gravity: 0, bodies: [weapon(rest, -0.4), bolt({ x: 0, y: 1, z: -0.4 })],
+      // From rest over 0.4 m in 0.05 s an even push gives 2 x 0.4 / 0.05 = 16 m/s.
+      statements: [AutoMovieMotionShooting.shoot({
+        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.6, lock: 0.05, drives: [{ coordinate: cord, value: 0 }],
+        shots: [{
+          grip: { a: onPart("weapon", "nock"), b: onPart("bolt", "middle"), lead: 1 }, thing: onPart("bolt", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 16 } }, speedTolerance: 0.1 },
+        }],
+        springs: [{ bends: [{ coordinate: cord, value: 0 }], arrives: 0.1 }],
+      })],
+    });
+    for (const [name, second] of [["break", 0.6], ["launch", 0.65], ["end", 0.65]] as const) assertNear(played.second(`shoots/${name}`), second, name);
+    assertNear(played.value("weapon", "drawn", 0.6), -0.4, "it is drawn until it breaks");
+    assertNear(distanceOf(played.frame("bolt", "middle", 0.65).position, rest), 0, "it leaves where the string is home");
+    assertNear(played.frame("bolt", "middle", 1.15).position.z, 16 * 0.5, "it flies on evenly", 0.055);
+    assertNear(played.value("weapon", "drawn", 0.75), 0, "the string comes to rest");
+  });
+
+  test("a charge parts the shot from the weapon, and both share the momentum", (): void => {
+    const breech: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const gun = placeBox({ id: "gun", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, at: breech });
+    const played = playActs({
+      seconds: 1.5, gravity: 0, bodies: [gun, bolt({ x: 0, y: 1.11, z: 0 })],
+      statements: [AutoMovieMotionShooting.shoot({
+        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.4, lock: 0.1,
+        // The muzzle is the upper side, whose normal is +Y.
+        shots: [{
+          grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: STILL } }, end: { over: 0, speed: 20.5, speedTolerance: 0.05 } },
+          thing: onPart("bolt", "middle"), leaves: null,
+        }],
+      })],
+    });
+    assertNear(played.second("shoots/launch"), 0.5, "launch");
+    assertNear(played.frame("bolt", null, 0.45).position.y, 1.11, "it stays in the weapon before");
+    // 2 kg against 0.05 kg: they part at 20.5 m/s, of which the shot has 20 and the weapon 0.5.
+    assertNear(played.frame("bolt", null, 1).position.y, 1.11 + 20 * 0.5, "the shot", 0.03);
+    assertNear(played.frame("gun", null, 1).position.y, 1 - 0.5 * 0.5, "the weapon", 0.03);
+  });
+
+  test("a member pulls until it gives, nothing leaves, and an end comes back", (): void => {
+    const back: IAutoMovieVector3 = { x: 0.5, y: 1, z: 0.5 };
+    const played = playActs({
+      seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.5, y: 0, z: 0 } }), weapon({ x: 0, y: 0.8, z: 0.5 }, 0)],
+      statements: [AutoMovieMotionShooting.shoot({
+        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.9, lock: 0.2,
+        trigger: {
+          by: { a: tip, b: onPart("weapon", "pad"), hold: OPEN, lead: 0 }, meets: 0.6, coordinate: { body: "weapon", of: "trigger" },
+          pulled: 30, released: 0, releases: 0.3, pace: { type: "eased" },
+        },
+        recovers: [{ end: onPart("other", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
+      })],
+    });
+    for (const [name, second] of [["break", 0.9], ["launch", 1.1], ["end", 1.6]] as const) assertNear(played.second(`shoots/${name}`), second, name);
+    for (const [second, value] of [[0.6, 0], [0.9, 30], [1.2, 0]] as const) assertNear(played.value("weapon", "trigger", second), value, `trigger at ${second}`, 0.5);
+    for (const second of [0.6, 0.75, 0.9, 1.05, 1.2]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("weapon", "pad", second, "left").position), 0, `the member is there at ${second}`);
+    assertNear(distanceOf(played.frame("other", "tip", 1.6).position, back), 0, "it comes back");
+  });
+});

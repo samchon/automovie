@@ -127,6 +127,33 @@ describe("Things that are taken, used and put down", (): void => {
     }
   });
 
+  test("a tool goes into a passage, leaves what it drove there and comes out", (): void => {
+    const mouth: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.5 };
+    const along = (z: number): IAutoMovieVector3 => ({ ...mouth, z });
+    const open = { z: { type: "open" }, ...OPEN } as const;
+    const played = playActs({
+      seconds: 3.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: along(0.6) }),
+      ],
+      statements: [AutoMovieMotionHandling.ram({
+        id: "rams", location, from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
+        home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
+        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: { z: { type: "open" } }, friction: 2 }, between: { a: { bodies: ["arm"] }, b: { bodies: ["cube"] } }, law: { type: "solid", rebound: 0 }, holds: null },
+      })],
+    });
+    for (const [name, second] of [["contact", 0.8], ["home", 1.4], ["leaves", 1.6], ["end", 2.1]] as const) assertNear(played.second(`rams/${name}`), second, name);
+    for (const second of [0.8, 1.1, 1.4, 1.6, 1.9, 2.1]) {
+      const { x, y } = played.frame("arm", "tip", second, "left").position;
+      assertNear(Math.hypot(x - mouth.x, y - mouth.y), 0, `it stays in the passage at ${second}`);
+    }
+    for (const second of [1.4, 1.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, along(0.8)), 0, `it is home at ${second}`);
+    assertNear(played.frame("cube", null, 0.7).position.z, 0.6, "it lies in the passage until it is met");
+    // The bar leans by 32.6 degrees there, so its round end of 0.02 m stands 0.02 (1 - cos 32.6) before its site.
+    for (const second of [1.6, 2.1, 3.5]) assertNear(played.frame("cube", null, second).position.z, 0.8432, `it stays where it was driven at ${second}`, 0.0021);
+    assertNear(distanceOf(played.frame("arm", "tip", 2.1).position, mouth), 0, "it is out");
+  });
+
   test("a lip is over the mouth upright, tipped and upright again", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: [{ id: "jug", location, rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: turnedBy("x", 0) } } }, table],
