@@ -62,7 +62,7 @@ test("counts the ground that is drawn and names the surface that is not", (): vo
 
 test("counts the mesh that a flame draws", (): void => {
   const measured = measureRenderInventory({ ...input, subject: { ...input.subject, flames: [
-    { id: "coal", node: "brazier", emitter: "bed", seed: 1, size: { kind: "ember", radius: 0.01 } },
+    { id: "coal", node: "brazier", emitter: "bed", seed: 1, size: { radius: 0.01 } },
   ] } });
   assert.ok(measured.success);
   const { triangles, vertices, drawCalls } = measured.value.totals;

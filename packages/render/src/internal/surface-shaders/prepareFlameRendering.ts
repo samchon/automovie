@@ -5,7 +5,7 @@ import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMov
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { orderInsideContainers } from "../render-order/orderInsideContainers";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { createFlameMaterial } from "./createFlameMaterial";
+import { createGlowMaterial } from "./createGlowMaterial";
 import { flameMeshGeometry } from "./flameMeshGeometry";
 
 /**
@@ -51,7 +51,7 @@ export function prepareFlameRendering(
     missing.delete(name);
     const mesh: Mesh = new THREE.Mesh(
       flameMeshGeometry(cue.mesh),
-      createFlameMaterial(cue.emission.color, cue.emission.luminance),
+      createGlowMaterial(cue.translucent),
     );
     meshes.set(name, mesh);
     mesh.name = name;

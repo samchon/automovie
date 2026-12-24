@@ -125,7 +125,7 @@ export function listFrameDrawables(
       `flames["${cue.id}"]`,
       [name],
       (): IFrameDrawable.IMeasure => measureFlame(name, cue),
-      { label: cue.size.kind, owner: `node:${cue.node}` },
+      { owner: `node:${cue.node}` },
     );
   }
   for (const drawable of subject.drawables ?? [])

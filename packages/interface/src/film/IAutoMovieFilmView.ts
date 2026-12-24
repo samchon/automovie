@@ -95,6 +95,11 @@ export namespace IAutoMovieFilmView {
     readonly mesh: IAutoMovieMesh;
     /** Evaluated chromaticity and luminance including any glow modulation. */
     readonly emission: IAutoMovieFlameCue.IEmission;
+    /**
+     * Whether the light comes from all the way through the mesh, as from burning
+     * gas, which hides nothing behind it. Otherwise the surface itself glows.
+     */
+    readonly translucent: boolean;
     /** Whether the requested side of this instant lies in the burning interval. */
     readonly visible: boolean;
   }

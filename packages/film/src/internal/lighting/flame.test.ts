@@ -16,10 +16,10 @@ const emission: IAutoMovieFlameCue.IEmission = {
   luminance: 100, color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
 };
 const SIZES = {
-  candle: { kind: "small", height: 0.03, radius: 0.005 },
-  torch: { kind: "small", height: 0.3, radius: 0.06 },
-  campfire: { kind: "open", heatRelease: 50, diameter: 0.5 },
-  cigarette: { kind: "ember", radius: 0.004 },
+  candle: { radius: 0.005, height: 0.03 },
+  torch: { radius: 0.06, height: 0.3 },
+  campfire: { radius: 0.25, heatRelease: 50 },
+  cigarette: { radius: 0.004 },
 } as const satisfies Record<string, IAutoMovieFlameCue["size"]>;
 const wick: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0.2, z: 0.01 }, rotation: { x: 0, y: 0, z: Math.sin(0.1), w: Math.cos(0.1) },
@@ -101,7 +101,7 @@ test("the time and the seed alone decide a flame, and its light keeps the expect
     assert.deepEqual(surface.read(1.375), once);
     assert.deepEqual(prepareFlameSurface({ seed: 7, size }).read(1.375), once);
     // Only a turbulent fire has anything to draw by chance.
-    if (size.kind === "open") assert.notDeepEqual(prepareFlameSurface({ seed: 8, size }).read(1.375), once);
+    if ("heatRelease" in size) assert.notDeepEqual(prepareFlameSurface({ seed: 8, size }).read(1.375), once);
     else assert.deepEqual(surface.read(9), once);
     let sum: number = 0;
     for (let i: number = 0; i < 1_500; ++i) sum += surface.read(i / 5).area;
@@ -151,6 +151,13 @@ test("a held flame stays on its wick and rises straight up, and a glowing end ke
       AutoMovieGeometryQuaternion.rotateVector(flame.frame.rotation, { x: 0, y: 1, z: 0 }));
     assert.ok(vclose(up, { x: 0, y: 1, z: 0 }, 1e-12));
   }
+});
+
+test("a fire too weak for its bed glows without a flame, and a stated height raises one", (): void => {
+  const weak: IFlameSurface = prepareFlameSurface({ seed: 1, size: { radius: 0.25, heatRelease: 5 } });
+  assert.deepEqual([weak.rise, weak.read(1).mesh], [null, prepareFlameSurface({ seed: 1, size: { radius: 0.25 } }).read(0).mesh]);
+  const raised: IFlameSurface = prepareFlameSurface({ seed: 1, size: { radius: 0.25, heatRelease: 5, height: 0.2 } });
+  assert.ok(raised.rise !== null && top(raised.read(1).mesh) > 0.1);
 });
 
 test("wind bends a flame by the time that its gas has risen, and gravity turns and quickens it", (): void => {
@@ -210,14 +217,13 @@ test("locates independent cue faults", (): void => {
   const lighting: NonNullable<IAutoMovieFilmView["lighting"]> = { lights: [lamp("point"), lamp("directional", "sun")], image: null };
   const findings: ReturnType<typeof flameFindings> = flameFindings([
     { ...bare, emitter: "fire" },
-    { ...candle, node: "absent", seed: -1, size: { kind: "small", height: 0, radius: -1 }, on: { start: 0.5, end: 1.5 } },
+    { ...candle, node: "absent", seed: -1, size: { height: 0, radius: -1 }, on: { start: 0.5, end: 1.5 } },
     { ...bare, id: "a", light: "lamp" }, { ...candle, id: "b", light: "lamp" },
     { ...bare, id: "c", light: "missing" }, { ...bare, id: "d", light: "sun" },
-    { ...candle, id: "e", size: { kind: "open", heatRelease: 5, diameter: 0.5 } },
-    { ...candle, id: "f", size: { kind: "open", heatRelease: 5, diameter: 0.03 } },
+    { ...candle, id: "e", size: { radius: 0.25, heatRelease: 0 } },
   ], draws, lighting, 1);
   assert.deepEqual(findings.map((error) => error.segments.slice(1)), [
-    [0, "emitter"], [0, "emission"], [1, "id"], [1, "node"], [1, "seed"], [1, "size", "height"], [1, "size", "radius"], [1, "on"],
-    [3, "light"], [3, "emission"], [4, "light"], [5, "light"], [6, "size", "heatRelease"], [7, "size", "diameter"],
+    [0, "emitter"], [0, "emission"], [1, "id"], [1, "node"], [1, "seed"], [1, "size", "radius"], [1, "size", "height"], [1, "on"],
+    [3, "light"], [3, "emission"], [4, "light"], [5, "light"], [6, "size", "heatRelease"],
   ]);
 });

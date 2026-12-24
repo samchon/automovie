@@ -6,7 +6,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  *
  * Heskestad, "Luminous heights of turbulent diffusion flames", Fire Safety
  * Journal 5(2), 1983, 103–108. Not positive for a weak fire on a wide bed,
- * which has no flame of one piece.
+ * which only glows.
  *
  * Heskestad writes the first term over `Q* ∝ g^(−1/2)`, so `gravity`, a multiple
  * of standard gravity, enters it by the power −1/5.

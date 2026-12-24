@@ -11,7 +11,6 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { flameAir } from "./flameAir";
-import { flameHeight } from "./flameHeight";
 
 export function flameFindings(
   cues: NonNullable<IBinding["shot"]["flames"]>,
@@ -64,25 +63,12 @@ export function flameFindings(
         fault(["size", field], value, "A positive finite value", "Invalid flame size.");
     }
     const { gravity } = flameAir(cue);
-    if (!(gravity >
-      0))
+    if (gravity <= 0)
       fault(["gravity"], cue.gravity, "An acceleration above zero", "Hot gas has no direction to rise in.");
-    if (size.kind === "open") {
+    positive("radius", size.radius);
+    if (size.height !== undefined) positive("height", size.height);
+    if (size.heatRelease !== undefined)
       positive("heatRelease", size.heatRelease);
-      // IAutoMovieFlameCue.ISizeOpen declares the fuel-bed minimum in metres.
-      if (size.diameter < 0.04)
-        fault(["size", "diameter"], size.diameter, "A finite diameter of at least 0.04 metres", "Invalid fuel bed.");
-      else if (
-        gravity > 0 &&
-        size.heatRelease > 0 &&
-        flameHeight(size.heatRelease, size.diameter, gravity) <= 0
-      )
-        fault(["size", "heatRelease"], size.heatRelease, "Enough heat for a flame of one piece over this bed",
-          "The fire is a glowing bed without a flame.");
-    } else {
-      if (size.kind === "small") positive("height", size.height);
-      positive("radius", size.radius);
-    }
     if (on && (on.start < 0 || on.start >= on.end || on.end > duration))
       fault(["on"], on, "A nonempty interval inside the shot", "Invalid burning interval.");
     if (light !== undefined) {

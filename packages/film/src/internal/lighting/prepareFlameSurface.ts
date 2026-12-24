@@ -19,12 +19,12 @@ import { flameHeight } from "./flameHeight";
  * shapes are nearly identical for all hydrocarbons: Krishnan et al., "Analytical
  * models for flame shapes", Combustion Theory and Modelling 12, 2008, section 2.
  *
- * A small flame is laminar and stands still in still air. An open fire is
- * turbulent:
+ * A flame without a stated heat is laminar and stands still in still air. A fire
+ * of a stated heat is turbulent:
  *
  * - Its bed is divided into seven equal circles, the densest layout. The middle
- *   one carries the height of the whole fire, and each outer one the height of
- *   a seventh of the heat, which is never above the whole.
+ *   one carries the height of the whole fire, and each outer one that of a
+ *   seventh of the heat, since the height goes with the heat by the power 2/5.
  * - It pulses at `1.5 / √D` hertz: Cetegen and Ahmed, "Experiments on the
  *   periodic instability of buoyant plumes and pool fires", Combustion and Flame
  *   93, 1993, 157–184. The tip travels between the ends of the intermittent
@@ -36,19 +36,26 @@ import { flameHeight } from "./flameHeight";
  *   gas.
  *
  * Wind carries the gas aside for as long as it has risen, and the gas burns for
- * the same time as in still air. The gas of a small flame starts at rest and
+ * the same time as in still air. The gas of a laminar flame starts at rest and
  * gains `0.6 g (Tf / Ta − 1)` with 1500 K in air of 300 K: Roper, "The
  * prediction of laminar jet diffusion flame sizes: Part I", Combustion and Flame
  * 29, 1977, 219–226. The height of such a flame does not depend on gravity. Of
- * an open fire, the speed goes with `g^(2/5)` and the pulse with `g^(1/2)`.
+ * a turbulent fire, the speed goes with `g^(2/5)` and the pulse with `g^(1/2)`.
+ *
+ * Without a height the bed glows as a disc in the frame of its emitter.
  */
 export function prepareFlameSurface(
   cue: Pick<IAutoMovieFlameCue, "seed" | "size" | "wind" | "gravity">,
 ): IFlameSurface {
-  const { size } = cue;
-  if (size.kind === "ember") {
-    const mesh: IAutoMovieMesh = disc(size.radius);
-    const area: number = Math.PI * size.radius * size.radius;
+  const { radius: bed, heatRelease } = cue.size;
+  const { gravity, rotation: rise, east, south }: IFlameAir = flameAir(cue);
+  const height: number = cue.size.height ??
+    (heatRelease === undefined
+      ? 0
+      : flameHeight(heatRelease, 2 * bed, gravity));
+  if (height <= 0) {
+    const mesh: IAutoMovieMesh = disc(bed);
+    const area: number = Math.PI * bed * bed;
     return {
       rise: null,
       mean: area,
@@ -56,7 +63,6 @@ export function prepareFlameSurface(
     };
   }
 
-  const { gravity, rotation: rise, east, south }: IFlameAir = flameAir(cue);
   const levels: number[] = [];
   const widths: number[] = [];
   // Closer rings near the ends, where the outline turns fastest.
@@ -66,8 +72,8 @@ export function prepareFlameSurface(
     // The widest place is 1 / e of the height.
     widths.push(Math.sqrt(-Math.E * s * Math.log(s)));
   }
-  const still: number = silhouette(levels, widths);
-  if (size.kind === "small") {
+  const still: number = Math.PI / 4 * silhouette(levels, widths);
+  if (heatRelease === undefined) {
     const mesh: IMesh = {
       positions: [],
       normals: [],
@@ -80,17 +86,17 @@ export function prepareFlameSurface(
       mesh,
       { x: 0, y: 0, z: 0, radius: 0 },
       [...levels, 1].map((s: number, i: number): IRing => {
-        const y: number = s * size.height;
+        const y: number = s * height;
         const risen: number = Math.sqrt(2 * y / gain);
         return {
           x: east * risen,
           y,
           z: south * risen,
-          radius: size.radius * (widths[i] ?? 0),
+          radius: bed * (widths[i] ?? 0),
         };
       }),
     );
-    const area: number = still * size.radius * size.height;
+    const area: number = still * bed * height;
     return {
       rise,
       mean: area,
@@ -105,9 +111,7 @@ export function prepareFlameSurface(
       ...channel,
     );
   }
-  const { heatRelease, diameter } = size;
-  const height: number = flameHeight(heatRelease, diameter, gravity);
-  const rate: number = 1.5 * Math.sqrt(gravity / diameter);
+  const rate: number = 1.5 * Math.sqrt(gravity / (2 * bed));
   const speed: number = 1.9 *
     AutoMovieGeometryMath.pow(heatRelease, 0.2) *
     AutoMovieGeometryMath.pow(gravity, 0.4);
@@ -118,20 +122,19 @@ export function prepareFlameSurface(
     seed("layout"),
   ).float;
   const phase: number = 2 * Math.PI * layout(0);
+  const outer: number = height * AutoMovieGeometryMath.pow(7, -0.4);
   const tongues: ITongue[] = Array.from({ length: 7 }, (_, i): ITongue => {
     const angle: number = 2 * Math.PI * (i + layout(1)) / 6;
-    const away: number = i ? diameter / 3 : 0;
+    const away: number = i ? 2 * bed / 3 : 0;
     return {
       x: away * Math.cos(angle),
       z: away * Math.sin(angle),
-      height: i
-        ? Math.min(height, flameHeight(heatRelease / 7, diameter / 3, gravity))
-        : height,
+      height: i ? outer : height,
       east: eddies(seed(String(i), "east")),
       south: eddies(seed(String(i), "south")),
     };
   });
-  const radius: number = diameter / 6;
+  const radius: number = bed / 3;
   const mean: number = tongues.reduce(
     (sum, item): number => sum + still * radius * item.height,
     0,

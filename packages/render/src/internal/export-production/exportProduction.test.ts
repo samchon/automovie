@@ -263,9 +263,9 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { node: "prop", part: "late", keys: [{ time: end, material: "later" }] },
               ],
               flames: [
-                { id: "past", node: "prop", emitter: "a", seed: 0, size: { kind: "ember", radius: 1 },
+                { id: "past", node: "prop", emitter: "a", seed: 0, size: { radius: 1 },
                   on: { start: 0, end: begin } },
-                { id: "now", node: "prop", emitter: "b", seed: 1, size: { kind: "ember", radius: 1 },
+                { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
               polygonBodyCues: [{

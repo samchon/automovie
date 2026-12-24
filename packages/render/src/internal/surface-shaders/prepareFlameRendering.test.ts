@@ -16,6 +16,7 @@ const candle: IAutoMovieFilmView.IFlame = {
   frame: { position: { x: 0, y: 0.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   mesh: vertexColourMesh(),
   emission: { luminance: 1000, color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null } },
+  translucent: true,
 };
 
 function mounted(): IAutoMovieRenderModelObject {
@@ -92,6 +93,17 @@ describe("prepareFlameRendering", (): void => {
     assert.deepEqual(mesh.material.color.toArray(), [20, 10, 5]);
     assert.throws(() => flames.apply({ shotId: "other", flames: [next] }), /shot/);
     flames.dispose();
+  });
+
+  test("lets burning gas shine over what lies behind it, and a glowing bed hide it", (): void => {
+    const drawn = (translucent: boolean): unknown[] => {
+      const prop: IAutoMovieRenderModelObject = mounted();
+      prepareFlameRendering(props([{ ...candle, translucent }], prop));
+      const { transparent, depthWrite, blending } = flame(prop).material;
+      return [transparent, depthWrite, blending];
+    };
+    assert.deepEqual(drawn(true), [true, false, THREE.AdditiveBlending]);
+    assert.deepEqual(drawn(false), [false, true, THREE.NormalBlending]);
   });
 
   test("lists a flame without its prop and burns the others", (): void => {

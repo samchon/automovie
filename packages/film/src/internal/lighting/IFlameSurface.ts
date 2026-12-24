@@ -11,7 +11,7 @@ export interface IFlameSurface {
    */
   readonly rise: IAutoMovieQuaternion | null;
 
-  /** Expected silhouette area in square metres, about which `read` varies. */
+  /** Expected value of `area`, about which `read` varies. */
   readonly mean: number;
 
   /** Read at one shot-local second, in any order. */
@@ -23,7 +23,11 @@ export namespace IFlameSurface {
     /** Metres, with the emitter at the origin and +Y up the flame. */
     readonly mesh: IAutoMovieMesh;
 
-    /** Silhouette area in square metres. */
+    /**
+     * Area in square metres that gives the light of the flame at its full
+     * luminance. A surface gives it all over. Gas gives light by the way through
+     * it, which over a round section is π / 4 of the way through its middle.
+     */
     readonly area: number;
   }
 }

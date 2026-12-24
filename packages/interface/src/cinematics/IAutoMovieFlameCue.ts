@@ -2,13 +2,12 @@ import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * A flame burning at a placed prop's flame frame for one shot: a candle's, a
- * lantern's, a torch's or a lighter's flame, a campfire, or a cigarette's
- * glowing end.
+ * Fire at a placed prop for one shot, from a glowing end to a blaze.
  *
  * The flame stands at the origin of the emitter affordance's frame, so it
  * follows the prop's placement, object motion and carriage, and rises against
- * gravity however the prop is turned. An ember lies in the frame itself. `film`
+ * gravity however the prop is turned. A bed that only glows lies in the frame
+ * itself. `film`
  * computes its shape and flicker as closed forms of shot time with no state
  * between samples, seeded by `seed`, so a seek, a split render and a sequential
  * run give the same flame at every time; `render` draws it.
@@ -18,17 +17,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * follow from that light's on-state intensity and colour. Without it,
  * `emission` gives them.
  *
- * Admission refuses a duplicate id within the shot, a node that is not
- * staged or an emitter that is not a fixed affordance of its model, a
- * nonpositive size, an open fire whose Heskestad flame height is not positive
- * or whose puffing frequency exceeds 7.5 Hz (a diameter below 0.04 m), a
+ * A flame is left out, with a finding, for a duplicate id within the shot, a
+ * node that is not staged or an emitter that is not a fixed affordance of its
+ * model, a nonpositive size, a
  * `light` that names no binding of the shot or a binding on another node or
  * emitter, a binding two cues name, and an `emission` given together with
  * `light` or missing without it.
- *
- * @todo Waits for the engine to compute fire, smoke and dust as one volume
- *   above any source. Then a source with its rate of heat release replaces the
- *   three kinds of size.
  */
 export interface IAutoMovieFlameCue {
   /** Id unique within the shot; the mask names the flame `flame:<node>/<id>`. */
@@ -39,7 +33,7 @@ export interface IAutoMovieFlameCue {
 
   /**
    * Id of a fixed affordance on the prop's model whose origin is the flame's
-   * base. The glowing disc of an ember faces the frame's `+Y`.
+   * base. A glowing bed faces the frame's `+Y`.
    */
   emitter: string;
 
@@ -52,19 +46,8 @@ export interface IAutoMovieFlameCue {
    */
   seed: number;
 
-  /**
-   * The flame's shape and size.
-   *
-   * `small`: a candle, lighter, torch or lantern flame of the given height and
-   * widest radius, metres, which sways slightly but does not pulse. `open`: a
-   * fire of heat release `heatRelease` in kW over a fuel bed of `diameter`
-   * metres, whose luminous height and puffing frequency follow from them.
-   * `ember`: a glowing disc of `radius` metres, such as a cigarette's end.
-   */
-  size:
-    | IAutoMovieFlameCue.ISizeSmall
-    | IAutoMovieFlameCue.ISizeOpen
-    | IAutoMovieFlameCue.ISizeEmber;
+  /** What burns, and how large. */
+  size: IAutoMovieFlameCue.ISize;
 
   /**
    * Shot-local half-open interval in seconds the flame burns as a practical
@@ -78,19 +61,19 @@ export interface IAutoMovieFlameCue {
   /**
    * Velocity of the air at the flame in the world, metres per second. It
    * carries the burning gas aside while the gas rises. Only its part across the
-   * rise counts, and an ember ignores it. Omitted, still air.
+   * rise counts, and a glowing bed ignores it. Omitted, still air.
    */
   wind?: IAutoMovieVector3;
 
   /**
    * Acceleration of gravity in the world, metres per second squared, not zero.
-   * The gas rises against it, slower where it is weaker. An ember ignores it.
+   * The gas rises against it, slower where it is weaker. A glowing bed ignores it.
    * Omitted, standard gravity along -Y.
    */
   gravity?: IAutoMovieVector3;
 
   /**
-   * Luminance of the flame's surface, cd/m², and its linear colour; required
+   * Luminance of the flame, cd/m², and its linear colour; required
    * exactly when `light` is absent.
    */
   emission?: IAutoMovieFlameCue.IEmission;
@@ -107,63 +90,43 @@ export namespace IAutoMovieFlameCue {
     readonly end: number;
   }
 
-  /** The `kind: "small"` variant of `size` of `IAutoMovieFlameCue`. */
-  export interface ISizeSmall {
-    /** Discriminant. */
-    kind: "small";
-
+  /**
+   * The `size` of `IAutoMovieFlameCue`.
+   *
+   * A flame without a height and without heat, or whose heat is too weak to
+   * raise a flame over its bed, is a glowing bed.
+   */
+  export interface ISize {
     /**
-     * Flame height above the emitter, metres, positive.
-     *
-     * @exclusiveMinimum 0
-     */
-    height: number;
-
-    /**
-     * Widest flame radius, metres, positive.
+     * Radius of the fuel bed in metres, which is the widest radius of a calm
+     * flame.
      *
      * @exclusiveMinimum 0
      */
     radius: number;
-  }
-
-  /** The `kind: "open"` variant of `size` of `IAutoMovieFlameCue`. */
-  export interface ISizeOpen {
-    /** Discriminant. */
-    kind: "open";
 
     /**
-     * Heat release rate, kW, positive.
+     * Mean height of the flame above its bed in metres. Omitted, it follows
+     * from `heatRelease`.
      *
      * @exclusiveMinimum 0
      */
-    heatRelease: number;
+    height?: number;
 
     /**
-     * Fuel bed diameter, metres, at least 0.04.
-     *
-     * @minimum 0.04
-     */
-    diameter: number;
-  }
-
-  /** The `kind: "ember"` variant of `size` of `IAutoMovieFlameCue`. */
-  export interface ISizeEmber {
-    /** Discriminant. */
-    kind: "ember";
-
-    /**
-     * Disc radius, metres, positive.
+     * Rate of heat release in kW. Stated, the fire is turbulent: it burns in
+     * tongues, pulses by the width of its bed and sways. Omitted, the flame is
+     * calm, such as a candle's.
      *
      * @exclusiveMinimum 0
      */
-    radius: number;
+    heatRelease?: number;
   }
 
   /** The `emission` of `IAutoMovieFlameCue`. */
   export interface IEmission {
     /**
-     * Surface luminance, cd/m², finite and positive.
+     * Luminance of a glowing bed, or across the middle of a flame, cd/m².
      *
      * @exclusiveMinimum 0
      */
