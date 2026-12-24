@@ -1,3 +1,4 @@
+export * from "./AutoMovieMotionAquatic";
 export * from "./AutoMovieMotionCourt";
 export * from "./AutoMovieMotionHumanAquatic";
 export * from "./AutoMovieMotionHumanCourt";
