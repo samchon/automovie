@@ -177,7 +177,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     }),
   ]],
   ["crouchWalk", [act("crouchWalk", { target: floor(2), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4.5 })]],
-  ["burpee", [workoutBurpee(0)]],
+  ["burpee", [workoutBurpee()]],
   ["frontSalto", [act("frontSalto", { ...tuck, to: floor(1.2) }), landing]],
   ["backSalto", [act("backSalto", { ...tuck, to: floor(-0.7) }), landing]],
   ["salto", [act("salto", { ...tuck, somersaults: -1 }), landing]],

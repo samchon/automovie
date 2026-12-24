@@ -535,7 +535,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   ),
   SCENE_MOUNTED_ARCHERY,
   SCENE_CANNON_CREW,
-  scene(
+  staged(
     {
       id: "saloon-gunfight",
       title: "Saloon gunfight",
@@ -547,10 +547,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
       view: "side",
     },
     "saloon-gunfight",
-    [
+    { cly: "m1", dex: "m2" },
+    ({ cly, dex }, compiler) => ({ performers: [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
-      person("cly", "m1", 0, 0, 0, [
+      person("cly", cly.body, 0, 0, 0, [
         act("draw", { prop: "revolver", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "revolver",
@@ -581,7 +582,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         ),
       ]),
       // He goes down at the shot's break, his back falling away from it.
-      person("dex", "m2", 0, 5, 180, [
+      person("dex", dex.body, 0, 5, 180, [
         act("stand", { hold: 1 }),
         act(
           "knockdown",
@@ -590,15 +591,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
         ),
       ]),
     ],
-    [
-      object("table", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object("revolver", "createHandgun", "revolver", -0.18, 0.3, 0, SceneBuild.COUNTER_TOP, {
-        triggerTravel: 0.0125,
-        gripDepth: 0.05,
-      }),
+    objects: [
+      ...SceneBuild.counter("table", { x: 0, z: 0, yaw: 0, measure: cly.measure }, [{
+        subject: "revolver", producer: "createHandgun", kind: "revolver",
+        params: { triggerTravel: 0.0125, gripDepth: 0.05 },
+      }], compiler),
       // The bar runs along his left, clear of the floor he falls back onto.
       object("bar", "createTable", "counter", -1.1, 5, 90, 0, { length: 1.8, mass: 65 }),
-    ],
+    ] }),
   ),
   SCENE_SIEGE,
   SCENE_CHARIOT_DRIVE,

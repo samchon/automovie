@@ -1,10 +1,8 @@
 import { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBar, AutoMovieMotionHumanPace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
@@ -23,7 +21,7 @@ import { SceneExercise } from "./SceneExercise";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, at, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
+const { act, at, object, person, scene, seat, staged, to }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -65,10 +63,7 @@ const LEG_RAISE_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
 };
 
 const FARMER_CARRY: AutoMovieMotionHumanCarrying.IHang = {
-  loads: [
-    { prop: "bellL", side: "left", pose: { position: { x: 0.28, y: 0.72, z: 0 }, rotation: IDENTITY } },
-    { prop: "bellR", side: "right", pose: { position: { x: -0.28, y: 0.72, z: 0 }, rotation: IDENTITY } },
-  ],
+  loads: [SceneBuild.hung("bellL", "left"), SceneBuild.hung("bellR", "right")],
   seconds: 0.4,
   hold: 1.8,
 };
@@ -110,49 +105,11 @@ const ROPE_CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
   },
 };
 
-const FLOOR_CROUCH: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 48, roll: 0,
-  joints: {
-    leftUpperLeg: [104, 4, 0], rightUpperLeg: [104, 4, 0],
-    leftLowerLeg: [118, 0, 0], rightLowerLeg: [118, 0, 0],
-    leftFoot: [34, 0, 0], rightFoot: [34, 0, 0],
-    leftUpperArm: [67, 8, 0], rightUpperArm: [67, 8, 0],
-    leftLowerArm: [8, 0, 0], rightLowerArm: [8, 0, 0],
-  },
-};
-const FLOOR_PLANK: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 68, roll: 0,
-  joints: {
-    leftUpperArm: [68, 5, 0], rightUpperArm: [68, 5, 0],
-    leftLowerArm: [5, 0, 0], rightLowerArm: [5, 0, 0],
-    leftHand: [-90, 0, 0], rightHand: [-90, 0, 0],
-    leftToes: [70, 0, 0], rightToes: [70, 0, 0],
-  },
-};
-const FLOOR_CHEST: IAutoMovieMotionHumanLieDown.IPose = {
-  ...FLOOR_PLANK,
-  pitch: 82,
-  joints: {
-    ...FLOOR_PLANK.joints,
-    leftUpperArm: [25, 30, 0], rightUpperArm: [25, 30, 0],
-    leftLowerArm: [85, 0, 0], rightLowerArm: [85, 0, 0],
-  },
-};
-
-/** A named floor station beneath one body part. */
-function ground(x: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "surface", under: to(x, z) };
-}
-
-/** Place the burpee's floor contacts about the athlete's lane, in metres. */
-export function workoutBurpee(x: number): SceneBuild.Action {
+/** Four burpees. The athlete's own body decides the stations and the shapes. */
+export function workoutBurpee(): SceneBuild.Action {
   return act("burpee", {
     count: 4,
-    palms: { left: ground(x + 0.21, 0.49), right: ground(x - 0.21, 0.49) },
-    toes: { left: ground(x + 0.15, -0.96), right: ground(x - 0.15, -0.96) },
-    floor: ground(x, 0.26),
     footLift: 0.08,
-    crouch: FLOOR_CROUCH, plank: FLOOR_PLANK, bottom: FLOOR_CHEST,
     timing: {
       enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25,
       tuck: 0.30, drive: 0.25, fly: 0.26, absorb: 0.18, return: 0.21,
@@ -233,16 +190,16 @@ export const SCENES_WORKOUT: readonly IScene[] = [
             type: "proportional",
             of: { type: "site", site: "cheekRight" },
             axes: "heading",
-            x: { metres: -0.1 },
-            z: { metres: 0.12 },
+            x: { shares: { handBreadth: -1.25 } },
+            z: { shares: { handBreadth: 1.5 } },
           },
           to: {
             type: "proportional",
             of: { type: "site", site: "cheekRight" },
             axes: "heading",
-            x: { metres: -0.14 },
-            y: { metres: 0.04 },
-            z: { metres: 0.16 },
+            x: { shares: { handBreadth: -1.75 } },
+            y: { shares: { handBreadth: 0.5 } },
+            z: { shares: { handBreadth: 2 } },
           },
         }),
         SceneExercise.row("tricepsExtension", 2, [0.9, 0, 1.2]),
@@ -259,7 +216,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "barbell-platform",
       title: "Barbell platform",
@@ -271,22 +228,23 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       skill: "elite",
     },
     "barbell-platform",
-    [
-      person("dax", "m2", -2.4, 0, 0, [
+    { dax: "m2", eva: "f1", fox: "m1", gia: "f2" },
+    ({ dax, eva, fox, gia }) => ({ performers: [
+      person("dax", dax.body, -2.4, 0, 0, [
         SceneExercise.row("frontSquat", 2, [1.8, 0, 1.2]),
         SceneExercise.row("gobletSquat", 2, [1.8, 0, 1.2]),
       ]),
-      person("eva", "f1", -0.8, 0, 0, [
+      person("eva", eva.body, -0.8, 0, 0, [
         SceneExercise.row("romanianDeadlift", 2, [1.8, 0, 1.2]),
         SceneExercise.row("goodMorning", 2, [1.8, 0, 1.2]),
       ]),
-      person("fox", "m1", 0.8, 0, 0, [
+      person("fox", fox.body, 0.8, 0, 0, [
         SceneExercise.row("powerClean", 1, [0.75, 0.2, 1.8]),
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
         SceneExercise.row("snatch", 1, [0.8, 0.3, 2]),
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
-      person("gia", "f2", 2.4, 0, 0, [
+      person("gia", gia.body, 2.4, 0, 0, [
         SceneExercise.row("overheadPress", 2, [1, 0, 1]),
         act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
         act("pickUp", { prop: "pressBar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
@@ -295,13 +253,17 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           on: { kind: "prop", subject: "bench", point: "surface" },
           prop: "pressBar", lead: "left", supportGrip: "gripRight",
           frame: { type: "link", link: "chest" },
-          chest: { position: { x: 0, y: 0, z: 0.10 }, rotation: IDENTITY },
-          lockout: { position: { x: 0, y: 0.06, z: 0.44 }, rotation: IDENTITY },
+          // On the way to the breastbone, and over the shoulders on nearly straight arms.
+          chest: { position: { x: 0, y: 0, z: gia.measure.chestDepth / 2 }, rotation: IDENTITY },
+          lockout: {
+            position: { x: 0, y: 0.2 * gia.measure.upperArm, z: 0.8 * SceneBuild.arm(gia.measure) },
+            rotation: IDENTITY,
+          },
           enter: 2.1, lower: 0.75, hold: 0.24, press: 0.65,
         }),
       ]),
     ],
-    [
+    objects: [
       {
         ...object("bench", "createBench", "flat", 2.4, -0.56, 0, 0, {
           length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
@@ -316,7 +278,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         fixed: true,
       },
       object("pressBar", "createBarbell", "womens", 2.4, 0.28, 0, 0.9, { load: 0, grip: 0.6, hand: 0.1 }),
-    ],
+    ] }),
   ),
   scene(
     {
@@ -448,7 +410,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("oz", "m2", 2.4, 0, 0, [
         SceneExercise.legs("highKnees", 4, 0.35),
-        workoutBurpee(2.4),
+        workoutBurpee(),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         SceneExercise.legs("highKnees", 4, 0.35),
       ]),
@@ -605,7 +567,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       },
     ],
   ),
-  scene(
+  staged(
     {
       id: "cardio-corner",
       title: "Cardio corner",
@@ -616,8 +578,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       needs: [],
     },
     "cardio-corner",
-    [
-      person("uli", "m1", -2.4, 0, 0, [
+    { uli: "m1", val: "f2", wil: "f1", xen: "m2" },
+    ({ uli, val, wil, xen }) => ({ performers: [
+      person("uli", uli.body, -2.4, 0, 0, [
         act("sitCarried", {
           seat: seat("erg", "seat"),
           descent: 0.5,
@@ -648,12 +611,12 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           feet: { left: "leftPedal", right: "rightPedal" }, hands: { left: "leftGrip", right: "rightGrip" },
         }),
       ]),
-      person("val", "f2", -0.8, 0, 0, [
+      person("val", val.body, -0.8, 0, 0, [
         act("jumpRope", CARDIO_ROPE),
         SceneExercise.legs("highKnees", 4, 0.35),
         act("jumpRope", CARDIO_ROPE),
       ]),
-      person("wil", "f1", 0.8, 0, 0, [
+      person("wil", wil.body, 0.8, 0, 0, [
         act("dance", {
           kind: "stepTouch",
           bpm: 120,
@@ -676,7 +639,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           beats: danceSteps(STEP_TOUCH_LEFT, 7),
         }),
       ]),
-      person("xen", "m2", 2.4, -3, 0, [
+      person("xen", xen.body, 2.4, -3, 0, [
         // Strides: runs built up down the lane and back.
         act("run", { to: to(2.4, 4), pace: AutoMovieMotionHumanPace.RUN }),
         SceneExercise.legs("buttKicks", 4, 0.3),
@@ -687,11 +650,11 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
       ]),
     ],
-    [
+    objects: [
       // The seat front at the catch is 0.3192 m ahead of the rail centre.
       // Start with it a handbreadth behind Uli's standing position.
       {
-        ...object("erg", "createRowingMachine", undefined, -2.4, -0.42, 0, 0, {
+        ...object("erg", "createRowingMachine", undefined, -2.4, -0.3192 - uli.measure.handBreadth, 0, 0, {
           handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05,
           reach: 0.9, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40,
           grip: 0.032, footDepth: 0.06, caseWidth: 0.5, caseHeight: 0.5, caseDepth: 0.3,
@@ -716,7 +679,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
         fixed: true,
       },
-    ],
+    ] }),
   ),
   scene(
     {

@@ -6,13 +6,11 @@ import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to, world, site }: typeof SceneBuild = SceneBuild;
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
   axes: "heading",
-  y: { metres: 0.08 },
+  y: { shares: { upperArm: 0.25 } },
   z: { shares: { forearm: 0.85 } },
   facing: {
     y: { x: 0, y: 0, z: -1 },
@@ -270,9 +268,12 @@ export const SCENES_PLACES: readonly IScene[] = [
           withdraw: 0.3,
           target: { type: "site", entity: "ada", site: "shoulderLeft" },
           away: {
-            type: "offset",
+            type: "proportional",
             of: { type: "site", entity: "ada", site: "shoulderLeft" },
-            transform: { position: { x: 0.08, y: 0.1, z: -0.06 }, rotation: IDENTITY },
+            axes: "of",
+            x: { shares: { handBreadth: 1 } },
+            y: { shares: { handBreadth: 1.25 } },
+            z: { shares: { handBreadth: -0.75 } },
           },
         }),
       ]),
@@ -327,16 +328,22 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.2,
           recover: 0.45,
           ready: {
-            type: "offset",
+            type: "proportional",
             of: { type: "site", site: "crown" },
-            transform: { position: { x: 0, y: 0.14, z: 0.04 }, rotation: IDENTITY },
+            axes: "of",
+            y: { shares: { handBreadth: 1.75 } },
+            z: { shares: { handBreadth: 0.5 } },
           },
         }),
         act("look", {
           target: {
-            type: "offset",
+            // A mirror ahead and to the left, looked into at eye height.
+            type: "proportional",
             of: { type: "root" },
-            transform: { position: { x: 0.3, y: 1.6, z: 1.5 }, rotation: IDENTITY },
+            axes: "of",
+            x: { metres: 0.3 },
+            y: { shares: { eyeHeight: 1 } },
+            z: { metres: 1.5 },
           },
           rise: 0.3,
           hold: 0.4,

@@ -1,9 +1,12 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { ScenePistol } from "./ScenePistol";
@@ -13,11 +16,11 @@ const {
   act,
   carrier,
   drawn,
-  object,
   person,
   scene,
   seated,
   sheathe,
+  staged,
 }: typeof SceneBuild = SceneBuild;
 
 /** The range-counter shooter's mark downrange: a point at chest height ten metres ahead, world. */
@@ -47,6 +50,17 @@ function drillStep(
   direction: "forward" | "back" | "right",
 ): SceneBuildTypes.ActionParams<"stageBladeFootwork"> {
   return { direction, lead: "left" };
+}
+
+/** Where a shooter stands on the range, metres ahead of the origin. */
+const RANGE_STAND: number = 0.12;
+
+/** The range's counter before a shooter and the handgun that waits on it. */
+function rangeCounter(measure: IAutoMovieBodyMeasure, compiler: AutoMovieCompiler): IPlaygroundComposition.IObject[] {
+  return SceneBuild.counter("counter", { x: 0, z: RANGE_STAND, yaw: 0, measure }, [{
+    subject: "gun", producer: "createHandgun", kind: "compact",
+    params: { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
+  }], compiler);
 }
 
 /** Handgun presentation downrange to aim, high ready or low ready. */
@@ -225,7 +239,7 @@ export const SCENES_BLADES: readonly IScene[] = [
       ],
     ),
   ),
-  scene(
+  staged(
     {
       id: "range-counter",
       title: "Range drill",
@@ -236,8 +250,12 @@ export const SCENES_BLADES: readonly IScene[] = [
       needs: [],
     },
     "range-counter",
-    [
-      person("eve", "m2", 0, 0.12, 0, [
+    { eve: "m2" },
+    ({ eve }, compiler) => {
+      const objects = rangeCounter(eve.measure, compiler);
+      const { x, y, z } = objects[1]!;
+      return { objects, performers: [
+      person("eve", eve.body, 0, RANGE_STAND, 0, [
         act("draw", { prop: "gun", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         act("present", presentParams("aim")),
@@ -257,7 +275,8 @@ export const SCENES_BLADES: readonly IScene[] = [
           type: "world",
           prop: "gun",
           hand: "right",
-          to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          // Back to where it lay.
+          to: { x, y: y!, z },
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -265,22 +284,10 @@ export const SCENES_BLADES: readonly IScene[] = [
           retreat: 0.05,
         }),
       ]),
-    ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "gun",
-        "createHandgun",
-        "compact",
-        -0.18,
-        0.42,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
-      ),
-    ],
+    ] };
+    },
   ),
-  scene(
+  staged(
     {
       id: "reload-drill",
       title: "Reload drill",
@@ -291,8 +298,12 @@ export const SCENES_BLADES: readonly IScene[] = [
       needs: [],
     },
     "reload-drill",
-    [
-      person("fil", "m2", 0, 0.12, 0, [
+    { fil: "m2" },
+    ({ fil }, compiler) => {
+      const objects = rangeCounter(fil.measure, compiler);
+      const { x, y, z } = objects[1]!;
+      return { objects, performers: [
+      person("fil", fil.body, 0, RANGE_STAND, 0, [
         act("draw", { prop: "gun", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         /** @todo Waits for a handgun whose magazine is a thing of its own. Then the hand takes the empty one out and seats a full one, in place of this touch. */
@@ -313,7 +324,8 @@ export const SCENES_BLADES: readonly IScene[] = [
           type: "world",
           prop: "gun",
           hand: "right",
-          to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          // Back to where it lay.
+          to: { x, y: y!, z },
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -321,19 +333,7 @@ export const SCENES_BLADES: readonly IScene[] = [
           retreat: 0.05,
         }),
       ]),
-    ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "gun",
-        "createHandgun",
-        "compact",
-        -0.18,
-        0.42,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
-      ),
-    ],
+    ] };
+    },
   ),
 ];

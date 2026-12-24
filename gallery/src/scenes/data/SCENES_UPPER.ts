@@ -5,9 +5,7 @@ import { SceneBuild } from "./SceneBuild";
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, world }: typeof SceneBuild = SceneBuild;
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+const { act, counter, object, person, scene, staged, world }: typeof SceneBuild = SceneBuild;
 
 /** Degrees the hammer is lifted for a tap that only sets the nail: its head clears the nail by a few centimetres. */
 const TAP_SWING: number = 10;
@@ -114,7 +112,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     ],
     [object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 })],
   ),
-  scene(
+  staged(
     {
       id: "upper-hat",
       title: "Choosing a hat",
@@ -125,9 +123,10 @@ export const SCENES_UPPER: readonly IScene[] = [
       needs: [],
     },
     "upper-hat",
-    [
-      person("tai", "f2", 0, 0, 0, [
-        act("look", { target: world(0.18, 1, 0.3), rise: 0.3, hold: 0.4, fall: 0.3 }),
+    { tai: "f2" },
+    ({ tai }, compiler) => ({ performers: [
+      person("tai", tai.body, 0, 0, 0, [
+        act("look", { target: { type: "site", entity: "hat", site: "hold" }, rise: 0.3, hold: 0.4, fall: 0.3 }),
         act("rest", { right: "chinRest", hold: 1, approach: 0.35 }),
         act("pickUp", {
           prop: "hat",
@@ -156,9 +155,11 @@ export const SCENES_UPPER: readonly IScene[] = [
           hold: 0.2,
           recover: 0.45,
           ready: {
-            type: "offset",
+            type: "proportional",
             of: { type: "site", site: "crown" },
-            transform: { position: { x: 0, y: 0.14, z: 0.04 }, rotation: IDENTITY },
+            axes: "of",
+            y: { shares: { handBreadth: 1.75 } },
+            z: { shares: { handBreadth: 0.5 } },
           },
         }),
 
@@ -172,20 +173,10 @@ export const SCENES_UPPER: readonly IScene[] = [
         act("rest", { hold: 0.8 }),
       ]),
     ],
-    [
-      // Keep the existing dressing scene's left-hand counter and hat placement.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "hat",
-        "createHat",
-        undefined,
-        0.18,
-        0.3,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
-      ),
-    ],
+    objects: counter("counter", { x: 0, z: 0, yaw: 0, measure: tai.measure }, [{
+      subject: "hat", producer: "createHat", side: "left",
+      params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
+    }], compiler) }),
   ),
   scene(
     {

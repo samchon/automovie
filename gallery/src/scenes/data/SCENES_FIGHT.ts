@@ -7,7 +7,7 @@ import { SceneBuild } from "./SceneBuild";
 import { ScenePistol } from "./ScenePistol";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, arm, at, counter, object, person, scene, sheathed, staged, to, site }: typeof SceneBuild =
+const { act, arm, at, counter, person, scene, sheathed, staged, to, site }: typeof SceneBuild =
   SceneBuild;
 
 /** A short lunge that recovers at once, metres. */
@@ -19,6 +19,16 @@ const MAC_MARK: number = 0.52;
 /** A fencer's longsword in the sword hand. */
 const RED_SWORD = { blade: "swordR", side: "right" } as const;
 const BLU_SWORD = { blade: "swordB", side: "right" } as const;
+
+/** The full-size pistol of both gunmen, metres. */
+const SERVICE_PISTOL = { model: "g17", triggerTravel: 0.0125, gripDepth: 0.052 } as const;
+
+/** The shooters of the range from right to left, each with their place, bench and gun. */
+const LANES = [
+  { subject: "f1", x: -2.2, bench: "bench1", gun: "gun1" },
+  { subject: "f2", x: 0, bench: "bench2", gun: "gun2" },
+  { subject: "f3", x: 2.2, bench: "bench3", gun: "gun3" },
+] as const;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
 export const SCENES_FIGHT: readonly IScene[] = [
@@ -223,7 +233,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "standoff",
       title: "Standoff",
@@ -235,8 +245,17 @@ export const SCENES_FIGHT: readonly IScene[] = [
       view: "side",
     },
     "standoff",
-    [
-      person("gun", "m1", 0, 0, 0, [
+    { gun: "m1", ace: "m2" },
+    ({ gun, ace }, compiler) => {
+      const bar = counter("bar", { x: 0, z: 0, yaw: 0, measure: gun.measure }, [
+        { subject: "pistol", producer: "createHandgun", kind: "fullSize", params: SERVICE_PISTOL },
+      ], compiler);
+      const farBar = counter("farBar", { x: 0, z: 6, yaw: 180, measure: ace.measure }, [
+        { subject: "pistolB", producer: "createHandgun", kind: "fullSize", params: SERVICE_PISTOL },
+      ], compiler);
+      const { x, y, z } = farBar[1]!;
+      return { objects: [...bar, ...farBar], performers: [
+      person("gun", gun.body, 0, 0, 0, [
         act("draw", { prop: "pistol", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistol",
@@ -262,7 +281,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           recover: 0.25,
         }),
       ]),
-      person("ace", "m2", 0, 6, 180, [
+      person("ace", ace.body, 0, 6, 180, [
         act("draw", { prop: "pistolB", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistolB",
@@ -275,7 +294,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           type: "world",
           prop: "pistolB",
           hand: "right",
-          to: { x: 0.18, y: SceneBuild.COUNTER_TOP, z: 5.7 },
+          // Back to where it lay.
+          to: { x, y: y!, z },
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -284,25 +304,10 @@ export const SCENES_FIGHT: readonly IScene[] = [
         }),
         act("surrender", { raise: 0.6, hold: 1.2 }),
       ]),
-    ],
-    [
-      ...counter("bar", "pistol", "createHandgun", "fullSize", 0, 0, {
-        model: "g17", triggerTravel: 0.0125, gripDepth: 0.052,
-      }),
-      object("farBar", "createTable", "counter", 0, 5.47, 0, 0, { length: 1.8, mass: 65 }),
-      object(
-        "pistolB",
-        "createHandgun",
-        "fullSize",
-        0.18,
-        5.7,
-        180,
-        SceneBuild.COUNTER_TOP,
-        { model: "g17", triggerTravel: 0.0125, gripDepth: 0.052 },
-      ),
-    ],
+      ] };
+    },
   ),
-  scene(
+  staged(
     {
       id: "firing-range",
       title: "Firing range",
@@ -314,11 +319,11 @@ export const SCENES_FIGHT: readonly IScene[] = [
       skill: "novice",
     },
     "range",
-    [-2.2, 0, 2.2].map(
-      (x: number, i: number): SceneBuild.Performer => {
-        const gun: string = `gun${i + 1}`;
+    { f1: "m1", f2: "f1", f3: "m2" },
+    (cast, compiler) => ({ performers: LANES.map(
+      ({ subject, x, gun }): SceneBuild.Performer => {
         const mark: IAutoMovieMotionFrameTarget = SceneBuild.world(x, 1.4, 10);
-        return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
+        return person(subject, cast[subject].body, x, 0, 0, [
           act("draw", { prop: gun, hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("present", {
             gun,
@@ -366,17 +371,11 @@ export const SCENES_FIGHT: readonly IScene[] = [
         ]);
       },
     ),
-    [-2.2, 0, 2.2].flatMap(
-      (x: number, i: number): IPlaygroundComposition.IObject[] =>
-        counter(
-          `bench${i + 1}`,
-          `gun${i + 1}`,
-          "createHandgun",
-          "compact",
-          x,
-          0,
-          { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
-        ),
-    ),
+    objects: LANES.flatMap(({ subject, x, bench, gun }): IPlaygroundComposition.IObject[] =>
+      counter(bench, { x, z: 0, yaw: 0, measure: cast[subject].measure }, [{
+        subject: gun, producer: "createHandgun", kind: "compact",
+        params: { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
+      }], compiler),
+    ) }),
   ),
 ];

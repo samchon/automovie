@@ -17,6 +17,7 @@ const HORSE_SADDLE = {
   seatSize: 0.4318,
   saddleMass: 5.4,
   stirrupWidth: 0.12,
+  /** Where no rider is named; `SceneBuild.stirrupDrop` fits it to one. */
   stirrupDrop: 0.675,
   swing: 35,
   segments: 6,

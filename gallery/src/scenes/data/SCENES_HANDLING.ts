@@ -6,8 +6,13 @@ import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to, world }: typeof SceneBuild =
+const { act, counter, object, person, scene, staged, to, world }: typeof SceneBuild =
   SceneBuild;
+
+/** The bottles that are sorted, metres and kilograms. */
+const BOTTLE = {
+  diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
+} as const;
 
 function lookAt(x: number, y: number, z: number, hold = 0.4) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
@@ -151,7 +156,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ),
     ],
   ),
-  scene(
+  staged(
     {
       id: "changing-a-mug-grip",
       title: "Changing a mug's grip",
@@ -162,8 +167,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       needs: [],
     },
     "changing-a-mug-grip",
-    [
-      person("gst", "f1", 0, 0, 0, [
+    { gst: "f1" },
+    ({ gst }, compiler) => ({ performers: [
+      person("gst", gst.body, 0, 0, 0, [
         act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
 
         // Both grips belong to the real mug. The shift takes the body's
@@ -196,9 +202,10 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
       ]),
     ],
-    counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
-      wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
-    }),
+    objects: counter("counter", { x: 0, z: 0, yaw: 0, measure: gst.measure }, [{
+      subject: "mug", producer: "createDrinkware", kind: "mug",
+      params: { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
+    }], compiler) }),
   ),
   scene(
     {
@@ -232,23 +239,24 @@ export const SCENES_HANDLING: readonly IScene[] = [
       object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
-  scene(
+  staged(
     {
       id: "drop-test",
       title: "Photographing a drop test",
       summary:
         "One student counts down and drops a remote; the other fires the shutter as it falls.",
       setting: "everyday",
-      roles: { photographer: "photographer", partner: "partner" },
+      roles: { partner: "partner", photographer: "photographer" },
       needs: [],
     },
     "drop-test",
-    [
+    { partner: "f1", photographer: "m1" },
+    ({ partner, photographer }, compiler) => ({ performers: [
       // The partner leads: the shutter press is synced onto her hand
       // opening, so the remote is falling as the shutter fires. It is
       // dropped late in the take, since a fallen prop is swept against the
       // cast until the film ends.
-      person("partner", "f1", 0, 2, 0, [
+      person("partner", partner.body, 0, 2, 0, [
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
         act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
@@ -274,7 +282,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("look", lookAt(-0.11, 0.91, 2.3, 0.4)),
         act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
       ]),
-      person("photographer", "m1", 0, 0, 0, [
+      person("photographer", photographer.body, 0, 0, 0, [
         act("look", lookAt(0, 1.1, 2.3, 0.6)),
         act("gestureThumbsUp", SCENE_GESTURES.sign),
 
@@ -303,13 +311,17 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
     ],
-    [
-      ...counter("camera-counter", "camera", "createCamera", undefined, 0, 0),
+    objects: [
+      ...counter("camera-counter", { x: 0, z: 0, yaw: 0, measure: photographer.measure }, [
+        { subject: "camera", producer: "createCamera" },
+      ], compiler),
       object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, CONTROL),
-      ...counter("sample-counter", "sample", "createRemote", undefined, 0, 2),
-    ],
+      ...counter("sample-counter", { x: 0, z: 2, yaw: 0, measure: partner.measure }, [
+        { subject: "sample", producer: "createRemote" },
+      ], compiler),
+    ] }),
   ),
-  scene(
+  staged(
     {
       id: "sorting-recycling",
       title: "Sorting recycling",
@@ -320,8 +332,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       needs: [],
     },
     "sorting-recycling",
-    [
-      person("volunteer", "f1", 0, 0, 0, [
+    { volunteer: "f1" },
+    ({ volunteer }, compiler) => ({ performers: [
+      person("volunteer", volunteer.body, 0, 0, 0, [
         act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("throwObject", {
           prop: "bottle",
@@ -347,26 +360,17 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
     ],
-    [
-      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0, {
-        diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
-      }),
-      object(
-        "bottle2",
-        "createDrinkware",
-        "waterBottle",
-        0.18,
-        0.3,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04 },
-      ),
+    objects: [
+      ...counter("counter", { x: 0, z: 0, yaw: 0, measure: volunteer.measure }, [
+        { subject: "bottle", producer: "createDrinkware", kind: "waterBottle", params: BOTTLE },
+        { subject: "bottle2", producer: "createDrinkware", kind: "waterBottle", side: "left", params: BOTTLE },
+      ], compiler),
       object("basket", "createCarryBasket", undefined, 0, 1, 0, 0, {
         mass: 0.8,
         wall: 0.006,
         grip: 0.02,
         clearance: 0.06,
       }),
-    ],
+    ] }),
   ),
 ];

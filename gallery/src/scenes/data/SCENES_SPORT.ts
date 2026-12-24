@@ -1,8 +1,9 @@
 import { AutoMovieMotionHumanPace, AutoMovieMotionHumanTumblingCourse as Course } from "@automovie/motions";
 import type { AutoMovieMotionHumanSport, AutoMovieMotionHumanWorkout } from "@automovie/motions";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
-import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
+import { catcherGlove } from "./catcherGlove";
 import { BOX_STEP_PATTERN } from "./BOX_STEP_PATTERN";
 import { danceSteps } from "./danceSteps";
 import { SceneBuild } from "./SceneBuild";
@@ -246,21 +247,25 @@ const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
   ]),
 ]);
 
-const COURT: SceneBuild.Composition = scene("court", [
-  person("quin", "m2", -2.2, 0, 0, [
+const COURT = { quin: "m2", rae: "f1", sol: "m1", tam: "f2" } as const;
+
+function court(cast: Readonly<Record<keyof typeof COURT, SceneBuild.IMember>>): SceneBuild.Performer[] {
+  const glove: IAutoMovieVector3 = catcherGlove(cast.sol.measure);
+  return [
+  person("quin", cast.quin.body, -2.2, 0, 0, [
     { name: "ballSport", params: { kind: "dribble", hand: "right", count: 8 } },
     { name: "ballSport", params: { kind: "throwIn" } },
     { name: "ballSport", params: { kind: "dribble", hand: "right", count: 8 } },
     { name: "ballSport", params: { kind: "throwIn" } },
   ]),
-  person("rae", "f1", -0.7, 0, 0, [
+  person("rae", cast.rae.body, -0.7, 0, 0, [
     ...[0, 1, 2, 3].flatMap((): SceneBuild.Action[] => [
       { name: "ballSport", params: { kind: "set" } },
       { name: "ballSport", params: { kind: "dig" } },
     ]),
     { name: "ballSport", params: { kind: "set" } },
   ]),
-  person("sol", "m1", 0.8, 0, 0, [
+  person("sol", cast.sol.body, 0.8, 0, 0, [
     {
       name: "baseball",
       params: {
@@ -268,7 +273,7 @@ const COURT: SceneBuild.Composition = scene("court", [
         throwing: "right",
         set: 0.45,
         hold: 2,
-        glove: CATCHER_GLOVE,
+        glove,
       },
     },
     {
@@ -288,7 +293,7 @@ const COURT: SceneBuild.Composition = scene("court", [
         throwing: "right",
         set: 0.45,
         hold: 2,
-        glove: CATCHER_GLOVE,
+        glove,
       },
     },
     {
@@ -302,14 +307,15 @@ const COURT: SceneBuild.Composition = scene("court", [
       },
     },
   ]),
-  person("tam", "f2", 2.3, 0, 0, [
+  person("tam", cast.tam.body, 2.3, 0, 0, [
     { name: "racket", params: readyRacket(1.35) },
     { name: "splitStep", params: { split: racketSplit(), hand: "right" } },
     { name: "racket", params: readyRacket(1.35) },
     { name: "splitStep", params: { split: racketSplit(), hand: "right" } },
     { name: "athletics", params: { ...SceneFloor.SPRINT_START, hold: 2 } },
   ]),
-]);
+  ];
+}
 
 const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
   person("uma", "f1", -1, 0, 0, [
@@ -407,23 +413,26 @@ export const SCENES_SPORT: readonly IScene[] = [
     needs: [],
     featured: 4,
   },
-  {
-    id: "court-drills",
-    title: "Court drills",
-    summary:
-      "Four players drill side by side: dribbles, sets and digs, fielding and tennis footwork.",
-    setting: "sport",
-    cast: [
-      { subject: "quin", role: "basketball and football" },
-      { subject: "rae", role: "volleyball" },
-      { subject: "sol", role: "baseball" },
-      { subject: "tam", role: "tennis and athletics" },
-    ],
-    composition: COURT,
-    takes: SceneTakes.of(COURT),
-    camera: { view: "front" },
-    needs: [],
-  },
+  SceneBuild.staged(
+    {
+      id: "court-drills",
+      title: "Court drills",
+      summary:
+        "Four players drill side by side: dribbles, sets and digs, fielding and tennis footwork.",
+      setting: "sport",
+      roles: {
+        quin: "basketball and football",
+        rae: "volleyball",
+        sol: "baseball",
+        tam: "tennis and athletics",
+      },
+      view: "front",
+      needs: [],
+    },
+    "court",
+    COURT,
+    (cast) => ({ performers: court(cast) }),
+  ),
   {
     id: "gymnastics-floor",
     title: "Gymnastics floor",

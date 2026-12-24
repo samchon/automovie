@@ -10,7 +10,7 @@ import type { AutoMovieMotionHumanSport, AutoMovieMotionHumanWorkout } from "@au
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
-import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
+import { catcherGlove } from "./catcherGlove";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
@@ -401,7 +401,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       },
     ],
   ),
-  SceneBuild.lazyScene(
+  SceneBuild.staged(
     {
       id: "at-bat",
       title: "At bat",
@@ -412,20 +412,20 @@ export const SCENES_GAMES: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    (compiler, about) => {
+    "baseball",
+    { pit: "m2", batter: "m1", cat: "f2", fie: "f1" },
+    (cast, compiler) => {
       const baseball = prepareBaseballImpact(compiler);
-      return scene(
-        about,
-        "baseball",
-        [
-          person("pit", "m2", 0, 6, 180, [
+      return {
+        performers: [
+          person("pit", cast.pit.body, 0, 6, 180, [
             act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
             act("stand", { hold: 2.8 }),
             act("pass", baseball.pitch, { anchor: "pit" }),
           ]),
           // A right-handed batter faces the plate from its first-base side, the
           // bat taken up from beside his back foot.
-          person("batter", "m1", 1.08, 0.7, 270, [
+          person("batter", cast.batter.body, 1.08, 0.7, 270, [
             act("pickUp", {
               prop: "bat",
               hand: "right",
@@ -448,17 +448,17 @@ export const SCENES_GAMES: readonly IScene[] = [
               },
             ),
           ]),
-          person("cat", "f2", 0, 0, 0, [
+          person("cat", cast.cat.body, 0, 0, 0, [
             act("catcherCrouch", {
               throwing: "right",
               set: 0.45,
               hold: 4,
-              glove: CATCHER_GLOVE,
+              glove: catcherGlove(cast.cat.measure),
             }),
           ]),
           // Face back along the drive. Leave the glove ahead of the crouch
           // and to the fielder's left on the first hop.
-          person("fie", "f1", baseball.groundCatch.x + 0.06, baseball.groundCatch.z + 0.42, 164, [
+          person("fie", cast.fie.body, baseball.groundCatch.x + 0.06, baseball.groundCatch.z + 0.42, 164, [
             act("stand", { hold: 1 }),
             act(
               "fieldGrounder",
@@ -477,7 +477,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             ),
           ]),
         ],
-        [
+        objects: [
           // The staged turf gives the batted ball a low hop for the fielder.
           object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
           object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
@@ -485,7 +485,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           }),
           fielderGlove(compiler),
         ],
-      );
+      };
     },
   ),
   scene(

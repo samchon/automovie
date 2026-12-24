@@ -3,10 +3,15 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, seat, staged, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the desk surface that bears the shoe, metres. */
 const DESK_TOP: number = 0.73;
+/**
+ * What the shoe's opening has over the foot, metres, so that the foot goes in
+ * without touching: the same for every wearer. The scene's choice.
+ */
+const SHOE_ROOM = { width: 0.013, length: 0.042 } as const;
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const THREAD_TIMING = { approach: 0.45, passage: 0.65, recover: 0.4 } as const;
 const ZIP_TIMING = { approach: 0.35, stroke: 0.55, recover: 0.35 } as const;
@@ -14,7 +19,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
-  scene(
+  staged(
     {
       id: "wardrobe-change",
       title: "Wardrobe change",
@@ -25,8 +30,9 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       needs: [],
     },
     "wardrobe-change",
-    [
-      person("actor", "m1", 0, 0, 0, [
+    { actor: "m1" },
+    ({ actor }) => ({ performers: [
+      person("actor", actor.body, 0, 0, 0, [
         act("stand", { hold: 0.3 }),
         act("pickUp", {
           prop: "jacket",
@@ -133,7 +139,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("walk", { to: to(0.65, 0.4) }),
       ]),
     ],
-    [
+    objects: [
       {
         ...object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
           seatHeight: 0.42,
@@ -159,16 +165,12 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         zipTravel: 0.15,
         mass: 0.46,
       }),
-      // The opening clears every stock body's foot, heel included, by the
-      // dressing law's air, the shoe fitted along the foot's own axis: m2's
-      // 109.8 mm own-axis breadth and a quarter of the air at either side,
-      // and its 298 mm length.
       object("shoe", "createStageFootwear", "shoe", 0.43, 0.12, 0, DESK_TOP, {
-        width: 0.123,
-        length: 0.34,
+        width: actor.measure.footBreadth + SHOE_ROOM.width,
+        length: actor.measure.footLength + SHOE_ROOM.length,
         height: 0.045,
         mass: 0.24,
       }),
-    ],
+    ] }),
   ),
 ];

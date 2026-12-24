@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import type { AutoMovieMotionHumanCarrying } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -16,6 +17,7 @@ import type {
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { GALLERY_ANIMALS } from "./GALLERY_ANIMALS";
@@ -181,6 +183,30 @@ export namespace SceneBuild {
   /** A body's arm from the shoulder to the wrist, metres. */
   export function arm({ upperArm, forearm }: IAutoMovieBodyMeasure): number {
     return upperArm + forearm;
+  }
+
+  /**
+   * How far the irons hang below the seat for one rider, metres: most of the
+   * leg, so the knee stays bent. The share is the scenes' choice.
+   *
+   * @param rider The rider's measures.
+   * @returns The drop.
+   */
+  export function stirrupDrop({ thigh, shank }: IAutoMovieBodyMeasure): number {
+    return 0.83 * (thigh + shank);
+  }
+
+  /**
+   * A load that hangs from a nearly straight arm, let out a little to the side
+   * so that a case or a bell clears the leg, on a body of any size. The stretch
+   * and the angle are the scenes' choice.
+   *
+   * @param prop The load.
+   * @param side The hand that holds it.
+   * @returns The load as `carryHang` takes it.
+   */
+  export function hung(prop: string, side: AutoMovieHumanSide): AutoMovieMotionHumanCarrying.IHungLoad {
+    return { prop, side, stretch: 0.98, aside: 12 };
   }
 
   /** A point on the floor, world metres. */
@@ -358,33 +384,82 @@ export namespace SceneBuild {
    */
   export const COUNTER_TOP: number = 0.914;
 
+  /** Someone who stands at a counter. */
+  export interface IStanding extends IFloorPoint {
+    /** Heading, degrees; 0 faces +Z. */
+    yaw: number;
+
+    /** The measures of their body. */
+    measure: IAutoMovieBodyMeasure;
+  }
+
+  /** A thing that waits on a counter for a hand. */
+  export interface IWaiting {
+    /** The thing's id. */
+    subject: string;
+
+    /** Its producer. */
+    producer: string;
+
+    /** Its kind, when the producer has kinds. */
+    kind?: string;
+
+    /** The hand that takes it; the right one when absent. */
+    side?: AutoMovieHumanSide;
+
+    /** Its stated dimensions. */
+    params?: IPlaygroundComposition.IObjectParameters;
+  }
+
+  /** From the toes of a person to the front edge of the counter they stand at, metres. */
+  const COUNTER_GAP: number = 0.03;
+
+  /** From the front edge of a counter back to the middle of a thing that waits there, metres. */
+  const COUNTER_INSET: number = 0.07;
+
   /**
-   * A counter in front of a person facing +Z and the thing lying on it: the
-   * counter's front toward the person, 0.53 m ahead of their feet, and the
-   * thing near its front edge in line with the right shoulder, where the
-   * standing arm of every body reaches its grip without a bend (a pick up from
-   * an upright stance refuses a grip beyond the straight arm).
+   * A counter in front of a person and the things that wait on it.
+   *
+   * The person stands with their toes just off the counter. Each thing lies near
+   * the front edge, straight ahead of the shoulder of the hand that takes it, on
+   * the height of the counter's own top. The straight arm reaches it when the
+   * shoulder is no further from it than the arm and half a hand, by Pythagoras
+   * from the way ahead and the drop below the shoulder.
    *
    * @param stand The counter's id.
-   * @param thing The thing's id.
-   * @param producer The thing's producer.
-   * @param kind The thing's kind.
-   * @param x The person's floor point, metres.
-   * @param z The person's floor point, metres.
-   * @returns The counter and the thing.
+   * @param person Who stands at it.
+   * @param things What lies on it.
+   * @param compiler The session to read the counter's model in; one of its own when absent.
+   * @returns The counter and the things in their order.
+   * @throws {Error} When the person has to stoop for the things.
    */
   export function counter(
     stand: string,
-    thing: string,
-    producer: string,
-    kind: string | undefined,
-    x: number,
-    z: number,
-    thingParams?: Record<string, IPlaygroundComposition.IObjectParameter>,
+    person: IStanding,
+    things: readonly IWaiting[],
+    compiler?: AutoMovieCompiler,
   ): IPlaygroundComposition.IObject[] {
+    const { measure } = person;
+    const table = object(stand, "createTable", "counter", 0, 0, 180, 0, { length: 1.8, mass: 65 });
+    const front: IAutoMovieVector3 =
+      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation;
+    const edge: number = measure.footLength - measure.heel + COUNTER_GAP;
+    const ahead: number = edge + COUNTER_INSET;
+    if (Math.hypot(ahead, measure.shoulderHeight - front.y) > arm(measure) + measure.hand / 2)
+      throw new Error(`The person at ${stand} has to stoop for what lies on it.`);
+    const angle: number = (person.yaw * Math.PI) / 180;
+    function place(forward: number, left: number): IFloorPoint {
+      return {
+        x: person.x + forward * Math.sin(angle) + left * Math.cos(angle),
+        z: person.z + forward * Math.cos(angle) - left * Math.sin(angle),
+      };
+    }
     return [
-      object(stand, "createTable", "counter", x, z + 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP, thingParams),
+      { ...table, ...place(edge + front.z, 0), yaw: person.yaw + 180 },
+      ...things.map(({ subject, producer, kind, side = "right", params }): IPlaygroundComposition.IObject => {
+        const { x, z } = place(ahead, (side === "left" ? 1 : -1) * measure.shoulderHalfWidth);
+        return object(subject, producer, kind, x, z, person.yaw, front.y, params);
+      }),
     ];
   }
 

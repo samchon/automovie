@@ -126,8 +126,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = staged(
     {
       ...SceneBuild.horse("horse", 0, 0, 0, {
         seatSize: 0.4572,
-        // The leathers hang the irons below the seat by most of the rider's leg, so the knee stays bent.
-        stirrupDrop: 0.83 * (archer.measure.thigh + archer.measure.shank),
+        stirrupDrop: SceneBuild.stirrupDrop(archer.measure),
       }),
       gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,

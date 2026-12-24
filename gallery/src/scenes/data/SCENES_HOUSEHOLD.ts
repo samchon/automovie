@@ -12,7 +12,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, staged, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the fixed kitchen and laundry worktops, metres. */
 const TOP: number = SceneBuild.COUNTER_TOP;
@@ -288,7 +288,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       object("cloth", "createCleaning", "cloth", -0.535, 0.28, 90, TOP + 0.012),
     ],
   ),
-  scene(
+  staged(
     {
       id: "mop-the-floor",
       title: "Mop the floor",
@@ -299,8 +299,15 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       needs: [],
     },
     "mop-the-floor",
-    [
-      person("resident", "f1", 0, 0, 0, [
+    { resident: "f1" },
+    ({ resident }) => {
+      const { shoulderHeight, upperArm, forearm } = resident.measure;
+      // The upper hand closes a little below the hanging elbow and the lower
+      // one a good forearm further down. The scene's choice.
+      const upperGripHeight: number = 0.98 * (shoulderHeight - upperArm);
+      const lowerGripHeight: number = upperGripHeight - 1.1 * forearm;
+      return { performers: [
+      person("resident", resident.body, 0, 0, 0, [
         // Both hands take the stationary shaft before the pad moves 0.25 m.
         act("mop", {
           tool: "mop",
@@ -320,16 +327,16 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("stand", { hold: 0.35 }),
       ]),
     ],
-    [
-      // A long shaft raises the lower grip for the taller resident at full push.
+    objects: [
       object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z, 0, 0, {
         length: 1.4,
         mass: 0.9,
         width: 0.35,
         shaftDiameter: 0.025,
-        upperGripHeight: 1.0301,
-        lowerGripHeight: 0.7561,
+        upperGripHeight,
+        lowerGripHeight,
       }),
-    ],
+    ] };
+    },
   ),
 ];

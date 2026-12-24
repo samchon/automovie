@@ -145,8 +145,8 @@ const ARCH: IAutoMovieMotionFrameTarget = {
   of: { type: "site", site: "crown" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 1 } },
-  y: { metres: 0.18 },
-  z: { metres: 0.12 },
+  y: { shares: { handBreadth: 2.25 } },
+  z: { shares: { handBreadth: 1.5 } },
 };
 
 /**
@@ -626,8 +626,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
               type: "proportional",
               of: { type: "site", entity: "par", site: "shoulderLeft" },
               axes: "of",
-              x: { metres: 0.08 },
-              y: { metres: 0.04 },
+              x: { shares: { handBreadth: 1 } },
+              y: { shares: { handBreadth: 0.5 } },
             },
           },
           {
@@ -997,7 +997,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  staged(
     {
       id: "ride-out",
       title: "Ride out",
@@ -1009,8 +1009,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
       view: "side",
     },
     "ride",
-    [
-      person("rid", "f1", 0, -0.6, 90, [
+    { rid: "f1" },
+    ({ rid }) => ({ performers: [
+      person("rid", rid.body, 0, -0.6, 90, [
         // Mount astride from the near side, then ride seated.
         act("sitCarried", { seat: seat("horse"), ...SEAT_TIMING, hold: 0.5 }),
         act(
@@ -1048,17 +1049,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     // Wintec's largest, 18 in seat: a seed-drawn smaller seat left the rider's
-    // pelvis no clear bearing region on it. The treads hang at the stirrup
-    // band's middle, 0.675 m (1.35 m leathers), for this rider of middling
-    // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
-    [
+    // pelvis no clear bearing region on it.
+    objects: [
       SceneBuild.horse("horse", 0, 0, 90, {
         seatSize: 0.4572,
-        stirrupDrop: 0.675,
+        stirrupDrop: SceneBuild.stirrupDrop(rid.measure),
       }),
-    ],
+    ] }),
   ),
-  scene(
+  staged(
     {
       id: "cavalry-charge",
       title: "Cavalry squadron, walk to charge",
@@ -1075,10 +1074,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
       view: "side",
     },
     "ride",
-    SQUADRON.map((trooper: ITrooper, k: number) =>
+    Object.fromEntries(SQUADRON.map((_: ITrooper, k: number) => [`r${k}`, k % 2 === 0 ? "m1" : "f1"])),
+    (cast) => ({ performers: SQUADRON.map((trooper: ITrooper, k: number) =>
       person(
         `r${k}`,
-        k % 2 === 0 ? "m1" : "f1",
+        cast[`r${k}`]!.body,
         // In the saddle from the start.
         trooper.x,
         trooper.z,
@@ -1128,7 +1128,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ],
       ),
     ),
-    [
+    objects: [
       ...SQUADRON.map((_: ITrooper, k: number) => ({
         ...object(
           `s${k}`,
@@ -1142,11 +1142,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         worn: { subject: `r${k}`, bone: "hips" as const, offset: CHARGE_SWORD },
       })),
-      // The ride-out's saddle and leathers, chosen for a rider 1.70 m tall.
+      // The ride-out's saddle, its leathers let down to each trooper's own leg.
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
         ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0, {
           seatSize: 0.4572,
-          stirrupDrop: 0.675,
+          stirrupDrop: SceneBuild.stirrupDrop(cast[`r${k}`]!.measure),
         }),
         gait: GALLERY_GAITS.equine,
         trajectory: {
@@ -1164,7 +1164,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           startFromStanding: true as const,
         },
       })),
-    ],
+    ] }),
   ),
   scene(
     {
@@ -1236,7 +1236,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ],
     [SceneBuild.car("car", "sedan", 0, 0)],
   ),
-  scene(
+  staged(
     {
       id: "workshop",
       title: "Workshop",
@@ -1247,11 +1247,21 @@ export const SCENES_PARTNER: readonly IScene[] = [
       needs: [],
     },
     "workshop",
-    [
+    { w1: "m2", w2: "f1", w3: "m2", w4: "f2" },
+    (cast, compiler) => {
+      const { measure } = cast.w4;
+      const basket = {
+        subject: "basket", producer: "createCarryBasket",
+        params: { mass: 0.8, wall: 0.006, grip: 0.02, clearance: 0.06 },
+      } as const;
+      const near = counter("basket-counter", { x: -2.5, z: 1, yaw: 0, measure }, [basket], compiler);
+      // The counter behind, and the place on it that the basket is carried to.
+      const [shelf, laid] = counter("shelf", { x: -2.5, z: -0.6, yaw: 180, measure }, [basket], compiler);
+      return { performers: [
       // A step back from the bench's front edge: at 0.12 m the hips stood at
       // it, and a hand opening on a tool it lays back there swept a finger
       // into them.
-      person("w1", "m2", -0.95, 0, 0, [
+      person("w1", cast.w1.body, -0.95, 0, 0, [
         taken("hammerA", "square"),
         act("useTool", {
           side: "right",
@@ -1319,7 +1329,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           retreat: 0.05,
         }),
       ]),
-      person("w2", "f1", -0.05, 0, 0, [
+      person("w2", cast.w2.body, -0.05, 0, 0, [
         taken("hammerB", "square"),
         act("useTool", {
           side: "right",
@@ -1370,7 +1380,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
       // lies 0.56 m behind its centre, as in park-a-cart, and pushes the empty
       // trolley 1.2 m on.
-      person("w3", "m2", 1.5, -1, 0, [
+      person("w3", cast.w3.body, 1.5, -1, 0, [
         act("pushCart", {
           carrier: "trolley",
           handles: [
@@ -1390,14 +1400,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // The carrying porter takes a basket by its handle from the counter
       // ahead, turns and carries it to the counter behind, setting it down in
       // line with the right shoulder.
-      person("w4", "f2", -2.5, 1, 0, [
+      person("w4", cast.w4.body, -2.5, 1, 0, [
         act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
           type: "world",
           prop: "basket",
           hand: "right",
-          to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
+          to: { x: laid!.x, y: laid!.y!, z: laid!.z },
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -1410,7 +1420,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
     ],
-    [
+    objects: [
       object("bench", "createTable", "counter", -0.5, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z, {
         length: 0.32,
@@ -1434,17 +1444,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
       object("trolley", "createCart", "trolley", 1.5, -0.09, 0, 0, {
         handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
       }),
-      ...counter(
-        "basket-counter",
-        "basket",
-        "createCarryBasket",
-        undefined,
-        -2.5,
-        1,
-        { mass: 0.8, wall: 0.006, grip: 0.02, clearance: 0.06 },
-      ),
-      object("shelf", "createTable", "counter", -2.5, -1.13, 0, 0, { length: 1.8, mass: 65 }),
-    ],
+      ...near,
+      shelf!,
+    ] };
+    },
   ),
   scene(
     {

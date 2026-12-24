@@ -159,18 +159,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
           {
             over: [
               act("carryHang", {
-                loads: [
-                  {
-                    prop: "caseL",
-                    side: "left",
-                    pose: { position: { x: 0.28, y: 0.7, z: 0 }, rotation: IDENTITY },
-                  },
-                  {
-                    prop: "caseR",
-                    side: "right",
-                    pose: { position: { x: -0.28, y: 0.7, z: 0 }, rotation: IDENTITY },
-                  },
-                ],
+                loads: [SceneBuild.hung("caseL", "left"), SceneBuild.hung("caseR", "right")],
                 seconds: 0.5,
                 hold: 1.5,
               }),
