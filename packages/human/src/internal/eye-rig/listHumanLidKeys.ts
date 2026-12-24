@@ -5,6 +5,8 @@ import type {
 
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
+import type { IHumanLidKeyRow } from "./IHumanLidKeyRow";
+import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 
 /**
  * Poses at which `prepareHumanLidTargets` samples one eye's lids.
@@ -19,23 +21,16 @@ export function listHumanLidKeys(
 ): readonly IAutoMovieHumanSkinInstancePatch[] {
   const suffix: string = side === "left" ? "Left" : "Right";
   const outward: 1 | -1 = side === "left" ? 1 : -1;
-  function channel(
-    name: string,
-    levels: readonly number[],
-  ): IAutoMovieHumanSkinInstancePatch[] {
-    return levels.map(
-      (level: number): IAutoMovieHumanSkinInstancePatch => ({
-        expressionWeights: { [`${name}${suffix}`]: level },
-      }),
-    );
-  }
   function gaze(flexion: number, twist: number): IAutoMovieJointPose[] {
     return [{ bone: `${side}Eye`, flexion, abduction: null, twist }];
   }
   return [
-    ...channel("eyeBlink", HUMAN_LID_KEYS.blink),
-    ...channel("eyeWide", HUMAN_LID_KEYS.eye),
-    ...channel("eyeSquint", HUMAN_LID_KEYS.eye),
+    ...listHumanLidKeyRows().flatMap((
+      { channel, levels }: IHumanLidKeyRow,
+    ): IAutoMovieHumanSkinInstancePatch[] =>
+      levels.map((level: number): IAutoMovieHumanSkinInstancePatch => ({
+        expressionWeights: { [`${channel}${suffix}`]: level },
+      }))),
     ...[
       [HUMAN_EYE_TURN.down, 0],
       [-HUMAN_EYE_TURN.up, 0],
@@ -44,7 +39,7 @@ export function listHumanLidKeys(
     ].flatMap((
       [flexion, twist]: number[],
     ): IAutoMovieHumanSkinInstancePatch[] =>
-      HUMAN_LID_KEYS.eye.map((
+      HUMAN_LID_KEYS.gaze.map((
         share: number,
       ): IAutoMovieHumanSkinInstancePatch => ({
         joints: gaze(share * flexion!, share * twist!),

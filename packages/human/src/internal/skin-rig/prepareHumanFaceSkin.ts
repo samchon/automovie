@@ -19,6 +19,7 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
+import { HUMAN_LID_LAW } from "../eye-rig/HUMAN_LID_LAW";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
@@ -77,7 +78,7 @@ export function prepareHumanFaceSkin(
 ): IHumanFaceSkin {
   const {
     mesh, normals, micro, nano, rig, helpers, restBones, correctives, eyeMeshes,
-    jaw, jawFrame, mouth, faceLandmarks, lidMargins, method,
+    jaw, jawFrame, mouth, faceLandmarks, method,
   } = input;
   const { positions, indices } = mesh;
   const vertexCount: number = positions.length / 3;
@@ -171,7 +172,7 @@ export function prepareHumanFaceSkin(
       ? null
       : deriveHumanLidRig({
           positions: mesh.positions,
-          ...deriveHumanLidMargins(mesh, lidMargins, notes),
+          ...deriveHumanLidMargins(mesh, notes),
           ...carryHumanFaceUnitLids(region, vertexCount, micro),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (
@@ -224,7 +225,6 @@ export function prepareHumanFaceSkin(
       mesh,
       nano,
       lidHarmonicProfile,
-      lidMargins,
     );
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
@@ -566,8 +566,8 @@ export function prepareHumanFaceSkin(
         (t: IAutoMovieMeshMorphTarget): boolean =>
           !motions.has(t.name) && !lids?.sides.some(
             (side: IHumanLidRig.ISide): boolean =>
-              LID_TARGETS.test(t.name) &&
-              t.name.endsWith(side.eye === "leftEye" ? "Left" : "Right"),
+              LID_TARGETS.some((name: string): boolean =>
+                t.name === `${name}${side.eye === "leftEye" ? "Left" : "Right"}`),
           ),
       ),
       jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
@@ -750,5 +750,7 @@ export function prepareHumanFaceSkin(
  * The carried lid and gaze targets the lid helpers and their correctives
  * replace.
  */
-const LID_TARGETS: RegExp =
-  /^(eye(Blink|Wide|Squint|Look(Up|Down|In|Out))|cheekSquint)(Left|Right)$/;
+const LID_TARGETS: readonly string[] = [
+  ...Object.keys(HUMAN_LID_LAW.channels),
+  "eyeLookUp", "eyeLookDown", "eyeLookIn", "eyeLookOut",
+];

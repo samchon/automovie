@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
-import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import { registerHumanEye } from "./registerHumanEye";
 
 const CENTRE: AutoMovieVector3Tuple = [0.09, 1.6, -0.03];
@@ -31,25 +30,12 @@ test("the globe is closed, faces outward and bulges at the cornea along the gaze
   assert.ok(Math.max(...forward) > -Math.min(...forward));
 });
 
-test("the globe fills its pocket up to the tear film at any size", (): void => {
-  for (const radius of [0.009, 0.0125, 0.014]) {
-    const { positions } = registerHumanEye(CENTRE, pocket(radius));
-    let reach: number = 0;
-    for (let i = 0; i < positions.length; i += 3)
-      reach = Math.max(reach, Math.hypot(
-        positions[i]! - CENTRE[0], positions[i + 1]! - CENTRE[1], positions[i + 2]! - CENTRE[2],
-      ));
-    // The apex of the cornea lies farthest from the centre, toward the first pocket point.
-    assert.ok(Math.abs(radius - reach - humanEyelidRule.gap / 1000) < 1e-9);
-  }
-});
-
-test("a joint without room in its pocket gets a globe of its own size and is named", (): void => {
-  for (const wall of [[CENTRE], []]) {
+test("the globe keeps the person's size, and one too large for its pocket is named", (): void => {
+  for (const [diameter, wall, named] of [[24, 0.015, false], [30, 0.019, false], [30, 0.0125, true], [20, 0.005, true]] as const) {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const { positions } = registerHumanEye(CENTRE, wall, undefined, notes);
+    const { positions } = registerHumanEye(CENTRE, pocket(wall), resolveHumanEyeGlobe({ diameter }), notes);
     const aside: number = Math.max(...positions.filter((_, i) => i % 3 === 1).map((y) => y - CENTRE[1]));
-    assert.ok(Math.abs(aside - resolveHumanEyeGlobe().radial / 1000) < 5e-5);
-    assert.deepEqual(notes.map(({ contract }) => contract), ["the centre of an eye lies inside its pocket"]);
+    assert.ok(Math.abs(aside - diameter / 2000) < 5e-5);
+    assert.deepEqual(notes.map(({ contract }) => contract), named ? ["the eyeball lies inside its pocket"] : []);
   }
 });

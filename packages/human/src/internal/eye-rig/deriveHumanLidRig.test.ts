@@ -146,7 +146,7 @@ describe("deriveHumanLidRig", (): void => {
       const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, (v - 1) * 0.001, 0];
       const gap: number = Math.hypot(...rest) - radius(...rest);
       points.set(v, {
-        rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0,
+        rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, lift: 0,
       });
       samples.set(v, {
         point: [2 * RADIUS, rest[1], 0], posed: [...rest], gap,
@@ -156,7 +156,7 @@ describe("deriveHumanLidRig", (): void => {
     const project: (
       samples: ReadonlyMap<number, IHumanLidSample>,
       surface: IHumanGlobeRadius,
-    ) => void = prepareHumanLidChords(points, [0, 1, 2], new Map(), radius);
+    ) => void = prepareHumanLidChords(points, [0, 1, 2], new Set(), radius);
     let probes: number = 0;
     const counted: IHumanGlobeRadius = new Proxy(radius, {
       apply(fn: IHumanGlobeRadius, _self: unknown, args: AutoMovieVector3Tuple): number {
@@ -182,11 +182,11 @@ describe("deriveHumanLidRig", (): void => {
     posed.forEach((point, v) => {
       const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, v * 0.001, 0];
       const gap: number = Math.hypot(...rest) - RADIUS;
-      points.set(v, { rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0 });
+      points.set(v, { rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, lift: 0 });
       samples.set(v, { point: [...point], posed: [...point], gap, upper: 0, lower: 0, conform: 1 });
     });
     const pierced: Set<number> = new Set();
-    prepareHumanLidChords(points, [0, 1, 2], new Map([[0, 0], [2, 0]]), radius, pierced)(samples, radius);
+    prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius, pierced)(samples, radius);
     assert.deepEqual([...pierced], [0]);
     assert.deepEqual(samples.get(0)!.point, posed[0]);
     assert.ok(Math.hypot(...samples.get(1)!.point) < 1.2 * RADIUS);
@@ -204,7 +204,7 @@ describe("deriveHumanLidRig", (): void => {
       points.set(v, {
         rest: p, latitude: Math.atan2(p[2], Math.hypot(p[0], p[1])),
         elevation: Math.atan2(p[1], p[0]), gap,
-        spread: 0, turn: 0, roll: 0, lift: 0,
+        spread: 0, turn: 0, lift: 0,
       });
       const point: AutoMovieVector3Tuple = v === 1 ? [...free] : [...p];
       samples.set(v, {
@@ -215,7 +215,7 @@ describe("deriveHumanLidRig", (): void => {
       return RADIUS;
     }
     const project: ReturnType<typeof prepareHumanLidChords> =
-      prepareHumanLidChords(points, [0, 1, 2], new Map([[0, 0], [2, 0]]), radius);
+      prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius);
     project(samples, radius);
     return samples;
   }
@@ -432,7 +432,6 @@ describe("deriveHumanLidRig", (): void => {
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
-      new Map(),
       Int32Array.from(vertices),
     );
     assert.ok(surface);
@@ -442,10 +441,9 @@ describe("deriveHumanLidRig", (): void => {
         point: [...p], posed: [...p], gap, upper: 0, lower: 0, conform: 1,
       });
     });
-    const { upper, lower }: typeof HUMAN_LID_LAW.channels.blink =
-      HUMAN_LID_LAW.channels.blink;
-    const pitch: number =
-      fraction * 0.3 * (upper.flexion + lower.flexion) / (upper.flexion - lower.flexion);
+    const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
+      HUMAN_LID_LAW.channels.eyeBlink;
+    const pitch: number = fraction * 0.3 * (upper - lower) / (upper + lower);
     surface.project(samples, side.radius, fraction, pitch, new Map());
     return samples;
   }
@@ -454,7 +452,9 @@ describe("deriveHumanLidRig", (): void => {
   // two points points to. The lids turn there in proportion to the blink.
   test.each([0.5, 1])("a blink at %s carries each pair its share of the way to its meeting", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
-    const share: number = HUMAN_LID_LAW.channels.blink.upper.flexion / HUMAN_LID_LAW.contact;
+    const { upper, lower }: typeof HUMAN_LID_LAW.channels.eyeBlink =
+      HUMAN_LID_LAW.channels.eyeBlink;
+    const share: number = upper / (upper + lower);
     for (const [v, rest] of [[1, 0.1], [2, 0.3], [3, 0.1], [5, -0.1], [6, -0.3], [7, -0.1]] as const) {
       const half: number = Math.abs(rest);
       const meeting: number = Math.atan((1 - 2 * share) * Math.tan(half));
@@ -507,7 +507,6 @@ describe("deriveHumanLidRig", (): void => {
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
-      new Map(),
       Int32Array.from(vertices),
     );
     assert.ok(surface);
@@ -566,11 +565,10 @@ describe("deriveHumanLidRig", (): void => {
       {
         positions: points.flat(), indices: [4, 5, 6],
         coordinates: points.flatMap((_: AutoMovieVector3Tuple, i: number): number[] =>
-          [i < 4 ? 0 : 1, 0, 0],
+          [i < (rear ? 4 : 5) ? 0 : 1, 0, 0],
         ),
         owners: ["eye.pocket", "trunk"],
       },
-      rear ? new Map() : new Map([[4, 1]]),
       Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
@@ -598,7 +596,7 @@ describe("deriveHumanLidRig", (): void => {
     const x: number = RADIUS + 0.006;
     const offset: number = 0.004;
     // Same isosceles orbital patch as above: vertex 5 sits at harmonic s = 0.5
-    // between anterior lid shelf (vertex 4, s = 1) and outer orbital rim (vertex 6, s = 0).
+    // between the lid's edge (vertex 4, s = 1) and outer orbital rim (vertex 6, s = 0).
     const points: AutoMovieVector3Tuple[] = [
       [0.8 * r, 0, -0.6 * r],
       [0.8 * r, 0.6 * r, 0],
@@ -628,11 +626,10 @@ describe("deriveHumanLidRig", (): void => {
         indices: [4, 5, 6],
         coordinates: [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          1, 0, 0, 1, 0, 0, 1, 0, 0,
+          0, 0, 0, 1, 0, 0, 1, 0, 0,
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      new Map([[4, 1]]),
       Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
@@ -650,7 +647,7 @@ describe("deriveHumanLidRig", (): void => {
       nclose(theta5, thetaOuter / 2, 1e-12),
       `orbital vertex elevation ${theta5} differed from half outer elevation ${thetaOuter / 2}`,
     );
-    // Inner lid shelf (vertex 4) receives zero direct outer-channel shift.
+    // The lid's edge (vertex 4) receives zero direct outer-channel shift.
     assert.equal(extended.get(4), undefined);
   });
 
@@ -688,11 +685,10 @@ describe("deriveHumanLidRig", (): void => {
         indices: [4, 5, 6],
         coordinates: [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          1, 0, 0, 1, 0, 0, 1, 0, 0,
+          0, 0, 0, 1, 0, 0, 1, 0, 0,
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      new Map([[4, 1]]),
       Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
@@ -713,7 +709,7 @@ describe("deriveHumanLidRig", (): void => {
     );
     const carried: Map<number, { position: AutoMovieVector3Tuple; normal: AutoMovieVector3Tuple }> =
       new Map([[6, { position: [0, dyBlink, 0], normal: [0, 0, 0] }]]);
-    // With closure = 0 and pitch = 0, inner shelf vertex 4 stays still while
+    // With closure = 0 and pitch = 0, vertex 4 on the lid's edge stays still while
     // outer rim vertex 6 combines gaze faceShift (`samples`) and direct blink (`carried`).
     binding.project(samples, side.radius, 0, 0, carried);
     const p5: AutoMovieVector3Tuple = samples.get(5)!.point;
@@ -768,11 +764,10 @@ describe("deriveHumanLidRig", (): void => {
         indices,
         coordinates: [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
+          0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      new Map([[4, 1]]),
       Int32Array.from({ length: points.length }, (_: unknown, i: number): number => i),
     );
     assert.ok(surface);
@@ -946,10 +941,10 @@ describe("deriveHumanLidRig", (): void => {
       assert.ok(nclose(normal[axis]!, cross[axis]! / length, 1e-10));
   });
 
-  test.each([0, 1])("the strip owns its seam with helper share %s", (share: number): void => {
+  test.each([0, 1])("the pocket's rim owns its seam with helper share %s", (share: number): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const side: IHumanLidRig.ISide = lids.sides[0]!;
-    // The strip ends at a row of corners owned by the host skin at zero.
+    // The pocket ends at the row at zero.
     // The last row lies outside the lid binding. The uneven inner rows
     // at one and three mm must retain a linear field over four mm.
     const positions: number[] = [];
@@ -959,13 +954,13 @@ describe("deriveHumanLidRig", (): void => {
     for (const [row, y] of heights.entries())
       for (let col: number = 0; col < 3; ++col) {
         positions.push(RADIUS, y / 1000, col / 1000);
-        coordinates.push(row === 0 ? 1 : 0, y, col);
+        coordinates.push(row < 2 ? 1 : 0, y, col);
         if (row === heights.length - 1 || col === 2) continue;
         const v: number = row * 3 + col;
         indices.push(v, v + 1, v + 4, v, v + 4, v + 3);
       }
     const mesh: IAutoMovieConstructionRealization.IMesh = {
-      positions, indices, coordinates, owners: ["trunk", "eyelid.eye.pocket"],
+      positions, indices, coordinates, owners: ["trunk", "eye.pocket"],
     };
     const count: number = positions.length / 3;
     const upper: Float64Array = new Float64Array(count);
@@ -1018,16 +1013,16 @@ describe("deriveHumanLidRig", (): void => {
       positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0],
       indices: [0, 1, 2, 0, 2, 3],
       coordinates: [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0],
-      owners: ["trunk", "eyelid.eye.pocket"],
+      owners: ["trunk", "eye.pocket"],
     }, new Int32Array([0, 1, 2, 3, 0]));
     assert.equal(upper[0], upper[4]);
     assert.equal(upper[1], 0.2);
     assert.ok(nclose(upper[2]!, 0.1, 1e-9));
   });
 
-  test("the posterior boundary follows both arches of the pocket and excludes the shelf", (): void => {
+  test("the posterior boundary follows both arches of the pocket", (): void => {
     const { margins } = deriveHumanLidMargins({
-      owners: ["eye.pocket", "eyelid.eye.pocket"],
+      owners: ["eye.pocket", "eyelid.right"],
       positions: [
         0, 0, 0.01, 0, 0.003, 0.02, 0, 0.003, 0.03, 0, 0, 0.04,
         0, -0.005, 0.025, 0.001, 0, 0.025,
@@ -1640,9 +1635,9 @@ describe("blendHumanSkinMotions", (): void => {
       const a: number = (Math.PI * i) / 16;
       globe.push(radius * Math.cos(a), radius * Math.sin(a), 0);
     }
-    // Near eyelid margin vertices within `NEAR * radius` (0.0012 m) of the globe
+    // Near eyelid margin vertices within `NEAR` (0.0012 m) of the globe
     // plus 100 distant unrelated vertices on the same +Z half-body whose Z
-    // exceeds `centre[2] + REACH * radius`.
+    // exceeds `centre[2] + radius + REACH`.
     const nearRadius: number = radius + 0.0005;
     const elevRad: number = 0.35;
     const ax: number = nearRadius * Math.cos(elevRad);

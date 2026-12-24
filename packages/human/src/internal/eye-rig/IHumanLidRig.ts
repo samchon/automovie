@@ -57,7 +57,7 @@ export namespace IHumanLidRig {
     /** Upper then lower posterior edge, each from minimum to maximum Z. */
     margins: readonly [readonly number[], readonly number[]] | undefined;
 
-    /** Project a port's lining, shelf and face at one pose-space key. */
+    /** Project the lining and the face at one pose-space key. */
     surface?: IHumanLidSurface;
 
     /** The angle between the margins over the pupil, degrees. */

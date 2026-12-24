@@ -9,18 +9,17 @@ import type {
 import { prepareHumanGlobeRadius } from "../eye-rig/prepareHumanGlobeRadius";
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
-import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 
 /**
  * Seat a globe at the eye joint and look forward.
  *
- * The biometric profile gives the shape. Its size is the largest that leaves
- * the tear film clear at every vertex of the eye pocket. Where the joint has no
- * room in the pocket, the globe takes the size of its profile.
+ * The globe has the person's own measures. The pocket is drawn round them, so a
+ * globe that does not fit into it comes through the skin and is named.
  *
  * @param centre Eye joint in the skin's space, metres.
  * @param pocket Vertices of the eye pocket in the same space.
- * @param notes Takes an entry for a joint without room in its pocket.
+ * @param globe The person's eyeball, millimetres.
+ * @param notes Takes an entry for a globe that comes through its pocket.
  */
 export function registerHumanEye(
   centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
@@ -93,23 +92,20 @@ export function registerHumanEye(
   const radius: ReturnType<typeof prepareHumanGlobeRadius> = prepareHumanGlobeRadius(
     local,
   );
-  let scale: number = Infinity;
+  let room: number = Infinity;
   for (const p of pocket) {
     const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
-    scale =
-      Math.min(scale, (Math.hypot(x, y, z) - humanEyelidRule.gap / 1000) / radius(x, y, z));
+    room = Math.min(room, Math.hypot(x, y, z) - radius(x, y, z));
   }
-  if (!(scale > 0 && scale < Infinity)) {
-    scale = 1;
+  if (room < -SAG / 1000)
     notes.push({
       node: "eye.pocket",
-      contract: "the centre of an eye lies inside its pocket",
-      detail: `The pocket of the ${centre[2] > 0 ? "right" : "left"} eye leaves no room round the centre of its globe. The globe is drawn with a radius of ${radial.toFixed(1)} mm and meets the skin.`,
+      contract: "the eyeball lies inside its pocket",
+      detail: `The globe of the ${centre[2] > 0 ? "right" : "left"} eye reaches up to ${(-1000 * room).toFixed(2)} mm through its pocket. It is drawn in its own size.`,
     });
-  }
   return {
     indices,
-    positions: local.map((value, i) => centre[i % 3]! + scale * value),
+    positions: local.map((value, i) => centre[i % 3]! + value),
   };
 }
 

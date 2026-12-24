@@ -107,7 +107,7 @@ export function prepareHumanBrowAppearance(
       const color: IHumanBrowSet["color"] = settleHumanHairColor(`${path}.color`, appearance.color, findings);
       surface ??= read();
       if (boundaries === undefined) {
-        boundaries = deriveHumanLidMargins(surface, skin.lidMargins);
+        boundaries = deriveHumanLidMargins(surface);
         if (profile) ++profile.margins;
       }
       if (line === undefined) {

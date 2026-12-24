@@ -19,7 +19,6 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { humanEyelidPortBand } from "../../../internal/head/eyelid-port/humanEyelidPortBand";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
@@ -64,8 +63,8 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
   const loop: number = 48;
   const owners: string[] = [
     "trunk",
-    "eye.pocket", humanEyelidPortBand("eye.pocket"),
-    "eye.pocket.mirror", humanEyelidPortBand("eye.pocket.mirror"),
+    "eye.pocket", "eyelid.right",
+    "eye.pocket.mirror", "eyelid.left",
   ];
   const positions: number[] = [];
   const coordinates: number[] = [];

@@ -83,8 +83,8 @@ export function prepareHumanEyelashes(
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");
-    const { coordinates, lidMargins, owners }: IHumanLashSkin = skin;
-    surface = { positions, indices, coordinates, owners, lidMargins };
+    const { coordinates, owners }: IHumanLashSkin = skin;
+    surface = { positions, indices, coordinates, owners };
     return surface;
   }
 
@@ -169,7 +169,7 @@ export function prepareHumanEyelashes(
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
       margins =
-        new Map([...deriveHumanLidMargins(skinned, skinned.lidMargins).margins, ...traceHumanLidRing(skinned)]);
+        new Map([...deriveHumanLidMargins(skinned).margins, ...traceHumanLidRing(skinned)]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =

@@ -12,7 +12,7 @@ function sample(x: number, y: number, z: number): IHumanLidPoint {
   return {
     rest, gap: 0.0005,
     latitude: Math.atan2(rest[2], Math.hypot(rest[0], rest[1])), elevation: Math.atan2(rest[1], rest[0]),
-    spread: 0, turn: 0, roll: 0, lift: 0,
+    spread: 0, turn: 0, lift: 0,
   };
 }
 
@@ -37,7 +37,7 @@ test("neighbours stay together where the lower margin passes the eye's lateral a
     [5, sample(0.02, 0.06, -1)], [6, sample(0.03, -0.06, -1)], [7, sample(0.2, -0.3, -1)],
   ]);
   const matched: Map<number, number> = new Map();
-  prepareHumanLidSeam([[0, 1, 2, 3, 4], [0, 5, 6, 7, 4]], points, 1, matched, [], new Map());
+  prepareHumanLidSeam([[0, 1, 2, 3, 4], [0, 5, 6, 7, 4]], points, 1, matched, []);
 
   // The upper lid travels the whole opening, onto the resting lower margin.
   assert.ok(matched.size > 0, "no pair of the two margins meets");

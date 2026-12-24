@@ -6,7 +6,6 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
@@ -68,8 +67,8 @@ function depth(theta: number): number {
 function eyes(blind?: Side): IEyes {
   const owners: string[] = [
     "trunk",
-    "eye.pocket", humanEyelidPortBand("eye.pocket"),
-    "eye.pocket.mirror", humanEyelidPortBand("eye.pocket.mirror"),
+    "eye.pocket", "eyelid.right",
+    "eye.pocket.mirror", "eyelid.left",
   ];
   const positions: number[] = [];
   const coordinates: number[] = [];
@@ -314,47 +313,6 @@ test("a pocket cut straight from the skin grows whole rows on both lids", (): vo
       assert.ok(root.row === "upper" ? on![1] > 0 : on![1] < 0);
     });
   }
-});
-
-test("a generated lid's one chart grows the same lashes through its published stations", (): void => {
-  const banded: IEyes = eyes();
-  // Seven loops per eye, from the lining outwards. The inner four lie on one
-  // continuous chart whose station falls from the contact edge to the skin.
-  const coordinates: number[] = [];
-  for (let v: number = 0; v < banded.theta.length; ++v) {
-    const ring: number = Math.floor((v % (7 * LOOP)) / LOOP);
-    const chart: number = v < 7 * LOOP ? 1 : 2;
-    coordinates.push(ring < 4 ? chart : 0, ring < 4 ? (7 - ring) / 8 : 0, 0);
-  }
-  const stations: { readonly anterior: number; readonly posterior: number } = { anterior: 5 / 8, posterior: 7 / 8 };
-  const skin: IHumanLashSkin = {
-    ...banded.skin,
-    owners: ["head.mass", "eye.left", "eye.right"],
-    coordinates: Float64Array.from(coordinates),
-    lidMargins: { "eye.left": stations, "eye.right": stations },
-  };
-  const expected: IHumanLashOutcome = prepareHumanEyelashes(banded.skin)(pair(10, 14));
-  const actual: IHumanLashOutcome = prepareHumanEyelashes(skin)(pair(10, 14));
-  assert.ok(expected.success && actual.success);
-  assert.equal(actual.value.length, 2);
-  // A blink turns the whole column, so both charts must place the same shafts.
-  const blink: number[] = roll(banded, (theta: number): number => -0.4 * Math.sin(theta));
-  actual.value.forEach((set: IHumanLashSet, index: number): void => {
-    const reference: IHumanLashSet = expected.value[index]!;
-    assert.deepEqual(set.rows, reference.rows);
-    assert.deepEqual(set.vertices, reference.vertices);
-    assert.deepEqual(set.sample(blink), reference.sample(blink));
-  });
-
-  // Without the stations the chart names neither a strip nor a lining.
-  const { lidMargins, ...bare }: IHumanLashSkin = skin;
-  assert.ok(lidMargins !== undefined);
-  const refused: IHumanLashOutcome = prepareHumanEyelashes(bare)(pair(10, 14));
-  assert.ok(!refused.success);
-  assert.deepEqual(
-    refused.diagnostics.map((item: IHumanLashDiagnostic): string => item.reason),
-    ["the eye has no lid margins", "the eye has no lid margins"],
-  );
 });
 
 test("a dye reuses its side's rows, a length re-places its side alone, and a stale skin is refused", (): void => {

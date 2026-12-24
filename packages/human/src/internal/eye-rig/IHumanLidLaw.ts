@@ -1,33 +1,25 @@
-import type { IAutoMovieHelperFollowTerm } from "@automovie/interface";
-
 /**
- * How one eye's lids turn about the globe centre, on the left side: the
- * channels' rows and the shares of the eye's turn the lids follow by.
+ * How the lids move by the lid channels and with the eye, for either side. A
+ * share holds for a head and an eyeball of any size, so nothing here is a length
+ * or an angle.
  */
 export interface IHumanLidLaw {
-  /** The closing sum, degrees, at which the margins meet over the pupil. */
-  contact: number;
+  /**
+   * Way of each lid at a full channel, as shares of this person's own opening
+   * over the pupil. A positive share goes toward the other lid. A channel is one
+   * row, and its keys follow from its shares.
+   */
+  channels: Readonly<Record<
+    "eyeBlink" | "eyeWide" | "eyeSquint" | "cheekSquint", IHumanLidLaw.IShares
+  >>;
 
-  /** Each lid channel's turn of both lids at one. */
-  channels: Record<
-    "blink" | "wide" | "squint" | "cheek",
-    IHumanLidLaw.IChannel
-  >;
-
-  /** The terms each lid follows the eye by. */
-  follow: Record<"upper" | "lower", IAutoMovieHelperFollowTerm[]>;
+  /** Shares of the eye's vertical turn that the lids take. */
+  follow: IHumanLidLaw.IShares;
 }
 export namespace IHumanLidLaw {
-  /** A channel's turn of both lids at one. */
-  export interface IChannel {
-    upper: IRow;
-    lower: IRow;
-  }
-
-  /** A lid's clinical angles at one, degrees. */
-  export interface IRow {
-    flexion: number;
-    abduction: number;
-    twist: number;
+  /** One number for each lid. */
+  export interface IShares {
+    readonly upper: number;
+    readonly lower: number;
   }
 }

@@ -135,7 +135,7 @@ describe("rim of an opening", (): void => {
     const torn: Float64Array = rows(paint((row, column) => block(row, column) || (column > 17 && column < 21 && row < 4)));
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const { margins } = deriveHumanLidMargins(
-      { positions, indices, coordinates: torn, owners: ["head.mass", "eye.pocket"] }, undefined, notes,
+      { positions, indices, coordinates: torn, owners: ["head.mass", "eye.pocket"] }, notes,
     );
     assert.equal(margins.size, 0);
     const sides: Int8Array = readHumanMouthRimSides(

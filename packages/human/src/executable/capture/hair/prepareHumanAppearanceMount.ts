@@ -41,7 +41,7 @@ import { prepareHumanScalpShade } from "./prepareHumanScalpShade";
  *   a skinned head, or a drawn body that does not match the prepared skin.
  */
 export function prepareHumanAppearanceMount(
-  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "lidMargins" | "restBones" | "revision" | "skeleton">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones" | "revision" | "skeleton">,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanAppearanceMount {

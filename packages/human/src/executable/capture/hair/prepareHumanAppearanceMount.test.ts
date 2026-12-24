@@ -61,8 +61,7 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   const positions: number[] = [];
   const indices: number[] = [];
   const coordinates: number[] = [];
-  const owners: string[] = ["trunk", "eye.pocket", "eyelid.eye.pocket",
-    "eye.pocket.mirror", "eyelid.eye.pocket.mirror"];
+  const owners: string[] = ["trunk", "eye.pocket", "eyelid.right", "eye.pocket.mirror", "eyelid.left"];
   function rest(bone: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number): IAutoMovieResolvedBone {
     return { bone, worldPosition: { x, y, z }, localRotation: identity, worldRotation: identity };
   }

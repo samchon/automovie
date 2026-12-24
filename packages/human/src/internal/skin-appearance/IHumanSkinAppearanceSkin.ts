@@ -11,7 +11,7 @@ import type {
 export interface IHumanSkinAppearanceSkin
   extends Pick<
     IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "lidMargins" | "owners" | "eyeMeshes" | "restBones" | "revision"
+    "bodyMesh" | "coordinates" | "owners" | "eyeMeshes" | "restBones" | "revision"
   > {
   /**
    * Vermilion heights and border in millimetres, and the places that register

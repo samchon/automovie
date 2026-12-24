@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
@@ -7,8 +8,8 @@ import type { IHumanLidRig } from "./IHumanLidRig";
 import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
 
 /**
- * Extend lid motion into the outer face on its welded surface. The lid
- * strip and the samples used to locate its moving contact edge keep their
+ * Extend lid motion into the outer face on its welded surface. The pocket's
+ * rim and the samples used to locate the moving contact edge keep their
  * prescribed binding. At the far end of the binding only the head moves.
  *
  * Extend the upper and lower shares and the amount of donor expression
@@ -52,18 +53,11 @@ export function extendHumanLidShares(
     });
   for (const [node, anchor] of fixed) {
     free[node] = 0;
-    // A canthus can be fixed with zero helper weight. Its incident
-    // strip still owns the entire motion, including its host copy.
+    // A canthus can be fixed with zero helper weight. The rim still owns
+    // the entire motion, including its host copy.
     if (rig.influence.has(anchor)) continue;
-    // Any remaining fixed vertex on an eyelid chart lies on its inner
-    // conjunctival lining and must stay clear of carried face targets.
-    const owner: string = owners[coordinates[3 * anchor]!]!;
-    if (
-      owner === "eye.left" ||
-      owner === "eye.right" ||
-      owner === "eye.pocket" ||
-      owner === "eye.pocket.mirror"
-    ) {
+    // The conjunctival lining must stay clear of carried face targets.
+    if (HUMAN_EYE_POCKET_OWNERS.has(owners[coordinates[3 * anchor]!]!)) {
       rig.influence.set(anchor, 1);
       continue;
     }

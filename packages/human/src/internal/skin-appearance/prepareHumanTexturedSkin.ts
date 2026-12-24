@@ -116,7 +116,7 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
 export function prepareHumanTexturedSkin(
   prepared: Pick<
     IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "eyeMeshes" | "lidMargins" | "model" | "mouth" | "owners" | "restBones" | "revision"
+    "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision"
   >,
   author: {
     appearance?: { skin?: IAutoMovieHumanSkinAppearance };

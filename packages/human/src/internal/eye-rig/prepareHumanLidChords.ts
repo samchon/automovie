@@ -36,7 +36,7 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 export function prepareHumanLidChords(
   points: ReadonlyMap<number, IHumanLidPoint>,
   indices: readonly number[],
-  margin: ReadonlyMap<number, number>,
+  margin: ReadonlySet<number>,
   radius: IHumanGlobeRadius,
   pierced?: Set<number>,
 ): (
@@ -133,7 +133,7 @@ export function prepareHumanLidChords(
     return id;
   }
   // The pinned margin takes the first local rows.
-  for (const v of margin.keys()) localId(v);
+  for (const v of margin) localId(v);
   const restEdges: [a: number, b: number, freeA: boolean, freeB: boolean][] = [];
   for (let i: number = 0; i < indices.length; ++i) {
     const a: number = indices[i]!;

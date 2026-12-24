@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
-import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
@@ -39,24 +38,20 @@ export function weighHumanLids(
   >,
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
-  stations?: IPrepareHumanSkinOptions["lidMargins"],
 ): void {
   const triangles: readonly number[] = selectHumanLidTriangles(
     rig.sides,
     mesh.indices,
     coincident,
   );
-  // The influence map still contains exactly the strip and its two rims.
   for (const side of rig.sides) {
     const surface: IHumanLidRig.ISide["surface"] =
       prepareHumanLidSurface(
         side,
         mesh,
-        rig.influence,
         coincident,
         harmonicProfile,
         triangles,
-        stations,
       );
     if (surface !== undefined) side.surface = surface;
   }

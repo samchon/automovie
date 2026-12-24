@@ -23,6 +23,7 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
+import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
@@ -32,6 +33,7 @@ import type { IHumanLidShift } from "./IHumanLidShift";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
 import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
+import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 
 /**
  * The lids' and the gaze's skin targets: what the lid helpers' turn about the
@@ -42,14 +44,14 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * the globe is no sphere: the cornea bulges past the sclera and the sulcus at
  * the limbus dips below it, so a lid turned over the cornea would enter it
  * and one turned off it would lift. The lids rest on the globe at a
- * clearance. A bound aperture carries the lining, shelf and surrounding
+ * clearance. A bound aperture carries the lining and surrounding
  * skin in globe coordinates. Outside this surface, a vertex follows its
- * radial clearance fully within `INNER` globe radii and fades to its turned
+ * radial clearance fully within `INNER` and fades to its turned
  * place at `HUMAN_LID_OUTER`. Read the surface in the turned eye's frame.
  *
  * Pose space deformation keys that move (Lewis, Cordner and Fong 2000):
- * sample blink, wide and squint at their own weights, with both lids
- * placed together. Sample each gaze axis by sign, then the pairs whose sum
+ * sample the channels of `listHumanLidKeyRows` at their own weights, with both
+ * lids placed together. Sample each gaze axis by sign, then the pairs whose sum
  * leaves the lids ajar or crossed: the closed lid with each gaze, with a
  * widened eye and with a squint, and the lowered gaze with the inward one. A
  * blink closes the lids whatever else asks of them, so its pairs take the
@@ -57,9 +59,7 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * stores the residual
  * shift by the inverse of the skinning's linear part at its key, and a
  * piecewise-linear driver of the helper's or the eye's angle raises it from
- * zero at the neighbouring keys to one at its own, the last key holding. The
- * cheek's raise turns the lower lid as the squint does, so the squint's keys,
- * driven by the lower lid's angle, serve it too.
+ * zero at the neighbouring keys to one at its own, the last key holding.
  *
  * MakeHuman's lid and gaze targets carried from HM08 move the lid band as
  * translations that cut through the globe, by millimetres at the blink, and
@@ -143,7 +143,6 @@ export function prepareHumanLidTargets(
     const side: IHumanLidRig.ISide = rig.sides[eye]!;
     const pair: Float64Array = shares[eye]!;
     const [cx, cy, cz] = side.centre;
-    const equator: number = side.equator;
     const eyeRest: IAutoMovieResolvedBone = input.eyes.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === side.eye,
     )!;
@@ -153,7 +152,7 @@ export function prepareHumanLidTargets(
     // Store near vertices in flat typed arrays and deduplicate unique
     // (upper, lower) helper weight pairs once per eye to avoid per-key Sets/Maps.
     const fade: (gap: number) => number =
-      humanEyelidPrepareSmoothstep(INNER * equator, HUMAN_LID_OUTER * equator);
+      humanEyelidPrepareSmoothstep(INNER, HUMAN_LID_OUTER);
     const nearVertsList: number[] = [];
     const nearGapList: number[] = [];
     const nearConformList: number[] = [];
@@ -656,9 +655,9 @@ export function prepareHumanLidTargets(
 
     // The lid channels, the cheek's raise among them, keep the face beyond
     // the lids and extend harmonically across the orbital skin patch (zero on
-    // the lid shelf, C¹ smooth at the outer rim) so cheekSquint and blink never
+    // the lids' edges, C¹ smooth at the outer rim) so cheekSquint and blink never
     // form a step cliff or diagonal hatching seam along the orbital boundary.
-    for (const channel of ["eyeBlink", "eyeWide", "eyeSquint", "cheekSquint"]) {
+    for (const channel of Object.keys(HUMAN_LID_LAW.channels)) {
       const name: string = `${channel}${suffix}`;
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
       if (surface !== undefined && field.size !== 0) {
@@ -713,17 +712,17 @@ export function prepareHumanLidTargets(
     const squint: string = `eyeSquint${suffix}`;
     const blinkPose: IAutoMoviePose = poseAt([blink], 1);
     const squintPose: IAutoMoviePose = poseAt([squint], 1);
-    // The lower lid's squint begins where a blink leaves that lid, so a blink alone
+    // The way of a channel begins where a blink leaves the lid, so a blink alone
     // does not start it. A blink that turns the lid the other way leaves it at rest.
-    const blinkLower: number = angle(blinkPose, side.lower);
-    const squintStart: number = blinkLower * angle(squintPose, side.lower) > 0
-      ? blinkLower
-      : 0;
-    for (const [channel, bone, levels, start] of [
-      [blink, side.upper, HUMAN_LID_KEYS.blink, 0],
-      [`eyeWide${suffix}`, side.upper, HUMAN_LID_KEYS.eye, 0],
-      [squint, side.lower, HUMAN_LID_KEYS.eye, squintStart],
-    ] as const) {
+    function begin(full: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
+      const blinked: number = angle(blinkPose, bone);
+      return blinked * angle(full, bone) > 0 ? blinked : 0;
+    }
+    const squintStart: number = begin(squintPose, side.lower);
+    for (const row of listHumanLidKeyRows()) {
+      const channel: string = `${row.channel}${suffix}`;
+      const bone: AutoMovieSkinJoint = side[row.lid];
+      const { levels }: typeof row = row;
       const poses: IAutoMoviePose[] = levels.map(
         (level: number): IAutoMoviePose =>
           level === 1 && channel === blink
@@ -735,6 +734,7 @@ export function prepareHumanLidTargets(
       const angles: number[] = poses.map((pose: IAutoMoviePose): number =>
         angle(pose, bone),
       );
+      const start: number = channel === blink ? 0 : begin(poses.at(-1)!, bone);
       for (let n: number = 0; n < poses.length; ++n) {
         store(
           `${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`,
@@ -767,7 +767,6 @@ export function prepareHumanLidTargets(
         return pose;
       return {
         ...pose,
-        // A widened eye cants its lids too, so the blink's whole turn replaces them.
         helpers: [
           ...(pose.helpers ?? []).filter(({ bone }): boolean => bone !== side.upper && bone !== side.lower),
           ...(blinkPose.helpers ?? []).filter(({ bone }): boolean => bone === side.upper || bone === side.lower),
@@ -790,7 +789,7 @@ export function prepareHumanLidTargets(
       const field: Map<number, AutoMovieVector3Tuple> = carried(
         `eyeLook${name}${suffix}`,
       );
-      const angles: number[] = HUMAN_LID_KEYS.eye.map(
+      const angles: number[] = HUMAN_LID_KEYS.gaze.map(
         (k: number): number => full * k,
       );
       for (let n: number = 0; n < angles.length; ++n) {
@@ -810,7 +809,7 @@ export function prepareHumanLidTargets(
           placed,
           turned(side.eye, axis, hat(angles, n)),
           field,
-          HUMAN_LID_KEYS.eye[n]!,
+          HUMAN_LID_KEYS.gaze[n]!,
         );
         if (turn === full)
           gazes.push({
@@ -1040,11 +1039,11 @@ function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
 }
 
 /**
- * Own: the lid's thickness over the globe, in globe radii, within which a
- * vertex keeps its clearance off the globe fully (2.5 mm on an adult globe),
- * and beyond which none (5 mm), where the brow and cheek stand off.
+ * ESTIMATE: the thickness of a lid over the globe, metres, within which a vertex
+ * keeps its clearance off the globe fully. The brow and the cheek stand off
+ * beyond `HUMAN_LID_OUTER`.
  */
-const INNER: number = 1 / 6;
+const INNER: number = 0.002;
 
 /**
  * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,

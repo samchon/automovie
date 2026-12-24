@@ -6,7 +6,6 @@ export type * from "./IAutoMovieHumanEyeAppearance";
 export type * from "./IAutoMovieHumanEyeGlobe";
 export type * from "./IAutoMovieHumanEyeGlobeMeasures";
 export type * from "./IAutoMovieHumanEyelash";
-export type * from "./IAutoMovieHumanEyelid";
 export type * from "./IAutoMovieHumanFace";
 export type * from "./IAutoMovieHumanHeadEyeOpening";
 export type * from "./IAutoMovieHumanIris";

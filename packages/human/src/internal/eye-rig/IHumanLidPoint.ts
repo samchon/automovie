@@ -16,9 +16,6 @@ export interface IHumanLidPoint {
   spread: number;
   turn: number;
 
-  /** Shelf roll on the closing branch, radians. */
-  roll: number;
-
-  /** Change in radial clearance as the anterior shelf rolls, metres. */
+  /** Change in radial clearance to a symmetric blink, metres. */
   lift: number;
 }

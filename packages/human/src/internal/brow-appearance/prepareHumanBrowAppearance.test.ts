@@ -58,8 +58,7 @@ function fixture(scale: number = 10, rise: number = 0): IHumanBrowSkin {
   const indices: number[] = [];
   const coordinates: number[] = [];
   const restBones: IAutoMovieResolvedBone[] = [];
-  const owners: string[] = ["trunk", "eye.pocket", "eyelid.eye.pocket",
-    "eye.pocket.mirror", "eyelid.eye.pocket.mirror"];
+  const owners: string[] = ["trunk", "eye.pocket", "eyelid.right", "eye.pocket.mirror", "eyelid.left"];
   function vertex(owner: number, x: number, y: number, z: number): number {
     coordinates.push(owner, 0, 0);
     return positions.push(x / 1000, y / 1000, z / 1000) / 3 - 1;
@@ -103,40 +102,6 @@ function fixture(scale: number = 10, rise: number = 0): IHumanBrowSkin {
 function pair(): IAutoMovieHumanAppearance["browPair"] {
   return { left: { color: "red" }, right: { color: "black" } };
 }
-
-test("a generated forehead and one-chart lids carry the same brows as the native head", (): void => {
-  const native: IHumanBrowSkin = fixture();
-  // Owners 1 and 3 are the linings and 2 and 4 their strips. The generated
-  // lids keep both on one chart and tell them apart by station.
-  const coordinates: Float64Array = native.coordinates.slice();
-  for (let i: number = 0; i < coordinates.length; i += 3) {
-    const owner: number = coordinates[i]!;
-    if (owner === 0) continue;
-    coordinates[i] = owner > 2 ? 2 : 3;
-    coordinates[i + 1] = owner % 2 === 1 ? 0.75 : 0.5;
-  }
-  const stations: { readonly anterior: number; readonly posterior: number } = { anterior: 0.25, posterior: 0.75 };
-  const skin: IHumanBrowSkin = {
-    ...native, coordinates,
-    owners: ["head.mass", "trunk", "eye.left", "eye.right"],
-    lidMargins: { "eye.left": stations, "eye.right": stations },
-  };
-  const expected: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(native)(pair());
-  const actual: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(pair());
-  assert.equal(actual.length, 2);
-  for (const [index, brow] of actual.entries()) {
-    assert.equal(brow.side, expected[index]!.side);
-    assert.deepEqual(brow.corners, expected[index]!.corners);
-    assert.deepEqual(
-      brow.sample(skin.bodyMesh.positions), expected[index]!.sample(native.bodyMesh.positions),
-    );
-  }
-  const { lidMargins, ...bare }: IHumanBrowSkin = skin;
-  assert.ok(lidMargins !== undefined);
-  const findings: IHumanAppearanceFinding[] = [];
-  assert.deepEqual(prepareHumanBrowAppearance(bare)(pair(), findings), []);
-  assert.deepEqual(findings.map(({ path }): string => path), ["browPair.left", "browPair.right"]);
-});
 
 test("tint, density and thickness invalidate only their own side and dependencies", (): void => {
   const profile: IHumanBrowProfile = { margins: 0, lines: 0, hairs: 0 };
