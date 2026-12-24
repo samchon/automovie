@@ -5,6 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportAdmission,
+  IAutoMovieExportError,
   IAutoMovieExportSource,
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -83,11 +84,20 @@ async function prepare(
     },
   });
   assert.ok(admission.success);
+  assert.equal(admission.warnings, undefined);
   return admission.value.prepare();
 }
 
+/** Prepare the delivery, release it and answer what it goes on without. */
+async function told(model: IAutoMovieModel, extensions: string[]): Promise<readonly unknown[][]> {
+  const plan: Awaited<ReturnType<typeof prepare>> = await prepare(model, extensions);
+  assert.ok(plan.success, JSON.stringify(plan));
+  plan.value.dispose();
+  return (plan.warnings ?? []).map(({ kind, path, value }: IAutoMovieExportError): unknown[] => [kind, path, value]);
+}
+
 describe("portable surface delivery", (): void => {
-  test("imports an absorbing volume only with a closed boundary and declared reader support", async (): Promise<void> => {
+  test("imports an absorbing volume, and names an open boundary, missing reader support and a black channel", async (): Promise<void> => {
     const model: IAutoMovieModel = createModel(null);
     const material: IAutoMovieMaterial = model.materials[0]!;
     material.transmission = 1;
@@ -97,9 +107,15 @@ describe("portable surface delivery", (): void => {
       color: { r: 0.5, g: 0.25, b: 1, a: null, hex: null }, distance: 0.125,
     };
     const names: string[] = ["KHR_materials_transmission", "KHR_materials_ior", "KHR_materials_volume"];
-    assert.ok(!(await prepare(model, names.slice(0, 2))).success);
+    const part: string[] = ["model", "model-1", "part", "part-1"];
+    // Each member that the reader cannot take is a loss of its own.
+    assert.deepEqual(await told(model, names.slice(0, 2)), [
+      ["loss", JSON.stringify([...part, "thickness"]), "material"],
+      ["loss", JSON.stringify([...part, "volumeAttenuation"]), "material"],
+    ]);
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare(model, names);
     assert.ok(plan.success);
+    assert.equal(plan.warnings, undefined);
     const output: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(output.success);
     const gltf: GLTF = await new GLTFLoader().parseAsync(output.value.files[0]!.bytes.buffer, "");
@@ -117,12 +133,12 @@ describe("portable surface delivery", (): void => {
     loaded.dispose();
     mesh.geometry.dispose();
     material.volumeAttenuation.color.r = 0;
-    assert.ok(!(await prepare(model, names)).success);
+    assert.deepEqual(await told(model, names), [["loss", JSON.stringify([...part, "volumeAttenuation"]), "material"]]);
     material.volumeAttenuation.color.r = 0.5;
     model.parts[0]!.geometry = { type: "mesh", mesh: {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: null, skin: null,
     } };
-    assert.ok(!(await prepare(model, names)).success);
+    assert.deepEqual(await told(model, names), [["binding", JSON.stringify(part), null]]);
   });
 
   test("preserves masked pixels, explicit opacity and independent packed channels", async (): Promise<void> => {
@@ -158,6 +174,7 @@ describe("portable surface delivery", (): void => {
     material.occlusionStrength = 0.75;
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare(model, []);
     assert.ok(plan.success);
+    assert.equal(plan.warnings, undefined);
     const written: ReturnType<typeof plan.value.write> = plan.value.write();
     assert.ok(written.success);
     const bytes: Uint8Array = written.value.files[0]!.bytes;

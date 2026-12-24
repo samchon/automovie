@@ -111,6 +111,7 @@ async function deliver(
   assert.ok(plan.success, JSON.stringify(plan));
   const written: ReturnType<typeof plan.value.write> = plan.value.write();
   assert.ok(written.success);
+  assert.deepEqual([result.warnings, plan.warnings, written.warnings], [undefined, undefined, undefined]);
   return written.value;
 }
 
@@ -200,11 +201,17 @@ test("the world evaluator delivers the same hard cuts as the analytic local chan
   const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source: evaluated });
   assert.ok(result.success);
   const plan: Awaited<ReturnType<typeof result.value.prepare>> = await result.value.prepare();
-  assert.ok(!plan.success);
-  assert.equal(plan.errors.length, 1);
-  assert.equal(plan.errors[0]!.kind, "binding");
-  assert.match(plan.errors[0]!.path, /world\.prop/u);
-  result.value.dispose();
+  // A sheared frame has no local channels, so the shot is delivered at rest.
+  assert.ok(plan.success);
+  const [lack, ...others]: readonly IAutoMovieExportError[] = plan.warnings ?? [];
+  assert.equal(others.length, 0);
+  assert.equal(lack?.kind, "binding");
+  assert.match(lack.path, /world\.prop/u);
+  const written: ReturnType<typeof plan.value.write> = plan.value.write();
+  assert.ok(written.success);
+  assert.deepEqual(written.value.files.map((file: IAutoMovieExportFile): string => file.name),
+    ["shot-1/scene.glb", "timeline.json"]);
+  assert.ok(!written.value.report.outcomes.some((item: IAutoMovieExportOutcome): boolean => item.feature === "animation"));
   assert.deepEqual(reads, [1]);
   assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
 });
@@ -287,9 +294,12 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
     },
   });
   const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source });
-  assert.ok(!result.success);
+  assert.ok(result.success);
+  result.value.dispose();
+  const losses: readonly IAutoMovieExportError[] = result.warnings ?? [];
+  assert.ok(losses.every(({ kind }: IAutoMovieExportError): boolean => kind === "loss"));
   assert.deepEqual(
-    result.errors
+    losses
       .map((error: IAutoMovieExportError): string => error.path)
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     [
@@ -303,7 +313,7 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
     '["shot","1","placement","prop","surface","sign","graphics"]',
     '["shot","1","placement","prop","surface","sign","text"]',
   ]);
-  assert.doesNotMatch(JSON.stringify(result.errors), /private/u);
+  assert.doesNotMatch(JSON.stringify(losses), /private/u);
   assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
 });
 
@@ -392,9 +402,10 @@ test("releases failed captures once and reports occurrence-specific losses", ():
     },
   });
   const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source });
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),
-    ['["shot","1","track","titles"]']);
+  assert.ok(result.success);
+  result.value.dispose();
+  assert.deepEqual((result.warnings ?? []).map(({ kind, path, value }: IAutoMovieExportError): unknown[] => [kind, path, value]),
+    [["loss", '["shot","1","track","titles"]', "text"]]);
   assert.deepEqual(events.slice(3), ["acquire", "advance-0", "stage-1", "release"]);
 });
 
