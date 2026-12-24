@@ -36,4 +36,4 @@ Build inputs in memory from typed declarations. When a Node operation depends on
 
 Replace a module only at a process or external boundary. Call `vi.mock`, `vi.doMock`, `vi.importActual`, `vi.importMock` and `vi.resetModules` in the test file itself under the name `vi`, because the runner finds these calls in that file's text.
 
-Each unit-tested package owns a `vitest.config.ts` that re-exports or extends `config/vitest.config.ts`, and a `"test": "vitest run"` script. Put a heavy in-package suite in its own config and script, such as `test:cases` or `test:e2e`, so `pnpm test:unit` leaves it to its CI job. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from everything the package builds or publishes.
+Put a heavy in-package suite in its own config and script, so `pnpm test:unit` leaves it to its CI job. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from everything the package builds or publishes.

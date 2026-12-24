@@ -23,4 +23,4 @@ Follow the [native probe limits](../.agents/skills/development/tooling.md#toolin
 
 ## CI selection
 
-The [CI jobs](../.agents/skills/development/testing/running.md#ci) select scenarios by a substring of the name, so use `test_e2e_export_native` in a name only for a scenario that needs the native importers.
+The [CI jobs](../.github/workflows/e2e.yml) select scenarios by a substring of the name, so use `test_e2e_export_native` in a name only for a scenario that needs the native importers.

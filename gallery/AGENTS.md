@@ -18,4 +18,4 @@ Outside tests, confine `node:` imports to `src/checks/`. The other folders bundl
 
 ## Verify
 
-Run affected unit suites and selected full-scene simulations (`test:cases`) under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). After changing scenes or checks, check the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml).
+Run affected unit suites and selected full-scene simulations (`test:cases`) under the [local run rules](../.agents/skills/development/testing/SKILL.md#local-runs). After changing scenes or checks, check the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml).

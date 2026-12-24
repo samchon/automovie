@@ -26,4 +26,4 @@ Check each `packages/human` change on its actual diff, tests and captures:
   - Compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage) hold. A generation or capture stage whose measured runtime exceeds its previous measurement at fixed detail and accuracy returns to its owner to [profile](../verification/SKILL.md#profile-skin-preparation).
   - The change keeps the package's exports and published files as its code rules require.
 - Delivery
-  - A pushed revision is accepted only when its affected unit suites, every [CI workflow](../../../../../.agents/skills/development/testing/running.md#ci) the change affects and matched captures of both changed regions and their neighbours pass on that exact revision.
+  - A pushed revision is accepted only when its affected unit suites, every [CI workflow](../../../../../.agents/skills/development/testing/SKILL.md#ci) the change affects and matched captures of both changed regions and their neighbours pass on that exact revision.

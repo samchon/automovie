@@ -39,4 +39,4 @@ Request the compiler's interval clearance certificate for the decoded track agai
 
 Every take of every composed scene, hidden and waiting scenes included, is a profile case named by scene and take index. Compare runs case by case at equal inputs under [measurement](../../../../.agents/skills/optimization/measurement.md#judge-the-change). Classify each case by its reported status: measured, slow, refused, error, timeout or missing. A skipped case and a removed take are never speed gains.
 
-Profile the takes exactly as the gallery publishes them. Never add a lighter variant to improve a summary. Read coverage and slow work in the [motion profile report](../../../../.agents/skills/development/testing/running.md#ci).
+Profile the takes exactly as the gallery publishes them. Never add a lighter variant to improve a summary. Read coverage and slow work in the [motion profile report](../../../../.github/workflows/motion-profile.yml).

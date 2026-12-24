@@ -23,4 +23,4 @@ Follow [production ownership](../../.agents/skills/project/SKILL.md#what-a-produ
 
 ## Verify
 
-Use `pnpm automovie <command>` at the root to invoke the source launcher. Run affected units under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs), including `AutoMovieCliScaffold.test.ts` for both scaffold layouts. Verify the installed launcher and production in the [CI host job](../../.agents/skills/development/testing/running.md#ci).
+Use `pnpm automovie <command>` at the root to invoke the source launcher. Run affected units under the [local run rules](../../.agents/skills/development/testing/SKILL.md#local-runs), including `AutoMovieCliScaffold.test.ts` for both scaffold layouts. Verify the installed launcher and production in the [CI host job](../../.github/workflows/e2e.yml).

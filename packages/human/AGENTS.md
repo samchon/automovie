@@ -34,6 +34,6 @@ The polygon man is the rigid figure that motion verification and diffusion hints
 
 ## Verify
 
-Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/running.md#ci). Follow [testing](../../.agents/skills/development/testing/SKILL.md).
+Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/SKILL.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/SKILL.md#ci). Follow [testing](../../.agents/skills/development/testing/SKILL.md).
 
 The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../.agents/skills/development/testing/SKILL.md#type-checking) before trusting its output.

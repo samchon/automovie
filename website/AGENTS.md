@@ -38,9 +38,9 @@ A component of the browser takes values from `@automovie/gallery/page` and loads
 
 ## Verify
 
-The root `pnpm test:unit` and the [test ttsc watch](../.agents/skills/development/testing/SKILL.md#type-checking) exclude `website/`. Run affected unit tests under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). Check types locally with `pnpm --filter @automovie/website typecheck`.
+The root `pnpm test:unit` and the [test ttsc watch](../.agents/skills/development/testing/SKILL.md#type-checking) exclude `website/`. Run affected unit tests under the [local run rules](../.agents/skills/development/testing/SKILL.md#local-runs). Check types locally with `pnpm --filter @automovie/website typecheck`.
 
-Verify the change in the pull request's [website workflow](../.github/workflows/website.yml) under [CI](../.agents/skills/development/testing/running.md#ci).
+Verify the change in the pull request's [website workflow](../.github/workflows/website.yml) under [CI](../.agents/skills/development/testing/SKILL.md#ci).
 
 To inspect a changed page locally, run `pnpm run build` and then `pnpm run serve` in `website/`. Stop the server when finished.
 
@@ -50,6 +50,6 @@ In a second PowerShell session in `website/`, run `pnpm run shots --full --scrol
 
 From the repository root, run `node --experimental-strip-types website/scripts/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
 
-Compare timings only from runs without `--work`, which add observer cost and report no check. A completed gallery take reports the `digest` of its baked bytes, the output digest that [measurement](../.agents/skills/optimization/measurement.md#judge-the-change) compares. Build the two versions under [judging on HEAD](../.agents/skills/development/testing/running.md#judging-on-head). Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).
+Compare timings only from runs without `--work`, which add observer cost and report no check. A completed gallery take reports the `digest` of its baked bytes, the output digest that [measurement](../.agents/skills/optimization/measurement.md#judge-the-change) compares. Build the two versions under [judging on HEAD](../.agents/skills/development/testing/SKILL.md#judging-on-head). Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).
 
 Read `status` and `check` separately. `status` leaves out the check verdict, so a `measured` take can still fail its check.

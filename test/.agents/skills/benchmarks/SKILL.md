@@ -5,7 +5,7 @@ description: Compares implementations only through matched, single-stage trials.
 
 # Benchmarks
 
-Build each version as [judging on HEAD](../../../../.agents/skills/development/testing/running.md#judging-on-head) describes and judge the versions under [measurement](../../../../.agents/skills/optimization/measurement.md#judge-the-change). Match and divide the trials as follows.
+Build each version as [judging on HEAD](../../../../.agents/skills/development/testing/SKILL.md#judging-on-head) describes and judge the versions under [measurement](../../../../.agents/skills/optimization/measurement.md#judge-the-change). Match and divide the trials as follows.
 
 ## Match the trials
 

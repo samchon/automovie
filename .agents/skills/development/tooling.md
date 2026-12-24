@@ -2,7 +2,7 @@
 
 ## TypeScript configuration
 
-Set `"types": ["*"]` in every tsconfig. The scaffold's production and workspace configs add `vite/client`. `website/` is exempt and keeps its own TypeScript version.
+Set `"types": ["*"]` in every tsconfig outside `website/`.
 
 ## Tooling
 
@@ -10,4 +10,4 @@ Use only the editor, git, search tools, TypeScript and repository scripts for re
 
 Ephemeral in-memory Node or TypeScript harnesses may run for profiling, judging a change on HEAD, bisecting and CI artifact comparison. Feed each through standard input and write no file.
 
-The only native script exceptions are [inspect_blender.py](../../../test/src/e2e/export/inspect_blender.py) and [inspect_godot.gd](../../../test/src/e2e/export/inspect_godot.gd), for imported state that TypeScript cannot observe directly. Limit each probe to loading the test asset, exercising it in memory and reporting JSON observations on standard output. Keep everything else, such as fixtures and assertions, in the [TypeScript scenario](../../../test/src/e2e/export/test_e2e_export_native.ts), which invokes the probe without a shell.
+The only native script exceptions are the two importer probes in [test/src/e2e/export](../../../test/src/e2e/export), for imported state that TypeScript cannot observe directly. Limit each to loading the test asset, exercising it in memory and reporting JSON observations on standard output. Keep fixtures and assertions in the TypeScript scenario that invokes it without a shell.

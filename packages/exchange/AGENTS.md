@@ -19,4 +19,4 @@ Name the export namespace `AutoMovieExport`. Keep admission, preparation and wri
 
 ## Verify
 
-Test both the glTF and GLB containers and resource identity. Run the render package's [`src/internal/export-gltf`](../render/src/internal/export-gltf) suites, which reimport normals, materials, cameras and lights through Three.js. Verify the browser, installed package and native importers in the [E2E jobs](../../.agents/skills/development/testing/running.md#ci). Record the reader versions, supported features and unverified paths in the [recipient comparison](docs/export.md#compare-recipient-formats).
+Test both the glTF and GLB containers and resource identity. Run the render package's [`src/internal/export-gltf`](../render/src/internal/export-gltf) suites, which reimport normals, materials, cameras and lights through Three.js. Verify the browser, installed package and native importers in the [E2E jobs](../../.github/workflows/e2e.yml). Record the reader versions, supported features and unverified paths in the [recipient comparison](docs/export.md#compare-recipient-formats).

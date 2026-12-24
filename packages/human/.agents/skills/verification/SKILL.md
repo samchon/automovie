@@ -15,7 +15,7 @@ Check continuity, monotonicity, clearance, frame maps, inverse round trips and r
 
 Verify the polygon man and realistic skin against the same joint table. A polygon-only request must leave realistic skin preparation unused.
 
-For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
+For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/SKILL.md#local-runs).
 
 ## Compare construction stages
 
