@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { boundFrameVariation } from "../internal/least-work/boundFrameVariation";
 
 /** Bound how much a frame can change over an interval. */
 export namespace AutoMovieKinematicsFrameVariation {
@@ -51,9 +52,9 @@ export namespace AutoMovieKinematicsFrameVariation {
    * others are infinite. The cost is one step for each link above the frames.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<IVariation> {
-    // @todo Carry bounds of the coordinates' rates outward along the links. The
-    // search for violations, the proof of clearance and the judge all decide the
-    // time between two seconds with it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsFrameVariation.bound", props);
+    // @todo Bound the first rate of the frames that masses, midpoints, aims and
+    // nearest points decide. They are refused until then, and what reads them stays
+    // untested between two seconds.
+    return boundFrameVariation(props);
   }
 }

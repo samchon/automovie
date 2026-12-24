@@ -15,4 +15,11 @@ describe("The cost of a solve", (): void => {
     assert.ok(price({ ranks: 3 }) >= price({}));
     assert.ok(price({ links: 30 }) >= price({}));
   });
+
+  test("a chain alone is far cheaper than its whole body, and no size is too large to count", (): void => {
+    assert.ok(price({ freedoms: 6, rows: 6, links: 3 }) * 20 < price({ freedoms: 53, rows: 29, links: 24 }));
+    assert.ok(Number.isInteger(price({ freedoms: 1000, rows: 400, links: 600 })));
+    // Without rows there is nothing to solve, and only the links are read.
+    assert.equal(price({ freedoms: 12, rows: 0, links: 5 }), 5 * price({ freedoms: 12, rows: 0, links: 1 }));
+  });
 });

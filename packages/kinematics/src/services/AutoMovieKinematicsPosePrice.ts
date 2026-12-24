@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { pricePose } from "../internal/least-work/pricePose";
 
 /** Tell what a solve of a pose will cost before it runs. */
 export namespace AutoMovieKinematicsPosePrice {
@@ -27,8 +28,6 @@ export namespace AutoMovieKinematicsPosePrice {
    * refusal.
    */
   export function price(props: IProps): IAutoMovieStagingResult<number> {
-    // @todo Count the steps of the solve as it is written, from its own code. The
-    // choice between a small and a large set of unknowns compares these numbers.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPosePrice.price", props);
+    return { success: true, value: pricePose(props) };
   }
 }
