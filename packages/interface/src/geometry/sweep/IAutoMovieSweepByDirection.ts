@@ -5,6 +5,11 @@ import type { IAutoMovieSweep } from "./IAutoMovieSweep";
  *
  * Every section is star-shaped about its spine point. Guides and features
  * correct the radius that the stations give, before the scale.
+ *
+ * A section is read in 512 directions, evenly spaced, and its radius is linear
+ * between two of them. A corner between two directions is therefore cut off, and
+ * a notch narrower than their distance can be missed. Pairing by parameter
+ * carries the corners of a polygon as they are.
  */
 export interface IAutoMovieSweepByDirection extends IAutoMovieSweep.IBase {
   /** Discriminator; a sweep that omits it is paired by direction. */

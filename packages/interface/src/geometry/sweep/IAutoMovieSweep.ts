@@ -12,8 +12,9 @@ import type { IAutoMovieSweepSpine } from "./IAutoMovieSweepSpine";
  * Direction correspondence samples a C2 tension spline along station profiles,
  * applies corrections from silhouette guides at angular grid directions and
  * reconstructs radii linearly between samples. Compact feature fields modify
- * those radii, then the scale profile multiplies the result. The spline tension
- * policy samples overshoot and can miss between-probe extrema.
+ * those radii, then the scale profile multiplies the result. The tension is
+ * raised until no part of the spline passes its knots by more than a tenth of
+ * the change around them.
  */
 export type IAutoMovieSweep =
   | IAutoMovieSweepByDirection

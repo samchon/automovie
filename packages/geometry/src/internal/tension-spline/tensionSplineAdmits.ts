@@ -13,5 +13,5 @@ export function tensionSplineAdmits(
   scratch: IAdmitsScratch,
 ): boolean {
   solveTensionSecondDerivatives(xs, ys, n, period, tension, m, scratch);
-  return tensionSegmentsWithinRange(xs, ys, m, n, period, tension, scratch);
+  return tensionSegmentsWithinRange(xs, ys, m, n, period, tension);
 }

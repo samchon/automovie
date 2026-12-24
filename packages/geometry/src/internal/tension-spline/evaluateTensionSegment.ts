@@ -1,3 +1,4 @@
+import { sinhBinary64 } from "../binary64/binary64Operations/sinhBinary64";
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
 import { TENSION_CUBIC_BELOW } from "./TENSION_CUBIC_BELOW";
 
@@ -29,8 +30,8 @@ export function evaluateTensionSegment(
   const scale: number = (h * h) / (tension * tension);
   return (
     (scale *
-      (m0 * Math.sinh(tension * (1 - t)) + m1 * Math.sinh(tension * t))) /
-      Math.sinh(tension) +
+      (m0 * sinhBinary64(tension * (1 - t)) + m1 * sinhBinary64(tension * t))) /
+      sinhBinary64(tension) +
     (y0 - m0 * scale) * (1 - t) +
     (y1 - m1 * scale) * t
   );

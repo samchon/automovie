@@ -52,7 +52,7 @@ function solve(
 ): number[] {
   const n: number = xs.length;
   const m: Float64Array = new Float64Array(n);
-  const scratch: Float64Array = new Float64Array(7 * n + 17);
+  const scratch: Float64Array = new Float64Array(7 * n);
   solveTensionSecondDerivatives(xs, ys, n, period, tension, m, scratch);
   return [...m];
 }

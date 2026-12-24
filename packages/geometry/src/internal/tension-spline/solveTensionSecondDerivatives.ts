@@ -1,3 +1,5 @@
+import { coshBinary64 } from "../binary64/binary64Operations/coshBinary64";
+import { sinhBinary64 } from "../binary64/binary64Operations/sinhBinary64";
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
 import type { ISolveScratch } from "./ISolveScratch";
 import { TENSION_CUBIC_BELOW } from "./TENSION_CUBIC_BELOW";
@@ -26,10 +28,10 @@ export function solveTensionSecondDerivatives(
   const count: number = period === 0 ? n - 2 : n;
   const isCubic: boolean = tension < TENSION_CUBIC_BELOW;
   const t2: number = tension * tension;
-  const tSinh: number = isCubic ? 0 : tension * Math.sinh(tension);
+  const tSinh: number = isCubic ? 0 : tension * sinhBinary64(tension);
   const ownFactor: number = isCubic
     ? 0
-    : Math.cosh(tension) / tSinh - 1 / t2;
+    : coshBinary64(tension) / tSinh - 1 / t2;
   const acrossFactor: number = isCubic ? 0 : 1 / t2 - 1 / tSinh;
   for (let r: number = 0; r < count; ++r) {
     const i: number = first + r;

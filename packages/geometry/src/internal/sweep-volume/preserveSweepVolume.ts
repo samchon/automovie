@@ -50,7 +50,7 @@ export function preserveSweepVolume(
   );
   const values: Float64Array = new Float64Array(knots.length);
   const curvature: Float64Array = new Float64Array(knots.length);
-  const work: Float64Array = new Float64Array(7 * knots.length + 17);
+  const work: Float64Array = new Float64Array(7 * knots.length);
   const settled: Float64Array = new Float64Array(scaleU.length);
   let tension: number = 0;
   function profile(factor: number): void {

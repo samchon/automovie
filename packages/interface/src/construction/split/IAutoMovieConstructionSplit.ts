@@ -513,11 +513,15 @@ export namespace IAutoMovieConstructionSplit {
      * How the child's rail is matched to the band's loop column by column.
      * `angle` (the default): the rail point at the loop point's angle about the
      * rail ring's centroid, which both curves must turn round once
-     * monotonically. `length`: the first column by that angle, every other at
-     * the same share of the rail's length round it as the column's of the
-     * loop's, so neither need be star-shaped about the centroid, as a loop is
-     * not that lies partly on the end and partly on two seams, far from the
-     * rail.
+     * monotonically. `length`: the first column where the two curves then lie
+     * closest about their centroids, every other at the same share of the
+     * rail's length round it as the column's of the loop's, so neither need be
+     * star-shaped about the centroid, as a loop is not that lies partly on the
+     * end and partly on two seams, far from the rail.
+     *
+     * Both read the rail at eight points for each column of the loop. A turn
+     * back of the angle between two of them is missed, and a length is that of
+     * the straight lines between them.
      */
     correspondence?: "angle" | "length";
   }

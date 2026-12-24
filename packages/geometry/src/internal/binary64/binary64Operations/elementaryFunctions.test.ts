@@ -7,10 +7,12 @@ import { asinBinary64 } from "./asinBinary64";
 import { atan2Binary64 } from "./atan2Binary64";
 import { atanBinary64 } from "./atanBinary64";
 import { cosBinary64 } from "./cosBinary64";
+import { coshBinary64 } from "./coshBinary64";
 import { expBinary64 } from "./expBinary64";
 import { hypotBinary64 } from "./hypotBinary64";
 import { logBinary64 } from "./logBinary64";
 import { sinBinary64 } from "./sinBinary64";
+import { sinhBinary64 } from "./sinhBinary64";
 import { tanBinary64 } from "./tanBinary64";
 
 /** Bits after the point of every exact number below. */
@@ -225,6 +227,29 @@ describe("expBinary64", () => {
     assert.equal(expBinary64(-Infinity), 0);
     assert.equal(expBinary64(Infinity), Infinity);
     assert.ok(Number.isNaN(expBinary64(NaN)));
+  });
+});
+
+describe("sinhBinary64 and coshBinary64", () => {
+  test("stay within two units in the last place of the exact values, or three past the exponential", (): void => {
+    for (const x of [
+      ...Array.from({ length: 601 }, (_, i): number => (i - 300) * 2.3617), ...Array.from({ length: 201 }, (_, i): number => (i - 100) / 77),
+      1e-9, 1 - 2 ** -53, 709.5, -710.4,
+    ]) {
+      const most: number = Math.abs(x) > 709 ? 3 : 2;
+      assert.ok(units(sinhBinary64(x), series(exact(x), 1n, 2n, 1n)) < most, `sinh ${x}`);
+      assert.ok(units(coshBinary64(x), series(exact(x), 0n, 2n, 1n)) < most, `cosh ${x}`);
+    }
+  });
+
+  test("meet their exact values and both ends of their range", (): void => {
+    assert.ok(Object.is(sinhBinary64(-0), -0));
+    assert.equal(sinhBinary64(Number.MIN_VALUE), Number.MIN_VALUE);
+    assert.equal(coshBinary64(0), 1);
+    assert.equal(sinhBinary64(-800), -Infinity);
+    assert.equal(sinhBinary64(Infinity), Infinity);
+    assert.equal(coshBinary64(-Infinity), Infinity);
+    assert.ok(Number.isNaN(sinhBinary64(NaN)) && Number.isNaN(coshBinary64(NaN)));
   });
 });
 

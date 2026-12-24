@@ -5,7 +5,7 @@ import { fitTensionSpline } from "./fitTensionSpline";
 describe("fitTensionSpline", () => {
   test("keeps tension 0 for a profile the cubic already bounds", () => {
     const m: Float64Array = new Float64Array(3).fill(9);
-    const scratch: Float64Array = new Float64Array(7 * 3 + 17);
+    const scratch: Float64Array = new Float64Array(7 * 3);
     assert.equal(fitTensionSpline([0, 1, 2], [0, 1, 0], 3, 0, m, scratch), 0);
     // The natural cubic of the peak: M = (0, -3, 0).
     assert.equal(m[0], 0);
@@ -18,7 +18,7 @@ describe("fitTensionSpline", () => {
     // 1/2 and bisects ten times: the result is a positive multiple of
     // 2^-11 no larger than 64, with the step's antisymmetric derivatives.
     const m: Float64Array = new Float64Array(4);
-    const scratch: Float64Array = new Float64Array(7 * 4 + 17);
+    const scratch: Float64Array = new Float64Array(7 * 4);
     const tension: number = fitTensionSpline(
       [0, 1, 2, 3],
       [0, 0, 1, 1],
