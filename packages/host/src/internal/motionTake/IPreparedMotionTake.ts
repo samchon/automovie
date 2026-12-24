@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerMotion,
   IAutoMovieMotionTake,
+  IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
@@ -21,4 +22,6 @@ export interface IPreparedMotionTake {
   /** Original cut and anchor if the current take is a branch. */
   parentCut?: IResolvedMotionTakeCut;
   continuation?: IAutoMovieCompilerMotion.IBranch;
+  /** The staging of the branch from the saved second of the original. */
+  restaged?: IAutoMovieStagingCompilation;
 }

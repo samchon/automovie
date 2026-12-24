@@ -40,9 +40,12 @@ export async function openMotionTake(
     ...(compiled.warnings ?? []),
   ];
   if (!compiled.success) return { ...compiled, value: { cut }, warnings };
-  const replay: AutoMovieHostMotionTake.IReplay = prepared.value.continuation
-    ? { ...compiled.value, continuation: prepared.value.continuation }
-    : compiled.value;
+  const { continuation, restaged }: IPreparedMotionTake = prepared.value;
+  const replay: AutoMovieHostMotionTake.IReplay = {
+    ...compiled.value,
+    ...(continuation && { continuation }),
+    ...(restaged && { restaged }),
+  };
   if (props.create)
     await writeMotionTakeArtifact(
       await resolveMotionTakePath(root, props.artifact, "create"),

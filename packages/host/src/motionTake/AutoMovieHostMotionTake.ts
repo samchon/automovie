@@ -7,6 +7,7 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
   IAutoMovieResult,
+  IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
 import { openMotionTake } from "../internal/motionTake/openMotionTake";
@@ -43,6 +44,12 @@ export namespace AutoMovieHostMotionTake {
      * when the branch asks for none, or when a warning tells why it was not made.
      */
     readonly continuation?: IAutoMovieCompilerMotion.IBranch;
+    /**
+     * The staging of the branch, compiled from the state at the saved second of the
+     * original. Absent when the branch states none, or when a warning tells why
+     * nothing of it can be drawn.
+     */
+    readonly restaged?: IAutoMovieStagingCompilation;
     /** The performers and props of a scene that names a performance, else none. */
     readonly sample: IAutoMoviePerformanceReader.ISample;
     /** The bodies of a scene that names a staging, else `null`. */

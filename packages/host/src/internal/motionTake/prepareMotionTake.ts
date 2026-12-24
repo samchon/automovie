@@ -17,6 +17,7 @@ import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
+import { continueStagedTake } from "./continueStagedTake";
 import { motionTakeConstraint } from "./motionTakeConstraint";
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
 import { readMotionTakeSource } from "./readMotionTakeSource";
@@ -225,6 +226,11 @@ async function prepare(
       else warnings.push(...joined.errors);
     }
   }
+  const restaged: ReturnType<typeof continueStagedTake> | undefined =
+    recipe.branch?.staging !== undefined && parentCut !== undefined
+      ? continueStagedTake(current, recipe.branch.staging, parentCut)
+      : undefined;
+  warnings.push(...(restaged?.findings ?? []));
   const take: IAutoMovieMotionTake = admitted.success
     ? admitted.value
     : artifact!.take;
@@ -236,6 +242,7 @@ async function prepare(
       recipe,
       cut,
       ...(continuation ? { continuation } : {}),
+      ...(restaged?.value ? { restaged: restaged.value } : {}),
       ...(parent === undefined ? {} : { parent }),
       ...(parentCut === undefined ? {} : { parentCut }),
     },
