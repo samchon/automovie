@@ -43,6 +43,7 @@ export namespace AutoMovieArchetypeStageHolster {
     AutoMovieArchetypeHolster.IHolsterParams,
     | "location"
     | "id"
+    | "color"
     | "depth"
     | "width"
     | "thickness"

@@ -211,14 +211,14 @@ function shell(
     case "closedHelmet":
       return declareHelmet(fitted, kind === "closedHelmet", build);
     case "brimmedHelmet":
-      return declareBrimmedHelmet(fitted, build.crown, build.lining);
+      return declareBrimmedHelmet(fitted, build);
     case "cuirass":
     case "mail":
       return declareTorsoArmour(kind === "mail", fitted, build);
     case "gauntlet":
-      return declareGauntlet(fitted, right, build.hand);
+      return declareGauntlet(fitted, right, build);
     case "vambrace":
     case "greave":
-      return declareLimbGuard(fitted, right, build.opening.limb);
+      return declareLimbGuard(fitted, right, build);
   }
 }

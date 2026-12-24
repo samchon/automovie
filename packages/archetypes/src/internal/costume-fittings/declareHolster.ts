@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 import { HOLSTER_STRAP } from "./HOLSTER_STRAP";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareSleeve } from "./declareSleeve";
@@ -25,6 +26,7 @@ export function declareHolster(
   params: {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    color?: string;
     strap?: Partial<AutoMovieArchetypeHolster.IStrap>;
   },
 ): IAutoMovieModelDeclaration<
@@ -40,7 +42,7 @@ export function declareHolster(
   const loopHeight = { dimension: "loopHeight" } as const;
   const loopWidth = { dimension: "loopWidth" } as const;
   const mass = { dimension: "mass" } as const;
-  const leather: string = "#2c2f33";
+  const leather = params.color ?? HOLSTER_COLORS.holster;
   const mouth = {
     operator: "-",
     left: ride,

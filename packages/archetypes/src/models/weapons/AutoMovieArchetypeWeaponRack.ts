@@ -104,13 +104,16 @@ export namespace AutoMovieArchetypeWeaponRack {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = WEAPON_RACK_MODELS;
 
-  /** The recesses that hold the weapons, metres. */
+  /** The recesses that hold the weapons, metres, and the color of the wood. */
   export interface IBuild {
     /** A slot in the base: its size along `X` and `Z` and how deep it is. */
     seat: Readonly<Record<"width" | "depth" | "recess", number>>;
 
     /** A notch in the rail: its size along `X` and how deep it is. */
     notch: Readonly<Record<"width" | "depth", number>>;
+
+    /** Color of the whole rack, as `#rrggbb`. */
+    color: string;
   }
 
   /** What `build` changes; all of it is authored. */

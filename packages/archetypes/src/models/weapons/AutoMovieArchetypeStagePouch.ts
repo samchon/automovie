@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeStagePouch {
     AutoMovieArchetypeHolster.IPouchParams,
     | "location"
     | "id"
+    | "color"
     | "slots"
     | "length"
     | "thickness"

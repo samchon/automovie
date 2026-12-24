@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { WEAPON_LOOP_BANDS } from "../../internal/costume-fittings/WEAPON_LOOP_BANDS";
+import { WEAPON_LOOP_COLOR } from "../../internal/costume-fittings/WEAPON_LOOP_COLOR";
 import { WEAPON_LOOP_KINDS } from "../../internal/costume-fittings/WEAPON_LOOP_KINDS";
 import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "../../internal/costume-fittings/WEAPON_LOOP_UNITS";
@@ -154,9 +155,15 @@ export namespace AutoMovieArchetypeWeaponLoop {
      */
     sizes?: "published" | "specimen";
 
+    /** Color of the leather, as `#rrggbb`; {@link COLOR} when absent. */
+    color?: string;
+
     /** The model's id, unique in a scene; `weaponLoop` when absent. */
     id?: string;
   }
+
+  /** The authored color of the leather. */
+  export const COLOR: string = WEAPON_LOOP_COLOR;
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<

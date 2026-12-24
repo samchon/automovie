@@ -7,6 +7,8 @@ import type {
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
+import { HOLSTER_THROAT_COLOR } from "./HOLSTER_THROAT_COLOR";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareSleeve } from "./declareSleeve";
 
@@ -18,7 +20,13 @@ import { declareSleeve } from "./declareSleeve";
 export function declareBladeCarrier(
   kind: AutoMovieArchetypeStageBladeCarrier.Kind,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string; mass?: number },
+  params: {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    mass?: number;
+    color?: string;
+    throatColor?: string;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
@@ -42,7 +50,7 @@ export function declareBladeCarrier(
     across: { operator: "-", left: thickness, right: walls },
     along: { operator: "-", left: width, right: walls },
   } as const;
-  const leather: string = "#4a3426";
+  const color = params.color ?? HOLSTER_COLORS[kind];
   return {
     type: "model",
     location: params.location,
@@ -52,13 +60,13 @@ export function declareBladeCarrier(
     parts: [
       declareSleeve(
         "body",
-        leather,
+        color,
         { across: thickness, along: width, height: body },
         wall,
       ),
       {
         id: "tip",
-        color: leather,
+        color,
         shape: {
           type: "box",
           width: slot.across,
@@ -68,7 +76,7 @@ export function declareBladeCarrier(
       },
       declareSleeve(
         "throat",
-        "#8a8d91",
+        params.throatColor ?? HOLSTER_THROAT_COLOR,
         { across: lippedWidth, along: lippedDepth, height: throat },
         // The blade's slot runs on through the lipped metal.
         {

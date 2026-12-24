@@ -1,25 +1,20 @@
-import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
 import { armourPadding } from "./armourPadding";
 
-/**
- * The fitted crown clears the padded head and keeps the record's brim depth.
- *
- * @param crown An unfitted crown's radius of the brim's breadth.
- * @param lining The density of a fitted helmet's lining over the plate's.
- */
+/** The fitted crown clears the padded head and keeps the record's brim depth. */
 export function declareBrimmedHelmet(
   fitted: boolean,
-  crown: number,
-  lining: number,
+  build: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
+  const plate = { color: build.plateColor, surface: "steel" } as const;
   const thickness = { dimension: "thickness" } as const;
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const bowl = (size: IArmourShell.Length): IArmourShell.Length =>
-    ({ operator: "*", left: crown, right: size });
+    ({ operator: "*", left: build.crown, right: size });
   const under = (radius: IArmourShell.Length): IArmourShell.Length =>
     ({ operator: "-", left: radius, right: thickness });
   const radii = fitted
@@ -31,7 +26,7 @@ export function declareBrimmedHelmet(
     parts: [
       {
         id: "bowl",
-        ...ARMOUR_PLATE,
+        ...plate,
         shape: {
           type: "dome",
           radii,
@@ -42,10 +37,10 @@ export function declareBrimmedHelmet(
           touch: fitted ? "face" : "vertex",
         },
       },
-      ...(fitted ? [armourPadding(lining)] : []),
+      ...(fitted ? [armourPadding(build)] : []),
       {
         id: "brim",
-        ...ARMOUR_PLATE,
+        ...plate,
         shape: fitted
           ? {
               type: "tube",

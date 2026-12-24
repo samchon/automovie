@@ -41,7 +41,7 @@ export function declareWeaponRack(
     left: between,
     right: WEAPON_RACK_SLOTS,
   } as const;
-  const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const { seat, notch, color } = { ...WEAPON_RACK_BUILD, ...params.build };
   const stem = difference(difference(height, base), post);
   const postRadius = { operator: "*", left: 0.5, right: post } as const;
   const posts = [
@@ -61,7 +61,7 @@ export function declareWeaponRack(
     parts: [
       {
         id: "base",
-        color: "#5a3e2b",
+        color,
         shape: {
           type: "box",
           width,
@@ -71,7 +71,7 @@ export function declareWeaponRack(
       },
       {
         id: "seats",
-        color: "#5a3e2b",
+        color,
         shape: {
           type: "extrusion",
           outer: rectangleOutline(width, depth),
@@ -93,7 +93,7 @@ export function declareWeaponRack(
           AutoMovieArchetypeWeaponRack.Dimension
         > => ({
           id: side.id,
-          color: "#5a3e2b",
+          color,
           shape: {
             type: "cylinder",
             radius: postRadius,
@@ -103,7 +103,7 @@ export function declareWeaponRack(
       ),
       {
         id: "rail",
-        color: "#5a3e2b",
+        color,
         shape: {
           type: "box",
           width,
@@ -113,7 +113,7 @@ export function declareWeaponRack(
       },
       {
         id: "tooth",
-        color: "#5a3e2b",
+        color,
         shape: {
           type: "box",
           width: difference(bay, notch.width),

@@ -1,4 +1,4 @@
-import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
@@ -7,19 +7,19 @@ import { armourSleeve } from "./armourSleeve";
  * front and a back half. The back one swings from the limb's outer side.
  *
  * @param right Whether it is a right limb's, whose outer side is `-X`.
- * @param opening How far the back half swings, degrees.
  * @todo No band bends closed. Once a joint can be held by a strap, straps on the
  *   inner side close the halves.
  */
 export function declareLimbGuard(
   fitted: boolean,
   right: boolean,
-  opening: number,
+  build: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
   const height = { dimension: "height" } as const;
   const half = (id: string, from: number): IArmourShell.Part => ({
     id,
-    ...ARMOUR_PLATE,
+    color: build.plateColor,
+    surface: "steel",
     shape: armourSleeve(
       height,
       { operator: "*", left: 0.5, right: { dimension: "width" } },
@@ -50,7 +50,7 @@ export function declareLimbGuard(
             along: { x: 1, y: 0, z: 0 },
           },
         },
-        travel: opening,
+        travel: build.opening.limb,
         carries: ["guard-back"],
       },
     ],

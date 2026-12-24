@@ -1,11 +1,10 @@
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import type { IArmourShell } from "./IArmourShell";
 
-/**
- * A helmet's lining: the author's pad between the plate and the wearer's head.
- *
- * @param density The lining's density over the plate's.
- */
-export function armourPadding(density: number): IArmourShell.Part {
+/** A helmet's lining: the author's pad between the plate and the wearer's head. */
+export function armourPadding(
+  build: AutoMovieArchetypeArmour.IBuild,
+): IArmourShell.Part {
   const inside: IArmourShell.Length = {
     operator: "-",
     left: { dimension: "shellRadius" },
@@ -13,9 +12,9 @@ export function armourPadding(density: number): IArmourShell.Part {
   };
   return {
     id: "padding",
-    color: "#8a7a62",
+    color: build.paddingColor,
     surface: "felt",
-    density,
+    density: build.lining,
     shape: {
       type: "dome",
       radii: { x: inside, y: inside, z: inside },

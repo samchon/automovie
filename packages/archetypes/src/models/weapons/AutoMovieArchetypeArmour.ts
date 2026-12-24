@@ -84,6 +84,15 @@ export namespace AutoMovieArchetypeArmour {
 
     /** How far `open` swings a cuirass's breast and a limb piece's back, degrees. */
     opening: Readonly<Record<"cuirass" | "limb", number>>;
+
+    /** Color of the plate, as `#rrggbb`. */
+    plateColor: string;
+
+    /** Color of a mail shirt. */
+    mailColor: string;
+
+    /** Color of a fitted helmet's lining. */
+    paddingColor: string;
   }
 
   /** What of the head a domed helmet covers below its bowl. */

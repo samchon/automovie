@@ -7,12 +7,10 @@ import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieAr
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CARTRIDGE_BOX_BUILD } from "./CARTRIDGE_BOX_BUILD";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareSleeve } from "./declareSleeve";
 import { drawHolster } from "./drawHolster";
-
-/** The bright sheet of the tins. */
-const TIN: string = "#b9bcc0";
 
 /**
  * A cartridge box on its bottom, its back to the wearer at `x = 0`: the hollow
@@ -24,6 +22,7 @@ export function declareCartridgeBox(
   params: Parameters<typeof drawHolster>[1] & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    color?: string;
     build?: Partial<AutoMovieArchetypeHolster.IBoxBuild>;
   },
   seed?: number,
@@ -38,8 +37,8 @@ export function declareCartridgeBox(
   const flapThickness = { dimension: "flapThickness" } as const;
   const flapOpen = { dimension: "flapOpen" } as const;
   const mass = { dimension: "mass" } as const;
-  const leather: string = "#1f1a17";
-  const { tins, sheet, loops, belt, strap } = {
+  const leather = params.color ?? HOLSTER_COLORS.pouch;
+  const { tins, sheet, loops, belt, strap, tinColor } = {
     ...CARTRIDGE_BOX_BUILD,
     ...params.build,
   };
@@ -89,7 +88,7 @@ export function declareCartridgeBox(
       { id: "bottom", color: leather, shape: floor },
       {
         id: "tins",
-        color: TIN,
+        color: tinColor,
         shape: {
           type: "box",
           width: tins.across,
@@ -99,7 +98,7 @@ export function declareCartridgeBox(
       },
       {
         id: "tinWalls",
-        color: TIN,
+        color: tinColor,
         shape: {
           type: "extrusion",
           outer: rectangleOutline<AutoMovieArchetypeHolster.Dimension>(

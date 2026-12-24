@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
 
 /**
  * A quiver standing on its bottom at the origin, a tube open upward. The arrows
@@ -13,11 +14,12 @@ import { FACING_WEARER } from "./FACING_WEARER";
  */
 export function declareQuiver(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location: IAutoMovieCompilerLocation; id?: string; color?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
+  const color = params.color ?? HOLSTER_COLORS.quiver;
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const slots = { dimension: "slots" } as const;
@@ -34,7 +36,7 @@ export function declareQuiver(
     parts: [
       {
         id: "tube",
-        color: "#6b4a2b",
+        color,
         shape: {
           type: "tube",
           segments: 32,
@@ -46,7 +48,7 @@ export function declareQuiver(
       },
       {
         id: "bottom",
-        color: "#6b4a2b",
+        color,
         shape: { type: "cylinder", radius: inner, height: wall },
       },
     ],
