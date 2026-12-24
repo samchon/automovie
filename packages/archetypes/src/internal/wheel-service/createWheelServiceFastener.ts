@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
+import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
@@ -17,6 +18,7 @@ type Dimension = AutoMovieArchetypeWheelService.Dimension;
 export function createWheelServiceFastener(
   params: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const paint = { ...WHEEL_SERVICE_COLORS, ...params.colors };
   const stemRadius = quantity("stemRadius");
   const clampRadius = quantity("clampRadius");
   const clampThickness = quantity("clampThickness");
@@ -66,7 +68,7 @@ export function createWheelServiceFastener(
           from: { part: null },
           to: { part: null, offset: { x: clampThickness } },
         },
-        color: "#777f86",
+        color: paint.stem,
         surface: "steel",
       },
       {
@@ -79,7 +81,7 @@ export function createWheelServiceFastener(
           ],
           segments: 24,
         },
-        color: "#8d959c",
+        color: paint.clamp,
         surface: "steel",
       },
       {
@@ -92,7 +94,7 @@ export function createWheelServiceFastener(
           ],
           segments: 6,
         },
-        color: "#a5adb4",
+        color: paint.hex,
         surface: "steel",
       },
     ],

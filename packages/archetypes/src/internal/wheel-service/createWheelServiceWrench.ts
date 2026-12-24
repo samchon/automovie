@@ -6,6 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
+import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { createWheelServiceFastener } from "./createWheelServiceFastener";
 import { createWheelServiceHub } from "./createWheelServiceHub";
 import { createWheelServiceWheel } from "./createWheelServiceWheel";
@@ -23,6 +24,7 @@ type Dimension = AutoMovieArchetypeWheelService.Dimension;
 export function createWheelServiceWrench(
   params: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const paint = { ...WHEEL_SERVICE_COLORS, ...params.colors };
   const fastenerHead = quantity("fastenerHead");
   const socketOuterRadius = quantity("socketOuterRadius");
   const socketBack = quantity("socketBack");
@@ -97,7 +99,7 @@ export function createWheelServiceWrench(
           ],
           segments: 6,
         },
-        color: "#8a939c",
+        color: paint.socket,
         surface: "steel",
       },
       {
@@ -110,7 +112,7 @@ export function createWheelServiceWrench(
           ],
           segments: 6,
         },
-        color: "#8a939c",
+        color: paint.socket,
         surface: "steel",
       },
       {
@@ -136,7 +138,7 @@ export function createWheelServiceWrench(
             },
           },
         },
-        color: "#a0a8b1",
+        color: paint.extension,
         surface: "steel",
       },
       {
@@ -154,7 +156,7 @@ export function createWheelServiceWrench(
           },
           round: true,
         },
-        color: "#455261",
+        color: paint.bar,
         surface: "steel",
       },
     ],

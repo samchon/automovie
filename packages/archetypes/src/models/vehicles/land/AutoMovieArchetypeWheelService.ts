@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
+import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
 import { createWheelServiceFastener } from "../../../internal/wheel-service/createWheelServiceFastener";
 import { createWheelServiceHub } from "../../../internal/wheel-service/createWheelServiceHub";
@@ -19,6 +20,8 @@ export namespace AutoMovieArchetypeWheelService {
      * object to every component of one wheel change, so that they fit.
      */
     sizes?: Partial<ISizes>;
+    /** Colours that differ from {@link COLORS}. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     /** Scene id. Omitting it uses the component's stable stock id. */
     id?: string;
   }
@@ -35,8 +38,36 @@ export namespace AutoMovieArchetypeWheelService {
    */
   export const REFERENCE: Readonly<ISizes> = WHEEL_SERVICE_SIZE;
 
-  /** The fixed pilot, the fastener seat and the underside support contact. */
-  export type HubAffordance = "mount" | "fastenerMount" | "liftPoint";
+  /**
+   * What is coloured: the hub's `carrier`, `flange` and `pilot`, the wheel's
+   * `tyre` and `rim`, the fastener's `stem`, `clamp` and `hex`, the wrench's
+   * `socket`, `extension` and `bar`, and the jack's `jackHousing`, `jackSteel`
+   * and `crankGrip`.
+   */
+  export type Colored =
+    | "carrier"
+    | "flange"
+    | "pilot"
+    | "tyre"
+    | "rim"
+    | "stem"
+    | "clamp"
+    | "hex"
+    | "socket"
+    | "extension"
+    | "bar"
+    | "jackHousing"
+    | "jackSteel"
+    | "crankGrip";
+
+  /** The colour of each, where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = WHEEL_SERVICE_COLORS;
+
+  /**
+   * The turning flange and its pilot, the fastener seat and the underside
+   * support contact.
+   */
+  export type HubAffordance = "spin" | "mount" | "fastenerMount" | "liftPoint";
 
   /** The bore axis and two opposed grips on the outward tyre shoulder. */
   export type WheelAffordance = "mount" | "gripLeft" | "gripRight";
@@ -51,15 +82,16 @@ export namespace AutoMovieArchetypeWheelService {
   export type JackAffordance = "turn" | "handle" | "lift" | "saddle";
 
   /**
-   * Build a fixed hub with an outward pilot and an underside lift point.
+   * Build a hub with an outward pilot and an underside lift point.
    *
    * In model space the axle sits `radius` above the origin along +X. `mount`
    * is its wheel seating plane at X = 0. `fastenerMount` is the pilot's
-   * exterior face. Both frames point their +Y along the axle. `liftPoint`
-   * lies on the inboard carrier's underside and faces down.
+   * exterior face. Both frames point their +Y along the axle and turn with
+   * `spin`, the flange's turn about the axle in degrees, forward positive.
+   * `liftPoint` lies on the inboard carrier's underside, faces down and stays.
    *
    * @param params Location, component mass and optional scene id, defaulting to `wheelHub`.
-   * @returns The rigid carrier, flange and pilot.
+   * @returns The carrier with its turning flange and pilot.
    */
   export function createHub(
     params: IParams,
@@ -123,9 +155,10 @@ export namespace AutoMovieArchetypeWheelService {
   /**
    * Build a ground-resting rack jack with one driven crank.
    *
-   * `turn` takes 0–360 degrees about model +Z. `handle` travels around that
-   * pivot as a carried grip. The rack's `lift` follows from 0 to `jackRise` and
-   * raises `saddle`. At rest the saddle is level with the hub's underside when
+   * `turn` winds from 0 about model +Z, `jackRise` for each full turn, until the
+   * saddle has risen by `jackLift`. `handle` travels around that pivot as a
+   * carried grip. The rack's `lift` follows from 0 to `jackLift` and raises
+   * `saddle`. At rest the saddle is level with the hub's underside when
    * the two floor origins have equal height.
    *
    * @param params Location, component mass and optional scene id, defaulting to `serviceJack`.
