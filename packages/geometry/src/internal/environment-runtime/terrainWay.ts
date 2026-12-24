@@ -11,7 +11,7 @@ import { environmentFrame } from "./environmentFrame";
 // CPP/Tests/TestOffsets.cpp:102-125. Offset both borders to their intersection.
 // The declared grade includes the verge across the path only, never past an end.
 export function terrainWay(
-  owner: string, path: IAutoMovieEnvironmentPath, declared: IAutoMovieVector3[],
+  owner: string, path: Omit<IAutoMovieEnvironmentPath, "points">, declared: IAutoMovieVector3[],
   bed: (ring: IAutoMovieVector3[], height: IAutoMovieHeightRule.IPlane) => void,
   face: (name: string, ring: IAutoMovieVector3[]) => void, tell: (reason: string) => void,
 ): { from: IAutoMovieEnvironmentRouteGraph.IPortal; to: IAutoMovieEnvironmentRouteGraph.IPortal;

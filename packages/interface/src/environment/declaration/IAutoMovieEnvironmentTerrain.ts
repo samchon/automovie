@@ -6,6 +6,7 @@ import type { IAutoMovieEnvironmentPath } from "./IAutoMovieEnvironmentPath";
 import type { IAutoMovieEnvironmentPlanting } from "./IAutoMovieEnvironmentPlanting";
 import type { IAutoMovieEnvironmentRegion } from "./IAutoMovieEnvironmentRegion";
 import type { IAutoMovieEnvironmentRelief } from "./IAutoMovieEnvironmentRelief";
+import type { IAutoMovieEnvironmentStream } from "./IAutoMovieEnvironmentStream";
 import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
 
 /**
@@ -24,8 +25,9 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
  * - `paths/<path>/start` and `paths/<path>/end`: its ends, with `+Z` along the path.
  * - `amenities/<point>`: the point, turned by its heading.
  *
- * Its surfaces are `ground`, `regions/<region>`, `water/<water>` and
- * `paths/<path>/<index>` for a path with a finish of its own.
+ * Its surfaces are `ground`, `regions/<region>`, `water/<water>`,
+ * `streams/<stream>` and `paths/<path>/<index>` for a path with a finish of its
+ * own.
  */
 export interface IAutoMovieEnvironmentTerrain {
   /** Discriminator. */
@@ -66,6 +68,9 @@ export interface IAutoMovieEnvironmentTerrain {
 
   /** Still waters. */
   water?:readonly IAutoMovieEnvironmentWater[];
+
+  /** Waters that flow. */
+  streams?: readonly IAutoMovieEnvironmentStream[];
 
   /**
    * Areas of another finish at the same height. They share no more than a border,

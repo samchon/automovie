@@ -39,6 +39,7 @@ export function environmentLooks(
         at(content.finish, "finish");
         for (const path of content.paths ?? []) at(path.finish, "paths", path.id, "finish");
         for (const water of content.water ?? []) at(water.finish, "water", water.id, "finish");
+        for (const stream of content.streams ?? []) at(stream.finish, "streams", stream.id, "finish");
         for (const region of content.regions ?? []) at(region.finish, "regions", region.id, "finish");
         break;
       case "mass":

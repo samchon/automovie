@@ -1,6 +1,6 @@
 import type {
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentFinish, IAutoMovieEnvironmentGrade,
-  IAutoMovieEnvironmentOutline, IAutoMovieEnvironmentTerrain, IAutoMovieHeightRule,
+  IAutoMovieEnvironmentOutline, IAutoMovieEnvironmentPathPoint, IAutoMovieEnvironmentTerrain, IAutoMovieHeightRule,
   IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -98,8 +98,8 @@ export function terrainPatches(
     anchors.push({ path: [id, "pads", pad.id], frame: { rotation: base.rotation,
       position: { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: value, z: (Math.min(...zs) + Math.max(...zs)) / 2 } } });
   });
-  const base = terrain.paths?.some((path) =>
-    path.points.some((point) => point.type === "local" && point.height === undefined))
+  const base = [...terrain.paths ?? [], ...terrain.streams ?? []].some((way) =>
+    way.points.some((point) => point.type === "local" && point.height === undefined))
     ? prepareGradedGround(rule) : undefined;
   each("water", terrain.water, (water, at) => {
     const ring = solid(water.outline, frame, at);
@@ -111,11 +111,35 @@ export function terrainPatches(
     features.push(face);
     exclusions.push(ring);
   });
+  each("streams", terrain.streams, (stream, at) => {
+    const points = stream.points.map(stand);
+    const beds: Bed[] = [];
+    const [left, right]: [IAutoMovieVector3[], IAutoMovieVector3[]] = [[], []];
+    terrainWay(entry, stream, points,
+      (ring, plane) => { beds.push(...grade(stream.id, ring, stream.grade, 0, plane)); },
+      (_, [a, b, c, d]) => {
+        // Two legs share the border of the bend between them.
+        if (!left.length) {
+          left.push(a!);
+          right.push(b!);
+        }
+        right.push(c!);
+        left.push(d!);
+      }, (reason) => tell(at, reason));
+    const ring = [...right, ...left.reverse()];
+    const face = cut(TERRAIN_PIECES.streams + "/" + stream.id, ring, stream.finish);
+    for (const [i, point] of points.entries()) if (i && point.y > points[i - 1]!.y)
+      tell([...at, "points", i], `Stream ${stream.id} climbs by ${point.y - points[i - 1]!.y} m`);
+    for (const feature of features) if (meets(feature, face)) tell(at, "Stream " + stream.id + " crosses " + feature.name);
+    lay(stream.id, beds);
+    holes.push(ring);
+    features.push(face);
+    exclusions.push(ring);
+  });
   const faces: IEnvironmentState.ITerrain["faces"] = [...features];
   builder.attempt(field, () => planPieces(footprint.boundary, holes, entry));
   each("paths", terrain.paths, (path, at) => {
-    const points = path.points.map((p) => p.type === "anchor" ? anchor(p.anchor).position :
-      { x: x + p.x, y: p.height === undefined ? initial(x + p.x, z + p.z) : y + p.height, z: z + p.z });
+    const points = path.points.map(stand);
     const beds: Bed[] = [];
     const strips: { face: Face; ring: IAutoMovieVector3[] }[] = [];
     const met = new Set<string>();
@@ -191,6 +215,12 @@ export function terrainPatches(
 
   function tell(at: Path, reason: string): void {
     builder.report(new EnvironmentFault([...field, ...at], reason));
+  }
+
+  /** Where a point of a way is in the world. */
+  function stand(p: IAutoMovieEnvironmentPathPoint): IAutoMovieVector3 {
+    return p.type === "anchor" ? anchor(p.anchor).position :
+      { x: x + p.x, y: p.height === undefined ? initial(x + p.x, z + p.z) : y + p.height, z: z + p.z };
   }
 
   function initial(x: number, z: number): number {

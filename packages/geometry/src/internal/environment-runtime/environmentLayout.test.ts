@@ -150,6 +150,34 @@ test("a shifted terrain uses one grade for the road, route, ground and display",
   assert.deepEqual(scene.parts.map((p) => p.id), ["water/pond", "paths/lane/0", "paths/lane/1", "ground"]);
 });
 
+test("a stream falls along its way between banks, and one that climbs is laid and told", (): void => {
+  const finish = { color: "#778899" };
+  const flow = (last: number) => laid([{ id: "land", type: "place", place: { offset: { x: 10, y: 1, z: -2 } }, content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+    streams: [{ id: "brook", width: 1, grade: { cut: 1, fill: 1 }, finish, points: [
+      { type: "local", x: 2, z: 5 }, { type: "local", x: 8, z: 5, height: last },
+    ] }],
+  } }]);
+  const { state, faults } = flow(-0.6);
+  assert.deepEqual(faults, []);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 15, z: 3 }), null);
+  // The water stands 0.3 m below the relief half way, and its bank climbs one in one from its border.
+  assert.ok(near(sample({ spaceId, x: 15, z: 3.6 })!.height, 0.8));
+  assert.equal(sample({ spaceId, x: 15, z: 5 })?.height, 1);
+  const { parts } = terrainDrawing(state.terrain[0]!).model;
+  assert.deepEqual(parts.map(({ id }) => id), ["streams/brook", "ground"]);
+  const { geometry } = parts[0]!;
+  assert.ok(geometry.type === "mesh");
+  const { positions } = geometry.mesh;
+  for (let i = 0; i < positions.length; i += 3)
+    assert.ok(Math.abs(positions[i + 1]! + 0.1 * (positions[i]! - 2)) <= 0.01);
+  const climbing = flow(0.6);
+  assert.deepEqual(climbing.faults.map(({ segments }) => segments), [["entries", "land", "content", "streams", "brook", "points", 1]]);
+  assert.equal(terrainDrawing(climbing.state.terrain[0]!).model.parts[0]!.id, "streams/brook");
+});
+
 test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
   const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
   const state = layout([{ type: "place", id: "house", content: { type: "building",

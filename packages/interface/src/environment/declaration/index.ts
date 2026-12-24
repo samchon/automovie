@@ -83,4 +83,5 @@ export type * from "./IAutoMovieEnvironmentSteps";
 export type * from "./IAutoMovieEnvironmentTerrain";
 export type * from "./IAutoMovieEnvironmentWall";
 export type * from "./IAutoMovieEnvironmentWallReference";
+export type * from "./IAutoMovieEnvironmentStream";
 export type * from "./IAutoMovieEnvironmentWater";
