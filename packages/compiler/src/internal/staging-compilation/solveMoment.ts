@@ -14,7 +14,6 @@ import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
 import { boundRates } from "./boundRates";
-import { findUnsteady } from "./findUnsteady";
 import { findingsOf } from "./findingsOf";
 import { locateFindings } from "./locateFindings";
 import { narrowPose } from "./narrowPose";
@@ -54,7 +53,6 @@ export function solveMoment(
   if (!first.success) return first;
   let pose: IAutoMovieResolvedPose = first.value;
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
-  const unsteady: ISolvedKnot.IUnsteady[] = [];
   for (const part of order.parts) {
     const bodies: readonly number[] = part.unknowns.map(
       (unknown) => unknown.body,
@@ -100,7 +98,6 @@ export function solveMoment(
       return { success: false, value: null, errors: findingsOf(solved) };
     findingsOf(solved).forEach((finding) => passes.tell(finding));
     parts.push(widen(found));
-    unsteady.push(...findUnsteady(asked, found, part.statements));
     const answer: IAutoMovieResolvedPose = found.pose;
     const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry({
       bodies: pose.bodies.map(
@@ -112,7 +109,7 @@ export function solveMoment(
   }
   return {
     success: true,
-    value: { pose, asked: order.parts, parts, unsteady },
+    value: { pose, asked: order.parts, parts },
   };
 }
 

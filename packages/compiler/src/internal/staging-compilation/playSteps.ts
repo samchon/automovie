@@ -385,9 +385,6 @@ export function playSteps(
     assumed.push(
       ...led.assumed,
       ...nameSwings(timed, corrected.works),
-      ...played.flatMap(({ second, unsteady }) =>
-        unsteady.map(({ statement, moved, firm }) => ({ statement, what: { type: "unsteady" as const, second, moved, firm } })),
-      ),
     );
     step = finish(step);
   }

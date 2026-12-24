@@ -9,7 +9,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { layBase } from "./layBase";
 import { sharedSolves } from "./sharedSolves";
 
-const knotAt = (second: number, unsteady: ISolvedKnot["unsteady"] = []): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [], unsteady });
+const knotAt = (second: number): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [] });
 
 /** The root of one body around half a second. */
 const workOf = (body: number, knots: readonly ISolvedKnot[]): ISpanWork => {
@@ -21,7 +21,7 @@ const workOf = (body: number, knots: readonly ISolvedKnot[]): ISpanWork => {
 };
 
 describe("Spans that repeat each other", (): void => {
-  test("the second one takes the answer of the first one, and none that is not firm or keeps away", (): void => {
+  test("the second one takes the answer of the first one, and none that keeps away", (): void => {
     withTimed(createDrive([]), (timed) => {
       const laid = layBase(timed);
       assert.ok(laid.success);
@@ -32,7 +32,6 @@ describe("Spans that repeat each other", (): void => {
       const copy = take(workOf(box, [knotAt(0.5)]));
       assert.ok(copy !== null && copy.copied === true && copy.under === null);
       assert.deepEqual(copy.knots.map(({ second }) => second), [0.5]);
-      assert.equal(take(workOf(box, [knotAt(0.5, [{ statement: 0, moved: { value: 1, unit: "m" }, firm: 0.1 }])])), null);
       const gap = { a: { body: box, link: 0 }, b: { body: box, link: 0 }, statement: -1, interval: { start: 0, end: 1 }, gap: 0.01, found: 1, yields: -1 };
       assert.equal(take(workOf(box, [knotAt(0.5)]), { pieces, gaps: [gap] }), null);
       assert.equal(sharedSolves(timed, { pieces }, [workOf(box, []), workOf(box, [])], { spans: [], violations: [] })(0, []), null);

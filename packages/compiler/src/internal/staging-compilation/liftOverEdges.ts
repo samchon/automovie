@@ -154,7 +154,7 @@ export function liftOverEdges(
       ),
     );
     if (open.length === 0)
-      return { success: true, value: { second, pose: near.value, asked: [], parts: [], unsteady: [] } };
+      return { success: true, value: { second, pose: near.value, asked: [], parts: [] } };
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(
       wished.value.timed,
       {

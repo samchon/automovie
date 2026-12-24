@@ -79,7 +79,7 @@ export function sharedSolves(
       ...work,
       knots: [...work.span.seconds, ...work.between]
         .sort((a, b) => a - b)
-        .map((second): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [], unsteady: [] })),
+        .map((second): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
       corrections: carried.value,
       swings: source.swings.flatMap((swing): readonly ISwing[] => {
         const image: AutoMovieKinematicsWorkSharing.IImage | undefined = copy.bodies.find((
@@ -102,10 +102,11 @@ export function sharedSolves(
   };
 }
 
-/** Whether a solve has met all that it was asked, with a firm pose. */
-function isMet({ parts, unsteady }: ISolvedKnot): boolean {
-  return unsteady.length === 0 &&
-    parts.every(({ answers, stopped }) => stopped !== "rounds" && answers.every((
-    { outcome },
-  ) => outcome.type === "met"));
+/** Whether a solve has met all that it was asked. */
+function isMet({ parts }: ISolvedKnot): boolean {
+  return parts.every(
+    ({ answers, stopped }) =>
+      stopped !== "rounds" &&
+      answers.every(({ outcome }) => outcome.type === "met"),
+  );
 }

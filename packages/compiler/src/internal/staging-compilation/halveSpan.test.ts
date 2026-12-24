@@ -149,7 +149,6 @@ function knotAt(second: number, outcome?: IAutoMovieStagingOutcome): ISolvedKnot
     second,
     pose: { bodies: [] },
     asked: [],
-    unsteady: [],
     parts:
       outcome === undefined
         ? []
@@ -161,7 +160,6 @@ function knotAt(second: number, outcome?: IAutoMovieStagingOutcome): ISolvedKnot
               rounds: 1,
               stopped: "settled",
               eased: true,
-              firm: null,
             },
           ],
   };

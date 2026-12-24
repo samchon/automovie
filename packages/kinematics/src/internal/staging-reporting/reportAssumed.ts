@@ -25,7 +25,6 @@ const KINDS: readonly IAutoMovieStagingAssumed["type"][] = [
   "beyond",
   "place",
   "bearing",
-  "unsteady",
 ];
 
 /**
