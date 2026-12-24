@@ -6,7 +6,7 @@ description: Gives values their units, frames, clocks, missing-value meanings an
 # Domains
 
 - State the unit, reference frame, sign convention and clock of every field, such as film seconds, local seconds, a local phase or a sample index. State which clock each side of a rate belongs to, and what a rotation carries into what.
-- Where a value can differ on the two sides of an instant, let the reader name the side.
+- Where a value or rate can differ on the two sides of an instant, let the reader name the side.
 - Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
 - Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores. State which effects still run when a result is not requested.
 
