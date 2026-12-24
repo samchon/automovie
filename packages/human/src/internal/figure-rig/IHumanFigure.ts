@@ -2,6 +2,7 @@ import type { IAutoMovieJointAxes, IAutoMovieModelProducts } from "@automovie/in
 
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import type { humanSegmentGeometry } from "../model/humanSegmentGeometry";
+import type { IFigurePalms } from "./IFigurePalms";
 
 /** What the rig of one person is made of. */
 export interface IHumanFigure {
@@ -13,6 +14,9 @@ export interface IHumanFigure {
 
   /** Each rigid part with its place in the tree and its solids, parents first. */
   readonly solids: Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
+
+  /** The palms as every reader of the body has them, or `null` to find them on the solids. */
+  readonly palms: IFigurePalms["regions"];
 
   /** The same parts with their masses, or `null` where nobody weighed the person. */
   readonly segments: IAutoMovieModelProducts.IHumanSegments["segments"] | null;

@@ -118,14 +118,31 @@ describe("The rig of a person", (): void => {
     }
   });
 
-  test("the sole and the palm bear their whole part", (): void => {
-    for (const [name, link] of [["leftSole", "leftFoot"], ["rightSole", "rightFoot"], ["leftPalm", "leftHand"], ["rightPalm", "rightHand"]] as const) {
+  test("the sole bears its whole foot", (): void => {
+    for (const [name, link] of [["leftSole", "leftFoot"], ["rightSole", "rightFoot"]] as const) {
       const site = rig.sites!.find(({ id }) => id === name)!;
       assert.ok(site.on.type === "link" && site.on.id === link);
       const inSite = AutoMovieGeometryRigidTransform.prepareLocalPoint(site.on.frame);
       const heights: readonly number[] = rig.links.find(({ id }) => id === link)!.solids.flatMap((solid) =>
         solid.kind === "hull" ? solid.points.map((point) => inSite(AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point)).y) : []);
       assert.ok(heights.length > 0 && nclose(Math.max(...heights), 0, 1e-12));
+    }
+  });
+
+  test("the palm lies on the lower side of the hand, halfway to the middle finger", (): void => {
+    for (const side of ["left", "right"]) {
+      const site = rig.sites!.find(({ id }) => id === `${side}Palm`)!;
+      assert.ok(site.on.type === "link" && site.on.id === `${side}Hand` && site.surface.type === "patch");
+      const { position, rotation } = site.on.frame;
+      // The hand has the axes of the T-pose, so the next joint stands where its frame says.
+      const knuckle: IAutoMovieVector3 = rig.joints!.find(({ child }) => child === `${side}MiddleProximal`)!.frame.position;
+      assert.ok(nclose(position.x, knuckle.x / 2, 1e-9) && nclose(position.z, knuckle.z / 2, 1e-9));
+      assert.ok(nclose(V.distance(Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }), 0, 1e-9));
+      const heights: readonly number[] = rig.links.find(({ id }) => id === `${side}Hand`)!.solids.flatMap((solid) =>
+        solid.kind === "hull" ? solid.points.map((point) => AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point).y) : []);
+      assert.ok(position.y < 0 && position.y >= Math.min(...heights) - 1e-9);
+      const reach: readonly number[] = site.surface.outline.map(({ x, z }) => Math.hypot(x, z));
+      assert.ok(reach[0]! > 0 && reach.every((radius) => nclose(radius, reach[0]!, 1e-12)));
     }
   });
 

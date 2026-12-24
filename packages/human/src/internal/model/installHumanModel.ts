@@ -35,6 +35,7 @@ import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
+import { figurePalms } from "../figure-rig/figurePalms";
 import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
@@ -214,14 +215,15 @@ export function installHumanModel(
       // A weight that cannot be divided leaves the masses unknown, and the figure moves without them.
       const unweighed = masses?.success === false
         ? masses.errors.map((error) => ({ ...error, severity: "warning" as const })) : [];
+      const palms = figurePalms(person.value.skeleton, geometry.value);
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, segments: masses?.value?.segments ?? null,
+          joints, solids: geometry.value, palms: palms.regions, segments: masses?.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
           person: masses?.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
         });
-        return { success: true, value: made, warnings: [...unweighed, ...figureWarnings(made)] };
+        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made)] };
       } catch (error) {
         return {
           success: false, value: null,

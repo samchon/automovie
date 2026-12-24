@@ -1,7 +1,7 @@
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
-import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
 import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
+import type { IHumanoidSurfaceSegment } from "../../humanoid-surfaces/IHumanoidSurfaceSegment";
 
 const preparePhysicalShapeBounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds;
 const AXES = ["x", "y", "z"] as const;
@@ -11,7 +11,7 @@ const AXES = ["x", "y", "z"] as const;
  * shape/component order.
  */
 export function measureHumanoidNeutralBounds(
-  segment: IAutoMoviePhysicalSegment,
+  segment: Pick<IHumanoidSurfaceSegment, "neutral" | "shapes">,
 ): IHumanoidNeutralBounds {
   const bounds: IHumanoidNeutralBounds = {
     min: { x: Infinity, y: Infinity, z: Infinity },

@@ -9,8 +9,6 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieSkeleton,
@@ -20,7 +18,9 @@ import type {
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
+import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
@@ -42,7 +42,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 
 export function resolveHumanoidSurfaces(
   skeleton: IAutoMovieSkeleton,
-  profile: IAutoMoviePhysicalProfile,
+  profile: IHumanoidSurfaceProfile,
   neutral?: readonly IHumanoidNeutralBounds[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
@@ -124,7 +124,7 @@ export function resolveHumanoidSurfaces(
     const ankle: IAutoMovieVector3 = at(bone("Foot")).worldPosition;
     const toes: IAutoMovieVector3 = at(bone("Toes")).worldPosition;
     const jointed: boolean = profile.segments.some(
-      (x: IAutoMoviePhysicalSegment): boolean => x.bone === bone("Toes"),
+      (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
     );
     const front = jointed ? bounds(bone("Toes")) : foot;
     function sole(z: number): IAutoMovieVector3 {
@@ -217,7 +217,7 @@ export function resolveHumanoidSurfaces(
     "instepLeft",
   ];
   const stockFoot: boolean = profile.segments.some(
-    (segment: IAutoMoviePhysicalSegment): boolean =>
+    (segment: IHumanoidSurfaceSegment): boolean =>
       segment.bone === "leftFoot" &&
       segment.shapes.some(
         (shape: IAutoMoviePhysicalShape): boolean =>

@@ -5,12 +5,12 @@ import type {
   IAutoMovieHumanoidSurfaceRays,
   IAutoMovieHumanoidSurfaceReader,
   IAutoMovieHumanoidSurfaces,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { DIGITS } from "./DIGITS";
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
+import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { humanoidDigitBones } from "./humanoidDigitBones";
 
 const dot = AutoMovieGeometryVector3.dot;
@@ -21,7 +21,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 
 export function humanoidDigitSurfaces(
   rays: Pick<IAutoMovieHumanoidSurfaceReader, "at" | "local" | "surface">,
-  profile: IAutoMoviePhysicalProfile,
+  profile: IHumanoidSurfaceProfile,
 ): Partial<
   Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
 > {
@@ -44,7 +44,7 @@ export function humanoidDigitSurfaces(
       // The phalanx's own colliders, or the hand's when the profile gives
       // the phalanx none.
       const phalanx: AutoMovieHumanoidBone = profile.segments.some(
-        (x: IAutoMoviePhysicalSegment): boolean => x.bone === distal,
+        (x: IHumanoidSurfaceSegment): boolean => x.bone === distal,
       )
         ? distal
         : (`${side}Hand` as AutoMovieHumanoidBone);

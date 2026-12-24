@@ -2,10 +2,10 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovi
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaceRegions,
-  IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
@@ -16,7 +16,7 @@ const add = AutoMovieGeometryVector3.add;
  * Full surfaces and tangent offsets use the same origin and collider normal.
  */
 export function regionRayOrigin(
-  profile: IAutoMoviePhysicalProfile,
+  profile: IHumanoidSurfaceProfile,
   rays: IHumanoidSurfaceRayTools,
   region: AutoMovieHumanoidRegion,
   station: IAutoMovieHumanoidSurfaceRegions.IDefinition["station"],
