@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
+
+import { layApproach } from "../internal/approach-laying/layApproach";
 
 /** Lay the way of each coordinate through solved poses. */
 export namespace AutoMovieKinematicsApproachLaying {
@@ -171,9 +172,6 @@ export namespace AutoMovieKinematicsApproachLaying {
    * or share costs no pose.
    */
   export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
-    // @todo Shape the step of each movement, solve the sizes of the steps so that all
-    // targets are met, and add them on the union of their knots. Every movement
-    // between targets that nobody has keyed takes this way.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsApproachLaying.lay", props);
+    return layApproach(props);
   }
 }

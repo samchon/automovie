@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -113,5 +116,258 @@ describe("The way to a target", (): void => {
     const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null), own: [{ body: 0, coordinate: 0, begin: 2, peak: 0.5, share: 1, stop: null }] }]));
     assert.ok(Math.abs(read(pieces, 1.9, 0) + 20) < 1e-9);
     assert.ok(Math.abs(read(pieces, 2.5, 0) - 5) < 1e-6);
+  });
+});
+
+describe("Ways through many targets", (): void => {
+  type Target = AutoMovieKinematicsApproachLaying.ITarget;
+  const TOLERANCE = { distance: 1e-3, angle: 0.01, time: 1e-3 };
+  const PLACE = { x: 0, y: 0, z: 0 };
+  const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
+
+  /** Reproducible numbers from 0 to 1. */
+  const draw = (seed: number): (() => number) => {
+    let state = seed;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 2 ** 32;
+    };
+  };
+  const pose = (values: readonly number[], rates: readonly number[] | null = null): IAutoMovieResolvedPose => ({
+    bodies: [{ body: 0, root: { position: PLACE, rotation: UPRIGHT }, values: Float64Array.from(values), velocity: null, rates: rates && Float64Array.from(rates) }],
+  });
+  const target = (second: number, met: IAutoMovieResolvedPose, begin: number, more: Partial<Target["time"]> = {}): Target => ({
+    second, pose: met, half: null, own: [], beside: [], time: { begin, peak: 0.5, share: 1, stop: null, ...more },
+  });
+  const ask = (
+    from: IAutoMovieResolvedPose, targets: readonly Target[], more: Partial<AutoMovieKinematicsApproachLaying.IProps> = {},
+  ): AutoMovieKinematicsApproachLaying.IProps => ({
+    from, over: null, start: 0, targets, tolerance: TOLERANCE,
+    unknowns: [{ body: 0, root: false, coordinates: Int32Array.from(from.bodies[0]?.values.keys() ?? []) }], ...more,
+  });
+  const lay = (...props: Parameters<typeof ask>): AutoMovieKinematicsApproachLaying.ILaid =>
+    acceptStaged(AutoMovieKinematicsApproachLaying.lay(ask(...props)));
+  const curveOf = (laid: AutoMovieKinematicsApproachLaying.ILaid, coordinate: number = 0): IAutoMovieStagedCurve => {
+    const curve = laid.pieces[0]?.coordinates[coordinate];
+    assert.ok(curve);
+    return curve;
+  };
+  const near = (value: number, expected: number, within: number): void =>
+    assert.ok(Math.abs(value - expected) <= within, `${value} is not ${expected} within ${within}`);
+
+  /** Ways from 0.05 to 5 in 0.2 to 1.2 seconds, one coordinate. */
+  const chain = (random: () => number, overlap: number, most: number): { readonly at: readonly number[]; readonly to: readonly number[]; readonly begin: readonly number[] } => {
+    const [at, to, begin] = [[0], [0], [0]];
+    const count = 1 + Math.floor(random() * most);
+    for (let k = 1; k <= count; k += 1) {
+      const gap = 0.2 + random();
+      begin.push(Math.max(0, (at[k - 1] ?? 0) - overlap * gap));
+      at.push((at[k - 1] ?? 0) + gap);
+      to.push((to[k - 1] ?? 0) + (random() < 0.5 ? -1 : 1) * 0.05 * 100 ** random());
+    }
+    return { at, to, begin };
+  };
+
+  test("every value and every rate is met without a jump of the acceleration", (): void => {
+    const random = draw(7);
+    let refused = 0;
+    for (let index = 0; index < 300; index += 1) {
+      const { at, to, begin } = chain(random, 0.3 * random(), 8);
+      const rates = at.map((second, k) => {
+        if (k === 0 || random() < 0.5) return null;
+        const mean = ((to[k] ?? 0) - (to[k - 1] ?? 0)) / (second - (begin[k] ?? 0));
+        return (6 * random() - 3) * mean * 0.99;
+      });
+      const answer = AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), at.slice(1).map((second, k) =>
+        target(second, pose([to[k + 1] ?? 0], typeof rates[k + 1] === "number" ? [rates[k + 1] ?? 0] : null), begin[k + 1] ?? 0, { share: typeof rates[k + 1] === "number" ? null : 1 }))));
+      if (!answer.success) {
+        assert.equal(answer.errors[0]?.kind, "undecided");
+        refused += 1;
+        continue;
+      }
+      const curve = curveOf(answer.value);
+      const size = Math.max(...curve.coefficients.map(Math.abs));
+      at.forEach((second, k) => {
+        near(evaluateStagedCurve(curve, second, 0)[0] ?? Number.NaN, to[k] ?? 0, 1e-9 * size);
+        const rate = rates[k];
+        if (typeof rate === "number") near(evaluateStagedCurve(curve, second, 1)[0] ?? Number.NaN, rate, 1e-9 * size);
+      });
+      for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
+        const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
+        const [a = 0, b = 0, c = 0, d = 0, value = 0, rate = 0, bend = 0] = curve.coefficients.slice(4 * piece - 4, 4 * piece + 3);
+        near(a + u * (b + u * (c + u * d)), value, 1e-9 * size);
+        near(b + u * (2 * c + 3 * u * d), rate, 1e-9 * size);
+        near(2 * c + 6 * u * d, 2 * bend, 1e-9 * size);
+      }
+    }
+    assert.ok(refused <= 6, `${refused} refused`);
+  });
+
+  test("no turning point is passed and no way goes back, for early and late peaks", (): void => {
+    const random = draw(11);
+    for (let index = 0; index < 200; index += 1) {
+      const { at, to, begin } = chain(random, 0.2 * random(), 8);
+      const peak = (1 + random()) / 3;
+      const laid = lay(pose([0]), at.slice(1).map((second, k) => target(second, pose([to[k + 1] ?? 0]), begin[k + 1] ?? 0, { peak })));
+      assert.deepEqual(laid.beyond, []);
+      const curve = curveOf(laid);
+      for (let k = 1; k < at.length; k += 1) {
+        const [from, gap] = [at[k - 1] ?? 0, (at[k] ?? 0) - (at[k - 1] ?? 0)];
+        const way = (to[k] ?? 0) - (to[k - 1] ?? 0);
+        let furthest = 0;
+        for (let step = 0; step <= 40; step += 1) {
+          const done = ((evaluateStagedCurve(curve, from + (gap * step) / 40, 0)[0] ?? Number.NaN) - (to[k - 1] ?? 0)) * Math.sign(way);
+          assert.ok(done >= furthest - TOLERANCE.distance && done <= Math.abs(way) + TOLERANCE.distance);
+          furthest = Math.max(furthest, done);
+        }
+      }
+    }
+  });
+
+  test("back and forth it turns at the stated second without a halt", (): void => {
+    const curve = curveOf(lay(pose([0]), [target(0.5, pose([-1]), 0), target(0.8, pose([1]), 0.44)]));
+    near(evaluateStagedCurve(curve, 0.5, 0)[0] ?? 0, -1, 1e-9);
+    near(evaluateStagedCurve(curve, 0.5, 1)[0] ?? 1, 0, 1e-9);
+    assert.ok((evaluateStagedCurve(curve, 0.5, 2)[0] ?? 0) > 1);
+    for (let index = 0; index <= 80; index += 1) assert.ok((evaluateStagedCurve(curve, index / 100, 0)[0] ?? -2) >= -1 - 1e-6);
+  });
+
+  test("a changed target leaves the later gaps bit for bit as they were", (): void => {
+    const places = Array.from({ length: 10 }, (_, index) => index * (1 + index / 10));
+    const [kept, moved] = [0, 0.3].map((shift) =>
+      curveOf(lay(pose([0]), places.slice(1).map((place, k) => target(k + 1, pose([place + (k === 4 ? shift : 0)]), Math.max(0, k - 0.2))))));
+    assert.ok(kept && moved);
+    for (let index = 0; index <= 30; index += 1)
+      assert.equal(evaluateStagedCurve(moved, 6 + index / 10, 0)[0], evaluateStagedCurve(kept, 6 + index / 10, 0)[0]);
+    assert.notEqual(evaluateStagedCurve(moved, 5, 0)[0], evaluateStagedCurve(kept, 5, 0)[0]);
+  });
+
+  test("a movement beside the main one is added to it", (): void => {
+    const plain = curveOf(lay(pose([0]), [target(1, pose([2]), 0)]));
+    const beside = [[0.2, 0.5, 1], [0.5, 0.9, -1]].map(([begin = 0, end = 0, change = 0]) => ({ body: 0, coordinate: 0, begin, end, peak: 0.5, change }));
+    const both = curveOf(lay(pose([0]), [{ ...target(1, pose([2]), 0), beside }]));
+    near(evaluateStagedCurve(both, 0.5, 0)[0] ?? 0, (evaluateStagedCurve(plain, 0.5, 0)[0] ?? 0) + 1, 1e-9);
+    near(evaluateStagedCurve(both, 0.95, 0)[0] ?? 0, evaluateStagedCurve(plain, 0.95, 0)[0] ?? 1, 1e-9);
+  });
+
+  test("a speed that one coordinate cannot gain names it and the longest time", (): void => {
+    const rates = [1, -2, 4];
+    const at = (factor: number): IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> =>
+      AutoMovieKinematicsApproachLaying.lay(ask(pose([0, 0, 0]), [target(1, pose([1, 1, 1], rates.map((rate) => factor * rate)), 0, { share: null })]));
+    const refused = at(1);
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]?.kind, "missed");
+    assert.match(refused.errors[0]?.reason ?? "", /coordinate 2/);
+    assert.match(String(refused.errors[0]?.fix), /0\.75 s/);
+    const slower = acceptStaged(at(0.7));
+    rates.forEach((rate, coordinate) => {
+      near(evaluateStagedCurve(curveOf(slower, coordinate), 1, 0)[0] ?? 0, 1, 1e-9);
+      near(evaluateStagedCurve(curveOf(slower, coordinate), 1, 1)[0] ?? 0, 0.7 * rate, 1e-9);
+    });
+  });
+
+  test("it comes to rest in half of the way that the speed would go in these seconds", (): void => {
+    const curve = curveOf(lay(pose([0]), [target(2, pose([1000], [1000]), 0, { share: null, stop: 0.05 })]));
+    near(evaluateStagedCurve(curve, 2.05, 0)[0] ?? 0, 1025, 1e-6);
+    near(evaluateStagedCurve(curve, 2.05, 1)[0] ?? 1, 0, 1e-6);
+    near(evaluateStagedCurve(curve, 2, 1)[0] ?? 0, 1000, 1e-6);
+  });
+
+  test("a speed that is there runs out within the way", (): void => {
+    const curve = curveOf(lay(pose([0], [1]), [target(1, pose([1]), 0)]));
+    near(evaluateStagedCurve(curve, 0, 1)[0] ?? 0, 1, 1e-12);
+    for (let index = 0; index <= 100; index += 1) assert.ok((evaluateStagedCurve(curve, index / 100, 1)[0] ?? -1) >= -1e-9);
+    near(evaluateStagedCurve(curve, 1, 1)[0] ?? 1, 0, 1e-9);
+    // Half of a way that is shorter than the speed needs is passed, and that is told.
+    const [beyond] = lay(pose([0], [3]), [target(1, pose([1]), 0)]).beyond;
+    assert.ok(beyond?.target === 0 && beyond.amount > 0.01);
+  });
+
+  test("a way of 5 millimetres and one of 500 metres are the same curve", (): void => {
+    const shape = (size: number): IAutoMovieStagedCurve =>
+      curveOf(lay(pose([0]), [target(1, pose([size]), 0), target(1.7, pose([-size], [-2 * size]), 0.9, { share: null })], { tolerance: { distance: 1e-3 * size, angle: 1e-3 * size, time: 1e-3 } }));
+    const [small, great] = [shape(0.005), shape(500)];
+    for (let index = 0; index <= 34; index += 1)
+      near((evaluateStagedCurve(small, index / 20, 0)[0] ?? 0) * 1e5, evaluateStagedCurve(great, index / 20, 0)[0] ?? 1, 1e-8);
+  });
+
+  test("a pose half way bends the way and leaves one rise and one fall", (): void => {
+    const curve = curveOf(lay(pose([0]), [{ ...target(1, pose([1]), 0), half: pose([0.7]) }]));
+    near(evaluateStagedCurve(curve, 0.5, 0)[0] ?? 0, 0.7, 1e-9);
+    const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0] ?? Number.NaN);
+    const turns = speeds.filter((speed, index) => index > 0 && index < 100 && speed > (speeds[index - 1] ?? 0) && speed >= (speeds[index + 1] ?? 0));
+    assert.equal(turns.length, 1);
+    assert.ok(Math.min(...speeds) > -1e-9);
+  });
+
+  test("a shifted target is taken over on the way without a jump", (): void => {
+    const first = lay(pose([0]), [target(1, pose([1]), 0)]);
+    const running = curveOf(first);
+    const [value = 0, rate = 0, bend = 0] = ([0, 1, 2] as const).map((order) => evaluateStagedCurve(running, 0.4, order)[0] ?? 0);
+    const laid = lay(pose([value], [rate]), [target(1.2, pose([1.5]), 0.4)], { over: first.pieces, start: 0.4 });
+    const curve = curveOf(laid);
+    near(evaluateStagedCurve(curve, 0.4, 0)[0] ?? 0, value, 1e-12);
+    near(evaluateStagedCurve(curve, 0.4, 1)[0] ?? 0, rate, 1e-12);
+    near(evaluateStagedCurve(curve, 0.4, 2)[0] ?? 0, bend, 1e-9);
+    near(evaluateStagedCurve(curve, 1.2, 0)[0] ?? 0, 1.5, 1e-9);
+    near(evaluateStagedCurve(curve, 1.2, 1)[0] ?? 1, 0, 1e-9);
+    const elsewhere = AutoMovieKinematicsApproachLaying.lay(ask(pose([value + 0.1], [rate]), [target(1.2, pose([1.5]), 0.4)], { over: first.pieces, start: 0.4 }));
+    assert.equal(elsewhere.success, false);
+  });
+
+  const root = (position: IAutoMovieVector3, rotation: IAutoMovieQuaternion, linear: IAutoMovieVector3 | null = null): IAutoMovieResolvedPose => ({
+    bodies: [{ body: 0, root: { position, rotation }, values: new Float64Array(0), velocity: linear && { linear, angular: PLACE }, rates: null }],
+  });
+  const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0) }] };
+
+  test("a place takes the same way in any axes", (): void => {
+    const places = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0.5, z: 0 }, { x: -1, y: 1, z: 3 }];
+    const turned = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: 0.6 * x - 0.8 * y, y: 0.8 * x + 0.6 * y, z });
+    const [plain, other] = [(place: IAutoMovieVector3) => place, turned].map((turn) =>
+      lay(root(turn(places[0] ?? PLACE), UPRIGHT), [
+        target(1, root(turn(places[1] ?? PLACE), UPRIGHT), 0),
+        target(1.6, root(turn(places[2] ?? PLACE), UPRIGHT, turn({ x: -3, y: 2, z: 1 })), 0.9, { share: null }),
+      ], free).pieces[0]?.place);
+    assert.ok(plain && other);
+    for (let index = 0; index <= 32; index += 1) {
+      const [x = 0, y = 0, z = 0] = evaluateStagedCurve(plain, index / 20, 0);
+      const expected = turned({ x, y, z });
+      evaluateStagedCurve(other, index / 20, 0).forEach((value, axis) => near(value, [expected.x, expected.y, expected.z][axis] ?? 0, 1e-9));
+    }
+  });
+
+  test("a root turns the shorter way and by at most one degree off the even turn", (): void => {
+    const half = Math.PI / 4;
+    const laid = lay(root(PLACE, UPRIGHT), [target(1, root(PLACE, { x: 0, y: -Math.sin(half), z: 0, w: -Math.cos(half) }), 0)], free).pieces[0];
+    const even = curveOf(lay(pose([0]), [target(1, pose([90]), 0)]));
+    assert.ok(laid?.attitude);
+    for (let index = 0; index <= 20; index += 1) {
+      const [x = 1, y = 0, z = 1, w = 0] = evaluateStagedCurve(laid.attitude, index / 20, 0);
+      near((Math.atan2(y, w) * 360) / Math.PI, evaluateStagedCurve(even, index / 20, 0)[0] ?? 0, 1);
+      assert.ok(x === 0 && z === 0);
+    }
+    const far = AutoMovieKinematicsApproachLaying.lay(ask(root(PLACE, UPRIGHT), [target(1, root(PLACE, { x: 0, y: 1, z: 0, w: 0 }), 0)], free));
+    assert.equal(far.success ? "" : far.errors[0]?.kind, "unsupported");
+  });
+
+  test("what never moves has a value and no curve", (): void => {
+    const laid = lay(pose([4, 0]), [target(1, pose([4, 1]), 0)]);
+    assert.equal(laid.pieces[0]?.coordinates[0], null);
+    assert.equal(laid.pieces[0]?.still[0], 4);
+  });
+
+  test("seconds that contradict each other are refused with their target", (): void => {
+    const [one, two] = [target(1, pose([1]), 0), target(2, pose([2]), 1)];
+    for (const [targets, kind] of [
+      [[one, { ...two, second: 1 }], "conflict"],
+      [[target(1, pose([1]), -0.1)], "conflict"],
+      [[target(1, pose([1]), 1)], "conflict"],
+      [[{ ...one, time: { ...one.time, stop: 0.1 } }, two], "conflict"],
+      [[{ ...one, half: pose([0.5]), own: [{ body: 0, coordinate: 0, ...one.time }] }], "conflict"],
+      [[{ ...one, beside: [{ body: 0, coordinate: 0, begin: 0.5, end: 0.5, peak: 0.5, change: 1 }] }], "conflict"],
+    ] as const) {
+      const answer = AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), targets));
+      assert.equal(answer.success ? "" : answer.errors[0]?.kind, kind);
+    }
   });
 });
