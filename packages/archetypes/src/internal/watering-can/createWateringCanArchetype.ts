@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamsOf } from "../vessel-contents/streamsOf";
 import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_BUILD } from "./WATERING_CAN_BUILD";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
@@ -51,7 +52,7 @@ export function createWateringCanArchetype(
   params: AutoMovieArchetypeWateringCan.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, colors, build, ...fixed } = params;
+  const { location, id, colors, build, stream, ...fixed } = params;
   const painted = { ...WATERING_CAN_COLORS, ...colors };
   const { rows, reach: spread, hole } = { ...WATERING_CAN_BUILD, ...build };
   /** The rows and columns of the rose's holes, evenly over their spread. */
@@ -162,6 +163,22 @@ export function createWateringCanArchetype(
     color: painted.body,
     surface: "plastic",
   });
+  // One thread of water from each hole of the rose.
+  const water =
+    stream === undefined
+      ? null
+      : streamsOf<Dimension>({
+          ...stream,
+          id: "stream",
+          at: holes.flatMap((x) =>
+            holes.map((y) => ({
+              part: "rosePlate",
+              align: { z: "max" as const },
+              offset: { x: scaled(x, plateRadius), y: scaled(y, plateRadius) },
+              turn: { x: 90 },
+            })),
+          ),
+        });
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "floor",
@@ -530,8 +547,9 @@ export function createWateringCanArchetype(
         },
       ],
     },
-    parts,
-    connections,
+    parts: [...parts, ...(water?.parts ?? [])],
+    connections: [...connections, ...(water?.connections ?? [])],
+    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
     sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),

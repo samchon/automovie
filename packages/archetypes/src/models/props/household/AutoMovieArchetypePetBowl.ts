@@ -12,6 +12,7 @@ import { PET_BOWL_UNITS } from "../../../internal/pet-bowl/PET_BOWL_UNITS";
 import { createBowlArchetype } from "../../../internal/pet-bowl/createBowlArchetype";
 import { createFoodBagArchetype } from "../../../internal/pet-bowl/createFoodBagArchetype";
 import { createScoopArchetype } from "../../../internal/pet-bowl/createScoopArchetype";
+import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a weighted floor bowl, its food scoop and an open bag of food. */
 export namespace AutoMovieArchetypePetBowl {
@@ -25,7 +26,8 @@ export namespace AutoMovieArchetypePetBowl {
    * kind is an open bag of four thin walls with its label on `+Z`, holding dry
    * food up to its `fill`. The food slides level as the bag tilts, as far as its
    * `repose` lets it, and the channel `filling` takes from it as a share of the
-   * whole bag. What falls is a separate stream from its `mouth`.
+   * whole bag. With a `stream` stated, the channel `pouring`, a share of its flow and 0 at
+   * rest, lets food fall over the `mouth`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -189,9 +191,12 @@ export namespace AutoMovieArchetypePetBowl {
 
     /**
      * How deep an indenter sank into the food; the food is hard when absent. Food that
-     * gives way keeps its form in the bag and does not slide or pour.
+     * gives way keeps its form in the bag: it does not slide, nor does its level fall.
      */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** How the food falls over the `mouth`. Absent, none falls. */
+    stream?: AutoMovieArchetypePourVessel.IStream;
 
     /** The bag's and the food's colours; the stock ones when absent. */
     colors?: Readonly<Partial<Record<"bag" | "food", string>>>;

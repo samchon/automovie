@@ -12,6 +12,7 @@ import { TAKEAWAY_CUP_COLORS } from "../../../internal/beverage-single-use/TAKEA
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
 import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
+import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 /** Declares a takeaway cup, its lid and a drink can with a pull tab. */
 export namespace AutoMovieArchetypeBeverageSingleUse {
@@ -354,10 +355,19 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     build?: Partial<ILidBuild>;
   }
 
+  /** What runs out of a can over its rim, by the channel `pouring`, 0 at rest. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
   /** The beverage can's parameters. */
   export interface ICanParams extends Record<CanDimension, number> {
     /** What the can's end is made to, over {@link BUILD}. */
     build?: Partial<ICanBuild>;
+
+    /** The drink that runs out beside the opening. Absent, nothing pours. */
+    stream?: IStream;
 
     /** Selects the beverage can. */
     kind: "beverageCan";

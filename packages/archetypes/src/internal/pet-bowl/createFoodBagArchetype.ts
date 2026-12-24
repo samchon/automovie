@@ -7,6 +7,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { contentsOf } from "../vessel-contents/contentsOf";
+import { streamOf } from "../vessel-contents/streamOf";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -23,13 +24,14 @@ const COLORS = { bag: "#c9583a", food: "#7a5230" };
 /**
  * An open bag of four stiff walls on a floor, filled to a level with food. The food
  * slides level as the bag tilts, and the channel `filling` pours it out with its
- * weight. Food whose `squeeze` was measured gives way in place.
+ * weight. A stated `stream` falls over the front. Food whose `squeeze` was measured gives
+ * way in place.
  */
 export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
-  const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, ...fixed } = params;
+  const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, stream, ...fixed } = params;
   const { bag, food } = { ...COLORS, ...colors };
   const film = { color: bag };
   const width = { dimension: "bagWidth" } as const;
@@ -98,6 +100,15 @@ export function createFoodBagArchetype(
           density: foodDensity,
         })
       : null;
+  const falling =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "stream",
+          color: food,
+          at: { part: "frontWall", align: { y: "max" }, turn: { x: 90 } },
+        });
   return {
     type: "model",
     location,
@@ -127,9 +138,23 @@ export function createFoodBagArchetype(
         },
       ],
     },
-    parts: [...boxes.parts, ...(contents?.parts ?? [])],
-    connections: [...boxes.connections, ...(contents?.connections ?? [])],
-    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
+    parts: [
+      ...boxes.parts,
+      ...(contents?.parts ?? []),
+      ...(falling?.parts ?? []),
+    ],
+    connections: [
+      ...boxes.connections,
+      ...(contents?.connections ?? []),
+      ...(falling?.connections ?? []),
+    ],
+    outputs: [...(contents?.outputs ?? []), ...(falling?.outputs ?? [])],
+    rig: {
+      channels: [
+        ...(contents?.rig.channels ?? []),
+        ...(falling?.channels ?? []),
+      ],
+    },
     sites: touching([
       {
         id: "bagGrip",

@@ -53,7 +53,7 @@ export function createPresentationToolsArchetype(
         minimum: 0,
         reason: "The cap closes over the tip.",
       },
-      ...(params.kind === "whiteboardMarkerCap"
+      ...("capLength" in params
         ? [
             {
               // The marker it fits has the same diameter and the same build.

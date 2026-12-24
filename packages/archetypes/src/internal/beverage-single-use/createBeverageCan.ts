@@ -12,6 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { neverBack } from "../rig-ties/neverBack";
 import { pushedBy } from "../rig-ties/pushedBy";
+import { streamOf } from "../vessel-contents/streamOf";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
@@ -25,7 +26,7 @@ export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, stream, ...fixed } = params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
   const { mouth, rivet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
@@ -163,6 +164,18 @@ export function createBeverageCan(
       surface: "aluminium",
     },
   ];
+  const drink =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "drink",
+          at: {
+            part: null,
+            offset: { y: height, z: neckRadius },
+            turn: { x: 90 },
+          },
+        });
   return {
     type: "model",
     location,
@@ -230,7 +243,7 @@ export function createBeverageCan(
         },
       ],
     },
-    parts,
+    parts: [...parts, ...(drink?.parts ?? [])],
     connections: [
       {
         parent: { part: null },
@@ -257,7 +270,9 @@ export function createBeverageCan(
         parent: { part: null, offset: { y: body }, turn: { x: -90 } },
         child: { part: "pullTab", align: { z: "min" } },
       },
+      ...(drink?.connections ?? []),
     ],
+    ...(drink && { outputs: drink.outputs }),
     joints: [
       {
         id: "pullTab",
@@ -334,6 +349,7 @@ export function createBeverageCan(
       },
     ]),
     rig: {
+      ...(drink && { channels: drink.channels }),
       couplings: [
         pushedBy<Dimension>("mouthFlap", "pullTab", fold, lift),
         neverBack<Dimension>("mouthFlap", fold),

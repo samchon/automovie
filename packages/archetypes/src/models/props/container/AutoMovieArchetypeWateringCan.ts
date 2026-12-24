@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 import { WATERING_CAN_REFERENCE } from "../../../internal/watering-can/WATERING_CAN_REFERENCE";
 import { WATERING_CAN_UNITS } from "../../../internal/watering-can/WATERING_CAN_UNITS";
 import { createWateringCanArchetype } from "../../../internal/watering-can/createWateringCanArchetype";
@@ -21,6 +22,9 @@ export namespace AutoMovieArchetypeWateringCan {
    * leaves the body at `spoutRootHeight`, meets its round wall all about the
    * outlet, and runs straight to its end `spoutRise` higher and `spoutReach`
    * farther out, where it carries a rose.
+   *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, lets
+   * water out of the rose, one even thread from each hole.
    *
    * @param params Source location, optional scene ID and the authored
    *   dimensions.
@@ -145,6 +149,12 @@ export namespace AutoMovieArchetypeWateringCan {
     hole: number;
   }
 
+  /** The water that leaves the rose, all its holes together. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
   /** The authored holes. */
   export const BUILD: Readonly<IBuild> = WATERING_CAN_BUILD;
 
@@ -163,6 +173,9 @@ export namespace AutoMovieArchetypeWateringCan {
 
     /** How the rose is pierced, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** The water that leaves the rose. Absent, nothing pours. */
+    stream?: IStream;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

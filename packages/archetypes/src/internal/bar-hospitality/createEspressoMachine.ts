@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamsOf } from "../vessel-contents/streamsOf";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
@@ -21,7 +22,7 @@ export function createEspressoMachine(
   params: AutoMovieArchetypeBarHospitality.IEspressoParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, stream, ...fixed } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.espressoMachine, ...build };
   const { basketFoot: foot, portafilterNeck: neck } = made;
   const tamped: boolean =
@@ -72,6 +73,18 @@ export function createEspressoMachine(
   const wandX = scaled(-made.wandPlace, width);
   const pivot = difference<Dimension>(under, scaled(2, wandRadius));
   const headMid = sum<Dimension>(under, scaled(0.5, head));
+  const coffee =
+    stream === undefined
+      ? null
+      : streamsOf<Dimension>({
+          ...stream,
+          id: "coffee",
+          at: ["spoutLeft", "spoutRight"].map((part) => ({
+            part,
+            align: { y: "min" as const },
+            turn: { x: 180 },
+          })),
+        });
   return {
     type: "model",
     location,
@@ -350,6 +363,7 @@ export function createEspressoMachine(
         surface: "plastic",
       },
       ...(tamped ? tamper.parts : []),
+      ...(coffee?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "plinth", align: { y: "min" } } },
@@ -415,7 +429,9 @@ export function createEspressoMachine(
         child: { part: "brewButton", align: { y: "min" } },
       },
       ...(tamped ? tamper.connections : []),
+      ...(coffee?.connections ?? []),
     ],
+    ...(coffee && { outputs: coffee.outputs, rig: { channels: coffee.channels } }),
     relations: [
       // A cup fits under the spouts, locked in and turned out.
       {
@@ -447,6 +463,7 @@ export function createEspressoMachine(
           "spoutRight",
           "portafilterNeck",
           "portafilterHandle",
+          ...(coffee?.parts.map((part) => part.id) ?? []),
         ],
         rides: null,
       },

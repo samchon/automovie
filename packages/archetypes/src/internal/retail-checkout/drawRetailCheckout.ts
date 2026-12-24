@@ -175,6 +175,17 @@ const COUNTER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
+/** What ties the sizes of each kind. */
+const CONSTRAINTS: Readonly<
+  Record<
+    AutoMovieArchetypeRetailCheckout.IParams["kind"],
+    readonly IAutoMovieModelConstraint<Dimension>[]
+  >
+> = {
+  barcodeScanner: SCANNER_CONSTRAINTS,
+  checkoutCounter: COUNTER_CONSTRAINTS,
+};
+
 /** The dimensions of the retail checkout family. */
 export function drawRetailCheckout(
   params: AutoMovieArchetypeRetailCheckout.IParams,
@@ -188,8 +199,7 @@ export function drawRetailCheckout(
     units: RETAIL_CHECKOUT_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    constraints:
-      kind === "barcodeScanner" ? SCANNER_CONSTRAINTS : COUNTER_CONSTRAINTS,
+    constraints: CONSTRAINTS[kind],
     choices: {
       kind: {
         value: kind,

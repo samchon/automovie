@@ -6,7 +6,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
-import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
 import { HAIRBRUSH_ROUND_BUILD } from "./HAIRBRUSH_ROUND_BUILD";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
@@ -14,6 +13,8 @@ import { declareRoundHead } from "./declareRoundHead";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
+/** Radius of a bristle whose author states none, metres; an authored choice. */
+const PIN: number = 0.001;
 /** Bristles of each column of a paddle whose author counts none, an oval field. */
 const FIELD: readonly number[] = [5, 7, 9, 9, 9, 7, 5];
 /**
@@ -63,7 +64,7 @@ export function createHairbrush(
       family: "hairCare",
       units: HAIR_CARE_UNITS,
       seed,
-      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? HAIRBRUSH_PIN },
+      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? PIN },
       laws:
         paddle === null
           ? undefined

@@ -12,12 +12,16 @@ import { createCocktailShaker } from "../../../internal/bar-hospitality/createCo
 import { createEspressoMachine } from "../../../internal/bar-hospitality/createEspressoMachine";
 import { createShakerCap } from "../../../internal/bar-hospitality/createShakerCap";
 import { createTamper } from "../../../internal/bar-hospitality/createTamper";
+import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a cocktail shaker, its cap, an espresso machine and a tamper. */
 export namespace AutoMovieArchetypeBarHospitality {
   /**
    * Declare a shaker, its cap, a machine or a tamper standing on the counter at Y
    * zero, the machine's front toward `+Z`.
+   *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, runs
+   * the coffee out of both spouts, or the drink over the shaker's rim at `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -359,6 +363,12 @@ export namespace AutoMovieArchetypeBarHospitality {
   /** The authored build that {@link create} takes where its author states none. */
   export const BUILD: IBuild = BAR_HOSPITALITY_BUILD;
 
+  /** What runs out of a shaker, or of both spouts of a machine together. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
@@ -376,6 +386,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IShakerBuild>;
+
+    /** The drink that runs out over the rim. Absent, nothing pours. */
+    stream?: IStream;
   }
 
   /** The cap's parameters. */
@@ -406,6 +419,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IEspressoBuild>;
+
+    /** The coffee that runs into the cup. Absent, nothing pours. */
+    stream?: IStream;
   }
 
   /** The loose tamper's parameters. */

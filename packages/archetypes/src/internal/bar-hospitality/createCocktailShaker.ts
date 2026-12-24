@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamOf } from "../vessel-contents/streamOf";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
@@ -18,7 +19,7 @@ export function createCocktailShaker(
   params: AutoMovieArchetypeBarHospitality.IShakerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, stream, ...fixed } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.cocktailShaker, ...build };
   const base = scaled(0.5, quantity<Dimension>("baseDiameter"));
   const tin = scaled(0.5, quantity<Dimension>("tinDiameter"));
@@ -43,6 +44,18 @@ export function createCocktailShaker(
       segments,
     },
   ];
+  const drink =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "drink",
+          at: {
+            part: null,
+            offset: { y: sum(top, neckHeight), z: mouth },
+            turn: { x: 90 },
+          },
+        });
   return {
     type: "model",
     location,
@@ -157,6 +170,7 @@ export function createCocktailShaker(
         color: made.color,
         surface: "steel",
       },
+      ...(drink?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -173,7 +187,9 @@ export function createCocktailShaker(
         parent: { part: null, offset: { y: top } },
         child: { part: "neck", align: { y: "min" } },
       },
+      ...(drink?.connections ?? []),
     ],
+    ...(drink && { outputs: drink.outputs, rig: { channels: drink.channels } }),
     sites: touching([
       {
         id: "tinGrip",

@@ -72,6 +72,23 @@ const RACK_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
+/** What ties the sizes of each kind. */
+const TIES: Readonly<
+  Record<
+    AutoMovieArchetypeGarmentStorage.IParams["kind"],
+    Pick<IAutoMovieModelDraw<Dimension>, "laws" | "limits" | "constraints">
+  >
+> = {
+  clothesHanger: {
+    laws: { shoulderStock: scaled(1.7, { dimension: "stock" }) },
+    limits: authoredLimits<Dimension>(GARMENT_STORAGE_UNITS, {
+      shoulderStock: "The height of the arms at their joint.",
+    }),
+    constraints: HANGER_CONSTRAINTS,
+  },
+  garmentRack: { constraints: RACK_CONSTRAINTS },
+};
+
 /** The dimensions of the garment storage family. */
 export function drawGarmentStorage(
   params: AutoMovieArchetypeGarmentStorage.IParams,
@@ -85,18 +102,7 @@ export function drawGarmentStorage(
     units: GARMENT_STORAGE_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    ...(params.kind === "clothesHanger"
-      ? {
-          laws: {
-            shoulderStock: scaled(1.7, { dimension: "stock" }),
-          },
-          limits: authoredLimits<Dimension>(GARMENT_STORAGE_UNITS, {
-            shoulderStock: "The height of the arms at their joint.",
-          }),
-        }
-      : {}),
-    constraints:
-      kind === "clothesHanger" ? HANGER_CONSTRAINTS : RACK_CONSTRAINTS,
+    ...TIES[kind],
     choices: {
       kind: {
         value: kind,

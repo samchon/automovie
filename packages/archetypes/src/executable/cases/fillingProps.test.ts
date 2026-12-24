@@ -5,8 +5,11 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
@@ -98,6 +101,38 @@ describe("what vessels hold", () => {
       0.8,
     );
   });
+});
+
+describe("what runs out", () => {
+  const falling = { flow: 0.00006, speed: 0.5, falls: 0.2 };
+  const stream = { ...falling, color: "#5a3a20" };
+  const bar = AutoMovieArchetypeBarHospitality.REFERENCE;
+  for (const [name, count, declaration] of [
+    ["the holes of a rose", 9,
+      AutoMovieArchetypeWateringCan.create({ ...AutoMovieArchetypeWateringCan.REFERENCE, build: { rows: 3 }, stream })],
+    ["the spouts of a machine", 2,
+      AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...bar.espressoMachine, stream })],
+    ["the rim of a shaker", 1,
+      AutoMovieArchetypeBarHospitality.create({ kind: "cocktailShaker", ...bar.cocktailShaker, stream })],
+    ["the rim of a can", 1,
+      AutoMovieArchetypeBeverageSingleUse.create({
+        kind: "beverageCan", ...AutoMovieArchetypeBeverageSingleUse.REFERENCE.beverageCan, stream,
+      })],
+    ["the front of a bag of food", 1,
+      AutoMovieArchetypePetBowl.create({
+        kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, stream: falling,
+      })],
+  ] as const)
+    test(`${name} share the whole flow of one channel`, () => {
+      const out = outputs(declaration).filter(({ to }) => to.type === "stream");
+      assert.equal(out.length, count);
+      assert.ok(out.every(({ channel }) => channel === "pouring"));
+      near(out.reduce((flow, { factor = 1 }) => flow + factor, 0), falling.flow);
+      assert.deepEqual(
+        declaration.rig?.channels?.filter(({ id }) => id === "pouring").length,
+        1,
+      );
+    });
 });
 
 describe("powder and mascara", () => {

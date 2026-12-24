@@ -38,6 +38,30 @@ const LAWS = {
   tipSway: scaled(0.1, quantity<Dimension>("slotWidth")),
 } as const;
 
+/** The sizes that a carton's length and width are, and why each is positive. */
+const FORMS = {
+  rectangular: {
+    length: "length",
+    width: "width",
+    reasons: {
+      length: "The carton has a positive length.",
+      width: "The carton has a positive width.",
+    },
+  },
+  cube: {
+    length: "side",
+    width: "side",
+    reasons: { side: "The cube carton has a positive side." },
+  },
+} as const satisfies Record<
+  AutoMovieArchetypeTissueBox.IParams["kind"],
+  {
+    readonly length: Dimension;
+    readonly width: Dimension;
+    readonly reasons: Partial<Record<Dimension, string>>;
+  }
+>;
+
 /**
  * A dispenser carton with an oval slot, a stack of tissues inside and the top
  * one standing gathered in the slot.
@@ -52,8 +76,9 @@ export function createTissueBoxArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind, location, id, sheet: cloth, colors, ...fixed } = params;
   const painted = { ...TISSUE_BOX_COLORS, ...colors };
-  const length = quantity<Dimension>(kind === "cube" ? "side" : "length");
-  const width = quantity<Dimension>(kind === "cube" ? "side" : "width");
+  const form = FORMS[kind];
+  const length = quantity<Dimension>(form.length);
+  const width = quantity<Dimension>(form.width);
   const height = quantity<Dimension>("height");
   const wall = quantity<Dimension>("wallThickness");
   const slotLength = quantity<Dimension>("slotLength");
@@ -140,12 +165,8 @@ export function createTissueBoxArchetype(
     tipHeight: "The tissue stands out of the slot.",
     tipThickness: "The tissue has a positive thickness.",
     mass: "The filled box has a positive mass.",
+    ...form.reasons,
   };
-  if (kind === "cube") reasons.side = "The cube carton has a positive side.";
-  else {
-    reasons.length = "The carton has a positive length.";
-    reasons.width = "The carton has a positive width.";
-  }
   const limits = {
     ...authoredLimits(TISSUE_BOX_UNITS, reasons),
     ...authoredLimits<Dimension>(TISSUE_BOX_UNITS, {
@@ -173,25 +194,20 @@ export function createTissueBoxArchetype(
         kind: {
           value: kind,
           options: {
-            rectangular: kind === "rectangular" ? { limits } : {},
-            cube: kind === "cube" ? { limits } : {},
+            rectangular: {},
+            cube: {},
+            [kind]: { limits },
           },
         },
       },
       constraints: [
         {
-          terms:
-            kind === "cube"
-              ? { side: 1, slotLength: -1, wallThickness: -4 }
-              : { length: 1, slotLength: -1, wallThickness: -4 },
+          terms: { [form.length]: 1, slotLength: -1, wallThickness: -4 },
           minimum: 0,
           reason: "The slot lies inside the top.",
         },
         {
-          terms:
-            kind === "cube"
-              ? { side: 1, slotWidth: -1, wallThickness: -4 }
-              : { width: 1, slotWidth: -1, wallThickness: -4 },
+          terms: { [form.width]: 1, slotWidth: -1, wallThickness: -4 },
           minimum: 0,
           reason: "The slot lies inside the top.",
         },
