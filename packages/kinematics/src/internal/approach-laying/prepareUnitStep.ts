@@ -1,5 +1,4 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { IUnitStep } from "./IUnitStep";
@@ -14,14 +13,17 @@ import type { IUnitStep } from "./IUnitStep";
  */
 const LEAST_DONE = 0.32;
 
-/** Write the step of a peak as three cubics over the share of its time. */
-export function prepareUnitStep(peak: number): IAutoMovieStagingResult<IUnitStep> {
-  const shaped = AutoMovieKinematicsEasedStep.shape({ peak, meets: { type: "share", share: 1 } });
-  if (!shaped.success) return shaped;
-  const times: Float64Array = Float64Array.of(0, ...shaped.value.bends, 1);
+/**
+ * Write the step of a peak as three cubics over the share of its time.
+ *
+ * @param peak From one third to two thirds. A step that is met at its end has one for each.
+ */
+export function prepareUnitStep(peak: number): IUnitStep {
+  const { bends, thirds } = AutoMovieKinematicsEasedStep.shape({ peak, meets: { type: "share", share: 1 } }).value!;
+  const times: Float64Array = Float64Array.of(0, ...bends, 1);
   const coefficients: Float64Array = new Float64Array(12);
   let [value, rate, bend] = [0, 0, 0];
-  shaped.value.thirds.forEach((third, piece) => {
+  thirds.forEach((third, piece) => {
     const u: number = times[piece + 1]! - times[piece]!;
     coefficients.set([value, rate, bend / 2, third / 6], 4 * piece);
     value = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, u);
@@ -33,5 +35,5 @@ export function prepareUnitStep(peak: number): IAutoMovieStagingResult<IUnitStep
     (u) => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, u) < LEAST_DONE,
     0, times[piece + 1]! - times[piece]!, 1e-12,
   );
-  return { success: true, value: { peak, times, coefficients, low } };
+  return { peak, times, coefficients, low };
 }

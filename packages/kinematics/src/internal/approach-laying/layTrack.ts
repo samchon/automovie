@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import { refuseWay } from "../path-laying/refuseWay";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICurveTerm } from "./ICurveTerm";
 import type { ILaidTrack } from "./ILaidTrack";
 import type { ITrack } from "./ITrack";
+import { bowTurn } from "./bowTurn";
 import { earlyLead } from "./earlyLead";
 import { meetTurn } from "./meetTurn";
 import { placeHalf } from "./placeHalf";
@@ -16,9 +16,8 @@ import { solveSizes } from "./solveSizes";
 import { stepShareAt } from "./stepShareAt";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
+import { tellApproach } from "./tellApproach";
 import { writeSum } from "./writeSum";
-
-const PRODUCER = "AutoMovieKinematicsApproachLaying.lay";
 
 /**
  * Rounds of shares and sizes. The sum is exact after each, and a second one leaves less
@@ -30,6 +29,9 @@ const ROUNDS = 2;
 /** Times the mean speed from which a coordinate would go far back to gain it. */
 const MOST_SPEED = 3;
 
+/** Share of that speed at which a target is met that asked for more. */
+const BELOW = 1 - AutoMovieGeometryMath.pow(2, -20);
+
 /** Share of a size below which a second term is the rounding of the system. */
 const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
 
@@ -37,12 +39,17 @@ const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
  * Lay one track through its targets: one eased step for each, whose sizes are solved
  * together so that all are met.
  *
- * @param held Targets at which the next movement waits until this one is over.
+ * A target whose speed no movement can have is met with the greatest one, and movements that
+ * overlap too far to decide their sizes follow one another. Both are told.
+ *
+ * @param track One with a target at least.
+ * @param held Targets at which the next movement waits until this one is over, by their place in the track.
  *
  * @reference E. A. Henis, T. Flash, "A Computational Mechanism to Account for Averaged Modified Hand Trajectories", NIPS 4, 1991, https://papers.neurips.cc/paper_files/paper/1991/file/7d04bbbe5494ae9d2f5a76aa1c00fa2f-Paper.pdf, section 2.1: two point-to-point movements that begin at different seconds are added, and the first runs to its intended end. Departure: any number of them, each a step of three cubics, whose sizes are solved so that every target is met at its second.
  */
-export function layTrack(track: ITrack, held: ReadonlySet<number>): IAutoMovieStagingResult<ILaidTrack> {
-  const { targets, start } = track;
+export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: StagedFinding[]): ILaidTrack {
+  const { start } = track;
+  const targets: ITrack.ITarget[] = [...track.targets];
   const width: number = track.value.length;
   const every: readonly number[] = targets.map((_, k) => k);
   const dot = (a: Float64Array, b: Float64Array): number => a.reduce((sum, value, c) => sum + value * b[c]!, 0);
@@ -59,28 +66,21 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>): IAutoMovieSt
   const plain: readonly Float64Array[] = apart((k) => running[k]!.values, sumTerms(track.over, width, start, "right").values);
 
   const begins: number[] = targets.map((target) => target.time.begin);
-  const late: number = every.find((k) => begins[k]! < start || begins[k]! >= targets[k]!.second) ?? -1;
-  if (late !== -1)
-    return refuseWay(PRODUCER, {
-      kind: "conflict",
-      value: begins[late]!,
-      expected: `A begin from ${start} s on and before ${targets[late]!.second} s`,
-      reason: `The movement of ${track.name} to the target at ${targets[late]!.second} s begins at ${begins[late]!} s.`,
-      fix: "Begin it later, or meet the target later.",
-    }, ["targets", late]);
   for (const k of every) {
-    const { rate, second } = targets[k]!;
+    const { number, rate, second } = targets[k]!;
     const along: number = rate ? dot(rate.map((value, c) => value - running[k]!.rates[c]!), plain[k]!) : 0;
     const length: number = dot(plain[k]!, plain[k]!);
     const seconds: number = second - begins[k]!;
-    if (length <= track.tolerance ** 2 || along * seconds < MOST_SPEED * length) continue;
-    return refuseWay(PRODUCER, {
+    if (rate === null || length <= track.tolerance ** 2 || along * seconds < MOST_SPEED * length) continue;
+    const share: number = (BELOW * MOST_SPEED * length) / (along * seconds);
+    targets[k] = { ...targets[k]!, rate: rate.map((value, c) => running[k]!.rates[c]! + share * (value - running[k]!.rates[c]!)) };
+    findings.push(tellApproach({
       kind: "missed",
       value: along / Math.sqrt(length),
       expected: `A speed below ${MOST_SPEED} times the mean one, ${(MOST_SPEED * Math.sqrt(length)) / seconds} here`,
-      reason: `${track.name} shall meet the target at ${second} s with a speed of ${along / Math.sqrt(length)} on a way of ${Math.sqrt(length)} in ${seconds} s. It would first have to go back for that.`,
+      reason: `${track.name} shall meet the target at ${second} s with a speed of ${along / Math.sqrt(length)} on a way of ${Math.sqrt(length)} in ${seconds} s. It would first have to go back for that, so it meets it with ${share} of the speed.`,
       fix: `Let its movement take less than ${(MOST_SPEED * length) / along} s, make its way longer or lower the speed.`,
-    }, ["targets", k]);
+    }, number));
   }
 
   const turns: readonly number[] = every.filter((k) => k + 1 < targets.length && !targets[k]!.rate && dot(ways[k]!, ways[k + 1]!) < 0);
@@ -146,14 +146,20 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>): IAutoMovieSt
       right.push(asked[k]!.map((rate) => rate * seconds));
     }
     const solved = solveSizes(rows, right);
-    if (typeof solved === "number")
-      return refuseWay(PRODUCER, {
+    if (typeof solved === "number") {
+      const { number, second } = targets[columns[solved]!.k]!;
+      // Movements that follow one another always decide their sizes, at the latest without a speed.
+      const waits: ReadonlySet<number> = new Set(every.slice(0, -1));
+      const isApart: boolean = [...waits].every((k) => held.has(k));
+      findings.push(tellApproach({
         kind: "undecided",
-        value: targets[columns[solved]!.k]!.second,
+        value: second,
         expected: "Movements that overlap less",
-        reason: `The movements of ${track.name} overlap so far at the target at ${targets[columns[solved]!.k]!.second} s that its value and speed do not decide their sizes.`,
+        reason: `The movements of ${track.name} overlap so far at the target at ${second} s that its value and speed do not decide their sizes. ${isApart ? "It passes its targets without the asked speeds." : "Each begins when the one before is over."}`,
         fix: "Begin the next movement later, or leave the speed at one of the targets open.",
-      }, ["targets", columns[solved]!.k]);
+      }, number));
+      return layTrack(isApart ? { ...track, targets: targets.map((target) => ({ ...target, rate: null })) } : track, waits, findings);
+    }
     extra = every.map(() => null);
     sizes = every.map((k) => solved[columns.findIndex((column) => column.k === k)]!);
     terms = [...known];
@@ -168,30 +174,36 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>): IAutoMovieSt
 
   const anchors = [{ second: start, value: track.value }, ...targets];
   for (const k of every) {
-    const { half, step, time, second } = targets[k]!;
+    const { bows, half, number, step, time, second, value } = targets[k]!;
+    if (bows) terms.push(...bowTurn(terms, anchors[k]!.second, second, unitOf(anchors[k]!.value), value));
     if (!half) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
     const middle: number = time.begin + whole * stepShareAt(step, time.share ?? 1, 0.5);
-    if (middle <= from)
-      return refuseWay(PRODUCER, {
+    if (middle <= from) {
+      findings.push(tellApproach({
         kind: "conflict",
         value: middle,
         expected: `The middle of the way behind ${from} s`,
-        reason: `The movement to the target at ${second} s has done half of its way at ${middle} s, before the target before it.`,
+        reason: `The movement to the target at ${second} s has done half of its way at ${middle} s, before the target before it. The pose half way is left out.`,
         fix: "Begin it later, or leave the pose half way out.",
-      }, ["targets", k]);
+      }, number));
+      continue;
+    }
     const [now, base] = [middle, anchors[k]!.second].map((at) => sumTerms(terms, width, at, "right").values);
-    const missing: Float64Array = half.map((value, c) => value - (anchors[k]!.value[c]! + now![c]! - base![c]!));
-    if (missing.some((value) => value !== 0))
+    const missing: Float64Array = half.map((one, c) => one - (anchors[k]!.value[c]! + now![c]! - base![c]!));
+    if (missing.some((one) => one !== 0))
       terms.push(placeHalf(from, middle, second, [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], missing));
   }
   const moving: boolean = terms.some((term) => term.times.at(-1)! > start && term.sizes.some((size) => size !== 0));
   return {
-    success: true,
-    value: {
-      curve: moving || track.kind !== "scalar" ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop) : null,
-      turns,
-    },
+    curve: moving || track.kind !== "scalar" ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop) : null,
+    turns,
   };
+}
+
+/** Numbers of an attitude at unit length. Those that still run need not have it. */
+function unitOf(value: Float64Array): Float64Array {
+  const length: number = Math.sqrt(value.reduce((sum, one) => sum + one * one, 0));
+  return value.map((one) => one / length);
 }
