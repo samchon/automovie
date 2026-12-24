@@ -59,7 +59,7 @@ function film(events: string[], samples: string[] = []): AutoMovieRenderExport.I
         revision: "one", basis: "right-handed-y-up", metersPerUnit: 1,
         captureBytes: 0, opening: 0, resources: [],
         models: [{
-          id: "box", name: null, origin: "generated", skeleton: null, body: null,
+          id: "box", name: null, origin: "generated", body: null,
           asset: null, materials: [],
           parts: [{
             id: "solid", name: null, material: null, attachedBone: null, transform: null,

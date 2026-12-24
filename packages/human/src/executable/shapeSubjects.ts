@@ -95,7 +95,7 @@ function modelOf(id: string, { positions, normals, indices, owners, parts }: IHu
     }] : [];
   });
   return {
-    id, name: null, origin: "generated", asset: null, body: null, skeleton: null, parts: drawn,
+    id, name: null, origin: "generated", asset: null, body: null, parts: drawn,
     materials: [{
       id: "clay", name: null, baseColor: { r: 0.62, g: 0.58, b: 0.55, a: 1, hex: null },
       opacity: 1, metallic: 0, roughness: 0.8, emissive: null, baseColorTexture: null,

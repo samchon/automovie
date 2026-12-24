@@ -15,7 +15,7 @@ const UNIT = { x: 1, y: 1, z: 1 } as const;
 /** A post of 2 m with an arm of 1 m on a hinge at its head. */
 function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
   return {
-    id, name: `The ${id}`, origin: "generated", skeleton: null, body: null, asset: null,
+    id, name: `The ${id}`, origin: "generated", body: null, asset: null,
     materials: [{ id: "paint", name: "paint", baseColor: color }] as unknown as IAutoMovieModel["materials"],
     parts: [
       { id: "post", name: id, material: "paint", attachedBone: null,

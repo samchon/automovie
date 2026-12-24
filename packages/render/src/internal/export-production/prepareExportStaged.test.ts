@@ -35,7 +35,7 @@ function press(): AutoMovieRenderExport.IStaged {
     return [id as string, part];
   }));
   const model = {
-    id: "press", origin: "generated", skeleton: null,
+    id: "press", origin: "generated",
     parts: [...parts.keys()].map((id) => ({ id, attachedBone: null, transform: null, geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } } }) as unknown as IAutoMovieModelPart),
   } as unknown as IAutoMovieModel;
   return {

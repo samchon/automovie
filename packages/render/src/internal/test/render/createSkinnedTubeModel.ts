@@ -21,7 +21,6 @@ export function createSkinnedTubeModel(
     id: "tube",
     name: "tube",
     origin: "generated",
-    skeleton: null,
     rig: createTubeRig(),
     materials: [
       {

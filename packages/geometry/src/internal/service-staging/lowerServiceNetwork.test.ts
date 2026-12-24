@@ -47,7 +47,6 @@ test("lowers each declared run to its own world-space mesh and identity placemen
   for (const model of models ?? []) {
     assert.equal(model.origin, "generated");
     assert.equal(model.asset, null);
-    assert.equal(model.skeleton, null);
     assert.equal(model.parts.length, 1);
   }
 

@@ -295,8 +295,6 @@ export function installModelSkin(
       value: {
         mesh: bodyMesh,
         rest: restBones,
-        // Every link that the weights name has its place in `rest`.
-        helpers: [],
         frames: neutral.value.neutral.frames!,
         ...surface.value,
         deviation: WEARER_DEVIATION,

@@ -27,7 +27,7 @@ const wick: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0.2, z: 0.01 }, rotation: { x: 0, y: 0, z: Math.sin(0.1), w: Math.cos(0.1) },
 };
 const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "stand", model: {
-  id: "stick", name: null, origin: "generated", asset: null, body: null, skeleton: null, parts: [], materials: [],
+  id: "stick", name: null, origin: "generated", asset: null, body: null, parts: [], materials: [],
   affordances: [{ id: "wick", extent: null, frame: {
     translation: wick.position, rotation: wick.rotation, scale: { x: 1, y: 1, z: 1 },
   } }],

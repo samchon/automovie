@@ -42,7 +42,7 @@ function hang(child: string, parent: string, position: IAutoMovieVector3, id: st
 
 function modelOf(mesh: IAutoMovieMesh, rig: IAutoMovieSkinRig): IAutoMovieModel {
   return {
-    id: "actor", name: "actor", origin: "generated", asset: null, skeleton: null, rig, body: null, materials: [],
+    id: "actor", name: "actor", origin: "generated", asset: null, rig, body: null, materials: [],
     parts: [{ id: "skin", name: "skin", geometry: { type: "mesh", mesh }, material: null, attachedBone: null, transform: null }],
   };
 }

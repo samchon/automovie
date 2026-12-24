@@ -846,7 +846,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       id: "rigid",
       name: "rigid",
       origin: "generated",
-      skeleton: null,
       materials: [],
       parts: [
         {

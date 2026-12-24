@@ -55,7 +55,7 @@ test("unmapped centres retain offsets and the toes rotate about the hallux", () 
 test("each module of the polygon figure keeps its mesh and names the link that carries it", () => {
   const foot = humanHumanoid(path(["leftFoot", "leftMidfoot"]));
   const mesh: IAutoMovieModel = {
-    id: "arm", name: "arm", origin: "generated", materials: [], asset: null, skeleton: null, body: null,
+    id: "arm", name: "arm", origin: "generated", materials: [], asset: null, body: null,
     parts: [{
       id: "leftMidfoot", name: null, attachedBone: null, transform: null, material: null,
       geometry: { type: "mesh", mesh: {

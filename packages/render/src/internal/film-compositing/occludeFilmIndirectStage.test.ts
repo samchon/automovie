@@ -532,7 +532,6 @@ describe("occludeFilmIndirectStage", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
       rig: {
         rig: {
           type: "rig", id: "rig", location: { file: "rigs.ts", line: 1, column: 1 },

@@ -28,7 +28,6 @@ export function boxModel(props: {
         transform: null,
       }),
     ),
-    skeleton: null,
     body: null,
     materials: props.materials ?? [],
     asset: null,

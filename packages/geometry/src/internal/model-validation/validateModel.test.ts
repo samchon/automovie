@@ -21,7 +21,6 @@ const VALID_MODEL: IAutoMovieModel = {
   id: "box-prop",
   name: "Box Prop",
   origin: "generated",
-  skeleton: null,
   materials: [MAT],
   parts: [
     {

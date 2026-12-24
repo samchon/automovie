@@ -8,7 +8,6 @@ export function createModel(): IAutoMovieModel {
     id: "model-1",
     name: "test model",
     origin: "generated",
-    skeleton: null,
     materials: [
       {
         id: "mat-1",

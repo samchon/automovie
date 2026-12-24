@@ -27,7 +27,6 @@ export function createPartSkinnedTubeModel(
     id: "part-skinned-tube",
     name: "part-skinned-tube",
     origin: "generated",
-    skeleton: null,
     materials: [],
     parts: [
       {

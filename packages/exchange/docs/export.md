@@ -180,7 +180,6 @@ export const exportSource: IAutoMovieExportSource = {
         id: exportRequest.model,
         name: null,
         origin: "generated",
-        skeleton: null,
         body: null,
         asset: null,
         materials: [],

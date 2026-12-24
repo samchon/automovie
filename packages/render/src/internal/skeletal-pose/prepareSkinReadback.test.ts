@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieTransform,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -17,10 +17,13 @@ import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
 import { prepareSkinReadback } from "./prepareSkinReadback";
 import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 
-const IDENTITY: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
+/** A rig of one link, which carries the whole skin. */
+const RIG: IAutoMovieSkinRig = {
+  rig: {
+    type: "rig", id: "rig", location: { file: "rig.ts", line: 1, column: 1 }, joints: [],
+    links: [{ id: "hips", mass: null, solids: [] }],
+  },
+  root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 };
 
 function createMultiRegionModel(
@@ -79,10 +82,7 @@ function createMultiRegionModel(
         transform: null,
       },
     ],
-    skeleton: {
-      id: "rig",
-      bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
-    },
+    rig: RIG,
   };
 }
 

@@ -170,7 +170,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
       rig: rigAt(heightOfB),
     };
   }
@@ -524,7 +523,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const wornBuilt = AutoMovieRenderSceneLayout.buildModel(wornModel);
     const wornScene: THREE.Scene = new THREE.Scene();
@@ -662,7 +660,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
       rig: rigAt(1.2),
     };
     const densePrep: IAutoMovieRenderPreparedModel =
@@ -858,7 +855,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const lodPrepared: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(lodModel);

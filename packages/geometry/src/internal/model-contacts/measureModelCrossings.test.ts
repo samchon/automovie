@@ -41,7 +41,6 @@ describe("measureModelCrossings", () => {
         origin: "imported",
         parts,
         materials: [],
-        skeleton: null,
         body: null,
         asset: null,
       };
@@ -223,7 +222,6 @@ describe("measureModelCrossings", () => {
         origin: "imported",
         parts,
         materials: [],
-        skeleton: null,
         body: null,
         asset: null,
       };

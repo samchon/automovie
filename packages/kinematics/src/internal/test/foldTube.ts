@@ -55,7 +55,7 @@ export function foldTube(
   const turn: number = 140 / seconds;
   return {
     model: {
-      id: "tube", name: "tube", origin: "generated", skeleton: null, materials: [], asset: null, body: null,
+      id: "tube", name: "tube", origin: "generated", materials: [], asset: null, body: null,
       rig: {
         rig: {
           type: "rig", id: "tube", location: { file: "rigs.ts", line: 1, column: 1 }, joints,

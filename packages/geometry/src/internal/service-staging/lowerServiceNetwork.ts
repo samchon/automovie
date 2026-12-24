@@ -50,7 +50,6 @@ export function lowerServiceNetwork(
       id,
       name: `service run ${segment.id}`,
       origin: "generated",
-      skeleton: null,
       body: null,
       asset: null,
       materials: [],

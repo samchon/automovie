@@ -625,7 +625,6 @@ export function assembleModel(
     materials,
     images: model.images,
     body,
-    skeleton: null,
     affordances,
     asset: null,
     ...(lights.length && { lights }),

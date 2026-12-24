@@ -134,7 +134,7 @@ function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): 
     };
   }
   const model: IAutoMovieModel = {
-    id: "human.skin.fixture", name: null, origin: "generated", asset: null, body: null, skeleton: null,
+    id: "human.skin.fixture", name: null, origin: "generated", asset: null, body: null,
     materials: [material("human.skin", 0.85, 0.72, 0.64), material("human.eye", 0.94, 0.94, 0.95)],
     parts: [
       {

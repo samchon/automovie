@@ -149,7 +149,6 @@ function cards(): IAutoMovieModel {
         transform: null,
       },
     ],
-    skeleton: null,
     body: null,
     materials: [card],
     stems: {

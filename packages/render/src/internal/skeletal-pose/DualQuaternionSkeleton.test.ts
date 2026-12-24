@@ -107,7 +107,6 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
       attachedBone: null,
       transform: null,
     }],
-    skeleton: null,
     rig: RIG,
     body: null,
     materials: [],

@@ -14,7 +14,6 @@ export function createModel(
     id: "model-1",
     name: "test model",
     origin: "generated",
-    skeleton: null,
     ...(rig && { rig }),
     materials: [
       {

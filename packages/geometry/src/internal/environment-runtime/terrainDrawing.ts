@@ -38,7 +38,6 @@ export function terrainDrawing(
     origin: "generated",
     asset: null,
     body: null,
-    skeleton: null,
     parts: [],
     materials: [],
     acoustic: materialSound(finish.material),

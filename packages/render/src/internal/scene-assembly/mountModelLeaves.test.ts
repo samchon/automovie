@@ -173,7 +173,6 @@ function shrub(
         transform: null,
       },
     ],
-    skeleton: null,
     body: null,
     materials: [],
     ...(stems === undefined ? {} : { stems }),

@@ -1597,7 +1597,6 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
             (lowered.models ?? []).every(
               (model: IAutoMovieModel): boolean =>
                 model.origin === "generated" &&
-                model.skeleton === null &&
                 model.asset === null &&
                 model.parts.length === 1 &&
                 model.parts[0]!.geometry.type === "mesh",

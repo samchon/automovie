@@ -32,7 +32,7 @@ function part(id: string, geometry: IAutoMovieModelPart["geometry"], offset?: IA
   };
 }
 
-const model = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({ id: "geometry", name: "geometry", origin: "imported", parts, materials: [], skeleton: null, body: null, asset: null });
+const model = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({ id: "geometry", name: "geometry", origin: "imported", parts, materials: [], body: null, asset: null });
 
 const unit: IAutoMovieMesh = box({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
 const a: IAutoMovieModelPart = part("a", { type: "mesh", mesh: unit });

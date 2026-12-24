@@ -223,7 +223,6 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
       rig: {
         rig: { type: "rig", id: "rig", links: [{ id: "hips", mass: null, solids: [] }] },
         root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -448,7 +447,6 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const built = buildSceneModel(model);
     const mesh: THREE.Mesh = built.parts.get("patch") as THREE.Mesh;
@@ -524,7 +522,6 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
     };
 
     const built = buildSceneModel(model);
@@ -743,7 +740,6 @@ describe("buildSparseMorphLayout", (): void => {
       asset: null,
       materials: [],
       body: null,
-      skeleton: null,
       parts: [
         {
           id: "pos-and-norm",

@@ -33,7 +33,6 @@ import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieFigureBone,
-  IAutoMovieHelperBone,
 } from "../skeleton";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -452,9 +451,8 @@ export namespace IAutoMovieModelProducts {
   export interface IWearerSkin {
     /** The drawn skin with its weights, in neutral wearer metres. */
     readonly mesh: IAutoMovieMesh;
-    /** Frames of the bones that the weights are bound to. */
+    /** Frames of the links that the weights are bound to. */
     readonly rest: readonly IAutoMovieResolvedBone[];
-    readonly helpers: readonly IAutoMovieHelperBone[];
     /** The same bones in the same skin, in the axes that a posed body turns them by. */
     readonly frames: Readonly<Partial<Record<string, IAutoMovieRigidTransform>>>;
     /** Vertices of `mesh` that draw it more coarsely, in rising order. */

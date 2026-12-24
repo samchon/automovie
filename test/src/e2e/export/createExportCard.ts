@@ -18,7 +18,6 @@ export async function createExportCard(
     name: null,
     asset: null,
     body: null,
-    skeleton: null,
     origin: "generated",
     images: [
       {

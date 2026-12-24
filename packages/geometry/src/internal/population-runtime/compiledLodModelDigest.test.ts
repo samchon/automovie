@@ -8,7 +8,6 @@ const CRATE: IAutoMovieModel = {
   id: "crate",
   name: "crate",
   origin: "generated",
-  skeleton: null,
   materials: [],
   parts: [],
   asset: null,
@@ -28,7 +27,7 @@ async function sha256(text: string): Promise<string> {
 describe("compiledLodModelDigest", () => {
   test("digests a model's canonical JSON", async () => {
     const expected: string = await sha256(
-      '{"asset":null,"body":null,"id":"crate","materials":[],"name":"crate","origin":"generated","parts":[],"skeleton":null}',
+      '{"asset":null,"body":null,"id":"crate","materials":[],"name":"crate","origin":"generated","parts":[]}',
     );
     assert.equal(
       compiledLodModelDigest(new Map([["crate", CRATE]]), "crate"),
@@ -47,7 +46,7 @@ describe("compiledLodModelDigest", () => {
     const digest = (model: IAutoMovieModel): string => compiledLodModelDigest(new Map([["crate", model]]), "crate");
     const fields: string = JSON.stringify({
       asset: '{"value":null}', body: '{"value":null}', id: '{"value":"crate"}', materials: '{"value":[]}',
-      name: '{"value":"crate"}', origin: null, parts: '{"value":[]}', skeleton: '{"value":null}',
+      name: '{"value":"crate"}', origin: null, parts: '{"value":[]}',
     });
     assert.equal(digest(broken), await sha256(`{"fields":${fields},"id":"crate","unencodable":true}`));
     assert.notEqual(digest(broken), digest(CRATE));

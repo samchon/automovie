@@ -39,7 +39,7 @@ const RIG: IAutoMovieSkinRig = {
 const SHIFT: IAutoMovieTransform = { translation: { x: 1, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 2, y: 2, z: 2 } };
 
 function model(parts: IAutoMovieModelPart[], rig: IAutoMovieSkinRig | null = RIG): IAutoMovieModel {
-  return { id: "model", name: null, origin: "generated", parts, skeleton: null, ...(rig && { rig }), body: null, materials: [], asset: null };
+  return { id: "model", name: null, origin: "generated", parts, ...(rig && { rig }), body: null, materials: [], asset: null };
 }
 
 function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

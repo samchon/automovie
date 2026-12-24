@@ -72,7 +72,6 @@ export async function createExportTimeline(
           name: null,
           origin: "generated",
           body: null,
-          skeleton: null,
           asset: null,
           materials: [],
           parts: [

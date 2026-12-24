@@ -128,7 +128,7 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: null, rig,
+    rig,
   };
   const skin: IHumanLashSkin = {
     get revision(): string { return revision(); },

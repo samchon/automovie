@@ -34,7 +34,7 @@ const RIG: IAutoMovieSkinRig = {
   root: { position: { x: 0, y: 1, z: 0 }, rotation: YAW },
 };
 function model(parts: IAutoMovieModelPart[]): IAutoMovieModel {
-  return { id: "model", name: null, origin: "generated", parts, skeleton: null, rig: RIG, body: null, materials: [], asset: null };
+  return { id: "model", name: null, origin: "generated", parts, rig: RIG, body: null, materials: [], asset: null };
 }
 
 function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

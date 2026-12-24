@@ -49,7 +49,6 @@ export function environmentSolid(
       acoustic: materialSound(finish.material),
       asset: null,
       body: null,
-      skeleton: null,
     },
   };
 }

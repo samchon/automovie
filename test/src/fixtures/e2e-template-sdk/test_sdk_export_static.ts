@@ -23,7 +23,6 @@ export async function test_sdk_export_static(): Promise<void> {
   const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
-    skeleton: null,
     body: null,
     asset: null,
     materials: [],

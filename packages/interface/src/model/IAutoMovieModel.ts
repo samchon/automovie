@@ -3,11 +3,9 @@ import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
-import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
@@ -16,13 +14,11 @@ import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
 /**
  * A scene model groups geometry, materials and rig bindings under one id.
- * A pose turns the bones of the skeleton. A model without one moves its parts
- * through its rig.
+ * A pose moves its parts and skins through its rig.
  */
 export interface IAutoMovieModel {
   /**
-   * Stable model id cited by scene placements; poses and motions separately
-   * cite the skeleton id.
+   * Stable model id cited by scene placements.
    */
   id: string;
 
@@ -34,12 +30,6 @@ export interface IAutoMovieModel {
 
   /** The geometry pieces and their material/rig bindings. At least one. */
   parts: IAutoMovieModelPart[];
-
-  /**
-   * Bones, hierarchy, rest pose and ranges of motion. Null when no pose turns
-   * the model by bones.
-   */
-  skeleton: IAutoMovieSkeleton | null;
 
   /**
    * The rig whose links carry its parts and skins and whose channels weigh its shapes. Absent, the
@@ -114,13 +104,6 @@ export interface IAutoMovieModel {
    * are loaded.
    */
   imported?: IAutoMovieImportedModel;
-
-  /**
-   * Channels that move the skeleton's joints, each a channel, a joint and its
-   * motion at weight 1. A channel may move several joints and a joint may take
-   * several channels; their motions add. Omitted, no channel moves a joint.
-   */
-  expressionJoints?: IAutoMovieExpressionJoint[];
 }
 
 /** What rides on the links of a model. */

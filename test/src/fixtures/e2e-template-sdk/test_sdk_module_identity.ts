@@ -50,7 +50,6 @@ export function test_sdk_module_identity(): void {
           model: {
             name: null,
             origin: "generated",
-            skeleton: null,
             body: null,
             materials: [],
             asset: null,

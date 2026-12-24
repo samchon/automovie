@@ -236,7 +236,6 @@ test("publishes a generated articulated scene in a stable frame", () => {
   const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["site"], sites: ["pull"] }));
   assert.ok(reader.joints.length > 0);
   assert.equal(scene.origin, "generated");
-  assert.equal(scene.skeleton, null);
   assert.equal(scene.asset, null);
   assert.ok(model.model.masses !== null);
   const frame = model.model.affordances.find(({ id }) => id === "pull")!.frame;

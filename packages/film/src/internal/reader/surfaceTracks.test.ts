@@ -8,7 +8,7 @@ import { practicalMaterials } from "./practicalMaterials";
 import { surfaceGraphics } from "./surfaceGraphics";
 
 const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "reader", model: {
-  id: "display", name: null, origin: "generated", asset: null, body: null, skeleton: null,
+  id: "display", name: null, origin: "generated", asset: null, body: null,
   parts: [{ id: "screen", name: null, material: "dark", transform: null, attachedBone: null,
     geometry: { type: "primitive", shape: { type: "box", width: 1, height: 0.05, depth: 1 } } }],
   materials: ["dark", "lit"].map((id: string, value: number): IAutoMovieMaterial => ({

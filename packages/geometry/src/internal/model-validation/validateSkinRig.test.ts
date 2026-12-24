@@ -67,7 +67,7 @@ function told(
   } = {},
 ): readonly string[] {
   const model: IAutoMovieModel = {
-    id: "crane", name: null, origin: "generated", skeleton: null, materials: [], asset: null, body: null,
+    id: "crane", name: null, origin: "generated", materials: [], asset: null, body: null,
     rig: { rig: CRANE, root: at(0), ...more },
     parts: [
       {

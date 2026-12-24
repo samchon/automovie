@@ -7,9 +7,8 @@ import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
  *
  * A local point is scaled, then rotated, then translated. Matrix4.compose
  * builds T · R · S in the glTF/three.js convention; nodes, cameras, lights,
- * bones, model parts, attachments and a pose's root carry this record. Joint
- * articulation instead uses semantic angles through
- * {@link IAutoMovieJointPose}.
+ * model parts and attachments carry this record. A pose states the links of a
+ * rig by the values of their coordinates instead (`IAutoMovieRigPose`).
  *
  * validateTransformScalars, used by model, pose, affordance, building and
  * scene-artifact admission, refuses a quaternion norm more than 1e-6 from one
@@ -24,8 +23,7 @@ export interface IAutoMovieTransform {
 
   /**
    * Rotation as a unit quaternion; transform validation admits a 1e-6 norm
-   * tolerance without normalization. Character joint rotation is derived from
-   * semantic angles.
+   * tolerance without normalization.
    */
   rotation: IAutoMovieQuaternion;
 

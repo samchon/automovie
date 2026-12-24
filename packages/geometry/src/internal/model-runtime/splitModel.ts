@@ -118,7 +118,6 @@ export function splitModel(
       materials,
       images,
       affordances,
-      skeleton: null,
       asset: null,
       body: { mass, centerOfMass },
       ...(piece.acoustic && { acoustic: piece.acoustic }),

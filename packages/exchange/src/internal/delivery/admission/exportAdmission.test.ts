@@ -43,7 +43,7 @@ const white: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
 
 function model(): IAutoMovieModel {
   return {
-    id: "__proto__", name: null, origin: "generated", skeleton: null, body: null, asset: null,
+    id: "__proto__", name: null, origin: "generated", body: null, asset: null,
     parts: ["a/b", "c"].map((id: string): IAutoMovieModel["parts"][number] => ({
       id, name: null, attachedBone: null, transform: null, material: id,
       geometry: {

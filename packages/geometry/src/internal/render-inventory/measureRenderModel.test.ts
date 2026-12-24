@@ -5,6 +5,7 @@ import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBy
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,6 +17,15 @@ const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
+};
+
+/** A rig of one link, which carries the whole skin. */
+const RIG: IAutoMovieSkinRig = {
+  rig: {
+    type: "rig", id: "rig", location: { file: "rig.ts", line: 1, column: 1 }, joints: [],
+    links: [{ id: "hips", mass: null, solids: [] }],
+  },
+  root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 };
 
 function makeModel(
@@ -40,13 +50,7 @@ function makeModel(
         transform: null,
       },
     ],
-    skeleton:
-      !mesh.skin || mesh.skin.binds
-        ? null
-        : {
-            id: "rig",
-            bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
-          },
+    ...(mesh.skin && !mesh.skin.binds && { rig: RIG }),
   };
 }
 

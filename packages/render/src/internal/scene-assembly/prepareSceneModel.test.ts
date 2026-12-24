@@ -118,7 +118,6 @@ function fixtureModel(): { model: IAutoMovieModel; rig: IAutoMovieSkinRig; mesh:
         transform: null,
       },
     ],
-    skeleton: null,
     rig,
     body: null,
     materials: [],

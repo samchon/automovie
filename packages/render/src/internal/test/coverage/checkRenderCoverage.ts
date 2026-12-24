@@ -445,7 +445,6 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
           },
         } },
       }],
-      skeleton: null,
       rig: createTubeRig(identity.translation),
     };
     const prepared = AutoMovieRenderPreparedModel.prepare(model, () => texture);

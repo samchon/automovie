@@ -526,7 +526,6 @@ export function prepareHumanSkin(
     origin: "generated",
     asset: null,
     parts,
-    skeleton: null,
     rig: skinRig,
     body: null,
     materials: [

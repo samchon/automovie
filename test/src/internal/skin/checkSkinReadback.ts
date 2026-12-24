@@ -119,7 +119,6 @@ export function checkSkinReadback(): number[] {
               transform: null,
             },
           ],
-          skeleton: null,
           rig: pairRig({
             position: { x: 0.25, y: 1.75, z: 0 },
             rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },

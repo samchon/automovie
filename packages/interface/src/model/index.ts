@@ -29,7 +29,6 @@ export type * from "./IAutoMovieConvexSupportLoftSpan";
 export type * from "./IAutoMovieCylinderShape";
 export type * from "./IAutoMovieEllipticLoft";
 export type * from "./IAutoMovieEllipticLoftSpan";
-export type * from "./IAutoMovieExpressionJoint";
 export type * from "./IAutoMovieExternalModelResource";
 export type * from "./IAutoMovieGeometry";
 export type * from "./IAutoMovieHingeResistance";

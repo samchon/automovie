@@ -54,7 +54,6 @@ export function dressingScene(
     origin: "generated",
     parts,
     materials: [],
-    skeleton: null,
     body: null,
     asset: null,
   };

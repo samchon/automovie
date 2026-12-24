@@ -68,7 +68,7 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
         geometry: { type: "mesh", mesh: globe },
       },
     ],
-    skeleton: null, rig: createHumanClinicalRig({}),
+    rig: createHumanClinicalRig({}),
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();

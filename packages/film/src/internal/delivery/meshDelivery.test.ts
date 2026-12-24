@@ -71,7 +71,7 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
 
 test("a rigged model at rest hangs its parts on its joints", (): void => {
   const place = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
-  const model = { id: "robot", materials: [red], skeleton: null, rig: { root: place(1), rig: {
+  const model = { id: "robot", materials: [red], rig: { root: place(1), rig: {
     type: "rig", id: "robot", location: { file: "rigs.ts", line: 1, column: 1 },
     links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
     joints: [{ id: "waist", parent: "hips", child: "spine", frame: place(2), motion: { type: "axes", axes: [] } }],
@@ -90,7 +90,7 @@ test("a rigged model at rest hangs its parts on its joints", (): void => {
 });
 
 test("a primitive part is delivered as its mesh with its material", (): void => {
-  const model = { id: "crate", materials: [red], skeleton: null, parts: [{ id: "box", name: null, material: "red", attachedBone: null,
+  const model = { id: "crate", materials: [red], parts: [{ id: "box", name: null, material: "red", attachedBone: null,
     transform: at(1), geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 1 } } }],
   } as unknown as IAutoMovieModel;
   const { lacks, ...meshes } = modelMeshes(model);
@@ -105,7 +105,7 @@ test("a part of smooth patches is delivered as its mesh, and one without a patch
   const atlas = { type: "bicubic-atlas", topologyDomain: "leaf", tolerance: 1e-4, maxCells: 64, maxVertices: 4096,
     controls: Array.from({ length: 16 }, (_, at) => ({ x: (at % 4) / 3, y: 0, z: Math.floor(at / 4) / 3 })),
     patches: [{ id: "leaf", controlIds: Array.from({ length: 16 }, (_, at) => at) }] };
-  const model = { id: "plant", materials: [], skeleton: null, parts: [atlas, { ...atlas, patches: [] }].map((geometry, at) =>
+  const model = { id: "plant", materials: [], parts: [atlas, { ...atlas, patches: [] }].map((geometry, at) =>
     ({ id: `part-${at}`, name: null, material: null, attachedBone: null, transform: null, geometry })),
   } as unknown as IAutoMovieModel;
   const { lacks, meshes } = modelMeshes(model);

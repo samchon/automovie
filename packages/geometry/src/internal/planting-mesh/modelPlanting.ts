@@ -53,7 +53,6 @@ export function modelPlanting(
         materials: [...materials.values()],
         body: null,
         parts,
-        skeleton: null,
       },
     },
   };

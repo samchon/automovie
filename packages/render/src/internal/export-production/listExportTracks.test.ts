@@ -32,7 +32,6 @@ function rig(): IRig & { readonly face: THREE.Mesh } {
   face.morphTargetInfluences = [0.25, 0.5];
   const model: IAutoMovieModel = {
     id: "crane", origin: "generated", name: null, materials: [], asset: null, body: null,
-    skeleton: null,
     rig: {
       root: at(1),
       rig: {

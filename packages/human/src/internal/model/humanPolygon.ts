@@ -47,7 +47,6 @@ export function humanPolygon(
       origin: "generated",
       parts,
       materials: [],
-      skeleton: null,
       body: null,
       asset: null,
     },

@@ -123,7 +123,7 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: null, rig,
+    rig,
   };
   const skin: ISkin = {
     get revision(): string { return revision(); },

@@ -19,7 +19,6 @@ export function recoveredModel(
         name: null,
         origin: "generated",
         parts,
-        skeleton: null,
         body: null,
         materials: [],
         asset: null,

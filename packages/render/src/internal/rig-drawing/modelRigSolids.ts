@@ -63,7 +63,7 @@ export function modelRigSolids(
   const value: IAutoMovieRenderBody.ISolids = {
     model: {
       id: rig.rig.id, name: null, origin: "generated", parts,
-      skeleton: null, body: null, materials: [], asset: null,
+      body: null, materials: [], asset: null,
     },
     joints,
   };

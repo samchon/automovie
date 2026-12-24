@@ -146,7 +146,6 @@ export function surfaceSource(
       origin: "generated",
       asset: null,
       body: null,
-      skeleton: null,
       parts: [],
       materials: [...materials.values()],
       ...(props.images ? { images: [...props.images] } : {}),

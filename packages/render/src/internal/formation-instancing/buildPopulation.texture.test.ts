@@ -106,7 +106,6 @@ function card(id: string): IAutoMovieModel {
         transform: null,
       },
     ],
-    skeleton: null,
     body: null,
     materials: [material],
   };

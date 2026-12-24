@@ -303,7 +303,7 @@ export function installModel(
         ] };
         const input = detachModelData<IAutoMovieSuppliedModel["source"]>(asset.field("source")!.value);
         const scene: IAutoMovieModel = input.type === "asset" ? { ...input.model, id } : {
-          id, name: id, origin: "generated", parts: [], materials: [], skeleton: null, body: null, asset: null,
+          id, name: id, origin: "generated", parts: [], materials: [], body: null, asset: null,
           entity: { ...input.entity, id },
         };
         return { success: true, value: { scene, asset: input.type === "asset" } };
