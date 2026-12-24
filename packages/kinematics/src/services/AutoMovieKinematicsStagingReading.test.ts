@@ -147,6 +147,18 @@ describe("Reading of a staging", (): void => {
     })).some(({ segments }) => segments.at(-1) === "frame"));
   });
 
+  test("the passes of a cycle want the time in which a frame covers a way", (): void => {
+    const strides = (metres: number, body: string = "walker"): ReturnType<typeof readStaged> => readStaged(stageSixLegged([START, {
+      type: "cycle", id: "strides", location, from: at("start"), until: { type: "passes", count: 3 },
+      period: { least: 0.2, prefers: { type: "way", frame: { type: "body", body, frame: "hub" }, in: { type: "world" }, metres } },
+      members: [{ phase: 0, statements: [{ type: "instant", id: "mark", location }] }],
+    }]));
+    const wishes = (read: IAutoMovieResolvedStaging): readonly unknown[] => read.durations.flatMap(({ prefers }) => (prefers !== null && typeof prefers === "object" && prefers.type === "way" ? [prefers.metres] : []));
+    assert.deepEqual(wishes(acceptStaged(strides(0.7))), [0.7, 0.7, 0.7]);
+    assert.ok(refuseStaged(strides(0)).some(({ segments }) => segments.at(-1) === "metres"));
+    assert.ok(refuseStaged(strides(0.7, "nobody")).some(({ segments }) => segments.includes("prefers")));
+  });
+
   test("a body names the loose parts that shall be simulated, and says nothing where it names none", (): void => {
     const staging: IAutoMovieStaging = stageCord([START]);
     const wish = (simulates?: readonly string[]): IAutoMovieStaging => ({
@@ -273,6 +285,57 @@ describe("Reading of a staging", (): void => {
     });
     const coordinates = acceptStaged(readStaged(PERSON_LIFTS_STAGING)).bodies[1]!.rig.coordinates;
     assert.equal(coordinates[once.coordinates[0]?.coordinates[0] ?? 0]?.of, "right-thigh");
+  });
+
+  test("the image of a way turns to the other side, and a tie names the other joint", (): void => {
+    const pelvis: IAutoMovieFrameReference = { type: "body", body: "person", frame: "pelvis" };
+    const sole: IAutoMovieFrameReference = { type: "body", body: "person", frame: "left-sole" };
+    const during = { type: "interval", from: at("start"), to: at("start", 1) } as const;
+    const relation: IAutoMovieStagingStatement = { type: "relation", id: "beside", location, during, a: pelvis, b: sole, meet: "frames", hold: { y: { type: "open" } } };
+    const inside: readonly IAutoMovieStagingStatement[] = [{
+      type: "path", id: "swings", location, during, pace: { type: "even", ramp: 0 },
+      course: {
+        type: "route", frame: sole, in: pelvis, pieces: [{ kind: "turn", radius: 1, angle: 40, rise: 0.1 }],
+        attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 }, heading: 5, bank: 10 },
+      },
+    }, {
+      type: "coupling", id: "tied", location, during,
+      tie: {
+        type: "sum", range: { least: 0, most: 0 },
+        terms: [
+          { coordinate: { type: "coordinate", coordinate: { body: "person", of: "left-thigh", axis: "y" } }, factor: 1 },
+          { coordinate: { type: "direction", relation: "beside", direction: "x" }, factor: 2 },
+          { coordinate: { type: "direction", relation: "beside", direction: "y" }, factor: 3 },
+        ],
+      },
+    }];
+    const through = (count: number, mirrored: boolean) => {
+      const { statements } = acceptStaged(readStaged({
+        ...PERSON_LIFTS_STAGING,
+        end: at("start", 1),
+        statements: [START, ...(mirrored ? [] : [relation]), {
+          type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+          members: [{
+            phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "person", symmetry: "other-side" })),
+            statements: [...(mirrored ? [relation] : []), ...inside],
+          }],
+        }],
+      }));
+      const find = (id: string) => statements.find((one) => one.address.path.at(-1) === id)!.statement;
+      return { way: find("swings"), tie: find("tied") };
+    };
+    const { way, tie } = through(1, true);
+    assert.ok(way.type === "path" && way.course.type === "route" && way.course.attitude.type === "along");
+    assert.deepEqual(way.course.pieces, [{ kind: "turn", radius: 1, angle: -40, rise: 0.1 }]);
+    assert.deepEqual([way.course.attitude.heading, way.course.attitude.bank], [-5, -10]);
+    const factors = (statement: typeof tie): readonly (readonly [string, number])[] => {
+      assert.ok(statement.type === "coupling" && statement.tie.type === "sum");
+      return statement.tie.terms.map(({ coordinate, factor }) => [coordinate.type === "coordinate" ? coordinate.coordinate.of : coordinate.direction, factor]);
+    };
+    assert.deepEqual(factors(tie), [["right-thigh", -1], ["x", -2], ["y", 3]]);
+    // The directions of a relation that is not mirrored with the tie stay.
+    assert.deepEqual(factors(through(1, false).tie), [["right-thigh", -1], ["x", 2], ["y", 3]]);
+    assert.deepEqual(through(2, true), through(0, true));
   });
 
   test("a delay below 0 is told, and the frame is read without it", (): void => {
@@ -446,6 +509,23 @@ describe("Reading of a staging", (): void => {
       number({ type: "pendulum", as: "time", length: 0.4, share: 2 }), number({ type: "pendulum", as: "speed", length: 0.4, share: 2 }),
       number(table), number(table, 0.5), number(table, -3), number(table, 9),
     ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-4);
+  });
+
+  test("the error of a place may be a share of a length of the body that it asks", (): void => {
+    const read = (share: number) => readStaged(stageSixLegged([START, {
+      type: "goal", id: "reaches", location, when: { type: "moment", at: at("start") },
+      aim: {
+        type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "world" },
+        tolerance: { distance: { type: "length", from: { type: "body", body: "walker", frame: "hub" }, to: { type: "body", body: "walker", frame: "tip-2" }, share } },
+      },
+    }]));
+    const errorOf = (share: number): number => {
+      const { statement } = acceptStaged(read(share)).statements.at(-1)!;
+      assert.ok(statement.type === "goal" && statement.aim.type === "frame");
+      return statement.aim.tolerance?.distance ?? NaN;
+    };
+    assert.ok(errorOf(0.01) > 0 && Math.abs(errorOf(0.02) - 2 * errorOf(0.01)) < 1e-12);
+    assert.ok(refuseStaged(read(0)).some(({ segments }) => segments.includes("tolerance")));
   });
 
   test("a base takes over in seconds that depend on the body, or until a moment", (): void => {

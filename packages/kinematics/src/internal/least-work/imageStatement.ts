@@ -3,12 +3,14 @@ import type {
   AutoMovieResolvedNumbers,
   IAutoMovieDirection,
   IAutoMovieDirections,
+  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
   IAutoMovieStagingScalar,
   IAutoMovieStagingValue,
+  IAutoMovieSurfacePlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,8 +18,12 @@ import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 import type { IStatementAtom } from "../staging-reading/IStatementAtom";
 import type { PlainStatement } from "../staging-reading/PlainStatement";
 import type { ReadingPath } from "../staging-reading/ReadingPath";
+import { directionSigns } from "../staging-reading/directionSigns";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { mapStatement } from "../staging-reading/mapStatement";
+import { mirrorLean } from "../staging-reading/mirrorLean";
+import { mirrorLegs } from "../staging-reading/mirrorLegs";
+import { mirrorTie } from "../staging-reading/mirrorTie";
 import { scaleScalar } from "../staging-reading/scaleScalar";
 import type { IProblemImage } from "./IProblemImage";
 import { mapDirection } from "./mapDirection";
@@ -44,6 +50,13 @@ export function imageStatement(
     ...spun(rotation),
     w: rotation.w,
   });
+  const over = (part: number): 1 | -1 => (hand < 0 && part !== 0 ? -1 : 1);
+  // What becomes of the numbers of a place in the axes of any frame.
+  const signs: IAutoMovieVector3 = {
+    x: over(side.x),
+    y: over(side.y),
+    z: over(side.z),
+  };
   let whole: boolean = true;
   const image: PlainStatement = mapStatement(one.statement, [], (
     { field, value, segments, owners }: IStatementAtom,
@@ -70,17 +83,16 @@ export function imageStatement(
       case "bounds":
         return imageBounds(value as IBounds, measured([...segments.slice(0, -1), "measure"], owners.at(-1)!["measure"] as { readonly type: string; readonly of?: unknown }));
       case "number":
-        // A lean and a heading are counted to one side of the way.
-        if (
-          hand < 0 && value !== 0 && owners.some(({ type }): boolean => type === "along")
-        )
-          whole = false;
+        if (owners.some(({ type }): boolean => type === "along"))
+          return mirrorLean({ hand, signs }, segments) * (value as number);
         if (segments.at(-1) === "change")
           return factorAt([...segments.slice(0, -3), "coordinate"]) * (value as number);
         return segments[0] === "course" && segments[1] === "rate" ? factorAt(["course", "coordinate"]) * (value as number) : value;
       case "value":
-        if (field.sided === true && hand < 0) whole = false;
-        return value;
+        if (field.sided !== true) return value;
+        if (owners[1]!["on"] === undefined)
+          return mirrorLegs(signs, value as readonly IAutoMovieMotionTrajectory.ILeg[]);
+        return imagePlace(value as IAutoMovieSurfacePlace);
       // A record, a list, a union and an end are walked into, and a name or a time is the same in the image.
       case "body":
       case "coordinate":
@@ -102,7 +114,28 @@ export function imageStatement(
         return value;
     }
   });
-  return whole ? image : null;
+  const tied: PlainStatement = image.type !== "coupling"
+    ? image
+    : {
+        ...image,
+        tie: mirrorTie(image.tie, (member, path) => ({
+          member,
+          factor: member.type === "direction"
+            ? directionSigns({ hand, signs })[member.direction]
+            : factorAt(["tie", ...path, "coordinate"]),
+          offset: 0,
+        })),
+      };
+  return whole ? tied : null;
+
+  function imagePlace(
+    { along, across }: IAutoMovieSurfacePlace,
+  ): IAutoMovieSurfacePlace {
+    return {
+      along: signs.x * along,
+      ...(across !== undefined && { across: signs.z * across }),
+    };
+  }
 
   function factorAt(path: ReadingPath): number {
     return factorOf(uses.get(path.join("."))?.[0]);
@@ -137,23 +170,16 @@ export function imageStatement(
   function imageHold(
     hold: AutoMovieResolvedNumbers<IAutoMovieDirections>,
   ): AutoMovieResolvedNumbers<IAutoMovieDirections> {
-    const over: readonly number[] = [side.x, side.y, side.z].map(
-      (part: number): number => (hand < 0 && part !== 0 ? -1 : 1),
-    );
+    const factors: ReturnType<typeof directionSigns> = directionSigns({
+      hand,
+      signs,
+    });
     return Object.fromEntries(
-      DIRECTION_NAMES.flatMap((name, index: number) => {
+      DIRECTION_NAMES.flatMap((name) => {
         const direction = hold[name];
         return direction === undefined
           ? []
-          : [
-              [
-                name,
-                imageDirection(
-                  direction,
-                  index < 3 ? over[index]! : hand * over[index - 3]!,
-                ),
-              ],
-            ];
+          : [[name, imageDirection(direction, factors[name])]];
       }),
     );
   }

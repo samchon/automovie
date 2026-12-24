@@ -6,27 +6,21 @@ import type {
 
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IMirror } from "./IMirror";
+import { directionSigns } from "./directionSigns";
 import { scaleScalar } from "./scaleScalar";
 
 /** What holds between two frames, in the axes of a mirrored one. */
 export function mirrorDirections(
-  { signs, hand }: IMirror,
+  mirrored: IMirror,
   hold: AutoMovieResolvedNumbers<IAutoMovieDirections>,
 ): AutoMovieResolvedNumbers<IAutoMovieDirections> {
-  const sides: readonly number[] = [
-    signs.x,
-    signs.y,
-    signs.z,
-    hand * signs.x,
-    hand * signs.y,
-    hand * signs.z,
-  ];
+  const sides: ReturnType<typeof directionSigns> = directionSigns(mirrored);
   return Object.fromEntries(
-    DIRECTION_NAMES.flatMap((name, index: number) => {
+    DIRECTION_NAMES.flatMap((name) => {
       const direction = hold[name];
       return direction === undefined
         ? []
-        : [[name, mirror(direction, sides[index]!)]];
+        : [[name, mirror(direction, sides[name])]];
     }),
   );
 

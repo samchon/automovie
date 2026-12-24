@@ -52,7 +52,10 @@ export function readStatement(
   ) {
     const mirror: IMirror | null = findMirror(reading, place, symmetry);
     if (mirror === null) return null;
-    statement = mirrorStatement(reading, mirror, segments, statement);
+    statement = mirrorStatement(reading, mirror, segments, statement, {
+      entry,
+      symmetry,
+    });
   }
   if (own.length > 0) {
     const { symmetry: _applied, ...rest } = statement as Extract<PlainStatement, { readonly type: "base" | "keys" }>;
