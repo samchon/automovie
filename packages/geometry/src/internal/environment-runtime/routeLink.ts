@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 export function routeLink(
@@ -18,7 +19,7 @@ export function routeLink(
   ) {
     const a = points[i - 1]!;
     const b = points[i]!;
-    length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    length += hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
   }
   // Cumulative route section length can overflow to Infinity.
   if (!sections.length || length === Infinity)

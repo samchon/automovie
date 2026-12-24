@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { planarCross } from "../planar-intersection/planarCross";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -49,7 +50,7 @@ export function roomCells(
     ];
     for (const [i, p] of loop.entries()) {
       const q = loop[(i + 1) % loop.length]!;
-      const norm: number = Math.hypot(q.x - p.x, q.y - p.y);
+      const norm: number = hypotBinary64(q.x - p.x, q.y - p.y);
       const x: number = (q.y - p.y) / norm;
       const z: number = (p.x - q.x) / norm;
       planes.push({ normal: { x, y: 0, z }, offset: x * p.x + z * p.y });

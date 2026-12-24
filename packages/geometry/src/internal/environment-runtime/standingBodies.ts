@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
@@ -22,10 +23,10 @@ export function standingBodies(
   return bodies.map((cores): IStandingBody => {
     const body: IStandingBody = {
       reach: Math.max(0, ...cores.map(({ centre, reach }) =>
-        Math.hypot(centre[0]!, centre[1]!, centre[2]!) + reach)),
+        hypotBinary64(centre[0]!, centre[1]!, centre[2]!) + reach)),
       depth: (at, other, stands) => {
         const [p, q] = [at.position, stands.position];
-        if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) >= body.reach + other.reach)
+        if (hypotBinary64(p.x - q.x, p.y - q.y, p.z - q.z) >= body.reach + other.reach)
           return 0;
         const [a, b] = [place(at), place(stands)];
         let deepest: number = 0;

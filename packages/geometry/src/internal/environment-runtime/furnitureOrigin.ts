@@ -3,6 +3,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
 // For axis-aligned rectangles each forbidden origin is an open rectangle
@@ -30,7 +31,7 @@ export function furnitureOrigin(
     [room, box, ...others].flatMap(({ min, max }) => [min, max]),
   );
   for (const x of xs) for (const z of zs) {
-    const d: number = Math.hypot(x, z);
+    const d: number = hypotBinary64(x, z);
     if (d >= distance || box.min.x + x < room.min.x - eps || box.max.x + x > room.max.x + eps ||
       box.min.z + z < room.min.z - eps || box.max.z + z > room.max.z + eps) continue;
     if (

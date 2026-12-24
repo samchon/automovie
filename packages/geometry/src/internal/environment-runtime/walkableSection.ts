@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { clipInterval } from "../built-space-slice/clipInterval";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
@@ -14,7 +15,7 @@ export function walkableSection(
   const cells = pieces.map((ring) =>
     ring.map((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
-      const span = Math.hypot(q.x - p.x, q.z - p.z);
+      const span = hypotBinary64(q.x - p.x, q.z - p.z);
       const a = (q.z - p.z) / span;
       const b = (p.x - q.x) / span;
       return { a, b, e: a * p.x + b * p.z, x0: p.x, z0: p.z, dx: -b, dz: a };
@@ -22,7 +23,7 @@ export function walkableSection(
   );
   const eps = placeWeldDistance(pieces.flat());
   return (from, to) => {
-    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    const length = hypotBinary64(to.x - from.x, to.z - from.z);
     const dx = length ? (to.x - from.x) / length : 0;
     const dz = length ? (to.z - from.z) / length : 0;
     const line = {

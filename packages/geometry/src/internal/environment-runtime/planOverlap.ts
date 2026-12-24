@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 // Box2D 8c661469 src/manifold.c:680-716,771-775. Both rings are convex.
 // Positive depth denotes intersecting interiors. Touching has zero depth.
 export function planOverlap(
@@ -11,7 +13,7 @@ export function planOverlap(
     const q = ring[(i + 1) % ring.length]!;
     const x: number = q.z - p.z;
     const z: number = p.x - q.x;
-    const norm: number = Math.hypot(x, z);
+    const norm: number = hypotBinary64(x, z);
     if (norm <= 0) throw new RangeError("Collapsed plan edge");
     const project = (v: IAutoMovieVector3): number => ((v.x -
       p.x) * x +
