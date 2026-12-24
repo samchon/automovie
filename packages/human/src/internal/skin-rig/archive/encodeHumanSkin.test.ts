@@ -1,3 +1,4 @@
+import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieGeometry,
@@ -13,8 +14,10 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { deflateSync } from "fflate/browser";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { inflateRawSync } from "node:zlib";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
@@ -24,8 +27,18 @@ import { prepareHumanSelfContact } from "../../self-contact/prepareHumanSelfCont
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
-import type { IHumanSkinHeader } from "./IHumanSkinHeader";
-import type { IHumanSkinTensor } from "./IHumanSkinTensor";
+import type { IHumanStoredSkin } from "./IHumanStoredSkin";
+import { skinArchiveMetadata } from "./skinArchiveMetadata";
+
+/** What an archive holds, before the skin is made of it. */
+function open(bytes: Uint8Array, identity: string): IHumanStoredSkin {
+  return AutoMovieGeometryArrayArchiveOperations.readArrayArchive({
+    bytes,
+    metadata: skinArchiveMetadata(identity),
+    maximumArrayBytes: 2 ** 30,
+    inflate: (array) => inflateRawSync(array),
+  }).document as IHumanStoredSkin;
+}
 
 describe("prepared skin archive", (): void => {
   const mesh: IAutoMovieConstructionRealization.IMesh = createHumanSkinTubeMesh();
@@ -151,8 +164,9 @@ describe("prepared skin archive", (): void => {
     for (const field of ["phase", "minimumDistance", "diameter", "reach", "flexionLimit"]) {
       const damaged: Buffer = Buffer.from(payload);
       const end: number = 8 + Number(damaged.readBigUInt64LE(0));
-      const header: IHumanSkinHeader = JSON.parse(damaged.toString("utf8", 8, end));
-      const skin: string = header.__metadata__.skin!;
+      const header: { __metadata__: Record<string, string> } =
+        JSON.parse(damaged.toString("utf8", 8, end));
+      const skin: string = header.__metadata__.document!;
       const offset: number = skin.indexOf('"jaw":{"type":"central-edge-ruler-v2"');
       assert.ok(offset >= 0);
       const marker: string = '"' + field + '":';
@@ -160,7 +174,7 @@ describe("prepared skin archive", (): void => {
       assert.ok(value > offset);
       const length: number = skin.slice(value).search(/[,}]/u);
       assert.ok(length >= 5);
-      header.__metadata__.skin = skin.slice(0, value) + "1e999" + skin.slice(value + length);
+      header.__metadata__.document = skin.slice(0, value) + "1e999" + skin.slice(value + length);
       damaged.fill(32, 8, end);
       damaged.write(JSON.stringify(header), 8);
       createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);
@@ -278,14 +292,13 @@ describe("prepared skin archive", (): void => {
   });
 
   test("refuses excess size, another identity, broken integrity and another version", (): void => {
-    assert.throws(() => Skin.encode(prepared, identity, 39), /budget/u);
-    assert.throws(() => Skin.encode(prepared, identity, 40), /budget/u);
-    assert.throws(() => Skin.encode(prepared, identity, bytes.length - 1), /budget/u);
+    for (const limit of [39, 40, bytes.length - 1])
+      assert.throws(() => Skin.encode(prepared, identity, limit), new RegExp(`more than ${limit} bytes`, "u"));
     assert.throws(() => Skin.decode(bytes, identity, bytes.length - 1), /budget/u);
     assert.throws(() => Skin.decode(bytes, "sha256:" + "0".repeat(64), maximumBytes), /identity/u);
     const changed: Uint8Array = bytes.slice();
     changed[changed.length - 1] = changed[changed.length - 1]! ^ 1;
-    assert.throws(() => Skin.decode(changed, identity, maximumBytes), /trailer/u);
+    assert.throws(() => Skin.decode(changed, identity, maximumBytes), /damaged/u);
     const marker: string = '"version":"';
     const at: number = Buffer.from(changed.buffer).indexOf(marker);
     assert.ok(at > 0);
@@ -294,82 +307,33 @@ describe("prepared skin archive", (): void => {
     assert.throws(() => Skin.decode(changed, identity, maximumBytes), /version/u);
   });
 
-  test("writes consecutive typed fields and refuses signed bad references and spans", (): void => {
-    const raw: Buffer = Buffer.from(bytes);
-    const start: number = 8 + Number(raw.readBigUInt64LE(0));
-    assert.equal(start % 8, 0);
-    assert.deepEqual(raw.subarray(-32), createHash("sha256").update(raw.subarray(0, -32)).digest());
-    const text: string = raw.toString("utf8", 8, start);
-    const header: IHumanSkinHeader = JSON.parse(text);
-    const name: `coordinates.${number}` = Object.keys(header).find(
-      (key: string): key is `coordinates.${number}` => /^coordinates\.\d+$/u.test(key),
-    )!;
-    const chart: IHumanSkinTensor = header[name]!;
-    assert.equal(chart.dtype, "F64");
-    assert.deepEqual(chart.shape, [prepared.coordinates.length]);
-    const begin: number = chart.data_offsets[0]!;
-    assert.equal(chart.data_offsets[1], begin + 8 * prepared.coordinates.length);
-    assert.equal(raw.readDoubleLE(start + begin + 8 * 5), prepared.coordinates[5]);
-    const reference: number = raw.indexOf(name, 8);
-    assert.ok(reference > 8 && reference < start);
-    raw[reference] = "x".charCodeAt(0);
-    createHash("sha256").update(raw.subarray(0, -32)).digest().copy(raw, raw.length - 32);
-    assert.throws(() => Skin.decode(raw, identity, maximumBytes), /tensor reference/u);
-    chart.shape[0] = 0;
-    raw.fill(32, 8, start);
-    raw.write(JSON.stringify(header), 8);
-    createHash("sha256").update(raw.subarray(0, -32)).digest().copy(raw, raw.length - 32);
-    assert.throws(() => Skin.decode(raw, identity, maximumBytes), /bounds/u);
-    assert.equal(verifyHumanArchive({ identity }, raw), false);
-  });
-
   test("restores the folds of the skin and refuses damaged influences", (): void => {
     const correctives: IAutoMovieMeshSkinCorrectives =
       prepared.bodyMesh.skin!.correctives!;
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(bytes, identity, maximumBytes);
     assert.deepEqual(copy.bodyMesh.skin!.correctives, correctives);
-    const start: number = 8 + Number(Buffer.from(bytes).readBigUInt64LE(0));
-    const header: IHumanSkinHeader = JSON.parse(
-      Buffer.from(bytes).toString("utf8", 8, start),
-    );
-    for (const [field, value, message] of [
-      ["rowLengths", 0, /influences do not match/u],
-    ] as const) {
-      const [key]: string[] = Object.keys(header).filter(
-        (name: string): boolean => name.startsWith(`${field}.`),
-      );
-      const damaged: Buffer = Buffer.from(bytes);
-      const tensor: IHumanSkinTensor = header[key as `${string}.${number}`]!;
-      const at: number = start + tensor.data_offsets[0]!;
-      const size: number = tensor.dtype === "U8" ? 1 : 2;
-      for (let i: number = 0; i < 2; ++i)
-        damaged.writeUIntLE(value, at + size * i, size);
-      createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);
-      assert.throws(() => Skin.decode(damaged, identity, maximumBytes), message);
-    }
+    const document: IHumanStoredSkin = open(bytes, identity);
+    document.bodyMesh.skin!.rowLengths.fill(0, 0, 2);
+    const damaged: Uint8Array = AutoMovieGeometryArrayArchiveOperations.writeArrayArchive({
+      document,
+      metadata: skinArchiveMetadata(identity),
+      maximumBytes,
+    });
+    assert.throws(() => Skin.decode(damaged, identity, maximumBytes), /influences do not match/u);
   });
 
   test("stores the tongue screening radii in palette order", (): void => {
     const tongue: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes.find(
       (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
     )!;
-    const raw: Buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
-    const start: number = 8 + Number(raw.readBigUInt64LE(0));
-    const header: IHumanSkinHeader = JSON.parse(raw.toString("utf8", 8, start));
-    const names: `radii.${number}`[] = Object.keys(header).filter(
-      (key: string): key is `radii.${number}` => /^radii\.\d+$/u.test(key),
-    );
-    assert.equal(names.length, 1);
-    const tensor: IHumanSkinTensor = header[names[0]!]!;
-    const count: number = tongue.mesh.skin!.joints.length;
-    assert.equal(tensor.dtype, "F64");
-    assert.deepEqual(tensor.shape, [count]);
-    const begin: number = tensor.data_offsets[0]!;
-    assert.equal(tensor.data_offsets[1], begin + 8 * count);
+    const radii: ArrayLike<number> = open(bytes, identity).mouthMeshes.find(
+      ({ name }) => name === "mouth.tongue",
+    )!.mesh.skin!.strain!.radii;
+    assert.ok(radii instanceof Float64Array);
+    assert.equal(radii.length, tongue.mesh.skin!.joints.length);
     const wavelength: number = (dorsum - face.mouth.tongue.floor) / 1000;
     const frequency: number = (2 * Math.PI) / wavelength;
-    for (let i: number = 0; i < count; ++i) {
-      const radius: number = raw.readDoubleLE(start + begin + 8 * i);
+    for (const radius of radii) {
       assert.ok(radius > 0);
       const response: number = 1 / (1 + (frequency * radius) ** 2);
       assert.ok(Math.abs(response - 0.5) <= Number.EPSILON, String(response));
@@ -421,43 +385,7 @@ describe("prepared skin archive", (): void => {
     ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
   });
 
-  test("stores compact normalized weights, narrow indices, octahedral normals and compact colours", (): void => {
-    const raw: Buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
-    const start: number = 8 + Number(raw.readBigUInt64LE(0));
-    const header: IHumanSkinHeader = JSON.parse(raw.toString("utf8", 8, start));
-    const entries: [string, IHumanSkinTensor][] = Object.entries(header).filter(
-      ([key]: [string, unknown]): boolean => key !== "__metadata__",
-    ) as [string, IHumanSkinTensor][];
-    const weights: [string, IHumanSkinTensor][] = entries.filter(
-      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("weights."),
-    );
-    const boneIndices: [string, IHumanSkinTensor][] = entries.filter(
-      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("boneIndices."),
-    );
-    const indices: [string, IHumanSkinTensor][] = entries.filter(
-      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("indices."),
-    );
-    const normals: [string, IHumanSkinTensor][] = entries.filter(
-      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("normals."),
-    );
-    assert.ok(weights.length > 0);
-    assert.ok(weights.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
-    assert.ok(boneIndices.length > 0);
-    assert.ok(boneIndices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U8"));
-    assert.ok(indices.length > 0);
-    assert.ok(indices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
-    assert.ok(normals.length > 0);
-    // Rest normals and short shapes keep 16-bit fields. Longer shapes go in whole steps.
-    const steps: Set<string> = new Set(
-      [...header.__metadata__.skin!.matchAll(/"tensor":"([^"]+)","encoding":"step-planes"/gu)].map(
-        ([, name]: RegExpMatchArray): string => name!,
-      ),
-    );
-    for (const [name, t] of normals)
-      assert.equal(t.dtype, steps.has(name) ? "U8" : "I16", name);
-    assert.ok(normals.some(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
-    for (const key of ["positions.", "normals."])
-      assert.ok([...steps].some((name: string): boolean => name.startsWith(key)), key);
+  test("prepares weights that sum to one, and stores what is known of the numbers in fewer bytes", (): void => {
     // Every vertex's U16 weights sum to 65535 exactly, keeping float32 sums
     // within 1e-6 of one.
     const skin = prepared.bodyMesh.skin!;
@@ -472,36 +400,14 @@ describe("prepared skin archive", (): void => {
       assert.equal(qSum, 65535);
       assert.ok(Math.abs(fSum - 1) < 1e-6);
     }
-    // Sparse non-white colours pack to far less than dense U8 or F32 while
-    // round-tripping bit-identically.
-    const tinted: IAutoMovieHumanPreparedSkin = {
-      ...prepared,
-      bodyMesh: {
-        ...prepared.bodyMesh,
-        colors: Array.from(
-          { length: prepared.bodyMesh.positions.length },
-          (_: unknown, i: number): number =>
-            i < 3 ? Math.fround(Math.round(0.5 * 255) / 255) : 1,
-        ),
-      },
-    };
-    const tintedBytes: Uint8Array = Skin.encode(tinted, identity, maximumBytes);
-    const tintedStart: number =
-      8 + Number(Buffer.from(tintedBytes).readBigUInt64LE(0));
-    const tintedHeader: IHumanSkinHeader = JSON.parse(
-      Buffer.from(tintedBytes).toString("utf8", 8, tintedStart),
-    );
-    const colorKey: `colors.${number}` = Object.keys(tintedHeader).find(
-      (key: string): key is `colors.${number}` => /^colors\.\d+$/u.test(key),
-    )!;
-    assert.equal(tintedHeader[colorKey]!.dtype, "U8");
-    assert.equal(tintedHeader[colorKey]!.shape[0], 8);
-    const restoredTinted: IAutoMovieHumanPreparedSkin = Skin.decode(
-      tintedBytes,
-      identity,
-      tintedBytes.length,
-    );
-    assert.deepEqual(Array.from(restoredTinted.bodyMesh.colors!), tinted.bodyMesh.colors);
+    // Without the known forms the same document takes more bytes.
+    const plain: Uint8Array = AutoMovieGeometryArrayArchiveOperations.writeArrayArchive({
+      document: open(bytes, identity),
+      metadata: skinArchiveMetadata(identity),
+      maximumBytes,
+      deflate: (array) => deflateSync(array, { level: 1 }),
+    });
+    assert.ok(bytes.length < plain.length, `${bytes.length} against ${plain.length}`);
   });
 
   test("omits F64 material coordinates when encoded for draw-only archives", (): void => {
@@ -588,14 +494,14 @@ describe("prepared skin archive", (): void => {
         Skin.encode(prepared, identity, maximumBytes, {
           digest: (): Uint8Array => new Uint8Array(16),
         }),
-      /expected 32/u,
+      /in place of 32/u,
     );
     assert.throws(
       (): IAutoMovieHumanPreparedSkin =>
         Skin.decode(customBytes, identity, maximumBytes, {
           digest: (): Uint8Array => new Uint8Array(16),
         }),
-      /expected 32/u,
+      /in place of 32/u,
     );
   });
 });

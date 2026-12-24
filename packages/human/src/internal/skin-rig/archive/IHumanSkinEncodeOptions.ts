@@ -13,7 +13,7 @@ export interface IHumanSkinEncodeOptions {
 
   /**
    * Optional SHA-256 trailer digest function (`32` raw bytes) over the
-   * safetensors header and payload, allowing Node hosts to supply native
+   * header and arrays, allowing Node hosts to supply native
    * `crypto.createHash("sha256")` without adding `node:` imports to
    * `@automovie/human`. Defaults to the pure-JS SHA-256 implementation.
    */
@@ -21,7 +21,7 @@ export interface IHumanSkinEncodeOptions {
 
   /**
    * Optional bounded sub-stage profiling observer for archive packing
-   * (`planAndJson`, `writeTensors`, `digest`). Omission skips all timing and
+   * (`store`, `write`). Omission skips all timing and
    * counter collection.
    */
   readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;

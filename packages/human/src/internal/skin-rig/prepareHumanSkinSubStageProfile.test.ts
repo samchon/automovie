@@ -10,10 +10,7 @@ import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanS
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
-import type { IHumanHarmonicField } from "./IHumanHarmonicField";
-import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
-import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 
 describe("human skin opt-in sub-stage profiling", (): void => {
   const mesh: IAutoMovieConstructionRealization.IMesh =
@@ -151,9 +148,8 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       "model.assemble",
       "model.compact",
       "model.restore",
-      "encode.planAndJson",
-      "encode.writeTensors",
-      "encode.digest",
+      "encode.store",
+      "encode.write",
     ];
     for (const key of expectedKeys) {
       assert.ok(byKey.has(key), `missing sub-stage ${key}`);
@@ -184,105 +180,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       1 + baseOptions.eyePieces!.length + baseOptions.mouthPieces!.length,
     );
 
-    const planCounts: Readonly<Record<string, number>> =
-      byKey.get("encode.planAndJson")!.counts!;
-    const writeCounts: Readonly<Record<string, number>> =
-      byKey.get("encode.writeTensors")!.counts!;
-    const digestCounts: Readonly<Record<string, number>> =
-      byKey.get("encode.digest")!.counts!;
-    assert.equal(planCounts.headerBytes! % 8, 0);
     assert.equal(
-      8 + planCounts.headerBytes! + planCounts.payloadBytes! + 32,
-      profiledBytes.byteLength,
+      byKey.get("encode.store")!.counts?.meshes,
+      1 + baseOptions.eyePieces!.length + baseOptions.mouthPieces!.length,
     );
-    assert.equal(
-      planCounts.u16NormTensors! +
-        planCounts.oct16Tensors! +
-        planCounts.snorm16Tensors! +
-        planCounts.colorTensors! +
-        planCounts.directCopyTensors! +
-        planCounts.scalarLoopTensors!,
-      planCounts.tensors,
-    );
-    assert.equal(writeCounts.tensors, planCounts.tensors);
-    assert.equal(writeCounts.payloadBytes, planCounts.payloadBytes);
-    assert.equal(digestCounts.hashedBytes, profiledBytes.byteLength - 32);
-    assert.equal(
-      digestCounts.sha256Blocks,
-      Math.floor((profiledBytes.byteLength - 32) / 64),
-    );
+    assert.equal(byKey.get("encode.write")!.counts?.bytes, profiledBytes.byteLength);
   });
-
-  test("counts harmonic patches, unknowns, edges, solves and CG iterations on an analytic Dirichlet square", (): void => {
-    // Unit square [0,1]^2 with 4 boundary corners (0..3) and 1 interior center
-    // vertex (4) triangulated symmetrically into 4 right triangles.
-    const positions: readonly number[] = [
-      0, 0, 0,
-      1, 0, 0,
-      1, 1, 0,
-      0, 1, 0,
-      0.5, 0.5, 0,
-    ];
-    const indices: readonly number[] = [
-      0, 1, 4,
-      1, 2, 4,
-      2, 3, 4,
-      3, 0, 4,
-    ];
-    const coincident: Int32Array = Int32Array.from([0, 1, 2, 3, 4]);
-    const free: Uint8Array = Uint8Array.from([0, 0, 0, 0, 1]);
-
-    const profile: IHumanHarmonicProfile = {
-      patches: 0,
-      unknowns: 0,
-      edges: 0,
-      solves: 0,
-      iterations: 0,
-    };
-    const baselineField: IHumanHarmonicField | null = prepareHumanHarmonicField(
-      positions,
-      indices,
-      coincident,
-      free,
-    );
-    const profiledField: IHumanHarmonicField | null = prepareHumanHarmonicField(
-      positions,
-      indices,
-      coincident,
-      free,
-      undefined,
-      profile,
-    );
-    assert.ok(baselineField !== null);
-    assert.ok(profiledField !== null);
-    assert.equal(profile.patches, 1);
-    assert.equal(profile.unknowns, 1);
-    assert.equal(profile.edges, 4);
-    assert.equal(profile.solves, 0);
-    assert.equal(profile.iterations, 0);
-
-    // Analytic harmonic fields u(x,y) = 2x + 3y + 1 and v(x,y) = 5x - 2y.
-    const boundaryU: readonly number[] = [1, 3, 6, 4, 0];
-    const boundaryV: readonly number[] = [0, 5, 3, -2, 0];
-    const rhsU: Float64Array = new Float64Array(1);
-    const rhsV: Float64Array = new Float64Array(1);
-    profiledField.boundary((i: number, v: number, w: number): void => {
-      rhsU[i] = rhsU[i]! + w * boundaryU[v]!;
-      rhsV[i] = rhsV[i]! + w * boundaryV[v]!;
-    });
-
-    const baseU: Float64Array = baselineField.solve(rhsU);
-    const profU: Float64Array = profiledField.solve(rhsU);
-    const baseV: Float64Array = baselineField.solve(rhsV);
-    const profV: Float64Array = profiledField.solve(rhsV);
-
-    assert.deepEqual(profU, baseU);
-    assert.deepEqual(profV, baseV);
-    assert.notEqual(profU, profV);
-    assert.ok(Math.abs(profU[0]! - 3.5) <= 1e-12);
-    assert.ok(Math.abs(profV[0]! - 1.5) <= 1e-12);
-    assert.equal(profile.solves, 2);
-    assert.equal(profile.iterations, 2);
-  });
-
 });

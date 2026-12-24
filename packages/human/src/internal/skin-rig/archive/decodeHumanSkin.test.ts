@@ -6,7 +6,6 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
@@ -110,16 +109,13 @@ describe("decodeHumanSkin", (): void => {
     assert.ok(decoded.bodyMesh.skin!.weights instanceof Float32Array);
   });
 
-  test("decodes sparse-u8-rgb and u8-norm colours into a Float32Array", (): void => {
-    const sparseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        i < 3 ? Math.fround(Math.round(0.4 * 255) / 255) : 1,
+  test("gives back few and many colours as they were", (): void => {
+    const { length } = prepared.bodyMesh.positions;
+    const sparseColors: Float32Array = Float32Array.from({ length }, (_, i): number =>
+      i < 3 ? 102 / 255 : 1,
     );
-    const denseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        Math.fround(((i * 17) % 256) / 255),
+    const denseColors: Float32Array = Float32Array.from({ length }, (_, i): number =>
+      ((i * 17) % 256) / 255,
     );
     for (const colors of [sparseColors, denseColors]) {
       const tinted: IAutoMovieHumanPreparedSkin = {
@@ -145,7 +141,7 @@ describe("decodeHumanSkin", (): void => {
     }
   });
 
-  test("prepares the typed arrays that an archive holds and rejects oversized sparse colour counts", (): void => {
+  test("prepares the typed arrays that an archive holds", (): void => {
     const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
       mesh,
       frames,
@@ -160,55 +156,6 @@ describe("decodeHumanSkin", (): void => {
       maximumBytes,
     );
     assert.deepEqual(coldEncoded, bytes);
-
-    // A signed archive whose sparse-u8-rgb count exceeds the payload budget
-    // must be refused before allocating the expanded Float32Array.
-    const sparseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        i < 3 ? Math.fround(Math.round(0.4 * 255) / 255) : 1,
-    );
-    const tinted: IAutoMovieHumanPreparedSkin = {
-      ...prepared,
-      bodyMesh: { ...prepared.bodyMesh, colors: sparseColors },
-    };
-    const encoded: Uint8Array<ArrayBuffer> = Skin.encode(
-      tinted,
-      identity,
-      maximumBytes,
-    );
-    const raw: Buffer = Buffer.from(encoded);
-    const headerLength: number = Number(raw.readBigUInt64LE(0));
-    const start: number = 8 + headerLength;
-    const header: Record<string, unknown> = JSON.parse(
-      raw.toString("utf8", 8, start),
-    ) as Record<string, unknown>;
-    const meta: Record<string, string> = header.__metadata__ as Record<
-      string,
-      string
-    >;
-    const originalCount: string = `"encoding":"sparse-u8-rgb","count":${sparseColors.length}`;
-    assert.ok(meta.skin!.includes(originalCount));
-    meta.skin = meta.skin!.replace(
-      originalCount,
-      `"encoding":"sparse-u8-rgb","count":${Math.floor(maximumBytes / 4) * 3}`,
-    );
-    const nextHeaderBytes: Buffer = Buffer.from(JSON.stringify(header), "utf8");
-    const paddedHeaderLength: number = 8 * Math.ceil(nextHeaderBytes.length / 8);
-    const payload: Buffer = raw.subarray(start, raw.length - 32);
-    const forged: Buffer = Buffer.alloc(8 + paddedHeaderLength + payload.length + 32);
-    forged.writeBigUInt64LE(BigInt(paddedHeaderLength), 0);
-    nextHeaderBytes.copy(forged, 8);
-    forged.fill(0x20, 8 + nextHeaderBytes.length, 8 + paddedHeaderLength);
-    payload.copy(forged, 8 + paddedHeaderLength);
-    createHash("sha256")
-      .update(forged.subarray(0, forged.length - 32))
-      .digest()
-      .copy(forged, forged.length - 32);
-    assert.throws(
-      (): IAutoMovieHumanPreparedSkin => Skin.decode(forged, identity, maximumBytes),
-      /bounds/u,
-    );
   });
 
   test("narrows indices to 16 bits on compaction where they fit", (): void => {

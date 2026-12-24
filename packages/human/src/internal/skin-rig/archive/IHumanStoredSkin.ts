@@ -1,13 +1,12 @@
 import type {
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieMesh,
-  IAutoMovieMeshSkin,
+  IAutoMovieHumanPreparedSkinEye,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieModel,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import type { IHumanStoredSkinCorrectives } from "./IHumanStoredSkinCorrectives";
-import type { IHumanStoredSkinRows } from "./IHumanStoredSkinRows";
+import type { IHumanStoredMesh } from "./IHumanStoredMesh";
 
 /**
  * The model shares its skeleton and meshes with the skin. Parts reference
@@ -15,16 +14,22 @@ import type { IHumanStoredSkinRows } from "./IHumanStoredSkinRows";
  */
 export interface IHumanStoredSkin extends Omit<
   IAutoMovieHumanPreparedSkin,
-  "coordinate" | "locate" | "instantiate" | "stages" | "model" | "bodyMesh"
+  | "coordinate"
+  | "locate"
+  | "instantiate"
+  | "stages"
+  | "model"
+  | "bodyMesh"
+  | "eyeMeshes"
+  | "mouthMeshes"
 > {
-  bodyMesh: Omit<IAutoMovieMesh, "skin"> & {
-    skin:
-      | (Omit<IAutoMovieMeshSkin, "boneIndices" | "weights" | "correctives"> &
-          IHumanStoredSkinRows & {
-            correctives?: IHumanStoredSkinCorrectives;
-          })
-      | null;
-  };
+  bodyMesh: IHumanStoredMesh;
+  eyeMeshes: (Omit<IAutoMovieHumanPreparedSkinEye, "mesh"> & {
+    mesh: IHumanStoredMesh;
+  })[];
+  mouthMeshes: (Omit<IAutoMovieHumanPreparedSkinMouthPart, "mesh"> & {
+    mesh: IHumanStoredMesh;
+  })[];
   model: Omit<IAutoMovieModel, "skeleton" | "parts"> & {
     parts: Omit<IAutoMovieModelPart, "geometry">[];
   };
