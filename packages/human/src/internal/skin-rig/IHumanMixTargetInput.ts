@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePose,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanExpression } from "./prepareHumanExpression";
-import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** What the correctives of mixed expressions read (`prepareHumanMixTargets`). */
 export interface IHumanMixTargetInput {
@@ -33,5 +33,5 @@ export interface IHumanMixTargetInput {
   /** One for each vertex that keeps its place, as the edges of the lips do. */
   held: Uint8Array;
 
-  shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 }

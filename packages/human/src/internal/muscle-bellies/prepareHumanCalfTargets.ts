@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
-import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -175,8 +175,8 @@ function legOf(
   }
   if (whole <= 0) return [];
 
-  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
-    prepareHumanSkinTargetShape(skin, points.keys());
+  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
+    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
   const shift: Float64Array = new Float64Array(positions.length);
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,

@@ -53,15 +53,15 @@ import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { compactHumanSkin } from "./compactHumanSkin";
-import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { placeHumanJaw } from "./placeHumanJaw";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
-import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
+import { trimHumanSkin } from "./trimHumanSkin";
+import { weldHumanSkinCopies } from "./weldHumanSkinCopies";
 
 /**
  * Prepare an immutable skinned realistic Human from a realized neutral skin
@@ -186,7 +186,7 @@ export function prepareHumanSkin(
   lap("skeleton");
 
   // All following fields address the vertices of the surviving surface.
-  const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(
+  const mesh: ReturnType<typeof trimHumanSkin> = trimHumanSkin(
     source,
     onRemap === undefined
       ? undefined
@@ -217,24 +217,16 @@ export function prepareHumanSkin(
     ),
   );
 
-  // Join the body weights' seam copies on a 10-micrometre grid. Opposite lip
-  // rims can share one of those cells when the mouth closes. Use the engine's
-  // nanometre topology for physical aliases, jaw weights and facial motion
-  // to keep the two sides of the fissure independent.
-  // A registered surface shares indices across actual seams. Two of its rows
-  // at the same place can be opposite sides of a closed aperture.
-  let shared: Int32Array | undefined;
-  if (registered) {
-    shared = new Int32Array(vertexCount);
-    for (let i: number = 0; i < vertexCount; ++i) shared[i] = i;
-  }
-  const { micro, nano } = shared
-    ? { micro: shared, nano: shared }
-    : prepareHumanSkinWelds(mesh.positions);
+  // The copies along a seam are one place, and the two sides of a closed
+  // fissure stay two. A registered surface shares indices across its seams, so
+  // two of its rows at one place are always such sides.
+  const coincident: Int32Array = registered
+    ? Int32Array.from({ length: vertexCount }, (_, i: number): number => i)
+    : weldHumanSkinCopies(mesh.positions);
   const { held, plates }: ReturnType<typeof holdHumanSkinRows> = holdHumanSkinRows({
     owners: mesh.owners,
     coordinates: mesh.coordinates,
-    coincident: micro,
+    coincident,
     head: paletteIndex.get("head")!,
   });
   lap("weights");
@@ -252,7 +244,7 @@ export function prepareHumanSkin(
     {
       positions,
       indices,
-      coincident: micro,
+      coincident,
       palette,
       jointPositions: rig.jointPositions,
       bones: rig.skeleton.bones,
@@ -308,8 +300,7 @@ export function prepareHumanSkin(
     {
       mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
       normals,
-      micro,
-      nano,
+      coincident,
       palette,
       boneIndices: bodySlots,
       weights: bodyWeights,

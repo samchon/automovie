@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieMorphTargetDriverFactor,
   AutoMovieVector3Tuple,
@@ -65,7 +68,9 @@ export function prepareHumanMixTargets(
     else copies.set(first, [v]);
   });
   // An expression moves the face alone, so only its vertices are posed.
-  const face: Int32Array = Int32Array.from(round([...new Set(input.vertices)]));
+  const face: Int32Array = Int32Array.from(
+    AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, input.vertices),
+  );
   const corrected: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
       ? undefined
@@ -178,22 +183,6 @@ export function prepareHumanMixTargets(
   ]));
   return correctives;
 
-  /** Some vertices with their neighbours, whose shade changes too. */
-  function round(moved: readonly number[]): number[] {
-    const own: Set<number> = new Set(moved);
-    const ring: Set<number> = new Set();
-    for (let t: number = 0; t < mesh.indices!.length; t += 3) {
-      const three: number[] = [
-        mesh.indices![t]!,
-        mesh.indices![t + 1]!,
-        mesh.indices![t + 2]!,
-      ];
-      if (three.some((v: number): boolean => own.has(v)))
-        for (const v of three) ring.add(v);
-    }
-    return [...ring];
-  }
-
   function correct(pairs: readonly (readonly [IUnit, IUnit])[]): void {
     const added: IAutoMovieMeshMorphTarget[] = [];
     // Each factor drives a target of its own here, so an expression tells which factors it raises.
@@ -270,7 +259,7 @@ export function prepareHumanMixTargets(
       const back: ReturnType<typeof turnBack> = turnBack(
         bones,
         placed.helpers,
-        round(moved),
+        AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, moved),
       );
       const stored: Float64Array = new Float64Array(3 * coincident.length);
       const turned: number[] = [0, 0, 0];

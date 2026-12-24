@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
@@ -34,7 +35,6 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
-import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
@@ -804,7 +804,7 @@ describe("deriveHumanLidRig", (): void => {
         { name: blinkName, indices: [6, 7], positions: [...blinkShift, ...blinkShift], normals: null },
         { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
-      shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
+      shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
     });
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
@@ -901,7 +901,7 @@ describe("deriveHumanLidRig", (): void => {
       head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
-      shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
+      shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
     });
     const pose: IAutoMoviePose = follow(
       Rig.prepareAddJointMotions(skeleton, lids.expressionJoints)(
@@ -1300,7 +1300,7 @@ describe("deriveHumanLidRig", (): void => {
       shape: (
         shift: Float64Array,
         moved: readonly number[],
-      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => {
+      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => {
         ++stored;
         return {
           indices: [...moved],
@@ -1404,7 +1404,7 @@ describe("deriveHumanLidRig", (): void => {
       shape: (
         shift: Float64Array,
         moved: readonly number[],
-      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => ({
+      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => ({
         indices: [...moved],
         positions: moved.flatMap((v: number): number[] => [
           shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,

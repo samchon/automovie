@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
@@ -31,7 +32,6 @@ import { fitHumanFaceUnitJaw } from "../face-units/fitHumanFaceUnitJaw";
 import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
-import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
@@ -54,7 +54,6 @@ import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
-import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
@@ -70,7 +69,7 @@ export function prepareHumanFaceSkin(
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
 ): IHumanFaceSkin {
   const {
-    mesh, normals, micro, nano, rig, helpers, restBones, correctives, eyeMeshes,
+    mesh, normals, coincident, rig, helpers, restBones, correctives, eyeMeshes,
     jaw, jawFrame, mouth, faceLandmarks,
   } = input;
   const { positions, indices } = mesh;
@@ -134,13 +133,13 @@ export function prepareHumanFaceSkin(
     boneIndices,
     weights,
     rimSides,
-    coincident: nano,
+    coincident,
     lipContact,
     landmarks: faceLandmarks,
     onSubStage: emitSubStage,
   });
   const tSplitJaw: number = emitSubStage === undefined ? 0 : performance.now();
-  splitHumanFaceUnitJaw(region, palette, nano, boneIndices, weights);
+  splitHumanFaceUnitJaw(region, palette, coincident, boneIndices, weights);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceBinding",
@@ -161,7 +160,7 @@ export function prepareHumanFaceSkin(
       : deriveHumanLidRig({
           positions: mesh.positions,
           ...deriveHumanLidMargins(mesh, notes),
-          ...carryHumanFaceUnitLids(region, vertexCount, micro),
+          ...carryHumanFaceUnitLids(region, vertexCount, coincident),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (
               bone: "leftEye" | "rightEye",
@@ -207,7 +206,7 @@ export function prepareHumanFaceSkin(
       boneIndices,
       weights,
       mesh,
-      nano,
+      coincident,
     );
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
@@ -236,7 +235,7 @@ export function prepareHumanFaceSkin(
     indices: mesh.indices,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
-    coincident: nano,
+    coincident,
     mouth,
     boneIndices,
     weights,
@@ -294,7 +293,7 @@ export function prepareHumanFaceSkin(
   };
 
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
-    prepareHumanPhysicalVertices(nano);
+    prepareHumanPhysicalVertices(coincident);
   lap("physical");
 
   // MakeHuman's face targets, carried from HM08 onto the face; the jaw
@@ -306,7 +305,7 @@ export function prepareHumanFaceSkin(
     keep: registeredJaw === undefined
       ? undefined
       : (name: string): boolean => supportsHumanJawChannel(registeredJaw, name),
-    coincident: nano,
+    coincident,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
     influence: lids?.influence,
@@ -331,56 +330,14 @@ export function prepareHumanFaceSkin(
       if (boneIndices[off + k] === jawPalette)
         jawWeights[v] = jawWeights[v]! + weights[off + k]!;
   }
-  // Scope the target normal fan to the head/face/oral superset reachable by
-  // lid, jaw and facial targets instead of allocating whole-body buffers.
-  const targetReach: number[] = [];
-  for (let i: number = 0; i < region.binding.vertices.length; ++i)
-    targetReach.push(region.binding.vertices[i]!);
-  for (let i: number = 0; i < region.lining.length; ++i)
-    targetReach.push(region.lining[i]!);
-  if (liningField !== null)
-    for (let i: number = 0; i < liningField.vertices.length; ++i)
-      targetReach.push(liningField.vertices[i]!);
-  if (lids !== null) {
-    for (const side of lids.sides) {
-      for (let i: number = 0; i < side.vertices.length; ++i)
-        targetReach.push(side.vertices[i]!);
-      if (side.surface !== undefined)
-        for (const v of side.surface.vertices) targetReach.push(v);
-    }
-  }
-  const oralReach: number = (4.5 * HUMAN_MOUTH_PRIOR_MUCOSA) / 1000;
-  const oralLow: number = mouth.menton[1] / 1000 - oralReach;
-  const oralHigh: number = mouth.subnasale / 1000 + oralReach;
-  const oralHalfWidth: number = (2 * mouth.width) / 1000 + oralReach;
-  const oralMinX: number =
-    Math.min(mouth.jaw[0], mouth.front - 2 * mouth.width) / 1000 - oralReach;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (jawWeights[v]! > 0 || rimSides[v] !== 0) {
-      targetReach.push(v);
-      continue;
-    }
-    const px: number = positions[3 * v]!;
-    const py: number = positions[3 * v + 1]!;
-    const pz: number = positions[3 * v + 2]!;
-    if (
-      px >= oralMinX &&
-      py >= oralLow &&
-      py <= oralHigh &&
-      Math.abs(pz) <= oralHalfWidth
-    )
-      targetReach.push(v);
-  }
-  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
-    prepareHumanSkinTargetShape({ positions, normals, indices }, targetReach);
+  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
+    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",
       subStage: "targetShapeFan",
       milliseconds: performance.now() - tShapeFan,
-      counts: {
-        reachInput: targetReach.length,
-      },
+      counts: { fanVertices: vertexCount },
     });
   }
   // The lids' and the gaze's motion is the lid helpers' and their
@@ -484,13 +441,19 @@ export function prepareHumanFaceSkin(
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
     indices,
-    coincident: nano,
+    coincident,
     rimSides,
     lining: inside,
     // The upper lip gives way up to the nose's base and the lower one down to the chin's edge.
     upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
     lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
   });
+  function listed(targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
+    return targets.flatMap(
+      (target: IAutoMovieMeshMorphTarget): readonly number[] =>
+        target.indices ?? [],
+    );
+  }
   const opening: IAutoMovieMeshMorphTarget | undefined = articulation.find(
     (t: IAutoMovieMeshMorphTarget): boolean => t.name === "jaw_open_corrective",
   );
@@ -515,7 +478,13 @@ export function prepareHumanFaceSkin(
               restBones,
               resolve: resolveRest,
               follow,
-              vertices: [...targetReach, ...seal.vertices],
+              // A closed mouth moves the seal and the lips' own targets, and the
+              // shade of a moved vertex reaches the ring round it.
+              vertices: AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
+                indices,
+                [...listed([...face, ...articulation]), ...seal.vertices],
+                2,
+              ),
             }),
           },
         }),
@@ -573,8 +542,16 @@ export function prepareHumanFaceSkin(
         channels: jaw.channels.map(
           ({ channel }: IHumanJawRig.IChannel): string => channel,
         ),
-        coincident: nano,
-        vertices: [...targetReach, ...(seal?.vertices ?? [])],
+        coincident,
+        // Those that turn with the jaw or the lids, and those of every target.
+        vertices: [
+          ...[...jawWeights.keys()].filter((v: number): boolean => jawWeights[v]! > 0),
+          ...(lids?.sides ?? []).flatMap((side) => [
+            ...side.vertices,
+            ...(side.surface?.vertices ?? []),
+          ]),
+          ...listed(targets),
+        ],
         seen: Uint8Array.from(
           { length: vertexCount },
           (_: unknown, v: number): number =>

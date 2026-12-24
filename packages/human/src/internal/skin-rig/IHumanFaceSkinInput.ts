@@ -23,11 +23,8 @@ export interface IHumanFaceSkinInput extends Pick<
   /** Smooth rest normals, xyz per vertex. */
   readonly normals: number[];
 
-  /** The first vertex at each place of a seam, on a grid of 10 micrometres. */
-  readonly micro: Int32Array;
-
-  /** The first vertex at each place, on a grid of a nanometre. */
-  readonly nano: Int32Array;
+  /** The first vertex at the place of each vertex. */
+  readonly coincident: Int32Array;
 
   /** Joint names in skin slot order, before the lids' helpers join. */
   readonly palette: readonly AutoMovieSkinJoint[];

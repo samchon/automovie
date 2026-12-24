@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieMeshMorphTarget,
@@ -7,7 +8,6 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawTargetRig } from "./IHumanJawTargetRig";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
-import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** Face-unit donors and the recipient's material and joint binding. */
 export interface IHumanJawTargetInput {
@@ -34,6 +34,6 @@ export interface IHumanJawTargetInput {
   /** Lip of each skin vertex beside the mouth, where the skin names one. */
   lipSides?: Int8Array;
   lipContact?: (z: number) => number;
-  shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

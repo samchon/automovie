@@ -289,6 +289,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "createMeshDeformer",
   ],
   AutoMovieGeometryMeshInspectionOperations: [
+    "compactMeshVertices",
     "computeAngleWeightedVertexNormals",
     "countMeshComponents",
     "createMeshWindingQuery",
@@ -302,8 +303,10 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "meshWeldDistance",
     "onTriangle",
     "prepareFeatureEdgeDistance",
+    "prepareMorphTargetShape",
     "prepareNearestSurfacePoint",
     "prepareSegmentTriangleDistance",
+    "spreadMeshVertices",
     "subjectBoxesOverlap",
     "validateMeshChartPartition",
     "weldedDegenerateTriangles",

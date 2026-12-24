@@ -22,9 +22,15 @@ export type { INearestSurfacePoint } from "../internal/mesh-nearest/INearestSurf
 export { prepareNearestSurfacePoint } from "../internal/mesh-nearest/prepareNearestSurfacePoint";
 export type { IAngleWeightedVertexNormalsInput } from "../internal/mesh-normals/IAngleWeightedVertexNormalsInput";
 export type { IAngleWeightedVertexNormalsResult } from "../internal/mesh-normals/IAngleWeightedVertexNormalsResult";
+export type { IMorphTargetPose } from "../internal/mesh-normals/IMorphTargetPose";
+export type { IMorphTargetShape } from "../internal/mesh-normals/IMorphTargetShape";
 export { computeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
+export { prepareMorphTargetShape } from "../internal/mesh-normals/prepareMorphTargetShape";
 export { createSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
+export type { ICompactMeshVertices } from "../internal/mesh-topology/ICompactMeshVertices";
+export { compactMeshVertices } from "../internal/mesh-topology/compactMeshVertices";
 export { meshWeldDistance } from "../internal/mesh-topology/meshWeldDistance";
+export { spreadMeshVertices } from "../internal/mesh-topology/spreadMeshVertices";
 export { createMeshWindingQuery } from "../internal/mesh-winding/createMeshWindingQuery";
 export { meshSurfaceRounding } from "../internal/mesh-winding/meshSurfaceRounding";
 export { onTriangle } from "../internal/mesh-winding/onTriangle";

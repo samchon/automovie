@@ -1,7 +1,7 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanLipSeal } from "./IHumanLipSeal";
-import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** What the mouth's own correctives read (`prepareHumanMouthTargets`). */
 export interface IHumanMouthTargetInput {
@@ -13,7 +13,7 @@ export interface IHumanMouthTargetInput {
   /** Expressions without a jaw motion, each with its indices and normals. */
   face: readonly IAutoMovieMeshMorphTarget[];
 
-  shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 
   /** The opening jaw. Omitted for a head whose jaw does not open. */
   jaw?: {

@@ -17,7 +17,7 @@ import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
 import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 import { spreadHumanRimSides } from "./spreadHumanRimSides";
-import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { refineHumanFaceUnits } from "./refineHumanFaceUnits";
 
 /**
  * Register HM08's face region onto a prepared skin's face and bind the face's
@@ -337,7 +337,7 @@ export function prepareHumanFaceUnitRegion(input: {
   const laid: Float64Array = fit?.positions ?? warped;
   // Two subdivisions leave quads of about 2 mm.
   const tSub: number = onSubStage === undefined ? 0 : performance.now();
-  const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+  const subdivision: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
     units,
     laid,
     2,

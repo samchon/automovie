@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
@@ -11,7 +12,6 @@ import { describe, test } from "vitest";
 import { createHumanFoldSheet } from "../test/skin-rig/createHumanFoldSheet";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
-import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 type Sheet = ReturnType<typeof createHumanFoldSheet>;
@@ -53,7 +53,7 @@ function correct(
     vertices: SHEET.coincident,
     seen: new Uint8Array(COUNT).fill(1),
     held: new Uint8Array(COUNT),
-    shape: prepareHumanSkinTargetShape(SHEET),
+    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
   });
   return { targets, correctives };
 }

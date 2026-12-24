@@ -1,0 +1,185 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IMorphTargetPose } from "./IMorphTargetPose";
+import type { IMorphTargetShape } from "./IMorphTargetShape";
+import { prepareMorphTargetShape } from "./prepareMorphTargetShape";
+
+interface IMesh {
+  positions: number[];
+  normals: number[];
+  indices: number[];
+}
+
+/** An open sheet in the XZ plane, facing +Y. */
+function sheet(size: number): IMesh {
+  const mesh: IMesh = { positions: [], normals: [], indices: [] };
+  for (let r: number = 0; r < size; ++r)
+    for (let c: number = 0; c < size; ++c) {
+      mesh.positions.push(c, 0, r);
+      mesh.normals.push(0, 1, 0);
+      if (r + 1 === size || c + 1 === size) continue;
+      const a: number = r * size + c;
+      mesh.indices.push(a, a + size, a + size + 1, a, a + size + 1, a + 1);
+    }
+  return mesh;
+}
+
+/** A sphere or an open tube of radius one about Y, without rest normals. */
+function round(radius: (y: number) => number): IMesh {
+  const [rows, columns]: [number, number] = [8, 12];
+  const mesh: IMesh = { positions: [], normals: [], indices: [] };
+  for (let r: number = 0; r <= rows; ++r)
+    for (let c: number = 0; c < columns; ++c) {
+      const y: number = Math.sin((r / rows - 0.5) * 0.9 * Math.PI);
+      const angle: number = (2 * Math.PI * c) / columns;
+      mesh.positions.push(
+        radius(y) * Math.cos(angle),
+        y,
+        radius(y) * Math.sin(angle),
+      );
+      mesh.normals.push(0, 0, 0);
+      if (r === rows) continue;
+      const a: number = r * columns + c;
+      const b: number = r * columns + ((c + 1) % columns);
+      mesh.indices.push(a, a + columns, b, b, a + columns, b + columns);
+    }
+  return mesh;
+}
+
+/** A quarter turn about +X that carries the shifted surface. */
+function quarter(mesh: IMesh, shift: Float64Array): IMorphTargetPose {
+  const at = (k: number): number => mesh.positions[k]! + shift[k]!;
+  return {
+    at: (v: number, out: number[]): void => {
+      out.splice(0, 3, at(3 * v), -at(3 * v + 2), at(3 * v + 1));
+    },
+    back: (_v: number, n: readonly number[], out: number[]): void => {
+      out.splice(0, 3, n[0]!, n[2]!, -n[1]!);
+    },
+  };
+}
+
+function same(
+  actual: IMorphTargetShape,
+  expected: IMorphTargetShape,
+): void {
+  assert.deepEqual(actual.indices, expected.indices);
+  assert.deepEqual(actual.positions, expected.positions);
+  assert.equal(actual.normals.length, expected.normals.length);
+  actual.normals.forEach((value: number, i: number): void =>
+    assert.ok(nclose(value, expected.normals[i]!, 1e-12), `normal ${i}`),
+  );
+}
+
+describe("prepareMorphTargetShape", (): void => {
+  test("lists every corner of a moved triangle with its shift and the change of its normal", (): void => {
+    const shape: ReturnType<typeof prepareMorphTargetShape> =
+      prepareMorphTargetShape(sheet(2));
+    // The square's far corner rises: one triangle tilts to -X, one to -Z.
+    const shift: Float64Array = new Float64Array(12);
+    shift[3 * 3 + 1] = 1;
+    const r: number = Math.SQRT1_2;
+    const target: IMorphTargetShape = shape(shift, [3]);
+    const both: number = 1 / Math.sqrt(6);
+    same(target, {
+      indices: [0, 1, 2, 3],
+      positions: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+      normals: [
+        -both, 2 * both - 1, -both,
+        0, r - 1, -r,
+        -r, r - 1, 0,
+        -both, 2 * both - 1, -both,
+      ],
+    });
+    // The next target starts from the rest surface again.
+    same(shape(new Float64Array(12), [3]), {
+      indices: [0, 1, 2, 3],
+      positions: new Array<number>(12).fill(0),
+      normals: new Array<number>(12).fill(0),
+    });
+  });
+
+  test("a target of one corner leaves the rest of the sheet alone, however large", (): void => {
+    const shift: Float64Array = new Float64Array(3 * 400);
+    shift[1] = 0.5;
+    const near: IMorphTargetShape = prepareMorphTargetShape(sheet(20))(
+      shift,
+      [0],
+    );
+    assert.deepEqual(near.indices, [0, 1, 20, 21]);
+  });
+
+  test("a target of a pose is shaded in that pose and carried back", (): void => {
+    const mesh: IMesh = sheet(4);
+    const shape: ReturnType<typeof prepareMorphTargetShape> =
+      prepareMorphTargetShape(mesh);
+    const shift: Float64Array = new Float64Array(mesh.positions.length);
+    shift[3 * 5 + 1] = 0.4;
+    const plain: IMorphTargetShape = shape(shift, [5]);
+    same(shape(shift, [5], quarter(mesh, shift)), plain);
+    // A shift that the pose undoes leaves a flat surface with its rest normals.
+    same(
+      shape(shift, [5], {
+        at: (v: number, out: number[]): void => {
+          out.splice(0, 3, ...mesh.positions.slice(3 * v, 3 * v + 3));
+        },
+        back: (_v: number, n: readonly number[], out: number[]): void => {
+          out.splice(0, 3, ...n);
+        },
+      }),
+      { ...plain, normals: plain.normals.map((): number => 0) },
+    );
+  });
+
+  test.each([
+    ["sphere", (y: number): number => Math.sqrt(1 - y * y)],
+    ["tube", (): number => 1],
+  ])("a %s keeps its normals when it grows and turns them when it turns", (_name: string, radius: (y: number) => number): void => {
+    const mesh: IMesh = round(radius);
+    const count: number = mesh.positions.length / 3;
+    const all: number[] = Array.from({ length: count }, (_, v: number) => v);
+    const shape: ReturnType<typeof prepareMorphTargetShape> =
+      prepareMorphTargetShape(mesh);
+    const rest: IMorphTargetShape = shape(
+      new Float64Array(3 * count),
+      all,
+    );
+    // Without rest normals the change is the normal itself, and it points out.
+    for (const v of all) {
+      const n: number[] = rest.normals.slice(3 * v, 3 * v + 3);
+      const p: number[] = mesh.positions.slice(3 * v, 3 * v + 3);
+      assert.ok(nclose(Math.hypot(...n), 1, 1e-12));
+      assert.ok(n[0]! * p[0]! + n[1]! * p[1]! + n[2]! * p[2]! > 0);
+    }
+    const grown: Float64Array = Float64Array.from(mesh.positions);
+    assert.ok(
+      shape(grown, all).normals.every((n: number, i: number): boolean =>
+        nclose(n, rest.normals[i]!, 1e-12),
+      ),
+    );
+    // A half turn about Y changes the sign of X and Z.
+    const half: Float64Array = Float64Array.from(
+      mesh.positions,
+      (p: number, i: number): number => (i % 3 === 1 ? 0 : -2 * p),
+    );
+    assert.ok(
+      shape(half, all).normals.every((n: number, i: number): boolean =>
+        nclose(n, (i % 3 === 1 ? 1 : -1) * rest.normals[i]!, 1e-12),
+      ),
+    );
+  });
+
+  test("a surface folded flat to nothing keeps its rest normals", (): void => {
+    const mesh: IMesh = sheet(2);
+    const flat: Float64Array = Float64Array.from(
+      mesh.positions,
+      (p: number, i: number): number => (i % 3 === 2 ? -p : 0),
+    );
+    assert.deepEqual(
+      prepareMorphTargetShape(mesh)(flat, [0, 1, 2, 3]).normals,
+      new Array<number>(12).fill(0),
+    );
+  });
+});

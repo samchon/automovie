@@ -2,12 +2,12 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
+import { trimHumanSkin } from "./trimHumanSkin";
 
-describe("copyHumanSkinSurface", (): void => {
+describe("trimHumanSkin", (): void => {
   test("rejects a retained vertex whose material owner is not listed", (): void => {
     for (const owner of [-1, 0.5, 1])
-      assert.throws(() => copyHumanSkinSurface({
+      assert.throws(() => trimHumanSkin({
         positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
         indices: [0, 1, 2],
         coordinates: [owner, 0, 0, 0, 10, 0, 0, 10, 1],
@@ -48,7 +48,7 @@ describe("copyHumanSkinSurface", (): void => {
     };
 
     const maps: (Int32Array | null)[] = [];
-    const compacted: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(source, (map: Int32Array | null): void => {
+    const compacted: ReturnType<typeof trimHumanSkin> = trimHumanSkin(source, (map: Int32Array | null): void => {
       maps.push(map);
     });
     assert.deepEqual(maps, [Int32Array.of(-1, 0, -1, 1, -1, 2, -1, 3)]);
@@ -105,7 +105,7 @@ describe("copyHumanSkinSurface", (): void => {
     };
 
     const compacted: IAutoMovieConstructionRealization.IMesh =
-      copyHumanSkinSurface(source);
+      trimHumanSkin(source);
 
     assert.equal(compacted.positions.length, 12);
     assert.deepEqual(compacted.indices, [0, 2, 3, 1, 3, 2]);
@@ -122,7 +122,7 @@ describe("copyHumanSkinSurface", (): void => {
     };
 
     const maps: (Int32Array | null)[] = [];
-    const copy: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(source, (map: Int32Array | null): void => {
+    const copy: ReturnType<typeof trimHumanSkin> = trimHumanSkin(source, (map: Int32Array | null): void => {
       maps.push(map);
     });
     assert.deepEqual(maps, [null]);
@@ -142,7 +142,7 @@ describe("copyHumanSkinSurface", (): void => {
       0, 1e-9, -0, 2, 8, 0, 3, 7, 1,
     ];
     for (const trim of [false, true]) {
-      const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface({
+      const mesh: ReturnType<typeof trimHumanSkin> = trimHumanSkin({
         positions: new Array<number>(trim ? 21 : 18).fill(0),
         coordinates: trim ? [...coordinates, 2, 99, 1] : [...coordinates],
         indices: [5, 4, 3, 2, 1, 0],
@@ -172,7 +172,7 @@ describe("copyHumanSkinSurface", (): void => {
     };
 
     assert.throws(
-      (): IAutoMovieConstructionRealization.IMesh => copyHumanSkinSurface(source),
+      (): IAutoMovieConstructionRealization.IMesh => trimHumanSkin(source),
       /missing vertex 5/u,
     );
   });

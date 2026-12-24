@@ -1,7 +1,7 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { humanBodyTemplateNormals } from "../body-weights/humanBodyTemplateNormals";
 import { prepareHumanFaceUnitRegion } from "./prepareHumanFaceUnitRegion";
@@ -15,7 +15,7 @@ import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
-import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { refineHumanFaceUnits } from "./refineHumanFaceUnits";
 
 const UNITS: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
 const COUNT: number = UNITS.teethStart;
@@ -123,7 +123,7 @@ describe("carryHumanFaceUnits", (): void => {
   });
 
   test("HM08's subdivided surface bound to itself reproduces every subdivided target", (): void => {
-    const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+    const subdivision: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
       UNITS,
       Float64Array.from(UNITS.positions),
       2,
@@ -156,7 +156,7 @@ describe("carryHumanFaceUnits", (): void => {
       binding,
       (shifts: Float64Array): Float64Array => shifts,
       mesh.coincident,
-      prepareHumanSkinTargetShape(mesh),
+      AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(mesh),
     );
     const carried = new Map(targets.map((t) => [t.name, t]));
     for (const source of UNITS.targets) {
@@ -198,7 +198,7 @@ describe("carryHumanFaceUnits", (): void => {
 
   test("every bound vertex takes only polygons its class admits", (): void => {
     const mesh = skin((p) => [p[0]! + 0.002, p[1]!, p[2]! * 1.03]);
-    const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+    const subdivision: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
       UNITS,
       Float64Array.from(UNITS.positions),
       2,
@@ -333,7 +333,7 @@ describe("carryHumanFaceUnits", (): void => {
       );
       warped.set(image, 3 * v);
     }
-    const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+    const subdivision: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
       symmetric,
       warped,
       2,
@@ -356,7 +356,7 @@ describe("carryHumanFaceUnits", (): void => {
           ...fanHumanFacePolygons(symmetric, 1),
         ]),
         mesh.coincident,
-        prepareHumanSkinTargetShape(mesh),
+        AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(mesh),
       ).map((t) => [t.name, t]),
     );
     const shift = (name: string, v: number): number[] => {

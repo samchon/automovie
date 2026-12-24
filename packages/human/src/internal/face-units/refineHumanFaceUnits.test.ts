@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
-import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { refineHumanFaceUnits } from "./refineHumanFaceUnits";
 
 /** A flat `n` by `n` grid of quads, spacing `h`, in the plane z = 0. */
 const grid = (n: number, h: number): IHumanFaceUnits => {
@@ -40,13 +40,13 @@ const N: number = 6;
 const H: number = 1 / 256;
 const UNITS: IHumanFaceUnits = grid(N, H);
 const LEVELS: number = 2;
-const SUBDIVISION: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+const SUBDIVISION: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
   UNITS,
   Float64Array.from(UNITS.positions),
   LEVELS,
 );
 
-describe("subdivideHumanFaceUnits", (): void => {
+describe("refineHumanFaceUnits", (): void => {
   test("every stencil's weights sum to one", (): void => {
     for (let v: number = 0; v < SUBDIVISION.vertexCount; ++v) {
       let total: number = 0;
@@ -110,60 +110,53 @@ describe("subdivideHumanFaceUnits", (): void => {
     }
   });
 
-  test("reuses cached static topology across distinct warped buffers without aliasing positions", (): void => {
+  test("the surface follows the place that the region is laid on", (): void => {
     const shifted: Float64Array = Float64Array.from(
       UNITS.positions,
-      (value: number, idx: number): number =>
-        2 * value + (idx % 3 === 0 ? 0.5 : idx % 3 === 1 ? -0.25 : 0.125),
+      (value: number, i: number): number => 2 * value + [0.5, -0.25, 0.125][i % 3]!,
     );
-    const second: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+    const second: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
       UNITS,
       shifted,
       LEVELS,
     );
-    assert.notEqual(second.positions, SUBDIVISION.positions);
-    assert.equal(second.vertexCount, SUBDIVISION.vertexCount);
     assert.deepEqual(second.quads, SUBDIVISION.quads);
-    assert.deepEqual(second.stencilStarts, SUBDIVISION.stencilStarts);
-    for (let v: number = 0; v < second.vertexCount; ++v) {
-      const o: number = 3 * v;
+    second.positions.forEach((value: number, i: number): void =>
       assert.ok(
-        Math.abs(second.positions[o]! - (2 * SUBDIVISION.positions[o]! + 0.5)) <= 1e-12,
-      );
-      assert.ok(
-        Math.abs(second.positions[o + 1]! - (2 * SUBDIVISION.positions[o + 1]! - 0.25)) <= 1e-12,
-      );
-      assert.ok(
-        Math.abs(second.positions[o + 2]! - (2 * SUBDIVISION.positions[o + 2]! + 0.125)) <= 1e-12,
-      );
-    }
-    const zeroLevel: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
-      UNITS,
-      Float64Array.from(UNITS.positions),
-      0,
+        Math.abs(
+          value - (2 * SUBDIVISION.positions[i]! + [0.5, -0.25, 0.125][i % 3]!),
+        ) <= 1e-12,
+      ),
     );
-    assert.equal(zeroLevel.vertexCount, UNITS.vertexCount);
-    assert.equal(zeroLevel.quads.length, 4 * N * N);
   });
 
-  test("each level follows the positions it is given, whatever was subdivided before", (): void => {
-    const units: IHumanFaceUnits = grid(4, H);
-    const warpedA: Float64Array = Float64Array.from(units.positions);
-    const warpedB: Float64Array = Float64Array.from(
-      units.positions,
-      (v: number, i: number): number => v + (i % 3 === 0 ? 0.1 : -0.05),
+  test("polygons wholly in the mouth stay out, and each quad names its polygon", (): void => {
+    const units: IHumanFaceUnits = grid(3, H);
+    // The four corners of the middle polygon lie in the oral cavity.
+    for (const v of [5, 6, 9, 10]) units.flags[v] = 1;
+    const refined: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
+      units,
+      Float64Array.from(units.positions),
+      LEVELS,
     );
-    const subA: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(units, warpedA, LEVELS);
-    const subB: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(units, warpedB, LEVELS);
-    assert.ok(Math.abs(subB.positions[0]! - (subA.positions[0]! + 0.1)) <= 1e-12);
-
-    // Another level between, and other units of the same grid, give the same again.
-    subdivideHumanFaceUnits(units, warpedA, 0);
-    for (const again of [units, grid(4, H)]) {
-      const { positions }: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(again, warpedA, LEVELS);
-      assert.equal(positions.length, subA.positions.length);
-      for (let i: number = 0; i < positions.length; ++i)
-        assert.ok(Math.abs(positions[i]! - subA.positions[i]!) <= 1e-12);
-    }
+    assert.deepEqual(
+      Array.from(refined.parents),
+      [0, 1, 2, 3, 5, 6, 7, 8].flatMap((f: number): number[] =>
+        new Array<number>(16).fill(f),
+      ),
+    );
+    refined.parents.forEach((f: number, q: number): void => {
+      const cell: number[] = [Math.floor(f / 3), f % 3];
+      const centre: number[] = [0, 0];
+      for (const v of refined.quads.subarray(4 * q, 4 * q + 4))
+        for (const axis of [0, 1])
+          centre[axis]! += refined.positions[3 * v + axis]! / 4;
+      // The smoothed corners stay well inside a tenth of a cell.
+      for (const axis of [0, 1]) {
+        const at: number = centre[axis]! / H - cell[axis]!;
+        assert.ok(at > -0.1 && at < 1.1, `quad ${q} of polygon ${f}`);
+      }
+    });
+    assert.ok(refined.stencilSources.every((v: number): boolean => v < 16));
   });
 });

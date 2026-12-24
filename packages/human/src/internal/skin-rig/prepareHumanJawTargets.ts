@@ -75,7 +75,7 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * @param input The jaw, rest positions and jaw weights, the
  *   carried targets, HM08's jaw motions by channel, the lining's vertices and
  *   its field, and the target storer
- *   (`prepareHumanSkinTargetShape`).
+ *   (`prepareMorphTargetShape`).
  * @returns Direct face shapes in donor order and separate articulation targets.
  */
 export function prepareHumanJawTargets(
@@ -686,7 +686,7 @@ export function prepareHumanJawTargets(
     // The buffer serves the next channel too, so the target keeps a list of its own.
     const moved: number[] = Array.from(movedBuf.subarray(0, movedCount).sort());
     // The target's surface is the posed one, and its normals turn back by the
-    // skinning's inverse (`prepareHumanSkinTargetShape`).
+    // skinning's inverse (`prepareMorphTargetShape`).
     if (onSubStage !== undefined) ++shapeCalls;
     const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {

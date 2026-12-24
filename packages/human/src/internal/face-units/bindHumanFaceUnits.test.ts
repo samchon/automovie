@@ -5,7 +5,7 @@ import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
-import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { refineHumanFaceUnits } from "./refineHumanFaceUnits";
 
 // Two orthonormal directions spanning a plane tilted against every axis,
 // from the Pythagorean triples (3, 4, 5) and (5, 12, 13).
@@ -84,7 +84,7 @@ function bind(
   normals: readonly number[],
   classes: readonly number[],
 ): { subdivision: IHumanFaceUnitsSubdivision; binding: IHumanFaceUnitsBinding } {
-  const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+  const subdivision: IHumanFaceUnitsSubdivision = refineHumanFaceUnits(
     units,
     Float64Array.from(units.positions),
     1,

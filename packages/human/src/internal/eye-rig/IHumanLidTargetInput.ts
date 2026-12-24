@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieMeshMorphTarget,
@@ -7,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
-import type { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import type { IHumanLidRig } from "./IHumanLidRig";
 
 /** The skin, gaze and helper inputs shared by all lid corrective poses. */
@@ -23,6 +23,6 @@ export interface IHumanLidTargetInput {
   follow: (pose: IAutoMoviePose) => IAutoMoviePose;
   skeleton: IAutoMovieSkeleton;
   carried: readonly IAutoMovieMeshMorphTarget[];
-  shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

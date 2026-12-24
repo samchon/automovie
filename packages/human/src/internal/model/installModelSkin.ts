@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMeshExtract,
+  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryMeshReduction as Reduction,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -25,7 +26,6 @@ import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
-import { markHumanSkinRows } from "../skin-rig/markHumanSkinRows";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
@@ -217,23 +217,20 @@ export function installModelSkin(
       // Retain the same indexed rows and binary32 positions as the drawing.
       // Registered seams share their indices. Neutral tapes need no weights,
       // expression targets, folds or encoded skin archive.
-      const { remap, used } = markHumanSkinRows(mesh.positions.length / 3, mesh.indices);
+      const { vertices: kept, rows } = AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(
+        mesh.positions.length / 3,
+        mesh.indices,
+      );
       const allowed = garmentWearerOwners(mesh.owners);
-      const positions = new Float32Array(3 * used);
+      const positions = new Float32Array(3 * kept.length);
       const vertices: number[] = [];
-      let next = 0;
-      for (let i = 0; i < remap.length; ++i) {
-        if (!remap[i]) continue;
-        remap[i] = next;
-        if (allowed[mesh.coordinates[3 * i]!]) vertices.push(next);
+      kept.forEach((from, row) => {
+        if (allowed[mesh.coordinates[3 * from]!]) vertices.push(row);
         for (let axis = 0; axis < 3; ++axis)
-          positions[3 * next + axis] = mesh.positions[3 * i + axis]!;
-        ++next;
-      }
+          positions[3 * row + axis] = mesh.positions[3 * from + axis]!;
+      });
       const neutral: IRegisteredWearer["neutral"] = {
-        positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((
-          index,
-        ) => remap[index]!),
+        positions, indices: Array.from(mesh.indices, (index) => rows[index]!),
         joints, pairs: HUMAN_GARMENT_PAIRS, frames, orientation,
       };
       return { success: true, value: { vertices, neutral: {

@@ -9,13 +9,13 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * Carry HM08's face targets onto a prepared skin through a binding, as MPFB2's
  * `FaceService.interpolate_targets` carries shape keys to a proxy: each
  * target's shifts become the laid region's (`prepareHumanFaceUnitTransfer`),
- * are subdivided with it (`subdivideHumanFaceUnits`), and a bound vertex takes
+ * are subdivided with it (`refineHumanFaceUnits`), and a bound vertex takes
  * the weighted sum of its subdivided vertices' shifts.
  *
  * Coincident skin vertices, the seam copies, take their mean shift so a seam
  * moves as one point. Shifts below `HUMAN_LEAST_SHIFT` are dropped, and each target stores
  * its sparse displacement (#5086). A finished target also stores the
- * affected normal fan (`prepareHumanSkinTargetShape`).
+ * affected normal fan (`prepareMorphTargetShape`).
  *
  * Reference: MakeHuman community, MPFB2 `d9648f3257`,
  * `src/mpfb/services/faceservice.py` (GPL-3, read as an algorithm only):
@@ -28,7 +28,7 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  *   dense, three per region vertex.
  * @param coincident The first coincident vertex of each skin vertex.
  * @param shape Stores a target of the skin from its shifts
- *   (`prepareHumanSkinTargetShape`). Omit when another stage computes
+ *   (`prepareMorphTargetShape`). Omit when another stage computes
  *   normals after solving the final surface.
  * @param keep Which targets to carry, by name; all when omitted.
  * @returns One skin target per carried source target, in the source's order,
