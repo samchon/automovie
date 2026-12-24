@@ -44,6 +44,7 @@ export * from "./AutoMovieGeometryLoftSectionNativeOperations";
 export * from "./AutoMovieGeometryLoftSectionSourceOperations";
 export * from "./AutoMovieGeometryLoftViewReadOperations";
 export * from "./AutoMovieGeometryLoftViewSourceOperations";
+export * from "./AutoMovieGeometryLooseSiteOperations";
 export * from "./AutoMovieGeometryMeshBuildingOperations";
 export * from "./AutoMovieGeometryMeshDeformationOperations";
 export * from "./AutoMovieGeometryMeshInspectionOperations";

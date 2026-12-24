@@ -1,0 +1,129 @@
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import type { ILooseSite } from "./ILooseSite";
+import { placeLooseSite } from "./placeLooseSite";
+
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const STILL = { rotation: { x: 0, y: 0, z: 0, w: 1 }, angular: NONE } as const;
+
+describe("Placing a site on loose matter", (): void => {
+  let state: number = 11;
+  const draw = (size: number = 1): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return size * (state / 2147483648 - 1);
+  };
+  const vector = (size: number = 1): IAutoMovieVector3 => ({ x: draw(size), y: draw(size), z: draw(size) });
+  const list = (points: readonly IAutoMovieVector3[]): Float64Array => Float64Array.from(points.flatMap(({ x, y, z }) => [x, y, z]));
+  const sheet = (rest: readonly IAutoMovieVector3[], weights: readonly number[] = rest.map(() => 1 / rest.length)): ILooseSite => ({
+    points: Int32Array.from(rest, (_, index) => index), rest: list(rest), weights: Float64Array.from(weights), tangent: null,
+  });
+  /** A point of a cord between two others. */
+  const cord = (rest: readonly IAutoMovieVector3[]): ILooseSite => ({ ...sheet(rest, [0, 1, 0]), tangent: Float64Array.of(-1, 0, 1) });
+  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(V.length(V.subtract(a, b)) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+  /** The turn from one attitude to another, degrees, about each world axis. */
+  const turnOf = (from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): IAutoMovieVector3 => {
+    const { x, y, z, w } = Q.multiply(to, { x: -from.x, y: -from.y, z: -from.z, w: from.w });
+    return V.scale({ x, y, z }, (2 * Math.sign(w)) / Q.DEG2RAD);
+  };
+
+  test("matter that moves as a rigid piece gives its turn and its speeds, flat or not, of any size", (): void => {
+    for (let number: number = 0; number < 300; ++number) {
+      const size: number = [0.001, 1, 200][number % 3]!;
+      const rest: readonly IAutoMovieVector3[] = Array.from({ length: 5 }, () => ({ ...vector(size), ...(number % 2 ? { z: 0 } : {}) }));
+      const [turn, spin, move, speed] = [Q.fromAxisAngleVector(vector(1.8)), vector(400), vector(3 * size), vector(5 * size)];
+      const arms: readonly IAutoMovieVector3[] = rest.map((one) => Q.rotateVector(turn, one));
+      const found = placeLooseSite(
+        sheet(rest, [0.4, 0.3, 0.2, 0.1, 0]), list(arms.map((arm) => V.add(arm, move))),
+        list(arms.map((arm) => V.add(speed, V.scale(V.cross(spin, arm), Q.DEG2RAD)))), STILL,
+      );
+      assert.ok(found);
+      const arm: IAutoMovieVector3 = arms.reduce((sum, one, index) => V.add(sum, V.scale(one, [0.4, 0.3, 0.2, 0.1, 0][index]!)), NONE);
+      near(found.at.position, V.add(move, arm), 1e-13 * size * 10);
+      near(turnOf(turn, found.at.rotation), NONE, 1e-10);
+      near(found.velocity.linear, V.add(speed, V.scale(V.cross(spin, arm), Q.DEG2RAD)), 1e-12 * size * 10);
+      near(found.velocity.angular, spin, 1e-7);
+    }
+  });
+
+  test("matter that bends has the speeds that its places show", (): void => {
+    const h: number = 1e-5;
+    for (let number: number = 0; number < 200; ++number) {
+      const rest: readonly IAutoMovieVector3[] = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
+      const [turn, waves] = [vector(2), rest.map(() => [vector(0.3), vector(2)] as const)];
+      const at = (second: number) => {
+        const spun: IAutoMovieQuaternion = Q.fromAxisAngleVector(V.scale(turn, 1 + second));
+        return rest.map((one, index) => V.add(Q.rotateVector(spun, one), V.scale(waves[index]![0], Math.sin(waves[index]![1].x * second + waves[index]![1].y))));
+      };
+      const speeds = (second: number): Float64Array => list(at(second + h).map((one, index) => V.scale(V.subtract(one, at(second - h)[index]!), 1 / (2 * h))));
+      const [before, now, after] = [-h, 0, h].map((second) => placeLooseSite(sheet(rest), list(at(second)), speeds(second), STILL));
+      assert.ok(before && now && after);
+      near(now.velocity.linear, V.scale(V.subtract(after.at.position, before.at.position), 1 / (2 * h)), 1e-8);
+      near(now.velocity.angular, V.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h)), 1e-4);
+    }
+  });
+
+  test("matter without an extent and matter in one line have no attitude", (): void => {
+    const row: readonly IAutoMovieVector3[] = [0, 1, 2].map((x) => ({ x, y: 0, z: 0 }));
+    const flat: readonly IAutoMovieVector3[] = [NONE, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }];
+    const speeds: Float64Array = new Float64Array(9);
+    assert.equal(placeLooseSite(sheet(row), list(row), speeds, STILL), null);
+    assert.equal(placeLooseSite(sheet(flat), new Float64Array(9), speeds, STILL), null);
+    assert.equal(placeLooseSite(sheet(flat), list(row), speeds, STILL), null);
+    assert.ok(placeLooseSite(sheet(flat), list(flat), speeds, STILL));
+  });
+
+  test("a tremor of a straight cord hardly turns what hangs on it", (): void => {
+    const rest: readonly IAutoMovieVector3[] = [-0.02, 0, 0.02].map((x) => ({ x, y: 0, z: 0 }));
+    for (let number: number = 0; number < 200; ++number) {
+      const places: readonly IAutoMovieVector3[] = rest.map((one) => V.add(one, { x: 0, y: draw(1e-5), z: draw(1e-5) }));
+      const found = placeLooseSite(cord(rest), list(places), new Float64Array(9), STILL);
+      assert.ok(found);
+      near(turnOf(STILL.rotation, found.at.rotation), NONE, 0.1);
+    }
+  });
+
+  test("a cord turns what hangs on it to its direction and not about it", (): void => {
+    for (let number: number = 0; number < 200; ++number) {
+      const way: IAutoMovieVector3 = V.normalize(vector());
+      const rest: readonly IAutoMovieVector3[] = [-0.5, 0, 0.5].map((along) => V.scale(way, along));
+      const [root, goal] = [Q.fromAxisAngleVector(vector(1.8)), V.normalize(vector())];
+      const found = placeLooseSite(cord(rest), list([-0.3, 0, 0.3].map((along) => V.add({ x: 1, y: 2, z: 3 }, V.scale(goal, along)))), new Float64Array(9), { rotation: root, angular: NONE });
+      assert.ok(found);
+      near(found.at.position, { x: 1, y: 2, z: 3 }, 1e-14);
+      near(Q.rotateVector(found.at.rotation, way), goal, 1e-9);
+      // The least turn has its axis square to both directions.
+      const turn: IAutoMovieVector3 = turnOf(root, found.at.rotation);
+      assert.ok(Math.abs(V.dot(turn, goal)) < 1e-7 && Math.abs(V.dot(turn, Q.rotateVector(root, way))) < 1e-7);
+    }
+  });
+
+  test("a cord on a turning body has the speeds that its places show", (): void => {
+    const h: number = 1e-5;
+    const rest: readonly IAutoMovieVector3[] = [-0.5, 0, 0.5].map((x) => ({ x, y: 0, z: 0 }));
+    for (let number: number = 0; number < 200; ++number) {
+      const [axis, spin] = [vector(1), vector(90)];
+      const [begin, move] = [rest.map((one) => V.add(one, vector(0.3))), rest.map(() => vector(2))];
+      const at = (second: number) => placeLooseSite(
+        cord(rest), list(begin.map((one, index) => V.addScaled(one, move[index]!, second))), list(move),
+        { rotation: Q.multiply(Q.fromAxisAngleVector(V.scale(spin, second * Q.DEG2RAD)), Q.fromAxisAngleVector(axis)), angular: spin },
+      );
+      const [before, now, after] = [-h, 0, h].map(at);
+      assert.ok(before && now && after);
+      near(now.velocity.linear, move[1]!, 1e-14);
+      const found: IAutoMovieVector3 = V.scale(turnOf(before.at.rotation, after.at.rotation), 1 / (2 * h));
+      // A cord that points nearly straight back turns fast, and the difference of two places errs with the third power of that speed.
+      near(now.velocity.angular, found, 1e-2 * (1 + V.length(found) * 1e-3));
+    }
+  });
+
+  test("a cord that points straight back has no least turn", (): void => {
+    const rest: readonly IAutoMovieVector3[] = [-1, 0, 1].map((x) => ({ x, y: 0, z: 0 }));
+    const speeds: Float64Array = new Float64Array(9);
+    assert.equal(placeLooseSite(cord(rest), list([...rest].reverse()), speeds, STILL), null);
+    assert.equal(placeLooseSite(cord(rest), new Float64Array(9), speeds, STILL), null);
+  });
+});
