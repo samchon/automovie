@@ -14,8 +14,12 @@ const digit = (name: string): IHumanSkinNode => union(share(0.5, `${name}Nail`),
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
 
-/** The seam of a part that lies on the skin of the head, and of a cut with a sharp rim. Millimetres. */
-const SEAM = { lay: 1, cut: 0.4 } as const;
+/**
+ * The seam of a part that lies on the skin of the head, and of a cut with a sharp rim.
+ *
+ * ESTIMATE: 1 and 0.4 mm on a woman whose lids are 15.85 mm long from their middle to a corner.
+ */
+const SEAM = { lay: share(1 / 15.85, "lids"), cut: share(0.4 / 15.85, "lids") } as const;
 
 /**
  * How the parts of every person's skin join. Parts with a reflection are the
@@ -32,7 +36,8 @@ const SEAM = { lay: 1, cut: 0.4 } as const;
  * ear is several cells wide. A share is the greatest width of a join: beside the
  * folds of the ear the loft makes it narrower by itself. The lids
  * and the lips lie on the skin of the head, so their join only closes the seam. A
- * steep join narrower than the cells of the coarser part would break into teeth.
+ * steep join narrower than the cells of the coarser part would break into teeth. A
+ * cut is as sharp as the rim of a lid, the sharpest edge of the skin.
  */
 export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
   union(share(0.2298, "arm"),

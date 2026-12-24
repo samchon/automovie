@@ -36,7 +36,7 @@ export function drawHumanFace(
     sketches: {
       head: drawHumanHead(head, lids, face.mouth), earHollow: drawHumanEarHollow(ear),
       ear: { ...drawHumanEar(ear), half: identity.earPair.left.breadth / 2 },
-      lids: drawHumanLids(head, lids), globe: drawHumanEyePocket(lids),
+      lids: { ...drawHumanLids(head, lids), half: lids.half[0] }, globe: drawHumanEyePocket(lids),
       nostril: { ...drawHumanNostril(head, identity.face.nose), half: identity.face.nose.width / 2 },
       lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),
     },
