@@ -14,16 +14,13 @@ description: Maintains the shared test runner, comparison helpers, the SDK bound
 
 After changing the runner, run one suite before and after a change to a workspace source it reaches, and a suite each that imports a library addon, replaces modules and reaches a source locating files beside itself.
 
-## Comparison helpers
+## Shared checks
 
-Add a helper here only when it is pure, used by several packages and independent of any package's code.
-
-## SDK boundary
-
-Inspect the public surface with the same entry contracts from sources before emission and from emitted declarations after it. Refuse a public name whose declaration is not published.
+- Add a comparison helper here only when it is pure, used by several packages and independent of any package's code.
+- Inspect the public surface with the same entry contracts from sources before emission and from emitted declarations after it. Refuse a public name whose declaration is not published.
 
 ## Predicate policy
 
-Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/verdict.md) say, and never weaken it to pass.
+Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/SKILL.md#state-the-verdict) say, and never weaken it to pass.
 
 Write each statement in a `predicate/` document from the function's own implementation. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
