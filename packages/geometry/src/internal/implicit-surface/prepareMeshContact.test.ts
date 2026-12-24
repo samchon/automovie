@@ -268,12 +268,10 @@ describe("prepareMeshContact", () => {
           indices: [2],
           positions: [0, 0.01, 0],
           normals: null,
-          driver: {
+          weight: {
             factors: [
               {
-                type: "joint",
-                bone: "spine",
-                axis: "flexion",
+                coordinate: { of: "spine", axis: "flexion" },
                 curve: { points: [{ source: 0, output: 1 }, { source: 10, output: 0 }] },
               },
             ],

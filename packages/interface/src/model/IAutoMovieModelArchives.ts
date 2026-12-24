@@ -2,7 +2,7 @@ import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 
 /** Each kind of archive that a model service can write, with what it is written from. */
 export interface IAutoMovieModelArchives {
-  /** A skin with its skeleton. */
+  /** A skin with its rig. */
   readonly skin: {
     /** The verified construction inputs. */
     readonly preparation: IAutoMovieModelProducts.ISkinPreparation;

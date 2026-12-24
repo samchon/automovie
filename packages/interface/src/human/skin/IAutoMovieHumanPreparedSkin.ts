@@ -18,8 +18,8 @@ import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinP
  *
  * The rest skin is realized once per shape and its joints and inverse binds are
  * derived from its anatomical frames. The body carries SOMA-X's template
- * weights, at most eight normalized influences per vertex, on the skeleton's
- * bones and segment twist helpers.
+ * weights, at most eight normalized influences per vertex, on the links of the rig,
+ * those that spread a twist among them.
  */
 export interface IAutoMovieHumanPreparedSkin {
   /** Shape input revision identifier keying this prepared immutable shape. */
@@ -64,7 +64,7 @@ export interface IAutoMovieHumanPreparedSkin {
   readonly jaw: IAutoMovieHumanPreparedSkinJaw;
 
   /**
-   * Each tongue pose field's motions on the skeleton's tongue helpers; empty
+   * Each tongue pose field's motions on the links of the tongue; empty
    * while the skin has no tongue.
    */
   readonly tongueMotions: readonly IAutoMovieHumanTongueMotion[];

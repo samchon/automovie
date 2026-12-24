@@ -142,7 +142,7 @@ export interface IAutoMovieModelProducts {
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /** Neutral observations and rig products. A skeleton needs no skin. */
+  /** Neutral observations and rig products. A rig needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
   /** Standing trouser block measurements in metres. */
   readonly tailorMeasurements: IAutoMovieModelProducts.ITailorMeasurements;
@@ -157,7 +157,7 @@ export interface IAutoMovieModelProducts {
   /** Resolve one measured material frame without a drive profile. */
   readonly site: IAutoMovieModelProducts.ISite;
   readonly polygon: IAutoMovieModel;
-  /** Measured bind geometry in the frame of the skeleton, independent of clinical ranges. */
+  /** Measured bind geometry in the frame of the T-pose, independent of the ranges of the joints. */
   readonly polygonBind: readonly IAutoMovieFigureBone[];
   /** The parts of the polygon figure in the T-pose, each with the link of the rig that carries it. */
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
@@ -404,7 +404,7 @@ export namespace IAutoMovieModelProducts {
   /**
    * One anatomical rig, with a separate bind per shape and detail.
    *
-   * Draw `model` with its own skeleton and mesh palettes. For anatomical
+   * Draw `model` with its own rig and mesh palettes. For anatomical
    * binding, read `bodyMesh` with `joints` and the shared `skeleton`. Several
    * measured toe pivots can follow the same motion channel in the drawing.
    * Keep each mesh's bone indices paired with its own palette.

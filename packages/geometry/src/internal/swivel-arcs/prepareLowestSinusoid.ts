@@ -1,10 +1,10 @@
-import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+import type { ISwivelSinusoid } from "./ISwivelSinusoid";
 
 import { DEG2RAD } from "../rotation/quaternion";
 import { leastSinusoidSwivel } from "./leastSinusoidSwivel";
 
 export function prepareLowestSinusoid(
-  f: IAutoMovieSwivelArcs.ISinusoid,
+  f: ISwivelSinusoid,
 ): (low: number, high: number) => number {
   const trough: number | null = leastSinusoidSwivel(f);
   if (trough === null) return (): number => f.a;

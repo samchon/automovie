@@ -16,8 +16,8 @@ export namespace IAutoMovieFigureSkeleton {
 
     /**
      * The chest wall's compression under the pose, metres along the chest's
-     * inward normal (`IAutoMoviePose.compression`), which a drawing shows as
-     * the chest's deformation; none when absent.
+     * inward normal, which a drawing shows as the chest's deformation; none when
+     * absent.
      */
     compression?: number;
   }
