@@ -8,6 +8,7 @@ import {
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
+  type IAutoMovieGeometryError,
   type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
   type IAutoMovieQrDesignBudget,
@@ -1490,16 +1491,21 @@ export namespace AutoMovieGeometryMath {
    * Inputs must be scaled by the caller into suitable numerical units.
    * Tolerance is a positive absolute row-value error in those units, not
    * anatomical slack. Maximum rounds is a positive integer work budget. An
-   * unsatisfied restricted problem with no participating variable refuses
-   * before numerical iteration. Native failure, an exhausted budget or a
-   * residual that fails on already selected rows throws with native status,
-   * residual and round count. This owner admits displacement before any
-   * geometry consumer can apply it; no relaxed bound or objective is
-   * substituted.
+   * unsatisfied row in which no variable takes part stays as it is. Rows that
+   * the caps or other rows forbid are met as nearly as they can be, by the
+   * least sum of squared shortfalls; the caps always hold.
+   *
+   * @returns The travel. When a row is missed by more than the tolerance, the
+   *   best travel found stands beside an error with its violation. `null` only
+   *   for an input that states no problem.
    */
   export function solveBoundedDisplacement(
     input: IAutoMovieSolveBoundedDisplacement.IInput,
-  ): IAutoMovieSolveBoundedDisplacement.IResult {
+  ): IAutoMovieResult<
+    IAutoMovieSolveBoundedDisplacement.IResult,
+    IAutoMovieGeometryError,
+    IAutoMovieSolveBoundedDisplacement.IResult | null
+  > {
     return solveBoundedDisplacementImplementation(input);
   }
 

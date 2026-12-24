@@ -376,7 +376,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
         displacement: { x: 0, y: 0, z: 0.1 },
         stretch: { x: 0, y: 0, z: 0 },
       },
-    ])(coloured);
+    ])(coloured).value!;
     assert.ok(deformed.positions[2]! > 0);
     assert.deepEqual(deformed.colors, rgb);
   });
@@ -1013,7 +1013,8 @@ describe("AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster", (): void
 describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): void => {
   /**
    * Placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each
-   * vertex's physical source and refuse to separate declared aliases.
+   * vertex's physical source. Placement refuses to separate declared aliases;
+   * deformation tells it and gives a mesh without the correspondence.
    *
    * Fixture: the unit right triangle plus a fourth vertex at the origin aliasing
    * vertex 0 (sources 0, 1, 2, 0); a field lifting z by 0.1 within radius 2.
@@ -1027,11 +1028,11 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
    *    and is refused ("physicalVertices", "aliases stand at different points").
    * 3. The common field keeps the aliases (0, 1, 2, 0) and the partition
    *    (`createMeshPhysicalPartitionMatcher`); its lineage is a copy; a
-   *    per-vertex influence zero at the alias would split it and is refused.
+   *    per-vertex influence zero at the alias would split it, which is told.
    * 4. Beside a legacy copy, an influence zero at the legacy vertex 7 keeps null
    *    legacy entries, recomputes them to 0, 1, 2, 0, 3, 4, 5, 6 and no longer
    *    matches the partition.
-   * 5. A reference -1 is refused by both; a zero-area triangle is refused despite
+   * 5. Both name a reference -1; the deformer names a zero-area triangle despite
    *    its sources ("nonzero source and output area without overflow").
    */
   test("placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each vertex's physical source and refuse to separate declared aliases", (): void => {
@@ -1043,7 +1044,7 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     function vertices(m: IAutoMovieMesh): number[] {
       return AutoMovieGeometryMath.resolveMeshPhysicalVertices(m).vertices;
     }
-    const deform = AutoMovieGeometryMeshDeformationOperations.createMeshDeformer([
+    const deformer = AutoMovieGeometryMeshDeformationOperations.createMeshDeformer([
       {
         center: { x: 0, y: 0, z: 0 },
         radius: { x: 2, y: 2, z: 2 },
@@ -1051,6 +1052,16 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
         stretch: { x: 0, y: 0, z: 0 },
       },
     ]);
+    /** The deformed mesh; what is told of it is thrown. */
+    function deform(
+      input: IAutoMovieMesh,
+      weights?: Parameters<typeof deformer>[1],
+    ): IAutoMovieMesh {
+      const result = deformer(input, weights);
+      if (!result.success)
+        throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
+      return result.value;
+    }
     function influence(
       n: number,
       zero: number,

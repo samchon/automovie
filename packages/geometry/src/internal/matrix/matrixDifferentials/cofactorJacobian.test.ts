@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { cofactorJacobian } from "./cofactorJacobian";
+import { readJacobianCofactor } from "./readJacobianCofactor";
 
 function near(actual: readonly number[], expected: readonly number[]): void {
   assert.equal(actual.length, expected.length);
   actual.forEach((value: number, at: number): void => assert.ok(Math.abs(value - expected[at]!) <= 1e-12, `entry ${at}: ${value}`));
 }
+
+describe("readJacobianCofactor", () => {
+  test("carries area vectors through a map that turns space over", () => {
+    // The mirror x -> -x keeps y cross z = x, and turns z cross x = y to z cross -x = -y.
+    const { matrix, determinant } = readJacobianCofactor([-1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    assert.equal(determinant, -1);
+    assert.deepEqual([matrix[0], matrix[4], matrix[8]], [1, -1, -1]);
+  });
+});
 
 describe("cofactorJacobian", () => {
   test("returns the determinant and the cofactor rows of a stretch", () => {

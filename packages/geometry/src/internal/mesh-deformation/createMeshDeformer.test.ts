@@ -24,8 +24,94 @@ function throwsError(task: () => unknown, messageIncludes: string | readonly str
   }
 }
 
+/** The deformed mesh where nothing is wrong with it; what is told of it is thrown. */
+function clean(
+  fields: readonly IAutoMovieMeshDeformationField[],
+): (mesh: IAutoMovieMesh, influence?: readonly IAutoMovieMeshDeformationInfluence[]) => IAutoMovieMesh {
+  const deform = createMeshDeformer(fields);
+  return (mesh: IAutoMovieMesh, influence?: readonly IAutoMovieMeshDeformationInfluence[]): IAutoMovieMesh => {
+    const result = deform(mesh, influence);
+    if (!result.success) throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
+    return result.value;
+  };
+}
+
 // Ported from the legacy host geometry/meshDeformation.test.ts.
 describe("createMeshDeformer", () => {
+  test("gives the mesh as it comes out and names what is wrong with it", (): void => {
+    const mesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices: [0, 1, 2],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: null,
+      skin: null,
+    };
+    const push: IAutoMovieMeshDeformationField = {
+      center: { x: 0, y: 0, z: 0 },
+      radius: { x: 0.25, y: 0.25, z: 0.25 },
+      displacement: { x: 2, y: 2, z: 0 },
+      stretch: { x: 0, y: 0, z: 0 },
+    };
+    const told = (
+      fields: readonly IAutoMovieMeshDeformationField[],
+      input: IAutoMovieMesh = mesh,
+      influence?: readonly IAutoMovieMeshDeformationInfluence[],
+    ): { value: IAutoMovieMesh | null; findings: [string, unknown][] } => {
+      const result = createMeshDeformer(fields)(input, influence);
+      assert.ok(!result.success);
+      return { value: result.value, findings: result.errors.map(({ path, value }) => [path, value]) };
+    };
+
+    // The first corner passes the opposite edge: the triangle is given turned.
+    const turned = told([push]);
+    assert.deepEqual(turned.value?.positions, [2, 2, 0, 1, 0, 0, 0, 1, 0]);
+    assert.deepEqual(turned.findings, [["$input.fields", [0]]]);
+
+    // A field without a size moves nothing, and the others still do.
+    const radius = { x: 0, y: 1, z: 1 };
+    const still = told([{ ...push, radius }]);
+    assert.deepEqual(still.value, mesh);
+    assert.deepEqual(still.findings, [["$input.fields[0].radius", radius]]);
+
+    // A vertex that leaves the range of numbers stays in its place.
+    const M: number = Number.MAX_VALUE;
+    const far: IAutoMovieMeshDeformationField = { ...push, displacement: { x: 0, y: 0, z: M } };
+    const kept = told([far, far]);
+    assert.deepEqual(kept.value, mesh);
+    assert.deepEqual(kept.findings, [["$input.fields", [0]]]);
+
+    // Stretched by -2 at its centre, the surface is mirrored there and stands.
+    const mirrored = told([{ ...push, displacement: { x: 0, y: 0, z: 0 }, stretch: { x: -2, y: 0, z: 0 } }], { ...mesh, indices: [] });
+    assert.deepEqual(mirrored.value?.positions, mesh.positions);
+    assert.deepEqual(mirrored.findings, [["$input.fields", [0]]]);
+
+    // A weight beyond its range counts as the nearest one within it.
+    const lift: IAutoMovieMeshDeformationField = { ...push, displacement: { x: 0, y: 0, z: 0.1 } };
+    const flat = { x: 0, y: 0, z: 0 };
+    const wide = told([lift], mesh, [1.5, 1, 1].map((weight: number) => ({ weight, gradient: flat })));
+    assert.deepEqual(wide.value, clean([lift])(mesh));
+    assert.deepEqual(wide.findings, [["$input.influence", [0]]]);
+
+    // Two vertices of one source that part keep no source.
+    const alias: IAutoMovieMesh = {
+      ...mesh,
+      positions: [...mesh.positions, 0, 0, 0],
+      normals: [...mesh.normals!, 0, 0, 1],
+      physicalVertices: {
+        sources: [0, 1, 2].map((id: number) => ({ domain: "sheet", id })),
+        vertices: [0, 1, 2, 0],
+      },
+    };
+    const parted = told([lift], alias, [1, 1, 1, 0].map((weight: number) => ({ weight, gradient: flat })));
+    assert.equal(parted.value?.positions[2], 0.1);
+    assert.equal(parted.value?.positions[11], 0);
+    assert.equal(parted.value?.physicalVertices, undefined);
+    assert.deepEqual(parted.findings.map(([path]) => path), ["$input.mesh.physicalVertices"]);
+
+    // Without whole triangles there is no mesh to give.
+    assert.equal(told([], { ...mesh, indices: [0, 1] }).value, null);
+  });
+
   test("detects triangle inversion and preserves orientation under valid deformation and scaling", (): void => {
     const mesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
@@ -52,7 +138,7 @@ describe("createMeshDeformer", () => {
       ["reversed", { ...mesh, indices: [2, 1, 0], normals: flipped }],
       ["flipped normals", { ...mesh, normals: flipped }],
     ] satisfies [string, IAutoMovieMesh][]) {
-      const p: ArrayLike<number> = createMeshDeformer([
+      const p: ArrayLike<number> = clean([
         field(0.2),
       ])(variant).positions;
       assert(
@@ -65,7 +151,7 @@ describe("createMeshDeformer", () => {
       assert(
         throwsError(
           (): unknown =>
-            createMeshDeformer([field(0.5)])(variant),
+            clean([field(0.5)])(variant),
           "nonzero source and output area without overflow",
         ),
         `${label} collapse`,
@@ -73,7 +159,7 @@ describe("createMeshDeformer", () => {
       assert(
         throwsError(
           (): unknown =>
-            createMeshDeformer([field(2)])(variant),
+            clean([field(2)])(variant),
           "opposes its transported surface orientation",
         ),
         `${label} reversal`,
@@ -81,7 +167,7 @@ describe("createMeshDeformer", () => {
     }
     assert.deepStrictEqual(JSON.stringify(mesh), before, "input kept");
 
-    const turned: IAutoMovieMesh = createMeshDeformer([
+    const turned: IAutoMovieMesh = clean([
       {
         ...field(0),
         radius: { x: 1000, y: 1000, z: 1000 },
@@ -95,14 +181,14 @@ describe("createMeshDeformer", () => {
       "half turn",
     );
 
-    const identity = createMeshDeformer([]);
+    const identity = clean([]);
     const tiny: IAutoMovieMesh = {
       ...mesh,
       positions: mesh.positions.map((v: number): number => v * 1e-80),
     };
     assert.deepStrictEqual(identity(tiny).positions, tiny.positions, "tiny");
     assert.deepStrictEqual(
-      createMeshDeformer([field(2)])({
+      clean([field(2)])({
         ...mesh,
         indices: [],
       }).positions,
@@ -145,7 +231,7 @@ describe("createMeshDeformer", () => {
     assert(
       throwsError(
         (): unknown =>
-          createMeshDeformer([field(1e308)])(mesh),
+          clean([field(1e308)])(mesh),
         "nonzero source and output area without overflow",
       ),
       "area overflow",
@@ -163,7 +249,7 @@ describe("createMeshDeformer", () => {
     };
 
     for (const stretch of [1e150, 1e155]) {
-      const apply = createMeshDeformer([
+      const apply = clean([
         {
           center: { x: 0, y: 0, z: 0 },
           radius: { x: 1e160, y: 1e160, z: 1e160 },
@@ -191,7 +277,7 @@ describe("createMeshDeformer", () => {
           displacement: { x: 0, y: 0, z: amount * radius },
           stretch: { x: 0, y: 0, z: 0 },
         };
-        const result: IAutoMovieMesh = createMeshDeformer(
+        const result: IAutoMovieMesh = clean(
           [influence],
         )({
           positions: [radius / 2, 0, 0, 0, 0, 0],
@@ -235,7 +321,7 @@ describe("createMeshDeformer", () => {
       skin: null,
     };
     const before: string = JSON.stringify(line);
-    const apply = createMeshDeformer([field]);
+    const apply = clean([field]);
     field.displacement.z = 100;
     const lifted: IAutoMovieMesh = apply(line);
     const length: number = Math.hypot(27 / 32, 1);
@@ -276,7 +362,7 @@ describe("createMeshDeformer", () => {
       "outside support",
     );
     assert.deepStrictEqual(
-      createMeshDeformer([])(line),
+      clean([])(line),
       line,
       "no fields",
     );
@@ -303,7 +389,7 @@ describe("createMeshDeformer", () => {
       assert(
         throwsError(
           (): unknown =>
-            createMeshDeformer([{ ...base, radius }]),
+            clean([{ ...base, radius }])(line),
           "vectors and strictly positive radii",
         ),
         `radius ${radius.x}`,
@@ -313,26 +399,28 @@ describe("createMeshDeformer", () => {
       ...base,
       displacement: { x: 0, y: 0, z: M },
     };
-    for (const [label, fields] of [
+    for (const [label, fields, reason] of [
       [
         "stretch -2",
         [{ ...base, displacement: zero, stretch: { x: -2, y: 0, z: 0 } }],
+        "local surface orientation",
       ],
       [
         "stretch -1",
         [{ ...base, displacement: zero, stretch: { x: -1, y: 0, z: 0 } }],
+        "local surface orientation",
       ],
-      ["stretch MAX", [{ ...base, stretch: { x: M, y: M, z: M } }]],
-      ["displacement MAX twice", [huge, huge]],
-    ] satisfies [string, IAutoMovieMeshDeformationField[]][])
+      ["stretch MAX", [{ ...base, stretch: { x: M, y: M, z: M } }], "local surface orientation"],
+      ["displacement MAX twice", [huge, huge], "must not overflow"],
+    ] satisfies [string, IAutoMovieMeshDeformationField[], string][])
       assert(
         throwsError(
-          (): unknown => createMeshDeformer(fields)(line),
-          "local surface orientation",
+          (): unknown => clean(fields)(line),
+          reason,
         ),
         label,
       );
-    createMeshDeformer([
+    clean([
       { ...base, displacement: zero, stretch: { x: -0.99, y: 0, z: 0 } },
     ])(line);
   });
@@ -351,7 +439,7 @@ describe("createMeshDeformer", () => {
       displacement: { x: 0, y: 0, z: 1 },
       stretch: { x: 0, y: 0, z: 0 },
     };
-    const apply = createMeshDeformer([field]);
+    const apply = clean([field]);
     function constant(weight: number): IAutoMovieMeshDeformationInfluence[] {
       return [0, 1, 2].map(() => ({ weight, gradient: { x: 0, y: 0, z: 0 } }));
     }
@@ -385,7 +473,7 @@ describe("createMeshDeformer", () => {
     assert.deepStrictEqual(apply(mesh, constant(0)), mesh, "zero mask");
     assert.deepStrictEqual(apply(mesh, constant(1)), apply(mesh), "unit mask");
 
-    const reflect = createMeshDeformer([
+    const reflect = clean([
       {
         ...field,
         displacement: { x: 0, y: 0, z: 0 },
@@ -411,7 +499,7 @@ describe("createMeshDeformer", () => {
         label,
       );
 
-    const translate = createMeshDeformer([
+    const translate = clean([
       {
         ...field,
         radius: { x: 1000, y: 1000, z: 1000 },

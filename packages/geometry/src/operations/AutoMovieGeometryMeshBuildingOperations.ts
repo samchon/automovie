@@ -50,9 +50,10 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    * @param props.heights One height per vertex, metres, finite, positive
    *   outward.
    * @returns The displaced surface: new positions, limit positions and normals
-   *   over the same topology.
-   * @throws Error when the heights do not match the vertices or are not finite,
-   *   or a displacement turns the quads around a normal over.
+   *   over the same topology. Errors beside it name a wrong count of heights,
+   *   whose missing ones count as zero, vertices whose normals cancel out, which
+   *   stay in place, and normals whose quads are turned over or pressed flat,
+   *   which take the direction of the displaced quads.
    */
   export const displaceSurface = internalDisplaceSurface;
 
