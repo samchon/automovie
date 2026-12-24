@@ -21,18 +21,21 @@ import { mirrorSides } from "./mirrorSides";
  * @param joints Every joint of the model.
  * @param sites Every site of the model that all its variants have.
  * @param feet Ids of the effectors that bear it.
+ * @param paired Each id on the left with its counterpart on the right, of joints,
+ *   sites and effectors. Those that this model lacks are left out.
  * @param hangs Whether its feet stand below it by its weight, as those of an
  *   animal that walks on the ground. False for one that clings to a wall.
  * @param turned Joints of one axis in the middle whose turn changes its sense in
  *   a mirror.
  */
 export function stateLeggedRig<Dimension extends string>({
-  entity, joints, sites, feet, hangs, turned,
+  entity, joints, sites, feet, paired, hangs, turned,
 }: {
   readonly entity: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
   readonly joints: readonly ISidedJoint[];
   readonly sites: readonly Readonly<Record<"id", string>>[];
   readonly feet: readonly string[];
+  readonly paired: readonly (readonly [left: string, right: string])[];
   readonly hangs: boolean;
   readonly turned?: readonly string[];
 }): IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension> {
@@ -59,6 +62,7 @@ export function stateLeggedRig<Dimension extends string>({
           [...sites, ...entity.effectors, ...(entity.rig?.sites ?? [])].map(
             ({ id }) => id,
           ),
+          paired,
           turned ?? [],
         ),
       ],

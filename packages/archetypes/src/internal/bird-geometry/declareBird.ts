@@ -364,6 +364,7 @@ export function declareBird(
       joints,
       sites: [],
       feet: effectors.map(({ id }) => id),
+      paired: PAIRS,
       hangs: true,
     }),
     physics: { mass, material: "skin", acoustic: "soft" },
@@ -377,6 +378,15 @@ type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 function either(degrees: number): IAutoMovieAngleRange {
   return { min: -degrees, max: degrees };
 }
+
+/** Each joint on the left with its counterpart on the right. The foot is also a sole. */
+const PAIRS = [
+  ["leftKnee", "rightKnee"],
+  ["leftHock", "rightHock"],
+  ["leftFoot", "rightFoot"],
+  ["leftShoulder", "rightShoulder"],
+  ["leftWrist", "rightWrist"],
+] as const;
 
 /** Each side, its sense along X and the ends of its arm wing. */
 const SIDES = [

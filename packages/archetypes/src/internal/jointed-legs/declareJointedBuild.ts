@@ -241,6 +241,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       entity: { root: build.root, effectors }, joints, sites: [], feet: effectors.map((
         { id },
       ) => id), hangs: false,
+      paired: pairsOf(build),
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
     }),
@@ -262,6 +263,16 @@ function copiesOf(part: IJointedBuild.IPart): readonly ICopy[] {
         { side: "right", sign: -1, prefix: "right" },
       ]
     : [{ side: undefined, sign: 1, prefix: "" }];
+}
+
+/** Each joint and foot of a left copy with that of the right copy. */
+function pairsOf(build: IJointedBuild): (readonly [left: string, right: string])[] {
+  return [
+    ...build.bodies.flatMap(({ paired, joint }) =>
+      paired && joint !== undefined ? [joint.id] : []),
+    ...build.limbs.flatMap(({ id, paired, points }) =>
+      paired ? [id, ...points.slice(1).map((_, index) => `${id}Joint${index + 1}`)] : []),
+  ].map((id) => [`left${id}`, `right${id}`]);
 }
 
 /**

@@ -14,6 +14,7 @@ import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import type { DogCohort } from "./DogCohort";
+import { QUADRUPED_PAIRS } from "./QUADRUPED_PAIRS";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 import { buildDogBody } from "./buildDogBody";
@@ -176,7 +177,7 @@ export function createDogArchetype(
     joints: rig.joints,
     entity: stateLeggedRig({
       entity: rig.entity, joints: rig.joints, sites: rig.sites ?? [],
-      feet: AutoMovieArchetypeQuadrupedBody.LIMBS, hangs: true,
+      feet: AutoMovieArchetypeQuadrupedBody.LIMBS, paired: QUADRUPED_PAIRS, hangs: true,
     }),
     sites: touching(rig.sites ?? []),
     physics: { mass: { dimension: "mass" }, material: "skin" },

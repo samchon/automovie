@@ -53,17 +53,17 @@ const STICK = 1.25 * G.stickHeight;
 
 /** A stick held over at one end stands its length to that side of its pivot. */
 const tilted = (
-  joint: "leftStickPitch" | "leftStickRoll" | "rightStickPitch" | "rightStickRoll",
+  side: "left" | "right",
+  axis: "Pitch" | "Roll",
   end: "travel" | "reverse",
 ): IArchetypeCase => {
-  const left = joint.startsWith("left");
   const lean = (end === "travel" ? 1 : -1) * STICK * Math.sin(TILT);
-  const pitch = joint.endsWith("Pitch");
+  const pitch = axis === "Pitch";
   return {
     create: () => gamepad(),
-    state: travelEndState(joint, end),
-    promises: placedAt(left ? "leftStick" : "rightStick", {
-      x: (left ? 0.5 : -0.5) * G.stickSpread - (pitch ? 0 : lean),
+    state: travelEndState(`${side}Stick${axis}`, end),
+    promises: placedAt(`${side}Stick`, {
+      x: (side === "left" ? 0.5 : -0.5) * G.stickSpread - (pitch ? 0 : lean),
       y: G.bodyHeight + STICK * Math.cos(TILT),
       z: -0.2 * G.bodyDepth + (pitch ? lean : 0),
     }),
@@ -183,10 +183,10 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("leftCap", "y", "max", G.bodyHeight + 1.5 * G.stickHeight),
     ],
   },
-  "gamepad-left-stick-pushed": tilted("leftStickPitch", "travel"),
-  "gamepad-left-stick-pulled": tilted("leftStickPitch", "reverse"),
-  "gamepad-right-stick-rolled": tilted("rightStickRoll", "travel"),
-  "gamepad-right-stick-rolled-back": tilted("rightStickRoll", "reverse"),
+  "gamepad-left-stick-pushed": tilted("left", "Pitch", "travel"),
+  "gamepad-left-stick-pulled": tilted("left", "Pitch", "reverse"),
+  "gamepad-right-stick-rolled": tilted("right", "Roll", "travel"),
+  "gamepad-right-stick-rolled-back": tilted("right", "Roll", "reverse"),
   "gamepad-left-trigger-pulled": pulled("left"),
   "gamepad-right-trigger-pulled": pulled("right"),
   "gamepad-d-pad-up-pressed": pressed("dPadUp", "dPadUpKey", "dPadDownKey"),

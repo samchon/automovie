@@ -12,6 +12,7 @@ import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDra
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
+import { QUADRUPED_PAIRS } from "./QUADRUPED_PAIRS";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
@@ -153,6 +154,7 @@ export function declareQuadrupedAnimal<Id extends string>(
         site,
       ) => site.id === id))),
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS,
+      paired: QUADRUPED_PAIRS,
       hangs: true,
     }),
     physics: { mass: { dimension: "mass" }, material: "skin" },

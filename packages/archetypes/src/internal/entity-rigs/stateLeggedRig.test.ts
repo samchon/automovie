@@ -35,6 +35,13 @@ describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) =
       } else assert.equal(images.has(id), false, id);
   });
 
+  test("states the counterpart of every site and foot of one side", (): void => {
+    const images = new Map(mirror.parts.map(({ from, to }) => [from, to]));
+    for (const { id } of [...(animal.sites ?? []), ...animal.entity!.effectors, ...rig!.sites!])
+      if (id.startsWith("left")) assert.equal(images.get(id), id.replace("left", "right"));
+      else if (id.endsWith("Left")) assert.equal(images.get(id), id.replace(/Left$/u, "Right"));
+  });
+
   test("rests on its breastbone and on the flank, stifle, hock and carpus of either side", (): void => {
     const images = new Map(mirror.parts.map(({ from, to }) => [from, to]));
     assert.deepEqual(rig!.sites!.map(({ id }) => id).sort(), [
@@ -57,7 +64,7 @@ test("a body in the middle turns the other way on the hinge that is named, and n
   const { rig } = stateLeggedRig({
     entity: { effectors: [{ id: "Foot", kind: "foot", at: { part: null }, chain: ["knee"] }] },
     joints: [{ id: "tail", kind: "hinge", rides: null }, { id: "knee", kind: "hinge", rides: null }],
-    sites: [], feet: ["Foot"], hangs: false, turned: ["tail"],
+    sites: [], feet: ["Foot"], paired: [["leftFoot", "rightFoot"]], hangs: false, turned: ["tail"],
   });
   assert.deepEqual(rig!.ends, [{ id: "Foot", from: "root", site: "Foot" }]);
   assert.deepEqual(rig!.symmetries![0]!.values, [{ coordinate: { of: "tail" }, factor: -1, offset: 0 }]);

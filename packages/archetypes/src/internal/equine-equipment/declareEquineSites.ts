@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
+import { QUADRUPED_LIMB_PLACES } from "../quadruped-anatomy/QUADRUPED_LIMB_PLACES";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
@@ -66,7 +67,7 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
               part: AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
               axes: "model",
               facing: {
-                out: { x: limb.startsWith("left") ? 1 : -1, y: 0, z: 0 },
+                out: { x: QUADRUPED_LIMB_PLACES[limb].across, y: 0, z: 0 },
                 along: "y",
               },
             },

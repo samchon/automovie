@@ -12,6 +12,7 @@ import type { IQuadrupedProportionsBodyMass } from "./IQuadrupedProportionsBodyM
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
+import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 import { declareQuadrupedEntity } from "./declareQuadrupedEntity";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedHead } from "./declareQuadrupedHead";
@@ -244,8 +245,8 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
     parts.push(
       ...declareQuadrupedLimb(limb, body, withers, {
-        x: limb.startsWith("left") ? track : scaled(-1, track),
-        z: limb.endsWith("Fore") ? middle : behind,
+        x: scaled(QUADRUPED_LIMB_PLACES[limb].across, track),
+        z: QUADRUPED_LIMB_PLACES[limb].end === "fore" ? middle : behind,
       }),
     );
   const head = declareQuadrupedHead(body, withers);
