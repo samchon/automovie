@@ -15,6 +15,7 @@ import { borneCases } from "./borneCases";
 import { bowCases } from "./bowCases";
 import { cabinCases } from "./cabinCases";
 import { caneCases } from "./caneCases";
+import { cannonCases } from "./cannonCases";
 import { carCases } from "./carCases";
 import { careCases } from "./careCases";
 import { carryingCases } from "./carryingCases";
@@ -105,6 +106,7 @@ import { voiceCases } from "./voiceCases";
 import { walkingStyleCases } from "./walkingStyleCases";
 import { walkTogetherCases } from "./walkTogetherCases";
 import { wardrobeCases } from "./wardrobeCases";
+import { weaponCases } from "./weaponCases";
 import { weatherCases } from "./weatherCases";
 import { wheelchairCases } from "./wheelchairCases";
 import { wipeCases } from "./wipeCases";
@@ -117,7 +119,7 @@ export function listStagedCases(): readonly IStagedCase[] {
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
     ...restlessCases(), ...selfTouchCases(), ...emoteCases(), ...walkingStyleCases(),
     ...drillCases(), ...oneLegCases(), ...plyometricCases(), ...kneelCases(),
-    ...activityCases(), ...aerialCases(), ...archeryCases(), ...crossbowCases(), ...firearmCases(), ...gymnasticsCases(), ...rifleCases(), ...swimCases(), ...tumblingCases(),
+    ...activityCases(), ...aerialCases(), ...archeryCases(), ...cannonCases(), ...crossbowCases(), ...firearmCases(), ...gymnasticsCases(), ...rifleCases(), ...swimCases(), ...tumblingCases(), ...weaponCases(),
     ...cabinCases(), ...carCases(), ...luggageCases(), ...pushedCases(), ...transitCases(), ...wheelchairCases(),
     ...caneCases(), ...leadCases(), ...ridingCases(), ...besideVehicleCases(),
     ...bedCases(), ...craftCases(), ...householdCases(), ...kitchenCases(), ...logisticsCases(), ...medicalCases(), ...officeCases(), ...outdoorCases(),
