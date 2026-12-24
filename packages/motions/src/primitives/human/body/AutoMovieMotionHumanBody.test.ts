@@ -336,6 +336,11 @@ describe("compiler humanoid body products", () => {
     const unweighed = weigh({ id: "without-segment-masses", segmentMasses: null });
     assert.equal(unweighed.mass, ANALYTIC_MASS_KG);
     assert.equal(unweighed.told.length, 1);
+    // The rig of the same person has these masses too and says where they come from.
+    const rig = compiler.model.product(analyticHuman({ id: "rig-without-segment-masses", segmentMasses: null }), { type: "rig" });
+    if (!rig.success) assert.fail(JSON.stringify(rig.errors));
+    assert.ok(Math.abs(rig.value.links.reduce((sum, { mass }) => sum + mass!.mass, 0) - ANALYTIC_MASS_KG) < 1e-9);
+    assert.equal((rig.warnings ?? []).filter(({ path }) => path.includes("segmentMasses")).length, 1);
 
     const missingDigit: IAutoMovieHumanInput.ISegmentMass[] = analyticSegmentMasses().filter(
       (row) => row.bone !== "leftIndexDistal",

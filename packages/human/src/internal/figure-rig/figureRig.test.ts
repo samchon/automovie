@@ -304,8 +304,10 @@ describe("The rig of a person", (): void => {
     const single: string | undefined = known.find((value) => ![...assumed, legs].includes(value));
     assert.match(single!, /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
     assert.deepEqual(known, [...assumed, legs, single!].sort());
-    // Nobody measured a strength without a weight, so none is assumed either.
-    assert.deepEqual(named(unweighed), [...assumed].sort());
+    // Nobody measured a strength without a weight, so none is assumed either. The missing weight is told, and it has no value.
+    assert.deepEqual(named(unweighed), [...assumed, "null"].sort());
+    const missing = compiler.model.product(unweighed, { type: "rig" }).warnings?.filter(({ value }) => value === null);
+    assert.deepEqual(missing?.map(({ path }) => path.endsWith("massKg")), [true]);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
     const stiff: Rig = { ...rig, joints: rig.joints!.filter(({ id }) => id !== "jaw") };

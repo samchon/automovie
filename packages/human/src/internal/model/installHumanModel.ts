@@ -218,19 +218,19 @@ export function installHumanModel(
       const { joints } = person.value;
       const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
       if (!geometry.success) return geometry;
-      const masses = weights && segments(context, { type: "content", input: { rig, bones, stature, ...weights } });
-      // A weight that cannot be divided leaves the masses unknown, and the figure moves without them.
+      const masses = segments(context, { type: "content", input: { rig, bones, stature, ...weights } });
+      // Without a weight the masses are unknown, and the figure moves without them.
       const unweighed = [
-        ...(masses?.warnings ?? []),
-        ...(masses?.success === false ? masses.errors.map((error) => ({ ...error, severity: "warning" as const })) : []),
+        ...(masses.warnings ?? []),
+        ...(masses.success ? [] : masses.errors.map((error) => ({ ...error, severity: "warning" as const }))),
       ];
       const palms = figurePalms(person.value.skeleton, geometry.value);
       try {
         const made = figureRig("human", {
-          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses?.value?.segments ?? null,
+          joints, solids: geometry.value, palms: palms.regions, jaw: hinge, segments: masses.value?.segments ?? null,
           axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
-          person: masses?.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
+          person: masses.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
         });
         return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made)] };
       } catch (error) {
@@ -838,13 +838,6 @@ export function installHumanModel(
               const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
               if (!bones.success) return bones;
               const observations = member.field("segmentMasses")?.value;
-              const massKg = member.field("massKg")?.value;
-              const prior = member.field("prior")?.value;
-              const measured = member.child("bones") || member.child("observations")?.child(0);
-              // The generated figure divides a stated total. A measured one keeps no
-              // mass until its parts are weighed, and an index of mass weighs nobody.
-              const weighed = observations?.length || !measured && prior?.type !== "bmi" &&
-                (massKg !== undefined || prior?.type === "mass");
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
               // The jaw turns about the hinge of the skin that this person would have.
               const face = member.child("parameters") ? prepareHumanSurface(context, member, {
@@ -854,13 +847,16 @@ export function installHumanModel(
                 parameters: face.value.parameters, bind: face.value.bind, ...(face.value.jaw ? { jaw: face.value.jaw } : {}),
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
-              const reasons = [face, hinge].flatMap((result) => result === null ? [] :
+              const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((result) => result === null ? [] :
                 [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
-                  .map((error) => ({ ...error, severity: "warning" as const })));
+                  .map((error) => ({ ...error, severity: "warning" as const })))];
               const made = figure(context, { type: "content", input: {
                 jaw: hinge?.success ? hinge.value : null,
                 rig: rig.value, bones: bones.value,
-                weights: weighed ? { observations: observations?.length ? observations : undefined, massKg, prior } : null,
+                weights: {
+                  observations: observations?.length ? observations : undefined,
+                  massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                },
                 sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
               } });
               return made.success
@@ -870,13 +866,7 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member) return unavailable("humanSegments", "a registered Human");
               const observations = member.field("segmentMasses")?.value;
-              if (!observations?.length && (member.child("bones") || member.child("observations")?.child(0)))
-                told.push({
-                  ...humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
-                    "measured masses for every physical carrier, including the fingers",
-                    "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
-                  severity: "warning",
-                });
+              told.push(...unweighedParts(member));
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
@@ -1006,8 +996,8 @@ interface ISegments {
 }
 
 interface IFigure extends Pick<ISegments, "rig" | "bones"> {
-  /** What the person weighs, or `null` where nobody weighed them. */
-  readonly weights: Pick<ISegments, "observations" | "massKg" | "prior"> | null;
+  /** What is known of the person's weight. */
+  readonly weights: Pick<ISegments, "observations" | "massKg" | "prior">;
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;
   /** The hinge of the jaw, or `null` where it cannot be placed. */
@@ -1073,6 +1063,19 @@ function unavailable(
     success: false, value: null,
     errors: [humanFinding("human." + name, "unsupported", [], expected, `Cannot resolve ${name} without ${expected}.`)],
   };
+}
+
+/** Tell that the masses of a person whose joints were measured come from a prior, where no part was weighed. */
+function unweighedParts(
+  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
+): readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
+  if (member.field("segmentMasses")?.value?.length || !(member.child("bones") || member.child("observations")?.child(0))) return [];
+  return [{
+    ...humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
+      "measured masses for every physical carrier, including the fingers",
+      "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
+    severity: "warning",
+  }];
 }
 
 function site(source: IAutoMovieCompilerModel.IProduct[0]): IAutoMovieCompilerRequest.ISite {
