@@ -18,6 +18,7 @@ import { fineTolerance } from "./fineTolerance";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
 import { joinKnots } from "./joinKnots";
+import { lateBends } from "./lateBends";
 import { relativeMotion } from "./relativeMotion";
 
 /**
@@ -50,12 +51,12 @@ export function trackFrames(props: {
     ? frames
     : [...frames, within];
   // A frame that is made of others may read what its bodies carry, and that changes at moments.
-  const bends: readonly number[] = [
+  const bends: readonly number[] = lateBends([
     ...(asked.some(({ type }) => type === "derived")
       ? [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]
       : bendsOf(staging, pieces, asked.flatMap(bodiesOfFrame))),
     ...(loose?.bends ?? []),
-  ];
+  ], asked);
   const known: Map<string, IAutoMovieStagingResult<readonly IMoving[]>> = new Map();
   const readAll = (
     second: number,

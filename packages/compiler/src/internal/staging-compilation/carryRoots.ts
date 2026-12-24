@@ -24,6 +24,7 @@ import { carryMotion } from "./carryMotion";
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
 import { cutPieces } from "./cutPieces";
+import { delaysOfFrame } from "./delaysOfFrame";
 import { findCurveChange } from "./findCurveChange";
 import { findPieceChanges } from "./findPieceChanges";
 import { fitMotion } from "./fitMotion";
@@ -244,12 +245,15 @@ function listReads(
     });
   const bearer: number =
     holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
+  /** A way in a frame with a delay reads its leader before the section as well. */
+  const wait: number =
+    typeof by === "object" ? Math.max(...delaysOfFrame(by.way.in)) : 0;
   return [
     { body, interval: by === "base" ? interval : begin, root: true },
     ...(bearer === -1 ? [] : [{ body: bearer, interval: begin, root: false }]),
     ...sourcesOfSection(staging, section).map((one) => ({
       body: one,
-      interval,
+      interval: { start: interval.start - wait, end: interval.end },
       root: false,
     })),
   ];

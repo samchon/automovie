@@ -19,6 +19,7 @@ import { fineTolerance } from "./fineTolerance";
 import { fitMotion } from "./fitMotion";
 import { followLoose } from "./followLoose";
 import { frameMotion } from "./frameMotion";
+import { lateBends } from "./lateBends";
 import { leavesOnLoose } from "./leavesOnLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { relativeMotion } from "./relativeMotion";
@@ -62,11 +63,14 @@ export function trackFrame(
   const { bends, placeAt } = followed.value;
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: life,
-    bends: [
-      ...seconds,
-      ...bendsOf(staging, pieces, bodiesOfFrame(inner)),
-      ...bends,
-    ],
+    bends: lateBends(
+      [
+        ...seconds,
+        ...bendsOf(staging, pieces, bodiesOfFrame(inner)),
+        ...bends,
+      ],
+      [inner],
+    ),
     read: (second, side) => {
       const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         timed,

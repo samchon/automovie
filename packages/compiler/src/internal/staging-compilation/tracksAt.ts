@@ -11,8 +11,8 @@ import { readFrameCurves } from "./readFrameCurves";
  * Read at one second every frame that belongs to another movement, among some frames and those of
  * which they are made.
  *
- * One that stays where it was at another moment is not looked into, because its inner frame is read
- * at that moment. A frame without a track there has no entry, and whoever places it tells that.
+ * One that stays from another moment or that has a delay is not looked into, because its inner frame is
+ * read at that second. A frame without a track there has no entry, and whoever places it tells that.
  */
 export function tracksAt(
   tracks: readonly AutoMovieKinematicsFrameReading.ITrack[],
@@ -22,7 +22,12 @@ export function tracksAt(
 ): readonly AutoMovieKinematicsFrameReading.IKept[] {
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   const walk = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type !== "derived" || frame.rule.type === "held") return;
+    if (
+      frame.type !== "derived" ||
+      frame.rule.type === "held" ||
+      frame.rule.type === "delayed"
+    )
+      return;
     if (frame.rule.type !== "base") {
       frame.of.forEach(walk);
       return;

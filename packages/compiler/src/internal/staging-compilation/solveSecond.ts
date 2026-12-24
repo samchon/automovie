@@ -16,6 +16,7 @@ import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
 import { countsOnSide } from "./countsOnSide";
+import { followDelays } from "./followDelays";
 import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
@@ -35,6 +36,8 @@ import { waysAt } from "./waysAt";
  *
  * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
  * is asked for no more slip than it has already. One that is locked there stands at its value.
+ *
+ * What a statement reads with a delay comes from `pieces`, where whoever leads is finished.
  *
  * With `rated` the places stay those of `near`, and only the rates are found that serve one side.
  *
@@ -95,14 +98,25 @@ export function solveSecond(
 
   const side: AutoMovieCompilerSide = rated ??
     (second === seconds[1] ? "left" : "right");
+  const counted: Int32Array = Int32Array.from(
+    activeAt(timed.staging, seconds, second),
+  ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated));
+  const followed: ITimed = followDelays(
+    timed,
+    pieces,
+    counted,
+    [
+      second,
+      ...Array.from(keptMoments(timed, counted), (moment) => seconds[moment]!),
+    ],
+    side,
+  );
   const { staging, active } = openOwnMoment({
-    staging: timed.staging,
+    staging: followed.staging,
     reads,
     seconds,
     second,
-    active: Int32Array.from(
-      activeAt(timed.staging, seconds, second),
-    ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated)),
+    active: counted,
   });
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
   for (const moment of keptMoments(timed, active)) {
@@ -177,7 +191,7 @@ export function solveSecond(
       ...(props.rates === undefined ? {} : { rates: props.rates }),
       stated: props.stated,
       bases: basesAt(staging, seconds, second),
-      tracks: timed.tracks,
+      tracks: followed.tracks,
     },
   );
   if (!answer.success) return answer;

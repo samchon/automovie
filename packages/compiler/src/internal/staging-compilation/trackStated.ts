@@ -22,8 +22,8 @@ import { trackFrames } from "./trackFrames";
  * Follow a frame of a statement through a finished movement, or answer `null`
  * when it cannot be followed, which is told.
  *
- * One that stays where something is at a second that is only being found now is
- * read where the finding begins, and that is told.
+ * One that is read where something is at another second, and that second is only
+ * being found now, is read where the finding begins, and that is told.
  *
  * @param props.runs What ran in the movement.
  * @param props.finds Whether the movement of a part is found only now.
@@ -51,13 +51,17 @@ export function trackStated(props: {
   const tell = (finding: IPasses.IFinding): void =>
     props.tell({ ...finding, segments });
 
-  /** What a frame stays with at a second that is only being found, or `null`. */
+  /** What a frame names at another second that is only being found, or `null`. */
   const waitsFor = (
     frame: IAutoMovieResolvedFrame,
   ): IAutoMovieResolvedFrame | null => {
-    if (frame.type !== "derived" || frame.rule.type !== "held") return null;
-    const inner: IAutoMovieResolvedFrame = frame.of[0]!;
-    return seconds[frame.moment]! > begin && isFound(inner) ? inner : null;
+    if (frame.type !== "derived") return null;
+    const { rule, of, moment } = frame;
+    if (rule.type !== "held" && rule.type !== "delayed") return null;
+    const last: number =
+      rule.type === "held" ? seconds[moment]! : interval.end - rule.seconds;
+    const inner: IAutoMovieResolvedFrame = of[0]!;
+    return last > begin && isFound(inner) ? inner : null;
   };
   /** Whether something that is found only now places a frame. */
   const isFound = (frame: IAutoMovieResolvedFrame): boolean => {
@@ -69,7 +73,8 @@ export function trackStated(props: {
     if (frame.type === "fixed")
       return body !== -1 && finds({ body, link: frame.link, loose: null });
     if (frame.rule.type === "base") return false;
-    if (frame.rule.type === "held") return waitsFor(frame) !== null;
+    if (frame.rule.type === "held" || frame.rule.type === "delayed")
+      return waitsFor(frame) !== null;
     return (
       frame.of.some(isFound) ||
       Array.from(frame.bodies).some((one) =>
@@ -121,7 +126,7 @@ export function trackStated(props: {
       segments,
       value: begin,
       expected: "A place at a second that is known before",
-      reason: `One of its frames stays where something is later, and the movement of that is found together with this statement. Its place at ${begin} s is taken.`,
+      reason: `One of its frames is read where something is at another second, and the movement of that is found together with this statement. Its place at ${begin} s is taken.`,
       fix: "Name an earlier moment, or a frame that something else leads.",
     }),
   );

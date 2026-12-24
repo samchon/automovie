@@ -47,7 +47,7 @@ describe("A frame of another movement at one second", (): void => {
     assert.equal(found.frame, inner);
   });
 
-  test("one of another body, one outside of its time and one of another moment have none", (): void => {
-    assert.deepEqual([read(based(1), 1.5), read(based(0), 0.5), read(based(0), 3.5), read(made("held", [based(0)], 2), 1.5)], [[], [], [], []]);
+  test("one of another body, one outside of its time and one of another second have none", (): void => {
+    assert.deepEqual([read(based(1), 1.5), read(based(0), 0.5), read(based(0), 3.5), read(made("held", [based(0)], 2), 1.5), read(made("delayed", [based(0)]), 1.5)], [[], [], [], [], []]);
   });
 });

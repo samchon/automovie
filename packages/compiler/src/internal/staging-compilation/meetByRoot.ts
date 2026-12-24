@@ -46,7 +46,7 @@ export function meetByRoot(
     pair,
     second,
     "left",
-    (at) =>
+    (at, side) =>
       at === second
         ? { success: true, value: pose }
         : readPose({
@@ -55,7 +55,7 @@ export function meetByRoot(
             pieces,
             bodies: staging.bodies.keys(),
             second: at,
-            side: "left",
+            side,
           }),
   );
   if (!kept.success) return kept;

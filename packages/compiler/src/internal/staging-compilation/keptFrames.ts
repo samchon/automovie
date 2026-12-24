@@ -1,11 +1,13 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+import { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
+import type { ILooseFollowed } from "./ILooseFollowed";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { placeFramesIn } from "./placeFramesIn";
@@ -13,41 +15,96 @@ import { tracksAt } from "./tracksAt";
 
 /**
  * Place every frame that the pose of a second does not tell: one that stays where it was at another
- * moment, an inner one before the frame that is made of it, and one that the bases alone place.
+ * moment, one that follows with a delay, and one that the bases alone place.
+ *
+ * What such a frame names is placed at its own second first, however many of them stand inside of each
+ * other. One with a delay goes on, so it has the velocity of that second. It stands until its delay has
+ * passed.
  *
  * @param second The second at which the frames are read.
- * @param poseAt Reads all bodies at the second of a moment.
+ * @param poseAt Reads all bodies at another second.
+ * @param looseAt Tells where the frames on loose parts are there. Absent, one of them has no place.
  */
 export function keptFrames(
-  { passes, staging, schedule, tracks = [] }: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
+  timed: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
   side: AutoMovieCompilerSide,
-  poseAt: (second: number) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
+  poseAt: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
+  looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IKept[]> {
+  const { passes, staging, schedule: { seconds }, tracks = [] } = timed;
+  /** When a frame of another second is read, or `null` for one of this second. */
+  const thenOf = (
+    frame: IAutoMovieResolvedFrameDerived,
+  ): AutoMovieKinematicsFrameReading.IDelayed | null => {
+    const { rule, moment } = frame;
+    if (rule.type === "held")
+      return { second: seconds[moment]!, side: "left", stands: true };
+    if (rule.type !== "delayed") return null;
+    const ago: number = second - rule.seconds;
+    // A knot is a sum of two seconds. Its difference misses the moment by the rounding, and then one side would be read as the other.
+    const then: number =
+      seconds.find(
+        (one) => Math.abs(one - ago) <= ROUNDING * Math.max(1, Math.abs(second)),
+      ) ?? ago;
+    return AutoMovieKinematicsFrameReading.delay(
+      { ...frame, rule: { ...rule, seconds: 0 } },
+      then,
+      side,
+      seconds[0]!,
+      (body) => seconds[staging.bodies[body]!.from]!,
+    );
+  };
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   const keep = (
     frame: IAutoMovieResolvedFrame,
   ): IAutoMovieStagingResult<null> => {
     if (frame.type !== "derived") return { success: true, value: null };
-    for (const inner of frame.of) {
-      const one: IAutoMovieStagingResult<null> = keep(inner);
-      if (!one.success) return one;
+    const then: AutoMovieKinematicsFrameReading.IDelayed | null = thenOf(frame);
+    if (then === null) {
+      for (const inner of frame.of) {
+        const one: IAutoMovieStagingResult<null> = keep(inner);
+        if (!one.success) return one;
+      }
+      return { success: true, value: null };
     }
-    if (frame.rule.type !== "held") return { success: true, value: null };
-    const then: number = schedule.seconds[frame.moment]!;
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseAt(then);
+    const inner: IAutoMovieResolvedFrame = frame.of[0]!;
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseAt(
+      then.second,
+      then.side,
+    );
     if (!pose.success) return pose;
+    const within: ReturnType<typeof keptFrames> = keptFrames(
+      timed,
+      [inner],
+      then.second,
+      then.side,
+      poseAt,
+      looseAt,
+    );
+    if (!within.success) return within;
     const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
       passes,
       staging,
       pose: pose.value,
-      frames: [frame.of[0]!],
-      relations: activeAt(staging, schedule.seconds, then),
-      kept: [...kept, ...tracksAt(tracks, [frame.of[0]!], then, "left")],
+      frames: [inner],
+      relations: activeAt(staging, seconds, then.second),
+      kept: within.value,
+      loose: looseAt(then.second, then.side),
     });
     if (!placed.success) return placed;
-    kept.push({ frame, at: placed.value[0]!.at });
+    const { at, velocity } = placed.value[0]!;
+    kept.push(
+      { frame, at, ...(then.stands || velocity === null ? {} : { velocity }) },
+      // One that stays is at one place at every second, so it is known here as well.
+      ...within.value.filter(
+        ({ frame: one }) => one.type === "derived" && one.rule.type === "held",
+      ),
+    );
     return { success: true, value: null };
   };
   for (const frame of frames) {
@@ -60,3 +117,6 @@ export function keptFrames(
     value: [...kept, ...tracksAt(tracks, frames, second, side)],
   };
 }
+
+/** Greatest share by which the sum and the difference of two seconds may be rounded. */
+const ROUNDING: number = 4 * Number.EPSILON;

@@ -39,6 +39,7 @@ import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
 import { settleMoments } from "./settleMoments";
 import { silenceReading } from "./silenceReading";
+import { tellDelayRings } from "./tellDelayRings";
 
 /**
  * Give every moment its second, and every way its time.
@@ -248,6 +249,7 @@ export function setTimes(props: {
   );
   if (!steps.success) return steps;
   const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
+  tellDelayRings(ordered);
   // Who leads what rolls follows from everything else that is known by now.
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
   const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);

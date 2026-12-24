@@ -24,6 +24,7 @@ import { carryMotion } from "./carryMotion";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
 import { invertMotion } from "./invertMotion";
+import { lateBends } from "./lateBends";
 import { relativeMotion } from "./relativeMotion";
 import { stagingFinding } from "./stagingFinding";
 
@@ -81,7 +82,7 @@ export function trackEdge(
     : ends.flatMap(bodiesOfFrame);
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
-    bends: bendsOf(staging, pieces, bodies),
+    bends: lateBends(bendsOf(staging, pieces, bodies), ends),
     read: (second, side) => {
       const now: ReturnType<typeof read> = read(second, side);
       if (!now.success) return now;

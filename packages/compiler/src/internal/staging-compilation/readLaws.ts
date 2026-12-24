@@ -315,5 +315,7 @@ type IOnLink = Pick<IAutoMovieResolvedFrameFixed, "body" | "link">;
 
 /** Whether a frame is told by a movement of its own, whatever its inner frame does now. */
 function stays({ rule }: IAutoMovieResolvedFrameDerived): boolean {
-  return rule.type === "held" || rule.type === "base";
+  return (
+    rule.type === "held" || rule.type === "delayed" || rule.type === "base"
+  );
 }

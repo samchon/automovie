@@ -21,6 +21,7 @@ import { fineTolerance } from "./fineTolerance";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
 import { isSameFrame } from "./isSameFrame";
+import { lateBends } from "./lateBends";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { placeFinding } from "./placeFinding";
 import { relativeMotion } from "./relativeMotion";
@@ -73,7 +74,7 @@ export function wantedFrames(
     ) => [...move.times, ...turn.times])];
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
-      bends: [...own, ...bendsOf(staging, pieces, bodies)],
+      bends: lateBends([...own, ...bendsOf(staging, pieces, bodies)], frames),
       read: (second, side) => {
         const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
         if (!read.success) return read;

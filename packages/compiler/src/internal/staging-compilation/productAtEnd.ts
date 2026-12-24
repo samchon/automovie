@@ -14,7 +14,6 @@ import { placeFramesIn } from "./placeFramesIn";
 import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
 import { speedAsked } from "./speedAsked";
-import { tracksAt } from "./tracksAt";
 
 /**
  * Tell how fast the end of a target arrives for its way and its time.
@@ -51,24 +50,33 @@ export function productAtEnd(
     const pair = statement.type === "path"
       ? [frames[1]!, frames[0]!]
       : [frames[0]!, frames[1]!];
+    const poseAt: Parameters<typeof keptFrames>[4] = (at, side) =>
+      at === second
+        ? { success: true, value: knot.pose }
+        : readPose({
+            passes,
+            staging,
+            pieces,
+            bodies: staging.bodies.keys(),
+            second: at,
+            side,
+          });
     const kept: ReturnType<typeof keptFrames> = keptFrames(
       timed,
       pair,
       second,
       "left",
-      (at) =>
-        at === second
-          ? { success: true, value: knot.pose }
-          : readPose({
-              passes,
-              staging,
-              pieces,
-              bodies: staging.bodies.keys(),
-              second: at,
-              side: "left",
-            }),
+      poseAt,
     );
     if (!kept.success) return kept;
+    const begun: ReturnType<typeof keptFrames> = keptFrames(
+      timed,
+      pair,
+      begin,
+      "right",
+      poseAt,
+    );
+    if (!begun.success) return begun;
     const placeIn = (
       pose: IAutoMovieResolvedPose,
       there: typeof kept.value,
@@ -90,7 +98,7 @@ export function productAtEnd(
     // The first entry of a frame counts. One that nobody reads at the begin stands there as at the end.
     const from: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(
       before.value,
-      [...tracksAt(timed.tracks, pair, begin, "right"), ...kept.value],
+      [...begun.value, ...kept.value],
     );
     if (!from.success) return from;
     const to: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(

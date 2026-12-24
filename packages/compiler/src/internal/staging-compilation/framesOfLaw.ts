@@ -24,7 +24,7 @@ import { linkFrame } from "./linkFrame";
  * a rule places from such frames is handed over with its rule and all that it is
  * placed from, so physics reads it in the state that it has just found and hands a
  * push on it to whoever bears it. Any other frame gets its finished movement, and
- * so does one that stays where it was or where a base has it.
+ * so does one that is read at another second or where a base has it.
  *
  * @param props.finds Whether physics itself knows how a link moves, or matter,
  *   which is a loose part without a link.

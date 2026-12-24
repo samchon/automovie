@@ -15,6 +15,7 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { carryMotion } from "./carryMotion";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
+import { lateBends } from "./lateBends";
 import { locateStatement } from "./locateStatement";
 import { moveCurve } from "./moveCurve";
 import { readFrameCurves } from "./readFrameCurves";
@@ -118,7 +119,7 @@ function moveWay(
   ]);
   const wanted: ReturnType<typeof fitMotion> = fitMotion({
     interval,
-    bends: [...bends, ...borders, ...knots],
+    bends: [...bends, ...lateBends([...borders, ...knots], [way.in])],
     read,
     tolerance: staging.staging.tolerance,
     name: "The frame of a way",

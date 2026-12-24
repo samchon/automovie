@@ -13,6 +13,7 @@ import { bendsOf } from "./bendsOf";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
+import { lateBends } from "./lateBends";
 import { relativeMotion } from "./relativeMotion";
 import { tellAt } from "./tellAt";
 
@@ -72,7 +73,10 @@ export function fitRoot(props: {
   ]);
   return fitMotion({
     interval,
-    bends: [...props.bends, ...bendsOf(staging, done, named)],
+    bends: [
+      ...props.bends,
+      ...lateBends(bendsOf(staging, done, named), [holder, within]),
+    ],
     read,
     tolerance: staging.staging.tolerance,
     name: `The root of ${id}`,

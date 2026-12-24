@@ -29,7 +29,16 @@ export function isFrameStanding(
   if (frame.type === "loose" || frame.rule.type === "mass") return false;
   // A frame at another moment is one place, whatever its body does.
   if (frame.rule.type === "held") return true;
-  const { bodies } = scene.timed.staging;
+  const { staging: { bodies }, schedule: { seconds } } = scene.timed;
+  if (frame.rule.type === "delayed") {
+    const wait: number = frame.rule.seconds;
+    const ago = (second: number): number =>
+      Math.max(seconds[0]!, second - wait);
+    return isFrameStanding(scene, frame.of[0]!, {
+      start: ago(interval.start),
+      end: ago(interval.end),
+    });
+  }
   return (
     frame.of.every((one) => isFrameStanding(scene, one, interval)) &&
     // A place on a surface moves with the body that has the surface.

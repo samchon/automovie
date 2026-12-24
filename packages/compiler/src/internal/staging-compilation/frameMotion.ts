@@ -48,7 +48,8 @@ export function frameMotion(
     frames,
     second,
     side,
-    (at) => read(at, "left"),
+    read,
+    looseAt,
   );
   if (!kept.success) return kept;
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({

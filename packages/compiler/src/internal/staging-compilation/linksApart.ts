@@ -43,9 +43,12 @@ function linksOf(
       found.push(frame.link);
       continue;
     }
-    // A frame at another moment stays where it was, whatever the body does.
+    // A frame at another second is where it was, whatever the body does now.
     const inner: readonly number[] | null =
-      frame.type === "loose" || frame.rule.type === "held" || frame.bodies.length > 0
+      frame.type === "loose" ||
+      frame.rule.type === "held" ||
+      frame.rule.type === "delayed" ||
+      frame.bodies.length > 0
         ? null
         : linksOf(frame.of);
     if (inner === null) return null;

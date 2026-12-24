@@ -10,6 +10,7 @@ import type { IWorld } from "./IWorld";
 import { bendsOf } from "./bendsOf";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { frameMotion } from "./frameMotion";
+import { lateBends } from "./lateBends";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { relativeMotion } from "./relativeMotion";
 import { secondsWithin } from "./secondsWithin";
@@ -42,10 +43,16 @@ export function coverWay(
     interval,
   );
   if (life === null) return { success: true, value: [] };
-  const knots: readonly number[] = secondsWithin(life, [
-    ...seconds,
-    ...bendsOf(staging, pieces, [frame, within].flatMap(bodiesOfFrame)),
-  ]);
+  const knots: readonly number[] = secondsWithin(
+    life,
+    lateBends(
+      [
+        ...seconds,
+        ...bendsOf(staging, pieces, [frame, within].flatMap(bodiesOfFrame)),
+      ],
+      [frame, within],
+    ),
+  );
   const covered: ICoveredWay.IStep[] = [];
   let metres: number = 0;
   for (const [index, end] of knots.slice(1).entries()) {

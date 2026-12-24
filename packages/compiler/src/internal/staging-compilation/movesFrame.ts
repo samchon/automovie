@@ -7,7 +7,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 /**
  * Whether something that moves by itself carries a frame, alone or among others.
  *
- * Nothing carries one that stays where it was or where a base has it.
+ * Nothing carries one that is read at another second or where a base has it.
  *
  * @param moves Whether a part moves by itself.
  */
@@ -21,7 +21,12 @@ export function movesFrame(
   if (frame.type === "fixed")
     return frame.body !== -1 &&
     moves({ body: frame.body, link: frame.link, loose: null });
-  if (frame.rule.type === "held" || frame.rule.type === "base") return false;
+  if (
+    frame.rule.type === "held" ||
+    frame.rule.type === "delayed" ||
+    frame.rule.type === "base"
+  )
+    return false;
   return frame.of.some((one) => movesFrame(staging, one, moves)) ||
     Array.from(frame.bodies).some((
     body,

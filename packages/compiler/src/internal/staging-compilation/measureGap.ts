@@ -13,6 +13,7 @@ import {
 } from "@automovie/kinematics";
 
 import type { ITimed } from "./ITimed";
+import { followDelays } from "./followDelays";
 import { linksOfPart } from "./linksOfPart";
 import { openOwnMoment } from "./openOwnMoment";
 import { prepareSolids } from "./prepareSolids";
@@ -36,7 +37,7 @@ export function measureGap(
   pieces: readonly IAutoMovieResolvedPieces[],
   statement: number,
 ): GapAt {
-  const { passes, staging, reads, schedule, ways, tracks } = timed;
+  const { passes, staging, reads, schedule, ways } = timed;
   const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
   const { from, sets } = resolved;
   const solids: AutoMovieKinematicsStatementMeasuring.ISolids | null = resolved.frames.length > 1 || sets.length < 2
@@ -58,10 +59,20 @@ export function measureGap(
   return (second, side, unit) => {
     const seconds: Float64Array = schedule.seconds.slice();
     seconds[from] = second;
+    const moments: ReadonlySet<number> = new Set(
+      reads.statements[statement]!.values.map((one) => one.moment),
+    );
+    const followed: ITimed = followDelays(
+      timed,
+      pieces,
+      [statement],
+      [second, ...Array.from(moments, (moment) => seconds[moment]!)],
+      side,
+    );
     // What it keeps from its own moment is met by any pose there.
     const opened: { readonly staging: IAutoMovieResolvedStaging; readonly active: Int32Array } = openOwnMoment(
       {
-        staging,
+        staging: followed.staging,
         reads,
         seconds,
         second,
@@ -75,10 +86,7 @@ export function measureGap(
     );
     if (!pose.success) return pose;
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
-    for (
-      const moment of
-      new Set(reads.statements[statement]!.values.map((one) => one.moment))
-    ) {
+    for (const moment of moments) {
       if (seconds[moment] === second) continue;
       const then: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         seconds[moment]!,
@@ -100,7 +108,7 @@ export function measureGap(
       moved: [],
       rolled: [],
       solids,
-      tracks,
+      tracks: followed.tracks,
       bases: null,
       unknowns: [],
     }).value;

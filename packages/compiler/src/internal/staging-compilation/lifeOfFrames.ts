@@ -4,11 +4,11 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { bodiesOfFrame } from "./bodiesOfFrame";
-
 /**
  * Cut an interval to the seconds at which every body exists that some frames are read from, or
  * answer `null` when there are none.
+ *
+ * A frame with a delay goes on behind the end of its bodies for as long as that.
  */
 export function lifeOfFrames(
   staging: IAutoMovieResolvedStaging,
@@ -16,14 +16,37 @@ export function lifeOfFrames(
   frames: readonly IAutoMovieResolvedFrame[],
   interval: IAutoMovieMotionInterval,
 ): IAutoMovieMotionInterval | null {
-  const bodies: readonly number[] = frames.flatMap(bodiesOfFrame);
-  const start: number = Math.max(
-    interval.start,
-    ...bodies.map((body) => seconds[staging.bodies[body]!.from]!),
-  );
-  const end: number = Math.min(
-    interval.end,
-    ...bodies.map((body) => seconds[staging.bodies[body]!.to]!),
-  );
+  const { start, end } = cut(interval, frames.map(lifeOf));
   return start <= end ? { start, end } : null;
+
+  function lifeOf(frame: IAutoMovieResolvedFrame): IAutoMovieMotionInterval {
+    if (frame.type !== "derived")
+      return frame.body === -1 ? ALWAYS : lifeOfBody(frame.body);
+    const { rule, bodies, of } = frame;
+    const own: IAutoMovieMotionInterval = cut(ALWAYS, [
+      ...Array.from(bodies, lifeOfBody),
+      ...of.map(lifeOf),
+    ]);
+    return rule.type === "delayed"
+      ? { start: own.start, end: own.end + rule.seconds }
+      : own;
+  }
+
+  function lifeOfBody(body: number): IAutoMovieMotionInterval {
+    const { from, to } = staging.bodies[body]!;
+    return { start: seconds[from]!, end: seconds[to]! };
+  }
+}
+
+const ALWAYS: IAutoMovieMotionInterval = { start: -Infinity, end: Infinity };
+
+/** What some times have in common with one. */
+function cut(
+  { start, end }: IAutoMovieMotionInterval,
+  others: readonly IAutoMovieMotionInterval[],
+): IAutoMovieMotionInterval {
+  return {
+    start: Math.max(start, ...others.map((one) => one.start)),
+    end: Math.min(end, ...others.map((one) => one.end)),
+  };
 }

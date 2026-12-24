@@ -11,6 +11,7 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { findPieces } from "./findPieces";
+import { followDelays } from "./followDelays";
 import { placeStarts } from "./placeStarts";
 import { placesOfSite } from "./placesOfSite";
 import { readPose } from "./readPose";
@@ -102,7 +103,14 @@ function findNearest(
   number: number,
   second: number,
 ): IAutoMovieStagingResult<Turned> {
-  const { passes, staging, schedule } = timed;
+  const { passes, schedule } = timed;
+  const { staging, tracks } = followDelays(
+    timed,
+    pieces,
+    [number],
+    [second],
+    "left",
+  );
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const bodies: readonly number[] = resolved.frames.flatMap(bodiesOfFrame);
   // From its first second on the relation itself says where such a body is, so its pieces tell nothing.
@@ -142,7 +150,7 @@ function findNearest(
     // What it cannot read is told by whoever solves the relation.
     const { rows } = AutoMovieKinematicsStatementMeasuring.measure({
       staging: { ...staging, statements }, statement: number, pose, second, side: "right", seconds: schedule.seconds,
-      kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks: timed.tracks, bases: null, unknowns: [],
+      kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks, bases: null, unknowns: [],
     }).value;
     const missOf = (unit: "deg" | "m"): number =>
       Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => (own === unit ? sum + Math.max(0, least - value, value - most) ** 2 : sum), 0));

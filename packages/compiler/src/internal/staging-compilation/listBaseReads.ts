@@ -15,7 +15,8 @@ import { statementInterval } from "./statementInterval";
  * List every frame that is read from another movement than the played one, each once, with the
  * seconds from the first reading to the last one.
  *
- * It may stand inside another frame. One that stays where it was at another moment is read there.
+ * It may stand inside another frame. One that stays where it was at another moment is read there, and
+ * one with a delay that much earlier, but never before the staging.
  * A contact at a second that nobody states reads its target from the leaving to the last arrival,
  * because its second is looked for between them. A way that decides how long something lasts is read up to
  * the end of the staging, because its end is looked for too.
@@ -32,11 +33,18 @@ export function listBaseReads(
   ): void => {
     if (frame.type !== "derived") return;
     if (frame.rule.type !== "base") {
-      const { moment } = frame;
+      const { moment, rule } = frame;
+      const wait: number = rule.type === "delayed" ? rule.seconds : 0;
       // A moment that never comes leaves nothing to read.
       if (moment !== -1 && Number.isNaN(seconds[moment]!)) return;
       const time: IAutoMovieMotionInterval = moment === -1
-        ? interval
+        ? {
+            start:
+              wait === 0
+                ? interval.start
+                : Math.max(seconds[0]!, interval.start - wait),
+            end: interval.end,
+          }
         : { start: seconds[moment]!, end: seconds[moment]! };
       frame.of.forEach((one) => walk(one, time, segments, speeds));
       return;

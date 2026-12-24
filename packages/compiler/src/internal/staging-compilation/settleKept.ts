@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieDirections,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
@@ -96,6 +97,7 @@ export function settleKept(
   const solved: ISolvedKnot[] = [];
   const poseAt = (
     second: number,
+    side: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     const known: ISolvedKnot | undefined = solved.find(
       (one) => one.second === second,
@@ -107,7 +109,7 @@ export function settleKept(
       pieces,
       bodies: staging.bodies.keys(),
       second,
-      side: second === seconds[0] ? "right" : "left",
+      side: second === seconds[0] ? "right" : side,
     });
   };
 
@@ -314,6 +316,7 @@ export function settleKept(
       }
       const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseAt(
         second,
+        "left",
       );
       if (!pose.success) return pose;
       const pair: ReturnType<typeof placeFramesIn> = placeFramesIn({

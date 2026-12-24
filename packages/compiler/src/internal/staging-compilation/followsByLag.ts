@@ -72,6 +72,7 @@ export function followsByLag(
       return frame.body === body && rig.sites[frame.site]!.loose === loose;
     return frame.type === "derived" &&
       frame.rule.type !== "held" &&
+      frame.rule.type !== "delayed" &&
       frame.rule.type !== "base" &&
       frame.of.some(isOnPart);
   }
