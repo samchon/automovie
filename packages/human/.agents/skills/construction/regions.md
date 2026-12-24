@@ -23,7 +23,7 @@ Correct a fault at a seam in the rule of the join, for every part it joins. Movi
 - **Openings:** each has one closed rim that its lining continues without a step.
 - **Eyes:** the lids never enter the globe, cross each other or stay ajar in a full blink. Measure the gap along the margins through gaze and partial blinks.
 - **Nose:** both passages stay open when the face moves.
-- **Mouth:** the upper teeth follow the skull and the lower the mandible, and fitting the arches keeps the bite. A missing, turned or worn tooth changes its own side and leaves its neighbors in place. The tongue clears teeth, gums, palate and lips through speech.
+- **Mouth:** the upper teeth follow the skull and the lower the mandible, and fitting the arches keeps the bite. A missing, turned or worn tooth leaves its neighbors in place and the teeth of the other side unchanged. The tongue clears teeth, gums, palate and lips through speech.
 - **Jaw:** a turn of the joint alone gives the whole opening, and the side shift reaches equally far to both sides. Opening, side shift and protrusion add up. Measure the opening between both incisal landmarks, since a lower incisor's travel alone does not give it.
 - **Hands:** thumb opposition stays apart from finger curl, and palm size from finger lengths. Webs stay whole and no digit enters another through spread, curl and opposition. Each nail stays on its bed through flexion.
 - **Feet:** the bone landmarks stay apart from the contact points. The loaded sole bears at heel strike, flat support and toe roll, and the toes clear the inside of a shoe.
