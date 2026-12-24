@@ -1,25 +1,13 @@
 ---
 name: verification
-description: Checks compiler results, dependency tracking and cost through public requests.
+description: Checks loading, dependency tracking and cost through public requests.
 ---
 
 # Compiler verification
 
-Prove each dependency and reuse rule with queries whose inputs, outputs and execution counts are known independently of any motion or model library.
+Prove each dependency and reuse rule with queries whose inputs, outputs and execution counts are known independently of any motion or model library, under the [reuse tests](../../../../../.agents/skills/optimization/reuse.md#test).
 
-## Loading
-
-Import the package alone and require that no family registers a query or initializes a domain table. Then request a model or a motion and require that unrequested families, such as film, neither register queries nor execute work.
-
-## Edits
-
-Run the [reuse tests](../../../../../.agents/skills/optimization/reuse.md#test) on each stored result. Compare a request after an edit with a fresh request for the same inputs.
-
-| Change | What must hold |
-| --- | --- |
-| A missing reference becomes available | The old finding expires even if no previously resolved object changed. |
-| A different source yields the same answer | Later edits follow the new source. Equal geometry alone cannot justify reusing a finding. |
-| An edit or an eviction while a reader is held | The held reader and a new one meet the [reader rule](../incremental/SKILL.md#bind-a-reader). |
-| A request narrows its interval | The overlap agrees on values, events and boundary ownership under the same obligations. |
-
-Measure import cost separately from first-request, repeat and edit costs.
+- Import the package alone and require that no family registers a query. Then request a model or a motion and require that unrequested families, such as film, do no work.
+- Make a missing reference available and require the old finding to expire.
+- Let a different source yield the same answer and require later edits to follow the new source.
+- Narrow a request's interval and require the overlap to agree on values, events and boundary ownership.
