@@ -49,9 +49,11 @@ export function declareTrafficCone(
       sum(
         scaled(0.5, tip),
         {
+          // The slope comes first: a collar's place is a bare number, and only a
+          // ratio leaves it a length.
           operator: "*",
-          left: scaled(0.5, difference(foot, tip)),
-          right: { operator: "/", left: below, right: taper },
+          left: below,
+          right: { operator: "/", left: scaled(0.5, difference(foot, tip)), right: taper },
         },
       ),
       inset,
