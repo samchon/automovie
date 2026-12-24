@@ -14,6 +14,9 @@ export interface IGalleryView {
 
   /** The affordances, in the package's order; empty for an archetype that declares none. */
   affordances: IGalleryView.IAffordance[];
+
+  /** Every joint that moves, a joint before the ones it carries. */
+  joints: IGalleryView.IJoint[];
 }
 export namespace IGalleryView {
   /** One recorded dimension. */
@@ -54,20 +57,41 @@ export namespace IGalleryView {
      * @pattern ^#[0-9A-Fa-f]{6}$
      */
     color: string;
-
-    /** The range it moves through when it is an articulation with a stated travel; null otherwise. */
-    travel: ITravel | null;
   }
 
-  /** The travel of an articulation. */
-  export interface ITravel {
-    /** The least travel. */
+  /** One joint. */
+  export interface IJoint {
+    /** The joint's id in the model. */
+    id: string;
+
+    /** How it moves, such as `hinge` or `ball`. */
+    kind: string;
+
+    /** The joint that sets it; null for a joint the visitor moves. */
+    follows: string | null;
+
+    /** The axes the visitor moves it about or along; empty for a follower. */
+    axes: IAxis[];
+  }
+
+  /** One free axis of a joint. */
+  export interface IAxis {
+    /**
+     * Its key in the request's state: the joint's id for the first axis, and
+     * the id and the axis's name for each further one.
+     */
+    key: string;
+
+    /** The axis's name when the joint has several, such as `flexion`; null for the only one. */
+    name: string | null;
+
+    /** The least travel; minus half a turn for an axis that turns freely. */
     minimum: number;
 
-    /** The greatest travel. */
+    /** The greatest travel; half a turn for an axis that turns freely. */
     maximum: number;
 
-    /** `degrees` for a turning kind, `m` otherwise. */
+    /** `degrees` for a turn, `m` for a slide. */
     unit: string;
   }
 }

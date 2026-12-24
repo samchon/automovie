@@ -1,8 +1,5 @@
 import { ArchetypeRegistry } from "@automovie/gallery";
-import {
-  AutoMovieGeometryAffordanceArticulation,
-  AutoMovieGeometryAffordanceMarks,
-} from "@automovie/geometry";
+import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
@@ -65,12 +62,18 @@ export namespace GalleryArchetype {
     if (!prepared.success) return prepared;
     const rest = prepared.value;
 
-    // Only the articulations the archetype has are moved, so a state kept
-    // from another subject asks for nothing.
-    const state: Record<string, number> = Object.fromEntries(
-      Object.entries(request.state).filter(([id]: [string, number]): boolean =>
-        rest.affordances.some((a): boolean => a.id === id),
-      ),
+    // Only the joints the archetype has are moved, so a state kept from
+    // another subject asks for nothing. A follower is set by its leader.
+    const joints: readonly IGalleryView.IJoint[] = jointsOf(rest);
+    const state: Record<string, readonly number[]> = Object.fromEntries(
+      joints
+        .filter(({ axes }: IGalleryView.IJoint): boolean =>
+          axes.some(({ key }: IGalleryView.IAxis): boolean => Object.hasOwn(request.state, key)),
+        )
+        .map(({ id, axes }: IGalleryView.IJoint): [string, readonly number[]] => [
+          id,
+          axes.map(({ key }: IGalleryView.IAxis): number => request.state[key] ?? 0),
+        ]),
     );
     const posed = Object.keys(state).length === 0 ? prepared : ArchetypeRegistry.pose(rest, state);
     const archetype: GalleryCatalogue.Model = posed.success ? posed.value : rest;
@@ -83,14 +86,6 @@ export namespace GalleryArchetype {
       rest.provenance;
     const drawn: Readonly<Partial<Record<string, number>>> =
       archetype.dimensions;
-    const joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint> = new Map(
-      rest.reader.joints.map(
-        (joint: IAutoMovieModelProducts.IJoint): [string, IAutoMovieModelProducts.IJoint] => [
-          joint.id,
-          joint,
-        ],
-      ),
-    );
     const value: IBuilt = {
       archetype,
       view: {
@@ -130,32 +125,10 @@ export namespace GalleryArchetype {
           },
         ),
 
-        // The compiled model reader's joint table states each articulation's
-        // range and unit. A follower is set by its leader, so it offers no
-        // travel of its own.
         affordances: rest.affordances.map(
-          (affordance): IGalleryView.IAffordance => {
-            const axis: IAutoMovieModelProducts.IAxis | undefined =
-              joints.get(affordance.id)?.axes[0];
-            const range: readonly [number, number] | null = axis?.range ?? null;
-            return {
-              id: affordance.id,
-              kind: affordance.kind,
-              color: color(affordance.kind),
-              travel:
-                AutoMovieGeometryAffordanceArticulation.kinds().includes(affordance.kind) &&
-                affordance.follows === undefined &&
-                range !== null &&
-                range[1] > range[0]
-                  ? {
-                      minimum: range[0],
-                      maximum: range[1],
-                      unit: axis!.unit === "deg" ? "degrees" : "m",
-                    }
-                  : null,
-            };
-          },
+          ({ id, kind }): IGalleryView.IAffordance => ({ id, kind, color: color(kind) }),
         ),
+        joints: [...joints],
       },
     };
     const warnings = [...(prepared.warnings ?? []), ...(posed === prepared ? [] : posed.warnings ?? [])];
@@ -165,7 +138,41 @@ export namespace GalleryArchetype {
   }
 
   /**
+   * The joints of a model that move, each with every axis the compiled joint
+   * table states. A follower lists none, and an axis without travel stays out
+   * with a joint that has no other.
+   */
+  function jointsOf(model: GalleryCatalogue.Model): IGalleryView.IJoint[] {
+    const leaders: ReadonlyMap<string, string> = new Map(
+      model.affordances.flatMap(({ id, follows }): [string, string][] =>
+        follows === undefined ? [] : [[id, follows.id]],
+      ),
+    );
+    return model.reader.joints.flatMap(
+      ({ id, kind, axes }: IAutoMovieModelProducts.IJoint): IGalleryView.IJoint[] => {
+        const follows: string | null = leaders.get(id) ?? null;
+        if (follows !== null) return [{ id, kind, follows, axes: [] }];
+        const free: IGalleryView.IAxis[] = axes.map(
+          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => ({
+            key: k === 0 ? id : `${id}:${channel}`,
+            name: axes.length === 1 ? null : channel,
+            minimum: range?.[0] ?? -180,
+            maximum: range?.[1] ?? 180,
+            unit: unit === "deg" ? "degrees" : "m",
+          }),
+        );
+        return free.some(({ minimum, maximum }): boolean => maximum > minimum)
+          ? [{ id, kind, follows, axes: free }]
+          : [];
+      },
+    );
+  }
+
+  /**
    * The colour the package draws an affordance kind in.
+   *
+   * @todo Read it from `geometry`, once it publishes the colour with each
+   *   affordance kind. The invented contact and the stored colours then go.
    *
    * @param kind The affordance kind.
    * @returns The colour as `#rrggbb`.

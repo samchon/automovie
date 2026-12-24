@@ -14,12 +14,13 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       affordances: false,
     });
     assert.equal(rest.success, true);
-    const hinge = rest.value.view.affordances.find((item) => item.id === "hinge");
-    assert.ok(hinge?.travel, "book hinge exposes a compiled travel range");
-    assert.ok(hinge.travel.maximum > hinge.travel.minimum);
-    assert.equal(hinge.travel.unit, "degrees");
+    const hinge = rest.value.view.joints.find((item) => item.id === "hinge")?.axes[0];
+    assert.ok(hinge, "book hinge exposes a compiled travel range");
+    assert.ok(hinge.maximum > hinge.minimum);
+    assert.equal(hinge.unit, "degrees");
+    assert.equal(hinge.name, null);
 
-    const mid = (hinge.travel.minimum + hinge.travel.maximum) / 2;
+    const mid = (hinge.minimum + hinge.maximum) / 2;
     const posed = GalleryArchetype.build({
       subject: "createBook",
       variant: "",
@@ -96,15 +97,49 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       affordances: true,
     });
     assert.equal(rest.success, true);
+    const travel = rest.value.view.joints.find((item) => item.id === "hinge")?.axes[0];
+    assert.ok(travel, "door hinge exposes a compiled travel range");
+    assert.ok(travel.maximum > travel.minimum);
+    assert.equal(travel.unit, "degrees");
     const hinge = rest.value.view.affordances.find((item) => item.id === "hinge");
-    assert.ok(hinge?.travel, "door hinge exposes a compiled travel range");
-    assert.ok(hinge.travel.maximum > hinge.travel.minimum);
-    assert.equal(hinge.travel.unit, "degrees");
+    assert.ok(hinge !== undefined);
     assert.match(hinge.color, /^#[0-9a-f]{6}$/);
     assert.equal(GalleryArchetype.color("hinge"), hinge.color);
     const pull = rest.value.view.affordances.find((item) => item.id === "pull");
     assert.ok(pull !== undefined);
-    assert.equal(pull.travel, null);
+    assert.ok(rest.value.view.joints.every((item) => item.id !== "pull"), "a grip is no joint");
     assert.match(pull.color, /^#[0-9a-f]{6}$/);
+  });
+
+  test("offers every axis of every joint of a model and moves each one", () => {
+    const request = {
+      subject: "createSpider", variant: "", seed: null, state: {}, affordances: false,
+    };
+    const rest = GalleryArchetype.build(request);
+    assert.equal(rest.success, true);
+    const { archetype, view } = rest.value;
+    const several = view.joints.find(({ axes }) => axes.length > 1);
+    assert.ok(several, "the model has a joint with several axes");
+    assert.equal(new Set(several.axes.map(({ key }) => key)).size, several.axes.length);
+    assert.equal(several.axes[0]!.key, several.id, "a saved address moves the first axis");
+    // Every joint with travel is offered or said to follow another.
+    for (const joint of archetype.reader.joints)
+      if (joint.axes.some(({ range }) => range === null || range[1] > range[0])) {
+        const offered = view.joints.find(({ id }) => id === joint.id);
+        assert.ok(offered, `${joint.id} is offered`);
+        if (offered.follows === null) assert.equal(offered.axes.length, joint.axes.length);
+      }
+    for (const { key, minimum, maximum } of several.axes) {
+      if (maximum <= minimum) continue;
+      const moved = GalleryArchetype.build({
+        ...request, state: { [key]: maximum > 0 ? maximum / 2 : minimum / 2 },
+      });
+      assert.equal(moved.success, true, `${key} moves`);
+      assert.notDeepEqual(
+        moved.value.archetype.parts.map(({ transform }) => transform),
+        archetype.parts.map(({ transform }) => transform),
+        `${key} moves a part`,
+      );
+    }
   });
 });

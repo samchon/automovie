@@ -72,13 +72,13 @@ A motion's page has a breadcrumb to its category and family, the name in monospa
 
 ## Archetypes
 
-The same layout as the motions: an index of the families beside a section per family, each with one sentence of what it holds and a grid of cards drawing the producer's first kind on the page's shared renderer, turning while pointed at. An archetype's page keeps its view at 4:3 with the named views and zoom under it, and beside it Specs (the dimensions the seed drew on their bands, the affordances by id and kind) and Customise (the seed and one slider per articulation). Changing the seed or an articulation keeps the camera where it is.
+The same layout as the motions: an index of the families beside a section per family, each with one sentence of what it holds and a grid of cards drawing the producer's first kind on the page's shared renderer, turning while pointed at. An archetype's page keeps its view at 4:3 with the named views and zoom under it, and beside it Specs (the dimensions the seed drew on their bands, the affordances by id and kind) and Customise (the seed and one slider per axis of each joint). Changing the seed or an articulation keeps the camera where it is.
 
 ## Gallery
 
 The gallery introduces the scene studies, the motions and archetype catalogues and a grid of short composed takes. The three keep their established addresses and show the gallery's section navigation. A saved composition address opens the gallery with an explicit control to load its take.
 
-For a focused review, bake the desired takes with `pnpm run bake -- --only '^(scene collect-and-shoot|motion cartwheelLeft)$'`. Export and serve the site, then run `pnpm run gallery:stills -- http://127.0.0.1:4173/ collect-and-shoot` to capture named views and source frames around the scene's events.
+For a focused review, bake the desired takes with `pnpm run bake -- --only '^(scene collect-and-shoot|motion frontSalto)$'`. Export and serve the site, then run `pnpm run gallery:stills -- http://127.0.0.1:4173/ collect-and-shoot` to capture named views and source frames around the scene's events.
 
 ## The player
 

@@ -17,8 +17,8 @@ import type { IGalleryView } from "../../gallery/structures/IGalleryView";
  * kind stay on top; under them two toggle buttons, the pressed one choosing
  * what the panel shows: Specs, the dimensions the seed drew against their bands
  * and the affordances an action attaches to, or Customise, the seed, the
- * affordance marks and a slider for each articulation, for a visitor who wants
- * to change them. They are pressed buttons rather than tabs, since the panel
+ * affordance marks and a slider for each axis of each joint, for a visitor who
+ * wants to change them. They are pressed buttons rather than tabs, since the panel
  * has no tab panels to move between with arrow keys.
  *
  * @param props The subject, the request, what was built and the listener.
@@ -260,48 +260,54 @@ export function GalleryDetails(props: {
 
       {tab !== "customise" ||
       view === null ||
-      !view.affordances.some(
-        (a: IGalleryView.IAffordance): boolean => a.travel !== null,
-      ) ? null : (
+      view.joints.length === 0 ? null : (
         <section className="am-panel am-stack">
           <h2>Articulations</h2>
-          {view.affordances
-            .filter((a: IGalleryView.IAffordance): boolean => a.travel !== null)
-            .map((affordance: IGalleryView.IAffordance): ReactElement => {
-              const travel: IGalleryView.ITravel = affordance.travel!;
-              const value: number = request.state[affordance.id] ?? 0;
-              return (
-                <label key={affordance.id} className="am-field">
-                  <span className="am-label">
-                    Move {affordance.id} ({affordance.kind},{" "}
-                    {format(travel.minimum)} to {format(travel.maximum)}
-                    {unit(travel.unit)})
-                  </span>
-                  <span className="am-slider">
-                    <input
-                      type="range"
-                      min={travel.minimum}
-                      max={travel.maximum}
-                      step={(travel.maximum - travel.minimum) / 100}
-                      value={value}
-                      onChange={(event): void =>
-                        props.onChange({
-                          ...request,
-                          state: {
-                            ...request.state,
-                            [affordance.id]: Number(event.target.value),
-                          },
-                        })
-                      }
-                    />
-                    <output className="am-mono">
-                      {format(value)}
-                      {unit(travel.unit)}
-                    </output>
-                  </span>
-                </label>
-              );
-            })}
+          {view.joints.flatMap(
+            ({ id, kind, follows, axes }: IGalleryView.IJoint): ReactElement[] =>
+              follows !== null
+                ? [
+                    <p key={id} className="am-muted">
+                      {id} ({kind}) follows {follows}.
+                    </p>,
+                  ]
+                : axes.map((axis: IGalleryView.IAxis): ReactElement => {
+                    const value: number = request.state[axis.key] ?? 0;
+                    return (
+                      <label key={axis.key} className="am-field">
+                        <span className="am-label">
+                          Move {id}
+                          {axis.name === null ? "" : ` in ${axis.name}`} ({kind},{" "}
+                          {format(axis.minimum)} to {format(axis.maximum)}
+                          {unit(axis.unit)})
+                        </span>
+                        <span className="am-slider">
+                          <input
+                            type="range"
+                            min={axis.minimum}
+                            max={axis.maximum}
+                            step={(axis.maximum - axis.minimum) / 100}
+                            value={value}
+                            disabled={axis.maximum <= axis.minimum}
+                            onChange={(event): void =>
+                              props.onChange({
+                                ...request,
+                                state: {
+                                  ...request.state,
+                                  [axis.key]: Number(event.target.value),
+                                },
+                              })
+                            }
+                          />
+                          <output className="am-mono">
+                            {format(value)}
+                            {unit(axis.unit)}
+                          </output>
+                        </span>
+                      </label>
+                    );
+                  }),
+          )}
         </section>
       )}
     </aside>
