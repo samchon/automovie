@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBicubicAtlasOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmDeliveryMeshes,
   IAutoMovieMaterial,
@@ -6,7 +9,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-/** Read a model at rest as plain meshes over its bones and helpers. A primitive part gives the mesh that is drawn for it. */
+/** Read a model at rest as plain meshes over its bones and helpers. A primitive or an atlas gives the mesh that is drawn for it. */
 export function modelMeshes(
   model: Pick<IAutoMovieModel, "id" | "parts" | "skeleton" | "materials" | "images">,
 ): Omit<IAutoMovieFilmDeliveryMeshes, "type"> & { lacks: string[] } {
@@ -21,11 +24,24 @@ export function modelMeshes(
       null;
     if (part.material !== null && !material)
       lacks.push(`The part "${part.id}" names the absent material "${part.material}".`);
-    const mesh: IAutoMovieMesh = part.geometry.type === "mesh"
-      ? part.geometry.mesh
-      : AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh(
-          part.geometry.shape,
-        );
+    let mesh: IAutoMovieMesh;
+    if (part.geometry.type === "mesh") mesh = part.geometry.mesh;
+    else if (part.geometry.type === "primitive")
+      mesh = AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh(
+        part.geometry.shape,
+      );
+    else {
+      const drawn: ReturnType<
+        typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64
+      > = AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(
+        part.geometry,
+      );
+      if (!drawn.success)
+        for (const { reason } of drawn.errors)
+          lacks.push(`The part "${part.id}" is not drawn whole: ${reason}`);
+      if (drawn.value === null) continue;
+      mesh = drawn.value.mesh;
+    }
     rigged ||= part.attachedBone !== null || !!mesh.skin;
     meshes.push({
       id: part.id,

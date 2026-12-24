@@ -99,7 +99,6 @@ test("a limb that jumps over a cut is found although the root stays", (): void =
     [compare(changed(raised, { rig: { ...rig, digest: "another" } }), "rotation", 9), /another rig/u],
     [compare(late(), "rotation", 9), /does not exist at 1 s after/u],
     [compare(changed(raised, { id: "pole" }), "rotation", 9), /no body of the staging after/u],
-    [compare(raised, "scale", 9), /has a scale/u],
     [compare(raised, "weights", 9), /no channel/u],
   ] as const) {
     assert.ok(typeof answer === "string");

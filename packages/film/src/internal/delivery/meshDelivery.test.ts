@@ -87,3 +87,16 @@ test("a primitive part is delivered as its mesh with its material", (): void => 
   assert.equal(Math.max(...Array.from(box!.mesh.positions).filter((_, i) => i % 3 === 0)), 1);
   assert.ok([...deliver(meshes).features].includes("geometry"));
 });
+
+test("a part of smooth patches is delivered as its mesh, and one without a patch is told", (): void => {
+  const atlas = { type: "bicubic-atlas", topologyDomain: "leaf", tolerance: 1e-4, maxCells: 64, maxVertices: 4096,
+    controls: Array.from({ length: 16 }, (_, at) => ({ x: (at % 4) / 3, y: 0, z: Math.floor(at / 4) / 3 })),
+    patches: [{ id: "leaf", controlIds: Array.from({ length: 16 }, (_, at) => at) }] };
+  const model = { id: "plant", materials: [], skeleton: null, parts: [atlas, { ...atlas, patches: [] }].map((geometry, at) =>
+    ({ id: `part-${at}`, name: null, material: null, attachedBone: null, transform: null, geometry })),
+  } as unknown as IAutoMovieModel;
+  const { lacks, meshes } = modelMeshes(model);
+  assert.deepEqual(meshes.map(({ id }) => id), ["part-0"]);
+  assert.ok(meshes[0]!.mesh.positions.length >= 12);
+  assert.ok(lacks.length > 0 && lacks.every((lack) => lack.startsWith("The part \"part-1\" is not drawn whole")));
+});
