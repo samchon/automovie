@@ -11,7 +11,7 @@ import type { IAutoMovieMeshSkin } from "@automovie/interface";
  * @param bufferVertices Vertices in the uploaded buffer.
  */
 export function measureSkinRestBytes(
-  skin: IAutoMovieMeshSkin,
+  skin: Pick<IAutoMovieMeshSkin, "influences" | "weights">,
   bufferVertices: number,
 ): number {
   const width: number = skin.influences ?? 4;

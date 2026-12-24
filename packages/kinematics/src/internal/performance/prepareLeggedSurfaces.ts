@@ -16,6 +16,7 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
   const readers = subject.surfaces.map((mesh, i) => {
     const name = subject.bindings[i]!.mesh;
     const skin = mesh.partSkin;
+    const width = skin?.influences ?? 4;
     // Each quadruped bar runs along local Y. Remove that component so a
     // breath expands the section without stretching its longitudinal axis.
     const bars = skin?.binds.map(({ translation, rotation }) => ({
@@ -32,12 +33,12 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
         const direction = length ? V.scale(offset, 1 / length) : { x: 0, y: -1, z: 0 };
         return { centre, slide, direction, radius: length || slide };
       }) : [];
-      for (let j = 0, k = 0; j < positions.length; j += 3, k += 4) {
+      for (let j = 0, k = 0; j < positions.length; j += 3, k += width) {
         const point = { x: positions[j]!, y: positions[j + 1]!, z: positions[j + 2]! };
         let placed: Vector = widen ? V.scale(point, 1 + widen) : point;
         if (bar && skin && breath) {
           let weight = 0;
-          for (let l = k; l < k + 4; ++l)
+          for (let l = k; l < k + width; ++l)
             if (skin.boneIndices[l] === rib) weight += skin.weights[l]!;
           if (weight) {
             const arm = V.subtract(point, bar.translation);

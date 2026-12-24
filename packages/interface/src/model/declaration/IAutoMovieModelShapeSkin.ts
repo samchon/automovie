@@ -189,7 +189,6 @@ export namespace IAutoMovieModelShapeSkin {
      * The parts the section's vertices follow, with weights that sum to one.
      *
      * @minItems 1
-     * @maxItems 4
      */
     influences: readonly IInfluence[];
   }
@@ -231,7 +230,6 @@ export namespace IAutoMovieModelShapeSkin {
      * such as the stems that carry the solids.
      *
      * @minItems 1
-     * @maxItems 4
      */
     bones: readonly string[];
   }

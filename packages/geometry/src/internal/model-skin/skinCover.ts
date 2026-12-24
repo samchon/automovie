@@ -17,8 +17,8 @@ export function skinCover(
   part: (id: string) => IModelPlacement,
 ): void {
   const { parts, bones } = cover;
-  if (!parts.length || !bones.length || bones.length > 4 || new Set(bones).size !== bones.length)
-    throw new RangeError("A cover needs solids and one to four distinct bones");
+  if (!parts.length || !bones.length || new Set(bones).size !== bones.length)
+    throw new RangeError("A cover needs solids and distinct bones");
   const bars = bones.map((id) => skinBar(part(id)));
   const placed: IAutoMovieVector3[] = [];
   for (const id of parts) {

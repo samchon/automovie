@@ -14,15 +14,25 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  * matrix sum can deform the surface. The mesh itself rides no link body.
  * Apply the separate world placement once after posing.
  *
- * Both influence arrays are grouped in fours per vertex (glTF's
- * four-influences convention): vertex `i` is influenced by
- * `boneIndices[4i .. 4i+3]` with normalized `weights[4i .. 4i+3]`, as in
- * {@link IAutoMovieMeshSkin}.
+ * Both influence arrays are grouped in `influences` slots per vertex, 4 by
+ * default, as in {@link IAutoMovieMeshSkin}: vertex `i` is influenced by
+ * `boneIndices[s*i .. s*i+s-1]` with normalized `weights[s*i .. s*i+s-1]`,
+ * where `s = influences ?? 4`.
  *
  * @todo Waits for the engine's one skin over joint identifiers, with
  *   correctives of any coordinate. Then that skin replaces this type.
  */
 export interface IAutoMovieMeshPartSkin {
+  /**
+   * Influences stored per vertex in `boneIndices` and `weights`, a positive
+   * integer; omission means `4`. A vertex with fewer fills its other slots
+   * with zero weights.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  influences?: number;
+
   /**
    * Ids of the owning model's parts a vertex may be bound to, unique. Each is a
    * rigid part other than the one this mesh belongs to.
@@ -37,12 +47,12 @@ export interface IAutoMovieMeshPartSkin {
    */
   binds: IAutoMovieTransform[];
 
-  /** Per-vertex part indices into `joints`, grouped in fours. A prepared or decoded skin may carry a `Uint16Array` view. */
+  /** Per-vertex part indices into `joints`, grouped in `influences ?? 4` slots. A prepared or decoded skin may carry a `Uint16Array` view. */
   boneIndices: number[] | Uint16Array;
 
   /**
-   * Finite per-vertex weights in `[0,1]`, grouped in fours, each vertex's four
-   * summing to one within `2e-7` for each nonzero weight. A prepared or decoded
+   * Finite per-vertex weights in `[0,1]`, grouped in `influences ?? 4` slots,
+   * each vertex's summing to one within `2e-7` for each nonzero weight. A prepared or decoded
    * skin may carry a quantized `Float32Array` view.
    */
   weights: number[] | Float32Array;

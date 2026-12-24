@@ -107,6 +107,21 @@ describe("measureRenderModel", (): void => {
         3 * AutoMovieGeometryIndexBytes,
     );
 
+    // The same mesh with five weights at its first vertex: 8 B of range a
+    // vertex and one texel for the fifth.
+    const wide: IAutoMovieMesh = {
+      ...meshPartSkin,
+      partSkin: {
+        joints: ["a", "b", "c", "d", "e"], binds: Array.from({ length: 5 }, () => IDENTITY), influences: 5,
+        boneIndices: [0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        weights: [0.2, 0.2, 0.2, 0.2, 0.2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      },
+    };
+    assert.equal(
+      measureRenderModel(makeModel("wide", wide), "hero").geometryBytes,
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes + 8) + 16,
+    );
+
     // Large (> 65535 vertices) plain number[] indices upload as Uint32 (4 B/index).
     const largeVerts: number = 65536;
     const largeMesh: IAutoMovieMesh = {

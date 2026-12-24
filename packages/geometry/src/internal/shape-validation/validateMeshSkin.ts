@@ -8,6 +8,7 @@ import {
 import { validateBufferLength } from "./validateBufferLength";
 import { validateSkinCorrectives } from "./validateSkinCorrectives";
 import { validateSkinInfluences } from "./validateSkinInfluences";
+import { validateSkinWidth } from "./validateSkinWidth";
 
 /**
  * Require declared unique joints (humanoid bones, declared roll helpers or
@@ -25,15 +26,7 @@ export function validateMeshSkin(
   collector: IAutoMovieViolationAppendRangeSink,
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
-  const stride: number = skin.influences ?? 4;
-  const countable: boolean = Number.isInteger(stride) && stride > 0;
-  if (!countable)
-    collector.push(
-      "range",
-      `${path}.influences`,
-      `skin influences per vertex must be a positive integer, but was ${stride}`,
-      stride,
-    );
+  const stride: number | null = validateSkinWidth(skin.influences, path, collector);
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
     collector.range(
@@ -137,7 +130,7 @@ export function validateMeshSkin(
     seen.add(joint);
   }
 
-  if (countable)
+  if (stride !== null)
     validateSkinInfluences(
       skin,
       skin.joints.length,

@@ -51,6 +51,10 @@ describe("validateMesh", (): void => {
       ["range", "$m.partSkin.weights[8]", 0.75],
     ]);
     const skin = { joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
+    const wide = { ...partSkin, influences: 6, boneIndices: Array.from({ length: 18 }, () => 1),
+      weights: [0.5, 0, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] };
+    assert.deepEqual(check({ partSkin: wide }), []);
+    assert.deepEqual(check({ partSkin: { ...wide, influences: 0 } }), [["range", "$m.partSkin.influences", 0]]);
     const both = { ...partSkin, boneIndices: skin.boneIndices, weights: skin.weights };
     assert.deepEqual(check({ skin, partSkin: both }), [["type", "$m.partSkin", both]]);
   });

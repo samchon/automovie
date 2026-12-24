@@ -8,6 +8,7 @@ import { validateBufferLength } from "./validateBufferLength";
 import { validateMeshSkin } from "./validateMeshSkin";
 import { validateMeshTargets } from "./validateMeshTargets";
 import { validateSkinInfluences } from "./validateSkinInfluences";
+import { validateSkinWidth } from "./validateSkinWidth";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
@@ -140,13 +141,16 @@ export function validateMesh(
         mesh.partSkin,
       );
     // The joints name the owning model's parts, which the model judges.
-    validateSkinInfluences(
-      mesh.partSkin,
-      mesh.partSkin.joints.length,
-      vertexCount,
-      `${path}.partSkin`,
-      collector,
-    );
+    const width: number | null = validateSkinWidth(mesh.partSkin.influences, `${path}.partSkin`, collector);
+    if (width !== null)
+      validateSkinInfluences(
+        mesh.partSkin,
+        mesh.partSkin.joints.length,
+        vertexCount,
+        `${path}.partSkin`,
+        collector,
+        width,
+      );
   }
 
   if (mesh.targets !== undefined)

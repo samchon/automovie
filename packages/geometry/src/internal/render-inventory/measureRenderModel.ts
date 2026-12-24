@@ -32,8 +32,8 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  * independently of cost.
  *
  * Vertex-buffer bytes match `@automovie/render`'s `buildGeometry` and
- * `applyWearShading` uploads: eight-influence skins allocate two 4-slot pairs
- * (`48 B/vertex`), `partSkin` allocates one 4-slot pair (`24 B/vertex`),
+ * `applyWearShading` uploads: a skin of either kind allocates one 4-slot pair
+ * (`24 B/vertex`) and a texture for the influences beyond four,
  * `Uint16Array` and small `<= 65535`-vertex index arrays upload 16-bit indices
  * (`2 B/index`, matching Three's `BufferGeometry.setIndex` `arrayNeedsUint32`
  * threshold), and worn materials expand indexed meshes to non-indexed corners
@@ -89,10 +89,8 @@ export function measureRenderModel(
     const worn: boolean =
       part.material !== null &&
       materialById.get(part.material)?.wear !== undefined;
-    const skinBytes: number =
-      mesh.skin !== null || mesh.partSkin !== undefined
-        ? AutoMovieGeometrySkinBytes
-        : 0;
+    const skin = mesh.skin ?? mesh.partSkin;
+    const skinBytes: number = skin === undefined ? 0 : AutoMovieGeometrySkinBytes;
     const bufferVertices: number =
       worn && indices !== null ? indices.length : count;
     const wearListBytes: number = worn ? 2 * Float32Array.BYTES_PER_ELEMENT : 0;
@@ -121,7 +119,7 @@ export function measureRenderModel(
             : Float32Array.BYTES_PER_ELEMENT) +
           skinBytes +
           wearListBytes) +
-      (mesh.skin === null ? 0 : measureSkinRestBytes(mesh.skin, bufferVertices)) +
+      (skin === undefined ? 0 : measureSkinRestBytes(skin, bufferVertices)) +
       indexBytes;
   }
   return {
