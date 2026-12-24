@@ -40,7 +40,12 @@ export namespace AutoMovieMotionHumanKitchen {
   }
 
   /** The way of a blade through one cut. */
-  export interface ICut {
+  export type ICut = IStroke | IRock;
+
+  /** The whole edge leaves the board between two cuts. */
+  export interface IStroke {
+    readonly type: "stroke";
+
     /** Metres of the edge from the board to the middle of its way; it rises as far again. */
     readonly lift: number;
 
@@ -48,22 +53,41 @@ export namespace AutoMovieMotionHumanKitchen {
     readonly push: number;
 
     /** Slope of the edge in the middle of its way, the point lower; twice that at the top and none on the board. */
-    readonly rock: number;
+    readonly slope: number;
+  }
+
+  /** The point of the knife rests on the board all the while, and the rest of the edge comes down about it. */
+  export interface IRock {
+    readonly type: "rock";
+
+    /**
+     * Degrees between the edge and the board when the heel is highest.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    readonly degrees: number;
   }
 
   /** Three ways to cut. The numbers are authored choices. */
   export const CUTS = {
-    rockDice: { lift: 0.014, push: 0.01, rock: 0.16 },
-    pushCut: { lift: 0.018, push: 0.02, rock: 0 },
-    mince: { lift: 0.012, push: 0, rock: 0.05 },
+    rockDice: { type: "rock", degrees: 18 },
+    pushCut: { type: "stroke", lift: 0.018, push: 0.02, slope: 0 },
+    mince: { type: "stroke", lift: 0.012, push: 0, slope: 0.05 },
   } as const satisfies Record<string, ICut>;
 
   /** The parameters of {@link diceAndMince}. */
   export interface IDice extends IShared {
-    /** A knife whose `face` is the middle of its edge. */
-    readonly knife: IAutoMoviePropRef<"face">;
+    /**
+     * A knife whose `face` is the middle of its edge. A rocking cut turns about its `tip`, the place
+     * of the edge by the point; both look out of the edge, with +X to the point.
+     */
+    readonly knife: IAutoMoviePropRef<"face" | "tip">;
 
-    /** Where the edge first meets the board: +Y up, +Z to the point of the knife, +X to the performer's left. */
+    /**
+     * Where the edge first meets the board, with its middle or, for a rocking cut, with its tip:
+     * +Y up, +Z to the point of the knife, +X to the performer's left.
+     */
     readonly at: IAutoMovieMotionFrameTarget;
 
     /** One of {@link CUTS} or a way of one's own. */
@@ -82,7 +106,7 @@ export namespace AutoMovieMotionHumanKitchen {
 
     /** The other hand, its fingers bent, its middle fingertip on the food. */
     readonly claw: {
-      /** Metres from the edge, before the first cut: `x` away from the blade, `y` up and `z` to the point of the knife. */
+      /** Metres from `at`, before the first cut: `x` away from the blade, `y` up and `z` to the point of the knife. */
       readonly place: IAutoMovieVector3;
 
       /** Where the fingertips point, `x` away from the blade. */
@@ -102,12 +126,14 @@ export namespace AutoMovieMotionHumanKitchen {
    *
    * The edge lies on the board at `cutting` and again at `cut1` and on.
    *
+   * @todo Waits for a change of matter along an edge. Then the food parts where the edge lies on
+   *   the board at `cutting`, `cut1` and on.
+   *
    * @param props The knife, the board, the way of one cut, the claw and the paces.
    * @returns The play. The knife stays in the hand.
    */
   export function diceAndMince(props: IDice): IAutoMovieMotionHumanPlay {
     const { hand, knife, at, cut, cuts, feed, claw, body, pace, manner } = props;
-    const { lift, push, rock } = cut;
     const free: AutoMovieHumanSide = other(hand);
     /** Away from the blade is to the left of a knife in the right hand. */
     const away = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: hand === "right" ? x : -x, y, z });
@@ -115,6 +141,11 @@ export namespace AutoMovieMotionHumanKitchen {
       ({ from, waves: [{ amplitude, turns: cuts, phase }] });
     const fed: IAutoMovieMotionHumanReachCourseStage.ICurve = { from: 0, to: away({ x: feed, y: 0, z: 0 }).x };
     const unit = { metres: 1 };
+    /** The slope of an edge that lies flat at each cut and is twice as steep as `middle` between two. */
+    const sloped = (middle: number): IAutoMovieMotionHumanReachCourseStage.IVector => ({ x: 0, y: -1, z: cycle(-middle, middle, 90) });
+    const way: Pick<IAutoMovieMotionHumanReachCourseStage, "place" | "up"> & { readonly site: "face" | "tip" } = cut.type === "rock"
+      ? { site: "tip", place: { x: fed, y: 0, z: 0 }, up: sloped(Math.tan(cut.degrees * Math.PI / 180) / 2) }
+      : { site: "face", place: { x: fed, y: cycle(cut.lift, cut.lift, -90), z: cycle(0, cut.push, 90) }, up: sloped(cut.slope) };
     return workPlay({
       name: "diceAndMince", decisive: "cutting", ...(manner === undefined ? {} : { manner }),
       beats: [
@@ -124,10 +155,8 @@ export namespace AutoMovieMotionHumanKitchen {
             name: "cutting", seconds: pace.approach, hold: pace.cut,
             within: Array.from({ length: cuts - 1 }, (_, i) => ({ name: `cut${i + 1}`, length: pace.cut })),
             move: {
-              type: "course", site: "face", of: at, unit,
-              place: { x: fed, y: cycle(lift, lift, -90), z: cycle(0, push, 90) },
               // The edge looks down, and its flat side to the left.
-              forward: { x: 1, y: 0, z: 0 }, up: { x: 0, y: -1, z: cycle(-rock, rock, 90) },
+              type: "course", of: at, unit, ...way, forward: { x: 1, y: 0, z: 0 },
             },
           }],
         }, "start", "end"),

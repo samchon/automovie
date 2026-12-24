@@ -100,6 +100,17 @@ export function createTableKnifeArchetype(
         },
         length: blade,
       },
+      {
+        id: "tip",
+        kind: "ledge",
+        direction: "normal",
+        at: {
+          part: "blade",
+          align: { y: "max", z: "max" },
+          offset: { y: scaled(-1, width) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+      },
     ],
     physics: {
       mass: quantity("mass"),

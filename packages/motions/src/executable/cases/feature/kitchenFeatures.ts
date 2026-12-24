@@ -18,7 +18,7 @@ const { at, inHand, loose, siteOf, world } = socialActCase;
 /** Food is cut, peeled, grated, kneaded, rolled, stirred, swirled, tossed, tasted and plated at a counter. */
 export function kitchenFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...(["rockDice", "pushCut", "mince"] as const).map(dice), peel(), grate(), knead(), roll(), stir(), swirl(), flip(), taste(), plate(),
+    ...(["pushCut", "mince"] as const).map((style) => dice(style)), rock("", EICHENLAUB), rock("-long", LONG_KNIFE), peel(), grate(), knead(), roll(), stir(), swirl(), flip(), taste(), plate(),
   ];
 }
 
@@ -36,7 +36,43 @@ function past(
   return { type: "past", point: a, of: b, along, during, ...range };
 }
 
-function dice(style: keyof typeof Kitchen.CUTS): IMotionFeatureCase {
+const EICHENLAUB = { model: "eichenlaub", gripDiameter: 0.0095 } as const;
+
+/** A blade of 20 cm; the sizes are authored. */
+const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, mass: 0.18 } as const;
+
+/** The tip stays on the board while the middle of the edge rises by its distance from it, on a short and on a long blade. */
+function rock(name: string, sizes: typeof EICHENLAUB | typeof LONG_KNIFE): IMotionFeatureCase {
+  const cut = Kitchen.CUTS.rockDice;
+  const knife = AutoMovieArchetypeTableKnife.create({ location: LOCATION, id: "knife", ...sizes }, 1);
+  /** Metres from the middle of the edge to its tip: half the blade without the round end. */
+  const arm: number = "model" in sizes ? 0.125 / 2 - 0.017 : sizes.blade / 2 - sizes.bladeWidth;
+  const rise: number = arm * Math.sin(cut.degrees * Math.PI / 180);
+  const start = { x: -0.05, z: 0.5 + arm } as const;
+  const board: IMotionFeaturePoint = point(start.x, TOP, start.z);
+  const edge = siteAt("knife", "face");
+  const highest = (from: string, to: string): IMotionFeatureCase.IShare => ({ type: "share", from: actingEvent(from), to: actingEvent(to), share: 0.5 });
+  return workCase({
+    name: `kitchen-rockDice${name}`,
+    props: [BENCH, inHand("knife", knife, "right", "grip")],
+    play: Kitchen.diceAndMince({
+      hand: "right", knife: "knife", at: world(start.x, TOP, start.z), cut, cuts: 5, feed: 0.04,
+      claw: { place: { x: 0.03, y: 0.02, z: -arm }, fingers: { x: -0.5, y: -0.866, z: 0 }, palm: { x: 0.866, y: -0.5, z: 0 } },
+      body: { gaze: { target: world(start.x, TOP, start.z), recruit: "head" } },
+      pace: { approach: 0.8, cut: 0.4, withdraw: 0.6 },
+    }),
+    promises: [
+      actingOrder("cutting", "cut1", "cut2", "cut3", "cut4", "cuttingLeft"), owns("knife", actingDuring("start", "end")),
+      past(siteAt("knife", "tip"), board, UP, actingDuring("cutting", "cuttingLeft"), { minimum: -CLOSE, maximum: CLOSE }),
+      past(edge, board, UP, actingAt("cutting", "cut1", "cut2", "cut3", "cut4"), { minimum: -CLOSE, maximum: CLOSE }),
+      past(edge, board, UP, { type: "at", instants: [highest("cut1", "cut2"), highest("cut3", "cut4")] }, { minimum: rise - CLOSE, maximum: rise + CLOSE }),
+      { type: "travel", point: edge, from: actingEvent("cutting"), to: actingEvent("cuttingLeft"), along: X, minimum: 0.03, maximum: 0.05 },
+      { type: "past", point: region("middleTipLeft"), of: edge, along: X, during: actingDuring("cutting", "cuttingLeft"), minimum: 0.015 },
+    ],
+  });
+}
+
+function dice(style: "pushCut" | "mince"): IMotionFeatureCase {
   const cut = Kitchen.CUTS[style];
   const edge = siteAt("knife", "face");
   const start = { x: -0.05, z: 0.5 } as const;
@@ -45,7 +81,7 @@ function dice(style: keyof typeof Kitchen.CUTS): IMotionFeatureCase {
   const between: IMotionFeatureCase.IShare = { type: "share", from: actingEvent("cut1"), to: actingEvent("cut2"), share: 0.5 };
   return workCase({
     name: `kitchen-${style}`,
-    props: [BENCH, inHand("knife", AutoMovieArchetypeTableKnife.create({ location: LOCATION, id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1), "right", "grip")],
+    props: [BENCH, inHand("knife", AutoMovieArchetypeTableKnife.create({ location: LOCATION, id: "knife", ...EICHENLAUB }, 1), "right", "grip")],
     play: Kitchen.diceAndMince({
       hand: "right", knife: "knife", at: world(start.x, TOP, start.z), cut, cuts: 5, feed: 0.04,
       claw: { place: { x: 0.03, y: 0.02, z: 0 }, fingers: { x: -0.5, y: -0.866, z: 0 }, palm: { x: 0.866, y: -0.5, z: 0 } },

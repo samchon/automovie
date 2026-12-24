@@ -494,6 +494,12 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
+        name: "the tip ends the straight edge, one width of the blade before its end",
+        read: { type: "distance", from: { site: "face" }, to: { site: "tip" }, along: "y" },
+        equals: 0.125 / 2 - 0.017,
+        within: 1e-9,
+      },
+      {
         name: "the cutting edge lies on the blade's +Z edge",
         read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
         equals: {
