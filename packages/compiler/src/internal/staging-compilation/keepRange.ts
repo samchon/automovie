@@ -18,15 +18,20 @@ const ROUNDING: number = 1e-13;
  * A piece whose own ends lie outside is left as it is, because no rest between them mends
  * it.
  *
+ * Where something reads the coordinate, a rest changes what it reads. A breach within the
+ * tolerance of the coordinate is mended there too, because a solve could not tell the two
+ * apart, and the movement is tested after it. A greater one is left for a solve.
+ *
  * @reference F. N. Fritsch, R. E. Carlson, "Monotone Piecewise Cubic Interpolation", SIAM J. Numer. Anal. 17 (1980): the slope up to which a cubic keeps its direction.
- * @param isRead Whether something else reads the coordinate at a second. Nothing is set
- *   there.
+ * @param isRead Whether something else reads the coordinate at a second.
+ * @param near Tolerance of the coordinate.
  */
 export function keepRange(
   curve: IAutoMovieStagedCurve,
   least: number,
   most: number,
   isRead: (second: number) => boolean,
+  near: number,
 ): IAutoMovieStagedCurve {
   if (curve.repeats !== undefined) return curve;
   const times: number[] = [curve.times[0]!];
@@ -50,12 +55,13 @@ export function keepRange(
     const upper: boolean = above && (!below || greatestAt < leastAt);
     const furthest: number = upper ? greatestAt : leastAt;
     const bound: number = upper ? most : least;
+    const breach: number = upper ? high - bound : bound - low;
     const [fromRate, toRate]: readonly [number, number] = [cubicRate(piece, 0, 0), cubicRate(piece, 0, length)];
     const reach = (room: number, speed: number): number => (speed > 0 ? (3 * room) / speed : length);
     const before: number = reach(upper ? bound - from : from - bound, upper ? fromRate : -fromRate);
     const behind: number = reach(upper ? bound - to : to - bound, upper ? -toRate : toRate);
     // An end that stands at the bound and still moves toward it leaves no time to stop.
-    if ((!below && !above) || !inside || before <= 0 || behind <= 0 || isRead(start + furthest)) {
+    if ((!below && !above) || !inside || before <= 0 || behind <= 0 || (breach > near && isRead(start + furthest))) {
       coefficients.push(...piece);
       times.push(end);
       return;
