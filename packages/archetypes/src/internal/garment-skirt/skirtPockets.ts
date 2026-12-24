@@ -11,6 +11,8 @@ import type { ISkirtDraft } from "./ISkirtDraft";
  * A front's mouth runs from `<side>.pocketTop`, one allowance below the centre of the waist,
  * to `<side>.pocketEnd`, one allowance before the side seam at the hip, so that the seam keeps
  * its cloth. Its bag reaches to `<side>.pocketBag`, or up to a dart that stands in the way.
+ * A dart that stands farther out still moves the beginning of the mouth, so that the bag keeps
+ * at least one allowance between the two.
  *
  * A back's level mouth lies between `<side>.pocketOuter` and `<side>.pocketInner`, at least one
  * allowance below the tip of the dart.
@@ -38,10 +40,23 @@ export function skirtPockets(
   if (face === "front") {
     const { side: from, bag } = mouths.front;
     const level: Coordinate = { at: -waist, plus: { [`${face}.rise`]: 1 } };
-    const reach = { x: across((1 - from) * (1 - bag)), y: level };
-    const clear: Coordinate = read("x", "dartMouthOut", sign * seam);
+    // A place on that level, kept so many allowances outside a dart.
+    const beside = (id: string, x: Coordinate, allowances: number): readonly Construction[] => {
+      const clear: Coordinate = read("x", "dartMouthOut", sign * allowances * seam);
+      return [
+        { type: "point", id: `${side}.${id}`, when: darted(false), x, y: level },
+        {
+          type: "clamp",
+          id: `${side}.${id}`,
+          when: darted(true),
+          point: { x, y: level },
+          axis: "x",
+          ...(sign === 1 ? { minimum: clear } : { maximum: clear }),
+        },
+      ];
+    };
     return [
-      { type: "point", id: `${side}.pocketTop`, x: across(1 - from), y: level },
+      ...beside("pocketTop", across(1 - from), 2),
       {
         type: "shift",
         id: `${side}.pocketEnd`,
@@ -49,15 +64,7 @@ export function skirtPockets(
         degrees: sign === 1 ? 180 : 0,
         length: seam,
       },
-      { type: "point", id: `${side}.pocketBag`, when: darted(false), ...reach },
-      {
-        type: "clamp",
-        id: `${side}.pocketBag`,
-        when: darted(true),
-        point: reach,
-        axis: "x",
-        ...(sign === 1 ? { minimum: clear } : { maximum: clear }),
-      },
+      ...beside("pocketBag", across((1 - from) * (1 - bag)), 1),
       ...slantedBag(`${side}.`, depth),
     ];
   }

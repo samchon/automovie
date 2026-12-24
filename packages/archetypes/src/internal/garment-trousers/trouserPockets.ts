@@ -13,6 +13,8 @@ import { slantedBag } from "../garment-pattern/slantedBag";
  * outseam. It keeps one allowance before the side seam, so that the seam keeps its cloth.
  * While the waist is wide the outline passes the seat at `pocketSide`, for the seat's own point
  * is then only a handle. The bag reaches to `pocketBag`, or up to a dart that stands in the way.
+ * A dart that stands farther out still moves the beginning of the mouth, so that the bag keeps
+ * at least one allowance between the two.
  *
  * The back's mouth lies between `pocketOuter` and `pocketInner`. The source ends its dart in the
  * middle of the mouth. Here the mouth keeps one allowance below the tip, so that the dart is
@@ -53,7 +55,20 @@ export function trouserPockets(
       positive,
     });
     const { side: from, bag } = mouths.front;
-    const reach: string = darted ? "pocketReach" : "pocketBag";
+    // Where both points lie without a dart, and each kept so many allowances outside one.
+    const [start, reach] = darted
+      ? (["pocketStart", "pocketReach"] as const)
+      : (["pocketTop", "pocketBag"] as const);
+    const beside = (id: string, point: string, allowances: number): Construction => ({
+      type: "clamp",
+      id,
+      point,
+      axis: "x",
+      minimum: {
+        at: allowances * seam,
+        of: [{ measure: "x", from: { x: 0, y: 0 }, to: "dartMouthOut.fit", times: 1 }],
+      },
+    });
     return [
       {
         type: "toward",
@@ -62,7 +77,7 @@ export function trouserPockets(
         to: inner,
         fraction: from,
       },
-      shift("pocketTop", "pocketWaist", turned(-90), params.band),
+      shift(start, "pocketWaist", turned(-90), params.band),
       {
         type: "cross",
         id: "pocketSide",
@@ -75,21 +90,8 @@ export function trouserPockets(
       },
       { ...shift("pocketEnd", "pocketSide", 180, seam), when: wide(true) },
       { ...shift("pocketEnd", "side.out", 180, seam), when: wide(false) },
-      shift(reach, "pocketTop", turned(180), share((1 - from) * bag)),
-      ...(darted
-        ? [
-            {
-              type: "clamp" as const,
-              id: "pocketBag",
-              point: reach,
-              axis: "x" as const,
-              minimum: {
-                at: seam,
-                of: [{ measure: "x" as const, from: { x: 0, y: 0 }, to: "dartMouthOut.fit", times: 1 }],
-              },
-            },
-          ]
-        : []),
+      shift(reach, start, turned(180), share((1 - from) * bag)),
+      ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
       ...slantedBag("", depth),
     ];
   }

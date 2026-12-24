@@ -150,6 +150,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
       ["$.belt.width", { ...KINDS[0]!, belt: { ...BELT, width: 0 } }],
       ["$.belt.girth", { ...KINDS[0]!, belt: { ...BELT, girth: 0.3 } }],
       ["$.pocket.level", { ...KINDS[0]!, pocket: { ...TORSO.pocket, level: 0.1 } }],
+      ["$.pocket.level", { ...KINDS[0]!, pocket: { ...TORSO.pocket, level: TORSO.pocket.depth } }],
       ["$.pocket.centre", { ...KINDS[0]!, pocket: { ...TORSO.pocket, centre: 0.05 } }],
       ["$.pocket.depth", { ...KINDS[0]!, pocket: { ...TORSO.pocket, depth: 0 } }],
       ["$.stations", { ...KINDS[0]!, zip: true, stations: [] }],

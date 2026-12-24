@@ -77,7 +77,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
       {
         path: "pocket.level",
         value: pocket.level,
-        minimum: pocket.depth,
+        above: pocket.depth,
         below: "underarm",
         reason: "the pocket lies between the hem and the armhole",
       },
