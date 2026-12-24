@@ -30,14 +30,12 @@ import { statementInterval } from "./statementInterval";
 /**
  * Find where a movement stays below the height that a relation asks for just outside its time.
  *
- * The free frame goes straight away from the surface before it turns to its own way. So as far as it
- * has gone sideways by the stated distance, it is as high as that over the place at which it was
- * held. That second is looked for between the contact and the middle of the time to the next second
- * that decides the frame. One that goes less far sideways, or not at all, has the whole height in
- * that middle, where the way there and back is the gentlest.
+ * The free frame has the stated height over the place at which it was held after a fixed share of the
+ * time to the next second that decides it, as a foot is up early in its step. The other end
+ * of that time has the same share, so a frame that is lifted at both is highest between them.
  *
- * No other number enters. The rise takes the time in which the frame itself goes as far sideways, so
- * it asks for accelerations of the size that its own way has.
+ * The rise takes a share of the time of its own way, so it asks for accelerations of the size that
+ * this way has.
  *
  * A surface that moves by itself counts where the contact has it, because its own movement follows
  * later.
@@ -51,7 +49,7 @@ export function findEdgeLifts(
 ): IAutoMovieStagingResult<readonly IEdgeLift[], readonly IEdgeLift[]> {
   const { pieces } = movement;
   const { staging, schedule: { seconds }, steps } = timed;
-  const { distance, time } = staging.staging.tolerance;
+  const { distance } = staging.staging.tolerance;
   const lifts: IEdgeLift[] = [];
   const findings: IPasses.IFinding[] = [];
   for (const [number, { statement, frames }] of staging.statements.entries()) {
@@ -137,46 +135,17 @@ export function findEdgeLifts(
         findings.push(...findingsOf(held));
         continue;
       }
-      const [x = 0, y = 0, z = 0] = held.value;
-      /** The sideways way at a second and the height that is missing there. */
-      const look = (
-        second: number,
-      ): IAutoMovieStagingResult<readonly [sideways: number, missing: number]> => {
-        const there: IAutoMovieStagingResult<Float64Array> = placeAt(
-          second,
-          "left",
-        );
-        if (!there.success) return there;
-        const [across = 0, height = 0, along = 0] = there.value;
-        return {
-          success: true,
-          value: [
-            Math.sqrt((across - x) ** 2 + (along - z) ** 2),
-            Math.max(y, 0) + clear - height,
-          ],
-        };
-      };
-      let near: number = contact;
-      let second: number = (gap.start + gap.end) / 2;
-      let there: ReturnType<typeof look> = look(second);
-      for (
-        let count: number = 0;
-        there.success &&
-          there.value[0] > clear &&
-          Math.abs(second - near) > time &&
-          count < HALVINGS;
-        ++count
-      ) {
-        const middle: number = (near + second) / 2;
-        const between: ReturnType<typeof look> = look(middle);
-        if (between.success && between.value[0] < clear) near = middle;
-        else [second, there] = [middle, between];
-      }
+      const rise: number = RISE_SHARE * (gap.end - gap.start);
+      const second: number = edge === "end" ? gap.start + rise : gap.end - rise;
+      const there: IAutoMovieStagingResult<Float64Array> = placeAt(
+        second,
+        "left",
+      );
       if (!there.success) {
         findings.push(...findingsOf(there));
         continue;
       }
-      const height: number = there.value[1];
+      const height: number = Math.max(held.value[1]!, 0) + clear - there.value[1]!;
       if (height <= distance) continue;
       lifts.push({
         statement: number,
@@ -263,5 +232,5 @@ export function findEdgeLifts(
   }
 }
 
-/** Halvings after which a second between two others is no longer told apart from them. */
-const HALVINGS: number = 52;
+/** Share of the time between two contacts after which the height is reached. ASSUMED: by then an eased way has covered less than a sixth. */
+const RISE_SHARE: number = 1 / 4;

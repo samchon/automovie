@@ -3,10 +3,9 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
+import type { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFreeContact } from "./IFreeContact";
@@ -14,21 +13,17 @@ import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { answerWith } from "./answerWith";
-import { bendsOf } from "./bendsOf";
 import { bodyOfBoth } from "./bodyOfBoth";
 import { earliestContact } from "./earliestContact";
-import { fineTolerance } from "./fineTolerance";
-import { fitCurve } from "./fitCurve";
 import { limitGoer } from "./limitGoer";
 import { linksApart } from "./linksApart";
 import { linksOfPart } from "./linksOfPart";
 import { measureGap } from "./measureGap";
+import { meetMoving } from "./meetMoving";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { placeFinding } from "./placeFinding";
 import { prepareSolids } from "./prepareSolids";
-import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
-import { standCurve } from "./standCurve";
 import { wantedReach } from "./wantedReach";
 
 /**
@@ -109,64 +104,52 @@ export function meetGap(
       bounds.some(({ speed }) => speed === null)
     )
       continue;
-    const target: IAutoMovieStagingResult<IAutoMovieStagedCurve> = trackGap(
-      unit,
-      first.value.left,
-    );
-    if (!target.success) return { ...target, value: null };
     const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
       ? wantedReach(timed, contact)
       : null;
-    const find = (
-      start: number,
-      end: number,
-    ): ReturnType<typeof AutoMovieKinematicsMeetingTime.find> =>
-      AutoMovieKinematicsMeetingTime.find({
-        target: target.value,
-        interval: { start, end: Math.max(start, interval.end) },
-        tolerance: tolerance.time,
-        goers: bounds.map(({ speed, acceleration }) => ({
-          leaves,
-          at: origin,
-          start: 0,
-          end: Math.min(end, speed ?? Infinity),
-          speed,
-          acceleration,
-          braking: acceleration,
-          detour: 1,
-          wants,
-        })),
-      });
-
-    let end: number = 0;
-    let found: ReturnType<typeof find> = find(interval.start, end);
-    for (let round: number = 0; sides.length === 1 && round < ROUNDS; ++round) {
-      const there: ReturnType<typeof gapAt> = gapAt(
-        found.value.second,
-        found.value.second === 0 ? "right" : "left",
-        unit,
-      );
-      if (!there.success) return { ...there, value: null };
-      const faced: number = Math.max(0, there.value?.rate ?? 0);
-      // Its speed may change by as much as a quarter of the tolerance allows in that of time.
-      if (
-        Math.abs(faced - end) * tolerance.time <=
-        (unit === "m" ? tolerance.distance : tolerance.angle) / 4
-      )
-        break;
-      end = faced;
-      found = find(found.value.second, end);
-    }
+    const found: ReturnType<typeof meetMoving> = meetMoving({
+      leaves,
+      interval,
+      tolerance: tolerance.time,
+      read: (second) => {
+        const there: ReturnType<typeof gapAt> = gapAt(
+          second,
+          second === 0 ? "right" : "left",
+          unit,
+        );
+        if (!there.success) return there;
+        return {
+          success: true,
+          value: {
+            at: { x: there.value?.left ?? 0, y: 0, z: 0 },
+            faced: sides.length === 1 ? Math.max(0, there.value?.rate ?? 0) : 0,
+          },
+        };
+      },
+      goers: (end) => bounds.map(({ speed, acceleration }) => ({
+        leaves,
+        at: origin,
+        start: 0,
+        end: Math.min(end, speed ?? Infinity),
+        speed,
+        acceleration,
+        braking: acceleration,
+        detour: 1,
+        wants,
+      })),
+    });
+    const { value: met } = found;
+    if (met === null) return { ...found, value: null };
     const { limit }: Limits = bounds.reduce(
       (slow, next) => ((next.speed ?? Infinity) < (slow.speed ?? Infinity)
         ? next
         : slow),
     );
-    if (last === null || found.value.second > last.second)
-      last = { second: found.value.second, limit };
+    if (last === null || met.second > last.second)
+      last = { second: met.second, limit };
     if (!found.success)
       findings.push(...found.errors.map((error) =>
-        placeFinding(staging, statement, unit === "deg" && error.kind === "missed" ? missedTurn(found.value.second, typeof error.value === "number" ? error.value : null) : { ...error, segments: [] })));
+        placeFinding(staging, statement, unit === "deg" && error.kind === "missed" ? missedTurn(met.second, typeof error.value === "number" ? error.value : null) : { ...error, segments: [] })));
   }
   if (last === null) return { success: true, value: null };
   return answerWith<IAskedDuration | null>(
@@ -275,31 +258,6 @@ export function meetGap(
     return { success: true, value: { ...fastest!, acceleration } };
   }
 
-  /** The gap over the time in which the contact can come. */
-  function trackGap(
-    unit: "m" | "deg",
-    left: number,
-  ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-    const time: IAutoMovieMotionInterval = { start: leaves, end: interval.end };
-    if (time.start === time.end)
-      return { success: true, value: standCurve("place", [left, 0, 0], time) };
-    const fine = fineTolerance(tolerance);
-    return fitCurve({
-      kind: "place",
-      seconds: secondsWithin(time, [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]),
-      read: (second, side) => {
-        const gap: ReturnType<typeof gapAt> = gapAt(second, side, unit);
-        if (!gap.success) return gap;
-        return { success: true, value: { values: Float64Array.of(gap.value?.left ?? 0, 0, 0), rates: Float64Array.of(gap.value?.rate ?? 0, 0, 0) } };
-      },
-      tolerance: unit === "m" ? fine.distance : fine.angle,
-      name: "The gap of a contact",
-      // A gap has a corner where it closes and where another pair of solids comes nearest. The
-      // halvings leave too little there to move the second, and the pose at that second is judged by itself.
-      tell: () => {},
-    });
-  }
-
   /** A target that is out of reach by an angle. */
   function missedTurn(second: number, left: number | null): IPasses.IFinding {
     return stagingFinding({
@@ -312,9 +270,6 @@ export function meetGap(
     });
   }
 }
-
-/** How often the meeting is looked for again with the speed at which the gap grows there. */
-const ROUNDS: number = 3;
 
 /** A frame that takes part in a contact, with the metres around it that do so too. */
 interface IReached {

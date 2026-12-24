@@ -145,7 +145,7 @@ export function settleSeconds(
 }
 
 /** How often the poses of one step give new seconds. */
-const ROUNDS: number = 2;
+const ROUNDS: number = 1;
 
 /** What asks for other seconds, as a report tells it. */
 type Open = Omit<IAutoMovieStagingReportRound, "rounds">;

@@ -81,4 +81,4 @@ export function stretchTimes(
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /** How often the movement of one step gets more time. */
-const ROUNDS: number = 2;
+const ROUNDS: number = 1;

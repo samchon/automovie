@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -125,25 +125,18 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value): Value =>
     return work({ laid, before: read(movement.pieces), after: read(lifted) });
   });
 
-const sideways = ({ at: { position } }: IMoving, from: IAutoMovieVector3): number => Math.hypot(position.x - from.x, position.z - from.z);
-
 describe("The way that keeps clear of a surface just outside a contact", (): void => {
   for (const [clear, way] of [[0.03, 0.6], [0.2, 1.5]] as const)
-    test(`as far as it is ${clear} m from both places it is as high`, (): void => {
+    test(`it is ${clear} m high from a quarter of the time after one contact to a quarter before the other`, (): void => {
       lift({ clear, way }, ({ laid, before, after }) => {
         assert.ok(laid.success);
-        const [first, second] = [after(1).at.position, after(3).at.position];
-        let far: number = 0;
         for (let look: number = 0; look <= 200; ++look) {
           const at: number = 1 + look / 100;
           const there: IMoving = after(at);
           near(there.at.position.z, before(at).at.position.z, 1e-6, `the way along at ${at} s`);
-          // The second is found within the tolerance of time, in which the pad goes less than that of a distance.
-          if (Math.min(sideways(there, first), sideways(there, second)) < clear + TOLERANCE) continue;
-          ++far;
+          if (at < 1.5 || at > 2.5) continue;
           assert.ok(there.at.position.y >= clear - TOLERANCE, `${there.at.position.y} m at ${at} s`);
         }
-        assert.ok(far > 50);
       });
     });
 
@@ -161,7 +154,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
     lift({ clear: 0.1, way: 0 }, ({ after }) => {
       near(after(2).at.position.y, 0.1, TOLERANCE, "the middle");
       near(after(2).velocity.linear.y, 0, 1e-6, "its speed there");
-      near(after(1.5).at.position.y, 0.05, TOLERANCE, "half of the way up");
+      near(after(1.25).at.position.y, 0.05, TOLERANCE, "half of the way up");
     });
   });
 

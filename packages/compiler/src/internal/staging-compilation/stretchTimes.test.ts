@@ -89,14 +89,12 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
     assert.deepEqual(stretchTimes(timed, EMPTY, stepOf(1), [tooFast(0, 1, 1.5)], allow()), { next: null, rounds: [] });
   });
 
-  test("after two rounds the limit is told and no time is set", (): void => {
-    let state: IPassState = EMPTY;
-    for (let round: number = 0; round < 2; ++round)
-      state = stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], allow()).next!.state;
+  test("after one round the limit is told and no time is set", (): void => {
+    const { state } = stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5)], allow()).next!;
     const last = stretchTimes(timed, state, stepOf(0), [tooFast(0, 1, 1.5)], () => assert.fail("No further times are set."));
     assert.deepEqual(last, {
       next: null,
-      rounds: [{ work: "duration", bodies: ["a"], interval: { start: 1, end: 1 }, rounds: 2, remains: { value: 5, unit: "deg/s" } }],
+      rounds: [{ work: "duration", bodies: ["a"], interval: { start: 1, end: 1 }, rounds: 1, remains: { value: 5, unit: "deg/s" } }],
     });
   });
 

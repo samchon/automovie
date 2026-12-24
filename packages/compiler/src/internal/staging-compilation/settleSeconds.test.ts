@@ -157,10 +157,10 @@ describe("Seconds that follow from the poses", (): void => {
     assert.equal(settle(follow({ apart: 3, reach: { distance: 1, seconds: 1, power: 0 } })).asked, 0);
   });
 
-  test("a goal that drives on is measured twice, and what then still changes is told", (): void => {
+  test("a goal that drives on is corrected once, and what then still changes is told", (): void => {
     const { asked, rounds } = settle(follow({ apart: 1, reach: { distance: 4, seconds: 2, power: 1 }, drives: true }));
-    assert.equal(asked, 2);
-    assert.deepEqual(rounds.map(({ work, rounds: done, remains: { unit } }) => [work, done, unit]), [["seconds", 2, "s"]]);
+    assert.equal(asked, 1);
+    assert.deepEqual(rounds.map(({ work, rounds: done, remains: { unit } }) => [work, done, unit]), [["seconds", 1, "s"]]);
   });
 
   test("a movement without a stated time takes the least one that its joint allows", (): void => {
@@ -190,10 +190,10 @@ describe("Seconds that follow from the poses", (): void => {
     near(settle(pull({ way: 1, limits: { speed: 0.5 } }), wished(() => 0.7)).met, met, TRIAL_SETTING.tolerance.time, "The second of the slow drawer");
   });
 
-  test("a wished time that hangs on itself is asked for twice, and what is left is told", (): void => {
+  test("a wished time that hangs on itself is asked for once, and what is left is told", (): void => {
     const { asked, rounds } = settle(pull({ way: 1, limits: {} }), wished((length) => 1 + length / 2));
-    assert.equal(asked, 2);
-    assert.deepEqual(rounds.map(({ work, bodies, rounds: done }) => [work, bodies, done]), [["seconds", ["chest"], 2]]);
+    assert.equal(asked, 1);
+    assert.deepEqual(rounds.map(({ work, bodies, rounds: done }) => [work, bodies, done]), [["seconds", ["chest"], 1]]);
   });
 
   test("a stated second stays, whether the joint can keep it or not", (): void => {

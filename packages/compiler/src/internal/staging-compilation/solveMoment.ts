@@ -116,8 +116,8 @@ export function solveMoment(
   };
 }
 
-/** Rounds after which a solve gives up. Then its answer counts as undecided. */
-const ROUNDS: number = 60;
+/** Rounds after which a solve gives up. Then its answer counts as undecided. ASSUMED: a solve that begins near its answer needs a few. */
+const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {

@@ -4,18 +4,16 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
   IAutoMovieDirections,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
+import type { AutoMovieKinematicsMeetingTime } from "@automovie/kinematics";
 
 import { DIRECTIONS } from "./DIRECTIONS";
 import type { IAskedDuration } from "./IAskedDuration";
@@ -24,20 +22,15 @@ import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
-import { bendsOf } from "./bendsOf";
-import { bodiesOfFrame } from "./bodiesOfFrame";
 import { directionsBetween } from "./directionsBetween";
 import { earliestContact } from "./earliestContact";
-import { fineTolerance } from "./fineTolerance";
-import { fitCurve } from "./fitCurve";
 import { frameFromDirections } from "./frameFromDirections";
 import { frameMotion } from "./frameMotion";
 import { limitGoer } from "./limitGoer";
+import { meetMoving } from "./meetMoving";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { placeFinding } from "./placeFinding";
 import { relativeTo } from "./relativeTo";
-import { secondsWithin } from "./secondsWithin";
-import { standCurve } from "./standCurve";
 import { wantedReach } from "./wantedReach";
 
 /**
@@ -128,16 +121,6 @@ export function meetTarget(
     met.at,
     own.at,
   );
-  const target: IAutoMovieStagingResult<IAutoMovieStagedCurve> = isMutual
-    ? {
-        success: true,
-        value: standCurve("place", [way.x, way.y, way.z], {
-          start: leaves,
-          end: interval.end,
-        }),
-      }
-    : trackPoint(other);
-  if (!target.success) return { ...target, value: null };
 
   const wants: AutoMovieKinematicsMeetingTime.IWanted | null = wantedReach(
     timed,
@@ -164,49 +147,45 @@ export function meetTarget(
           Math.max(0, AutoMovieGeometryVector3.dot(velocity, along) / length),
         );
   };
-  const find = (
-    start: number,
-    end: number,
-  ): ReturnType<typeof AutoMovieKinematicsMeetingTime.find> =>
-    AutoMovieKinematicsMeetingTime.find({
-      target: target.value,
-      interval: { start, end: Math.max(start, interval.end) },
-      tolerance: tolerance.time,
-      goers: bounds.map(({ speed, acceleration }, goer) => ({
-        leaves,
-        at: goer === 0 ? own.at : met.at,
-        start: goer === 0 ? speedOf(own.velocity, way, speed) : speedOf(met.velocity, AutoMovieGeometryVector3.scale(way, -1), speed),
-        end: Math.min(end, speed ?? Infinity),
-        speed,
-        acceleration,
-        braking: acceleration,
-        detour: 1,
-        // The wanted time belongs to the whole way, of which each of two covers a part.
-        wants: isMutual ? null : wants,
-      })),
-    });
-
-  let end: number = 0;
-  let found: ReturnType<typeof find> = find(interval.start, end);
-  for (let round: number = 0; !isMutual && round < ROUNDS; ++round) {
-    const there: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed,
-      pieces,
-      [other.frame],
-      found.value.second,
-      found.value.second === 0 ? "right" : "left",
-    );
-    if (!there.success) return { ...there, value: null };
-    const faced: number = speedOf(
-      pointOf(there.value[0]!, other.point).velocity,
-      AutoMovieGeometryVector3.subtract(found.value.at, own.at),
-      null,
-    );
-    // Its speed may change by as much as the tolerance of place allows in that of time.
-    if (Math.abs(faced - end) * tolerance.time <= tolerance.distance / 4) break;
-    end = faced;
-    found = find(found.value.second, end);
-  }
+  const found: ReturnType<typeof meetMoving> = meetMoving({
+    leaves,
+    interval,
+    tolerance: tolerance.time,
+    read: (at) => {
+      // Two that go to each other cover the way between them as it is when they leave.
+      if (isMutual) return { success: true, value: { at: way, faced: 0 } };
+      const there: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        [other.frame],
+        at,
+        at === 0 ? "right" : "left",
+      );
+      if (!there.success) return there;
+      const point: IPoint = pointOf(there.value[0]!, other.point);
+      const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        point.at,
+        own.at,
+      );
+      return {
+        success: true,
+        value: { at: point.at, faced: speedOf(point.velocity, ahead, null) },
+      };
+    },
+    goers: (end) => bounds.map(({ speed, acceleration }, goer) => ({
+      leaves,
+      at: goer === 0 ? own.at : met.at,
+      start: goer === 0 ? speedOf(own.velocity, way, speed) : speedOf(met.velocity, AutoMovieGeometryVector3.scale(way, -1), speed),
+      end: Math.min(end, speed ?? Infinity),
+      speed,
+      acceleration,
+      braking: acceleration,
+      detour: 1,
+      // The wanted time belongs to the whole way, of which each of two covers a part.
+      wants: isMutual ? null : wants,
+    })),
+  });
+  if (found.value === null) return { ...found, value: null };
 
   const { limit } = bounds.reduce(
     (slow, next) => ((next.speed ?? Infinity) < (slow.speed ?? Infinity)
@@ -233,48 +212,7 @@ export function meetTarget(
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
-
-  /** A point that the target carries, as a curve in the world. */
-  function trackPoint(
-    { frame, point }: ISide,
-  ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-    const time: IAutoMovieMotionInterval = { start: leaves, end: interval.end };
-    if (time.start === time.end)
-      return { success: true, value: standCurve("place", [met.at.x, met.at.y, met.at.z], time) };
-    return fitCurve({
-      kind: "place",
-      seconds: secondsWithin(time, [
-        ...seconds,
-        ...bendsOf(staging, pieces, bodiesOfFrame(frame)),
-      ]),
-      read: (at: number, side: AutoMovieCompilerSide) => {
-        const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-          timed,
-          pieces,
-          [frame],
-          at,
-          side,
-        );
-        if (!read.success) return read;
-        const { at: place, velocity }: IPoint = pointOf(read.value[0]!, point);
-        return {
-          success: true,
-          value: {
-            values: Float64Array.of(place.x, place.y, place.z),
-            rates: Float64Array.of(velocity.x, velocity.y, velocity.z),
-          },
-        };
-      },
-      tolerance: fineTolerance(tolerance).distance,
-      name: "The target of a contact",
-      tell: (finding) =>
-        timed.passes.tell(placeFinding(staging, statement, finding)),
-    });
-  }
 }
-
-/** How often the meeting is looked for again with the speed that its target has there. */
-const ROUNDS: number = 3;
 
 /** One side of a contact. */
 interface ISide {
