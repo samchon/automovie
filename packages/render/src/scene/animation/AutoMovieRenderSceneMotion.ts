@@ -1,7 +1,5 @@
 import type {
   IAutoMovieClip,
-  IAutoMovieRigLocalTransform,
-  IAutoMovieRigidTransform,
   IAutoMovieShotLightingInput,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -11,14 +9,11 @@ import type * as THREE from "three";
 import { readOccludedPoints } from "../../internal/raster-processing/readOccludedPoints";
 import { applySceneLightMotion } from "../../internal/skeletal-pose/applySceneLightMotion";
 import { applySceneObjectTransform } from "../../internal/skeletal-pose/applySceneObjectTransform";
-import { applySceneRigLocals } from "../../internal/skeletal-pose/applySceneRigLocals";
 import { applyTargetWeights } from "../../internal/skeletal-pose/applyTargetWeights";
-import { createScenePhysicalPoseAdapter } from "../../internal/skeletal-pose/createScenePhysicalPoseAdapter";
 import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../../internal/skeletal-pose/invalidateSkinnedPose";
 import { isObjectInSceneFrame } from "../../internal/skeletal-pose/isObjectInSceneFrame";
 import { prepareSceneObjectMotion } from "../../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../../internal/skeletal-pose/prepareSceneObjectMotions";
-import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 
 /** Public operations for Auto Movie Render Scene Motion. */
 export namespace AutoMovieRenderSceneMotion {
@@ -32,32 +27,6 @@ export namespace AutoMovieRenderSceneMotion {
    */
   export function invalidateSkinnedPose(root: THREE.Object3D): void {
     invalidateSkinnedPoseInternal(root);
-  }
-
-  /**
-   * Display complete absolute, parent-relative rig transforms.
-   *
-   * Write unit scales and refresh world matrices and skin caches. Refuse a
-   * missing or extra bone slot, malformed tuple or quaternion whose squared norm
-   * differs from one by more than 1e-6 before any mutation. A nonrigged target
-   * takes an empty map.
-   */
-  export function applyRigLocals(
-    target: IAutoMovieRenderModelObject,
-    locals: ReadonlyMap<string, IAutoMovieRigLocalTransform>,
-    root: IAutoMovieRigLocalTransform,
-  ): void {
-    applySceneRigLocals(target, locals, root);
-  }
-
-  /**
-   * Apply solved world bone frames to an existing complete skin rig, retaining
-   * unlisted bones' authored local transforms.
-   */
-  export function createPhysicalPoseAdapter(
-    model: IAutoMovieRenderModelObject,
-  ): (poses: Readonly<Record<string, IAutoMovieRigidTransform>>) => void {
-    return createScenePhysicalPoseAdapter(model);
   }
 
   /**
