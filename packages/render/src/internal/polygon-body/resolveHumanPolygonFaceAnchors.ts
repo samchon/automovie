@@ -1,6 +1,6 @@
 import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import type {
-  IAutoMovieHumanBindBone,
+  IAutoMovieFigureBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -9,22 +9,22 @@ import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovie
 
 /** Resolve the registered face sites once against the actual stock shell. */
 export function resolveHumanPolygonFaceAnchors(
-  bones: ReadonlyMap<string, IAutoMovieHumanBindBone>,
+  bones: ReadonlyMap<string, IAutoMovieFigureBone>,
   geometry: THREE.BufferGeometry,
   box: THREE.Box3,
 ): AutoMovieRenderHumanCartoon.IHeadAnchors | undefined {
   function projection(
-    bone: IAutoMovieHumanBindBone,
-    head: IAutoMovieHumanBindBone,
+    bone: IAutoMovieFigureBone,
+    head: IAutoMovieFigureBone,
   ): [number, number] {
     return [
       bone.position[0] - head.position[0],
       bone.position[1] - head.position[1],
     ];
   }
-  const head: IAutoMovieHumanBindBone | undefined = bones.get("head");
-  const leftEye: IAutoMovieHumanBindBone | undefined = bones.get("leftEye");
-  const rightEye: IAutoMovieHumanBindBone | undefined = bones.get("rightEye");
+  const head: IAutoMovieFigureBone | undefined = bones.get("head");
+  const leftEye: IAutoMovieFigureBone | undefined = bones.get("leftEye");
+  const rightEye: IAutoMovieFigureBone | undefined = bones.get("rightEye");
   if (head === undefined || leftEye === undefined || rightEye === undefined)
     return undefined;
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());

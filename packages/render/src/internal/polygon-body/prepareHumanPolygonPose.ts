@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
+import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
@@ -23,7 +23,7 @@ export function prepareHumanPolygonPose(
   object: THREE.Group,
   bindings: ReadonlyMap<string, readonly THREE.Object3D[]>,
   required: readonly string[],
-  opening: ReadonlyMap<string, IAutoMovieHumanBonePlacement>,
+  opening: ReadonlyMap<string, IAutoMovieFigureBonePlacement>,
   chestDepth?: number,
 ): (output: IHumanPolygonPoseOutput) => void {
   const slots: IHumanPolygonPoseSlot[] = Array.from(
@@ -42,7 +42,7 @@ export function prepareHumanPolygonPose(
     if (posed.length === slots.length) {
       let i: number = 0;
       for (; i < slots.length; ++i) {
-        const placement: IAutoMovieHumanBonePlacement = posed[i]!;
+        const placement: IAutoMovieFigureBonePlacement = posed[i]!;
         if (placement.bone !== slots[i]!.bone) break;
         validatePlacement(placement);
       }
@@ -55,7 +55,7 @@ export function prepareHumanPolygonPose(
       }
     }
 
-    const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
+    const placements: ReadonlyMap<string, IAutoMovieFigureBonePlacement> =
       indexHumanPolygonPose(posed, required);
     for (const [bone, targets] of bindings)
       place(placements.get(bone)!, targets, compression);
@@ -71,14 +71,14 @@ export function prepareHumanPolygonPose(
    * MIT), while `Object.is` preserves bit-exact `-0`/`+0` parity.
    */
   function place(
-    placement: IAutoMovieHumanBonePlacement,
+    placement: IAutoMovieFigureBonePlacement,
     targets: readonly THREE.Object3D[],
     compression: number,
   ): void {
     const flattened: boolean = placement.bone === "chest" && compression > 0;
-    const position: IAutoMovieHumanBonePlacement["position"] =
+    const position: IAutoMovieFigureBonePlacement["position"] =
       placement.position;
-    const rotation: IAutoMovieHumanBonePlacement["rotation"] =
+    const rotation: IAutoMovieFigureBonePlacement["rotation"] =
       placement.rotation;
     const { x: px, y: py, z: pz } = position;
     const { x: qx, y: qy, z: qz, w: qw } = rotation;

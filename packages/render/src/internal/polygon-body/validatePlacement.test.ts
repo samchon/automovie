@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
+import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
 
 import { validatePlacement } from "./validatePlacement";
 
-function placement(rotation: unknown, position: unknown = { x: 0, y: 1, z: 0 }): IAutoMovieHumanBonePlacement {
+function placement(rotation: unknown, position: unknown = { x: 0, y: 1, z: 0 }): IAutoMovieFigureBonePlacement {
   return JSON.parse(JSON.stringify({ bone: "hips", position, rotation }));
 }
 

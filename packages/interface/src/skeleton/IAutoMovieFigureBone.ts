@@ -1,8 +1,12 @@
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieResolveHumanoidRingModules } from "../../pose/IAutoMovieResolveHumanoidRingModules";
+import type { AutoMovieVector3Tuple } from "../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieResolveHumanoidRingModules } from "../pose/IAutoMovieResolveHumanoidRingModules";
 
-/** One bone at rest. */
-export interface IAutoMovieHumanBindBone {
+/**
+ * One bone at rest of a figure that is drawn from rigid parts.
+ *
+ * What only a foot has is absent on every other bone.
+ */
+export interface IAutoMovieFigureBone {
   /** Bone id. */
   bone: string;
 

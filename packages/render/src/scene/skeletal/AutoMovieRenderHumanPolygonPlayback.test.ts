@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type {
-  IAutoMovieHumanBonePlacement,
+  IAutoMovieFigureBonePlacement,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedSamplePresent,
@@ -68,14 +68,14 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     const drawing: AutoMovieRenderHumanPolygon.IDrawing =
       AutoMovieRenderHumanPolygon.build(opening);
     try {
-      const ordered: IAutoMovieHumanBonePlacement[] = translatedPose(
+      const ordered: IAutoMovieFigureBonePlacement[] = translatedPose(
         opening.posed,
         2,
       );
       drawing.setPose({ posed: ordered });
       assert.equal(drawing.head.object.matrixWorld.elements[12], 2);
 
-      const shuffled: IAutoMovieHumanBonePlacement[] = translatedPose(
+      const shuffled: IAutoMovieFigureBonePlacement[] = translatedPose(
         opening.posed,
         3,
       ).reverse();
@@ -83,7 +83,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
       drawing.setPose({ posed: shuffled });
       assert.equal(drawing.head.object.matrixWorld.elements[12], 3);
 
-      const extra: IAutoMovieHumanBonePlacement = {
+      const extra: IAutoMovieFigureBonePlacement = {
         bone: "extra",
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -155,11 +155,11 @@ function marks(figure: AutoMovieRenderHumanPolygon.IFigure): number[] {
 
 /** Translate every placement along the fixture's X axis. */
 function translatedPose(
-  posed: readonly IAutoMovieHumanBonePlacement[],
+  posed: readonly IAutoMovieFigureBonePlacement[],
   offset: number,
-): IAutoMovieHumanBonePlacement[] {
+): IAutoMovieFigureBonePlacement[] {
   return posed.map(
-    (placement: IAutoMovieHumanBonePlacement): IAutoMovieHumanBonePlacement => ({
+    (placement: IAutoMovieFigureBonePlacement): IAutoMovieFigureBonePlacement => ({
       ...placement,
       position: { ...placement.position, x: placement.position.x + offset },
     }),

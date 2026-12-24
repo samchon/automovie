@@ -11,5 +11,4 @@ export type * from "./limb";
 export type * from "./lofting";
 export type * from "./parameters";
 export type * from "./rig";
-export type * from "./skeleton";
 export type * from "./skin";

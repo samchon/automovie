@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanSkeleton,
+  IAutoMovieFigureBone,
+  IAutoMovieFigureBonePlacement,
+  IAutoMovieFigureSkeleton,
 } from "@automovie/interface";
 
 /**
@@ -9,10 +9,10 @@ import type {
  * the skeleton alone.
  */
 export function createHumanPolygonFixture(): Pick<
-  IAutoMovieHumanSkeleton.IOutput,
+  IAutoMovieFigureSkeleton.IOutput,
   "bones" | "posed"
 > {
-  const bones: IAutoMovieHumanBindBone[] = [];
+  const bones: IAutoMovieFigureBone[] = [];
   function add(
     bone: string,
     parent: string | null,
@@ -63,7 +63,7 @@ export function createHumanPolygonFixture(): Pick<
   return {
     bones,
     posed: bones.map(
-      (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+      (bone: IAutoMovieFigureBone): IAutoMovieFigureBonePlacement => ({
         bone: bone.bone,
         position: { x: bone.position[0], y: bone.position[1], z: bone.position[2] },
         rotation: { x: 0, y: 0, z: 0, w: 1 },

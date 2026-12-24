@@ -1,6 +1,6 @@
 import type {
   AutoMovieFacialControlChannel,
-  IAutoMovieHumanSkeleton,
+  IAutoMovieFigureSkeleton,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import type { Mesh, Object3D, Vector3 } from "three";
@@ -24,7 +24,7 @@ import { readCartoonChannels } from "./readCartoonChannels";
 
 /** The bone and the number of a pose that its compression belongs to. */
 const CHEST: string = "chest";
-const COMPRESSION: string = "compression" satisfies keyof IAutoMovieHumanSkeleton.IOutput;
+const COMPRESSION: string = "compression" satisfies keyof IAutoMovieFigureSkeleton.IOutput;
 
 /**
  * A posed polygon figure with its cartoon face: the original polygon drawing
@@ -65,7 +65,7 @@ export function createRenderPolygonFigure(
     drawing,
     unsupported: [],
     place: (
-      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void => {

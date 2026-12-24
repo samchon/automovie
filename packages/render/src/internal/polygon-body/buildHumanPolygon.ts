@@ -1,8 +1,8 @@
 import { AutoMovieHumanModel } from "@automovie/human";
 import type {
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanSkeleton,
+  IAutoMovieFigureBone,
+  IAutoMovieFigureBonePlacement,
+  IAutoMovieFigureSkeleton,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -55,11 +55,11 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  *   placement belongs to the parent.
  */
 export function buildHumanPolygon(
-  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,
+  output: Pick<IAutoMovieFigureSkeleton.IOutput, "bones" | "posed" | "compression">,
   options: IBuildHumanPolygonOptions = {},
 ): IHumanPolygonDrawing {
   validateHumanPolygonColors(options.partColors);
-  const bones: Map<string, IAutoMovieHumanBindBone> = new Map();
+  const bones: Map<string, IAutoMovieFigureBone> = new Map();
   for (const bone of output.bones) {
     if (bones.has(bone.bone) || bone.radius <= 0)
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
@@ -68,14 +68,14 @@ export function buildHumanPolygon(
   let chestDepth: number = 0;
   const required: string[] = [...bones.keys()];
   // Admit custom non-emitted joints before acquiring drawing materials.
-  const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
+  const placements: ReadonlyMap<string, IAutoMovieFigureBonePlacement> =
     indexHumanPolygonPose(output.posed, required);
 
   /**
    * Resolve an original construction joint or refuse its missing identity.
    */
-  function boneAt(name: string): IAutoMovieHumanBindBone {
-    const bone: IAutoMovieHumanBindBone | undefined = bones.get(name);
+  function boneAt(name: string): IAutoMovieFigureBone {
+    const bone: IAutoMovieFigureBone | undefined = bones.get(name);
     if (bone === undefined)
       throw new Error(`Missing polygon skeleton bone: ${name}`);
     return bone;
@@ -148,7 +148,7 @@ export function buildHumanPolygon(
    * Register the original module's actual surface and diagnostic bone frames.
    */
   function add(
-    bone: IAutoMovieHumanBindBone,
+    bone: IAutoMovieFigureBone,
     rings: IHumanPolygonSection[],
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
@@ -158,7 +158,7 @@ export function buildHumanPolygon(
     // Compression acts at the chest pivot. Its elliptical section preserves
     // the bind circle's area, so the circle diameter overstates its depth.
     if (bone.bone === "chest") chestDepth = 2 * rings[0]!.depth;
-    const placement: IAutoMovieHumanBonePlacement | undefined = placements.get(
+    const placement: IAutoMovieFigureBonePlacement | undefined = placements.get(
       bone.bone,
     );
     if (placement === undefined)
@@ -299,7 +299,7 @@ export function buildHumanPolygon(
     helpers: diagnostics,
     bindings,
     setPose: (
-      pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+      pose: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
     ): void => setPose(pose),
     setPartColors,
     head: {
@@ -319,7 +319,7 @@ export function buildHumanPolygon(
    * scene's world matrices once per frame after every local write.
    */
   function setPose(
-    pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+    pose: Pick<IAutoMovieFigureSkeleton.IOutput, "posed" | "compression">,
   ): void {
     if (applyPose === undefined) throw new Error("Polygon drawing is disposed");
     applyPose(pose);

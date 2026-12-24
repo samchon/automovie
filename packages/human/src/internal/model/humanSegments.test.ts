@@ -5,7 +5,7 @@ import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
-  IAutoMovieHumanBindBone,
+  IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
   IAutoMoviePhysicalSegment,
@@ -111,7 +111,7 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
         tip: bone === last ? [1.02, 1.98, 3.015] : null,
       }),
     );
-    const bones: IAutoMovieHumanBindBone[] = [
+    const bones: IAutoMovieFigureBone[] = [
       { bone: base, parent: hand, position: [1, 2, 3], tip: null, radius: 0.01 },
       { bone: middle, parent: base, position: [1.02, 2, 3], tip: null, radius: 0.008 },
       { bone: last, parent: middle, position: [1.02, 1.98, 3], tip: [1.02, 1.98, 3.015], radius: 0.005 },

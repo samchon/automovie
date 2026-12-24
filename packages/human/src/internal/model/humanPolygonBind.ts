@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerRegistry,
-  IAutoMovieHumanBindBone,
+  IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelReader,
@@ -17,13 +17,13 @@ import { humanObservationFrame } from "./humanObservationFrame";
 export function humanPolygonBind(
   rig: IAutoMovieHumanSharedSkeleton,
   observations: readonly IAutoMovieHumanInput.IObservation[],
-): IAutoMovieResult<readonly IAutoMovieHumanBindBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<readonly IAutoMovieFigureBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const measured: Map<AutoMovieHumanJointName, IAutoMovieHumanInput.IObservation> = new Map();
   for (const item of observations)
     if (item.posture === "T") measured.set(item.joint, item);
   const parents: Map<AutoMovieHumanJointName, AutoMovieHumanJointName | null> = new Map();
   for (const bone of rig.bones) parents.set(bone.bone, bone.parent);
-  const bones: IAutoMovieHumanBindBone[] = [];
+  const bones: IAutoMovieFigureBone[] = [];
   const errors: ReturnType<typeof humanFinding>[] = [];
   for (const line of rig.centerlines)
     for (const [i, station] of line.stations.entries())

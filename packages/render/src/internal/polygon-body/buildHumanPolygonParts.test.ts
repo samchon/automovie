@@ -1,16 +1,16 @@
 import { AutoMovieHumanModel } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanBindBone } from "@automovie/interface";
+import type { IAutoMovieFigureBone } from "@automovie/interface";
 import * as THREE from "three";
 
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 
 const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();
-const bones: Map<string, IAutoMovieHumanBindBone> = new Map(fixture.bones.map((bone: IAutoMovieHumanBindBone): [string, IAutoMovieHumanBindBone] => [bone.bone, bone]));
-function boneAt(name: string): IAutoMovieHumanBindBone {
-  const bone: IAutoMovieHumanBindBone | undefined = bones.get(name);
+const bones: Map<string, IAutoMovieFigureBone> = new Map(fixture.bones.map((bone: IAutoMovieFigureBone): [string, IAutoMovieFigureBone] => [bone.bone, bone]));
+function boneAt(name: string): IAutoMovieFigureBone {
+  const bone: IAutoMovieFigureBone | undefined = bones.get(name);
   if (bone === undefined) throw new Error(`fixture has no ${name}`);
   return bone;
 }
@@ -25,7 +25,7 @@ describe("buildHumanPolygonParts", (): void => {
   test("adds each ring module once and returns the head module's group, mesh and bounds", (): void => {
     const added: string[] = [];
     const head: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2));
-    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(ringModules(), boneAt, (bone: IAutoMovieHumanBindBone): THREE.Group => {
+    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(ringModules(), boneAt, (bone: IAutoMovieFigureBone): THREE.Group => {
       added.push(bone.bone);
       const group: THREE.Group = new THREE.Group();
       group.add(bone.bone === "head" ? head : new THREE.Mesh());

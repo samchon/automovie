@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type { IAutoMovieHumanBindBone, IAutoMovieMeshTopology } from "@automovie/interface";
+import type { IAutoMovieFigureBone, IAutoMovieMeshTopology } from "@automovie/interface";
 import * as THREE from "three";
 
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
@@ -113,7 +113,7 @@ describe("buildHumanPolygon", (): void => {
 
   test("refuses a degenerate bone and a pose after dispose", (): void => {
     assert.throws(
-      (): unknown => buildHumanPolygon({ ...fixture, bones: fixture.bones.map((bone: IAutoMovieHumanBindBone): IAutoMovieHumanBindBone => (bone.bone === "neck" ? { ...bone, radius: 0 } : bone)) }),
+      (): unknown => buildHumanPolygon({ ...fixture, bones: fixture.bones.map((bone: IAutoMovieFigureBone): IAutoMovieFigureBone => (bone.bone === "neck" ? { ...bone, radius: 0 } : bone)) }),
       /Invalid polygon skeleton bone: neck/u,
     );
     const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);

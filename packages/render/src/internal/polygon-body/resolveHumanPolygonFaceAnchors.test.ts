@@ -2,13 +2,13 @@ import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieHumanBindBone, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFigureBone, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
-function bone(name: string, position: [number, number, number]): [string, IAutoMovieHumanBindBone] {
+function bone(name: string, position: [number, number, number]): [string, IAutoMovieFigureBone] {
   return [name, { bone: name, parent: null, position, radius: 0.02, tip: null }];
 }
 
@@ -30,7 +30,7 @@ function exit(site: "nose" | "mouth"): [number, number] {
 
 describe("resolveHumanPolygonFaceAnchors", (): void => {
   test("anchors the eyes at their bind offsets from the head and the nose and mouth on the drawn front", (): void => {
-    const bones: Map<string, IAutoMovieHumanBindBone> = new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08]), bone("rightEye", [-0.03, 1.68, 0.08])]);
+    const bones: Map<string, IAutoMovieFigureBone> = new Map([bone("head", [0, 1.6, 0]), bone("leftEye", [0.03, 1.68, 0.08]), bone("rightEye", [-0.03, 1.68, 0.08])]);
     const anchors: AutoMovieRenderHumanCartoon.IHeadAnchors | undefined = resolveHumanPolygonFaceAnchors(bones, ...head());
     assert.ok(anchors !== undefined);
     assert.deepEqual([anchors.leftEye, anchors.rightEye], [[0.03, 1.68 - 1.6], [-0.03, 1.68 - 1.6]]);

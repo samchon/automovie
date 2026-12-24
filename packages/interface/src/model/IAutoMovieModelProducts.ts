@@ -14,7 +14,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type {
   AutoMovieHumanJointName,
   IAutoMovieGarmentWearer,
-  IAutoMovieHumanBindBone,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanInput,
@@ -36,6 +35,7 @@ import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
+  IAutoMovieFigureBone,
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
 } from "../skeleton";
@@ -165,7 +165,7 @@ export interface IAutoMovieModelProducts {
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in the frame of the skeleton, independent of clinical ranges. */
-  readonly polygonBind: readonly IAutoMovieHumanBindBone[];
+  readonly polygonBind: readonly IAutoMovieFigureBone[];
   /** Anatomical modules in the frame of the skeleton, preserving the bind mesh order across poses. */
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */

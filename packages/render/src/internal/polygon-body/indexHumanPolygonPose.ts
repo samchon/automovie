@@ -1,13 +1,13 @@
-import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
+import type { IAutoMovieFigureBonePlacement } from "@automovie/interface";
 
 import { validatePlacement } from "./validatePlacement";
 
 /** Index a complete borrowed pose by name, admitting extra joints. */
 export function indexHumanPolygonPose(
-  posed: readonly IAutoMovieHumanBonePlacement[],
+  posed: readonly IAutoMovieFigureBonePlacement[],
   required: readonly string[],
-): ReadonlyMap<string, IAutoMovieHumanBonePlacement> {
-  const placements: Map<string, IAutoMovieHumanBonePlacement> = new Map();
+): ReadonlyMap<string, IAutoMovieFigureBonePlacement> {
+  const placements: Map<string, IAutoMovieFigureBonePlacement> = new Map();
   for (const placement of posed) {
     if (placements.has(placement.bone))
       throw new Error(

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieHumanBindBone,
+  IAutoMovieFigureBone,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,9 +17,9 @@ import type { IHumanPolygonSection } from "./IHumanPolygonSection";
  */
 export function buildHumanPolygonParts(
   modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[],
-  boneAt: (name: string) => IAutoMovieHumanBindBone,
+  boneAt: (name: string) => IAutoMovieFigureBone,
   add: (
-    bone: IAutoMovieHumanBindBone,
+    bone: IAutoMovieFigureBone,
     rings: IHumanPolygonSection[],
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,

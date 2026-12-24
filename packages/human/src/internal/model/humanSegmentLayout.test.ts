@@ -1,4 +1,4 @@
-import type { AutoMovieHumanJointName, IAutoMovieHumanBindBone, IAutoMovieHumanInput } from "@automovie/interface";
+import type { AutoMovieHumanJointName, IAutoMovieFigureBone, IAutoMovieHumanInput } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -51,7 +51,7 @@ function arm(upper: number, lower: number) {
   const layout = humanSegmentLayout(body);
   assert.equal(layout.length, 6);
   for (const { bone, origin } of layout) {
-    const projected: IAutoMovieHumanBindBone = drawing.value.find((row) => row.bone === bone)!;
+    const projected: IAutoMovieFigureBone = drawing.value.find((row) => row.bone === bone)!;
     assert.deepEqual(projected.position, [origin.x, origin.y, origin.z]);
   }
   assert.equal(rig.value.bones.find(({ bone }) => bone === "leftUpperArm")!.length, upper);

@@ -3,8 +3,8 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBonePlacement,
+  IAutoMovieFigureBone,
+  IAutoMovieFigureBonePlacement,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,9 +34,9 @@ import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
  * query intersects those same emitted triangles for face attachment.
  */
 export function buildHumanPolygonModule(
-  bone: IAutoMovieHumanBindBone,
+  bone: IAutoMovieFigureBone,
   rings: IHumanPolygonSection[],
-  placement: IAutoMovieHumanBonePlacement,
+  placement: IAutoMovieFigureBonePlacement,
   material: THREE.MeshStandardMaterial,
   lineMaterial: THREE.LineBasicMaterial,
   geometries: THREE.BufferGeometry[],
