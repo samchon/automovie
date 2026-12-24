@@ -178,7 +178,7 @@ export function addLaws(
 
   /** The curves that a law trails, finished ones where they are known. */
   function leadersOf({ ahead }: IAdditionWork, finished: (key: string) => IAutoMovieStagedCurve | undefined): readonly IAutoMovieStagedCurve[] {
-    return ahead === null ? [] : Array.from(ahead.coordinates, (one) => finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one)!);
+    return ahead === null ? [] : Array.from(ahead.coordinates, (one) => (finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one))!);
   }
 
   /**

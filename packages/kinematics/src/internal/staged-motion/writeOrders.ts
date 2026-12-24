@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedOrder } from "@automovie/interface";
 
-import { ABSENT, listHolders } from "./listHolders";
+import { ABSENT } from "./ABSENT";
+import { listHolders } from "./listHolders";
 
 /**
  * Order the bodies in every part of the time so that each stands behind what holds it.

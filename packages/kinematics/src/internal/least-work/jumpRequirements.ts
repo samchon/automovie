@@ -46,7 +46,7 @@ export function jumpRequirements(
     ...rig.coordinates.map(({ unit }, number: number): IRequirement =>
       ask(
         coordinateName(rig, number), { root: false, coordinates: Int32Array.of(number) }, coordinateTolerance(rig, number, tolerance),
-        `${unit}/s` as AutoMovieStagingUnit, ({ coordinates, still }) => coordinates[number] ?? still[number]!,
+        `${unit}/s` as AutoMovieStagingUnit, ({ coordinates, still }) => (coordinates[number] ?? still[number])!,
       )),
   ];
 }
