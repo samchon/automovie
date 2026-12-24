@@ -1,0 +1,96 @@
+import { compareKeys } from "../content";
+import type { IKept } from "./IKept";
+import type { IStore } from "./IStore";
+import { ownBinary } from "./ownBinary";
+
+/**
+ * Walk plain data once: refuse what is none, and add up what it holds.
+ *
+ * A number or a reference counts 8 bytes and a character 2. A buffer counts whole
+ * and once. A part that is a kept answer brings what is known of it. The value
+ * comes back as the session keeps it: a view that shows a part of its buffer or a
+ * shared one is copied, and a map stands in the order of its keys. Nothing else is
+ * copied.
+ */
+export function measureValue(store: IStore, value: unknown): {
+  readonly value: unknown;
+  readonly bytes: number;
+  readonly owners: ReadonlyMap<object, number>;
+} {
+  const owners: Map<object, number> = new Map();
+  const active: Set<object> = new Set();
+  let bytes: number = 0;
+
+  function visit(item: unknown): unknown {
+    bytes += 8;
+    if (typeof item === "string") bytes += 2 * item.length;
+    if (typeof item === "bigint") bytes += 2 * String(item).length;
+    if (typeof item === "function" || typeof item === "symbol")
+      throw new TypeError("A compiler value cannot retain a function or symbol");
+    if (item === null || typeof item !== "object") return item;
+    if (store.handles.has(item)) throw new Error("A query handle escaped its request");
+    const kept: IKept | undefined = store.kept.get(item);
+    if (kept) {
+      for (const [owner, size] of kept.owners) owners.set(owner, size);
+      return item;
+    }
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) return visitBinary(item);
+    if (active.has(item)) throw new TypeError("Recursive compiler data");
+    active.add(item);
+    const own: unknown = Array.isArray(item) ? visitList(item) : item instanceof Map ? visitMap(item) : visitRecord(item);
+    active.delete(item);
+    return own;
+  }
+
+  function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
+    const whole: boolean = !ArrayBuffer.isView(item)
+      || (item.buffer instanceof ArrayBuffer && item.byteLength === item.buffer.byteLength);
+    const own: unknown = whole ? item : ownBinary(item);
+    const buffer: ArrayBufferLike = ArrayBuffer.isView(own) ? own.buffer : own as ArrayBuffer;
+    owners.set(buffer, buffer.byteLength);
+    return own;
+  }
+
+  function visitList(item: readonly unknown[]): readonly unknown[] {
+    let own: unknown[] | undefined;
+    for (let i: number = 0; i < item.length; ++i) {
+      const part: unknown = item[i];
+      if (part === undefined && !Object.hasOwn(item, i)) continue;
+      const next: unknown = visit(part);
+      if (Object.is(next, part)) continue;
+      own ??= item.slice();
+      own[i] = next;
+    }
+    return own ?? item;
+  }
+
+  function visitMap(item: ReadonlyMap<unknown, unknown>): ReadonlyMap<unknown, unknown> {
+    const keys: unknown[] = [...item.keys()];
+    const own: Map<unknown, unknown> = new Map();
+    let same: boolean = true;
+    for (const [i, key] of keys.slice().sort(compareKeys).entries()) {
+      const part: unknown = item.get(key);
+      const next: unknown = visit(part);
+      visit(key);
+      same &&= Object.is(key, keys[i]) && Object.is(next, part);
+      own.set(key, next);
+    }
+    return same ? item : own;
+  }
+
+  function visitRecord(item: object): object {
+    const prototype: unknown = Object.getPrototypeOf(item);
+    if (prototype !== null && prototype !== Object.prototype) throw new TypeError("Expected plain compiler data");
+    let own: Record<string, unknown> | undefined;
+    for (const [name, part] of Object.entries(item)) {
+      const next: unknown = visit(part);
+      if (Object.is(next, part)) continue;
+      own ??= { ...item };
+      own[name] = next;
+    }
+    return own ?? item;
+  }
+
+  const own: unknown = visit(value);
+  return { value: own, bytes, owners };
+}

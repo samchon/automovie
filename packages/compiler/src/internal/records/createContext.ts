@@ -1,0 +1,78 @@
+import type {
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDeclaration,
+} from "@automovie/interface";
+
+import { digest, encode } from "../content";
+import type { IFrame } from "./IFrame";
+import type { IRequest } from "./IRequest";
+import { digestIds } from "./digestIds";
+import type { ICollection } from "./inputs/ICollection";
+import type { IMember } from "./inputs/IMember";
+import { collectionKey } from "./inputs/collectionKey";
+import { rootKey } from "./inputs/rootKey";
+import { observeWork } from "./observeWork";
+import { projectMember } from "./projectMember";
+
+/** Give a computation its access to the declarations. It is valid as long as its frame is the running one. */
+export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompilerQueryContext {
+  const { store }: IRequest = request;
+  function check(): void {
+    if (request.context !== context) throw new Error("Expired compiler context");
+  }
+  function member<Type extends IAutoMovieDeclaration["type"]>(
+    type: Type, id: string, scope?: readonly IAutoMovieCompilerOwner[],
+  ): IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>> | undefined {
+    check();
+    const collection: string = collectionKey(type, scope);
+    const root: string = rootKey(scope?.[0] ?? { type, id });
+    const node: IMember | undefined = frame.forest.collections.get(collection)?.members.get(id);
+    frame.edges?.push({
+      type: "input", collection, id, path: [], mode: "presence", digest: node && "present",
+      root, inner: frame.inner, field: undefined,
+    });
+    return node && projectMember(request, frame, check, { collection, root, node }) as
+      IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>;
+  }
+  function index<Type extends IAutoMovieDeclaration["type"]>(
+    type: Type, scope?: readonly IAutoMovieCompilerOwner[],
+  ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[] {
+    check();
+    const collection: string = collectionKey(type, scope);
+    const group: ICollection | undefined = frame.forest.collections.get(collection);
+    frame.edges?.push({
+      type: "input", collection, id: undefined, path: [], mode: "index", digest: digestIds(group),
+      root: scope?.[0] && rootKey(scope[0]), inner: frame.inner, field: undefined,
+    });
+    return [...group?.members.values() ?? []].map((node) => projectMember(request, frame, check, {
+      collection, root: rootKey(node.scope[0] ?? node), node,
+    })) as object[] as IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
+  }
+  function observe<T>(name: string, operation: () => T): T {
+    check();
+    return observeWork(store, {
+      type: "service", name, entry: frame.entry, revision: frame.forest.revision,
+    }, operation);
+  }
+  const context: IAutoMovieCompilerQueryContext = {
+    member, index, observe,
+    digest(value: unknown): string {
+      check();
+      return digest(value);
+    },
+    size(value: unknown): number {
+      check();
+      return encode(value).bytes.length;
+    },
+    untracked(): never {
+      throw new Error("A computation may read only declarations and other answers");
+    },
+    service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output {
+      return observe(name, () => fn(input));
+    },
+    ...(frame.owner && { request: frame.owner }),
+  };
+  store.handles.add(context);
+  return context;
+}

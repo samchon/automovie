@@ -26,9 +26,9 @@ export namespace AutoMovieCompilerRecording {
    * changes how often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
-    // @todo The registry receives both and uses neither yet. It has to replace the
-    // old answer of the same `identity` and to leave readers of unchanged seconds
-    // alone, so that an edit of a long staging computes only what it reaches.
+    // @todo `internal/records` uses both, and a session still opens the older core of
+    // `internal/database`, which uses neither. The session has to open the new one, so
+    // that an edit of a long staging computes only what it reaches.
     return {
       record: (definition) => record(props.registry, definition),
     };

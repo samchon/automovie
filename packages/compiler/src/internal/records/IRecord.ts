@@ -1,0 +1,63 @@
+import type { IAutoMovieCompilerRegistry, IAutoMovieMotionInterval } from "@automovie/interface";
+
+import type { IAnswer } from "./IAnswer";
+import type { IEdge } from "./IEdge";
+import type { IQuery } from "./IQuery";
+
+/** What stands under one computation, one view and one identity. It holds one version. */
+export interface IRecord {
+  readonly query: IQuery;
+  readonly entry: string;
+
+  /** Its address. Null for one that only edges name. */
+  address: string | null;
+
+  /** The input as a text or a digest. */
+  version: string;
+
+  /** The input: a copy, except the parts that are kept answers. */
+  key: IAutoMovieCompilerRegistry.IKey<unknown>;
+
+  /** What was read, in order. Empty: right for every state of the declarations. */
+  edges: readonly IEdge[];
+
+  /** Null before the first run and after it was dropped. */
+  answer: IAnswer | null;
+
+  /** What the answer was when it was dropped. Null when nobody can tell. */
+  digest: string | null;
+
+  /** Number of the answer. Only an answer that differs gets a new one. */
+  serial: number;
+
+  /** Stamp of the forest in which it was last found right. */
+  verified: number;
+
+  /** Number of the last request that used it. */
+  used: number;
+
+  /** The last change alone: the number before it, and the seconds that differ. */
+  step: { readonly from: number; readonly seconds: readonly IAutoMovieMotionInterval[] } | null;
+
+  /** How many edges of other records name it. */
+  readers: number;
+
+  /** Whether it is being tested or run. */
+  busy: boolean;
+
+  /** Whether it was given up and must not be used again. */
+  released: boolean;
+
+  /** What it holds in memory. */
+  readonly owners: {
+    input: ReadonlyMap<object, number>;
+    edges: ReadonlyMap<object, number>;
+    answer: ReadonlyMap<object, number>;
+  };
+
+  /** Its place in the queue of answers that may be dropped. */
+  queued: boolean;
+  visited: boolean;
+  newer?: IRecord;
+  older?: IRecord;
+}

@@ -8,7 +8,7 @@ import type {
 import type { IDatabase } from "../database";
 
 export function query<Value>(
-  db: IDatabase,
+  db: Pick<IDatabase, "register">,
   name: string,
   operation: (context: IAutoMovieCompilerQueryContext, input: string) => Value,
 ): (context: IAutoMovieCompilerQueryContext, id: string) => Value {

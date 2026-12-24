@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingCompilation, IAutoMovieStagingResult } from "@automovie/interface";
+
+import { readStored } from "../internal/motion-archive/readStored";
 
 /** Read a stored staging. */
 export namespace AutoMovieCompilerMotionLoading {
@@ -21,8 +22,6 @@ export namespace AutoMovieCompilerMotionLoading {
    * grows with the bytes.
    */
   export function load(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
-    // @todo Check the header and the digest, then read the lists back. A
-    // production that starts again plays its takes from it without a compile.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerMotionLoading.load", props);
+    return readStored(props.bytes, props.identity);
   }
 }

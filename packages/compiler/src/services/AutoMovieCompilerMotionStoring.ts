@@ -1,5 +1,7 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingCompilation, IAutoMovieStagingResult } from "@automovie/interface";
+
+import { checkCompilation } from "../internal/motion-archive/checkCompilation";
+import { writeStored } from "../internal/motion-archive/writeStored";
 
 /** Write a compiled staging as bytes. */
 export namespace AutoMovieCompilerMotionStoring {
@@ -30,10 +32,12 @@ export namespace AutoMovieCompilerMotionStoring {
    * Reading gives an equal value: every number is kept to the last bit. Equal
    * compilations give equal bytes. It writes no file; whoever calls it decides
    * where the bytes go. The cost grows with the curves and stored states.
+   *
+   * A motion that is not whole, and a report of another motion, are refused as
+   * `damaged` before anything is written. So bytes that it gives can be read.
    */
   export function store(props: IProps): IAutoMovieStagingResult<Uint8Array> {
-    // @todo Write a header with version, identity and digest, then the lists and
-    // number arrays. Takes, exports and a second start of a production read it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerMotionStoring.store", props);
+    const checked = checkCompilation(props.compilation, "AutoMovieCompilerMotionStoring.store");
+    return checked.success ? writeStored(props) : checked;
   }
 }

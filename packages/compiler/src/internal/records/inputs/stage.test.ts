@@ -1,0 +1,125 @@
+import type { IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedModel } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { box } from "../../test/box";
+import type { IForest } from "./IForest";
+import type { IMember } from "./IMember";
+import { collectionKey } from "./collectionKey";
+import { emptyForest } from "./emptyForest";
+import { stage } from "./stage";
+
+const program: IAutoMovieMotionDefinition = {
+  type: "program", id: "one", location: { file: "a", line: 1, column: 1 },
+  parameters: [], commands: [], outputs: [],
+};
+
+test("a declared and a supplied model cannot share an id, and a function is refused at its place", (): void => {
+  const supplied: IAutoMovieSuppliedModel = {
+    type: "supplied-model", id: "box", location: { file: "rig.ts", line: 2, column: 1 },
+    source: { type: "rig", entity: {
+      profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
+    } },
+  };
+  const duplicate: ReturnType<typeof stage> = stage(emptyForest(1), [box(), supplied], 2);
+  assert.ok(!duplicate.success);
+  assert.equal(duplicate.errors[0]!.kind, "duplicate");
+  assert.deepEqual(duplicate.errors[0]!.sources.map((source) => source.file), ["box.ts", "rig.ts"]);
+  const invalid: IAutoMovieMotionDefinition & { payload: { build(): number } } = {
+    ...program, payload: { build: (): number => 1 },
+  };
+  const refused: ReturnType<typeof stage> = stage(emptyForest(1), [invalid], 2);
+  assert.ok(!refused.success);
+  assert.equal(refused.errors[0]!.kind, "function");
+  assert.deepEqual(refused.errors[0]!.segments, [0, "payload", "build"]);
+});
+
+test("buffers are copied and map keys are ordered without a change of what was handed over", (): void => {
+  const bytes: Uint8Array = new Uint8Array([1, 2, 3]);
+  const shared: Uint8Array = new Uint8Array(new SharedArrayBuffer(2));
+  shared.set([4, 5]);
+  const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)], [3, shared]]);
+  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const accepted: ReturnType<typeof stage> = stage(emptyForest(1), [input], 2);
+  assert.ok(accepted.success);
+  bytes.fill(0);
+  shared.fill(0);
+  const saved: unknown = [...accepted.value.roots.values()][0]!.node.data.payload;
+  assert.ok(saved instanceof Map);
+  assert.deepEqual([...saved.keys()], [2, 3, 10]);
+  assert.deepEqual([...payload.keys()], [10, 2, 3]);
+  assert.deepEqual(saved.get(2), new Uint8Array([2, 3]));
+  assert.equal(saved.get(2).byteOffset, 0);
+  assert.equal(saved.get(2).buffer.byteLength, 2);
+  assert.deepEqual(saved.get(3), new Uint8Array([4, 5]));
+  assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
+});
+
+test.each([
+  { keys: [["a", 1], ["a", 1]], kind: "duplicate", index: 1 },
+  { keys: [{ id: 1 }, { id: 2 }], kind: "unsupported", index: 0 },
+])("$kind map keys are refused when they come in", ({ keys, kind, index }): void => {
+  const payload: Map<unknown, number> = new Map();
+  for (const key of keys) payload.set(key, payload.size);
+  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const result: ReturnType<typeof stage> = stage(emptyForest(1), [input], 2);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, kind);
+  assert.deepEqual(result.errors[0]!.segments, [0, "payload", index]);
+  assert.deepEqual(result.errors[0]!.sources, [program.location]);
+});
+
+test("a refused edit leaves the accepted declarations and tells each conflict", (): void => {
+  const first: ReturnType<typeof stage> = stage(emptyForest(1), [program], 2);
+  assert.ok(first.success);
+  const original: IForest = first.value;
+  const rejected: ReturnType<typeof stage> = stage(original, {
+    add: [{ ...program, location: { ...program.location, line: 2 } }],
+    update: [{ ...program, id: "unknown" }],
+    remove: [program],
+  }, 3);
+  assert.ok(!rejected.success);
+  assert.deepEqual(rejected.errors.map((error) => error.kind), ["duplicate", "reference", "duplicate"]);
+  assert.deepEqual(rejected.errors[0]!.sources.map((source) => source.line), [1, 2]);
+  assert.equal(stage(original, {}, 3).value, original);
+  assert.equal(stage(original, [program], 3).value, original);
+  assert.equal(stage(original, [], 3).value?.roots.size, 0);
+  const misplaced: ReturnType<typeof stage> = stage(original, {
+    update: [{ ...program, location: { file: "bad", line: 0, column: 1 } }],
+  }, 3);
+  assert.ok(!misplaced.success);
+  assert.equal(misplaced.errors[0]!.path, "$.update[0].location");
+});
+
+test("a moved line is an edit, and the fields keep their objects", (): void => {
+  const first: ReturnType<typeof stage> = stage(emptyForest(1), [program], 2);
+  assert.ok(first.success);
+  const moved: ReturnType<typeof stage> = stage(first.value, [{ ...program, location: { ...program.location, line: 8 } }], 3);
+  assert.ok(moved.success);
+  assert.notEqual(moved.value, first.value);
+  const [before, after]: readonly IMember[] = [first.value, moved.value].map((forest) => [...forest.roots.values()][0]!.node);
+  assert.equal(after!.sources[0]!.line, 8);
+  for (const [name, field] of before!.fields) assert.equal(after!.fields.get(name), field);
+});
+
+test("edits and a replacement of everything give the same order of roots and children", (): void => {
+  function scene(id: string): IAutoMovieScene {
+    return {
+      type: "scene", id, name: null, location: program.location,
+      performance: { type: "performance", id: "act", performers: [], location: program.location },
+    };
+  }
+  const east: IAutoMovieScene = scene("east/1");
+  const west: IAutoMovieScene = scene("west");
+  const start: ReturnType<typeof stage> = stage(emptyForest(1), [east, west, program], 2);
+  assert.ok(start.success);
+  const next: IAutoMovieScene = { ...east, name: "East" };
+  const last: IAutoMovieScene = scene("third");
+  const edited: ReturnType<typeof stage> = stage(start.value, { update: [next], remove: [program], add: [last] }, 3);
+  assert.ok(edited.success);
+  assert.equal(stage(edited.value, [next, west, last], 4).value, edited.value);
+  const [before, after]: readonly (IMember | undefined)[] = [start.value, edited.value]
+    .map((forest) => forest.collections.get(collectionKey("performance", [east]))?.members.get("act"));
+  assert.equal(after?.fields.get("performers"), before?.fields.get("performers"));
+  assert.equal(edited.value.collections.get(collectionKey("performance", [west]))?.members.size, 1);
+});
