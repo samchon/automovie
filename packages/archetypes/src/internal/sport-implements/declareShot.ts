@@ -21,7 +21,7 @@ export function declareShot(
     type: "model",
     location: params.location,
     id: params.id ?? "shot",
-    name: `${(params.kind)}'s shot`,
+    name: params.kind === undefined ? "shot" : `${params.kind}'s shot`,
     draw,
     parts: [
       {

@@ -34,14 +34,14 @@ export function createGolfClubArchetype(
         bands: kind === undefined ? {} : GOLF_CLUB_BANDS[kind],
         limits: {
           ...authoredLimits<Dimension>(GOLF_CLUB_UNITS, {
-            length: "Measure the club from the heel's foot to the grip's end.",
-            hoselLength: "Measure the hosel over the head.",
-            headWidth: "Measure the head from heel to toe.",
-            headDepth: "Measure the head from its face to its back.",
-            headHeight: "Measure the head from its sole to its top.",
-            shaftDiameter: "Measure the shaft below the grip.",
+            length: "The club reaches from the ground to the hands.",
+            hoselLength: "The hosel holds the shaft.",
+            headWidth: "The head reaches from heel to toe.",
+            headDepth: "The head has a back behind its face.",
+            headHeight: "The head stands on its sole.",
+            shaftDiameter: "The shaft has a thickness.",
             gripLength: "Measure the grip along the shaft.",
-            gripDiameter: "Measure the grip where the hands close.",
+            gripDiameter: "The hands close round the grip.",
             mass: "Weigh the club.",
           }),
           loft: {

@@ -7,7 +7,10 @@ import { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment
 import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
-import { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
+import { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
+import { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
+import { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/AutoMovieArchetypeKendoTare";
 import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
@@ -182,16 +185,15 @@ const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
   RESTING_PROMISE,
 ];
 
-/** One piece of kendo armour at the usual sizes, but for what is changed. */
-const kendo = (
-  kind: AutoMovieArchetypeKendoArmour.Kind,
-  changes: Partial<AutoMovieArchetypeKendoArmour.IParams> = {},
-) =>
-  AutoMovieArchetypeKendoArmour.create({
-    ...SPORT_INPUTS[kind],
-    kind,
-    ...changes,
-  });
+/** Each piece of kendo armour at the usual sizes, but for what is changed. */
+const kendoMen = (changes: Partial<AutoMovieArchetypeKendoMen.IParams> = {}) =>
+  AutoMovieArchetypeKendoMen.create({ ...SPORT_INPUTS.men, ...changes });
+const kendoDo = (changes: Partial<AutoMovieArchetypeKendoDo.IParams> = {}) =>
+  AutoMovieArchetypeKendoDo.create({ ...SPORT_INPUTS.do, ...changes });
+const kendoKote = (changes: Partial<AutoMovieArchetypeKendoKote.IParams> = {}) =>
+  AutoMovieArchetypeKendoKote.create({ ...SPORT_INPUTS.kote, ...changes });
+const kendoTare = (changes: Partial<AutoMovieArchetypeKendoTare.IParams> = {}) =>
+  AutoMovieArchetypeKendoTare.create({ ...SPORT_INPUTS.tare, ...changes });
 
 const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
   AutoMovieArchetypeCricketWicket.create(
@@ -504,7 +506,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-cue": {
-    create: () => AutoMovieArchetypeCue.create({ }, 1),
+    create: () => AutoMovieArchetypeCue.create({}, 1),
     promises: [
       {
         name: "the cue is 58 in long",
@@ -1434,7 +1436,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-kendo-armour-men": {
-    create: () => kendo("men"),
+    create: () => kendoMen(),
     promises: [
       MASS_PROMISE,
       ...placedAt("tsuki", { x: 0, z: 0.13 }),
@@ -1478,7 +1480,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-kendo-armour-men-lifted": {
-    create: () => kendo("men"),
+    create: () => kendoMen(),
     state: travelEndState({
       liftLeft: "travel",
       liftRight: "reverse",
@@ -1497,7 +1499,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-kendo-armour-men-own-sizes": {
     create: () =>
-      kendo("men", {
+      kendoMen({
         width: 0.22,
         height: 0.38,
         depth: 0.25,
@@ -1527,7 +1529,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("throatFlap", "x", "max", 0.06),
     ],
   },
-  ...faultyCases((change) => kendo("men", change), {
+  ...faultyCases(kendoMen, {
     "sport-kendo-armour-men-filled": [
       { padThickness: 0.121 },
       "The padding leaves room for the head's breadth.",
@@ -1542,7 +1544,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-kendo-armour-do": {
-    create: () => kendo("do"),
+    create: () => kendoDo(),
     promises: [
       MASS_PROMISE,
       partReaches("plate", "z", "min", 0.06 - 0.45 * 0.36),
@@ -1601,7 +1603,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-kendo-armour-do-own-sizes": {
     create: () =>
-      kendo("do", {
+      kendoDo({
         width: 0.4,
         height: 0.44,
         depth: 0.05,
@@ -1621,7 +1623,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("migiDo", { y: -0.1 }),
     ],
   },
-  ...faultyCases((change) => kendo("do", change), {
+  ...faultyCases(kendoDo, {
     "sport-kendo-armour-do-without-front": [
       { wrap: 0.019 },
       "The padding leaves room for the trunk's front.",
@@ -1632,7 +1634,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "sport-kendo-armour-kote": {
-    create: () => kendo("kote"),
+    create: () => kendoKote(),
     promises: [
       MASS_PROMISE,
       ...placedAt("wear", { x: 0, y: 0.2, z: -0.035 }),
@@ -1663,7 +1665,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-kendo-armour-kote-left-bent": {
     create: () =>
-      kendo("kote", {
+      kendoKote({
         hand: "left",
         width: 0.12,
         height: 0.32,
@@ -1698,7 +1700,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => kendo("kote", change), {
+  ...faultyCases(kendoKote, {
     "sport-kendo-armour-kote-narrow-cuff": [
       { cuffDiameter: 0.029 },
       "The padding leaves room for the forearm.",
@@ -1711,10 +1713,9 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       { strikeReach: 0.16 },
       "The struck wrist lies on the cuff.",
     ],
-    "sport-kendo-armour-kote-with-a-belt": [{ beltHeight: 0.05 }, OTHER_KIND_REASON],
   }),
   "sport-kendo-armour-tare": {
-    create: () => kendo("tare"),
+    create: () => kendoTare(),
     promises: [
       MASS_PROMISE,
       {
@@ -1742,7 +1743,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-kendo-armour-tare-seated": {
     create: () =>
-      kendo("tare", {
+      kendoTare({
         width: 0.46,
         height: 0.24,
         depth: 0.024,
@@ -1784,7 +1785,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => kendo("tare", change), {
+  ...faultyCases(kendoTare, {
     "sport-kendo-armour-tare-wide-flaps": [
       { flapWidth: 0.134 },
       "The three front flaps hang side by side along the belt.",

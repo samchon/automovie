@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -16,8 +16,8 @@ import { kendoPad } from "./kendoPad";
  * gap that opens at the back of the wrist as the hand bends.
  */
 export function declareKendoKote(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoKote.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoKote.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");
@@ -238,4 +238,4 @@ export function declareKendoKote(
   };
 }
 
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+type Dimension = AutoMovieArchetypeKendoKote.Dimension;

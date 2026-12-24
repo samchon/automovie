@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SHOT_BANDS } from "./SHOT_BANDS";
 import { SHOT_REFERENCE } from "./SHOT_REFERENCE";
@@ -22,17 +23,13 @@ export function createShotArchetype(
         units: SHOT_UNITS,
         seed,
         fixed: params,
-        choices: {
-          kind: {
-            value: params.kind,
-            options: {
-              men: { bands: SHOT_BANDS.men },
-              women: { bands: SHOT_BANDS.women },
-            },
-          },
-        },
+        bands: params.kind === undefined ? {} : SHOT_BANDS[params.kind],
+        limits: authoredLimits<AutoMovieArchetypeShot.Dimension>(SHOT_UNITS, {
+          diameter: "The shot is a ball.",
+          mass: "Weigh the shot.",
+        }),
       },
-      SHOT_REFERENCE[params.kind],
+      params.kind === undefined ? {} : SHOT_REFERENCE[params.kind],
     ),
     params,
   );

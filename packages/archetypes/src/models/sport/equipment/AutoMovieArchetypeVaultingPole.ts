@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeVaultingPole {
      */
     bend?: Partial<Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">>;
     /** UCS Spirit's series, which fixes the length; drawn from the seed when neither it nor a `length` is stated. */
-    series?: Series;
+    series?: Series | "specimen";
 
     /** The model's id, unique in a scene; `vaultingPole` when absent. */
     id?: string;

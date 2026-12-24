@@ -1,11 +1,11 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/AutoMovieArchetypeKendoTare";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
 
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+type Dimension = AutoMovieArchetypeKendoTare.Dimension;
 
 /** The belt's three panels, each with the front flap that hangs from it. */
 const PANELS = [
@@ -49,8 +49,8 @@ const SIDES = [
  * flap swings forward with the thigh under it.
  */
 export function declareKendoTare(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoTare.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoTare.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");

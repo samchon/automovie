@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
@@ -60,8 +59,10 @@ export namespace AutoMovieArchetypeVaultingTable {
     baseThickness: number;
     columnDiameter: number;
     topThickness: number;
-    /** Which table. */
-    kind: Kind;
+    /** Whose norms it keeps; its author's own where absent, who then states its top. */
+    kind?: Kind;
+
+
     /** The top's colour, `#rrggbb`; an authored blue when absent. */
     color?: string;
 
@@ -91,12 +92,6 @@ export namespace AutoMovieArchetypeVaultingTable {
   > {
     return createVaultingTableArchetype(params, seed);
   }
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    men: true,
-    women: true,
-  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

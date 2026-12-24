@@ -118,15 +118,13 @@ export namespace AutoMovieArchetypeCue {
    * The parameters: the butt, the shaft, and any free dimension the author states.
    * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "butt" | "tip">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     /** Viking's butt size, which sets `butt`; drawn from the seed when absent. */
-    buttSize?: Butt;
+    buttSize?: Butt | "specimen";
 
     /** McDermott's shaft; drawn from the seed when absent. */
-    shaft?: Shaft;
+    shaft?: Shaft | "specimen";
 
     /**
      * The whole cue, or one half of it unscrewed; `whole` when absent. A half's

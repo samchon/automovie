@@ -23,7 +23,6 @@ export function declareJavelin(
   AutoMovieArchetypeJavelin.Affordance,
   Dimension
 > {
-  const { kind } = params;
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const balance = quantity<Dimension>("balance");
@@ -44,7 +43,7 @@ export function declareJavelin(
     type: "model",
     location: params.location,
     id: params.id ?? "javelin",
-    name: `${kind}'s javelin`,
+    name: params.kind === undefined ? "javelin" : `${params.kind}'s javelin`,
     draw,
     parts: [
       {

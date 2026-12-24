@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -7,7 +7,7 @@ import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
 
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+type Dimension = AutoMovieArchetypeKendoMen.Dimension;
 
 const GRILLE: string = "#a7abb0";
 
@@ -23,8 +23,8 @@ const HANDS = [
  * lowest bar and swings about its own rear edge.
  */
 export function declareKendoMen(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoMen.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoMen.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");

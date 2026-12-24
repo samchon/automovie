@@ -1,0 +1,108 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
+
+import { KENDO_KOTE_REFERENCE } from "../../../internal/sport-implements/KENDO_KOTE_REFERENCE";
+import { KENDO_KOTE_UNITS } from "../../../internal/sport-implements/KENDO_KOTE_UNITS";
+import { createKendoKote } from "../../../internal/sport-implements/createKendoKote";
+
+/** The kote, the padded gauntlet of kendo armour, which bends at the wrist. */
+export namespace AutoMovieArchetypeKendoKote {
+  /**
+   * The kote, the padded gauntlet of kendo armour, which bends at the wrist.
+   *
+   * It is worn with the fingers along `+Y` and the back of the hand toward `-Z`.
+   *
+   * @param params Its outer sizes, its padding and mass, and any lesser size that its
+   *   author measured.
+   * @param seed Not read, for nothing here is left to chance.
+   * @returns The model declaration.
+   */
+  export function create(
+    params: IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+    return createKendoKote(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `wear`: the inside of the mitten's back, which lies on the back of the hand.
+   * - `kote`: the struck wrist, on the cuff on the side of the hand's back.
+   * - `wrist`: the hinge that bends the mitten toward the palm.
+   *
+   * @reference FIK, The Regulations of Kendo Shiai and Shinpan, 26 July 2023, Article 14,
+   *   https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf:
+   *   the struck regions
+   */
+  export type Affordance =
+    | "wear"
+    | "kote"
+    | "wrist";
+
+  /**
+   * The free dimensions, metres, degrees and kilograms:
+   *
+   * - `width`: the mitten across.
+   * - `height`: from the cuff's end to the fingertips.
+   * - `depth`: the mitten's thickness.
+   * - `padThickness`: the padding.
+   * - `cuffLength`: the cuff along the forearm.
+   * - `cuffDiameter`: the cuff across.
+   * - `wristBend`: how far the mitten bends toward the palm.
+   * - `wearReach`: the middle of the hand's back beyond the wrist.
+   * - `strikeReach`: the struck place on the cuff before the wrist.
+   * - `thumbDiameter`: the thumb across.
+   * - `thumbLength`: the thumb.
+   * - `thumbGap`: the opening of the mitten's wall round the thumb.
+   * - `thumbSpread`: the thumb from the fingers' way.
+   * - `mass`: the whole piece.
+   */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "padThickness"
+    | "cuffLength"
+    | "cuffDiameter"
+    | "wristBend"
+    | "wearReach"
+    | "strikeReach"
+    | "thumbDiameter"
+    | "thumbLength"
+    | "thumbGap"
+    | "thumbSpread"
+    | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KENDO_KOTE_UNITS;
+
+  /** What a size is that neither its author nor a share of the piece gives. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_KOTE_REFERENCE;
+
+  /** The parameters. A lesser size follows the outer ones when absent. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    location?: IAutoMovieCompilerLocation;
+    width: number;
+    height: number;
+    depth: number;
+    padThickness: number;
+    mass: number;
+
+    /** The hand it is made for; `right` when absent. */
+    hand?: "left" | "right";
+
+    /** How heavy each material is beside the others; the references when absent. */
+    densities?: Readonly<Partial<Record<"pad", number>>>;
+
+    /** How the padding gives way to a strike; rigid when absent. */
+    padding?: Omit<IAutoMovieModelYieldSqueeze, "type">;
+
+    /** The model's id, unique in a scene; `kendoKote` when absent. */
+    id?: string;
+  }
+}

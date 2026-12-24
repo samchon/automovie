@@ -41,15 +41,15 @@ export function createShuttlecockArchetype(
     limits: {
       rootWidth: {
         minimum: 0, maximum: "corkDiameter", open: "minimum", unit: "m", required: true,
-        source: "Measure the quill across its embedded base.",
+        source: "A quill is a rod in the cork.",
       },
       vaneThickness: {
         minimum: 0, maximum: "rootWidth", open: "minimum", unit: "m", required: true,
-        source: "Measure the feather sheet thickness.",
+        source: "A vane is a sheet.",
       },
       vaneTipWidth: {
         minimum: 0, maximum: "skirtDiameter", open: "minimum", unit: "m", required: true,
-        source: "Measure the tip chord of one vane.",
+        source: "A vane has a width at its tip.",
       },
       ...authoredLimits<Dimension>(SHUTTLECOCK_UNITS, {
         corkHeight: "The cork has a height.",

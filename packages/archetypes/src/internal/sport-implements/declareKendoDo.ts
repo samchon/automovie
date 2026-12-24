@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -18,8 +18,8 @@ import { kendoPad } from "./kendoPad";
  * chest that stands on it.
  */
 export function declareKendoDo(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoDo.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoDo.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -122,6 +122,6 @@ export function declareKendoDo(
     ]),
   };
 }
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+type Dimension = AutoMovieArchetypeKendoDo.Dimension;
 
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

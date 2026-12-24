@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
@@ -70,18 +69,12 @@ export namespace AutoMovieArchetypeHammerThrow {
     handleDiameter: number;
     handleWidth: number;
     wireDiameter: number;
-    /** Which category. */
-    kind: Kind;
+    /** Whose rules it keeps; its author's own where absent, who then states its sizes. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `hammerThrow` when absent. */
     id?: string;
   }
-
-  /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    men: true,
-    women: true,
-  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

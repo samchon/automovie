@@ -32,7 +32,7 @@ export function createFieldGoalArchetype(
       limits: {
         width: authoredLimit("m", "A goal has a mouth between its posts."),
         height: authoredLimit("m", "A goal has a mouth under its crossbar."),
-        bar: authoredLimit("m", "Measure the goal's posts and crossbar."),
+        bar: authoredLimit("m", "The posts and the crossbar have a thickness."),
         mass: authoredLimit("kg", "Weigh the complete assembly in kilograms."),
         ...(pocket === null
           ? {}

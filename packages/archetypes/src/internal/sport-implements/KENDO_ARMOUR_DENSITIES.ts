@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
@@ -8,7 +7,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
  * those tables lack.
  */
 export const KENDO_ARMOUR_DENSITIES: Readonly<
-  Record<AutoMovieArchetypeKendoArmour.Material, number>
+  Record<"pad" | "grille" | "plate", number>
 > = {
   pad: 300,
   grille: MATERIAL_DENSITIES.aluminium,

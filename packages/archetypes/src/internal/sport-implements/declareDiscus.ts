@@ -33,7 +33,7 @@ export function declareDiscus(
     type: "model",
     location: params.location,
     id: params.id ?? "discus",
-    name: `${(params.kind)}'s discus`,
+    name: params.kind === undefined ? "discus" : `${params.kind}'s discus`,
     draw,
     parts: [
       {

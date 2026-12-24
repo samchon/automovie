@@ -5,9 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
-import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_CORD_WIDTH";
 import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
@@ -76,24 +74,12 @@ export namespace AutoMovieArchetypeJavelin {
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     cordThickness: number;
-    /** Which category. */
-    kind: Kind;
+    /** Whose rules it keeps; its author's own where absent, who then states its sizes. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `javelin` when absent. */
     id?: string;
   }
-
-  /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    men: true,
-    women: true,
-  });
-
-  /**
-   * The cord's width along the shaft, metres, by category: the rule's 150 to
-   * 160 mm and 140 to 150 mm, their middles.
-   */
-  export const CORD_WIDTH: Readonly<Record<Kind, number>> = JAVELIN_CORD_WIDTH;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

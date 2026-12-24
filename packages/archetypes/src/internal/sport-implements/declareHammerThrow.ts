@@ -41,7 +41,7 @@ export function declareHammerThrow(
     type: "model",
     location: params.location,
     id: params.id ?? "hammerThrow",
-    name: `${params.kind}'s hammer`,
+    name: params.kind === undefined ? "hammer" : `${params.kind}'s hammer`,
     draw,
     parts: [
       {

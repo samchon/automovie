@@ -288,6 +288,24 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       }, 5),
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
+  // Without a category each is its author's, and only the shape that all share is given.
+  "throwing-shot-of-its-author": {
+    create: () => AutoMovieArchetypeShot.create({ diameter: 0.09, mass: 3 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE, ...placedAt("grip", { y: 0.045 })],
+  },
+  "throwing-discus-of-its-author": {
+    create: () => AutoMovieArchetypeDiscus.create({ diameter: 0.17, thickness: 0.035, flat: 0.05, rim: 0.012, mass: 0.75 }),
+    promises: [MASS_PROMISE],
+  },
+  "throwing-hammer-of-its-author": {
+    create: () => AutoMovieArchetypeHammerThrow.create({ ...SPORT_INPUTS.hammerThrow, diameter: 0.09, length: 1.1, mass: 3 }),
+    promises: [MASS_PROMISE],
+  },
+  "throwing-javelin-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeJavelin.create({ ...SPORT_INPUTS.javelin, length: 1.9, diameter: 0.02, balance: 0.75, mass: 0.4, cordWidth: 0.13 }),
+    promises: [MASS_PROMISE],
+  },
   "throwing-shot-men": {
     create: () => AutoMovieArchetypeShot.create({ kind: "men" }, 5),
     promises: [

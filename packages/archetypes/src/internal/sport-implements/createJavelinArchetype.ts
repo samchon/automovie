@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { JAVELIN_BANDS } from "./JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "./JAVELIN_REFERENCE";
+import { JAVELIN_SHAPE } from "./JAVELIN_SHAPE";
 import { JAVELIN_UNITS } from "./JAVELIN_UNITS";
 import { declareJavelin } from "./declareJavelin";
 
@@ -37,7 +39,18 @@ export function createJavelinArchetype(
         units: JAVELIN_UNITS,
         seed,
         fixed: params,
-        limits: { front: SHARE, rear: SHARE },
+        bands: params.kind === undefined ? {} : JAVELIN_BANDS[params.kind],
+        limits: {
+          ...authoredLimits<Dimension>(JAVELIN_UNITS, {
+            length: "The javelin has a length.",
+            diameter: "The shaft has a thickness.",
+            balance: "The javelin balances behind its point.",
+            mass: "Weigh the javelin.",
+            cordWidth: "The hand grips the cord.",
+          }),
+          front: SHARE,
+          rear: SHARE,
+        },
         constraints: [
           {
             terms: { headEnd: 1, nose: -1 },
@@ -55,17 +68,8 @@ export function createJavelinArchetype(
             reason: "The shaft tapers from the grip to the tail.",
           },
         ],
-        choices: {
-          kind: {
-            value: params.kind,
-            options: {
-              men: { bands: JAVELIN_BANDS.men },
-              women: { bands: JAVELIN_BANDS.women },
-            },
-          },
-        },
       },
-      JAVELIN_REFERENCE[params.kind],
+      params.kind === undefined ? JAVELIN_SHAPE : JAVELIN_REFERENCE[params.kind],
     ),
     params,
   );

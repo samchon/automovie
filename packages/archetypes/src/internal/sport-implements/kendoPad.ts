@@ -1,6 +1,5 @@
-import type { IAutoMovieModelYield } from "@automovie/interface";
+import type { IAutoMovieModelYield, IAutoMovieModelYieldSqueeze } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 
 /**
@@ -8,7 +7,10 @@ import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
  * other materials and, where its author measured it, how it gives way to a
  * strike.
  */
-export function kendoPad(params: AutoMovieArchetypeKendoArmour.IParams): {
+export function kendoPad(params: {
+  readonly densities?: { readonly pad?: number };
+  readonly padding?: Omit<IAutoMovieModelYieldSqueeze, "type">;
+}): {
   readonly color: string;
   readonly density: number;
   readonly yields?: IAutoMovieModelYield;

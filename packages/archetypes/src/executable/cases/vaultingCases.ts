@@ -236,6 +236,11 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       "over the edge of a face of base",
     ],
   }),
+  "vaulting-table-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeVaultingTable.create({ ...SPORT_INPUTS.vaultingTable, height: 1.1, length: 1, width: 0.8 }),
+    promises: [RESTING_PROMISE, partReaches("top", "y", "max", 1.1)],
+  },
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),

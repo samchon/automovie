@@ -23,7 +23,11 @@ export function createVaultingTableArchetype(
         units: VAULTING_TABLE_UNITS,
         seed,
         fixed: params,
+        bands: params.kind === undefined ? {} : VAULTING_TABLE_BANDS[params.kind],
         limits: authoredLimits<Dimension>(VAULTING_TABLE_UNITS, {
+          height: "The top stands over the floor.",
+          length: "The top has a length.",
+          width: "The top has a width.",
           baseThickness: "The table stands on a base plate.",
           columnDiameter: "A column carries the top.",
           topThickness: "The top is padded.",
@@ -41,15 +45,6 @@ export function createVaultingTableArchetype(
             reason: "The top is level behind its nose.",
           },
         ],
-        choices: {
-          kind: {
-            value: params.kind,
-            options: {
-              men: { bands: VAULTING_TABLE_BANDS.men },
-              women: { bands: VAULTING_TABLE_BANDS.women },
-            },
-          },
-        },
       },
       VAULTING_TABLE_REFERENCE,
     ),

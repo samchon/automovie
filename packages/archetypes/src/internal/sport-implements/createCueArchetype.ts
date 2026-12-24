@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
@@ -13,10 +14,6 @@ import { declareCue } from "./declareCue";
 type Dimension = AutoMovieArchetypeCue.Dimension;
 
 /** One half's weight, which no maker states. */
-const HALF = authoredLimits<Dimension>(CUE_UNITS, {
-  mass: "Weigh the half that is declared.",
-});
-
 /** Declare a two-piece pool cue. */
 export function createCueArchetype(
   params: AutoMovieArchetypeCue.IParams,
@@ -33,6 +30,9 @@ export function createCueArchetype(
         units: CUE_UNITS,
         seed,
         fixed: stated,
+        // A whole cue is weighed; a half weighs what its author says.
+        bands: piece === "whole" ? CUE_BANDS : {},
+        limits: authoredLimits<Dimension>(CUE_UNITS, { mass: "Weigh what is declared." }),
         constraints: [
           {
             terms: {
@@ -68,31 +68,12 @@ export function createCueArchetype(
           },
         ],
         choices: {
-          piece: {
-            value: piece,
-            options: {
-              whole: { bands: CUE_BANDS },
-              butt: { limits: HALF },
-              shaft: { limits: HALF },
-            },
-          },
-          buttSize: {
-            value: params.buttSize,
-            options: {
-              standard: { figures: CUE_BUTTS.standard },
-              skinny: { figures: CUE_BUTTS.skinny },
-              average: { figures: CUE_BUTTS.average },
-            },
-          },
-          shaft: {
-            value: params.shaft,
-            options: {
-              "11.5mm": { figures: CUE_SHAFTS["11.5mm"] },
-              "12mm": { figures: CUE_SHAFTS["12mm"] },
-              "12.5mm": { figures: CUE_SHAFTS["12.5mm"] },
-              "13mm": { figures: CUE_SHAFTS["13mm"] },
-            },
-          },
+          buttSize: modelChoice<Dimension>(params.buttSize, CUE_BUTTS, CUE_UNITS, {
+            butt: "The rear hand closes round the butt.",
+          }),
+          shaft: modelChoice<Dimension>(params.shaft, CUE_SHAFTS, CUE_UNITS, {
+            tip: "The tip meets the ball.",
+          }),
         },
       },
       CUE_REFERENCE,

@@ -24,17 +24,13 @@ export function createTransitionRackArchetype(
         units: TRANSITION_RACK_UNITS,
         seed,
         fixed: params,
-        limits: {
-          ...authoredLimits<Dimension>(TRANSITION_RACK_UNITS, {
-            length: "The bay has a length.",
-            height: "The bar stands above the ground.",
-            barDiameter: "The bar is a tube.",
-            mass: "Weigh the complete frame.",
-          }),
-          ...authoredLimits<Dimension>(TRANSITION_RACK_UNITS, {
-            legDiameter: "The legs are tubes.",
-          }),
-        },
+        limits: authoredLimits<Dimension>(TRANSITION_RACK_UNITS, {
+          length: "The bay has a length.",
+          height: "The bar stands above the ground.",
+          barDiameter: "The bar is a tube.",
+          mass: "Weigh the complete frame.",
+          legDiameter: "The legs are tubes.",
+        }),
         laws: {
           // Authored: a rack is welded of one tube.
           legDiameter: scaled(1, quantity<Dimension>("barDiameter")),

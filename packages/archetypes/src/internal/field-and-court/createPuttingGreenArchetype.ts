@@ -24,7 +24,7 @@ export function createPuttingGreenArchetype(
           open: "minimum",
           maximum: null,
           required: true,
-          source: "Measure the square green in metres.",
+          source: "The green is a square.",
         },
       },
       fixed,
