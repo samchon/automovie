@@ -46,6 +46,8 @@ export class HumanSkinTensorReader {
         return key === "coordinates" && dtype === "U8";
       case "f32-planes":
         return key === "positions" && dtype === "U8";
+      case "step-planes":
+        return (key === "positions" || key === "normals") && dtype === "U8";
       case "u32-deltas":
         return key === "indices" && dtype === "U8";
       case "u16-norm":

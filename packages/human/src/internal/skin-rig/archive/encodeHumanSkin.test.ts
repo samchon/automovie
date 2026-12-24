@@ -444,7 +444,17 @@ describe("prepared skin archive", (): void => {
     assert.ok(indices.length > 0);
     assert.ok(indices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
     assert.ok(normals.length > 0);
-    assert.ok(normals.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    // Rest normals and short shapes keep 16-bit fields. Longer shapes go in whole steps.
+    const steps: Set<string> = new Set(
+      [...header.__metadata__.skin!.matchAll(/"tensor":"([^"]+)","encoding":"step-planes"/gu)].map(
+        ([, name]: RegExpMatchArray): string => name!,
+      ),
+    );
+    for (const [name, t] of normals)
+      assert.equal(t.dtype, steps.has(name) ? "U8" : "I16", name);
+    assert.ok(normals.some(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    for (const key of ["positions.", "normals."])
+      assert.ok([...steps].some((name: string): boolean => name.startsWith(key)), key);
     // Every vertex's U16 weights sum to 65535 exactly, keeping float32 sums
     // within 1e-6 of one.
     const skin = prepared.bodyMesh.skin!;

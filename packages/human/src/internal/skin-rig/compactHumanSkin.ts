@@ -24,7 +24,7 @@ import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
  * - skin weights quantize per vertex row via largest-remainder `U16`
  *   apportionment (`sum === 65535`) into `Float32Array`, keeping weight sums
  *   within `2.4e-7` of one (`< 1e-6` admission);
- * - morph position deltas become `Float32Array`, morph normal deltas in
+ * - morph position deltas snap to steps of `2^-20` m, morph normal deltas in
  *   `[-2, 2]` snap to `I16` steps (`2 / 32767`) in `Float32Array`, bone
  *   indices become `Uint16Array`, sparse target indices become `Uint32Array`,
  *   and contact region ids become `Int8Array`;

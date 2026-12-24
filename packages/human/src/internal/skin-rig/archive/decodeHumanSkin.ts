@@ -19,9 +19,11 @@ import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { readSkinEnvelope } from "./readSkinEnvelope";
 import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
 import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
+import { skinShapeSteps } from "./skinShapeSteps";
 import { unpackHumanSkinChart } from "./unpackHumanSkinChart";
 import { unpackHumanSkinIndices } from "./unpackHumanSkinIndices";
 import { unpackHumanSkinPositions } from "./unpackHumanSkinPositions";
+import { unpackHumanSkinSteps } from "./unpackHumanSkinSteps";
 
 /**
  * Read a trusted local preparation, verifying its integrity and identity
@@ -56,6 +58,8 @@ export function decodeHumanSkin(
   // All expanded index tensors together may occupy at most eight times
   // the preceding payload. Sparse morph indices compress to tiny runs.
   let packedIndices: number = 0;
+  // Movement shapes have the same allowance. A rigid shape compresses alike.
+  let packedSteps: number = 0;
   const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (
     key: string,
     value: unknown,
@@ -72,6 +76,16 @@ export function decodeHumanSkin(
       return unpackHumanSkinChart(storeBytes.subarray(begin, next), record.count, store.byteLength);
     if (encoding === "f32-planes")
       return unpackHumanSkinPositions(storeBytes.subarray(begin, next), record.count);
+    if (encoding === "step-planes") {
+      const offsets: Float32Array = unpackHumanSkinSteps(
+        storeBytes.subarray(begin, next),
+        record.count,
+        skinShapeSteps(key as "positions" | "normals"),
+        2 * begin - packedSteps,
+      );
+      packedSteps += offsets.length;
+      return offsets;
+    }
     if (encoding === "u32-deltas") {
       const indices = unpackHumanSkinIndices(
         storeBytes.subarray(begin, next),

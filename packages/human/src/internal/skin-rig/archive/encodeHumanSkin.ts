@@ -20,7 +20,9 @@ import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
 import { packHumanSkinChart } from "./packHumanSkinChart";
 import { packHumanSkinIndices } from "./packHumanSkinIndices";
 import { packHumanSkinPositions } from "./packHumanSkinPositions";
+import { packHumanSkinSteps } from "./packHumanSkinSteps";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { skinShapeSteps } from "./skinShapeSteps";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 import { storeHumanSkinCorrectives } from "./storeHumanSkinCorrectives";
@@ -70,6 +72,7 @@ export function encodeHumanSkin(
       }),
     );
   const meshNormals: Set<unknown> = new Set();
+  const morphPositions: Set<unknown> = new Set();
   const morphNormals: Set<unknown> = new Set();
   const collectMeshes: readonly IAutoMovieMesh[] = [
     bodyMesh,
@@ -80,8 +83,10 @@ export function encodeHumanSkin(
   ];
   for (const mesh of collectMeshes) {
     if (mesh.normals !== null) meshNormals.add(mesh.normals);
-    for (const target of mesh.targets ?? [])
+    for (const target of mesh.targets ?? []) {
+      morphPositions.add(target.positions);
       if (target.normals !== null) morphNormals.add(target.normals);
+    }
   }
   // A floor's points hold their few shares in full, which no mesh reads.
   const floorWeights: Set<unknown> = new Set(
@@ -117,6 +122,7 @@ export function encodeHumanSkin(
   const entries: IPlannedTensor[] = [];
   let size: number = 0;
   let packedIndices: number = 0;
+  let packedSteps: number = 0;
   const skin: string = JSON.stringify(stored, (
     key: string,
     value: unknown,
@@ -131,10 +137,13 @@ export function encodeHumanSkin(
       baseType,
       field,
       meshNormals.has(value),
+      morphPositions.has(value),
       morphNormals.has(value),
       2 * size - packedIndices,
+      2 * size - packedSteps,
     );
     if (planned.encoding === "u32-deltas") packedIndices += field.length;
+    if (planned.encoding === "step-planes") packedSteps += field.length;
     const begin: number = size + ((8 - (size % 8)) % 8);
     size = begin + planned.length * skinTensorElementSize(planned.dtype);
     if (size + envelope > maximumBytes)
@@ -466,8 +475,10 @@ function planTensor(
   baseType: IHumanSkinTensor["dtype"],
   field: ArrayLike<number | null>,
   isMeshNormals: boolean,
+  isMorphPositions: boolean,
   isMorphNormals: boolean,
   remainingIndices: number,
+  remainingSteps: number,
 ): IPlannedTensor {
   const length: number = field.length;
   if (
@@ -478,6 +489,14 @@ function planTensor(
     const packed = packHumanSkinChart(field);
     if (packed !== null)
       return { field: packed, dtype: "U8", length: packed.length, encoding: "f64-chart", count: length };
+  }
+  if ((isMorphPositions || isMorphNormals) && length <= remainingSteps) {
+    const packed: Uint8Array | null = packHumanSkinSteps(
+      field,
+      skinShapeSteps(isMorphPositions ? "positions" : "normals"),
+    );
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "step-planes", count: length };
   }
   if (key === "positions" && baseType === "F32") {
     const packed = packHumanSkinPositions(field);

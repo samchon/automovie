@@ -1,10 +1,13 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
+import { skinShapeSteps } from "./archive/skinShapeSteps";
+
 /**
  * Convert morph targets in place to the compact typed buffers stored by
  * prepared skin archives.
  *
- * Position deltas round to `Float32Array`, normal deltas in `[-2, 2]` snap to
+ * Position deltas snap to steps of `2^-20` m, which moves a vertex by at most
+ * 0.83 µm and lets the archive store whole steps. Normal deltas in `[-2, 2]` snap to
  * signed 16-bit steps (`2 / 32767`) with negative zero canonicalized to `+0`,
  * and sparse vertex indices pack into `Uint32Array`. Repeated compaction is
  * idempotent.
@@ -14,15 +17,23 @@ export function compactHumanSkinTargets(
 ): void {
   if (targets === undefined) return;
   for (const target of targets) {
-    target.positions =
-      target.positions instanceof Float32Array
-        ? target.positions
-        : new Float32Array(target.positions);
+    target.positions = compactMorphPositions(target.positions);
     if (target.normals !== null)
       target.normals = compactMorphNormals(target.normals);
     if (target.indices !== undefined && target.indices !== null)
       target.indices = compactTargetIndices(target.indices);
   }
+}
+
+/** Snap morph position deltas to whole steps, with negative zero as `+0`. */
+function compactMorphPositions(positions: ArrayLike<number>): Float32Array {
+  const steps: number = skinShapeSteps("positions");
+  const out: Float32Array = new Float32Array(positions.length);
+  for (let i: number = 0; i < out.length; ++i) {
+    const whole: number = Math.round(positions[i]! * steps);
+    if (whole !== 0) out[i] = whole / steps;
+  }
+  return out;
 }
 
 /** Quantize morph normal deltas in `[-2, 2]` to `I16` steps (`2 / 32767`). */

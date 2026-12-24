@@ -5,9 +5,10 @@
  * the in-memory representation losslessly and a decode restores it bit for
  * bit:
  *
- * - `F32`: positions, uvs, relief weights, morph position deltas, and fallback
- *   floats outside a narrower range. Single precision rounds a metre-scale
- *   coordinate to about 60 nm, far below any contact clearance.
+ * - `F32`: positions, uvs, relief weights, morph position deltas in whole
+ *   steps of `2^-20` m, and fallback floats outside a narrower range. Single
+ *   precision rounds a metre-scale coordinate to about 60 nm, far below any
+ *   contact clearance.
  * - `U16`/`I16`/`U8`: largest-remainder normalized `U16` skin weights,
  *   octahedral `I16` unit normals, `I16` morph normal deltas in `[-2, 2]`,
  *   dense or sparse `U8` normalized RGB colours, `U8` bone indices when the
