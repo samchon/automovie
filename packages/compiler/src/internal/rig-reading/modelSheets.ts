@@ -21,13 +21,13 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import type { ISheetForm } from "./ISheetForm";
+import { carriedParts } from "./carriedParts";
 import { carryingPoints } from "./carryingPoints";
 import { heldPoints } from "./heldPoints";
 import { joinSheets } from "./joinSheets";
 import { limpParts } from "./limpParts";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
-import { partPlace } from "./partPlace";
 import { rigLosses } from "./rigLosses";
 import { sheetForm } from "./sheetForm";
 import { sheetMesh } from "./sheetMesh";
@@ -54,8 +54,8 @@ const STILL: IAutoMovieRigidTransform = {
  * nothing else has no rigid rest to be fast to, so nothing is fixed and all its sites
  * follow the sheet.
  *
- * A part that lies on a sheet follows its nearest place with all its sites, and its weight is
- * spread over the sheet.
+ * A part that lies on a sheet follows its nearest place with all its sites. It weighs and touches
+ * there where it is stiff (`carriedParts`).
  *
  * @param sites The sites of the model, each on its link.
  * @param taken Ids of the links and the sites.
@@ -87,7 +87,7 @@ export function modelSheets(
         return [];
       }
       if (give.carries?.length)
-        losses.push([part, "What lies on it follows its nearest place, touches nothing by itself, and its weight is spread over the whole."]);
+        losses.push([part, "What lies on it follows its nearest place and weighs there. It touches others there as a ball of its least thickness. What has no solid bends with the sheet, and its weight is spread over the whole."]);
       return [laid];
     },
   );
@@ -127,7 +127,8 @@ export function modelSheets(
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
       const { fabric, open } = sheet.give;
-      const carries: readonly string[] = carriedBy(sheet);
+      const { carries, spread } = carriedParts(source, carriedBy(sheet), (place) =>
+        carryingPoints(sheet.points, sheet.triangles, pointToRoot(place)));
       return {
         type: "sheet",
         id: sheet.id,
@@ -137,19 +138,10 @@ export function modelSheets(
         parts: sheet.parts,
         ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
         ...(open === undefined ? {} : { open }),
-        ...(carries.length === 0 ? {} : { carries: carries.flatMap((part): readonly IAutoMovieRigLooseMatter.ICarried[] => {
-          const place: IAutoMovieVector3 | null = partPlace(source, part);
-          return place === null
-            ? []
-            : [{
-                part,
-                points: carryingPoints(sheet.points, sheet.triangles, pointToRoot(place)),
-                ...((source.solids[part] ?? []).length > 0 ? {} : { bends: true }),
-              }];
-        }) }),
+        ...(carries.length === 0 ? {} : { carries }),
         triangles: sheet.triangles,
         thickness: Math.max(...sheet.pieces.map(({ form }) => form.thickness)),
-        density: sheet.mass / areaOf(sheet),
+        density: (sheet.mass + spread) / areaOf(sheet),
         stretch: fabric.warp ?? null,
         across: fabric.weft ?? null,
         shear: fabric.shear ?? null,
@@ -167,7 +159,6 @@ export function modelSheets(
     const [solid] = solids;
     if (solid === undefined) return "A limp part without a solid stays rigid.";
     if (bare <= 0) return "A limp part without a mass stays rigid.";
-    const mass: number = bare + weigh(carriedBy({ parts: own, give }));
     // A wall that goes round has pieces through which its first thread runs. There the next axis is taken.
     const threads: readonly ("x" | "y" | "z")[] = solids.length === 1
       ? [give.along]
@@ -187,7 +178,8 @@ export function modelSheets(
     if (form === undefined || forms.length < solids.length)
       return "A limp part without a plane in which its first thread runs stays rigid.";
     const area: number = forms.reduce((sum, one) => sum + one.area, 0);
-    const weight: number = (mass / area) * AutoMovieGeometryGravity.STANDARD;
+    // It bends under all that hangs on it, so what it carries makes its cells shorter too.
+    const weight: number = ((bare + weigh(carriedBy({ parts: own, give }))) / area) * AutoMovieGeometryGravity.STANDARD;
     const cell: number = AutoMovieGeometryMath.pow(give.fabric.bending / weight, 1 / 3) /
       2;
     if (forms.some((one) => one.thickness > cell))
@@ -204,7 +196,7 @@ export function modelSheets(
       give,
       ...laid,
       triangles: Uint32Array.from(laid.pieces.flatMap(({ triangles }) => [...triangles])),
-      mass,
+      mass: bare,
       material: solid.material,
     };
   }

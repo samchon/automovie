@@ -95,6 +95,22 @@ export namespace IAutoMovieRigLooseMatter {
     readonly points: readonly IAutoMovieRigSiteOnLoose.IPoint[];
 
     /**
+     * Its mass, kilograms. It counts at the points that carry it, beside the matter.
+     * Absent, it weighs nothing by itself.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly mass?: number;
+
+    /**
+     * Metres by which it keeps other things away from the points that carry it, such as
+     * half of its thickness. Absent, the matter alone touches there.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly reach?: number;
+
+    /**
      * Whether it bends with the matter, as a print or the twine of a net does. Each of its
      * vertices then follows the place of the matter that is nearest to it at rest, in place
      * of the whole part following `points`. Absent, it stays stiff, as a badge does.

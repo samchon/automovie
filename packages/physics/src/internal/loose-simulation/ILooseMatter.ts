@@ -28,7 +28,7 @@ export interface ILooseMatter {
   /** How many points it has now. */
   readonly count: number;
 
-  /** Metres around each point and between them that belong to it. */
+  /** Metres around each point and between them that belong to it where it touches. A flat cord has half of its thickness. */
   readonly radius: number;
 
   /** Its points and cells as they are now. */

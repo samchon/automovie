@@ -68,7 +68,7 @@ const FIRM: Pick<ILooseRule, "sides" | "ratio"> = {
  * @param second The end of the step. Absent, how a rigid body stands inside is that of the end of all.
  */
 export function writeTouches(
-  { props: { gravity }, pieces, masses, lengths, carriers, cords, solids, rigids, distance: tolerance }: ILooseCase,
+  { props: { gravity }, pieces, masses, loads, radii, lengths, carriers, cords, solids, rigids, distance: tolerance }: ILooseCase,
   system: ILooseSystem,
   pairs: readonly ILoosePair[],
   places: Float64Array,
@@ -108,7 +108,7 @@ export function writeTouches(
     const [before, after] = frames[solid];
     // Deep inside the nearest surface changes, so what passes is held at its middle.
     const middle: boolean = rule.kind === "passes";
-    const radius: number = middle ? 0 : cords[cord].cord.radius;
+    const radius: number = middle ? 0 : points.length > 1 ? cords[cord].radius : radii[item];
     const up: readonly [number, number, number] = [
       normal.x,
       normal.y,
@@ -221,7 +221,7 @@ export function writeTouches(
       // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
       const long: number = points.length > 1
         ? lengths[item - masses.length]
-        : masses[item] / cords[cord].cord.density;
+        : (masses[item] - loads[item]) / cords[cord].cord.density;
       const lies = rule.layers.length > 0 && !middle
         ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth)
         : { area: 0, growth: 0 };

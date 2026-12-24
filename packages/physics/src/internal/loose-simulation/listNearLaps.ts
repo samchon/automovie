@@ -33,7 +33,7 @@ export function listNearLaps(
   { places, speeds, laps }: Pick<ILooseState, "places" | "speeds" | "laps">,
   length: number,
 ): readonly ILooseLapPair[] {
-  const { cords, owners, masses, pieces, ties, distance, props: { gravity } } = one;
+  const { cords, owners, masses, radii, pieces, ties, distance, props: { gravity } } = one;
   const count: number = pieces.length / 2;
   if (weave.crosses.size === 0 || count < 2) return [];
   const { last, gone } = recallLap(laps, weave.chains, masses.length);
@@ -61,10 +61,12 @@ export function listNearLaps(
   const goes: readonly number[] = groups.map(
     ([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls,
   );
+  /** How much farther than the cord what lies on the ends of each piece keeps others away. */
+  const loaded: readonly number[] = groups.map(([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius);
   const boxes: Float64Array = boundPoints(
     [places],
     groups,
-    groups.map(([a], piece) => cords[owners[a]].cord.radius + goes[piece]),
+    groups.map(([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece]),
   );
   const tree: IBoxTree = buildBoxTree(boxes);
   const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));
@@ -87,7 +89,7 @@ export function listNearLaps(
       const cross: ILooseCross | null = findCross(one, weave, a, b);
       if (
         cross &&
-        readFoot(one, masses.length + a, b, places).length < cross.near + goes[a] + goes[b]
+        readFoot(one, masses.length + a, b, places).length < cross.near + loaded[a] + loaded[b] + goes[a] + goes[b]
       )
         meet(a, b, cross);
     }

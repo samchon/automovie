@@ -150,7 +150,7 @@ export function reboundCords(
       if (points.length > 1) {
         const [a, b]: readonly number[] = points;
         const way: readonly number[] = [0, 1, 2].map((axis) => places[3 * b + axis] - places[3 * a + axis]);
-        const along: number = way.reduce((sum, value, axis) => sum + value * (place[axis] + cords[cord].cord.radius * up[axis] - places[3 * a + axis]), 0);
+        const along: number = way.reduce((sum, value, axis) => sum + value * (place[axis] + cords[cord].radius * up[axis] - places[3 * a + axis]), 0);
         const share: number = Math.min(1, Math.max(0, along / way.reduce((
           sum,
           value,

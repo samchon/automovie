@@ -43,7 +43,7 @@ export function measureLaps(
   const boxes: Float64Array = boundPoints(
     [before, after],
     groups,
-    groups.map(([a]) => cords[owners[a]].cord.radius),
+    groups.map(([a]) => cords[owners[a]].radius),
   );
   const tree: IBoxTree = buildBoxTree(boxes);
   for (let a: number = 0; a < count; ++a)

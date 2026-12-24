@@ -49,7 +49,10 @@ export interface ILooseCase extends IPreparedPoses {
   /** Kilograms of each point. */
   readonly masses: Float64Array;
 
-  /** Half of the matter around each point, metres. */
+  /** Kilograms of these that only lie on each point, such as a pendant on a chain. */
+  readonly loads: Float64Array;
+
+  /** Half of the matter around each point, or of what lies on it where that is thicker, metres. */
   readonly radii: Float64Array;
 
   /** Rest place of each point on the shape that its rig declares, three numbers each. */

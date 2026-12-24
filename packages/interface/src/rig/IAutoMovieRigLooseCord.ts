@@ -22,7 +22,7 @@ export interface IAutoMovieRigLooseCord extends IAutoMovieRigLooseMatter {
   readonly ends?: "flat" | "round";
 
   /**
-   * Mass, kilograms per metre.
+   * Mass, kilograms per metre, without that which its `carries` state by themselves.
    *
    * @exclusiveMinimum 0
    */
@@ -64,6 +64,14 @@ export namespace IAutoMovieRigLooseCord {
      * What of the direction lies along the piece does not count.
      */
     readonly out: Float64Array;
+
+    /**
+     * Metres through its flat side. It touches other things with half of it, since a strap
+     * comes to lie on that side. Absent, it touches with its `radius`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness?: number;
 
     /**
      * Resistance to bending within the flat side, newton square metres.

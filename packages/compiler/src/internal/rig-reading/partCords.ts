@@ -18,6 +18,7 @@ import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
+import { carriedParts } from "./carriedParts";
 import { cordCourse } from "./cordCourse";
 import { cordCurvature } from "./cordCurvature";
 import { cordError } from "./cordError";
@@ -26,7 +27,6 @@ import { cordPiece } from "./cordPiece";
 import { cordWay } from "./cordWay";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
-import { partPlace } from "./partPlace";
 import { rigLosses } from "./rigLosses";
 import { siteId } from "./siteId";
 
@@ -34,13 +34,13 @@ import { siteId } from "./siteId";
  * Make a loose cord of each long limp part of a model.
  *
  * The centreline of the part is its shape without strain and gives its length, the section its
- * radius, and its mass the weight for each metre, with that of the parts that lie on it spread over the
- * whole. It is divided from hold to hold into equal pieces of the length `cordLength`, or as short as
+ * radius, and its mass the weight for each metre. It is divided from hold to hold into equal pieces of the length `cordLength`, or as short as
  * a stated `deviation` needs along the centreline and in the curve in which a limp cord hangs there.
  *
  * A site that holds the cord keeps the nearest point of it on its link. An end that nothing holds is free,
  * and with no hold at all the cord lies loose. Every other site on the part, and each part that lies on
- * it, follows the nearest place of the cord.
+ * it, follows the nearest place of the cord. A stiff part weighs and touches there (`carriedParts`). A flat
+ * cord touches with half of its thickness.
  *
  * @param sites The sites of the model, those of a limp sheet already on it.
  * @param taken Ids of the links and the sites.
@@ -99,7 +99,6 @@ export function partCords(
     const own: number = weigh(parts);
     if (own <= 0) return "A limp part without a mass stays rigid.";
     const carried: readonly string[] = (give.carries ?? []).filter((part) => !parts.includes(part));
-    const mass: number = own + weigh(carried);
     const way = cordWay(course);
     const { closed } = course;
     const holds: readonly IHold[] = give.held.flatMap((contact): readonly IHold[] => {
@@ -126,7 +125,8 @@ export function partCords(
     });
     const curvature: number = Math.max(way.bend, ...hanging(holds.map((hold) => hold.way)));
     const longest: number = Math.min(
-      cordLength(give.matter, mass / way.length, way.length),
+      // It bends under all that hangs on it, so what it carries makes its pieces shorter too.
+      cordLength(give.matter, (own + weigh(carried)) / way.length, way.length),
       give.deviation === undefined ? Infinity : cordPiece(curvature, give.deviation),
     );
     // A ring needs three points, and any other cord two pieces to bend.
@@ -149,9 +149,9 @@ export function partCords(
     if (course.radius - course.thinnest > ROUNDING * course.radius)
       losses.push([id, `Its radius goes from ${course.thinnest} m to ${course.radius} m. It touches with the greater one everywhere, and its weight and its resistance to bending are the same along the whole length.`]);
     if (carried.length > 0)
-      losses.push([id, "What lies on it follows its nearest place, touches nothing by itself, and its weight is spread over the whole."]);
+      losses.push([id, "What lies on it follows its nearest place and weighs there. It touches others there as a ball of its least thickness. What has no solid bends with the cord, and its weight is spread over the whole."]);
     if (course.flat !== null)
-      losses.push([id, "It is taken as even matter where it bends within its flat side, and it meets others as a round cord of the same cross section."]);
+      losses.push([id, "It is taken as even matter where it bends within its flat side, and it touches others with half of its thickness, also where it stands on its edge."]);
     const fixed: Map<string, number[]> = new Map();
     const seen: Set<number> = new Set();
     for (const { link, way: held } of holds) {
@@ -162,6 +162,7 @@ export function partCords(
     }
     const at = (place: IAutoMovieVector3): readonly IAutoMovieRigSiteOnLoose.IPoint[] => between(way.nearest(place));
     const { flat } = course;
+    const { carries, spread } = carriedParts(source, carried, (place) => at(pointToRoot(place)));
     return {
       parts: new Set(parts),
       carried,
@@ -178,22 +179,17 @@ export function partCords(
         })),
         material: source.solids[parts[0]!]![0]!.material,
         parts,
-        ...(carried.length === 0 ? {} : { carries: carried.flatMap((part): readonly IAutoMovieRigLooseMatter.ICarried[] => {
-          const place: IAutoMovieVector3 | null = partPlace(source, part);
-          return place === null ? [] : [{
-            part,
-            points: at(pointToRoot(place)),
-            ...((source.solids[part] ?? []).length > 0 ? {} : { bends: true }),
-          }];
-        }) }),
+        ...(carries.length === 0 ? {} : { carries }),
         radius: course.radius,
-        density: mass / whole,
+        ...(give.ends === undefined ? {} : { ends: give.ends }),
+        density: (own + spread) / whole,
         stretch: give.matter.stretch,
         bend: give.matter.bend,
         twist: give.matter.twist,
         damping: give.matter.damping,
         ...(flat === null ? {} : { flat: {
           out: Float64Array.from(lengths.flatMap((_, index) => AutoMovieGeometryVector3.toTuple(outAt(flat, index)))),
+          thickness: Math.max(...flat.map((side) => side.thickness)),
           bend: give.matter.bend * Math.max(...flat.map((side) => side.stiffer)),
         } }),
       },

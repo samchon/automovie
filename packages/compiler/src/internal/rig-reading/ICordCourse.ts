@@ -26,6 +26,9 @@ export namespace ICordCourse {
     /** Unit direction out of the flat side. */
     readonly out: IAutoMovieVector3;
 
+    /** Metres from one flat side to the other. */
+    readonly thickness: number;
+
     /** Resistance to bending within the flat side over that out of it. */
     readonly stiffer: number;
   }

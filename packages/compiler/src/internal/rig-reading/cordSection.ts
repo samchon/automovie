@@ -56,6 +56,8 @@ export function cordSection(
   const radius: number = Math.max(...outline.map((corner) => Math.hypot(corner.x, corner.z)));
   if (spread <= EVEN * mean) return { radius, flat: null };
   const thin: readonly [number, number] = wide >= high ? [lean, least - wide] : [least - high, lean];
+  const size: number = Math.hypot(...thin);
+  const heights: readonly number[] = outline.map((corner) => (thin[0] * corner.x + thin[1] * corner.z) / size);
   return {
     radius: Math.sqrt(Math.abs(area) / Math.PI),
     flat: {
@@ -63,6 +65,7 @@ export function cordSection(
         AutoMovieGeometryVector3.scale(side, thin[0]),
         AutoMovieGeometryVector3.scale(other, thin[1]),
       )),
+      thickness: Math.max(...heights) - Math.min(...heights),
       stiffer: (mean + spread) / least,
     },
   };

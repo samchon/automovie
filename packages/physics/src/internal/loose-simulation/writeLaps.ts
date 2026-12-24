@@ -16,6 +16,7 @@ import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
+import { nearOf } from "./nearOf";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { readDampingRatio } from "./readDampingRatio";
@@ -68,7 +69,7 @@ export function writeLaps(
   reach: number,
   held: Map<ILooseLapPair, { readonly feet: readonly [number, number]; readonly anchor: readonly [number, number, number] }>,
 ): IWritten {
-  const { props: { gravity }, cords, owners, masses, pieces, lengths, distance: tolerance } = one;
+  const { props: { gravity }, cords, owners, masses, radii, pieces, lengths, distance: tolerance } = one;
   const weight: number = Math.sqrt(
     gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
   );
@@ -93,8 +94,10 @@ export function writeLaps(
   const touches: ILooseLapTouch[] = [];
   const sunk: Map<ILooseLapPair, number> = new Map();
   for (const pair of laps) {
-    const { a, b, cross: { first, near, rule }, last, gone } = pair;
+    const { a, b, cross, last, gone } = pair;
+    const { first, rule } = cross;
     if (gone) continue;
+    const near: number = nearOf(one, cross, a);
     const mark: number = last?.mark ?? 0;
     // What is stuck on the piece beside this one holds there.
     if (last && mark === 3 && (last.a !== a || last.b !== b)) continue;
@@ -114,6 +117,7 @@ export function writeLaps(
     let deeper: ILooseFoot | null = null;
     if (whole && !middle && !caught) {
       const own: number = a - masses.length;
+      let most: number = 0;
       for (
         const [item, other] of
         [
@@ -124,9 +128,10 @@ export function writeLaps(
         ]
       ) {
         const end: ILooseFoot = readFoot(one, item, other, places);
-        if (end.length < (deeper?.length ?? near)) deeper = end;
+        const into: number = nearOf(one, cross, item) - end.length;
+        if (into > most) [most, deeper] = [into, end];
       }
-      depth -= deeper ? near - deeper.length : 0;
+      depth -= most;
     }
     const free: number = Math.max(0, Math.min(last?.sunk ?? 0, depth));
     if (free > 0) sunk.set(pair, free);
@@ -186,9 +191,9 @@ export function writeLaps(
     } else {
       const [radius, other]: readonly number[] = [
         whole
-          ? cords[owners[pieces[2 * (a - masses.length)]]].cord.radius
-          : cords[owners[a]].cord.radius,
-        cords[owners[pieces[2 * b]]].cord.radius,
+          ? cords[owners[pieces[2 * (a - masses.length)]]].radius
+          : radii[a],
+        cords[owners[pieces[2 * b]]].radius,
       ];
       // Of two cords side by side the points of both push, so each stands for half of its length.
       const long: number = whole

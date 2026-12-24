@@ -8,6 +8,7 @@ import { findCross } from "./findCross";
 import { leavesOf } from "./leavesOf";
 import { listNearLaps } from "./listNearLaps";
 import { namePart } from "./namePart";
+import { nearOf } from "./nearOf";
 import { readFoot } from "./readFoot";
 
 /**
@@ -97,7 +98,7 @@ export function turnLaps(
     const { kind, layers } = cross.rule;
     if (kind === "passes") continue;
     const foot: ILooseFoot = readFoot(one, a, b, places);
-    const depth: number = cross.near - foot.length;
+    const depth: number = nearOf(one, cross, a) - foot.length;
     const own: number = a - masses.length;
     if (own < 0) {
       for (const piece of around[a])

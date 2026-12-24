@@ -22,6 +22,7 @@ import { labelPieces } from "./labelPieces";
 import { leavesOf } from "./leavesOf";
 import { listClamps } from "./listClamps";
 import { listMatters } from "./listMatters";
+import { loadPoints } from "./loadPoints";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
@@ -85,6 +86,7 @@ export function prepareLoose(
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
   const radii: Float64Array = new Float64Array(masses.length);
+  const loads: Float64Array = new Float64Array(masses.length);
   for (const matter of matters) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
     const width: number = cells.length / parents.length;
@@ -100,6 +102,12 @@ export function prepareLoose(
         point] =
         Math.max(radii[first + point], readFabric(declared, parents[Math.floor(at / width)]).thickness / 2);
     else radii.fill(radius, first, first + count);
+    const load = loadPoints(matter);
+    for (let point: number = 0; point < count; ++point) {
+      loads[first + point] = load.masses[point];
+      masses[first + point] += load.masses[point];
+      radii[first + point] = Math.max(radii[first + point], load.reaches[point]);
+    }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
     for (const [point, label] of labelPieces(cells, 2, matter.count).entries())
@@ -235,6 +243,7 @@ export function prepareLoose(
     coordinates,
     groups,
     masses,
+    loads,
     rest,
     lengths,
     ...measured,

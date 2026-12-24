@@ -28,7 +28,7 @@ export interface ILaidSheet {
   /** Three point numbers for each triangle, piece after piece. */
   readonly triangles: Uint32Array;
 
-  /** Kilograms. */
+  /** Kilograms of its own solids. */
   readonly mass: number;
 
   /** Id of its material. */

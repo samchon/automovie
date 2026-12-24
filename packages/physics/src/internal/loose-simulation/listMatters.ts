@@ -90,7 +90,7 @@ export function listMatters(
         mesh,
         rest: blendPoints(mesh, declared.rest),
         radius: declared.type === "cord"
-          ? declared.radius
+          ? (declared.flat?.thickness === undefined ? declared.radius : declared.flat.thickness / 2)
           : declared.type === "sheet"
             ? declared.thickness / 2
             : SKIN * tolerance.distance,

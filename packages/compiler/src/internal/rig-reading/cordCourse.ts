@@ -135,6 +135,7 @@ function barOf(
                 solid.transform.rotation,
                 x > z ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 },
               ),
+              thickness: 2 * Math.min(x, z),
               stiffer: ratio ** 2,
             },
       );

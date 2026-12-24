@@ -34,7 +34,7 @@ export function prepareWeave(
       crosses.set(first * cords.length + other, {
         first,
         second: other,
-        near: a.cord.radius + b.cord.radius,
+        near: a.radius + b.radius,
         rule,
       });
     }

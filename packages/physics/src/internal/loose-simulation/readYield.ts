@@ -7,12 +7,25 @@ import { weighMatter } from "./weighMatter";
  * Read how much a fluid moves the points of a loose part for each kilogram of it, whatever way the part lies.
  *
  * A cord shows its width and a sheet its area. A volume shows a quarter of its surface, the mean over all directions.
+ * What lies on a point adds its mass and shows nothing, so the point is moved less.
  *
  * @param number Number of the part among those of the request.
  * @reference Cauchy, Mémoire sur la rectification des courbes et la quadrature des surfaces courbes, 1850: the mean shadow of
  *   a convex body is a quarter of its surface
  */
 export function readYield(
+  one: Pick<ILooseCase, "report" | "matters" | "meshes" | "owners" | "rest" | "masses" | "loads">,
+  number: number,
+): IYield {
+  const { first } = one.matters[number];
+  const { takes, faces } = readBare(one, number);
+  const thin = (value: number, point: number): number =>
+    one.loads[first + point] > 0 ? value * (1 - one.loads[first + point] / one.masses[first + point]) : value;
+  return { takes: takes.map(thin), faces: faces.map(thin) };
+}
+
+/** Read the same without what lies on it. */
+function readBare(
   one: Pick<ILooseCase, "report" | "matters" | "meshes" | "owners" | "rest">,
   number: number,
 ): IYield {

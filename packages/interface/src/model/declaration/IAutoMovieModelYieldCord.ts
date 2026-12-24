@@ -32,9 +32,16 @@ export interface IAutoMovieModelYieldCord {
 
   /**
    * Ids of other parts that lie on the cord. Each follows the place of the cord that is
-   * nearest to it at rest, such as a pendant, a bead or a nozzle. Absent, none.
+   * nearest to it at rest, such as a pendant, a bead or a nozzle. One with a solid weighs
+   * and touches there. Absent, none.
    */
   readonly carries?: readonly string[];
+
+  /**
+   * How it is drawn where it ends, also where it was cut: cut off square, or half a ball.
+   * Absent, `flat`.
+   */
+  readonly ends?: "flat" | "round";
 
   /**
    * Greatest distance in metres by which its pieces may leave the curve in which it

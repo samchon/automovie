@@ -58,7 +58,7 @@ export function measureWay(
         ),
     );
     most =
-      Math.max(most, apart(solid, from, to) / (gap + cords[cord].cord.radius));
+      Math.max(most, apart(solid, from, to) / (gap + cords[cord].radius));
   }
   for (const { meet: { a, b }, gap } of near.meets) {
     if (gap <= 0) continue;

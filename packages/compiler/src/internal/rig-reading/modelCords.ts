@@ -52,8 +52,7 @@ const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *
  * A flat line bends over its flat side by its stated stiffness. Within that side it is taken as
  * even matter, whose resistance is greater by the square of the width over the thickness. It
- * meets others as a round cord of the same cross section, because a cord has one radius. A
- * warning tells both. A line that makes no cord is named in a warning. One that is
+ * touches others with half of its thickness, also where it stands on its edge. A warning tells both. A line that makes no cord is named in a warning. One that is
  * shorter than the distance of what holds it, and does not stretch, is reported and gets
  * that distance as its length.
  *
@@ -167,7 +166,7 @@ export function modelCords(
       ? null
       : flatOf(line.section, from.axes, along, matter.bend, steps.length);
     if (line.section !== null)
-      losses.push([line.id, `${flat === null ? "Its width has no direction across it, so it bends to all sides alike." : `It is taken as even matter, so it resists a bend within its flat side by ${flat.bend} N m².`} It meets others as a round cord of the same cross section.`]);
+      losses.push([line.id, `${flat === null ? "Its width has no direction across it, so it bends to all sides alike and touches others as a round cord of the same cross section." : `It is taken as even matter, so it touches others with half of its thickness, also where it stands on its edge, and resists a bend within its flat side by ${flat.bend} N m².`}`]);
     return {
       type: "cord",
       id: looseId(line.id, taken),
@@ -211,6 +210,7 @@ export function modelCords(
     );
     return {
       out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!),
+      thickness,
       bend: bend * (width / thickness) ** 2,
     };
   }

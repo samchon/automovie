@@ -38,6 +38,7 @@ export const MODEL_YIELD_FIELD: ModelField.IUnion<IAutoMovieModelYield> = {
       matter: MODEL_CORD_MATTER_FIELD,
       held: MODEL_PLACE.contacts,
       carries: MODEL_PLACE.parts,
+      ends: MODEL_PLACE.fixed,
       deviation: MODEL_PLACE.metres,
     },
   },

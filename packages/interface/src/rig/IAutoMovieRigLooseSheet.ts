@@ -33,7 +33,7 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
   readonly thickness: number;
 
   /**
-   * Mass, kilograms per square metre.
+   * Mass, kilograms per square metre, without that which its `carries` state by themselves.
    *
    * @exclusiveMinimum 0
    */

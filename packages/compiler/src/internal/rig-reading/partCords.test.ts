@@ -42,7 +42,7 @@ const contact = (id: string, x: number, y: number): IAutoMovieAffordance => ({
 });
 
 const give: IAutoMovieModelYieldCord = {
-  type: "cord", held: ["knot"], carries: ["bob"],
+  type: "cord", held: ["knot"], carries: ["bob"], ends: "round",
   matter: { stretch: 8000, bend: 1e-4, twist: 1e-4, damping: 0.1, source: "test" },
 };
 
@@ -63,6 +63,7 @@ const line: IModelSource = modelSource({
   solids: {
     "#0": [bar("#0", { x: 0, y: 2, z: 0 }, { x: 0, y: 1, z: 0 }, 0.01)],
     "#1": [bar("#1", { x: 0, y: 1, z: 0 }, { x: 0.5, y: 1, z: 0 }, 0.01)],
+    "bob": [{ kind: "box", id: "bob", material: "lead", halfExtents: { x: 0.03, y: 0.05, z: 0.02 }, transform: { position: { x: 0.5, y: 0.9, z: 0 }, rotation: upright } }],
   },
   yields: { "#1": give, "#0": give },
 });
@@ -86,9 +87,10 @@ describe("A long limp part of a model", (): void => {
     assert.ok(AutoMovieGeometryVector3.distance(first, { x: 0, y: 2, z: 0 }) < 1e-9);
     assert.ok(AutoMovieGeometryVector3.distance(last, { x: 0.5, y: 1, z: 0 }) < 1e-9);
     assert.deepEqual(cord.fixed.map(({ link, points: own }) => [link, [...own]]), [["root", [0]]]);
-    // Rope and weight are 0.6 kg together, and no part of it is left on the link.
+    // The rope alone is 0.3 kg. The weight counts where it hangs.
     const whole: number = points.slice(1).reduce((sum, point, index) => sum + AutoMovieGeometryVector3.distance(points[index]!, point), 0);
-    assert.ok(nclose(whole * cord.density, 0.6, 1e-9));
+    assert.ok(nclose(whole * cord.density, 0.3, 1e-9));
+    assert.equal(cord.ends, "round");
     assert.ok(nclose(cord.radius, 0.01, 1e-9));
   });
 
@@ -97,7 +99,13 @@ describe("A long limp part of a model", (): void => {
     const points = pointsOf(cord);
     const mean = (own: readonly { readonly index: number; readonly weight: number }[]): IAutoMovieVector3 =>
       own.reduce((sum, { index, weight }) => AutoMovieGeometryVector3.addScaled(sum, points[index]!, weight), { x: 0, y: 0, z: 0 });
-    assert.deepEqual(cord.carries!.map(({ part }) => part), ["bob"]);
+    const [bob, ...others] = cord.carries!;
+    assert.deepEqual([bob!.part, bob!.mass, bob!.bends, others], ["bob", 0.3, undefined, []]);
+    assert.ok(nclose(bob!.reach!, 0.02, 1e-9));
+    // Without a solid it bends with the rope, and the rope has its weight.
+    const { cord: printed } = read({ ...line, solids: { "#0": line.solids["#0"]!, "#1": line.solids["#1"]! } });
+    assert.deepEqual([printed.carries![0]!.mass, printed.carries![0]!.reach, printed.carries![0]!.bends], [undefined, undefined, true]);
+    assert.ok(nclose(printed.density / cord.density, 2, 1e-9));
     assert.ok(AutoMovieGeometryVector3.distance(mean(cord.carries![0]!.points), { x: 0.5, y: 1, z: 0 }) < 1e-9);
     const [knot, mark] = ["knot", "mark"].map((id) => rig.sites!.find((site) => site.id === id)!.on);
     assert.equal(knot!.type, "link");
@@ -171,6 +179,7 @@ describe("The centreline of a long part", (): void => {
     assert.ok(Math.abs(first!.out.y) > 1 - 1e-9 && Math.abs(second!.out.x) > 1 - 1e-9);
     // The second moment of a rectangle grows with the cube of the side that lies in the bend.
     for (const { stiffer } of course.flat!) assert.ok(nclose(stiffer, (width / thickness) ** 2, 1e-3));
+    for (const side of course.flat!) assert.ok(nclose(side.thickness, thickness, 1e-9));
     assert.ok(nclose(Math.PI * course.radius ** 2, width * thickness, 1e-9));
   });
 
