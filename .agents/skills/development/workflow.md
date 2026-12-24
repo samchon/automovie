@@ -8,9 +8,9 @@ Run each mission in three steps. Finish each step over the whole scope before st
 
 ## Rounds
 
-A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any, because an early failure hides the failures after it and a fix can move a failure to a neighbor.
+A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any.
 
-Group the findings by cause as [repair](repair.md#before-editing) describes. Fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
+Group the findings by cause. [Trace](repair.md#before-editing) and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
 
 When the next round finds a failure the batch caused, or a cause the batch claimed to fix, return that cause to research.
 
