@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { ulps } from "@automovie/config";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
@@ -7,6 +8,7 @@ import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
 import { GjkEnclosure } from "./GjkEnclosure";
+import { gjkConvergenceGap } from "./gjkConvergenceGap";
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitted";
 import { probeGjkExact } from "./probeGjkExact";
@@ -123,14 +125,26 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
         }
   });
 
-  it("certifies the fixtures' signs: clear pairs positive with an axis, the buried ball negative", () => {
+  it("encloses the distance of a clear pair as closely as it converges, along the axis between them", () => {
     const { admit, query } = preparePhysicalShapeGjkAdmitted();
-    const clear: Bound = query(admit(BOX), admit(CAPSULE));
-    // The capsule's nearer end lies 1.5 m from the face x = 0.5, less its 0.25 m radius.
-    assert.ok(clear.lower > 0 && clear.lower <= 1.25 && clear.upper >= 1.25 && clear.axis !== undefined);
-    const buried: Bound = query(admit(BOX), admit(BALL));
-    // The ball's centre is 0.25 m inside the face x = 0.5 and its radius 0.5 m.
-    assert.ok(buried.upper < 0 && buried.lower <= -0.75 && buried.axis === undefined);
+    for (const [a, b] of [[BOX, CAPSULE], [CAPSULE, BOX]] as const) {
+      const { lower, upper, axis } = query(admit(a), admit(b));
+      // The capsule's segment lies in x = 2, 1.5 m from the face x = 0.5, and its radius is 0.25 m.
+      assert.ok(lower <= 1.25 && upper >= 1.25 && upper - lower <= gjkConvergenceGap, `${lower} ${upper}`);
+      // Every other direction shows a smaller distance between the two.
+      const length: number = Math.hypot(axis!.x, axis!.y, axis!.z);
+      assert.ok(Math.abs(axis!.x) / length > 1 - gjkConvergenceGap, JSON.stringify(axis));
+    }
+  });
+
+  it("proves of a buried ball only that its centre is inside, so by its radius and without an axis", () => {
+    const { admit, query } = preparePhysicalShapeGjkAdmitted();
+    const { lower, upper, axis } = query(admit(BOX), admit(BALL));
+    // The ball's centre is 0.25 m inside the face x = 0.5 and its radius 0.5 m, so it is 0.75 m deep. The
+    // query measures no depth of two cores that meet, and leaves the lower side open.
+    assert.equal(lower, -Infinity);
+    assert.ok(upper >= -0.5 && upper <= -0.5 + ulps(0.5, 4), `${upper}`);
+    assert.equal(axis, undefined);
   });
 
   it("bounds round solids whose cores meet within rounding by both radii", () => {

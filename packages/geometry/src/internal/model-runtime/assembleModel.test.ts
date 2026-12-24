@@ -1,4 +1,4 @@
-import { nclose, ulps } from "@automovie/config";
+import { nclose, ulps, vclose } from "@automovie/config";
 import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { cross, dot, length, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import { digestTestContent } from "../test/model/digestTestContent";
@@ -1685,7 +1686,17 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
   assert.ok(Math.abs(Math.max(...vertices.map((p) => p.x)) - 0.5) < 1e-14);
   assert.ok(Math.abs(Math.min(...vertices.map((p) => p.x)) + 0.5) < 1e-14);
   assert.equal(large.contacts[0]!.point.y, Math.max(...vertices.map((p) => p.y)));
-  assert.ok(large.contacts[1]!.point.z > 0);
+  // The ray leaves the middle of the stone through the nearest plane that holds three
+  // corners and has every other corner behind it.
+  const middle = { x: 0, y: large.contacts[0]!.point.y / 2, z: 0 };
+  let exit: number = Infinity;
+  for (const a of vertices) for (const b of vertices) for (const c of vertices) {
+    const normal = cross(subtract(b, a), subtract(c, a));
+    const size: number = length(normal);
+    if (!(normal.z > 0) || vertices.some((p) => dot(subtract(p, a), normal) > ulps(1, 8) * size)) continue;
+    exit = Math.min(exit, dot(subtract(a, middle), normal) / normal.z);
+  }
+  assert.ok(vclose(large.contacts[1]!.point, { ...middle, z: exit }, ulps(1, 64)), `${large.contacts[1]!.point.z} ${exit}`);
   assert.ok(Math.abs(large.model.properties!.mass / small.model.properties!.mass - 8) < 1e-12);
   for (const record of [small, large]) {
     assert.equal(record.model.friction, null);

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { nclose, ulps } from "@automovie/config";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintValidation,
   IAutoMovieLowerServiceNetwork,
@@ -9,6 +11,7 @@ import type {
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSegment,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { validateWetZones } from "../service-drainage/validateWetZones";
 import { validateServiceNetwork } from "../service-network/validateServiceNetwork";
@@ -24,6 +27,8 @@ import {
 import {
   withZone,
 } from "../test/engine/serviceFixturesInternal/withZone";
+import { TURNED_FRAMES } from "../test/engine/TURNED_FRAMES";
+import { add, cross, dot, length, subtract } from "../vectors/vector3";
 import { lowerServiceNetwork } from "./lowerServiceNetwork";
 
 test("lowers each declared run to its own world-space mesh and identity placement", () => {
@@ -55,6 +60,45 @@ test("lowers each declared run to its own world-space mesh and identity placemen
   assert.ok(bend.indices?.length);
   // This section is perpendicular to X, with radius one eighth of a metre.
   assertBounds(straight.positions, [[7.5, 9.5], [1.875, 2.125], [1.125, 1.375]]);
+});
+
+test("draws a bent run on its radius about both axes, cut at the corner by the plane that halves the turn", () => {
+  const network = plantRoomNetwork();
+  const bend = network.segments[1]! as IAutoMovieServiceSegment & { radius: number };
+  const sides: number = 8;
+  // Right-angled, blunt and sharp corners, turned as a whole.
+  for (const [x, y] of [[1, 0], [0.6, 0.8], [0.8, -0.6]] as const)
+    for (const { turn } of TURNED_FRAMES) {
+      const vector = (p: AutoMovieVector3Tuple): IAutoMovieVector3 => {
+        const [vx, vy, vz] = turn(p);
+        return { x: vx, y: vy, z: vz };
+      };
+      const ways = [vector([0, 1, 0]), vector([x, y, 0])] as const;
+      const [start, corner, end] = [vector([1, -2, 3]), vector([1, 0, 3]), vector([1 + 2 * x, 2 * y, 3])] as const;
+      const { models } = lowerServiceNetwork({
+        environment: serviceEnvironment(),
+        network: { ...network, segments: [network.segments[0]!, { ...bend, route: [start, corner, end] }] },
+        sides,
+      }).value;
+      const { positions } = mesh(models?.[1]);
+      const points = Array.from({ length: positions.length / 3 }, (_, i): IAutoMovieVector3 =>
+        ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
+      const near = (value: number, expected: number): boolean => nclose(value, expected, ulps(16, 16));
+      // The mitre holds the corner and stands square to the sum of both ways.
+      const planes = [[start, ways[0]], [corner, add(ways[0], ways[1])], [end, ways[1]]] as const;
+      const rings = planes.map(([origin, normal]) => points.filter((point) => near(dot(subtract(point, origin), normal), 0)));
+      // Each ring has a seam, and each end a cap.
+      assert.deepEqual(rings.map(({ length }) => length), [2 * sides + 1, sides + 1, 2 * sides + 1]);
+      const away = (point: IAutoMovieVector3, way: IAutoMovieVector3): number => length(cross(subtract(point, corner), way));
+      for (const [ring, axes] of [[rings[0]!, [ways[0]]], [rings[1]!, ways], [rings[2]!, [ways[1]]]] as const)
+        for (const point of ring) for (const way of axes) assert.ok(near(away(point, way), bend.radius), `${away(point, way)}`);
+      // No edge along the run leaves its axis, so no corner is folded.
+      for (let k: number = 0; k <= sides; ++k)
+        for (const side of [0, 1] as const) {
+          const edge: IAutoMovieVector3 = subtract(rings[side + 1]![k]!, rings[side]![k]!);
+          assert.ok(near(length(cross(edge, ways[side])), 0) && dot(edge, ways[side]) > 0, `${side} ${k}`);
+        }
+    }
 });
 
 test("draws a duct with its corners mitred, so that it is as wide in the turn as before it", () => {
@@ -272,7 +316,7 @@ function mesh(model: IAutoMovieModel | undefined) {
 function assertBounds(positions: ArrayLike<number>, bounds: readonly (readonly [number, number])[]): void {
   for (const [axis, [min, max]] of bounds.entries()) {
     const values = Array.from(positions).filter((_, index) => index % 3 === axis);
-    assert.ok(Math.abs(Math.min(...values) - min) < 1e-12);
-    assert.ok(Math.abs(Math.max(...values) - max) < 1e-12);
+    assert.ok(nclose(Math.min(...values), min, ulps(16, 16)));
+    assert.ok(nclose(Math.max(...values), max, ulps(16, 16)));
   }
 }

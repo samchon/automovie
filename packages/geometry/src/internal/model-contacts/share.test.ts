@@ -32,10 +32,13 @@ describe("share", () => {
   });
 
   test("weights the inside centroids by their triangle areas", () => {
-    // Shifted by 0.5 in x, the far face (x = 1.5) and the halves of the side
-    // faces whose centroids lie beyond x = 1 are outside.
-    const half: number = share(cube(0, 1, 0.5), cube(0, 1));
-    assert.ok(half > 0 && half < 1, String(half));
+    // The small cube leaves the unit cube by half through x = 1 and touches no
+    // other face. Its near face lies inside, and so does one of the two equal
+    // triangles of each side face, with its centroid at x = 11/12.
+    const leaving: IPlacedContactPart = cube(0.25, 0.75, 0.5);
+    assert.equal(share(leaving, cube(0, 1)), 1 / 2);
+    // Of the unit cube only both triangles of the face x = 1 have their centroids, at thirds, in the small one.
+    assert.equal(share(cube(0, 1), leaving), 1 / 6);
   });
 
   test("gives zero beyond the winding reach and for a part without area", () => {

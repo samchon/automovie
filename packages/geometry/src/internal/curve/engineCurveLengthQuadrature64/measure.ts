@@ -92,6 +92,8 @@ export function measure<ErrorT extends IAutoMovieError>(
       const middle: number = (low + high) / 2;
       if (!hasRoom(piece, low, middle) || !hasRoom(piece, middle, high)) {
         lengthMm += coarse;
+        // Nothing measured this part again, so all of it may be missed.
+        differenceMm += coarse;
         continue;
       }
       const first = integral(piece, low, middle);

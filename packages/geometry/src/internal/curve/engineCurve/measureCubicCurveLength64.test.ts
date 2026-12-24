@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
 import { measureCubicCurveLength64 } from "./measureCubicCurveLength64";
@@ -36,8 +37,20 @@ describe("measureCubicCurveLength64", () => {
       ]),
       1e-9,
     );
-    assert.ok(Math.abs(measured.lengthMm - 7) < 1e-12);
-    assert.ok(measured.differenceMm < 1e-12);
+    assert.ok(nclose(measured.lengthMm, 7, ulps(7, 64)), `${measured.lengthMm}`);
+    assert.ok(measured.differenceMm <= ulps(7, 64), `${measured.differenceMm}`);
+  });
+
+  test("meets the closed length of a parabola of a millimetre and of a kilometre in proportion", () => {
+    // (t, t^2) raised to a cubic, of length sqrt(5) / 2 + asinh(2) / 4.
+    const exact: number = Math.sqrt(5) / 2 + Math.asinh(2) / 4;
+    for (const size of [1, 1e6])
+      for (const share of [1e-3, 1e-6, 1e-9]) {
+        const parabola = curve([[[0, 0, 0], [size / 3, 0, 0], [(2 * size) / 3, size / 3, 0], [size, size, 0]]]);
+        const { lengthMm, differenceMm } = measureCubicCurveLength64(parabola, share * size);
+        assert.ok(nclose(lengthMm, size * exact, share * size), `${lengthMm} of ${size * exact}`);
+        assert.ok(differenceMm <= share * size, `${differenceMm}`);
+      }
   });
 
   test("measures a quarter circle's cubic within the deviation it is asked for", () => {
