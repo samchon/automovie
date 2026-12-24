@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { read } from "../test/read";
+import { solveSteps } from "../test/solveSteps";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 
@@ -23,13 +24,8 @@ const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotat
 const LEVER: readonly (readonly [second: number, angle: number])[] = [[0, 0], [1, 20], [2, 40], [3, 10], [4, 30], [5, 60], [6, 50], [7, 0]];
 const CHAIN: readonly (readonly [second: number, angle: number])[] = [[0, 0], [0.8, 15], [1.7, -20], [2.6, 5], [3.5, 30], [4.4, -10], [5.3, 25], [7, 0]];
 
-/**
- * Part of a changed way that each earlier gap takes over from the one behind it.
- *
- * The next movement begins before a target is met, by 0.2 of its gap, and has done this part of its way there. The
- * movement to the target gives way by as much, so that the target is still met. Behind the target it is over.
- */
-const PASSED_ON: number = 0.033;
+/** Degrees by which two solutions of the same equations may differ, some thousand roundings of an angle. */
+const ROUNDING: number = 1e-10;
 
 /** Links of equal length in a row, each on a hinge at the end of the one before it. */
 function createHinged(id: string, count: number, length: number): IAutoMovieRig {
@@ -131,22 +127,26 @@ function readAngle(motion: IAutoMovieStagedMotion, body: "lever" | "chain"): (se
 }
 
 describe("An edit of one angle in a staging of two bodies that share nothing", (): void => {
-  test("leaves the other body and what comes behind the next key as they were, to the last bit, and passes on its share to earlier gaps", (): void => {
+  test("leaves the other body as it was, to the last bit, and reaches the gaps beyond both neighbours by no more than the joined steps pass on", (): void => {
     const session: ReturnType<typeof open> = open();
     const first: IAutoMovieStagedMotion = session.compile(createStaging(30)).motion;
     const second: IAutoMovieStagedMotion = session.compile(createStaging(35)).motion;
     assert.ok(Math.abs(readAngle(first, "lever")(4) - 30) <= 0.1);
     assert.ok(Math.abs(readAngle(second, "lever")(4) - 35) <= 0.1);
+    // How far the movements to both neighbours give way so that their keys are still met, from the equations alone.
+    const [was, is]: readonly ReturnType<typeof solveSteps>[] = [30, 35].map((angle) => solveSteps(LEVER.map(([at, value]) => (at === 4 ? angle : value))));
+    const mostIn = (gap: number): number =>
+      Math.max(...Array.from({ length: 1001 }, (_, i) => Math.abs(is!(gap + i / 1000) - was!(gap + i / 1000))));
     for (const body of ["lever", "chain"] as const) {
+      const mosts: readonly number[] = LEVER.slice(1).map((_, gap) => mostIn(gap));
       const [before, after]: readonly ReturnType<typeof readAngle>[] = [first, second].map((motion) => readAngle(motion, body));
       for (let i: number = 0; i <= 700; ++i) {
         const at: number = i / 100;
-        if (body === "chain" || at >= 6) assert.equal(after!(at), before!(at), `${body} at ${at} s`);
-        else if (at <= 2) {
-          // The gap that ends at the changed key takes all of the 5 degrees.
-          const gaps: number = 4 - Math.max(1, Math.ceil(at));
+        if (body === "chain") assert.equal(after!(at), before!(at), `${body} at ${at} s`);
+        else if (at <= 2 || at >= 6) {
           const changed: number = Math.abs(after!(at) - before!(at));
-          assert.ok(changed <= 5 * PASSED_ON ** gaps, `${body} at ${at} s by ${changed}`);
+          const most: number = mosts[at <= 2 ? Math.max(0, Math.ceil(at) - 1) : Math.min(6, Math.floor(at))]!;
+          assert.ok(changed <= most + ROUNDING, `${body} at ${at} s by ${changed}, not ${most}`);
         }
       }
     }
