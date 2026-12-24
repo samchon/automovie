@@ -39,6 +39,7 @@ export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
     height: SIZE,
     aperture: SIZE,
     radius: SIZE,
+    passes: MODEL_PLACE.fixed,
     bears: {
       fields: { rupture: MODEL_PLACE.pascals, root: MODEL_ANCHOR_FIELD },
     },

@@ -192,7 +192,7 @@ test("a cuff measures its open disc at the site plane, including the supporting 
   const cuff: IModelInput = { ...panel, joints: [], connections: [],
     parts: [{ id: "cuff", shape: { type: "tube", segments: 4, stations: [
       { y: -1, inner: 2, outer: 3 }, { y: 1, inner: 2, outer: 3 },
-    ] } }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
+    ] } }], sites: [{ id: "hole", passes: "circle", at: { part: "cuff" } }],
   };
   assert.ok(Math.abs(compile(cuff).model.affordances[0]!.radius! - Math.SQRT2) < 1e-12);
   // The plane touches only the tip of the first post and the lower edge of the second.
@@ -355,7 +355,7 @@ test("a distant tilted support keeps its local face but refuses a resolved gap",
     connections: [{ parent: { part: null, offset: { x: 1e8, y: 1e8 }, turn: { z: 35 } }, child: { part: "cap" } }],
     sites: [{ id: "top", kind: "stack-top", at: { part: "cap", align: { y: "max" }, offset: { y: gap } } }],
   });
-  assert.equal(placed(0).model.affordances[0]!.extent!.length, 4);
+  assert.equal(placed(0).model.affordances[0]!.outline!.length, 4);
   const failed = modelAttempt("model.assembly", () => placed(1e-5));
   assert.ok(!failed.success);
   assert.match(failed.errors[0]!.reason, /coincide/);
@@ -371,7 +371,7 @@ test("the largest centered support rectangle respects every repeated wall", (): 
     sites: [{ id: "well", kind: "stack-top", at: { part: "base", align: { y: "max" } },
       cover: { clear: ["wall"] } }],
   });
-  const area = record.model.affordances[0]!.extent!;
+  const area = record.model.affordances[0]!.outline!;
   assert.equal(area.length, 4);
   for (const p of area) assert.deepEqual([Math.abs(p.x), p.y, Math.abs(p.z)], [2, 0, 3]);
 });

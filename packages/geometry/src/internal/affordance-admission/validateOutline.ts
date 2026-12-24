@@ -13,9 +13,9 @@ const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTupl
 const tupleSegmentsMeet = AutoMovieGeometryPlanarIntersectionOperations.tupleSegmentsMeet;
 
 /**
- * Admit a surface's drawable outline: on a sized `surface`, at least three
- * XZ points inside its rectangle, positive area, and no two non-adjacent
- * edges meeting.
+ * Admit the drawable outline of a site: at least three XZ points, inside the
+ * rectangle of its `width` and `depth` where it states them, positive area,
+ * and no two non-adjacent edges meeting.
  */
 export function validateOutline(
   affordance: IAutoMovieAffordance,
@@ -23,19 +23,6 @@ export function validateOutline(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  if (
-    affordance.kind !== "surface" ||
-    affordance.width === undefined ||
-    affordance.depth === undefined
-  ) {
-    collector.push(
-      "type",
-      path,
-      "only a `surface` with a width and depth carries an outline",
-      outline,
-    );
-    return;
-  }
   if (outline.length < 3) {
     collector.push(
       "type",
@@ -45,8 +32,8 @@ export function validateOutline(
     );
     return;
   }
-  const halfWidth: number = affordance.width / 2;
-  const halfDepth: number = affordance.depth / 2;
+  const halfWidth: number = (affordance.width ?? Infinity) / 2;
+  const halfDepth: number = (affordance.depth ?? Infinity) / 2;
   let inside: boolean = true;
   outline.forEach((point: IAutoMovieVector3, i: number): void => {
     for (const [axis, half] of [

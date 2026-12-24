@@ -14,13 +14,14 @@ import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
+import { supportArea } from "../environment-runtime/supportArea";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
-import { axis } from "../rigid-transforms/transform/axis";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import { rotateVector } from "../rotation/quaternion";
 import { dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
@@ -239,20 +240,19 @@ export function modelReader(
           const site = posed.affordances.find(
             (item) => item.id === request.site,
           )!;
-          const points = site.extent ?? site.outline;
-          if (!points || points.length < 3)
-            throw new RangeError(`Missing support polygon at ${request.site}`);
+          const area = supportArea(site);
+          if (!area) throw new RangeError(`Missing area at ${request.site}`);
           const direction = modelDirection(record, posed, sites, {
             type: "direction",
             state: resolved,
             from: request.along,
           }).unit;
-          const x: number = dot(direction, axis(site.frame, "x"));
-          const z: number = dot(direction, axis(site.frame, "z"));
-          const offset: number = dot(direction, site.frame.translation);
+          const x: number = dot(direction, rotateVector(area.frame.rotation, { x: 1, y: 0, z: 0 }));
+          const z: number = dot(direction, rotateVector(area.frame.rotation, { x: 0, y: 0, z: 1 }));
+          const offset: number = dot(direction, area.frame.position);
           let min: number = Infinity;
           let max: number = -Infinity;
-          for (const point of points) {
+          for (const point of area.outline) {
             const d: number = offset + x * point.x + z * point.z;
             min = Math.min(min, d);
             max = Math.max(max, d);

@@ -19,6 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { siteSurface } from "../affordance-admission/siteSurface";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
@@ -278,8 +279,10 @@ export function assembleModel(
     let part: string | null;
     try {
       value = modelSite(site, layout, owners);
-      if (site.kind === "circular-aperture" && site.radius === undefined)
+      if ((site.passes === "circle" || site.kind === "circular-aperture") && site.radius === undefined) {
         value.radius = siteAperture(value.frame, solids.values());
+        if (!site.surface) value.surface = siteSurface(value).surface;
+      }
       const carrier = support(site.at.part, value.frame.translation);
       part = carrier?.part.id ?? null;
       if (

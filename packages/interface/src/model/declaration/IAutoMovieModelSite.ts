@@ -81,24 +81,23 @@ export interface IAutoMovieModelSite<
   to?: IAutoMovieModelAnchor;
 
   /**
-   * Support outline of a `stack-top` in the site's XZ plane, metres. Absent, the
-   * face of the anchor's part that the site lies on gives it.
+   * Points of a support in the site's XZ plane, metres, in any order. Their convex
+   * hull is its surface.
    *
    * @minItems 3
    */
   extent?: readonly IAutoMovieVector3[];
 
   /**
-   * Drawable outline of a `surface` in the site's XZ plane, metres, as the
-   * affordance takes it. `"face"` reads the one convex face of the anchor's part
+   * Drawable outline in the site's XZ plane, metres, as the affordance takes it. `"face"` reads the one convex face of the anchor's part
    * that the site lies on, and gives `width` and `depth` where they are absent.
    */
   outline?: readonly IAutoMovieVector3[] | "face";
 
   /**
    * Takes the largest rectangle about the site, along its `X` and `Z`, that its
-   * part's face holds clear of some parts. It is the `extent` of a `stack-top`,
-   * and elsewhere the `width` and `depth` where they are absent.
+   * part's face holds clear of some parts. It gives the `width`, the `depth` and
+   * the `outline` where they are absent.
    */
   cover?: IAutoMovieModelSite.ICover;
 
@@ -128,10 +127,16 @@ export interface IAutoMovieModelSite<
 
   /**
    * Radius, metres, as the affordance takes it; a part gives half its size along
-   * the site's `+Z`. Absent on a `circular-aperture`, the largest circle about
-   * the site, in its XZ plane, that no solid part enters gives it.
+   * the site's `+Z`. `passes` measures it instead.
    */
   radius?: IAutoMovieModelSite.Size;
+
+  /**
+   * What passes through the site clear of every solid part: the largest circle
+   * about it in its XZ plane, which gives the `radius` and the surface. Beside a
+   * stated `radius` it is left out.
+   */
+  passes?: "circle";
 
   /**
    * What the bar under the site is made of and where it is fixed, in place of a

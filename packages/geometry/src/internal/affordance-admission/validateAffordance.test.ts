@@ -36,18 +36,18 @@ describe("validateAffordance", (): void => {
     );
   });
 
-  test("a stated dimension is positive, and an aperture's opening radius is required", (): void => {
+  test("a stated dimension is positive", (): void => {
     assert.deepEqual(paths({ kind: "seat", depth: 0 }), ["$a.depth"]);
-    assert.deepEqual(paths({ kind: "circular-aperture" }), ["$a.radius"]);
-    assert.deepEqual(paths({ kind: "circular-aperture", radius: 0.1 }), []);
+    assert.deepEqual(paths({ radius: 0 }), ["$a.radius"]);
+    assert.deepEqual(paths({ radius: 0.1 }), []);
   });
 
-  test("a cavity states its room and what keeps a load in it", (): void => {
-    const room = { kind: "cavity", width: 0.4, depth: 0.3, height: 0.2 };
+  test("what keeps a load in states its room", (): void => {
+    const room = { width: 0.4, depth: 0.3, height: 0.2 };
     assert.deepEqual(paths({ ...room, retention: "open" }), []);
     assert.deepEqual(paths({ ...room, retention: "lid-closed", gate: "hinge" }), []);
     assert.deepEqual(paths({ ...room, retention: "lid-closed" }), ["$a.gate"]);
-    assert.deepEqual(paths({ kind: "cavity" }), ["$a.width", "$a.depth", "$a.height", "$a.retention"]);
+    assert.deepEqual(paths({ retention: "open" }), ["$a.width", "$a.depth", "$a.height"]);
   });
 
   test("a joint may stand at one end of its run, but must have a run", (): void => {
@@ -66,12 +66,11 @@ describe("validateAffordance", (): void => {
     assert.deepEqual(paths({ kind: "button", travel: 0 }), ["$a.travel"]);
   });
 
-  test("only a stack top carries an extent, of three or more non-collinear points", (): void => {
-    assert.deepEqual(paths({ kind: "seat", extent: square }), ["$a.extent"]);
-    assert.deepEqual(paths({ kind: "stack-top" }), ["$a.extent"]);
-    assert.deepEqual(paths({ kind: "stack-top", extent: square.slice(0, 2) }), ["$a.extent"]);
+  test("an extent has three or more non-collinear points, whatever the site is for", (): void => {
+    assert.deepEqual(paths({ kind: "seat", extent: square }), []);
+    assert.deepEqual(paths({ extent: square.slice(0, 2) }), ["$a.extent"]);
     assert.deepEqual(
-      paths({ kind: "stack-top", extent: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] }),
+      paths({ extent: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] }),
       ["$a.extent"],
     );
   });

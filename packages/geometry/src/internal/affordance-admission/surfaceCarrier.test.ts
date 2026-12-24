@@ -24,7 +24,7 @@ describe("surfaceCarrier", (): void => {
     assert.equal(surfaceCarrier(affordance({ ...deck, materialPart: "frame" }), [pair], [panel, frame]), frame);
   });
 
-  test("a non-surface or a surface that rides nothing has no carrier", (): void => {
+  test("what rides nothing has no carrier", (): void => {
     assert.equal(surfaceCarrier(lid, [lid], [panel]), undefined);
     assert.equal(surfaceCarrier(affordance({ id: "deck", kind: "surface" }), [lid], [panel]), undefined);
   });

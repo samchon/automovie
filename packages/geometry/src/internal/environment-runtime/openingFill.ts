@@ -14,6 +14,7 @@ import { scale, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { carrierEdge } from "./carrierEdge";
 import { leafCovers } from "./leafCovers";
 import { openPassage } from "./openPassage";
 
@@ -70,14 +71,11 @@ export function openingFill(
   const bounds = restExtent(model.scene.parts.filter((p) => !moving.has(p.id)));
   const width: number = bounds.max.x - bounds.min.x;
   const height: number = bounds.max.y - bounds.min.y;
-  const aperture = model.scene.affordances?.find(
-    (a) => a.id === fill.aperture && a.kind === "aperture",
-  );
-  if (fill.aperture !== undefined && (!aperture?.width ||
-    !aperture.height))
+  const aperture = fill.aperture === undefined ? null : carrierEdge(model, fill.aperture, bounds);
+  if (fill.aperture !== undefined && !aperture?.height)
     tell("Missing or unmeasured aperture");
-  const clear = aperture?.width && aperture.height
-    ? { x: aperture.width, y: aperture.height, z: aperture.frame.translation.x }
+  const clear = aperture?.height
+    ? { x: aperture.width, y: aperture.height, z: aperture.frame.position.x }
     : null;
   if (!selected.size)
     return { width, height, clear, model, origins, passage: clear };

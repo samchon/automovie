@@ -11,20 +11,20 @@ import {
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
-  type IAutoMovieTransform,
   type IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
+import { supportArea } from "../internal/environment-runtime/supportArea";
 import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
+import { preparePoint } from "../internal/rigid-transforms/rigidTransform/preparePoint";
+import { prepareCompose } from "../internal/rigid-transforms/rigidTransform";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -205,59 +205,31 @@ export namespace AutoMovieGeometrySpace {
   }
 
   /**
-   * The world-space support contacts of a `"stack-top"` affordance: its extent
-   * corners carried through the affordance frame and the parent's world
-   * transform, in exactly the shape {@link detectSupportToppling} and
-   * {@link prepareSupportContacts} consume.
+   * The world-space support contacts of a site with an area: the corners of its surface
+   * carried through the frame of the site and the parent's world transform, in exactly the
+   * shape {@link detectSupportToppling} and {@link prepareSupportContacts} consume.
    *
-   * A placed crate is stable when its center of mass projects inside these
-   * contacts' hull and topples when it overhangs. The object supplies its own
-   * authored support face for the same judgment as a floor or table surface.
+   * A placed crate is stable when its center of mass projects inside these contacts' hull
+   * and topples when it overhangs. The object supplies its own support face for the same
+   * judgment as a floor or table surface.
    *
-   * Each extent corner is a point in the affordance frame's XZ plane (`y`
-   * ignored, per {@link IAutoMovieAffordance.extent}): it is lifted into the model
-   * frame through the affordance `frame`, then into world through `parentWorld`
-   * Scale in either transform is ignored by this helper. Non-unit scales
-   * therefore do not describe the same contacts as full affine placement.
+   * Scale in either transform is ignored. Non-unit scales therefore do not describe the
+   * same contacts as full affine placement.
    *
-   * Throws on a non-`stack-top` kind or a missing extent: feeding a handle to the
-   * support judgment is a mis-wired pipeline, not a skippable frame
-   * ({@link validateModel} rejects such data before it gets here).
+   * A site that touches at a point or along a line supports nothing alone and gives no
+   * contacts.
    */
-  export function affordanceSupportContacts(
-    props: IAutoMovieAffordanceSupportContacts.IProps,
-  ): IAutoMovieVector3[] {
-    const { affordance, parentWorld }: IAutoMovieAffordanceSupportContacts.IProps =
-      props;
-    if (affordance.kind !== "stack-top")
-      throw new Error(
-        `affordanceSupportContacts: "${affordance.id}" is a "${affordance.kind}", not a "stack-top"`,
-      );
-    if (affordance.extent === null)
-      throw new Error(
-        `affordanceSupportContacts: stack-top "${affordance.id}" has no extent`,
-      );
-
-    const frame: IAutoMovieTransform = affordance.frame;
-    return affordance.extent.map(
-      (corner: IAutoMovieVector3): IAutoMovieVector3 => {
-        const inModel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-          frame.translation,
-          AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
-            x: corner.x,
-            y: 0,
-            z: corner.z,
-          }),
-        );
-        return AutoMovieGeometryVector3.add(
-          parentWorld.translation,
-          AutoMovieGeometryQuaternion.rotateVector(
-            parentWorld.rotation,
-            inModel,
-          ),
-        );
-      },
-    );
+  export function affordanceSupportContacts({
+    affordance,
+    parentWorld,
+  }: IAutoMovieAffordanceSupportContacts.IProps): IAutoMovieVector3[] {
+    const area = supportArea(affordance);
+    if (area === null) return [];
+    const world = prepareCompose({
+      position: parentWorld.translation,
+      rotation: parentWorld.rotation,
+    })(area.frame);
+    return area.outline.map(preparePoint(world));
   }
 
   /** Adapt a scalar ground height or preserve a supplied ground callback. */

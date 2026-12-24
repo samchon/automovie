@@ -14,8 +14,7 @@ export function surfaceCarrier(
   affordances: readonly IAutoMovieAffordance[] | null | undefined,
   parts: readonly IAutoMovieModelPart[] | undefined,
 ): IAutoMovieModelPart | undefined {
-  if (surface.kind !== "surface" || surface.rides === undefined)
-    return undefined;
+  if (surface.rides === undefined) return undefined;
   const joints: IAutoMovieAffordance[] = (affordances ?? []).filter(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === surface.rides,
   );

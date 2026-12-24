@@ -32,7 +32,7 @@ export function modelCavity(
 ): IAutoMovieModelCavitySample {
   const { id, load, transfer } = request;
   const site = posed.affordances.find((item) => item.id === id);
-  if (site?.kind !== "cavity") throw new RangeError(`Missing cavity ${id}`);
+  if (!site) throw new RangeError(`Missing cavity ${id}`);
   const { width, depth, height, gate } = site;
   if (!width || !height || !depth || Math.min(width, depth, height) <= 0)
     throw new RangeError(`Missing positive dimensions for ${id}`);

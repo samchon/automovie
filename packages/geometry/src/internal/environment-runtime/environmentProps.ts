@@ -133,18 +133,22 @@ export function environmentProps(
           position: pose.translation,
           rotation: pose.rotation,
         });
-        const { points, lift } = affordanceContact(site);
+        const { points, normal: outward, lift } = affordanceContact(site);
         const placed = points.map((p) =>
-          world({ x: p.x * pose.scale.x, y: 0, z: p.z * pose.scale.z }),
+          world({ x: p.x * pose.scale.x, y: p.y * pose.scale.y, z: p.z * pose.scale.z }),
         );
-        if (placed.length < 3) {
-          bearing(at, lineProbes(box, placed), (p) => p.y + lift);
+        if (outward === null) {
+          // Every stretch of a bent line may carry it.
+          const probes = placed.length < 2
+            ? lineProbes(box, placed)
+            : placed.slice(1).flatMap((p, i) => lineProbes(box, [placed[i]!, p]));
+          bearing(at, probes, (p) => p.y + lift);
           continue;
         }
-        const normal = rotateVector(pose.rotation, { x: 0, y: 1, z: 0 });
+        const normal = rotateVector(pose.rotation, outward);
         if (!normal.y) continue;
         const face = prepareVertices("x", "z")(placed);
-        const h = dot(normal, pose.translation);
+        const h = dot(normal, placed[0]!);
         bearing(
           at,
           supportProbes(box, face, []),

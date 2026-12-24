@@ -495,9 +495,8 @@ export function environmentFurnishing(
             rel.heading,
           );
           const foot = rectangle(box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z, offset);
-          if (!foot.every(prepareSurfaceContainsPoint(area))) note("Outside support " + rel.site);
-          pose =
-            prepareCompose(at({ position: site.frame.translation, rotation: site.frame.rotation }))(offset);
+          if (!foot.every(prepareSurfaceContainsPoint(area.outline))) note("Outside support " + rel.site);
+          pose = prepareCompose(at(area.frame))(offset);
           exempt = rel.piece;
         } else {
           const face = side(target, rel.side);

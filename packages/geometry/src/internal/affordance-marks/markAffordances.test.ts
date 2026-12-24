@@ -91,12 +91,13 @@ describe("markAffordances", (): void => {
     near(lengths, [0.004 * Math.sqrt(3), 40 * Math.sqrt(3), 0]);
   });
 
-  test("a seat reaches back from its front edge and a surface lies round its centre", (): void => {
+  test("a stated surface is drawn where it lies and a width and depth round the origin", (): void => {
     const marks: IAutoMovieMark[] = markAffordances({
       path: "chair",
       bounds: BOUNDS,
       affordances: [
-        site({ id: "seat", kind: "seat", width: 0.4, depth: 0.5 }),
+        site({ id: "seat", surfaceFrame: { position: { x: 0, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          surface: { type: "patch", outline: [{ x: -0.2, z: 0.25 }, { x: 0.2, z: 0.25 }, { x: 0.2, z: -0.25 }, { x: -0.2, z: -0.25 }] } }),
         site({ id: "top", kind: "surface", width: 0.4, depth: 0.5 }),
       ],
     });
@@ -133,9 +134,9 @@ describe("markAffordances", (): void => {
       near([Math.hypot(points[i]!, points[i + 2]!), points[i + 1]!], [0.2, 1]);
   });
 
-  test("a kind without its size gives the arrow alone", (): void => {
+  test("a site without a size gives the arrow alone", (): void => {
     assert.equal(
-      markAffordances({ path: "box", bounds: BOUNDS, affordances: [site({ width: 1 })] })
+      markAffordances({ path: "box", bounds: BOUNDS, affordances: [site({})] })
         .length,
       1,
     );

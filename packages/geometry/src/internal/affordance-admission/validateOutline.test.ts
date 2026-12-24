@@ -35,16 +35,13 @@ describe("validateOutline", (): void => {
     assert.deepEqual(run(table, xz([[-1, -0.5], [1, -0.5], [1, 0.5], [-1, 0.5]])), []);
   });
 
-  test("refuses an outline on anything but a sized surface", (): void => {
-    for (const host of [
-      { id: "seat", kind: "seat", width: 2, depth: 1 },
-      { id: "top", kind: "surface", depth: 1 },
-      { id: "top", kind: "surface", width: 2 },
-    ]) {
-      const items = run(host, xz([[0, 0], [0.5, 0], [0, 0.25]]));
-      assert.equal(items.length, 1);
-      assert.match(String(items[0]![2]), /only a `surface` with a width and depth/);
-    }
+  test("holds an outline to the sizes that the site states, whatever the site is for", (): void => {
+    const ring = xz([[0, 0], [1.5, 0], [0, 0.75]]);
+    const at = (host: object): unknown[] => run(host, ring).map(([, path]) => path);
+    assert.deepEqual(at({ id: "seat", kind: "seat", width: 2, depth: 1 }), ["$o[1].x", "$o[2].z"]);
+    assert.deepEqual(at({ id: "top", depth: 1 }), ["$o[2].z"]);
+    assert.deepEqual(at({ id: "top", width: 2 }), ["$o[1].x"]);
+    assert.deepEqual(at({ id: "top" }), []);
   });
 
   test("refuses fewer than three points", (): void => {

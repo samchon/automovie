@@ -92,9 +92,9 @@ export function readCarrier(
         stop.car === undefined || names.has(stop.car));
     const edge: ICarrierEdge | null = carrierEdge(first.model, stop.site, first.closed);
     if (!edge)
-      throw new EnvironmentFault([...at, "site"], "Name a measured aperture or surface of the car",
+      throw new EnvironmentFault([...at, "site"], "Name an opening or a face of the car",
         { kind: "alternatives", values: (first.model.scene.affordances ?? [])
-          .filter(({ kind }) => kind === "aperture" || kind === "surface").map((site) => site.id) });
+          .map((site) => site.id).filter((id) => carrierEdge(first.model, id, first.closed)) });
     return { stop, served, edge, carried: prepareCompose(first.offset)(edge.frame) };
   }
 }

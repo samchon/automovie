@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { siteSurface } from "../affordance-admission/siteSurface";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
@@ -33,7 +34,7 @@ import { siteThickness } from "./siteThickness";
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
 ): IAutoMovieAffordance {
-  const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, surface, ...spec } = site;
+  const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, passes: _, surface, ...spec } = site;
   let limbLength: number | undefined;
   let limbAperture: number | undefined;
   let frame: IAutoMovieTransform = layout.anchor(at, (length, aperture) => {
@@ -72,7 +73,9 @@ export function modelSite(
   }
   if (depth !== undefined) result.depth = size(depth, "z");
   if (aperture !== undefined) result.aperture = size(aperture, "z");
-  if (site.kind === "handle" || site.kind === "bar") {
+  if (radius !== undefined) result.radius = radiusOf(radius);
+  // A site that states nothing of its form is as long and as thick as the limb or link it lies on.
+  if (!surface && !cover && !extent && !outline && width === undefined && depth === undefined && height === undefined) {
     if (limbLength !== undefined) result.length ??= limbLength;
     if (limbAperture !== undefined && result.aperture === undefined) {
       if (site.grip === "precision" || site.grip === "lateral")
@@ -82,8 +85,8 @@ export function modelSite(
     const support = part === null ? undefined : layout.placed.get(part);
     if (support?.element.shape.type === "torus" && result.length === undefined)
       result.length = torusPlan(support.element.shape).chord;
+    if (result.length !== undefined) result.surface = siteSurface(result).surface;
   }
-  if (radius !== undefined) result.radius = radiusOf(radius);
   if (surface) result.surface = surfaceOf(surface);
   if (outline && outline !== "face") result.outline = [...outline];
   if (bears) {
@@ -141,12 +144,10 @@ export function modelSite(
           }),
         )
       : face.reverse();
-    if (site.kind === "stack-top") result.extent = area;
-    else {
-      if (outline === "face") result.outline = cover ? face.reverse() : area;
-      result.width ??= spanOf("x");
-      result.depth ??= spanOf("z");
-    }
+    if (outline === "face" && cover) result.outline = face.reverse();
+    else result.outline ??= area;
+    result.width ??= spanOf("x");
+    result.depth ??= spanOf("z");
 
     function spanOf(axis: "x" | "z"): number {
       let low = Infinity;
