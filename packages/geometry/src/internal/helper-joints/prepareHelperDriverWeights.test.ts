@@ -1,7 +1,3 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometrySkeletonBonesOperations as SharedSkeletonBones,
-} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -12,8 +8,9 @@ import type {
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
-const prepareHelperDriverWeights = SharedSkeletonBones.prepareHelperDriverWeights;
+import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 
 const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 

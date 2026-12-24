@@ -1,11 +1,9 @@
-import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieDrivenCurve, IAutoMovieDrivenCurvePoint } from "@automovie/interface";
 
 
-
-const prepareEvaluateDrivenCurve = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve;
+import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
 
 const CURVE: IAutoMovieDrivenCurve = {
   points: [

@@ -1,10 +1,9 @@
-import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
-const prepareSampleClip = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
-const prepareSampleClipSequence = AutoMovieGeometryKeyframesOperations.prepareSampleClipSequence;
+import { prepareSampleClip } from "./prepareSampleClip";
+import { prepareSampleClipSequence } from "./prepareSampleClipSequence";
 
 describe("clip sequence authority", () => {
   test("reads clips on equal key times like their own samplers at equal and different folded times (#4697)", () => {
