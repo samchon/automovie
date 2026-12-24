@@ -26,6 +26,7 @@ import { rolledAt } from "./rolledAt";
 import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
 import { standLocked } from "./standLocked";
+import { tiedAt } from "./tiedAt";
 import { waysAt } from "./waysAt";
 
 /**
@@ -35,7 +36,8 @@ import { waysAt } from "./waysAt";
  * serves both and nothing jumps.
  *
  * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
- * is asked for no more slip than it has already. One that is locked there stands at its value.
+ * is asked for no more slip than it has already. One that is locked there stands at its value. What a
+ * coupling remembers comes from the movement before the second.
  *
  * What a statement reads with a delay comes from `pieces`, where whoever leads is finished.
  *
@@ -186,6 +188,7 @@ export function solveSecond(
       kept,
       ways: waysAt(timed.ways, second, side),
       rolled: rolledAt({ staging, schedule }, pieces, second, side),
+      tied: tiedAt({ staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side),
       masses: props.masses ?? [],
       solids: (props.solids ?? solidsAt(timed, pieces, []))(second, side, open),
       ...(props.rates === undefined ? {} : { rates: props.rates }),

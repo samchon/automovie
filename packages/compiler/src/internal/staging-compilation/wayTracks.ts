@@ -156,6 +156,7 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
       ways: waysAt([played], at, side),
       // No second is known yet, so nobody knows how far something has rolled.
       rolled: [],
+      tied: [],
       masses: [],
       // The bodies around it are placed at no second yet. What is played keeps clear of them.
       solids: null,

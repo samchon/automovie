@@ -7,7 +7,7 @@ import { keyedAt } from "./keyedAt";
 import { statementInterval } from "./statementInterval";
 
 /**
- * Numbers of the relations and wishes that hold at a second.
+ * Numbers of the relations, couplings and wishes that hold at a second.
  *
  * Both ends of an interval belong to it. So a pose where one statement ends and the next
  * one begins serves both, and nothing jumps there. A row of keys is listed where it wants a
@@ -25,7 +25,7 @@ export function activeAt(
       if (statement.type === "keys")
         return keyedAt(resolved, seconds, second).size > 0 ? [number] : [];
       if (
-        statement.type !== "relation" && statement.type !== "goal" && statement.type !== "path"
+        statement.type !== "relation" && statement.type !== "coupling" && statement.type !== "goal" && statement.type !== "path"
       )
         return [];
       const { start, end }: IAutoMovieMotionInterval = statementInterval(

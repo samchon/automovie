@@ -71,6 +71,9 @@ export function solveMoment(
       rolled: props.rolled.filter(({ statement }) =>
         part.statements.includes(statement),
       ),
+      tied: props.tied.filter(({ statement }) =>
+        part.statements.includes(statement),
+      ),
       tracks: props.tracks,
       // An addition on a frame is laid over the finished movement, so no pose asks for it.
       moved: [],
@@ -134,6 +137,8 @@ interface IMomentRequest {
   readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
   /** Where each round side is after its way until then. */
   readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
+  /** What the couplings in force remember there. */
+  readonly tied: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tied"]>;
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
   /** What has to be kept apart there, or `null` for nothing. */
   readonly solids: IPoseSolids | null;

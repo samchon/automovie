@@ -69,6 +69,11 @@ export function narrowPose(props: IProps): INarrowed {
   const { staging, part, seconds, second, masses, moved, solids } = props;
   const numbers: Set<number> = new Set([
     ...part.statements,
+    // A coupling reads the frames of the relations that it names.
+    ...Array.from(part.statements).flatMap((number) => {
+      const { statement, statements: named } = staging.statements[number]!;
+      return statement.type === "coupling" ? [...named] : [];
+    }),
     ...moved.map(({ statement }) => statement),
     ...(solids?.pairs ?? []).flatMap(({ statement }) => (statement === null ? [] : [statement])),
   ]);
@@ -185,6 +190,7 @@ export function narrowPose(props: IProps): INarrowed {
           { moment, slip },
         ) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
       })),
+      tied: (props.tied ?? []).map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
       tracks: tracks.map((one) => ({ ...one, frame: one.frame.type === "derived" ? derivedIn(one.frame) : one.frame })),
       moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
       solids:

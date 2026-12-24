@@ -23,8 +23,8 @@ import { statementInterval } from "./statementInterval";
 /**
  * Find the seconds at which one step needs a pose that no base states.
  *
- * Such a second is the moment of a wish or of a key, or the begin or the end of a relation or
- * a path, when it reads a joint without a base there. A wish asks for a pose also when it reads a
+ * Such a second is the moment of a wish or of a key, or the begin or the end of a relation, a
+ * coupling or a path, when it reads a joint without a base there. A wish asks for a pose also when it reads a
  * root that nothing places. A relation or a path does not do so by the root alone, because
  * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
  * nowhere, so its path asks for none.
@@ -49,6 +49,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
     if (
       type !== "goal" &&
       type !== "relation" &&
+      type !== "coupling" &&
       type !== "path" &&
       type !== "keys"
     )
