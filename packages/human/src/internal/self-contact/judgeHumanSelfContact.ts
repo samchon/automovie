@@ -8,7 +8,7 @@ import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
  * Judge one pose's measured region pairs against its declared contacts.
  *
  * A crossing is a defect unless a `press` declaration admits it within
- * `Tolerance.FILM_SELF`. A `touch` declaration admits contact
+ * `Tolerance.FILM_SELF`. One whose depth could not be read stays `unmeasured`. A `touch` declaration admits contact
  * but no crossing. Declared pairs that never met close the list as `apart`.
  */
 export function judgeHumanSelfContact(
@@ -40,10 +40,13 @@ export function judgeHumanSelfContact(
             ? kind === null
               ? "contact"
               : "declared"
-            : kind === "press" &&
-                pair.depth <= Tolerance.FILM_SELF
-              ? "declared"
-              : "defect",
+            : kind !== "press"
+              ? "defect"
+              : pair.depth === null
+                ? "unmeasured"
+                : pair.depth <= Tolerance.FILM_SELF
+                  ? "declared"
+                  : "defect",
       };
     },
   );

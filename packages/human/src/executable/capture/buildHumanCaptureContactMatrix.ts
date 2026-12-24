@@ -276,7 +276,7 @@ export function buildHumanCaptureContactMatrix(input: {
       return verdicts.flatMap(
         (verdict: IHumanSelfContactVerdict): IAutoMovieMark[] => {
           if (verdict.pair === null || verdict.pair.crossings === 0) return [];
-          const defect: boolean = verdict.verdict === "defect";
+          const defect: boolean = verdict.verdict !== "declared";
           const points: number[] = [];
           for (const t of verdict.pair.triangles)
             for (let corner: number = 0; corner < 3; ++corner) {
@@ -296,7 +296,7 @@ export function buildHumanCaptureContactMatrix(input: {
             {
               path: `${person}/contact/${verdict.regions[0]}/${verdict.regions[1]}`,
               kind: defect ? DEFECT : DECLARED,
-              label: defect ? "self-contact defect" : "declared self-contact",
+              label: verdict.verdict === "unmeasured" ? "self-contact of unknown depth" : defect ? "self-contact defect" : "declared self-contact",
               color: defect ? 0xe5484d : 0xf5a524,
               shape: { type: "segments", points },
               flagged: defect,
@@ -326,7 +326,7 @@ export function buildHumanCaptureContactMatrix(input: {
           confidence: "confirmed",
           message: `${pose.name}: ${verdict.regions[0]} and ${verdict.regions[1]} ${verdict.verdict}${verdict.declared === null ? "" : ` (declared ${verdict.declared})`}${verdict.description}`,
           witness: {
-            ...(verdict.pair === null ? {} : { rank: verdict.pair.depth }),
+            ...(verdict.pair === null || verdict.pair.depth === null ? {} : { rank: verdict.pair.depth }),
             measurements:
               verdict.pair === null
                 ? []
@@ -341,14 +341,14 @@ export function buildHumanCaptureContactMatrix(input: {
                       value: verdict.pair.crossingArea,
                       unit: "m2",
                     },
-                    {
+                    ...(verdict.pair.depth === null ? [] : [{
                       name: "depth",
                       value: verdict.pair.depth,
                       ...(verdict.declared === "press"
                         ? { limit: Tolerance.FILM_SELF }
                         : {}),
-                      unit: "m",
-                    },
+                      unit: "m" as const,
+                    }]),
                     {
                       name: "contact area",
                       value: verdict.pair.contactArea,
