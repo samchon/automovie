@@ -1,20 +1,17 @@
 import { AutoMovieHostInspect } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { loadPlainVite } from "./loadPlainVite";
 
 /** Resolve an independent motion module through Vite and read its exact samples twice. */
 export async function test_e2e_motion_archive(): Promise<void> {
   const repo: string = repositoryRoot();
   const root: string = path.join(repo, "test");
-  const load: NodeJS.Require = createRequire(
-    path.join(repo, "packages", "host", "package.json"),
-  );
-  const vite: { createServer(config: object): Promise<unknown> } = load("vite");
+  const vite: loadPlainVite.IVite = loadPlainVite("host");
   const module: string = path.join(__dirname, "motion-tracks", "track.ts");
   const script: string = (
     await build({
@@ -34,13 +31,7 @@ export async function test_e2e_motion_archive(): Promise<void> {
         module,
         port: null,
         props: null,
-        vite: {
-          createServer: (config: object): Promise<unknown> =>
-            vite.createServer({
-              ...config,
-              optimizeDeps: { noDiscovery: true, include: [] },
-            }),
-        },
+        vite,
       });
     try {
       const url: URL = new URL(

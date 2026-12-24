@@ -7,8 +7,8 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
+import { loadPlainVite } from "./loadPlainVite";
 
 /**
  * Verify that the page server keeps the prepared results of any producer.
@@ -144,21 +144,12 @@ async function serve(
   root: string,
   work: (origin: string) => Promise<void>,
 ): Promise<void> {
-  const vite: { createServer(config: object): Promise<unknown> } = createRequire(
-    path.join(repositoryRoot(), "packages", "host", "package.json"),
-  )("vite");
   const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage({
     root,
     module: "subjects.ts",
     port: null,
     props: null,
-    vite: {
-      createServer: (config: object): Promise<unknown> =>
-        vite.createServer({
-          ...config,
-          optimizeDeps: { noDiscovery: true, include: [] },
-        }),
-    },
+    vite: loadPlainVite("host"),
   });
   try {
     await work(new URL(page.url).origin);
