@@ -1,18 +1,23 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LACE_UP_SHOE_REFERENCE } from "../../../internal/wearable-geometry/LACE_UP_SHOE_REFERENCE";
+import { LACE_UP_SHOE_UNITS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_UNITS";
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
 
-/** A table prop with open eyelets for a separately authored lace. */
+/** A shoe with open eyelets for a separately authored lace. */
 export namespace AutoMovieArchetypeLaceUpShoe {
   /**
-   * Build a shoe resting on its sole at Y=0 with its toe toward +Z. The
-   * `laceLeft` and `laceRight` circular apertures sit at the upper mouths of
-   * the rear eyelets. Left is +X. The shoe has three pairs of open eyelets.
+   * Build a shoe resting on its sole at Y=0 with its toe toward +Z. The upper is
+   * hollow from the heel to the toe and open behind the tongue. The `laceLeft`
+   * and `laceRight` circular apertures sit at the upper mouths of the rear
+   * eyelets. Left is +X.
    *
-   * @param params The sole's authored footprint and the shoe's mass.
+   * @param params The sole's authored footprint, the shoe's mass, and any of its
+   *   other sizes.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
@@ -23,18 +28,97 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     return createLaceUpShoeArchetype(params, seed);
   }
 
-  /** The two rear eyelet apertures beside the tongue. */
-  export type Affordance = "laceLeft" | "laceRight";
+  /**
+   * `laceLeft` and `laceRight` are the two rear eyelet apertures beside the
+   * tongue. `wear` is the heel's seat on the sole, `heelSeat` ahead of the heel's
+   * wall. `opening` is where the foot goes in, level with the collar.
+   */
+  export type Affordance = "laceLeft" | "laceRight" | "wear" | "opening";
 
   /** The sole's footprint in metres and the shoe's mass in kilograms. */
-  export type Dimension = "length" | "width" | "mass";
+  export type FootprintDimension = "length" | "width" | "mass";
+
+  /**
+   * The places along and across the sole, metres, each an authored share of the
+   * footprint where the author states none. Lengths along Z start at the sole's
+   * middle.
+   *
+   * - `heelWidth`, `heelDepth`: the heel's width and how deep it rounds.
+   * - `ball`: forward to the widest line, where the toe begins to round.
+   * - `vamp`: forward to where the upper closes over the foot.
+   * - `railWidth`, `railReach`: a lace rail's width and how far its middle lies
+   *   from the shoe's.
+   * - `tongueWidth`, `tongueLength`: the tongue's.
+   * - `eyeletReach`: from the shoe's middle across to an eyelet's.
+   * - `eyeletBack`, `eyeletPitch`: back to the rear eyelet, and from one eyelet to
+   *   the next.
+   */
+  export type PlaceDimension =
+    | "heelWidth"
+    | "heelDepth"
+    | "ball"
+    | "vamp"
+    | "railWidth"
+    | "railReach"
+    | "tongueWidth"
+    | "tongueLength"
+    | "eyeletReach"
+    | "eyeletBack"
+    | "eyeletPitch";
+
+  /** Every dimension of a shoe. */
+  export type Dimension = FootprintDimension | PlaceDimension | keyof IReference;
+
+  /**
+   * The sizes in metres that an authored reference fills where none is stated:
+   *
+   * - `soleThickness`, `wall`, `tongueThickness`: the sole's, the upper's and the
+   *   tongue's thickness.
+   * - `collarHeight`, `instepHeight`, `toeHeight`: from the ground to the top of the
+   *   sides, of the upper at the ball and of the upper at the toe.
+   * - `railHeight`: a lace rail's, above the collar.
+   * - `eyeletBore`, `eyeletWire`: radii of an eyelet's opening and of its wire.
+   * - `heelSeat`: from the heel's wall to the heel's seat.
+   */
+  export type IReference = Readonly<
+    Record<
+      | "soleThickness"
+      | "wall"
+      | "collarHeight"
+      | "instepHeight"
+      | "toeHeight"
+      | "railHeight"
+      | "tongueThickness"
+      | "eyeletBore"
+      | "eyeletWire"
+      | "heelSeat",
+      number
+    >
+  >;
+
+  /** The authored heights, thicknesses and eyelets of a shoe that states none. */
+  export const REFERENCE: IReference = LACE_UP_SHOE_REFERENCE;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LACE_UP_SHOE_UNITS;
 
   /** Where the shoe is declared, its measures and an optional scene identity. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<FootprintDimension, number>,
+      Partial<Record<PlaceDimension | keyof IReference, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
     /** Unique scene prop id. */
     id?: string;
+
+    /**
+     * Pairs of open eyelets, `3` when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly rows?: number;
   }
 }

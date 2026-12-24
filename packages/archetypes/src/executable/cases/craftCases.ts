@@ -132,6 +132,26 @@ const thickShoe = (
     ...changes,
   });
 
+/** A narrow boot-high shoe with five rows of eyelets, of an author's sizes. */
+const tallShoe = (
+  changes: Partial<AutoMovieArchetypeLaceUpShoe.IParams> = {},
+) =>
+  AutoMovieArchetypeLaceUpShoe.create({
+    location: { file: "src/executable/cases/craftCases.ts", line: 140, column: 3 },
+    length: 0.31,
+    width: 0.105,
+    mass: 0.55,
+    soleThickness: 0.025,
+    wall: 0.003,
+    collarHeight: 0.095,
+    instepHeight: 0.08,
+    toeHeight: 0.05,
+    heelWidth: 0.08,
+    eyeletPitch: 0.014,
+    rows: 5,
+    ...changes,
+  });
+
 /** The facts of hand craft tools and worn footwear props. */
 export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-paintbrush": craft("paintbrush"),
@@ -205,8 +225,58 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       placed("laceLeft", "x", { least: 0.005 }),
       placed("laceRight", "x", { most: -0.005 }),
+      {
+        name: "the toes have room under the upper up to the toe cap",
+        read: {
+          type: "crossings",
+          from: { site: "wear", offset: { y: 0.008 } },
+          to: { site: "wear", offset: { y: 0.008, z: 0.23 } },
+        },
+        equals: 0,
+      },
     ],
   },
+  "craft-lace-up-shoe-of-an-author": {
+    create: () => tallShoe(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("sole", "y", "min", 0),
+      partReaches("sole", "y", "max", 0.025),
+      partReaches("sole", "z", "max", 0.155),
+      partReaches("sole", "z", "min", -0.155),
+      partReaches("heel-counter", "x", "max", 0.04),
+      partReaches("heel-counter", "y", "max", 0.095),
+      partReaches("toe-upper", "y", "max", 0.08),
+      partReaches("toe-upper", "x", "max", 0.0525),
+      partReaches("left-eyelet-5", "y", "center", 0.105),
+      ...placedAt("wear", { x: 0, y: 0.025, z: -0.132 }),
+      {
+        name: "five eyelets stand their pitch apart",
+        read: {
+          type: "distance",
+          from: { parts: ["left-eyelet-1"] },
+          to: { parts: ["left-eyelet-5"] },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "eyeletPitch" }, times: 4 },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(tallShoe, {
+    "craft-lace-up-shoe-without-room-for-toes": [
+      { toeHeight: 0.026 },
+      "The toes fit under the upper.",
+    ],
+    "craft-lace-up-shoe-with-eyelets-over-its-toes": [
+      { eyeletPitch: 0.03 },
+      "The eyelets end behind the ball.",
+    ],
+    "craft-lace-up-shoe-with-a-tongue-through-its-eyelets": [
+      { tongueWidth: 0.05, tongueThickness: 0.03 },
+      "tongue",
+    ],
+  }),
   "craft-stage-shoe": footwear("shoe"),
   "craft-stage-sock": footwear("sock"),
 };
