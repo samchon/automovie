@@ -100,6 +100,7 @@ const FAMILIES: readonly Family[] = [
   ["exercise", async (stage) => (await import("./exerciseFeatures")).exerciseFeatures(stage.exercise)],
   ["floor", async (stage) => (await import("./floorFeatures")).floorFeatures(stage.floor)],
   ["gymnastics", async (stage) => (await import("./gymnasticsFeatures")).gymnasticsFeatures(stage.gymnastics)],
+  ["tumbling", async () => (await import("./tumblingFeatures")).tumblingFeatures()],
   ["mat", async () => (await import("./matFeatures")).matFeatures()],
   ["stretch", async () => (await import("./stretchFeatures")).stretchFeatures()],
   ["swim", async () => (await import("./swimFeatures")).swimFeatures()],

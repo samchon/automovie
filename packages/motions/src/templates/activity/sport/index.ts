@@ -6,3 +6,4 @@ export * from "./AutoMovieMotionHumanMartialArt";
 export * from "./AutoMovieMotionHumanSport";
 export * from "./AutoMovieMotionHumanSwimming";
 export * from "./AutoMovieMotionHumanThrowing";
+export * from "./AutoMovieMotionHumanTumblingCourse";
