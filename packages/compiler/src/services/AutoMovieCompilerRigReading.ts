@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
@@ -7,6 +6,11 @@ import type {
   IAutoMovieRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import type { IDeclarationKey } from "../internal/rig-reading/IDeclarationKey";
+import { layDrawn } from "../internal/rig-reading/layDrawn";
+import { readDrawn } from "../internal/rig-reading/readDrawn";
+import { readRig } from "../internal/rig-reading/readRig";
 
 /** Make the rig of a body from a declaration of the module. */
 export namespace AutoMovieCompilerRigReading {
@@ -42,9 +46,22 @@ export namespace AutoMovieCompilerRigReading {
    * with the nodes and the solids.
    */
   export function install(props: IProps): IRead {
-    // @todo Read the declaration through the products of its own package and write
-    // them as links, joints, sites and solids. Every staging that names a model, a
-    // figure or an environment as a body needs it.
-    return (_context, reference) => AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerRigReading.install", { ...props, reference });
+    // The place that names the declaration is no part of the key, so all uses share one record.
+    const identity = (key: IDeclarationKey): string => JSON.stringify([key.target, key.id, key.scope ?? []]);
+    const read = props.records.record({ name: "rigReading.rig", identity, compute: readRig });
+    // The drawing changes without the rig, so what is measured on it has a record of its own.
+    const drawn = props.records.record({
+      name: "rigReading.drawn",
+      identity,
+      compute: (context, key: IDeclarationKey) => readDrawn(context, key, read(context, key)),
+    });
+    return (context, { target, id, scope, location }) => {
+      const key: IDeclarationKey = { target, id, ...(scope === undefined ? {} : { scope }) };
+      const result = read(context, key);
+      if (!result.success) return result;
+      const far = drawn(context, key);
+      if (!far.success) return far;
+      return { ...result, value: { ...result.value, links: layDrawn(result.value.links, far.value), location } };
+    };
   }
 }
