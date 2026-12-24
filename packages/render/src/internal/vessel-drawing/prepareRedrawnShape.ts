@@ -16,16 +16,20 @@ export function prepareRedrawnShape(
   RESTS.set(mesh, rest);
   mesh.geometry = new THREE.BufferGeometry();
   own?.({ dispose: (): void => mesh.geometry.dispose() });
+  function show(geometry: THREE.BufferGeometry): void {
+    mesh.geometry.dispose();
+    mesh.geometry = geometry;
+  }
   return {
     rest,
+    show,
     draw: (positions, normals, index): void => {
-      mesh.geometry.dispose();
       const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
       if (index) geometry.setIndex([...index]);
       geometry.computeBoundingSphere();
-      mesh.geometry = geometry;
+      show(geometry);
     },
   };
 }

@@ -13,6 +13,7 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
@@ -38,7 +39,8 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * rest now, and nothing of it is measured again. A skin with contacts or correctives
  * that comes without its skeleton is drawn without them and says so by a fault.
  * Loose parts are drawn by their points, with the paint of the part of the model that
- * has their id.
+ * has their id. A part that gives way shows the dents of the other bodies once a motion is
+ * prepared.
  *
  * @param own Takes what is made here and has to be released with the model.
  */
@@ -145,15 +147,20 @@ export function bindStagedBody(
     write: (sample): void => write(sample, (values): void => skin?.draw(values)),
     prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
       matter.learn(motion.motion.bodies[motion.body]!.loose);
+      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
       if (!skin) return {
         object, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
-        write: (sample): void => write(sample, (): void => undefined),
+        write: (sample, second): void => {
+          write(sample, (): void => undefined);
+          mark?.(second);
+        },
       };
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
-      return { object, done, ready, stop, write: (sample, second, side): void => write(sample, (
-        values,
-      ): void => player.draw(values, second, side)) };
+      return { object, done, ready, stop, write: (sample, second, side): void => {
+        write(sample, (values): void => player.draw(values, second, side));
+        mark?.(second);
+      } };
     },
   };
 }
