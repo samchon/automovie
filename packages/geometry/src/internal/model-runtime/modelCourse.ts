@@ -99,10 +99,9 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   if (
     count === undefined ||
     !Number.isSafeInteger(count) ||
-    count < 1 ||
-    count > 10000
+    count < 1
   )
-    throw new RangeError("Expected one to ten thousand copies");
+    throw new RangeError("A repeat needs a whole number of copies, one at least");
   const size = count;
   if (pattern && (course.type !== "line" || !spec.count || typeof spacing !== "number" ||
     !pattern.length || pattern.some((k) => k <= 0))) throw new RangeError("Invalid line pattern");
