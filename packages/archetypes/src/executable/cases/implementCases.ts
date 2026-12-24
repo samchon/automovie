@@ -1125,7 +1125,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         frontWheelDiameter: 0.36, wheelDiameter: 0.3, recoil: 1.5,
         build: {
           tube: 2.4, bottom: 1.5, elevation: 8, depression: 3,
-          carriage: { length: 1.2, width: 0.6, height: 0.4, trucks: 0.6 },
+          carriage: { length: 1.2, width: 0.6, height: 0.4, cheek: 0.15, floor: 0.1, trucks: 0.6 },
         },
       }),
     state: { elevation: 0 },

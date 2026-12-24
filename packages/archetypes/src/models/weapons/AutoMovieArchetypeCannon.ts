@@ -296,10 +296,19 @@ export namespace AutoMovieArchetypeCannon {
     trunnion: number;
 
     /**
-     * The carriage's length, width and height of its cheeks, metres, and its
-     * trucks' spacing along it as a share of its length.
+     * The carriage's length, width over its cheeks and height, the thickness of
+     * each cheek and of the floor between them, metres, and its trucks' spacing
+     * along it as a share of its length. The tube lies between the cheeks on its
+     * trunnions.
      */
-    carriage: { length: number; width: number; height: number; trucks: number };
+    carriage: {
+      length: number;
+      width: number;
+      height: number;
+      cheek: number;
+      floor: number;
+      trucks: number;
+    };
 
     /** How far the quoin lets the muzzle rise and sink, degrees. */
     elevation: number;
