@@ -132,8 +132,9 @@ export namespace AutoMovieKinematicsFrameReading {
    * which: an aim at its own origin keeps the attitude from which it is aimed, one
    * straight backwards turns about the frame's own `+Y`, one along its upright
    * direction takes the least turn, and a mean without a nearest rotation takes that
-   * of the greatest weight. A frame without a place, such as one on a body that is
-   * absent, is told with its reason. The cost is a few steps for each frame, and one
+   * of the greatest weight. A line that meets no surface leaves its frame where it
+   * starts, and a frame whose `+Z` stands on the surface is laid by its `+Y`. A frame
+   * without a place, such as one on a body that is absent, is told with its reason. The cost is a few steps for each frame, and one
    * search for each frame on a surface.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {

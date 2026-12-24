@@ -2,7 +2,6 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovi
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
-  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
   IAutoMovieVector3,
@@ -12,31 +11,24 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFramePlace } from "./IFramePlace";
 import type { IFrameScene } from "./IFrameScene";
+import { fixFrame } from "./fixFrame";
 import { moveFrame } from "./moveFrame";
 import { placeAimed } from "./placeAimed";
 import { placeBetween } from "./placeBetween";
+import { placeLink } from "./placeLink";
 import { placeMass } from "./placeMass";
+import { placeProjected } from "./placeProjected";
 import { refuseFrame } from "./refuseFrame";
-import { relayFrames } from "./relayFrames";
 import { sameContent } from "./sameContent";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Place one frame and tell what moves it. Frames that it names are placed first, and what was assumed for them is told with it. */
 export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): IAutoMovieStagingResult<IFramePlace> {
-  const { rotateVector, multiply, normalize } = AutoMovieGeometryQuaternion;
-  const { add, cross } = AutoMovieGeometryVector3;
   const give = (velocity: Required<IAutoMovieStagingVelocity> | null): Float64Array | null => velocity && Float64Array.of(
     velocity.linear.x, velocity.linear.y, velocity.linear.z,
     ...[velocity.angular.x, velocity.angular.y, velocity.angular.z].map((turn: number): number => turn * AutoMovieGeometryQuaternion.DEG2RAD),
   );
-  const fix = (of: IFramePlace, { position, rotation }: IAutoMovieRigidTransform): IFramePlace => {
-    const arm: IAutoMovieVector3 = rotateVector(of.at.rotation, position);
-    return relayFrames(
-      { position: add(of.at.position, arm), rotation: normalize(multiply(of.at.rotation, rotation)) },
-      [{ of, rule: ({ linear, angular }) => ({ linear: add(linear, cross(angular, arm)), angular }) }],
-    );
-  };
   const recall = (reason: string): IAutoMovieStagingResult<IFramePlace> => {
     const kept: AutoMovieKinematicsFrameReading.IKept | undefined = scene.kept.find((one) => sameContent(one.frame, frame));
     return kept
@@ -52,19 +44,10 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
   }
   if (frame.type === "fixed") {
     if (frame.body < 0) return { success: true, value: { at: frame.transform, sources: [], given: new Float64Array(6) } };
-    const swept = scene.links[frame.body] ?? null;
-    if (swept === null)
-      return refuseFrame("missing", frame.body, `The links of ${scene.bodies[frame.body]!.rig.rig.id}`, `A frame is fixed to ${scene.bodies[frame.body]!.rig.rig.id}, which has no place at this moment.`, "Place that body first, or name a frame of a body that is present.");
-    const [x, y, z, a, b, c, d] = swept.frames.subarray(7 * frame.link, 7 * frame.link + 7);
-    const still: Float64Array = new Float64Array(36);
-    for (let axis: number = 0; axis < 6; ++axis) still[7 * axis] = 1;
-    return {
-      success: true,
-      value: fix({
-        at: { position: { x: x!, y: y!, z: z! }, rotation: { x: a!, y: b!, z: c!, w: d! } },
-        sources: [{ body: frame.body, link: frame.link, matrix: still }], given: new Float64Array(6),
-      }, frame.transform),
-    };
+    const link: IFramePlace | null = placeLink(scene, frame.body, frame.link);
+    return link !== null
+      ? { success: true, value: fixFrame(link, frame.transform) }
+      : refuseFrame("missing", frame.body, `The links of ${scene.bodies[frame.body]!.rig.rig.id}`, `A frame is fixed to ${scene.bodies[frame.body]!.rig.rig.id}, which has no place at this moment.`, "Place that body first, or name a frame of a body that is present.");
   }
 
   const { rule } = frame;
@@ -78,8 +61,6 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
     return { ...based, value: { at: based.value.at, sources: [], given: give(moveFrame(scene.bodies, scene.bases, based.value)) } };
   }
   if (rule.type === "mass") return placeMass(scene, frame.bodies);
-  if (rule.type === "projected")
-    return refuseFrame("unsupported", null, "A frame that is fixed, beside, between, aimed or on a mass", "A frame is laid onto a surface along a line, and the search for that surface is not implemented yet.", "Name a site or a place in the world on that surface.");
 
   const of: IFramePlace[] = [];
   const named: IAutoMovieStagingResult<IFramePlace>[] = [];
@@ -91,7 +72,8 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
   }
   if (rule.type === "between") return addWarnings(placeBetween(of, rule.members.map(({ weight }) => weight)), named);
   if (rule.type === "aimed") return addWarnings(placeAimed(of[0]!, of[1]!, rule.axis, rule.upright ?? null), named);
+  if (rule.type === "projected") return addWarnings(placeProjected(scene, of[0]!, frame.bodies, rule.direction ?? { x: 0, y: -1, z: 0 }), named);
   const shift: IAutoMovieVector3 = { x: rule.shift?.x ?? 0, y: rule.shift?.y ?? 0, z: rule.shift?.z ?? 0 };
   const rotation: IAutoMovieQuaternion = rule.by.rotation;
-  return addWarnings({ success: true, value: fix(of[0]!, { position: add(rule.by.position, shift), rotation }) }, named);
+  return addWarnings({ success: true, value: fixFrame(of[0]!, { position: AutoMovieGeometryVector3.add(rule.by.position, shift), rotation }) }, named);
 }
