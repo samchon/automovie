@@ -246,10 +246,9 @@ export function prepareImplicitRegionIndex(
       return null;
     }
     const pos: ArrayLike<number> = restPositions;
-    const maxDist: number = Math.max(
-      0.04,
-      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius),
-    );
+    // Past both fields' supports the seam bounds nothing.
+    const maxDist: number =
+      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius);
     const sources: IShortestPathEntry[] = [];
     const network: IRegionNetwork = networkOf(selfR);
     for (const [u, w] of seamEdgesOf(key)) {
