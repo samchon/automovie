@@ -23,7 +23,8 @@ export function drawSpectralWaves(
     deriveSeed(spectrum.seed, "spectral-field"),
   );
   const direction: IAutoMovieVector3 = normalize(spectrum.direction);
-  const axis: IAutoMovieVector3 = spectralSpreadAxis(direction);
+  const axis: IAutoMovieVector3 = spectralSpreadAxis(
+    direction, spectrum.normal === undefined ? { x: 0, y: 1, z: 0 } : normalize(spectrum.normal));
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
     prepareAxisAngle(axis);
   const ratio: number = spectrum.highest / spectrum.lowest;

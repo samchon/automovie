@@ -50,13 +50,22 @@ describe("drawSpectralWaves", () => {
   });
 
   test("keeps every wave vector square to the spread axis", () => {
-    // A horizontal direction spreads about +Y, so turned vectors stay in the
-    // XZ plane with their wavenumber.
+    // Without a normal the surface is level, so turned vectors stay in the XZ
+    // plane with their wavenumber.
     const waves: AutoMovieGeometrySpectralField.IWave[] = drawSpectralWaves({
       ...spectrum,
       spread: 40,
       count: 6,
     });
     for (const wave of waves) assert.ok(Math.abs(wave.vector.y) <= 1e-14);
+    // On an upright surface they stay in it, and they do spread there.
+    const upright: AutoMovieGeometrySpectralField.IWave[] = drawSpectralWaves({
+      ...spectrum,
+      normal: { x: 0, y: 0, z: 3 },
+      spread: 40,
+      count: 6,
+    });
+    for (const wave of upright) assert.ok(Math.abs(wave.vector.z) <= 1e-14);
+    assert.ok(upright.some((wave) => Math.abs(wave.vector.y) > 0.1 * Math.abs(wave.vector.x)));
   });
 });
