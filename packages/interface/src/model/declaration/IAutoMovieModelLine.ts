@@ -2,9 +2,14 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A taut line laid again between its two ends at every joint value: round, such
- * as a bowstring, a sling's cord or a trace, or flat, such as a strap or an
- * elastic band.
+ * A line laid again between its two ends at every joint value: round, such as a
+ * bowstring, a sling's cord or a trace, or flat, such as a strap or an elastic
+ * band. It is tight, or hangs where it is longer than its way.
+ *
+ * It runs through the guides and over the round bodies of `through`, on the
+ * shortest way that passes them in order. The way over a sphere or a cylinder is
+ * that of `mju_wrap` in MuJoCo's `engine_util_misc.c`, and the whole that of a
+ * spatial tendon.
  */
 export interface IAutoMovieModelLine {
   /** Id of the part that draws the line, unique among the parts. */
@@ -17,6 +22,12 @@ export interface IAutoMovieModelLine {
   to: IAutoMovieModelLine.IEnd;
 
   /**
+   * What the line passes between its ends, in order. A clothes line runs through
+   * the rings of its posts, and a hoist's rope over its sheaves.
+   */
+  through?: readonly IAutoMovieModelLine.IPass[];
+
+  /**
    * Radius in metres. State this or `section`.
    *
    * @exclusiveMinimum 0
@@ -27,12 +38,21 @@ export interface IAutoMovieModelLine {
   section?: IAutoMovieModelLine.ISection;
 
   /**
-   * Rest length in metres; the line is slack when its ends are closer. Absent,
-   * it is never slack.
+   * Rest length in metres with what runs on beyond its ends. Where the way is
+   * shorter, the line is slack and hangs down along the model's `-Y`, in the curve
+   * of a limp line of even weight. Absent, it is never slack. A line that is too
+   * short for its way is drawn along it all the same, with a warning at rest.
    *
    * @minimum 0
    */
   length?: number;
+
+  /**
+   * The free stretches that take the slack, counted from 0 at `from`: one before
+   * the first pass, one between each two and one after the last. A body that the
+   * line does not touch parts no stretch. Absent, all take it by their length.
+   */
+  hangs?: readonly number[];
 
   /**
    * Flat sRGB swatch; a mid grey when absent.
@@ -73,7 +93,7 @@ export interface IAutoMovieModelLine {
 
   /**
    * Greatest distance in metres by which the pieces of a line with `matter` and a
-   * `length` may leave the curve in which it hangs. A smaller one makes more pieces.
+   * `length` may leave the curve in which it hangs, also in the drawing. A smaller one makes more pieces.
    * Absent, the pieces follow from its stiffness, and a warning tells how far they can
    * miss.
    *
@@ -146,6 +166,42 @@ export namespace IAutoMovieModelLine {
 
     /** The publication or test of each value, and what it measured. */
     source: string;
+  }
+
+  /** A guide the line runs through, or a round body it runs over. */
+  export interface IPass {
+    /** The guide, or the centre of the body; its orientation is ignored. */
+    at: IAutoMovieModelAnchor;
+
+    /** The body. Absent, the line runs through the point itself. */
+    round?: IRound;
+  }
+
+  /**
+   * A sphere, or a cylinder without an end, such as the groove of a sheave. A line
+   * whose neighbouring place lies inside the body runs on as if there were none.
+   */
+  export interface IRound {
+    /**
+     * From the centre to the middle of the line, metres: the groove's radius and
+     * the line's own.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * Direction of the cylinder's axis, of any nonzero length, read in the axes in
+     * which `at` reads its `offset`. Absent, the body is a sphere.
+     */
+    axis?: IAutoMovieVector3;
+
+    /**
+     * Direction from the centre to the side on which the line passes, in the same
+     * axes. Where the straight way already runs there, the line touches nothing.
+     * Absent, it goes the shorter way round.
+     */
+    side?: IAutoMovieVector3;
   }
 
   /** A line's end, optionally held by a site. */

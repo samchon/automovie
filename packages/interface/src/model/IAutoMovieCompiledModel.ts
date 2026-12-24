@@ -111,7 +111,7 @@ export interface IAutoMovieCompiledModel<
   /** The sets of parts a hit breaks off. */
   fractures: readonly IAutoMovieCompiledModel.IFragment[];
 
-  /** The taut lines laid again between their ends at every joint value. */
+  /** The lines laid again between their ends at every joint value. */
   spans: readonly IAutoMovieCompiledModel.ILine[];
 
   /**
@@ -277,7 +277,7 @@ export namespace IAutoMovieCompiledModel {
     model: IAutoMovieCompiledModel<Id, Dimension>;
   }
 
-  /** A taut line between two ends. */
+  /** A line between two ends. */
   export interface ILine {
     /** Id of the part that draws the line. */
     id: string;
@@ -287,6 +287,12 @@ export namespace IAutoMovieCompiledModel {
 
     /** The other end. */
     to: ILineEnd;
+
+    /** What it passes between them, in order. Absent, it runs from one to the other. */
+    through?: readonly ILinePass[];
+
+    /** The free stretches that take its slack, counted from `from`. Absent, all do. */
+    hangs?: readonly number[];
 
     /** Radius, metres, or `null` for a flat line. */
     radius: number | null;
@@ -309,6 +315,23 @@ export namespace IAutoMovieCompiledModel {
      * hangs. Absent, none was stated.
      */
     deviation?: number;
+  }
+
+  /** A guide of a line, or a round body it runs over. */
+  export interface ILinePass {
+    /** The guide, or the centre of the body. */
+    at: ILineEnd;
+
+    /**
+     * The body, or `null` for a guide. Its unit directions are in the frame of what
+     * `at` is fixed to. Without an `axis` it is a sphere, and without a `side` the
+     * line goes the shorter way round.
+     */
+    round: {
+      radius: number;
+      axis: IAutoMovieVector3 | null;
+      side: IAutoMovieVector3 | null;
+    } | null;
   }
 
   /** Where a line is made fast. */

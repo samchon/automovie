@@ -12,10 +12,12 @@ import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
+import type { ILineStop } from "../model-lines/ILineStop";
 import { axis } from "../rigid-transforms/transform";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import { dot, subtract } from "../vectors/vector3";
+import { add, addScaled, dot, normalize, subtract } from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
+import { lineRows } from "./lineRows";
 import { lineTransmission } from "./lineTransmission";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
@@ -32,7 +34,7 @@ export function mechanismRows(
   const driven: IJointTraits | undefined = jointTraits(follower.kind);
   if (!leading || leading.turns !== (spec.type === "ackermann"))
     throw new RangeError(`A ${spec.type === "ackermann" ? "turning" : "sliding"} leader is required at ${spec.id}`);
-  if (!driven?.turns)
+  if (!driven || (!driven.turns && spec.type !== "line"))
     throw new RangeError(`A turning follower is required at ${follower.id}`);
   const direction = rotateVector(leader.frame.rotation, leading.way);
   const hinge = rotateVector(follower.frame.rotation, driven.way);
@@ -128,6 +130,8 @@ export function mechanismRows(
         reach <= 0
       )
         throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
+      if (line.through?.length || !driven.turns)
+        return lineRows(passes(line), leader.travel, reach, driven.turns ? 1e-3 : 1e-5, line.length);
       const tips = [line.from, line.to];
       const { rows, drive } = lineTransmission(
         hinge,
@@ -151,6 +155,51 @@ export function mechanismRows(
         return anchor(at).translation;
       }
     }
+  }
+
+  /** What a line passes while the leader slides and the follower turns or slides. */
+  function passes(line: IAutoMovieModelLine): (leader: number, follower: number) => ILineStop[] {
+    const turn = prepareAxisAngle(hinge);
+    const places = [
+      { at: line.from, round: undefined },
+      ...(line.through ?? []),
+      { at: line.to, round: undefined },
+    ].map(({ at, round }) => {
+      const owner: string | undefined = owners.get(modelPartName(at.part)!);
+      if (owner !== undefined && owner !== leader.id && owner !== follower.id)
+        throw new RangeError(`Line ${line.id} passes a part of another joint, ${owner}`);
+      const way = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
+        at.axes === "model"
+          ? normalize(direction)
+          : rotateVector(anchor({ part: at.part }).rotation, normalize(direction));
+      return {
+        owner,
+        at: anchor(at).translation,
+        round: round && {
+          radius: round.radius,
+          axis: round.axis ? way(round.axis) : null,
+          side: round.side ? way(round.side) : null,
+        },
+      };
+    });
+    if (line.from.overhang || line.to.overhang ||
+      ![leader.id, follower.id].every((id) => places.some(({ owner }) => owner === id)))
+      throw new RangeError(`Line ${line.id} must hold or pass what ${leader.id} and ${follower.id} carry`);
+    return (drawn, moved) => places.map(({ owner, at, round }): ILineStop => {
+      const rotation = owner === follower.id && driven!.turns ? turn(moved) : null;
+      const along = (way: IAutoMovieVector3 | null): IAutoMovieVector3 | null =>
+        way && rotation ? rotateVector(rotation, way) : way;
+      const place: IAutoMovieVector3 = owner === leader.id
+        ? addScaled(at, direction, drawn)
+        : owner !== follower.id
+          ? at
+          : rotation
+            ? add(pivot, rotateVector(rotation, subtract(at, pivot)))
+            : addScaled(at, hinge, moved);
+      return round
+        ? { type: "round", at: place, radius: round.radius, axis: along(round.axis), side: along(round.side) }
+        : { type: "point", at: place };
+    });
   }
 
   function samples(joint: IAutoMovieAffordance, step: number): number[] {

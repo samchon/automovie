@@ -20,14 +20,15 @@ import {
   equals,
   length,
   normalize,
-  scale,
   subtract,
 } from "../vectors/vector3";
-import { normalizationScale } from "../vectors/vector3/normalizationScale";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import type { ILineStop } from "./ILineStop";
 import type { IResolvedLine } from "./IResolvedLine";
+import { type ILaidLine, layLine } from "./layLine";
 
-// MuJoCo da8449a12f4c src/engine/engine_core_smooth.c:789-854 (unwrapped
-// site pair), test/engine/engine_core_smooth_test.cc:217-267,341-369.
+// MuJoCo da8449a12f4c src/engine/engine_core_smooth.c:721-854 (sites and
+// round bodies in order), test/engine/engine_core_smooth_test.cc:217-267,341-369.
 // Both grips face from first to last. Their tails extend in opposite directions.
 export function measureLine(
   line: IAutoMovieCompiledModel.ILine,
@@ -37,29 +38,58 @@ export function measureLine(
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const a: IAutoMovieVector3 = anchor(line.from);
   const b: IAutoMovieVector3 = anchor(line.to);
-  const delta: IAutoMovieVector3 = subtract(b, a);
-  const gap: number = length(delta);
+  const stops: readonly ILineStop[] = [
+    { type: "point", at: a },
+    ...(line.through ?? []).map(({ at, round }): ILineStop => {
+      const center: IAutoMovieVector3 = anchor(at);
+      return round
+        ? {
+            type: "round",
+            at: center,
+            radius: round.radius,
+            axis: round.axis && carried(at, round.axis),
+            side: round.side && carried(at, round.side),
+          }
+        : { type: "point", at: center };
+    }),
+    { type: "point", at: b },
+  ];
+  const tails: number = (line.from.overhang ?? 0) + (line.to.overhang ?? 0);
+  const laid: ILaidLine = layLine(
+    stops,
+    line.length === null ? null : line.length - tails,
+    line.deviation ?? FILM_REFINEMENT,
+    line.hangs,
+  );
   // Own anchor separation norm can overflow binary64.
-  if (gap <= 0 || gap === Infinity)
+  if (laid.taut <= 0 || laid.taut === Infinity)
     throw new RangeError(`Line ${line.id} needs distinct anchors at a representable distance`);
-  const direction: IAutoMovieVector3 = normalizationScale(delta)
-    ? normalize(delta)
-    : scale(delta, 1 / gap);
+  const from: IAutoMovieVector3 = extend(line.from, a, laid.from, -1);
+  const to: IAutoMovieVector3 = extend(line.to, b, laid.to, 1);
+  const tail: number = (from === a ? 0 : distance(from, a)) + (to === b ? 0 : distance(b, to));
+  const metres: number = laid.taut + tail;
+  // Own overhang span distance can overflow binary64.
+  if (metres === Infinity)
+    throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
+  // A straight line stays one bar with its tails.
+  const points: readonly IAutoMovieVector3[] = laid.points.length === 2
+    ? [from, to]
+    : [...(from === a ? [] : [from]), ...laid.points, ...(to === b ? [] : [to])];
   const across: IAutoMovieVector3 | null = line.section &&
     carried(line.from, line.section.across);
   // Two unit directions in one line keep a cross product of their rounding alone.
-  if (across && length(cross(direction, across)) < 1e-9)
+  if (across && points.some((point, i) =>
+    i > 0 && length(cross(normalize(subtract(point, points[i - 1]!)), across)) < 1e-9))
     throw new RangeError(`The width of line ${line.id} lies along the line`);
-  const from: IAutoMovieVector3 = extend(line.from, a, -1);
-  const to: IAutoMovieVector3 = extend(line.to, b, 1);
-  const metres: number = from === a && to === b ? gap : distance(from, to);
-  // Own overhang span distance can overflow binary64.
-  if (metres <= 0 || metres === Infinity)
-    throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
-  const slack: boolean = line.length !== null && metres < line.length;
   return {
-    span: { from, to, length: metres, slack },
-    direction,
+    span: {
+      from,
+      to,
+      length: metres,
+      slack: line.length !== null && metres < line.length,
+    },
+    direction: laid.from,
+    points,
     across,
     frames,
   };
@@ -96,7 +126,7 @@ export function measureLine(
   }
 
   function extend(
-    end: IAutoMovieCompiledModel.ILineEnd, point: IAutoMovieVector3, sign: number,
+    end: IAutoMovieCompiledModel.ILineEnd, point: IAutoMovieVector3, direction: IAutoMovieVector3, sign: number,
   ): IAutoMovieVector3 {
     if (end.overhang === undefined) return point;
     if (end.overhang < 0)

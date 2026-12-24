@@ -107,6 +107,8 @@ export function modelCords(
     line: IAutoMovieCompiledModel.ILine,
   ): IAutoMovieRigLooseCord | string | null {
     const { matter, length, deviation } = line;
+    if (line.through)
+      return "A line that passes guides or round bodies is drawn along them and hangs by its length only.";
     if (matter === null || length === null)
       return "A line that states no matter or no length of its own is drawn between its ends only.";
     const mass: number = source.masses[line.id] ?? 0;

@@ -8,7 +8,7 @@ export interface IAutoMovieModelSpanSample {
 
 /** What a span gives. */
 export namespace IAutoMovieModelSpanSample {
-  /** Where a taut line runs. */
+  /** Where a line runs. */
   export interface ILine {
     /** Its first end with what it runs on beyond a holding site, metres. */
     from: IAutoMovieVector3;
@@ -16,11 +16,11 @@ export namespace IAutoMovieModelSpanSample {
     /** Its other end, likewise. */
     to: IAutoMovieVector3;
 
-    /** Distance between the two, metres. */
+    /** Length of the tight way between the two over all that the line passes, metres. */
     length: number;
 
     /**
-     * Whether the ends are closer than the line's rest length; false for a line
+     * Whether that way is shorter than the line's rest length; false for a line
      * that states none.
      */
     slack: boolean;

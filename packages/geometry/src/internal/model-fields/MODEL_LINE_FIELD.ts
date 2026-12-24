@@ -16,6 +16,20 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
     id: MODEL_PLACE.word,
     from: END,
     to: END,
+    through: {
+      list: {
+        fields: {
+          at: MODEL_ANCHOR_FIELD,
+          round: {
+            fields: {
+              radius: MODEL_PLACE.metres,
+              axis: modelAxesField(null),
+              side: modelAxesField(null),
+            },
+          },
+        },
+      },
+    },
     radius: MODEL_PLACE.metres,
     section: {
       fields: {
@@ -25,6 +39,7 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
       },
     },
     length: MODEL_PLACE.metres,
+    hangs: { list: MODEL_PLACE.ratio },
     color: MODEL_PLACE.word,
     roughness: MODEL_PLACE.ratio,
     density: MODEL_PLACE.ratio,

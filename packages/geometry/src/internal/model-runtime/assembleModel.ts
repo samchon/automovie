@@ -22,7 +22,7 @@ import type {
 import { siteSurface } from "../affordance-admission/siteSurface";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
-import { betweenForm } from "../model-form/betweenForm";
+import { lineForm } from "../model-lines/lineForm";
 import { resolveLine } from "../model-lines/resolveLine";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
@@ -33,7 +33,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { length as norm, normalize } from "../vectors/vector3";
+import { distance, length as norm, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
@@ -370,7 +370,7 @@ export function assembleModel(
     try {
       let { radius = null, length, matter = null, deviation, density, share } = line;
       const { id, section = null, from, to, density: _density, share: _share, radius: _radius, section: _section,
-        length: _length, matter: _matter, deviation: _deviation, ...rest } = line;
+        length: _length, matter: _matter, deviation: _deviation, through: _through, hangs, ...rest } = line;
       if (radius !== null && section !== null) {
         tell("unsupported", "radius", `Line ${id} needs a radius or a section`);
         radius = null;
@@ -438,6 +438,8 @@ export function assembleModel(
         radius,
         section: section && { ...section, across: across(from, section.across) },
         length: length ?? null,
+        ...(line.through?.length && { through: line.through.map(passed) }),
+        ...(hangs && { hangs }),
         matter,
         ...(deviation !== undefined && { deviation }),
         from: endpoint(from, () =>
@@ -447,28 +449,26 @@ export function assembleModel(
           tell("reference", "to", "A line overhang requires a named contact"),
         ),
       };
-      const { span, frames: turned, across: width } = resolveLine(
-        spec,
-        parts,
-        affordances,
-      );
+      const resolved = resolveLine(spec, parts, affordances);
+      const { span, points, frames: turned } = resolved;
+      // A mechanism may miss the length by what the line measures across, and an elastic line is stretched.
+      const reach = section ? section.thickness / 2 : radius!;
+      if (length !== undefined && !matter?.stretch && span.length > length + reach)
+        issues.warnings.push(familyFinding("model.line", "range", [...path, "length"], length,
+          `Line ${id} is ${length} m long, and its way at rest ${span.length} m.`,
+          "State its true length, bring its ends together, or state how its matter stretches."));
       for (const [site, frame] of turned) {
         // The first line keeps the site, and this one leaves it at its own angle.
         if (aligned.has(site))
           issues.tell("model.line", "unsupported", path, `Several lines orient ${site}`, line.id);
         else aligned.set(site, frame);
       }
-      // A straight chord draws the line, including its tails. Only its rest
-      // volume contributes to the assembly mass. No rigid collision is implied.
-      const form = section
-        ? betweenForm(
-            span.from,
-            span.to,
-            { width: section.width, depth: section.thickness },
-            false,
-            width!,
-          )
-        : betweenForm(span.from, span.to, radius!);
+      // The line is drawn with its tails. Only its rest volume contributes to
+      // the assembly mass. No rigid collision is implied.
+      const form = lineForm(spec, resolved);
+      let height = 0;
+      for (const [i, point] of points.entries())
+        if (i > 0) height += distance(points[i - 1]!, point);
       const element: IAutoMovieModelElement = {
         id,
         ...appearance,
@@ -476,10 +476,10 @@ export function assembleModel(
           ? {
               type: "box",
               width: section.width,
-              height: span.length,
+              height,
               depth: section.thickness,
             }
-          : { type: "cylinder", height: span.length, radius: radius! },
+          : { type: "cylinder", height, radius: radius! },
       };
       const material = modelMaterial(element, materials, assets, issues, path);
       const part: IAutoMovieModelPart = {
@@ -720,6 +720,22 @@ export function assembleModel(
       ? unit
       : rotateVector(layout.anchor({ part: end.part }).rotation, unit);
     return piece ? rotateVector(inverse(piece.frame.rotation), rest) : rest;
+  }
+
+  /** What a line passes, in the frames of what carries it. */
+  function passed({ at, round }: IAutoMovieModelLine.IPass): IAutoMovieCompiledModel.ILinePass {
+    if (round && (round.radius <= 0 || [round.axis, round.side].some((way) => way && norm(way) <= 0)))
+      throw new RangeError("A round body needs a radius above 0 and directions of a length");
+    return {
+      at: endpoint(at, () => {}),
+      round: round
+        ? {
+            radius: round.radius,
+            axis: round.axis ? across(at, round.axis) : null,
+            side: round.side ? across(at, round.side) : null,
+          }
+        : null,
+    };
   }
 
   function endpoint(

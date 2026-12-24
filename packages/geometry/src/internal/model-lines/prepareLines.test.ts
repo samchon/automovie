@@ -18,6 +18,8 @@ const rein: IAutoMovieModelLine = {
   id: "rein", from: { part: null, contact: "hand", overhang: 1.25 },
   to: { part: "bit" }, radius: 0.02, length: 6.25, share: 0,
 };
+// The same rein without a length of its own, which never hangs.
+const { length: _length, ...tight } = rein;
 const state: IAutoMovieModelReader.IState = { slide: [3] };
 const along: IAutoMovieVector3 = { x: 0.6, y: 0.8, z: 0 };
 const start: IAutoMovieVector3 = { x: -0.75, y: -1, z: 0 };
@@ -107,7 +109,7 @@ test("two strings meet at a moving nock without rotating it or assuming a rest l
 });
 
 test("a new grip placement changes both tails but preserves the measured rest mass", (): void => {
-  const record: IModelRecord = compile([{ ...rein, share: 0.25,
+  const record: IModelRecord = compile([{ ...tight, share: 0.25,
     to: { part: "bit", contact: "nock", overhang: 0.5 } }]);
   const reader: IAutoMovieModelReader = modelReader(record, { tables: ["repose"], sites: [] });
   const [moved, direct, coincident] = reader.batch([
@@ -136,7 +138,7 @@ test("a slider base stays fixed while its carried socket travels", (): void => {
 });
 
 test("a span moves only its anchors and a full pose shares those same reads", (): void => {
-  const { model } = compile([rein]);
+  const { model } = compile([tight]);
   let parts: number = 0;
   let sites: number = 0;
   const pose = prepareLines(model.spans, model.parts, model.affordances)(

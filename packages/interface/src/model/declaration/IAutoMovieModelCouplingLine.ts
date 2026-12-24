@@ -1,9 +1,11 @@
 /**
- * A part turned by a line that keeps its length while its other end is drawn, as
- * a bow's limb is by its string.
+ * A part turned or slid by a line that keeps its length while it is drawn, as a
+ * bow's limb is by its string and a hoist's hook by its rope.
  *
- * One end of the line stands on a part this joint carries, the other on a part
- * the leader carries. The leader states its range. The published table is fine
+ * An end of the line, or a guide or round body that it passes, stands on a part
+ * this joint carries, and another on a part the leader carries. The rest stands
+ * still. So a hook that hangs from two parts of a rope moves half as far as the
+ * rope is taken in. The leader states its range. The published table is fine
  * enough that the line's length stays within its own radius between the rows.
  */
 export interface IAutoMovieModelCouplingLine {
