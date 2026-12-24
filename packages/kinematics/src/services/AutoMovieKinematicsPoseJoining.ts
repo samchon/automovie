@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { joinPoses } from "../internal/pose-joining/joinPoses";
 
 /** Join solved poses to curves. */
 export namespace AutoMovieKinematicsPoseJoining {
@@ -96,9 +97,6 @@ export namespace AutoMovieKinematicsPoseJoining {
    * The cost is one step for each knot and unknown.
    */
   export function join(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-    // @todo Fit one cubic piece to the values and rates of each two knots, state
-    // roots in the frame of their holder and take the base away. Playback reads
-    // these curves in place of solves.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPoseJoining.join", props);
+    return joinPoses(props);
   }
 }
