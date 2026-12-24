@@ -1,58 +1,36 @@
 # Documentation
 
-These rules govern expository text: documents, instructions, doc comments, records, issues and pull requests. Creative text, such as a screenplay, dialogue or a generation prompt, follows its own craft skill.
+These rules govern documents, instructions, doc comments, records, issues and pull requests. Creative text, such as a screenplay, dialogue or a generation prompt, follows its own craft skill.
 
 ## Content
 
-### Omission
-
-Delete every sentence whose removal leaves what the reader does or checks unchanged. Never write what the reader already has. That includes what the code, its types or a linked page show, general knowledge of the field and a point the page already made.
-
-### Accuracy
-
-Verify claims, names and references against their sources. Distinguish facts from estimates and inferences. Omit an unverified claim, or mark it unverified when the reader's action depends on it.
-
-### Conditions and reasons
-
-State only the conditions, exceptions and checks that change what the reader does. Give a reason only when it changes how the reader applies the rule. Rewrite wording that permits conflicting readings.
+- Write a sentence, condition or reason only if it changes what the reader does or checks.
+- Omit what the reader already has: what the code, its types or a linked page shows, general knowledge of the field and what the page already said.
+- Verify claims, names and references against their sources.
+- Distinguish facts from estimates and inferences.
+- Omit an unverified claim, or mark it unverified when the reader's action depends on it.
 
 ## Wording
 
-Delete every word whose removal leaves the meaning and grammar intact. Use the shortest wording that keeps the meaning, such as "some" for "a number of".
-
-### Precision
-
-Use one established term per concept and one meaning per term. Define or link unfamiliar terms on first use.
-
-Use each word in its literal, primary sense. Name the object, action or quantity instead of a metaphor, idiom or other figure of speech.
-
-Replace a vague qualifier, such as "where needed", "usually", "large" or "properly", with the condition or value it stands for. Delete a qualifier that stands for nothing.
-
-### Sentences
-
-Make one point per sentence. Split a sentence that joins distinct points or obscures its condition.
-
-State the action to take. Prohibit only a named behavior that the action still permits.
-
-### Style
-
+- Make one point per sentence, with its condition clear.
+- State the action to take. Prohibit only a named behavior that the action still permits.
+- Allow only one reading of each sentence.
+- Give each concept one established term and each term one meaning. Define or link an unfamiliar term on first use.
+- Use each word in its literal, primary sense, never as a metaphor or idiom.
+- Replace a vague qualifier, such as "where needed", "usually", "large" or "properly", with the condition or value it stands for. Delete one that stands for nothing.
 - Avoid stock phrases, repeated openers and promotional adjectives.
 - Keep intensifiers, emphasis capitals, bold, em dashes and emoji out of prose.
 
 ## Layout
 
-Keep each list item, table row and Markdown paragraph on one source line.
+- Explain reasoning and the relationships between points in prose. Lead each paragraph with its point, and start a new one when the topic changes.
+- List points that make sense on their own, and steps to follow in order.
+- Compare the same details of several items in a table.
+- Keep each paragraph, list item and table row of Markdown on one source line.
 
-### Paragraphs
+## Simplicity
 
-Use prose when the reader needs the reasoning behind a conclusion or the relationships between points.
+Simplify the whole text until nothing simpler says the same. Keep the grammar intact.
 
-Lead each paragraph with its point. Start a new paragraph whenever the topic changes.
-
-### Lists
-
-Use a list for points that make sense on their own or for steps the reader must follow in order.
-
-### Tables
-
-Use a table when the reader needs to compare the same details across items.
+- Before: "When a test fails, the failure must not be ignored. Always investigate it in order to find out its cause."
+- After: "Find the cause of every test failure."
