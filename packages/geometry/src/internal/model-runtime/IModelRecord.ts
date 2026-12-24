@@ -20,5 +20,6 @@ export interface IModelRecord {
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
   readonly runningGear?: IAutoMovieModelProducts["runningGear"];
   readonly rests?: AutoMovieModelMaterial;
+  readonly statedRig?: IAutoMovieModelProducts.IStatedRig;
   readonly vehicle?: IAutoMovieModelVehicle;
 }

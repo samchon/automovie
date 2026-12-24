@@ -42,6 +42,7 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
 } from "../skeleton";
+import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
@@ -55,6 +56,8 @@ import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
+import type { IAutoMovieModelRig } from "./declaration/IAutoMovieModelRig";
+import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 
 /**
  * Result types indexed by independent product query.
@@ -93,6 +96,9 @@ export interface IAutoMovieModelProducts {
 
   /** Link frames in model metres at rest, or null without an entity rig. */
   readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
+
+  /** What the declaration states for its rig, or null when it states nothing. */
+  readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
 
   /** Fixed groups included. Null for a drawing without mass. */
   readonly properties: IAutoMovieCompiledModel["properties"];
@@ -185,6 +191,18 @@ export interface IAutoMovieModelProducts {
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
 
+  /**
+   * Record of each material that the parts name, by its identifier. One that the model
+   * states itself comes before a common one.
+   */
+  readonly substances: Readonly<Record<string, IAutoMovieModelSubstance>>;
+
+  /**
+   * Friction pairs that a part measured itself, by qualified part id. They come before
+   * those of its material.
+   */
+  readonly frictions: IAutoMovieCompiledModel["frictions"];
+
   /** How each yielding part gives way, by qualified part id. Empty for a rigid model. */
   readonly yields: IAutoMovieCompiledModel["yields"];
 
@@ -223,6 +241,9 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** The stated part of a rig, with each site already in the frame of its link. */
+  export interface IStatedRig extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
+
   export interface IBodySections {
     readonly floor: number;
     readonly crown: number;

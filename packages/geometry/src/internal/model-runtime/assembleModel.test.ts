@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -911,6 +911,48 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.ok(motion.success && model.success);
   assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
   assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
+});
+
+test("a stated site stands on the link that carries its part, and on the root elsewhere", (): void => {
+  const site = (id: string, at: IAutoMovieModelRig.ISite["at"]): IAutoMovieModelRig.ISite =>
+    ({ id, at, surface: { type: "point" } });
+  const stated = (sites: readonly IAutoMovieModelRig.ISite[]): IModelInput => ({ ...panel, sites: [],
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 }, turn: { z: 90 } }, carries: ["leaf"], travel: 90 }],
+    entity: { effectors: [], rig: { sites } } });
+  const edge = site("edge", { part: "leaf", align: { x: "max" } });
+  const sill = site("sill", { part: null, offset: { x: 1, z: 3 } });
+  const record = compile(stated([edge, sill]));
+  const rig = modelProduct(record, { type: "statedRig" }) as IAutoMovieModelProducts["statedRig"];
+  const [moved, fixed] = rig!.sites!;
+  assert.ok(moved!.on.type === "link" && fixed!.on.type === "link");
+  assert.equal(moved!.on.id, "hinge");
+  // The leaf ends at 2 m, which is 1.75 m from the hinge along the hinge's turned axes.
+  const { x, y, z } = moved!.on.frame.position;
+  assert.ok(Math.hypot(x, y + 1.75, z) < 1e-12);
+  assert.equal(fixed!.on.id, "root");
+  const at = fixed!.on.frame.position;
+  assert.ok(Math.hypot(at.x - 1, at.y, at.z - 3) < 1e-12);
+  assert.notEqual(compile(stated([edge])).key, record.key);
+  assert.equal(modelProduct(compile(panel), { type: "statedRig" }), null);
+  const twice = modelAttempt("model.assembly", () => compile(stated([edge, edge])));
+  assert.ok(!twice.success);
+  assert.deepEqual(twice.errors.map((error) => error.segments), [["entity", "rig", "sites", 1, "id"]]);
+  const lost = modelAttempt("model.assembly", () => compile(stated([sill, site("lost", { part: "absent" })])));
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors[0]!.segments, ["entity", "rig", "sites", 1, "at"]);
+});
+
+test("every named material answers with its record, and a part's own friction stays apart from it", (): void => {
+  const felt: IAutoMovieModelSubstance = { id: "felt pad", friction: [{ against: "wood", static: 0.4, kinetic: 0.3, source: "test" }] };
+  const pair = { against: "wood", static: 0.9, kinetic: 0.8, source: "worn" } as const;
+  const leaf = panel.parts[0]!;
+  const record = compile({ ...panel, parts: [{ ...leaf, surface: "rubber", friction: [pair] }, { ...leaf, id: "pad", surface: felt }] });
+  const substances = modelProduct(record, { type: "substances" }) as IAutoMovieModelProducts["substances"];
+  assert.deepEqual(Object.keys(substances).sort(compareCodeUnits), ["felt pad", "rubber"]);
+  assert.deepEqual(substances["felt pad"], felt);
+  assert.equal(substances.rubber!.id, "rubber");
+  assert.ok(substances.rubber!.friction!.length > 0);
+  assert.deepEqual(modelProduct(record, { type: "frictions" }), { leaf: [pair] });
 });
 
 test("a transfer tests the full convex path, even when both endpoints miss a closing door", (): void => {

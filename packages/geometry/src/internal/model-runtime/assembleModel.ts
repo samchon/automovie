@@ -221,7 +221,7 @@ export function assembleModel(
       return issues.fail("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].");
     restitution = impact;
   }
-  const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution);
+  const { entity, sites, statedRig } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues);
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
@@ -253,6 +253,7 @@ export function assembleModel(
   const mechanism = {
     ...(input.runningGear && { vehicle: input.runningGear }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
+    ...(statedRig && { statedRig }),
   };
   return { key: digest({ content, rig, joints, features, solids, moments, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
