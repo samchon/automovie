@@ -250,7 +250,7 @@ function declareCarriage(spokes: number): ICartForm[] {
         {
           parent: {
             part: `door-${side}`,
-            align: { y: "min" } as const,
+            align: { x: "center", y: "min" } as const,
             offset: { y: sill },
           },
           child: { part: `door-${side}-pane`, align: { y: "min" } as const },
@@ -259,9 +259,11 @@ function declareCarriage(spokes: number): ICartForm[] {
       joints: CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Door`,
         kind: "hinge",
+        // On the outer face, so that the opened leaf stands clear of the wall
+        // ahead of it.
         at: {
           part: `door-${side}`,
-          align: { x: "min" },
+          align: { x: "min", z: sign > 0 ? "max" : "min" },
           axes: "model",
           facing: {
             out: { x: 0, y: -sign, z: 0 },
@@ -289,8 +291,14 @@ function declareCarriage(spokes: number): ICartForm[] {
       })),
       relations: CART_SIDES.map(({ side }) => ({
         type: "apart",
-        things: [`door-${side}`],
-        from: [`rear-wheel-${side}`, `front-wheel-${side}`],
+        things: [`door-${side}`, `door-${side}-pane`],
+        from: [
+          `rear-wheel-${side}`,
+          `front-wheel-${side}`,
+          `body-${side}-front`,
+          `body-${side}-back`,
+          `body-${side}-head`,
+        ],
       })),
     };
   }
