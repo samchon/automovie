@@ -61,7 +61,7 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
   const finish: string = `set/turn${count}`;
   const seconds: number = 0.3 + 0.62 + each.reduce((sum, n) => sum + 0.92 * 0.88 ** (n - 1), 0) + (throws ? 1.22 : 0.68) + 0.3;
   return companyCase(name, {
-    seconds, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "flexion", value: 75 })) } : {}) }],
+    seconds, persons: [{ id: "a", moves: true, ...(throws ? { values: SIDES.map((side) => ({ of: `${side}UpperArm`, axis: "x", value: 75 })) } : {}) }],
     things: () => (throws ? [inHand.loose(AutoMovieArchetypeHammerThrow.create({ location: here(), kind: "men", id: "hammer", handleDiameter: 2 * HANDLE, handleWidth: 0.11, wireDiameter: 0.003 }, 1))] : []),
     does: () => [
       AutoMovieMotionPassage.course({
@@ -90,12 +90,12 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
 
 /** Both hands have the hammer until they let it go behind the thrower, whose left side then looks there. */
 function released(count: number): readonly IAutoMovieStagingStatement[] {
-  const [head, handle] = [onPart("hammer", "head"), onPart("hammer", "handle")];
+  const [head, handle] = [onPart("hammer", "head"), onPart("hammer", "grip")];
   const release: IAutoMovieVector3 = { x: 0.24 + REACH, y: 1.6, z: -0.38 * count };
   const [begins, gone] = [at(`set/ball${count}`), at("set/release")];
   const [bend, ...bends] = SIDES.flatMap((side) => digitBends("a", side, "eased"));
   return [
-    inHand.round("left", "hammer", "handle", HANDLE, {}, begins),
+    inHand.round("left", "hammer", "grip", HANDLE, {}, begins),
     propAct.joins("right over left", STAGE_START, { a: onPart("a", "leftHandBack"), b: facing(onPart("a", "rightPalm")), hold: propAct.nearly(40) }, gone), ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, gone)),
     AutoMovieMotionThrowing.throwObject({
       id: "throw", location: here(), from: begins, thrown: head, grips: [barGrip.join("left", { on: handle, radius: HANDLE })],

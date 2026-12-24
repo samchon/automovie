@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -13,7 +13,6 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AXES } from "./AXES";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -22,12 +21,14 @@ import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
-import { outAt } from "./outAt";
 import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
+import { softThing } from "./softThing";
 import { still } from "../../../internal/expression/still";
+import { takesMatter } from "./takesMatter";
+import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -35,9 +36,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * Somebody gets up out of a bed, and hands draw a blanket over a person who lies in it.
  *
- * All sizes, degrees and seconds are chosen.
- *
- * @todo The blanket waits for cloth, so its hem is a pair of places that the hands go to.
+ * The blanket is a cloth that lies over the legs. All sizes, degrees and seconds are chosen.
  */
 export function bedCases(): readonly IStagedCase[] {
   return [wakes(), pullsUp(), covers()];
@@ -45,7 +44,7 @@ export function bedCases(): readonly IStagedCase[] {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const HEIGHT: number = 0.39;
-const SURFACE: IAutoMovieFrameReference = onPart("bed", "surface");
+const SURFACE: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** A single bed 0.9 m wide, whose head end looks to `-Z` until it is turned. */
 function bed(place: { readonly x: number; readonly y: number; readonly z: number }, facing: number = 0): IPlacedModel {
@@ -94,35 +93,46 @@ function wakes(): IStagedCase {
   };
 }
 
-/** Both hands take the hem between places on the mattress, draw it over and leave it there. Each place is that of the left and that of the right palm. */
-function draws(from: IAutoMovieInstantReference, places: readonly [low: IHem, high: IHem]): readonly IAutoMovieStagingStatement[] {
+/** A blanket over the legs of who lies in the bed. Its hem is at the hips, and it settles from above the toes. */
+function blanket(): IAutoMovieStagingBody {
+  const length: number = 1.2;
+  return softThing.cloth({ id: "blanket", width: 0.72, length, density: 0.4, in: SURFACE, at: { x: 0, y: 0.3, z: 0.15 + length / 2 }, sites: { leftHem: [6, 0], rightHem: [2, 0] } });
+}
+
+/** Both hands take the hem, draw it over the body and leave it there. Fingers and places are stated in the axes of the mattress. */
+function draws(from: IAutoMovieInstantReference, hem: Readonly<Record<AutoMovieHumanSide, IHeld>>): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => {
-    const [id, palm] = [`${side} draws`, onPart("a", `${side}Palm`)];
-    const [low, high] = [places[0][side], places[1][side]];
+    const [id, { site, high, fingers }] = [`${side} draws`, hem[side]];
+    const [taken, leaves] = [onPart("blanket", site), at(`${side} draws/arrival3`)];
     return [
-      propAct.leads(id, from, palm, [[low, 0.6], [high, 1.2], [high, 0.6]], propAct.nearly(35)), propAct.shapes(`${side} pinches`, from, side, FINGERS.pinched, 0.6, at(`${id}/arrival2`)), propAct.home(at(`${id}/arrival2`), side, 0.6),
-      seen.moved(palm, `${id}/arrival0`, `${id}/arrival1`, { least: limbs.arm(0.52) }),
+      ...takesMatter({ id, side, site: taken, from, reaches: 0.5, closes: 0.1, fingers, places: [[shifted(SURFACE, high), 1.2], [shifted(SURFACE, high), 0.6]], until: leaves }), propAct.home(leaves, side, 0.6),
+      seen.moved(taken, `${id}/arrival1`, `${id}/arrival2`, { least: 0.3 }),
     ];
   });
 }
-type IHem = Readonly<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>;
+/** A place of the hem, where it goes, and the unit direction of the fingers there. */
+interface IHeld {
+  readonly site: "leftHem" | "rightHem";
+  readonly high: sized.IShift;
+  readonly fingers: IAutoMovieVector3;
+}
 
 /** From the hips to the breast of the own body. */
 function pullsUp(): IStagedCase {
-  const hem = (up: number, z: number): IHem => ({ left: outAt(limbs.arms({ x: 0.31, y: up, z }), AXES.down, { x: -0.7, y: 0, z: 0.5 }, SURFACE), right: outAt(limbs.arms({ x: -0.31, y: up, z }), AXES.down, { x: 0.7, y: 0, z: 0.5 }, SURFACE) });
+  const held = (side: AutoMovieHumanSide, own: 1 | -1): IHeld => ({ site: `${side}Hem`, high: limbs.arms({ x: 0.31 * own, y: 0.45, z: -0.43 }), fingers: { x: -0.8 * own, y: 0, z: 0.6 } });
   return companyCase("bed-pull-blanket-self", {
-    seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })],
-    does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), [hem(0.35, 0.26), hem(0.45, -0.43)])],
+    seconds: 3.4, persons: [], things: (person) => [bed({ x: 0, y: 0, z: 0 }), liesOnBack.placed({ id: "a", person, at: { x: 0, y: HEIGHT, z: 0.1 } })], boxes: [blanket()],
+    does: () => [liesOnBack.stays("a", SURFACE), ...draws(at(STAGE_START.id, 0.3), { left: held("left", 1), right: held("right", -1) })],
   });
 }
 
 /** On both knees beside the bed of somebody else, whose head lies to the right. */
 function covers(): IStagedCase {
-  // The near side of the mattress is its `+X`, and the fingers point across it.
-  const hem = (up: number, z: number): IHem => ({ left: outAt(limbs.arms({ x: 0.35, y: up, z }, "b"), AXES.down, AXES.right, SURFACE), right: outAt(limbs.arms({ x: 0.63, y: up, z }, "b"), AXES.down, AXES.right, SURFACE) });
+  // The near side of the mattress is its `+X`. The left hand of who kneels there reaches over to the far part of the hem.
+  const held = (site: IHeld["site"], x: number): IHeld => ({ site, high: limbs.arms({ x, y: 0.47, z: -0.42 }, "b"), fingers: AXES.right });
   const middle = { x: 0, y: 0, z: 0.58 } as const;
   return knelt("bed-pull-blanket-cover", "both", {
-    seconds: 3.4, things: (person) => [bed(middle, 90), liesOnBack.placed({ id: "b", person, at: { x: 0.1, y: HEIGHT, z: middle.z }, facing: 90 })],
-    does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, [hem(0.42, 0.21), hem(0.47, -0.42)])],
+    seconds: 3.4, things: (person) => [bed(middle, 90), liesOnBack.placed({ id: "b", person, at: { x: 0.1, y: HEIGHT, z: middle.z }, facing: 90 })], boxes: [blanket()],
+    does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, { left: held("rightHem", -0.31), right: held("leftHem", 0.31) })],
   });
 }

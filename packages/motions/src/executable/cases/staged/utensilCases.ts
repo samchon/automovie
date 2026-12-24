@@ -2,6 +2,7 @@ import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetyp
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -37,9 +38,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen. A free hand works before the chest of whoever plays
  * the case, and a bench, a hub and the floor are where they are.
- *
- * @todo The language of a staging states no thread between two bodies, whose slide would follow
- *   their turn. So the lid, the cap and the nut only turn, and nothing moves along them.
+ * A lid and a cap rise on their thread as they turn. A nut turns on the axle of its model alone.
  */
 export function utensilCases(): readonly IStagedCase[] {
   return [
@@ -130,7 +129,10 @@ function scoops(): IStagedCase {
 function opens(name: "jar" | "bottle", vessel: IRound, lid: Omit<IRound, "length">): IStagedCase {
   const [mouth, rim] = [onPart(name, "top"), facing(onPart("lid", "bottom"))];
   const over = (y: number, degrees: number): IAutoMovieFrameReference => shifted(mouth, { y }, turnedBy("y", degrees));
+  const threaded = during(at("opens/arrival1"), at("opens/arrival2"));
   const wide: boolean = lid.radius > 0.03;
+  /** Metres by which it rises until it has turned from one place to the other. */
+  const risen: number = (PITCH * 60) / 360;
   return companyCase(`utensil-open-${name}`, {
     seconds: 0.3 + 0.7 + 0.25 + 0.6 + 0.35 + 0.4, boxes: [stick.loose(stick({ id: name, ...vessel })), stick.loose(stick({ id: "lid", length: 0.02, ...lid }))],
     does: () => [
@@ -138,11 +140,23 @@ function opens(name: "jar" | "bottle", vessel: IRound, lid: Omit<IRound, "length
       // The fingers are round a lid with the palm over it, and three pads are on a cap.
       inHand.holds("lid", worked(gripOf({ on: onPart("lid", "top"), ...(wide ? { before: { y: 0.035, z: 0.05 } } : {}) }))), propAct.shapes("right holds", STAGE_START, "right", wide ? FINGERS.rounded : FINGERS.pinched, 0.2, null),
       propAct.keeps("comes", BEGIN, propAct.comes(mouth, before(0.04, -0.12, 0.32), 0.7, nearly(10))),
-      propAct.leads("opens", BEGIN, rim, [[over(0.04, -30), 0.7], [over(0, -30), 0.25], [over(0, 30), 0.6], [over(0.04, 30), 0.35]], within(4)),
+      propAct.leads("opens", BEGIN, rim, [[over(0.04, -30), 0.7], [over(0, -30), 0.25], [over(risen, 30), 0.6], [over(0.04, 30), 0.35]], within(4)),
+      {
+        type: "relation", id: "on the thread", location: here(), during: threaded, meet: "frames", a: mouth, b: rim,
+        hold: { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 }, turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "held", value: 0 } },
+      },
+      {
+        type: "coupling", id: "thread", location: here(), during: threaded,
+        // It begins with the lid seated at 30 degrees to the right.
+        tie: { type: "sum", terms: [{ coordinate: { type: "direction", relation: "on the thread", direction: "y" }, factor: 1 }, { coordinate: { type: "direction", relation: "on the thread", direction: "turnY" }, factor: -PITCH / 360 }], range: { least: (PITCH * 30) / 360, most: (PITCH * 30) / 360 } },
+      },
       seen.apart(rim, mouth, ["opens/arrival1", "opens/arrival2"], { most: 0.005 }), seen.apart(rim, mouth, "opens/arrival3", { least: 0.035 }),
     ],
   });
 }
+
+/** Metres by which a lid rises in a whole turn. */
+const PITCH: number = 0.006;
 
 /** Metres and kilograms of something round. */
 interface IRound {
@@ -190,7 +204,7 @@ function cranksJack(): IStagedCase {
     seconds: 2.9, boxes: [tableAt(place)], things: () => [inHand.lying(AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
     does: () => [
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", FINGERS.gripped, 0.7, at("cranks/end")),
-      propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "handle"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
+      propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
       propAct.home(at("cranks/end"), "right", 0.6), jointKept("jack", "turn", turned, { from: at("cranks/end") }),
       seen.moved(onPart("jack", "saddle"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, seen.UP),
     ],
