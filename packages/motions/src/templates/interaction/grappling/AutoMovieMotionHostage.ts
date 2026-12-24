@@ -166,7 +166,8 @@ export namespace AutoMovieMotionHostage {
   /**
    * Hold a body, stay or go with it, and let it go.
    *
-   * It is the whole scene of both. Who leads follows from `lead` of each hold.
+   * It is the whole scene of both. Who leads follows from `lead` of each hold. An escort, a
+   * supported walk and a walk hand in hand or arm in arm are this act with other holds.
    *
    * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`.
    */

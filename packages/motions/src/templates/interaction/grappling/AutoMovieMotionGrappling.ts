@@ -57,7 +57,8 @@ export namespace AutoMovieMotionGrappling {
   /**
    * Take hold of a body, keep it for a time and let go.
    *
-   * A grab, a clinch, a headlock and a restraint are this act with other holds.
+   * A grab, a clinch, a headlock, a restraint and a hand that is held or squeezed are this
+   * act with other holds.
    *
    * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`.
    */
@@ -103,8 +104,9 @@ export namespace AutoMovieMotionGrappling {
   /**
    * Take hold of a body and draw it somewhere, or fail to.
    *
-   * A throw, a pull at the hair and a takedown are this act with other holds and places. What
-   * bears each body keeps bearing it unless a statement of the author ends that.
+   * A throw, a pull at the hair, a takedown, help to stand up or sit up and a haul over an
+   * edge are this act with other holds and places. What bears each body keeps bearing it
+   * unless a statement of the author ends that.
    *
    * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`, and
    *   `moved` where the hold moves something.

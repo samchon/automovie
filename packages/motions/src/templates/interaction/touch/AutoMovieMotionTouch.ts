@@ -93,8 +93,8 @@ export namespace AutoMovieMotionTouch {
   /**
    * Touch places, stay, stroke or tap there, and come back.
    *
-   * A hand on the heart, a kiss, a pat on a shoulder and a nose at a hand are this act with
-   * other sites.
+   * A hand on the heart, a kiss, a whisper, a pat on a shoulder, a head that is laid on one,
+   * the burping of an infant and a nose at a hand are this act with other sites.
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`, which comes
    *   when the last end has returned.

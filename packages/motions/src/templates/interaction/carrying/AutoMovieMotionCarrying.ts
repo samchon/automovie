@@ -175,7 +175,8 @@ export namespace AutoMovieMotionCarrying {
   /**
    * Walk with a load that one or more holders keep.
    *
-   * A box, a crate and a stretcher are this act with other grips. A tray is level in `keeps`.
+   * A box, a crate, furniture, a stretcher, a child and a casualty are this act with other
+   * grips. A tray is level in `keeps`.
    *
    * @returns The act with the moments `begin` and `end`, at which the last step is done.
    */

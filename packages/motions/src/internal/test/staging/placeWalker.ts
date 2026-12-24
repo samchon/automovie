@@ -8,16 +8,18 @@ const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "op
 
 /**
  * A trunk of 20 kg on any number of legs without mass, each with two bars of 0.3 m and the
- * site `foot0`, `foot1` and so on.
+ * site `foot0`, `foot1` and so on. `flank0` and `flank1` are sites on the sides of the trunk
+ * that point along +X and -X.
  *
  * So its centre of mass is the origin of its root, whatever the legs do.
  *
  * @param props.legs Number of legs.
  * @param props.height Metres of the hips over the ground at the begin.
  * @param props.speed Metres per second along +Z at the begin.
+ * @param props.x Metres along +X at which it begins. Absent, 0.
  */
-export function placeWalker(props: { readonly id: string; readonly legs: number; readonly height: number; readonly speed: number }): IAutoMovieStagingBody {
-  const { id, legs, height, speed } = props;
+export function placeWalker(props: { readonly id: string; readonly legs: number; readonly height: number; readonly speed: number; readonly x?: number }): IAutoMovieStagingBody {
+  const { id, legs, height, speed, x = 0 } = props;
   const level = { x: 0, y: 0, z: 0, w: 1 };
   const axis = (name: string, direction: IAutoMovieVector3, least: number, most: number, rest: number): IAutoMovieRigAxis =>
     ({ id: name, motion: "turn", direction, range: { least, most }, rest, speed: 1080, acceleration: 10800 });
@@ -30,7 +32,7 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
   return {
     id, location: STAGE_LOCATION,
     start: {
-      in: { type: "world" }, place: { position: { x: 0, y: height, z: 0 }, rotation: level }, velocity: { linear: { x: 0, y: 0, z: speed } },
+      in: { type: "world" }, place: { position: { x, y: height, z: 0 }, rotation: level }, velocity: { linear: { x: 0, y: 0, z: speed } },
       values: hips.flatMap((_: IAutoMovieVector3, leg: number) => [{ of: `hip${leg}`, axis: "swing", value: -rest }, { of: `knee${leg}`, value: 2 * rest }]),
     },
     rig: {
@@ -53,10 +55,16 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
           motion: { type: "axes", axes: [axis("bend", { x: 1, y: 0, z: 0 }, 2, 140, 2 * rest)] },
         },
       ]),
-      sites: hips.map((_: IAutoMovieVector3, leg: number) => ({
-        id: `foot${leg}`, material: "rubber", surface: { type: "point" as const }, holds: OPEN,
-        on: { type: "link" as const, id: `shank${leg}`, frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: turnedBy("z", 180) } },
-      })),
+      sites: [
+        ...hips.map((_: IAutoMovieVector3, leg: number) => ({
+          id: `foot${leg}`, material: "rubber", surface: { type: "point" as const }, holds: OPEN,
+          on: { type: "link" as const, id: `shank${leg}`, frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: turnedBy("z", 180) } },
+        })),
+        ...[1, -1].map((side: number, index: number) => ({
+          id: `flank${index}`, material: "rubber", surface: { type: "point" as const }, holds: OPEN,
+          on: { type: "link" as const, id: "trunk", frame: { position: { x: 0.1 * side, y: 0.06, z: 0 }, rotation: turnedBy("z", -90 * side) } },
+        })),
+      ],
     },
   };
 }
