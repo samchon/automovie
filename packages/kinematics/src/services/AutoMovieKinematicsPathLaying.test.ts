@@ -451,12 +451,12 @@ describe("Ways of every kind", (): void => {
     const [columns, rows, spacing] = [41, 41, 0.5];
     const height = (x: number, z: number): number => 0.3 * Math.sin(x) * Math.cos(0.7 * z);
     const samples = list(columns * rows, (index) => height((index % columns) * spacing - 10, Math.floor(index / columns) * spacing - 10));
-    const ground: AutoMovieKinematicsPathLaying.IHeights["ground"] = {
+    const ground: AutoMovieKinematicsPathLaying.IHeights["grounds"][number] = {
       kind: "ground", spaceId: "field", surfaceId: "ground", key: "field", holes: [],
       rule: { kind: "heightfield", originX: -10, originZ: -10, spacingX: spacing, spacingZ: spacing, columns, rows, samples: [...samples] },
       boundary: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
     };
-    const heights: AutoMovieKinematicsPathLaying.IHeights = { ground, span: 1 };
+    const heights: AutoMovieKinematicsPathLaying.IHeights = { grounds: [ground], span: 1 };
     const bilinear = (x: number, z: number): number => {
       const [a, b] = [(x + 10) / spacing, (z + 10) / spacing];
       const [i, j] = [Math.floor(a), Math.floor(b)];
@@ -482,7 +482,7 @@ describe("Ways of every kind", (): void => {
       near(y - bilinear(x, z), held, 0.03);
     }
     // A body as long as the way stands on both its ends and reads the ground once between them.
-    const long = acceptStaged(lay({ ...way, heights: { ground, span: 100 } })).place;
+    const long = acceptStaged(lay({ ...way, heights: { grounds: [ground], span: 100 } })).place;
     assert.ok(long.times.length < curve.times.length);
     assert.ok(jump(curve, 2) < 1e-6 * Math.max(...curve.coefficients.map(Math.abs)));
     // Beyond the border the ground goes on by its own rule, and the way with it.
@@ -490,6 +490,13 @@ describe("Ways of every kind", (): void => {
     assert.equal(kind(beyond), "missed");
     whole(drawn(beyond));
     near(place(drawn(beyond).place, 1)[2], 25, TOLERANCE);
+    // A second ground takes the way over at the border of the first one.
+    const field: typeof ground = {
+      ...ground, rule: { ...ground.rule, samples: samples.map(() => 2) } as typeof ground.rule,
+      boundary: [{ x: -10, z: 10 }, { x: 10, z: 10 }, { x: 10, z: 40 }, { x: -10, z: 40 }],
+    };
+    const both = { ...beyond, heights: { grounds: [ground, field], span: 1 } };
+    near(place(acceptStaged(lay(both)).place, 1)[1], 2 + held, 1e-9);
   });
 
   test("the way over each surface is the shortest one and lies on it", (): void => {

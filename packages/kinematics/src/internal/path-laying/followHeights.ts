@@ -23,24 +23,27 @@ const MOST_PARTS = 1024;
  *
  * The ground is read once, at places as far apart as the length of the body asks, and one
  * spline goes through the heights. A form of the ground that is shorter than the body is
- * bridged by it, so the way does not dip into it. The level places stay as they are. Outside
- * of its border and over a hole the heights go on by their own rule.
+ * bridged by it, so the way does not dip into it. The level places stay as they are. Each
+ * height is that of the first ground that is there. Where none is, the first one goes on by
+ * its own rule.
  *
  * @param corners Parameters at which the direction may jump. A height bends there as well.
- * @param findings Gets where the way leaves the ground.
+ * @param findings Gets where the way leaves every ground.
  */
 export function followHeights(
   place: IWayPart,
-  { ground, span }: AutoMovieKinematicsPathLaying.IHeights,
+  { grounds, span }: AutoMovieKinematicsPathLaying.IHeights,
   corners: readonly number[],
   findings: StagedFinding[],
 ): IWayPart {
-  const read = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({
-    height: ground.rule,
-  });
-  const rings = [ground.boundary, ...ground.holes].map((ring) =>
-    ring.map(({ x, z }) => ({ x, y: z })),
-  );
+  const fields = grounds.map(({ rule, boundary, holes }) => ({
+    read: AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({
+      height: rule,
+    }),
+    rings: [boundary, ...holes].map((ring) =>
+      ring.map(({ x, z }) => ({ x, y: z })),
+    ),
+  }));
   const curve: IAutoMovieStagedCurve = {
     kind: "place",
     width: 3,
@@ -61,14 +64,17 @@ export function followHeights(
         at - place.times[piece]!,
       ),
     );
-    const [outer, ...inner]: readonly boolean[] = rings.map((ring) =>
-      AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
-        { x: x!, y: z! },
-        ring,
-      ),
-    );
-    if (!outer || inner.some((one) => one)) left ??= at;
-    spots.push({ at, height: read(x!, z!) });
+    const under = fields.find(({ rings }): boolean => {
+      const [outer, ...inner]: readonly boolean[] = rings.map((ring) =>
+        AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
+          { x: x!, y: z! },
+          ring,
+        ),
+      );
+      return outer! && !inner.some((one) => one);
+    });
+    if (!under) left ??= at;
+    spots.push({ at, height: (under ?? fields[0]!).read(x!, z!) });
   };
   for (let piece: number = 0; piece < place.times.length - 1; ++piece) {
     const [at, next]: readonly [number, number] = [
@@ -88,7 +94,7 @@ export function followHeights(
       kind: "missed",
       value: left,
       expected: "A way that stays on its ground",
-      reason: `At ${left} of its parameter the way is outside of the ground or over a hole in it. It goes on over the heights that the rule of the ground gives there.`,
+      reason: `At ${left} of its parameter the way is outside of every ground or over a hole. It goes on over the heights that the rule of the first ground gives there.`,
       fix: "Lead the way over the ground, or state its own rise.",
     }, ["course", "onto"]));
 

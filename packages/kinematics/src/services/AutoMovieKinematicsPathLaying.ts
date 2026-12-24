@@ -66,10 +66,15 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly heights: IHeights | null;
   }
 
-  /** A ground, as a body of some length feels it. */
+  /** The grounds under a way, as a body of some length feels them. */
   export interface IHeights {
-    /** The ground. */
-    readonly ground: IAutoMovieEnvironmentGroundGeometry;
+    /**
+     * The grounds, such as a road beside a field. Where two of them lie over each other,
+     * the earlier one is met.
+     *
+     * @minItems 1
+     */
+    readonly grounds: readonly IAutoMovieEnvironmentGroundGeometry[];
 
     /**
      * Metres along the way on which the body stands, between its outermost contacts. It
@@ -186,7 +191,7 @@ export namespace AutoMovieKinematicsPathLaying {
    *   first point behind the begin, for opposite places on a ball and for half a turn
    *   between two keys.
    * - A surface that does not unroll is taken for the plane of its site, a place outside
-   *   of a border is passed all the same, and a ground goes on by its own rule.
+   *   of a border is passed all the same, and the first ground goes on by its own rule where none is.
    * - A tolerance of 0 becomes that of the engine, and one that asks for too much is
    *   met as nearly as the most pieces allow.
    * - A course on which nothing leads away from the begin is a way that stands: its length
