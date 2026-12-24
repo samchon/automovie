@@ -13,5 +13,13 @@ export const WALL_CLOCK_UNITS: Readonly<
   minuteLength: "m",
   secondLength: "m",
   handThickness: "m",
+  dialHeight: "m",
+  markLength: "m",
+  markWidth: "m",
+  hourWidth: "m",
+  minuteWidth: "m",
+  secondWidth: "m",
+  handGap: "m",
+  arborDiameter: "m",
   mass: "kg",
 };

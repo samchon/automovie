@@ -2,48 +2,47 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { sum } from "../authored-measures/sum";
+import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
+import { WALL_CLOCK_LAWS } from "./WALL_CLOCK_LAWS";
 import { WALL_CLOCK_UNITS } from "./WALL_CLOCK_UNITS";
 
 type Dimension = AutoMovieArchetypeWallClock.Dimension;
 
-/** Authored height of the dial in the case, as a share of its depth. */
-const DIAL: number = 0.6;
-
-/** Authored length and width of an hour mark, as shares of the diameter. */
-const MARK = { length: 0.06, width: 0.015 } as const;
-
 /** Turns a round part's own `+Y` to `+Z`. */
 const FORWARD = { x: 90 } as const;
 
-/**
- * The hands from the dial outward: their width as an authored share of the
- * diameter and their layer above the dial, in hand thicknesses.
- */
+/** The hands from the dial outward, by how many hands lie under each. */
 const HANDS = [
-  { id: "hour", width: 0.03, layer: 1, color: "#1d1f22" },
-  { id: "minute", width: 0.02, layer: 3, color: "#1d1f22" },
-  { id: "second", width: 0.006, layer: 5, color: "#b3261e" },
+  { id: "hour", under: 0, color: "#1d1f22" },
+  { id: "minute", under: 1, color: "#1d1f22" },
+  { id: "second", under: 2, color: "#b3261e" },
 ] as const;
+const POINTERS: readonly string[] = HANDS.map(({ id }) => `${id}Pointer`);
 
-/** A ringed case with a dial, twelve marks and three hands on one axle. */
+/** The hours of the dial, each a twelfth of a turn on from the last. */
+const HOURS: readonly number[] = Array.from({ length: 12 }, (_, k) => k + 1);
+
+/** A ringed case with a dial, twelve marks and three hands on one arbor. */
 export function createWallClockArchetype(
   params: AutoMovieArchetypeWallClock.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWallClock.Affordance, Dimension> {
   const { location, id, ...fixed } = params;
-  const diameter = { dimension: "diameter" } as const;
-  const depth = { dimension: "depth" } as const;
-  const rim = { dimension: "rim" } as const;
-  const handThickness = { dimension: "handThickness" } as const;
+  const diameter = quantity<Dimension>("diameter");
+  const depth = quantity<Dimension>("depth");
+  const handThickness = quantity<Dimension>("handThickness");
+  const handGap = quantity<Dimension>("handGap");
   const radius = scaled<Dimension>(0.5, diameter);
-  const inner = difference<Dimension>(radius, rim);
-  const dial = scaled<Dimension>(DIAL, depth);
+  const inner = difference<Dimension>(radius, quantity<Dimension>("rim"));
+  const dial = quantity<Dimension>("dialHeight");
   const clockwise = {
     part: null,
     facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
@@ -58,51 +57,53 @@ export function createWallClockArchetype(
       units: WALL_CLOCK_UNITS,
       seed,
       fixed,
-      limits: authoredLimits(WALL_CLOCK_UNITS, {
-        diameter: "The dial is round.",
-        depth: "The case holds the movement.",
-        rim: "The case rings the dial.",
-        hourLength: "The hand points at an hour.",
-        minuteLength: "The hand points at a minute.",
-        secondLength: "The hand points at a second.",
-        handThickness: "A hand is a thin plate.",
-        mass: "The clock weighs something.",
-      }),
-      constraints: [
-        {
-          terms: { diameter: 0.5, rim: -1, hourLength: -1 },
-          minimum: 0,
-          reason: "The hour hand turns inside the case.",
-        },
-        {
-          terms: { diameter: 0.5, rim: -1, minuteLength: -1 },
-          minimum: 0,
-          reason: "The minute hand turns inside the case.",
-        },
-        {
-          terms: { diameter: 0.5, rim: -1, secondLength: -1 },
-          minimum: 0,
-          reason: "The second hand turns inside the case.",
-        },
-      ],
+      laws: openLaws<Dimension>(fixed, WALL_CLOCK_LAWS),
+      limits: {
+        ...authoredLimits<Dimension>(WALL_CLOCK_UNITS, {
+          diameter: "The dial is round.",
+          depth: "The case holds the movement.",
+          rim: "The case rings the dial.",
+          hourLength: "The hand points at an hour.",
+          minuteLength: "The hand points at a minute.",
+          secondLength: "The hand points at a second.",
+          handThickness: "A hand is a thin plate.",
+          mass: "The clock weighs something.",
+        }),
+        ...statedLimits<Dimension>(fixed, WALL_CLOCK_UNITS, {
+          dialHeight: "The dial covers the movement.",
+          markLength: "A mark shows an hour.",
+          markWidth: "A mark shows an hour.",
+          hourWidth: "The hour hand is seen from afar.",
+          minuteWidth: "The minute hand is seen from afar.",
+          secondWidth: "The second hand is a fine line.",
+          handGap: "The hands pass each other.",
+          arborDiameter: "The arbor turns the hands.",
+        }),
+      },
     },
     parts: [
       roundPart<Dimension>("case", radius, depth, "#2b2e33", inner),
       roundPart<Dimension>("dial", inner, dial, "#f3f1ea"),
-      ...Array.from({ length: 12 }, (_, hour) =>
+      roundPart<Dimension>(
+        "arbor",
+        scaled(0.5, quantity<Dimension>("arborDiameter")),
+        sum(scaled(3, handGap), scaled(3, handThickness)),
+        "#1d1f22",
+      ),
+      ...HOURS.map((hour) =>
         boxPart<Dimension>(
-          `mark${hour + 1}`,
-          scaled(MARK.width, diameter),
-          scaled(MARK.length, diameter),
+          `mark${hour}`,
+          quantity<Dimension>("markWidth"),
+          quantity<Dimension>("markLength"),
           handThickness,
           "#1d1f22",
         ),
       ),
-      ...HANDS.map(({ id: hand, width, color }) =>
+      ...HANDS.map(({ id: hand, color }) =>
         boxPart<Dimension>(
           `${hand}Pointer`,
-          scaled(width, diameter),
-          { dimension: `${hand}Length` },
+          quantity<Dimension>(`${hand}Width`),
+          quantity<Dimension>(`${hand}Length`),
           handThickness,
           color,
         ),
@@ -111,25 +112,41 @@ export function createWallClockArchetype(
     connections: [
       placeAt<Dimension>("case", {}, undefined, FORWARD),
       placeAt<Dimension>("dial", {}, undefined, FORWARD),
-      ...Array.from({ length: 12 }, (_, hour) => ({
+      placeAt<Dimension>("arbor", { z: dial }, undefined, FORWARD),
+      ...HOURS.map((hour) => ({
         parent: {
           part: null,
           offset: { z: dial },
-          turn: { z: -30 * (hour + 1) },
+          turn: { z: -30 * hour },
           reach: { y: inner },
         },
         child: {
-          part: `mark${hour + 1}`,
+          part: `mark${hour}`,
           align: { y: "max", z: "min" } as const,
         },
       })),
-      ...HANDS.map(({ id: hand, layer }) =>
+      ...HANDS.map(({ id: hand, under }) =>
         placeAt<Dimension>(
           `${hand}Pointer`,
-          { z: sum<Dimension>(dial, scaled(layer, handThickness)) },
+          {
+            z: sum<Dimension>(
+              dial,
+              sum(scaled(under + 1, handGap), scaled(under, handThickness)),
+            ),
+          },
           { y: "min", z: "min" },
         ),
       ),
+    ],
+    relations: [
+      // The ring is round, so a hand clear of it at twelve is clear all round.
+      { type: "apart", things: POINTERS, from: ["case"] },
+      { type: "inside", things: ["dial", "arbor", ...POINTERS], of: "case" },
+      {
+        type: "apart",
+        things: HOURS.map((hour) => `mark${hour}`),
+        from: ["arbor"],
+      },
     ],
     joints: [
       {

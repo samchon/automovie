@@ -51,8 +51,10 @@ export namespace AutoMovieArchetypeWallClock {
    * - `hourLength`: the hour hand from the axle to its tip.
    * - `minuteLength`: the minute hand from the axle to its tip.
    * - `secondLength`: the second hand from the axle to its tip.
-   * - `handThickness`: a hand, and the step from one hand to the next.
+   * - `handThickness`: a hand and an hour's mark.
    * - `mass`: the whole clock, kilograms.
+   *
+   * Those of {@link Lesser} follow an authored share where they are left out.
    */
   export type Dimension =
     | "diameter"
@@ -62,22 +64,48 @@ export namespace AutoMovieArchetypeWallClock {
     | "minuteLength"
     | "secondLength"
     | "handThickness"
-    | "mass";
+    | "mass"
+    | Lesser;
+
+  /**
+   * The sizes an author may leave to a share of the greater ones, metres:
+   *
+   * - `dialHeight`: the dial's face off the wall.
+   * - `markLength` and `markWidth`: the mark at each hour.
+   * - `hourWidth`, `minuteWidth` and `secondWidth`: the hands across.
+   * - `handGap`: the clear space from the dial to the first hand and from one
+   *   hand to the next.
+   * - `arborDiameter`: the arbor all three hands sit on.
+   */
+  export type Lesser =
+    | "dialHeight"
+    | "markLength"
+    | "markWidth"
+    | "hourWidth"
+    | "minuteWidth"
+    | "secondWidth"
+    | "handGap"
+    | "arborDiameter";
+
+  /** The measurements, the lesser ones optional. */
+  export type IMeasures = Readonly<
+    Record<Exclude<Dimension, Lesser>, number> &
+      Partial<Record<Lesser, number>>
+  >;
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export type IParams = IMeasures & {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wallClock`. */
     id?: string;
-  }
+  };
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WALL_CLOCK_UNITS;
 
   /** One authored layout to pass to {@link create}; it was not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
-    WALL_CLOCK_REFERENCE;
+  export const REFERENCE: IMeasures = WALL_CLOCK_REFERENCE;
 }

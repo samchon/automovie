@@ -1,9 +1,7 @@
 import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
 
 /** An authored layout; none was measured. */
-export const WALL_CLOCK_REFERENCE: Readonly<
-  Record<AutoMovieArchetypeWallClock.Dimension, number>
-> = {
+export const WALL_CLOCK_REFERENCE: AutoMovieArchetypeWallClock.IMeasures = {
   diameter: 0.3,
   depth: 0.04,
   rim: 0.012,
