@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
@@ -36,9 +37,7 @@ export function writeDeparture(
       ): IAutoMovieStagedCurve | null => {
         const curve: IAutoMovieStagedCurve | undefined = curves[coordinates.indexOf(coordinate)];
         if (curve === undefined) return null;
-        return unit === "deg" ? { ...curve, coefficients: curve.coefficients.map((
-          one,
-        ) => (one * 180) / Math.PI) } : curve;
+        return unit === "deg" ? { ...curve, coefficients: curve.coefficients.map(AutoMovieGeometryMath.degrees) } : curve;
       }),
     });
   if (root) {

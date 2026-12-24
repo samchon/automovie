@@ -1,6 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { lengthOf } from "./lengthOf";
+
 /**
  * Let what a curve moves come to rest behind a second, from the value and the rate that it has there.
  *
@@ -86,8 +88,4 @@ function sharpestUntil(
         ),
       );
   return most;
-}
-
-function lengthOf(numbers: Float64Array): number {
-  return Math.sqrt(numbers.reduce((sum, one) => sum + one * one, 0));
 }

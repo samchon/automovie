@@ -1,6 +1,8 @@
 import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
+import { ASSUMED_BENDING_LENGTH } from "./ASSUMED_BENDING_LENGTH";
+
 /**
  * A plain woven cloth of a stated weight, for a garment that states nothing else of its cloth.
  *
@@ -19,12 +21,10 @@ export function assumedCloth(density: number): AutoMoviePhysicsGarmentSheet.IClo
     warp: null,
     weft: null,
     shear: null,
-    bending: density * AutoMovieGeometryGravity.STANDARD * BENDING_LENGTH * BENDING_LENGTH * BENDING_LENGTH,
+    bending: density * AutoMovieGeometryGravity.STANDARD *
+      ASSUMED_BENDING_LENGTH * ASSUMED_BENDING_LENGTH * ASSUMED_BENDING_LENGTH,
   };
 }
 
 /** Kilograms per cubic metre of cloth with the air in it. ASSUMED: a shirt cloth of 0.15 kg/m² is some 0.35 mm thick. */
 const BULK: number = 430;
-
-/** Metres. ASSUMED: soft woven cloths lie between 1 and 3 cm. */
-const BENDING_LENGTH: number = 0.02;

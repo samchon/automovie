@@ -12,10 +12,11 @@ import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 
 import type { IStraightRun } from "./IStraightRun";
 import type { ITimed } from "./ITimed";
+import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import { seeFrame } from "./seeFrame";
 
 /** The product from which a movement that rises and falls once cannot arrive any more, less a rounding. */
-const MOST: number = 3 * (1 - AutoMovieGeometryMath.pow(2, -20));
+const MOST: number = EASED_PRODUCT * (1 - AutoMovieGeometryMath.pow(2, -20));
 
 /**
  * Find the line to which the way of a run is drawn, with its time.

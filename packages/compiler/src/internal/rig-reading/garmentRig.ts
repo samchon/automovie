@@ -9,6 +9,7 @@ import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 import type { ILaidPieces } from "./ILaidPieces";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
+import { ASSUMED_BENDING_LENGTH } from "./ASSUMED_BENDING_LENGTH";
 import { assumedCloth } from "./assumedCloth";
 import { clothMaterials } from "./clothMaterials";
 import { garmentSites } from "./garmentSites";
@@ -74,7 +75,7 @@ export function garmentRig(
       value: density,
       expected: "The thickness and the stiffness of the cloth",
       reason: `The garment "${id}" states only how heavy its cloth is. It is taken as a plain woven one that does not stretch, ` +
-        `${(1000 * cloth.thickness).toFixed(2)} mm thick, and that bends under its own weight over 2 cm.`,
+        `${(1000 * cloth.thickness).toFixed(2)} mm thick, and that bends under its own weight over ${100 * ASSUMED_BENDING_LENGTH} cm.`,
       fix: "State the fabric of the garment, or name a dressing with one, where the cloth matters.",
     })]),
     ...rigLosses(losses),

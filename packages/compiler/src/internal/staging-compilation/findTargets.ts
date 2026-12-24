@@ -19,6 +19,7 @@ import { rootGiver } from "./rootGiver";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
+import { uniteUnknowns } from "./uniteUnknowns";
 
 /**
  * Find the seconds at which one step needs a pose that no base states.
@@ -120,7 +121,9 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         ),
       );
       if (needs.length === 0) return [];
-      const open: ITarget["open"] = unite(active.flatMap(movable));
+      const open: ITarget["open"] = uniteUnknowns(active.flatMap(movable)).filter(
+        ({ root, coordinates }) => root || coordinates.length > 0,
+      );
       const roots: ITarget["roots"] = open.flatMap(({ body, root }) => (root && isFree(body) ? [body] : []));
       return [{ second, statements: needs, open, roots }];
     });
@@ -143,26 +146,4 @@ function waitingAt(
       [...use.coordinates].filter((one) => !wanted.has(one)),
     ),
   );
-}
-
-/** One entry for each body with everything that any entry names, in rising order. */
-function unite(
-  unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
-): readonly IAutoMovieResolvedPart.IUnknown[] {
-  const roots: Set<number> = new Set();
-  const all: Map<number, Set<number>> = new Map();
-  for (const { body, root, coordinates } of unknowns) {
-    if (root) roots.add(body);
-    const own: Set<number> = all.get(body) ?? new Set();
-    all.set(body, own);
-    for (const coordinate of coordinates) own.add(coordinate);
-  }
-  return [...all]
-    .map(([body, own]): IAutoMovieResolvedPart.IUnknown => ({
-      body,
-      root: roots.has(body),
-      coordinates: Int32Array.from(own).sort(),
-    }))
-    .filter(({ root, coordinates }) => root || coordinates.length > 0)
-    .sort((a, b) => a.body - b.body);
 }

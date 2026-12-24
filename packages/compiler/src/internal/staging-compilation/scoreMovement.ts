@@ -5,6 +5,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMovementScore } from "./IMovementScore";
+import { CLEARANCE_RANK } from "./CLEARANCE_RANK";
 import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { isRateLimit } from "./isRateLimit";
 
@@ -48,9 +49,6 @@ export function scoreMovement(
 }
 
 type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
-
-/** Rank of the distance between two bodies that no statement asks for. */
-const CLEARANCE_RANK: AutoMovieStagingRank = 200;
 
 /** The strength of what is missed, or `null` when it does not count. */
 function rankOf(

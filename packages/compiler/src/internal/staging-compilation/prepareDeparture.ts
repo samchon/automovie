@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryDenseLinearAlgebraOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigRoomOperations,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -26,7 +27,7 @@ import { roomFollowers } from "./roomFollowers";
 const { inverse, prepareCompose, prepareDirection, prepareLocalPoint, preparePoint } = AutoMovieGeometryRigidTransform;
 
 /** Degrees of one radian. */
-const DEGREES: number = 180 / Math.PI;
+const DEGREES: number = AutoMovieGeometryMath.degrees(1);
 
 /**
  * Bind how all links stand when some freedoms of one body leave their way by so much.

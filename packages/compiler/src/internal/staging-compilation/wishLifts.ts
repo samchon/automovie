@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieStagingRank,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedStatement,
@@ -17,6 +16,7 @@ import type { IEdgeLift } from "./IEdgeLift";
 import type { IMovement } from "./IMovement";
 import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
+import { CLEARANCE_RANK } from "./CLEARANCE_RANK";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
 import { askFrames } from "./askFrames";
 import { frameMotion } from "./frameMotion";
@@ -108,9 +108,6 @@ export function wishLifts(
       a.link === b.link;
   }
 }
-
-/** Rank of a distance that is kept, as the ranks of a staging have it. */
-const CLEARANCE_RANK: AutoMovieStagingRank = 200;
 
 /** A staging that asks for the height of some lifts at one second. */
 interface IWished {

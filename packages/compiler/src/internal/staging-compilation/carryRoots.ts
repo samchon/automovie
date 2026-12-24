@@ -18,6 +18,7 @@ import type { IPieceChange } from "./IPieceChange";
 import type { IRootCurves } from "./IRootCurves";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
+import { WORLD_FRAME } from "./WORLD_FRAME";
 import { basesAt } from "./basesAt";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { carryMotion } from "./carryMotion";
@@ -54,18 +55,6 @@ import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { standLate } from "./standLate";
 import { tellAt } from "./tellAt";
-
-/** The axes of the world as a frame. */
-const WORLD: IAutoMovieResolvedFrameFixed = {
-  type: "fixed",
-  body: -1,
-  link: -1,
-  site: -1,
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
 
 /**
  * Give the root of every body its curves over the time in which it exists.
@@ -404,7 +393,7 @@ function layRoot(
         );
         return {
           success: true,
-          value: relativeMotion(restMotion(WORLD.transform), root),
+          value: relativeMotion(restMotion(WORLD_FRAME.transform), root),
         };
       },
       tolerance: staging.staging.tolerance,
@@ -446,7 +435,7 @@ function layRoot(
     type: "fixed",
     ...link,
     site: -1,
-    transform: WORLD.transform,
+    transform: WORLD_FRAME.transform,
   };
   if (by === "base") {
     const { place, attitude } = entry;
@@ -458,7 +447,7 @@ function layRoot(
         body,
         interval,
         holder: bearing,
-        within: WORLD,
+        within: WORLD_FRAME,
         own: (second, side) => readFrameCurves(place, attitude, second, side),
         bends: [...place.times, ...attitude.times],
         done,

@@ -20,6 +20,7 @@ import { holderLink } from "./holderLink";
 import { isMovedOtherwise } from "./isMovedOtherwise";
 import { isSameSection } from "./isSameSection";
 import { ledSections } from "./ledSections";
+import { lengthOf } from "./lengthOf";
 import { placeLink } from "./placeLink";
 import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
@@ -258,10 +259,6 @@ function isMissed(
     lengthOf(offset.subarray(0, 3)) > distance ||
       AutoMovieGeometryMath.degrees(2 * lengthOf(offset.subarray(3))) > angle
   );
-}
-
-function lengthOf(numbers: Float64Array): number {
-  return Math.sqrt(numbers.reduce((sum, value) => sum + value * value, 0));
 }
 
 /** The next second behind the begin of a section at which something reads the body. */

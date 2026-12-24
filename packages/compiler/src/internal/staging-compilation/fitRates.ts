@@ -14,6 +14,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
+import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import { earliestShare } from "./earliestShare";
 import { lengthOfWay } from "./lengthOfWay";
 import { lessAdded } from "./lessAdded";
@@ -151,7 +152,7 @@ export function fitRates(
     }
     const way: number = lengthOfWay(one);
     const rate: number = rateAlong(led, one);
-    if (way === 0 || rate * one.seconds < MOST * way) {
+    if (way === 0 || rate * one.seconds < EASED_PRODUCT * way) {
       later.push(plan);
       continue;
     }
@@ -186,9 +187,6 @@ export function fitRates(
     value: { target: { ...target, knot: answer }, plans: later },
   };
 }
-
-/** Up to this product of rate, time and way a movement that rises and falls once can arrive. */
-const MOST: number = 3;
 
 /** One target with its rates, and the plans with the begins that these need. */
 interface IFitted {

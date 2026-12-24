@@ -26,6 +26,7 @@ import { readPose } from "./readPose";
 import { sharesUnknown } from "./sharesUnknown";
 import { solveSecond } from "./solveSecond";
 import { stagingFinding } from "./stagingFinding";
+import { uniteUnknowns } from "./uniteUnknowns";
 import { wishLifts } from "./wishLifts";
 
 /**
@@ -113,7 +114,7 @@ export function liftOverEdges(
           interval: { start: Math.min(...near.map((group) => group.interval.start)), end: Math.max(...near.map((
             group,
           ) => group.interval.end)) },
-          unknowns: unite(near.flatMap((group) => group.unknowns)),
+          unknowns: uniteUnknowns(near.flatMap((group) => group.unknowns)),
         },
       ];
     }
@@ -148,7 +149,7 @@ export function liftOverEdges(
     const acting: readonly IEdgeLift[] = own.filter(
       (_, index) => asked[index] !== -1,
     );
-    const open: readonly IAutoMovieResolvedPart.IUnknown[] = unite(
+    const open: readonly IAutoMovieResolvedPart.IUnknown[] = uniteUnknowns(
       acting.flatMap(
         ({ statement }) => openForLift(timed, pieces, statement, second).open,
       ),
@@ -218,22 +219,4 @@ interface IGroup {
   readonly lifts: readonly IEdgeLift[];
   readonly interval: IAutoMovieMotionInterval;
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
-}
-
-/** One entry for each body with everything that any entry names, by number of the body. */
-function unite(
-  unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
-): readonly IAutoMovieResolvedPart.IUnknown[] {
-  return [...new Set(unknowns.map(({ body }) => body))]
-    .sort((a, b) => a - b)
-    .map((body): IAutoMovieResolvedPart.IUnknown => {
-      const own: readonly IAutoMovieResolvedPart.IUnknown[] = unknowns.filter((
-        one,
-      ) => one.body === body);
-      return {
-        body,
-        root: own.some(({ root }) => root),
-        coordinates: Int32Array.from(new Set(own.flatMap(({ coordinates }) => [...coordinates]))).sort(),
-      };
-    });
 }

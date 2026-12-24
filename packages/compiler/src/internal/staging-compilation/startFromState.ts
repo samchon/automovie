@@ -1,20 +1,9 @@
 import type {
   IAutoMovieResolvedBody,
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieStagedState,
 } from "@automovie/interface";
 
-/** The axes of the world as a frame. */
-const WORLD: IAutoMovieResolvedFrameFixed = {
-  type: "fixed",
-  body: -1,
-  link: -1,
-  site: -1,
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
+import { WORLD_FRAME } from "./WORLD_FRAME";
 
 /** Write the state of a body as a start in the world, or `null` when it does not exist then. */
 export function startFromState(
@@ -25,7 +14,7 @@ export function startFromState(
   const [linearX, linearY, linearZ, angularX, angularY, angularZ] = sample.velocities ??
     new Float64Array(6);
   return {
-    in: WORLD,
+    in: WORLD_FRAME,
     place: {
       position: { x: x!, y: y!, z: z! },
       rotation: { x: qx!, y: qy!, z: qz!, w: qw! },
@@ -44,8 +33,8 @@ export namespace startFromState {
     { coordinates }: IAutoMovieStagedState["bodies"][number]["rig"],
   ): IAutoMovieResolvedBody.IStart {
     return {
-      in: WORLD,
-      place: WORLD.transform,
+      in: WORLD_FRAME,
+      place: WORLD_FRAME.transform,
       values: Float64Array.from(coordinates, ({ rest: value }) => value),
       rates: new Float64Array(coordinates.length),
       velocity: null,

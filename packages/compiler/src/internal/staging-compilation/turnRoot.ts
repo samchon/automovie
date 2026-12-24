@@ -16,6 +16,7 @@ import type {
 import type { IMassGroup } from "./IMassGroup";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
+import { isSameList } from "./isSameList";
 import { placeStarts } from "./placeStarts";
 import { readFrameCurves } from "./readFrameCurves";
 import { readPose } from "./readPose";
@@ -274,8 +275,4 @@ function readTurn(
     side,
   );
   return { rotation: at.rotation, angular: velocity.angular };
-}
-
-function isSameList(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((one, index) => one === b[index]);
 }

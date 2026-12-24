@@ -8,6 +8,7 @@ import type {
 
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import { activeAt } from "./activeAt";
 import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
@@ -110,10 +111,7 @@ export function productAtEnd(
       AutoMovieGeometryVector3.subtract(to.value, from.value),
     );
     product =
-      Math.max(product, way * MOST <= speed * (second - begin) ? MOST : (speed * (second - begin)) / way);
+      Math.max(product, way * EASED_PRODUCT <= speed * (second - begin) ? EASED_PRODUCT : (speed * (second - begin)) / way);
   }
   return { success: true, value: product };
 }
-
-/** The greatest product of a movement that rises and falls once: that of its first piece. */
-const MOST: number = 3;
