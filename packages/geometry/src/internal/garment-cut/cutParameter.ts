@@ -62,11 +62,8 @@ export function cutParameter(
     t = next > low && next < high ? next : (low + high) / 2;
   }
 
-  // Halve a stretch until one and two Gauss rules on it agree within its share of
-  // the rounding. Only the stretch around a cusp is halved often, and there the
-  // error falls with the square of its width, so the halving ends by itself.
   function length(start: number, end: number): number | undefined {
-    const { coarseMm, fineMm, ...failures } = measure(
+    const { lengthMm, ...failures } = measure(
       [
         {
           domain: { start, end },
@@ -76,13 +73,9 @@ export function cutParameter(
           },
         },
       ],
-      1,
+      near * (end - start),
       false,
     );
-    if (Object.values(failures).includes(true)) return undefined;
-    if (Math.abs(fineMm - coarseMm) <= near * (end - start)) return fineMm;
-    const middle: number = (start + end) / 2;
-    const [low, high] = [length(start, middle), length(middle, end)];
-    return low === undefined || high === undefined ? undefined : low + high;
+    return Object.values(failures).includes(true) ? undefined : lengthMm;
   }
 }
