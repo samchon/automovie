@@ -10,7 +10,7 @@ Every combination the authoring types allow compiles, unless it needs a physical
 
 ## Add an operation
 
-1. Look for a combination of existing operations that declares the outcome. If a feasible combination is missed, correct the pass that misses it, for every combination it wrongly misses, and add no operation.
+1. Look for a combination of existing operations that declares the outcome. If a feasible combination is missed, correct the pass that misses it and add no operation.
 2. Name a missing operation after the outcome it declares, never after the action that first needs it. Declare its types under [the type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type).
 3. Express it in the terms the existing passes read. Extend a pass only for what those terms cannot carry.
 
@@ -18,5 +18,5 @@ Every combination the authoring types allow compiles, unless it needs a physical
 
 - Validate every branch without running templates or reading live inputs, also a branch that is never selected.
 - Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
-- Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path. Reusing a completed definition is legal. Settle mutually dependent poses inside one query.
-- Record each input as fixed at preparation, fixed within a segment or live at use, through arithmetic and nested calls. Report a live value that feeds a fixed argument at the offending binding.
+- Leave out the edge that closes a recursive call or an unsolved dependency cycle, and show the closed path.
+- Report a live value that feeds an argument fixed at preparation, at the offending binding.

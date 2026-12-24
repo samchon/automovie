@@ -1,6 +1,6 @@
 # Kinematics
 
-`@automovie/kinematics` turns authored motion declarations into time-continuous trajectories and prepared playback readers. It owns motion compilation, pose solves, shared clocks, path fitting, layered composition, retargeting, the ordering of simulations and checks of compiled motion. Physical laws belong to `@automovie/physics`, motion declarations to `@automovie/motions`, and sessions and stores to `@automovie/compiler`.
+`@automovie/kinematics` turns motion declarations into time-continuous trajectories and prepared playback readers. It owns motion compilation, pose solves, shared clocks, path fitting, layered composition, retargeting, the ordering of simulations and checks of compiled motion. Physical laws belong to `@automovie/physics`, motion declarations to `@automovie/motions`, and sessions and stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |
@@ -8,7 +8,7 @@
 | Test a pass for generality, add an operation, bind a declaration, agree on time or join actions | [Motion compiler](.agents/skills/compiler/SKILL.md) |
 | Solve poses, fit paths, choose a tolerance or retarget clips | [Motion solving](.agents/skills/solving/SKILL.md) |
 | Check compiled motion, execution order or cost | [Verification](.agents/skills/verification/SKILL.md) |
-| Solve a chain in closed form or apply joint ranges | [Chains](../geometry/.agents/skills/geometry/chains.md) |
+| Solve a chain in closed form or apply joint ranges | [Chains](../geometry/.agents/skills/geometry/SKILL.md#chains) |
 | Project constraints, certify contact or integrate a simulation | [Dynamics](../physics/.agents/skills/dynamics/SKILL.md) |
 | Certify signs or roots, or draw reproducible values | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 
