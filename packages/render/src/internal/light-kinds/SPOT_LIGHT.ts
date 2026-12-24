@@ -34,7 +34,6 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
   sourceWidth: (size: number): number => size,
   filters: ["pcf", "vsm", "soft"],
   faces: 1,
-  areaTables: false,
   medium: {
     functions: [LIGHT_WINDOW_GLSL, LIGHT_REACH_GLSL.sphere, LIGHT_REACH_GLSL.cone],
     uniforms: [

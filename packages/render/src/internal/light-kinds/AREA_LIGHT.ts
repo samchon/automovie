@@ -40,7 +40,6 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     2 * Math.sqrt((width * height) / Math.PI),
   filters: ["pcf", "soft"],
   faces: 6,
-  areaTables: true,
   medium: {
     functions: [LIGHT_PANEL_GLSL],
     uniforms: [

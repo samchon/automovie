@@ -26,7 +26,6 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
   sourceWidth: (size: number): number => 2 * Math.tan((size * Math.PI) / 360),
   filters: ["pcf", "vsm", "soft"],
   faces: 1,
-  areaTables: false,
   medium: {
     functions: [],
     uniforms: "uniform vec3 uColor#;\nuniform vec3 uDirection#;",

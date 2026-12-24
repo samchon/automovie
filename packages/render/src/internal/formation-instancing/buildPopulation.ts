@@ -33,7 +33,6 @@ import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { POPULATION_PREFIX } from "./POPULATION_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { buildPopulationBatch } from "./buildPopulationBatch";
-import { describePopulationTextureSources } from "./describePopulationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { findSlotExceptions } from "./findSlotExceptions";
 import { noneVisible } from "./noneVisible";
@@ -282,8 +281,6 @@ export function buildPopulation(
       const value: IAutoMovieRenderPopulationObject = {
         object: root,
         stats,
-        describeTextureSources: () =>
-          describePopulationTextureSources(id, representations, drawn),
         dispose(): void {
           if (disposed) {
             if (disposalFailure !== undefined) throw disposalFailure.error;

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { TEXTURE_PURPOSES } from "../material-textures/TEXTURE_PURPOSES";
 
 /**
  * Return the module's one flat normal texel.
@@ -24,6 +23,5 @@ const FLAT: THREE.DataTexture = ((): THREE.DataTexture => {
   );
   texture.colorSpace = THREE.NoColorSpace;
   texture.needsUpdate = true;
-  TEXTURE_PURPOSES.set(texture, "overlay-flat-normal");
   return texture;
 })();

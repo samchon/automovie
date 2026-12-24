@@ -18,6 +18,7 @@ import { joinSpans } from "./joinSpans";
 import { listNearSolids } from "./listNearSolids";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
+
 /** Divide a surface where solids press on it, and note the depth of each corner at each second. */
 export function prepareSurfaceMarks({
   positions,

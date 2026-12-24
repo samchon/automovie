@@ -3,7 +3,6 @@ export * from "./AutoMovieRenderMaterial";
 export * from "./AutoMovieRenderProceduralNoiseGlsl";
 export * from "./AutoMovieRenderProceduralShading";
 export * from "./AutoMovieRenderReliefWeightShading";
-export * from "./AutoMovieRenderSceneTexture";
 export * from "./AutoMovieRenderStyle";
 export * from "./AutoMovieRenderSubsurfaceShading";
 export * from "./AutoMovieRenderSurfaceAppearance";

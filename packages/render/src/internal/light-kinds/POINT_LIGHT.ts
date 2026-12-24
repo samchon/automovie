@@ -21,7 +21,6 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
   // The variance filter of three.js blurs one plane, not a cube.
   filters: ["pcf", "soft"],
   faces: 6,
-  areaTables: false,
   medium: {
     functions: [LIGHT_WINDOW_GLSL, LIGHT_REACH_GLSL.sphere],
     uniforms: "uniform vec3 uColor#;\nuniform vec3 uPosition#;\nuniform float uRange#;",

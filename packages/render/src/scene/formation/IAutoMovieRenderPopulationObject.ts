@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieRenderTextureResidency,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderPopulationStats } from "./IAutoMovieRenderPopulationStats";
@@ -13,14 +10,6 @@ export interface IAutoMovieRenderPopulationObject {
 
   /** What the last update shows. */
   stats: IAutoMovieRenderPopulationStats;
-
-  /**
-   * The tables of the motions that the members repeat, for `runtimeTextures`.
-   * There are none after a complete disposal.
-   */
-  describeTextureSources(): NonNullable<
-    IAutoMovieRenderTextureResidency["runtimeTextures"]
-  >;
 
   /**
    * Take the group out of the scene and release all that was built for it, once.

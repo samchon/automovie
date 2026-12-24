@@ -52,9 +52,6 @@ export interface ILightKind<
   /** Views that one shadow map holds: six around a point, one otherwise. */
   readonly faces: 1 | 6;
 
-  /** Whether surfaces read the lookup tables of area lights for it. */
-  readonly areaTables: boolean;
-
   /** How the haze finds the light at a place in the air. */
   readonly medium: IMediumShading<Light>;
 }
