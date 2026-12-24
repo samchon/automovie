@@ -17,7 +17,7 @@ describe("A measure of a motion", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
     return acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
       staging, schedule, motion, interval, question, measure: 0, side: "right", resolution: 0.1,
-      statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 } }),
+      statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }),
     }));
   };
 

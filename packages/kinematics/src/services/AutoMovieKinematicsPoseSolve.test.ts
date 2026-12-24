@@ -389,8 +389,11 @@ describe("The pose of one moment", (): void => {
         wanted.forEach((value, index) => close(valuesOf(solved)[index]!, value, habits.includes(index) ? 1e-3 : 0));
   });
 
-  /** A shoulder of three hinges at one place, an upper link, an elbow and a lower link. */
-  const limb = (bend?: IAutoMovieRigBend): IAutoMovieRig => drawChain("limb", [{ length: 0 }, { length: 0, direction: Z }, { length: 0.3, direction: Y }, { length: 0.3 }], {
+  /**
+   * A shoulder of three hinges at one place, an upper link, an elbow and a lower link. The way
+   * to the wanted side turns the upper link by up to 174 degrees, so its hinge admits more.
+   */
+  const limb = (bend?: IAutoMovieRigBend): IAutoMovieRig => drawChain("limb", [{ length: 0 }, { length: 0, direction: Z }, { length: 0.3, direction: Y, freedom: { range: { least: -270, most: 270 } } }, { length: 0.3 }], {
     ends: [{ id: "chain", from: "base", site: "tip", rest: place(0, 0.6, 0), ...(bend === undefined ? {} : { bend }) }],
   });
 
@@ -513,11 +516,12 @@ describe("The pose of one moment", (): void => {
   const bars = (lengths: readonly number[]): IAutoMovieRig => drawChain("plane", lengths.map((length, index) => ({
     length, solids: [{ kind: "capsule", id: `bar-${index + 1}`, material: "steel", radius: RADIUS, halfLength: length / 2 - RADIUS, transform: place(0, length / 2, 0) }],
   })));
-  const wall = (front: number, back: number, top: number): stateBodies.IBody => ({
-    fixed: true, place: place(0, top - 1, (front + back) / 2),
+  /** A wall that reaches lower than the chain, so there is a way over it and none below. */
+  const wall = (front: number, back: number, top: number, low: number = -2): stateBodies.IBody => ({
+    fixed: true, place: place(0, (top + low) / 2, (front + back) / 2),
     rig: {
       type: "rig", id: "wall", location, materials: [{ id: "steel", friction: 0.4 }],
-      links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: 1, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
+      links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: (top - low) / 2, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
     },
   });
   const guarded = (base: readonly number[], goal: readonly [number, number], barrier: stateBodies.IBody): stateBodies.IStated => stateBodies({
@@ -782,8 +786,11 @@ describe("The pose of one moment", (): void => {
     near.bodies[1]!.values.forEach((value, index) => assert.ok(Math.abs(value - pose.bodies[1]!.values[index]!) > 0.1));
   });
 
-  /** A thing of one link that is held at its root. */
-  const thing = (id: string): IAutoMovieRig => ({ type: "rig", id, location, links: [{ id, mass: null, solids: [] }] });
+  /** A thing of one link that is held at its root. Who carries it carries its 200 grams. */
+  const thing = (id: string): IAutoMovieRig => ({
+    type: "rig", id, location,
+    links: [{ id, mass: { mass: 0.2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
+  });
 
   test("a body on held feet lifts a thing that stays in its hand", (): void => {
     const values: readonly IAutoMovieStagingValue[] = [

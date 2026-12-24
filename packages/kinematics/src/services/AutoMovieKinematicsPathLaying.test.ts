@@ -504,7 +504,7 @@ describe("Ways of every kind", (): void => {
       const [a = 0, b = 0, c = 0, d = 0] = evaluateStagedCurve(helix.attitude, index / 60);
       const size = a * a + b * b + c * c + d * d;
       const up = [(2 * (a * b - d * c)) / size, (d * d + b * b - a * a - c * c) / size, (2 * (b * c + d * a)) / size];
-      near(((up[1] ?? 0) * (y + radius) + (up[2] ?? 0) * z) / radius, 1, 1e-4);
+      near(((up[1] ?? 0) * (y + radius) + (up[2] ?? 0) * z) / Math.hypot(y + radius, z), 1, 1e-4);
     }
 
     // A ball: the shortest way is the arc of the great circle.

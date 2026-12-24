@@ -22,6 +22,8 @@ const UPRIGHT: readonly number[] = [0, 0, 0, 0, 0, 1];
  *
  * The first planes come from loads that surely lie outside: a weight beside all contacts,
  * and one that leans as far as it is high. The others are laid where a movement passes them.
+ * No plane speaks of a part that nothing gives. That part is asked at the ends of a piece
+ * alone, and a plane would ask it at every control number.
  *
  * @param contacts Where they are now.
  * @param others What gives a force of its own beside them, such as a hold.
@@ -64,21 +66,25 @@ export function prepareWrenchCone(
     ...pushes.map((push) => unit(press(arm, push))),
     ...(turns ? [3, 4, 5].map((row) => UPRIGHT.map((_, index) => Number(index === row))) : []),
   ]), own);
-  const whole: readonly (readonly number[])[] = [...own, ...equal];
-  const [upright] = spanVectors([UPRIGHT], whole);
-  const loose: boolean = upright !== undefined && whole.every((one) => Math.abs(one[5]!) <= ROUNDING);
+  const given: readonly (readonly number[])[] = [...own, ...equal];
+  const [upright] = spanVectors([UPRIGHT], given);
+  const loose: boolean = upright !== undefined && given.every((one) => Math.abs(one[5]!) <= ROUNDING);
   const planes: (readonly number[])[] = [];
   const cone: IWrenchCone = {
     ways, rest, equal, loose, planes,
-    ends: spanVectors(UPRIGHT.map((_, row) => UPRIGHT.map((__, index) => Number(index === row))), loose ? [...whole, UPRIGHT] : whole),
+    ends: spanVectors(UPRIGHT.map((_, row) => UPRIGHT.map((__, index) => Number(index === row))), loose ? [...given, UPRIGHT] : given),
   };
   if (contacts.length)
     for (let probe: number = 0; probe < 2 * PROBES; ++probe) {
       const angle: number = (2 * Math.PI * probe) / PROBES;
       const [x, z]: readonly [number, number] = [Math3.cos(angle), Math3.sin(angle)];
-      const load: readonly number[] = probe < PROBES
+      const whole: readonly number[] = probe < PROBES
         ? press({ x: (2 * reach + 1) * length * x, y: 0, z: (2 * reach + 1) * length * z }, { x: 0, y: 1, z: 0 })
         : writeWrench({ x, y: 1, z }, NONE);
+      const load: readonly number[] = cone.ends.reduce((left, direction) => {
+        const along: number = direction.reduce((sum, one, row) => sum + one * left[row]!, 0);
+        return left.map((one, row) => one - along * direction[row]!);
+      }, whole);
       const plane: readonly number[] | undefined = projectOnCone(ways, load)?.away;
       if (plane && Math.hypot(...plane) > ROUNDING) planes.push(unit(plane));
     }

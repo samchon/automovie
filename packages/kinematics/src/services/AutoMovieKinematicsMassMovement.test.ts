@@ -524,7 +524,9 @@ describe("Movement of a common mass", (): void => {
 
   test("two that lean back on one hold pull with equal and opposite forces", (): void => {
     const lean = (side: number, relation: number): AutoMovieKinematicsMassMovement.IGroup => ({
-      bodies: Int32Array.of(relation), phases: [phase(0, 0, 2, 72, [region(relation, 0.5 * side, 0.05)])], start: rest(0.7 * side, 1), end: rest(0.7 * side, 1), wishes: [],
+      bodies: Int32Array.of(relation), phases: [phase(0, 0, 2, 72, [region(relation, 0.5 * side, 0.05)])], end: rest(0.7 * side, 1), wishes: [],
+      // Both stand still at the begin, so nothing but the pull bears their lean there.
+      start: { ...rest(0.7 * side, 1), acceleration: still },
     });
     const pull = (most: number | null): AutoMovieKinematicsMassMovement.IProps => ({
       gravity, tolerance: 1e-3, groups: [lean(-1, 0), lean(1, 1)],
@@ -545,8 +547,8 @@ describe("Movement of a common mass", (): void => {
     const { groups } = acceptStaged(AutoMovieKinematicsMassMovement.move({
       gravity, tolerance: 1e-3,
       groups: [
-        { bodies: Int32Array.of(0), wishes: [], start: rest(0, 2), end: rest(0, 2), phases: [phase(0, 0, 1, 60, [])] },
-        { bodies: Int32Array.of(1), wishes: [], start: rest(0, 1), end: rest(0, 1), phases: [phase(0, 0, 1, 400, [region(0, 0, 0.3)])] },
+        { bodies: Int32Array.of(0), wishes: [], start: { ...rest(0, 2), acceleration: still }, end: rest(0, 2), phases: [phase(0, 0, 1, 60, [])] },
+        { bodies: Int32Array.of(1), wishes: [], start: { ...rest(0, 1), acceleration: still }, end: rest(0, 1), phases: [phase(0, 0, 1, 400, [region(0, 0, 0.3)])] },
       ],
       holds: [{ relation: 9, a: 0, b: 1, interval: { start: 0, end: 1 }, at: constant(1, [-0.1, 1.7, 0]), turns: true, most: null }],
     }));
@@ -775,10 +777,11 @@ describe("Movement of a common mass", (): void => {
     for (let index: number = 0; index < 40; ++index) {
       const second: number = 0.2 + 1.7 * next();
       const [x, z] = [place(least, 0, second) + 0.06 * (next() - 0.5), 0.06 * (next() - 0.5)];
-      // A wish adds a knot too, and pieces of half the length change the sum by less than a hundredth.
-      const other: number = effort(ask([{ second, centre: [x, null, z], statement: 7, rank: 1000, weight: 1 }]));
-      assert.ok(other >= 0.99 * effort(least));
-      if (other > 1.01 * effort(least)) ++harder;
+      // A wish adds a knot, and with it freedom. One that leaves every direction free gives the same pieces.
+      const [free, other] = ([[null, null, null], [x, null, z]] as const).map((centre) =>
+        effort(ask([{ second, centre, statement: 7, rank: 1000, weight: 1 }])));
+      assert.ok(free !== undefined && other !== undefined && other >= 0.99 * free);
+      if (other > 1.01 * free) ++harder;
     }
     assert.ok(harder > 0);
   });
